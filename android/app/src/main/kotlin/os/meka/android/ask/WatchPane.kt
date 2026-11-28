@@ -56,6 +56,7 @@ import os.meka.android.goals.GoalAddRowView
 import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
+import os.meka.android.today.ShutCard
 import os.meka.core.domain.LinkedWatchRow
 import os.meka.core.domain.WatchLinkRules
 import os.meka.core.facade.MekaCore
@@ -104,10 +105,14 @@ fun WatchPane(core: MekaCore, onClose: () -> Unit) {
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         Text("Watch", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WATCH)).appear(rememberAppearance(0)))
-        Crossfade(v?.summary ?: "Checking…", animationSpec = MekaMotion.appear(reduced), label = "watch-summary") { s ->
-            Text(os.meka.core.domain.LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
+        // Walk-through 2026-11-22 g3b 10: what Watch says sits in a card (surface, large radius, Light's edge, words
+        // 16 dp in), as Shut down's and the Brief's sections, not bare text on the page.
+        ShutCard(Modifier.appear(rememberAppearance(1)), tag = WATCH_CARD_TAG) {
+            Crossfade(v?.summary ?: "Checking…", animationSpec = MekaMotion.appear(reduced), label = "watch-summary") { s ->
+                Text(os.meka.core.domain.LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary)
+            }
+            Text(os.meka.core.domain.LoneWordGlue.kept(v?.how ?: WatchLinkRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Text(os.meka.core.domain.LoneWordGlue.kept(v?.how ?: WatchLinkRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
         // Walk-through week 5, A17: "+ Link a watch" is a card row opening the code's sheet, not an open box on the page.
         GoalAddRowView(WatchLinkRules.linkRow(v?.rows?.size ?: 0), Modifier.testTag(WATCH_LINK_ROW_TAG).appear(rememberAppearance(2))) { linking = true }
         // A wrong code is said in the sheet, under the code it's about; on the page only the other problems (A11).
@@ -139,7 +144,8 @@ internal fun WatchLinkRowView(row: LinkedWatchRow, enabled: Boolean, modifier: M
     val reduced = Meka.reducedMotion
     Row(
         // Walk-through 2026-11-15, A21 part 9: Light's 1 dp edge on the white row and the code field (none in Dark).
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).testTag("watch-row")
+        // g3b 10: a watch's card has the page's card shape (large radius), its words 16 dp in.
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag("watch-row")
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
             .semantics(mergeDescendants = true) { contentDescription = "${row.title}. ${row.line}" },
         verticalAlignment = Alignment.CenterVertically,
@@ -152,18 +158,29 @@ internal fun WatchLinkRowView(row: LinkedWatchRow, enabled: Boolean, modifier: M
                 Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
             }
         }
+        // Walk-through 2026-11-22 g3b 9: Unlink was a 33 dp tap. The drawn pill stays; its tap is a whole 48 dp.
         Box(
-            Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+            Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onUnlink)
-                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                .testTag(WATCH_UNLINK_TAG).minTouch(),
+            contentAlignment = Alignment.Center,
         ) {
-            Text("Unlink", style = MekaType.itemMeta, color = Meka.colors.critical)
+            Box(
+                Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+            ) {
+                Text("Unlink", style = MekaType.itemMeta, color = Meka.colors.critical)
+            }
         }
     }
 }
 
 /** The tag the screen tests find Watch's "+ Link a watch" row by. */
 const val WATCH_LINK_ROW_TAG = "watch-link-row"
+
+/** The card holding what Watch says (g3b 10), and each watch's Unlink tap (g3b 9). */
+const val WATCH_CARD_TAG = "watch-card"
+const val WATCH_UNLINK_TAG = "watch-unlink"
 
 /**
  * Watch's code sheet (walk-through week 5, A17): the code with an example (digits only), where the watch shows it,

@@ -29,7 +29,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.HealthDevice
 import os.meka.android.ask.HealthPane
+import os.meka.android.ask.WATCH_CARD_TAG
 import os.meka.android.ask.WATCH_LINK_ROW_TAG
+import os.meka.android.ask.WATCH_UNLINK_TAG
 import os.meka.android.ask.WatchPane
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.designsystem.Meka
@@ -173,6 +175,9 @@ class WatchHealthScreensTest {
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         // Walk-through week 5, A17: the code is typed in a sheet opened from "+ Link a watch", not an open box.
         if (codeBoxes().isNotEmpty()) fail("$name: an open \"${WatchLinkRules.CODE_SPOKEN}\" box on the page")
+        // Walk-through 2026-11-22 g3b 10 and 9: what Watch says sits in a card, and each Unlink is a whole 48 dp tap.
+        assertWatchInCards(name, listOf(LoneWordGlue.kept(v.summary), LoneWordGlue.kept(v.how)) + v.rows.map { it.title })
+        assertUnlinkTaps(name, v.rows.size)
         when {
             !connected -> if (v.problem != WatchLinkRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
             fill == Fill.EMPTY -> if (v.rows.isNotEmpty() || v.problem != null) fail("$name: $v with nothing linked")
@@ -192,6 +197,34 @@ class WatchHealthScreensTest {
         }
         if (wrongCode) wrongCodeInSheet(name, core, server!!)
         return core
+    }
+
+    private fun dp(px: Float) = with(compose.density) { px.toDp().value }
+
+    private fun assertWatchInCards(name: String, words: List<String>) {
+        val cards = (compose.onAllNodes(hasTestTag(WATCH_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes() +
+            compose.onAllNodes(hasTestTag("watch-row"), useUnmergedTree = true).fetchSemanticsNodes()).map { it.boundsInRoot }
+        if (cards.isEmpty()) fail("$name: nothing on Watch is drawn as a card")
+        var seen = 0
+        words.distinct().forEach { text ->
+            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return@forEach
+            if (word.height <= 0f) return@forEach
+            seen++
+            val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
+                ?: fail("$name: \"$text\" sits bare on the page, not inside a card")
+            val inset = dp(word.left - card.left)
+            if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from its card's edge, not 16")
+        }
+        if (seen == 0) fail("$name: none of Watch's words were on screen to check")
+    }
+
+    private fun assertUnlinkTaps(name: String, rows: Int) {
+        val taps = compose.onAllNodes(hasTestTag(WATCH_UNLINK_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (taps.size != rows) fail("$name: ${taps.size} Unlink taps for $rows watches")
+        taps.forEach { t ->
+            val h = dp(t.boundsInRoot.height)
+            if (h < 47.5f) fail("$name: Unlink is a ${h.toInt()} dp tap, not 48")
+        }
     }
 
     /** The code field in the sheet (or, wrongly, on the page): what a screen reader calls it, with text to edit. */

@@ -8016,3 +8016,12 @@ the reason under the field; one it adds closes the sheet and the page says what 
   `CountdownsScreensTest` (shots under `countdowns/`): no open box on the page in any state, and by hand Add dark when
   empty, a line with no date kept in the sheet with its reason, one with a date added and the sheet closed.
 - Mac: `CountdownsSheet`'s `addSheet` (`CheckedLineSheet`); `testCountdownAddSheetReachesSwift`. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 157 (2026-11-28): A17 on Watch: its words in a card, a 48 dp Unlink (g3b 10, 9)
+Watch's summary and its how-to line sat bare on the page under the title (walk-through g3b 10), and each watch's Unlink
+pill was a 33 dp tap (g3b 9). The summary and how-to are now one card (surface, large radius, Light's edge, words 16 dp
+in), as Shut down's and the Brief's; each watch's card takes the same large radius; Unlink keeps its drawn pill inside a
+whole 48 dp tap. Nothing new stored.
+- Fold: `WatchPane` (`ShutCard(tag = WATCH_CARD_TAG)`, `WATCH_UNLINK_TAG`); `WatchHealthScreensTest.assertWatchInCards`
+  and `assertUnlinkTaps` on every Watch shot.
+- Mac: `WatchSheet`'s summary in `WeekAheadCard`, the rows at `MekaRadius.l`. Mac checked nightly.

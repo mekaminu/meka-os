@@ -19,13 +19,15 @@ struct WatchSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text("Watch").font(MekaType.upNextTitle).staggeredAppear(0)
             if let view = model.watchLink {
-                Text(LoneWordGlue.shared.kept(line: view.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: view.summary)
-                    .staggeredAppear(1)
-                Text(LoneWordGlue.shared.kept(line: view.how)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .staggeredAppear(1)
+                // Walk-through 2026-11-22 g3b 10: what Watch says sits in a card, as Shut down's and the Brief's sections.
+                WeekAheadCard(palette: palette) {
+                    Text(LoneWordGlue.shared.kept(line: view.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                        .contentTransition(.opacity)
+                        .animation(MekaMotion.appear(reduced: reduceMotion), value: view.summary)
+                    Text(LoneWordGlue.shared.kept(line: view.how)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .staggeredAppear(1)
                 // Walk-through week 5, A17: "+ Link a watch" is a row opening the code's sheet, not an open box.
                 GoalAddRowButton(row: WatchLinkRules.shared.linkRow(linked: Int32(view.rows.count)), palette: palette) { linking = true }
                     .disabled(model.watchLinkBusy)
@@ -95,9 +97,9 @@ private struct WatchLinkRowView: View {
         }
         .padding(.horizontal, MekaSpace.m)
         .padding(.vertical, MekaSpace.xs)
-        .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.l))
         // Walk-through 2026-11-15, A21 part 9: Light's 1 pt edge, so the row doesn't melt into the sheet.
-        .lightCardEdge(palette)
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(row.title). \(row.line)")
     }
