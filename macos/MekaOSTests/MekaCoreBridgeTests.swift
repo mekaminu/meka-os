@@ -3534,6 +3534,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(choices.sessionNamed(name: "x"))
         XCTAssertEqual(choices.slotsRow(i: i).value, "Train mornings")
         XCTAssertEqual(choices.slotsSheet(i: i).choices.filter { $0.lit }.map { $0.name }, ["train"])
+        // Walk-through 2026-11-22 g4b 6: each time says which days it is, so Evenings never reads as every evening.
+        XCTAssertEqual(choices.slotsSheet(i: i).choices.first(where: { $0.name == "eve" })?.line, "Mon and Wed · 2 sessions a week")
     }
 
     func testBalanceCountAsMenuReachesSwift() {

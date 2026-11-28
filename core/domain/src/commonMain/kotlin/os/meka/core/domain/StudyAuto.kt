@@ -86,15 +86,25 @@ object StudyAutoRules {
         for (c in left) {
             if (c.slots.isEmpty()) continue
             val mins = c.sessionMins ?: StudyRules.DEFAULT_SESSION
+            // Walk-through 2026-11-22 g4b 5: "2 sessions a week · you need 2" over lessons suggested for Thu, Fri and
+            // Sat; with a finish date a week (Monday to Sunday) books only the sessions the plan says it takes.
+            val booked = StudyRules.booked(StudyRules.planInput(c, lessons.filter { it.courseId == c.id }, today))
             val trainsInWeek = mutableMapOf<Long, Int>()
+            val inWeek = mutableMapOf<Long, Int>()
             for (day in today..last) {
                 val dow = CivilDate.isoDayOfWeek(day)
+                val week = day - (dow - 1)
+                val todays = mutableListOf<StudySession>()
                 if ("train" in c.slots && office(day)) {
-                    val week = day - (dow - 1)
                     val n = trainsInWeek[week] ?: 0
-                    if (n < TRAIN_PER_WEEK) { trainsInWeek[week] = n + 1; out += slotSession(day, mins, c.id, "train") }
+                    if (n < TRAIN_PER_WEEK) { trainsInWeek[week] = n + 1; todays += slotSession(day, mins, c.id, "train") }
                 }
-                for ((key, days) in SLOT_DAYS) if (key in c.slots && dow in days) out += slotSession(day, mins, c.id, key)
+                for ((key, days) in SLOT_DAYS) if (key in c.slots && dow in days) todays += slotSession(day, mins, c.id, key)
+                for (s in todays.sortedBy { it.startMin ?: 0 }) {
+                    val n = inWeek[week] ?: 0
+                    if (booked != null && n >= booked) break
+                    inWeek[week] = n + 1; out += s
+                }
             }
         }
         return out.sortedWith(compareBy<StudySession> { it.day }.thenBy { it.startMin ?: 0 }) to false
@@ -163,10 +173,12 @@ object StudyAutoRules {
         val mine = lessons.filter { it.courseId == courseId && it.suggested && !it.done }
         if (mine.isEmpty()) return null
         val days = mine.mapNotNull { it.plannedDay }.distinct().sorted()
-        // Walk-through 2026-11-08 A9: "Mon, Wed, Mon, …" named next week's Monday like this one's; a day a week or more
-        // after the first carries its date ("Mon, Wed, Mon 2 Nov, …").
-        val first = days.first()
-        val names = days.take(3).map { if (it - first >= 7) CivilDate.shortLabel(it) else LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(it) - 1] } +
+        // Walk-through 2026-11-08 A9: "Mon, Wed, Mon, …" named next week's Monday like this one's. Walk-through 2026-11-22
+        // g4b 6: "Wed, Mon, Wed 28 Oct" mixed bare days with a date; when the days named run into a second week, each
+        // carries its date ("Wed 21 Oct, Mon 26 Oct, Wed 28 Oct, …").
+        val shown = days.take(3)
+        val dated = shown.last() - shown.first() >= 7
+        val names = shown.map { if (dated) CivilDate.shortLabel(it) else LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(it) - 1] } +
             listOfNotNull("…".takeIf { days.size > 3 })
         val n = mine.size
         val what = if (n == 1) "1 lesson suggested" else "$n lessons suggested"

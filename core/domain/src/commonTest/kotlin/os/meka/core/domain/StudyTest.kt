@@ -299,14 +299,14 @@ class StudyTest {
         assertFalse(sFold.setSlot(id, "moon", true))
         p = sFold.view(today).course(id)!!.plan
         assertTrue(p.fits)
-        assertEquals("Fits: the 3 times you picked give 5 sessions a week; you need 4.", p.fit)
+        assertEquals("Fits: Train mornings (3), Thu after work (1) and Sat morning (1) give 5 sessions a week; you need 4.", p.fit)
         assertEquals("That leaves 1 spare session a week to catch up if one slips.", p.obi)
 
         // Only Saturday mornings: longer sessions aren't enough, a later date is.
         listOf("train", "thu").forEach { sFold.setSlot(id, it, false) }
         p = sFold.view(today).course(id)!!.plan
         assertFalse(p.fits)
-        assertEquals("Doesn’t fit: the time you picked gives 1 session a week; you need 4. Add a time, make sessions longer or move the date.", p.fit)
+        assertEquals("Doesn’t fit: Sat morning gives 1 session a week; you need 4. Add a time, make sessions longer or move the date.", p.fit)
         assertEquals("Move the date to Mon 15 Mar and it fits the times you picked.", p.obi)
         // Hour-long sessions with the train mornings added: 144 min a week is three sessions, and four slots are picked.
         sFold.setSlot(id, "train", true)

@@ -156,7 +156,15 @@ class StudyScreensTest {
         ScreenShots.assertNoMidWordBreaks(compose, name)
         ScreenShots.assertShows(compose, name, "On track for Wed 18 Nov")
         ScreenShots.assertShows(compose, name, "2 sessions a week")
-        ScreenShots.assertShows(compose, name, "Fits: the 2 times you picked give 4 sessions a week; you need 2.")
+        ScreenShots.assertShows(compose, name, "Fits: Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 2.")
+        // Walk-through 2026-11-22 g4b 5: "2 sessions a week" over lessons suggested for Thu, Fri and Sat; no week (Monday
+        // to Sunday) has more suggested days than the plan's two.
+        val suggestedDays = core.studyView.value.course(id)!!.modules.flatMap { it.lessons }
+            .filter { it.suggested && !it.done }.mapNotNull { it.plannedDay }.distinct()
+        kotlin.test.assertTrue(suggestedDays.isNotEmpty(), "$name: nothing suggested")
+        suggestedDays.groupBy { it - (os.meka.core.domain.CivilDate.isoDayOfWeek(it) - 1) }.forEach { (week, days) ->
+            kotlin.test.assertTrue(days.size <= 2, "$name: ${days.size} sessions suggested in the week of $week")
+        }
         // Walk-through 2026-11-08 A9: two 45-minute sessions are 1 h 30 a week, not "about 1 h".
         ScreenShots.assertShows(compose, name, "1 h 30 a week · 5 lessons left")
         // Walk-through 2026-11-02 A3: the week's time says it's a week's, and the next lesson names its module in full.

@@ -8049,3 +8049,18 @@ last 7 days · 1 slip"); Goals draws them kept green, missed red, as Habits does
 - Fold: `GoalsRoute`'s `WeekDots` (tags `goals-dot-<id>-<i>-<MARK>`); `GoalsScreensTest` checks Brush teeth's seven,
   Drink water's last and No biscuits' slip on the many shots, and every daily habit's dots against the Habits board.
 - Mac: `GoalsScreen`'s habit row draws `dots` with the Habits sheet's colours; Mac checked nightly.
+
+### Found and fixing, week 5 — slice 160 (2026-11-29): A18's Study plan text and this week (g4b 5, 6)
+
+g4b 5: the plan said "2 sessions a week" and "you need 2", yet lessons were suggested for Thu, Fri and Sat of the same
+week, and "the 2 times you picked give 4 sessions a week" didn't say how two times make four. With a finish date, the
+times he picked now book only the sessions a week the plan takes (Monday to Sunday, earliest first); with no date, a
+passed date or when he's behind, every time is offered so the spare ones catch him up. THIS WEEK, Today's nudge and
+the Week board follow, as they read the same sessions. The fit line names each time: "Fits: Train mornings (3) and Sat
+morning (1) give 4 sessions a week; you need 2." g4b 6: the times sheet says which days each falls on ("Evenings ·
+Mon and Wed · 2 sessions a week", "Train mornings · Office days, up to 3"), so Evenings never reads as every evening;
+the suggestion line dates every day once the days named run into a second week ("Wed 21 Oct, Mon 26 Oct, Wed 28 Oct").
+- Core: `StudyRules.planInput`, `StudyRules.booked`, `StudySlot.days`, `gives`; `StudyAutoRules.sessions` caps a
+  week at `booked`; `StudyAutoTest.aFinishDateBooksOnlyTheSessionsAWeekThePlanTakes`; StudyTest / StudyPlanChoicesTest.
+- Fold: `StudyScreensTest`'s plan shots fail if a week has more suggested days than the plan's two.
+- Mac: the times menu shows the core's lines; `testStudyPlanChoicesReachSwift` checks Evenings' days; Mac checked nightly.

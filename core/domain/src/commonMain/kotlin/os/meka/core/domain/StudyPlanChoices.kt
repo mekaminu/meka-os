@@ -74,7 +74,7 @@ object StudyPlanChoiceRules {
     /** Every time he could study with the sessions a week it gives, the ones picked lit (several may be). */
     fun slotsSheet(i: StudyPlanInput): NotifyChoiceSheet = NotifyChoiceSheet(
         StudyRules.SLOTS_LABEL, SLOTS_NOTE,
-        StudyRules.SLOTS.map { choice(it.key, it.name, "${plural(it.perWeek, "session")} a week", it.key in i.slots) },
+        StudyRules.SLOTS.map { choice(it.key, it.name, "${it.days} · ${plural(it.perWeek, "session")} a week", it.key in i.slots) },
     )
 
     /** A tap on a time back to the slot and whether it is now picked; null if it isn't one. */

@@ -89,8 +89,11 @@ data class StudyCourse(
 /** A plan choice (a finish date, a session length, a time he can study): its label, whether it's picked, its key. */
 data class StudyChip(val key: String, val label: String, val on: Boolean, val spoken: String)
 
-/** When he can study ([StudyRules.SLOTS]): "Train mornings" are three sessions a week. */
-data class StudySlot(val key: String, val name: String, val perWeek: Int)
+/**
+ * When he can study ([StudyRules.SLOTS]): "Train mornings" are three sessions a week. [days] says which days of the
+ * week it falls on (walk-through 2026-11-22 g4b 6: "Evenings" read as every evening, so the sheet names them).
+ */
+data class StudySlot(val key: String, val name: String, val perWeek: Int, val days: String = "")
 
 /**
  * What the plan is worked out from (slice 2a): the course's choices and what's left. The apps redo [StudyRules.plan] with
@@ -563,14 +566,7 @@ object StudyRules {
             else -> "Next: ${nextLesson.title}"
         }
         val lastModule = lessons.maxByOrNull { it.pos }?.module
-        val known = lessons.mapNotNull { it.mins }
-        val left = lessons.filter { !it.done }
-        val input = StudyPlanInput(
-            today = today, finishByDay = course.finishByDay, sessionMins = course.sessionMins ?: DEFAULT_SESSION,
-            slots = course.slots, leftLessons = left.size, leftKnownMins = left.mapNotNull { it.mins }.sum(),
-            leftUnknown = left.count { it.mins == null }, avgKnownMins = if (known.isEmpty()) null else (known.sum() + known.size / 2) / known.size,
-            planFromDay = course.planFromDay, planLeft = course.planLeft,
-        )
+        val input = planInput(course, lessons, today)
         return StudyCourseView(
             id = course.id, title = course.title, pct = pct, fraction = if (total == 0) 0f else done.toFloat() / total,
             done = done, total = total, line = line, next = next, allDone = total > 0 && done == total,
@@ -791,11 +787,11 @@ object StudyRules {
     /** Finish-by choices, in weeks from today. */
     val WEEK_CHOICES = listOf(4, 6, 8)
     val SLOTS = listOf(
-        StudySlot("train", "Train mornings", 3),
-        StudySlot("thu", "Thu after work", 1),
-        StudySlot("sat", "Sat morning", 1),
-        StudySlot("eve", "Evenings", 2),
-        StudySlot("night", "Nights", 2),
+        StudySlot("train", "Train mornings", 3, "Office days, up to 3"),
+        StudySlot("thu", "Thu after work", 1, "Thursdays"),
+        StudySlot("sat", "Sat morning", 1, "Saturdays"),
+        StudySlot("eve", "Evenings", 2, "Mon and Wed"),
+        StudySlot("night", "Nights", 2, "Tue and Sun"),
     )
     const val PLAN = "Your plan"
     const val FINISH_LABEL = "Finish by"
@@ -828,6 +824,29 @@ object StudyRules {
     fun minsPerWeek(i: StudyPlanInput, finish: Long): Int =
         ceilDiv(leftMins(i).toLong() * 7, (finish - i.today).coerceAtLeast(1)).toInt()
 
+    /** What [course]'s plan is worked out from, [lessons] being its own. */
+    fun planInput(course: StudyCourse, lessons: List<StudyLesson>, today: Long): StudyPlanInput {
+        val known = lessons.mapNotNull { it.mins }
+        val left = lessons.filter { !it.done }
+        return StudyPlanInput(
+            today = today, finishByDay = course.finishByDay, sessionMins = course.sessionMins ?: DEFAULT_SESSION,
+            slots = course.slots, leftLessons = left.size, leftKnownMins = left.mapNotNull { it.mins }.sum(),
+            leftUnknown = left.count { it.mins == null }, avgKnownMins = if (known.isEmpty()) null else (known.sum() + known.size / 2) / known.size,
+            planFromDay = course.planFromDay, planLeft = course.planLeft,
+        )
+    }
+
+    /**
+     * Walk-through 2026-11-22 g4b 5: the sessions a week the plan books from the times he picked: what finishing by the
+     * date takes (the plan says "2 sessions a week" and "you need 2"), or null for every one the times give (no date,
+     * the date passed, or he's behind and the spare ones catch him up).
+     */
+    fun booked(i: StudyPlanInput): Int? {
+        val finish = i.finishByDay ?: return null
+        if (finish <= i.today || i.leftLessons == 0 || behindBy(i) > 0) return null
+        return sessionsPerWeek(i, finish)
+    }
+
     /** Sessions a week the picked slots give. */
     fun available(slots: Set<String>): Int = SLOTS.filter { it.key in slots }.sumOf { it.perWeek }
 
@@ -839,9 +858,16 @@ object StudyRules {
 
     private fun picked(slots: Set<String>): String = pickedCount(slots).let { if (it == 1) "the time you picked" else "the $it times you picked" }
 
-    /** "the 3 times you picked give 5 sessions a week", "the time you picked gives 1 session a week". */
-    private fun gives(slots: Set<String>, avail: Int): String =
-        "${picked(slots)} ${if (pickedCount(slots) == 1) "gives" else "give"} ${plural(avail, "session")} a week"
+    /**
+     * "Train mornings (3) and Sat morning (1) give 4 sessions a week", "Sat morning gives 1 session a week" (walk-through
+     * 2026-11-22 g4b 5: "the 2 times you picked give 4 sessions a week" didn't say how two times make four).
+     */
+    private fun gives(slots: Set<String>, avail: Int): String {
+        val picked = SLOTS.filter { it.key in slots }
+        if (picked.size == 1) return "${picked[0].name} ${if (picked[0].perWeek == 1) "gives" else "give"} ${plural(avail, "session")} a week"
+        val named = picked.map { "${it.name} (${it.perWeek})" }
+        return "${named.dropLast(1).joinToString(", ")} and ${named.last()} give ${plural(avail, "session")} a week"
+    }
 
     /** "Mon 7 Dec · 6 wks" */
     fun endLabel(day: Long, today: Long): String {
@@ -882,7 +908,7 @@ object StudyRules {
             if (i.sessionMins !in SESSION_CHOICES) add(StudyChip(i.sessionMins.toString(), minsLabel(i.sessionMins), true, "${minsLabel(i.sessionMins)} sessions"))
             SESSION_CHOICES.forEach { m -> add(StudyChip(m.toString(), minsLabel(m), m == i.sessionMins, "$m minute sessions")) }
         }
-        val slots = SLOTS.map { StudyChip(it.key, it.name, it.key in i.slots, "${it.name}, ${plural(it.perWeek, "session")} a week") }
+        val slots = SLOTS.map { StudyChip(it.key, it.name, it.key in i.slots, "${it.name}, ${it.days}, ${plural(it.perWeek, "session")} a week") }
         val avail = available(i.slots)
         var perWeek: String? = null
         var perWeekSub: String? = null

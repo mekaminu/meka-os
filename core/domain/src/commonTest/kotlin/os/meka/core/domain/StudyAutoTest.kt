@@ -45,6 +45,23 @@ class StudyAutoTest {
     }
 
     @Test
+    fun aFinishDateBooksOnlyTheSessionsAWeekThePlanTakes() {
+        // Walk-through 2026-11-22 g4b 5: "2 sessions a week · you need 2" over lessons suggested for Thu, Fri and Sat.
+        // Four 45 min lessons over four weeks is 45 min a week: one session a week of the four the times give.
+        val dated = course.copy(sessionMins = 45, slots = setOf("train", "sat"), finishByDay = mon + 28, planFromDay = mon, planLeft = 4)
+        val lessons = (1..4).map { lesson("l$it", 45, it.toLong()) }
+        val (s, _) = StudyAutoRules.sessions(listOf(dated), lessons, emptyList(), mon, dayOf, { d -> CivilDate.isoDayOfWeek(d) <= 5 })
+        assertEquals(1, StudyRules.booked(StudyRules.planInput(dated, lessons, mon)))
+        assertEquals(listOf(mon, mon + 7), s.map { it.day })
+        val out = StudyAutoRules.suggest(listOf(dated), lessons, s, mon, dayOf)
+        assertEquals(listOf(mon, mon + 7), out.filter { it.suggested }.map { it.plannedDay })
+        // Behind the plan, every time he picked is offered again so the spare ones catch him up.
+        val behind = dated.copy(planFromDay = mon - 14, planLeft = 4)
+        assertNull(StudyRules.booked(StudyRules.planInput(behind, lessons, mon)))
+        assertEquals(8, StudyAutoRules.sessions(listOf(behind), lessons, emptyList(), mon, dayOf, { d -> CivilDate.isoDayOfWeek(d) <= 5 }).first.size)
+    }
+
+    @Test
     fun withNoStudyEventsThePickedTimesGiveTheSessions() {
         val trains = course.copy(slots = setOf("train", "sat"))
         val (s, cal) = StudyAutoRules.sessions(listOf(trains), listOf(lesson("a", 30, 1)), emptyList(), mon, dayOf, { d -> CivilDate.isoDayOfWeek(d) <= 5 })
@@ -143,7 +160,7 @@ class StudyAutoTest {
             listOf(StudySession(mon, 60, "c1"), StudySession(mon + 2, 60, "c1"), StudySession(mon + 7, 60, "c1"), StudySession(mon + 9, 60, "c1")),
             mon, dayOf,
         )
-        assertEquals("4 lessons suggested for your next 4 sessions · Mon, Wed, Mon 2 Nov, … · from the times you picked", StudyAutoRules.line("c1", twoWeeks, false))
+        assertEquals("4 lessons suggested for your next 4 sessions · Mon 26 Oct, Wed 28 Oct, Mon 2 Nov, … · from the times you picked", StudyAutoRules.line("c1", twoWeeks, false))
         // The Week board and Tomorrow read them like planned lessons.
         assertEquals("Study · 2 lessons · about 1 h · Lesson a, Lesson b", StudyRules.tomorrowLine(StudyRules.onDay(lessons, listOf(course), mon + 1, false, dayOf))?.text)
     }
