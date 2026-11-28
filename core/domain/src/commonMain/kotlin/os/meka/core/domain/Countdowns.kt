@@ -104,6 +104,27 @@ data class CountdownsView(
 
 data class CountdownAdded(val line: String, val refused: Boolean)
 
+/**
+ * Countdowns' + Add without an open box on the page (walk-through week 5, A17: "open input boxes … on pages"). + Add
+ * unfolded a field under the title in place; it now opens the one-line sheet the other pages use ([GoalAddSheet]):
+ * "Add a countdown", the example as the field's hint, what to type as its note, Close · Add. Add stays dark until
+ * something is typed; a line Navilife can't read keeps the sheet open with the reason under the field (the core's
+ * [CountdownAdded.line]); one it adds closes the sheet and the page says what was added. Pure.
+ */
+object CountdownAddRules {
+    const val TITLE = "Add a countdown"
+    const val ADD = "Add"
+    const val NOTE = "A name and a date, like \"Sports day 3 July\". Add \"every year\" for one that comes round each year, like \"Pancake day 17 Feb every year\"."
+
+    val sheet: GoalAddSheet = GoalAddSheet(TITLE, CountdownRules.ADD_HINT, CountdownRules.ADD_DESCRIPTION, NOTE, ADD)
+
+    /** What a screen reader says for the sheet's Add ("Add, Add a countdown"). */
+    val addSpoken: String get() = "$ADD, $TITLE"
+
+    /** Add lights once there are words in the field (the core says what's missing from them). */
+    fun canAdd(typed: String): Boolean = typed.isNotBlank()
+}
+
 object CountdownRules {
     const val TITLE = "Countdowns"
     const val ROW_LINE = "Days to go to holidays, birthdays and Christmas"

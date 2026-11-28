@@ -8003,3 +8003,16 @@ height glides as a ticked row leaves (reduced motion: it snaps); the cards stagg
   every shot fails if a section heading, a focus, day, waiting, list or headline title, or the day summary sits outside a
   card or closer than 16 dp to its edge.
 - Mac: `BriefSheet`'s sections each in `WeekAheadCard`. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 156 (2026-11-28): A17 on Countdowns' + Add
+Countdowns' + Add unfolded an open field ("Holiday 13 Feb") under the title in place, with what it added or why it
+couldn't under it (walk-through A17: no open input boxes on pages). + Add now opens the one-line sheet the other pages
+use: "Add a countdown", the example as the field's hint, a note on what to type and "every year", Close · Add. Add is
+dark until something is typed; a line Navilife can't read (no date, no name, passed, too many) keeps the sheet open with
+the reason under the field; one it adds closes the sheet and the page says what was added ("Added Half term · Mon 26 Oct
+· 5 days to go"). Motion: the sheet rises over a fading scrim (reduced motion: a cross-fade). Nothing new stored.
+- Core: `CountdownAddRules` (sheet, `canAdd`, `addSpoken`); `CountdownAddSheetTest`.
+- Fold: `CountdownsPane` (`CheckedLineSheetView`, `COUNTDOWNS_ADD_TAG`, `COUNTDOWNS_ADDED_TAG`); new
+  `CountdownsScreensTest` (shots under `countdowns/`): no open box on the page in any state, and by hand Add dark when
+  empty, a line with no date kept in the sheet with its reason, one with a date added and the sheet closed.
+- Mac: `CountdownsSheet`'s `addSheet` (`CheckedLineSheet`); `testCountdownAddSheetReachesSwift`. Mac checked nightly.

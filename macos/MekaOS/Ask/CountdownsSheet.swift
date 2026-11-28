@@ -4,12 +4,12 @@ import SwiftUI
 /// Ask → Life → Countdowns on the Mac (Countdowns, slice 1), like the Fold's CountdownsPane and the approved design
 /// (`docs/design/countdowns/Countdowns.dc.html`): the days, or sleeps for the boys, to a holiday, a birthday, an
 /// anniversary or Christmas. The one on Today (else the soonest) sits large with a ring; the rest are two-column cards.
-/// + Add opens a field ("Holiday 13 Feb", "… every year"); birthdays in Gifts, trips, the next school holiday and Christmas appear by
+/// + Add opens the one-line sheet ("Holiday 13 Feb", "… every year"; A17: no open box on the page); birthdays in Gifts, trips, the next school holiday and Christmas appear by
 /// themselves. Click one to show it big (name, a huge number, twinkling dots) with Show on Today, Remove or Hide, and
 /// Done. Only Strings and Bools cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); the hero, switch and cards stagger in; the ring sweeps from the top to its
-/// fill on the replan spring; numbers cross-fade when Days · Sleeps flips; the field unfolds on the expand spring; the
+/// fill on the replan spring; numbers cross-fade when Days · Sleeps flips; the add sheet slides in (system); the
 /// big view scale-fades in and its dots twinkle (2.4 s, staggered). Reduce Motion: cross-fades, the ring shown filled,
 /// the dots still.
 struct CountdownsSheet: View {
@@ -18,7 +18,6 @@ struct CountdownsSheet: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     @State private var adding = false
-    @State private var text = ""
     @State private var said: CoreModel.GiftSaid?
     /// The countdown shown big, if any.
     @State private var big: String?
@@ -34,7 +33,7 @@ struct CountdownsSheet: View {
                     Text(CountdownRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
                     Spacer()
                     Button("+ Add") {
-                        withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle() }
+                        adding = true
                         said = nil
                     }
                     .buttonStyle(MekaPressStyle())
@@ -42,25 +41,14 @@ struct CountdownsSheet: View {
                     .foregroundStyle(palette.onAccent)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                     .background(palette.accent, in: Capsule())
-                    .accessibilityLabel("Add a countdown")
+                    .accessibilityLabel(CountdownAddRules.shared.TITLE)
                 }
-                if adding {
-                    TextField(CountdownRules.shared.ADD_HINT, text: $text)
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel(CountdownRules.shared.ADD_DESCRIPTION)
-                        .onSubmit {
-                            let typed = text
-                            text = ""
-                            Task { said = await model.addCountdown(typed) }
-                        }
+                // What the add sheet just added; a refusal stays in the sheet, under its field.
+                if let said, !said.refused {
+                    Text(said.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
                         .transition(.opacity)
-                    if let said {
-                        Text(said.line).font(MekaType.caption)
-                            .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
-                    }
                 }
                 UnitSwitch(sleeps: v?.sleeps ?? false, palette: palette) { model.setCountdownSleeps($0) }
                     .staggeredAppear(1)
@@ -115,6 +103,22 @@ struct CountdownsSheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: big)
         .frame(width: 520)
         .background(palette.surface)
+        .sheet(isPresented: $adding) { addSheet }
+    }
+
+    /// + Add's one-line sheet (walk-through week 5, A17: no open box on the page; core CountdownAddRules): a line the
+    /// core can't read keeps it open with the reason under the field; one it adds closes it and the page says so.
+    private var addSheet: some View {
+        CheckedLineSheet(
+            sheet: CountdownAddRules.shared.sheet, palette: palette, initial: "",
+            canSave: { CountdownAddRules.shared.canAdd(typed: $0) },
+            close: { adding = false }
+        ) { typed in
+            guard let r = await model.addCountdown(typed) else { return nil }
+            if r.refused { return r.line }
+            said = r
+            return nil
+        }
     }
 }
 

@@ -9,12 +9,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,10 +70,10 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
-import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.CountdownAdded
+import os.meka.core.domain.CountdownAddRules
 import os.meka.core.domain.CountdownIcon
 import os.meka.core.domain.CountdownRow
 import os.meka.core.domain.CountdownRules
@@ -84,16 +82,22 @@ import os.meka.core.facade.MekaCore
 /** The pane's own list, for the hand tests' bounded scrolls. */
 const val COUNTDOWNS_LIST_TAG = "countdowns-list"
 
+/** + Add, which opens the add sheet. */
+const val COUNTDOWNS_ADD_TAG = "countdowns-add"
+
+/** The line under the title saying what the sheet added. */
+const val COUNTDOWNS_ADDED_TAG = "countdowns-added"
+
 /**
  * Ask → Life → Countdowns (Countdowns, slice 1; the approved design `docs/design/countdowns/Countdowns.dc.html`): the
  * days, or sleeps for the boys, to a holiday, a birthday, an anniversary or Christmas. The one on Today (else the
- * soonest) sits large with a ring and its number; the rest are two-column cards, soonest first. + Add opens a field
- * ("Holiday 13 Feb", "… every year"); birthdays in Gifts, trips, the next school holiday and Christmas appear by themselves. A tap shows one full
+ * soonest) sits large with a ring and its number; the rest are two-column cards, soonest first. + Add opens the one-line
+ * sheet ("Holiday 13 Feb", "… every year"; walk-through week 5, A17: no open box on the page); birthdays in Gifts, trips, the next school holiday and Christmas appear by themselves. A tap shows one full
  * screen (its name, a huge number, twinkling dots) with Show on Today, Remove (or Hide for an automatic one) and Done.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the hero, switch and cards stagger in 40 ms
  * apart (cards two to a row); the ring sweeps from the top to its fill on the replan spring, and the numbers cross-fade
- * when Days · Sleeps flips (the lit half blends across); the field unfolds on the expand spring; the full-screen view
+ * when Days · Sleeps flips (the lit half blends across); the add sheet rises over a fading scrim; the full-screen view
  * scale-fades in and its dots twinkle (2.4 s, staggered); Add, Show on Today and the switch give a light haptic (a tick
  * when refused), Remove and Hide a tick. Reduced motion: cross-fades, the ring shown filled, the dots still.
  */
@@ -128,30 +132,17 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
                     Text(
                         "+ Add", style = MekaType.metaStrong, color = Meka.colors.onAccent,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                            .clickable(role = Role.Button) { haptics.light(); adding = !adding; said = null }
-                            .semantics { contentDescription = "Add a countdown" }
+                            .clickable(role = Role.Button) { haptics.light(); adding = true; said = null }
+                            .semantics { contentDescription = CountdownAddRules.TITLE }
+                            .testTag(COUNTDOWNS_ADD_TAG)
                             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                     )
                 }
             }
-            item(key = "field") {
-                AnimatedVisibility(
-                    visible = adding,
-                    enter = if (reduced) fadeIn() else fadeIn() + expandVertically(MekaMotion.expand(reduced)),
-                    exit = if (reduced) fadeOut() else fadeOut() + shrinkVertically(MekaMotion.expand(reduced)),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Field(CountdownRules.ADD_HINT, description = CountdownRules.ADD_DESCRIPTION) { text ->
-                            scope.launch {
-                                val r = runCatching { core.addCountdown(text) }.getOrNull()
-                                if (r?.refused == false) haptics.light() else haptics.tick()
-                                said = r
-                            }
-                        }
-                        Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "countdowns-added") { r ->
-                            r?.let { Text(it.line, style = MekaType.caption, color = saidColor) }
-                        }
-                    }
+            // What the sheet just added ("Added Holiday · Sat 13 Feb · 77 days to go"); a refusal stays in the sheet.
+            item(key = "added") {
+                Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "countdowns-added") { r ->
+                    r?.let { Text(it.line, style = MekaType.caption, color = saidColor, modifier = Modifier.testTag(COUNTDOWNS_ADDED_TAG)) }
                 }
             }
             item(key = "units") {
@@ -205,6 +196,24 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
                 },
                 onRemove = { haptics.tick(); big = null; scope.launch { runCatching { core.removeCountdown(r.key) } } },
                 onDone = { big = null },
+            )
+        }
+        if (adding) {
+            // Walk-through week 5, A17: + Add opens the one-line sheet, not a box unfolding on the page. A line the core
+            // can't read keeps the sheet open with the reason under the field; one it adds closes it and the page says so.
+            os.meka.android.goals.CheckedLineSheetView(
+                CountdownAddRules.sheet, "", canSave = CountdownAddRules::canAdd, maxLength = CountdownRules.MAX_NAME + 40,
+                submit = { typed, done ->
+                    scope.launch {
+                        val r = runCatching { core.addCountdown(typed) }.getOrNull()
+                        when {
+                            r == null -> done(null)
+                            r.refused -> { haptics.tick(); done(r.line) }
+                            else -> { said = r; done(null) }
+                        }
+                    }
+                },
+                onClose = { adding = false },
             )
         }
     }

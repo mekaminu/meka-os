@@ -380,3 +380,24 @@ class CountdownsTest {
         assertNull(SpendPlanRules.countdownLinks(listOf(p), emptyList(), thu).single().toGo)
     }
 }
+
+/** Walk-through week 5, A17: Countdowns' + Add opens a one-line sheet, not a box unfolding on the page. */
+class CountdownAddSheetTest {
+    @Test
+    fun theSheetSaysWhatToType() {
+        val s = CountdownAddRules.sheet
+        assertEquals("Add a countdown", s.title)
+        assertEquals(CountdownRules.ADD_HINT, s.hint)
+        assertEquals(CountdownRules.ADD_DESCRIPTION, s.spokenHint)
+        assertEquals("Add", s.addLabel)
+        assertTrue(s.note.contains("every year"))
+        assertEquals("Add, Add a countdown", CountdownAddRules.addSpoken)
+    }
+
+    @Test
+    fun addLightsOnlyWithWords() {
+        assertFalse(CountdownAddRules.canAdd(""))
+        assertFalse(CountdownAddRules.canAdd("   "))
+        assertTrue(CountdownAddRules.canAdd("Holiday 13 Feb"))
+    }
+}

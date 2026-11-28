@@ -3670,6 +3670,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(rules.named(onToday: true, name: CallChoiceRules.shared.ON))
     }
 
+    func testCountdownAddSheetReachesSwift() {
+        // Walk-through week 5, A17: Countdowns' + Add opens a one-line sheet, Add lit once something is typed.
+        let rules = CountdownAddRules.shared
+        XCTAssertEqual(rules.sheet.title, "Add a countdown")
+        XCTAssertEqual(rules.sheet.hint, CountdownRules.shared.ADD_HINT)
+        XCTAssertEqual(rules.sheet.addLabel, "Add")
+        XCTAssertFalse(rules.canAdd(typed: "  "))
+        XCTAssertTrue(rules.canAdd(typed: "Holiday 13 Feb"))
+    }
+
     func testCalendarRenameSheetReachesSwift() {
         // Walk-through week 5, A17: Calendars' Rename opens a one-line sheet, Save lit only for a change.
         let rules = CalendarRenameRules.shared
