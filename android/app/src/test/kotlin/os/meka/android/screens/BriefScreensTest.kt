@@ -64,6 +64,7 @@ import os.meka.core.sync.SyncTransport
 import os.meka.core.sync.fv
 import kotlin.random.Random
 import kotlin.test.fail
+import os.meka.android.today.BRIEF_SECTION_CARD_TAG
 
 /**
  * The quality gate, slice 46 (build plan: "the rest of Ask's places", Brief next): the morning brief on the Fold's
@@ -258,11 +259,37 @@ class BriefScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.dayLines.map { it.title } + v.headlines.map { it.title }, mustShow = false)
+        assertInCards(name, v)
         // Topics is a real row: 48 dp to tap, like News's.
         compose.onAllNodes(hasTestTag(BRIEF_TOPICS_ROW_TAG)).fetchSemanticsNodes().firstOrNull()?.let { topics ->
             val touchDp = topics.boundsInRoot.height / compose.density.density
             if (touchDp < 47.5f) fail("$name: Topics is ${touchDp.toInt()} dp tall to tap (at least 48)")
         }
+    }
+
+    /**
+     * Walk-through 2026-11-22, A17 (g3b 10): the Brief was plain stacked text on black. Its sections' headings, rows and
+     * lines are each drawn inside a card, the words at least 16 dp in from its edge. Words scrolled away are skipped.
+     */
+    private fun assertInCards(name: String, v: os.meka.core.domain.MorningBriefView) {
+        val cards = compose.onAllNodes(hasTestTag(BRIEF_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        if (cards.isEmpty()) fail("$name: nothing on the Brief is drawn as a card")
+        val words = listOf("TODAY", "HEADLINES") +
+            (if (v.waiting.isEmpty()) emptyList() else listOf("WAITING ON")) +
+            (if (v.attention.isEmpty()) emptyList() else listOf("ON YOUR LISTS")) +
+            (v.focusLines + v.dayLines).map { LoneWordGlue.kept(it.title) } + v.headlines.map { LoneWordGlue.kept(it.title) } +
+            v.waiting.map { LoneWordGlue.kept(it.title) } + v.attention.map { LoneWordGlue.kept(it.title) } + LoneWordGlue.kept(v.daySummary)
+        var seen = 0
+        words.distinct().forEach { text ->
+            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return@forEach
+            if (word.height <= 0f) return@forEach
+            seen++
+            val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
+                ?: fail("$name: \"$text\" sits bare on the page, not inside a card")
+            val inset = (word.left - card.left) / compose.density.density
+            if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from its card's edge, not 16")
+        }
+        if (seen == 0) fail("$name: none of the Brief's sections were on screen to check")
     }
 
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {

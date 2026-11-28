@@ -277,11 +277,11 @@ internal val SHUT_CARD_INSET = MekaSpace.m
  * Light edge, the words [SHUT_CARD_INSET] in. Its height glides as rows leave or arrive (reduced motion: it snaps).
  */
 @Composable
-internal fun ShutCard(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun ShutCard(modifier: Modifier, tag: String = SHUTDOWN_SECTION_CARD_TAG, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.l)
     Column(
         modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
-            .animateContentSize(MekaMotion.expand(Meka.reducedMotion)).testTag(SHUTDOWN_SECTION_CARD_TAG)
+            .animateContentSize(MekaMotion.expand(Meka.reducedMotion)).testTag(tag)
             .padding(horizontal = SHUT_CARD_INSET, vertical = MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) { content() }

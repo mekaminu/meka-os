@@ -7991,3 +7991,15 @@ Nothing new stored.
   today or a tomorrow row sits outside a card or closer than 16 dp to its edge.
 - Mac: `ShutdownSheet`'s `doneCard`, `leftCard` and `tomorrowCard` and the wake alarm in `WeekAheadCard`. Mac checked
   nightly.
+
+### Found and fixing, week 5 — slice 155 (2026-11-28): A17 on the Brief: its sections are cards (g3b 10)
+The morning brief read as plain stacked text on black (walk-through g3b 10). Focus (its rows and the smaller ones
+counted), Waiting on you, Today (the summary, plan and pressure lines, a failed tick's line and the day's rows), Waiting on,
+On your lists, Habits and Fasting (one card, each under its own label) and Headlines (the Topics row, raised, and the
+headlines) are now each one card, as Shut down's (slice 154): the surface, the large radius, Light's edge, the words
+16 dp in. The greeting, date lines, Listen and Length stay above the cards; the one-liner and Got it below. A card's
+height glides as a ticked row leaves (reduced motion: it snaps); the cards stagger in, not the rows. Nothing new stored.
+- Fold: `BriefPane` (`BriefSection` over `ShutCard(tag = BRIEF_SECTION_CARD_TAG)`); `BriefScreensTest.assertInCards` on
+  every shot fails if a section heading, a focus, day, waiting, list or headline title, or the day summary sits outside a
+  card or closer than 16 dp to its edge.
+- Mac: `BriefSheet`'s sections each in `WeekAheadCard`. Mac checked nightly.

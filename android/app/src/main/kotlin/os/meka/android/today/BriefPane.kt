@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -208,22 +208,20 @@ fun BriefPane(core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, o
             }
         }
 
+        // Walk-through 2026-11-22, A17 (g3b 10): the Brief was plain stacked text on black. Focus, Waiting on you,
+        // Today, Waiting on, On your lists, Habits and Fasting, and Headlines are each one card ([ShutCard], as Shut
+        // down's and Week ahead's are: the surface, the large radius, the Light edge, the words 16 dp in); a card
+        // glides to its new height as a ticked row leaves (reduced motion: it snaps).
+
         // Slice 3: the focus the spoken brief names, with why, then the smaller ones counted and Needs you.
         if (focusLines.isNotEmpty() || v.focusMore != null || v.needsYouLine != null) {
-            item(key = "h-focus") {
-                SectionLabel("Focus", Modifier.animateItem().appear(rememberAppearance(1)))
-            }
-            items(focusLines, key = { it.id }) { r ->
-                BriefDayRow(r, Modifier.animateItem().appear(rememberAppearance(1)), tick)
-            }
-            val more = listOfNotNull(v.focusMore, v.needsYouLine)
-            if (more.isNotEmpty()) {
-                item(key = "f-more") {
-                    Column(Modifier.padding(bottom = MekaSpace.m).animateItem().appear(rememberAppearance(1))) {
-                        more.forEach { line ->
-                            Crossfade(line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "focus-more") {
-                                Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(vertical = MekaSpace.xxs))
-                            }
+            item(key = "focus") {
+                BriefSection(Modifier.animateItem().appear(rememberAppearance(1))) {
+                    SectionLabel("Focus")
+                    focusLines.forEach { r -> key("f-" + r.id) { BriefDayRow(r, Modifier, tick) } }
+                    listOfNotNull(v.focusMore, v.needsYouLine).forEach { line ->
+                        Crossfade(line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "focus-more") {
+                            Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(vertical = MekaSpace.xxs))
                         }
                     }
                 }
@@ -232,89 +230,79 @@ fun BriefPane(core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, o
 
         // Slice 4: who's waiting on you — urgent voice messages (lit), then what people asked for — as the brief says.
         if (v.asks.isNotEmpty()) {
-            item(key = "h-asks") {
-                SectionLabel("Waiting on you", Modifier.animateItem().appear(rememberAppearance(1)))
+            item(key = "asks") {
+                BriefSection(Modifier.animateItem().appear(rememberAppearance(1))) {
+                    SectionLabel("Waiting on you")
+                    v.asks.forEach { a ->
+                        key("k-" + a.id) {
+                            Text(LoneWordGlue.kept(a.line), style = MekaType.body, color = if (a.urgent) Meka.colors.accent else Meka.colors.textPrimary,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).semantics { contentDescription = a.spoken })
+                        }
+                    }
+                }
             }
-            items(v.asks, key = { "k-" + it.id }) { a ->
-                Text(LoneWordGlue.kept(a.line), style = MekaType.body, color = if (a.urgent) Meka.colors.accent else Meka.colors.textPrimary,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).animateItem().appear(rememberAppearance(1))
-                        .semantics { contentDescription = a.spoken })
-            }
-            item(key = "k-gap") { Spacer(Modifier.height(MekaSpace.m)) }
         }
 
-        item(key = "h-day") {
-            Column(Modifier.animateItem().appear(rememberAppearance(1))) {
+        item(key = "day") {
+            BriefSection(Modifier.animateItem().appear(rememberAppearance(1))) {
                 SectionLabel("Today")
-                Text(LoneWordGlue.kept(v.daySummary), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xs))
+                Text(LoneWordGlue.kept(v.daySummary), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 // Week board slice 5 (A15: no second count): "3 carried over from earlier days · about 4h of tasks".
-                v.planLine?.let { plan ->
-                    Text(LoneWordGlue.kept(plan), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xs))
-                }
+                v.planLine?.let { plan -> Text(LoneWordGlue.kept(plan), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
                 // Week board item (10): "Friday is stacking up: Trip form, Council tax and Gym" in amber.
-                v.pressureLine?.let { line ->
-                    Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.calendar3, modifier = Modifier.padding(bottom = MekaSpace.xs))
-                }
+                v.pressureLine?.let { line -> Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.calendar3) }
+                // A tick whose write failed: the task is back, and this says why.
+                failed?.let { line -> Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.critical) }
+                // Fold review 2026-10-09 07:26, item 7: titles on one left edge in the regular weight, a tick circle for a
+                // task (completes it like Today's rows: ring, check, light haptic, then the row leaves), a dot for an event.
+                dayLines.forEach { r -> key("d-" + r.id) { BriefDayRow(r, Modifier, tick) } }
             }
-        }
-        // Fold review 2026-10-09 07:26, item 7: titles on one left edge in the regular weight, a tick circle for a
-        // task (completes it like Today's rows: ring, check, light haptic, then the row leaves), a dot for an event.
-        failed?.let { line ->
-            item(key = "d-failed") {
-                Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.critical,
-                    modifier = Modifier.animateItem().appear(rememberAppearance(1)))
-            }
-        }
-        items(dayLines, key = { "d-" + it.id }) { r ->
-            BriefDayRow(r, Modifier.animateItem().appear(rememberAppearance(1)), tick)
         }
 
         // Walk-through 2026-11-22 A15: the label and the rows say it; only chases the rows don't show are counted.
         if (v.waiting.isNotEmpty()) {
-            item(key = "h-waiting") {
-                Column(Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(2))) {
+            item(key = "waiting") {
+                BriefSection(Modifier.animateItem().appear(rememberAppearance(2))) {
                     SectionLabel("Waiting on")
-                    v.waitingHead?.let { head ->
-                        Text(LoneWordGlue.kept(head), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xs))
+                    v.waitingHead?.let { head -> Text(LoneWordGlue.kept(head), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
+                    v.waiting.forEach { w -> key("w-" + w.id) { WaitingLine(w, Modifier) } }
+                    if (v.waitingTotal > v.waiting.size) {
+                        Text("+${v.waitingTotal - v.waiting.size} more in Lists", style = MekaType.caption, color = Meka.colors.textTertiary)
                     }
-                }
-            }
-            items(v.waiting, key = { "w-" + it.id }) { w -> WaitingLine(w, Modifier.animateItem().appear(rememberAppearance(2))) }
-            if (v.waitingTotal > v.waiting.size) {
-                item(key = "w-more") {
-                    Text("+${v.waitingTotal - v.waiting.size} more in Lists", style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().appear(rememberAppearance(2)))
                 }
             }
         }
 
         if (v.attention.isNotEmpty()) {
-            item(key = "h-lists") {
-                SectionLabel("On your lists", Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(3)))
+            item(key = "lists") {
+                BriefSection(Modifier.animateItem().appear(rememberAppearance(3))) {
+                    SectionLabel("On your lists")
+                    v.attention.forEach { a -> key("a-" + a.id) { AttentionLine(a, Modifier) } }
+                }
             }
-            items(v.attention, key = { "a-" + it.id }) { a -> AttentionLine(a, Modifier.animateItem().appear(rememberAppearance(3))) }
         }
 
         // A15: habits and a running fast each under their own label, so the fast doesn't read as the habit.
         val you = listOfNotNull(v.habitsShown?.let { "Habits" to it }, v.fastingShown?.let { "Fasting" to it })
         if (you.isNotEmpty()) {
-            item(key = "h-you") {
-                Column(Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(4))) {
+            item(key = "you") {
+                BriefSection(Modifier.animateItem().appear(rememberAppearance(4))) {
                     you.forEachIndexed { i, (label, line) ->
-                        SectionLabel(label, if (i > 0) Modifier.padding(top = MekaSpace.m) else Modifier)
+                        SectionLabel(label, if (i > 0) Modifier.padding(top = MekaSpace.xs) else Modifier)
                         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs))
                     }
                 }
             }
         }
 
-        item(key = "h-news") {
-            Column(Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(5))) {
+        item(key = "news") {
+            BriefSection(Modifier.animateItem().appear(rememberAppearance(5))) {
                 SectionLabel("Headlines")
                 // Walk-through week 5, A17: the topics are one "Topics" · "Barça, AI +2" › row opening a sheet of ticks
-                // (the same rules as News's, synced), not a Topics/Done toggle unfolding a wall of chips.
-                Box(Modifier.padding(top = MekaSpace.xs, bottom = MekaSpace.xs).testTag(BRIEF_TOPICS_ROW_TAG)) {
-                    NotifyChoiceRowView(NewsChoiceRules.topicsRow(v.newsTopics)) { haptics.tick(); topicsOpen = true }
+                // (the same rules as News's, synced), not a Topics/Done toggle unfolding a wall of chips. Raised, as a
+                // row inside a card is.
+                Box(Modifier.padding(vertical = MekaSpace.xxs).testTag(BRIEF_TOPICS_ROW_TAG)) {
+                    NotifyChoiceRowView(NewsChoiceRules.topicsRow(v.newsTopics), raised = true) { haptics.tick(); topicsOpen = true }
                 }
                 if (topicsOpen) NotifyChoiceSheetView(
                     NewsChoiceRules.topicsSheet(v.newsTopics),
@@ -328,11 +316,9 @@ fun BriefPane(core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, o
                     v.newsTopics.none { it.chosen } -> NewsNote("No topics chosen. Open Topics to pick some.")
                     v.headlines.isEmpty() -> NewsNote("No headlines yet. They're fetched every hour.")
                 }
-            }
-        }
-        items(v.headlines, key = { "n-" + it.id }) { h ->
-            HeadlineLine(h, Modifier.animateItem().appear(rememberAppearance(5))) { url ->
-                runCatching { uriHandler.openUri(url) }
+                v.headlines.forEach { h ->
+                    key("n-" + h.id) { HeadlineLine(h, Modifier) { url -> runCatching { uriHandler.openUri(url) } } }
+                }
             }
         }
 
@@ -386,6 +372,14 @@ private fun ListenPill(speaking: Boolean, preparing: Boolean = false, modifier: 
         }
     }
 }
+
+/** The tag on each of the Brief's cards (Focus, Today, Waiting on, On your lists, Habits, Headlines), for the screen test. */
+internal const val BRIEF_SECTION_CARD_TAG = "brief-section-card"
+
+/** Walk-through 2026-11-22, A17 (g3b 10): one of the Brief's cards, drawn as Shut down's are ([ShutCard]). */
+@Composable
+private fun BriefSection(modifier: Modifier, content: @Composable () -> Unit) =
+    ShutCard(modifier, tag = BRIEF_SECTION_CARD_TAG, content = content)
 
 /** Test tag on each of the brief's Today rows (BriefDayRowTest). */
 internal const val BRIEF_DAY_ROW_TAG = "brief-day-row"

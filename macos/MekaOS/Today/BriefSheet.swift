@@ -69,116 +69,128 @@ struct BriefSheet: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        // Walk-through 2026-11-22, A17 (g3b 10): the Brief was plain stacked text. Focus, Waiting on
+                        // you, Today, Waiting on, On your lists, Habits and Fasting, and Headlines are each a card
+                        // (WeekAheadCard, as Shut down's and the Fold's), the words 16 pt in.
                         // Slice 3: the focus the spoken brief names, with why, the smaller ones counted, Needs you.
                         let focusMore = [v.focusMore, v.needsYouLine].compactMap { $0 }
                         if !model.briefLines(v.focusLines).isEmpty || !focusMore.isEmpty {
-                            SectionLabel("Focus", palette).staggeredAppear(1)
-                            ForEach(model.briefLines(v.focusLines), id: \.id) { r in
-                                BriefDayRow(line: r, palette: palette).staggeredAppear(1)
+                            WeekAheadCard(palette: palette) {
+                                SectionLabel("Focus", palette)
+                                ForEach(model.briefLines(v.focusLines), id: \.id) { r in BriefDayRow(line: r, palette: palette) }
+                                ForEach(focusMore, id: \.self) { line in
+                                    Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                        .contentTransition(.opacity)
+                                }
                             }
-                            ForEach(focusMore, id: \.self) { line in
-                                Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                    .contentTransition(.opacity).staggeredAppear(1)
-                            }
-                            Spacer().frame(height: MekaSpace.m)
+                            .staggeredAppear(1)
                         }
                         // Slice 4: who's waiting on you — urgent voice messages (accent), then requests — as the brief says.
                         if !v.asks.isEmpty {
-                            SectionLabel("Waiting on you", palette).staggeredAppear(1)
-                            ForEach(v.asks, id: \.id) { a in
-                                Text(LoneWordGlue.shared.kept(line: a.line)).font(MekaType.body)
-                                    .foregroundStyle(a.urgent ? palette.accent : palette.textPrimary)
-                                    .padding(.vertical, MekaSpace.xxs)
-                                    .accessibilityLabel(a.spoken)
-                                    .staggeredAppear(1)
+                            WeekAheadCard(palette: palette) {
+                                SectionLabel("Waiting on you", palette)
+                                ForEach(v.asks, id: \.id) { a in
+                                    Text(LoneWordGlue.shared.kept(line: a.line)).font(MekaType.body)
+                                        .foregroundStyle(a.urgent ? palette.accent : palette.textPrimary)
+                                        .padding(.vertical, MekaSpace.xxs)
+                                        .accessibilityLabel(a.spoken)
+                                }
                             }
-                            Spacer().frame(height: MekaSpace.m)
-                        }
-                        SectionLabel("Today", palette).staggeredAppear(1)
-                        Text(LoneWordGlue.shared.kept(line: v.daySummary)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                            .contentTransition(.opacity)
                             .staggeredAppear(1)
-                        // Week board slice 5 (A15: no second count): "3 carried over from earlier days · about 4h of tasks".
-                        if let plan = v.planLine {
-                            Text(LoneWordGlue.shared.kept(line: plan)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                        }
+                        WeekAheadCard(palette: palette) {
+                            SectionLabel("Today", palette)
+                            Text(LoneWordGlue.shared.kept(line: v.daySummary)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                                 .contentTransition(.opacity)
-                                .staggeredAppear(1)
+                            // Week board slice 5 (A15: no second count): "3 carried over from earlier days · about 4h of tasks".
+                            if let plan = v.planLine {
+                                Text(LoneWordGlue.shared.kept(line: plan)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                    .contentTransition(.opacity)
+                            }
+                            // Week board item (10): "Friday is stacking up: Trip form, Council tax and Gym" in amber.
+                            if let line = v.pressureLine {
+                                Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta).foregroundStyle(palette.calendar3)
+                                    .contentTransition(.opacity)
+                            }
+                            // Fold review 2026-10-09 07:26, item 7: titles on one left edge in the regular weight, a
+                            // tick circle for a task (completes it like Today's rows), a dot for an event.
+                            ForEach(model.briefLines(v.dayLines), id: \.id) { r in BriefDayRow(line: r, palette: palette) }
                         }
-                        // Week board item (10): "Friday is stacking up: Trip form, Council tax and Gym" in amber.
-                        if let line = v.pressureLine {
-                            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta).foregroundStyle(palette.calendar3)
-                                .contentTransition(.opacity)
-                                .staggeredAppear(1)
-                        }
-                        // Fold review 2026-10-09 07:26, item 7: titles on one left edge in the regular weight, a
-                        // tick circle for a task (completes it like Today's rows), a dot for an event.
-                        ForEach(model.briefLines(v.dayLines), id: \.id) { r in
-                            BriefDayRow(line: r, palette: palette).staggeredAppear(1)
-                        }
+                        .staggeredAppear(1)
 
                         // Walk-through 2026-11-22 A15: the label and the rows say it; only chases the rows don't show are counted.
                         if !v.waiting.isEmpty {
-                            SectionLabel("Waiting on", palette).padding(.top, MekaSpace.l).staggeredAppear(2)
-                            if let head = v.waitingHead {
-                                Text(LoneWordGlue.shared.kept(line: head)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).staggeredAppear(2)
-                            }
-                            ForEach(v.waiting, id: \.id) { w in
-                                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                    Text(LoneWordGlue.shared.kept(line: w.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                                    Text(LoneWordGlue.shared.kept(line: w.meta)).font(MekaType.caption)
-                                        .foregroundStyle(w.state == .due ? palette.accent : palette.textTertiary)
+                            WeekAheadCard(palette: palette) {
+                                SectionLabel("Waiting on", palette)
+                                if let head = v.waitingHead {
+                                    Text(LoneWordGlue.shared.kept(line: head)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                                 }
-                                .padding(.vertical, MekaSpace.xs).padding(.horizontal, MekaSpace.xs)
-                                .staggeredAppear(2)
+                                ForEach(v.waiting, id: \.id) { w in
+                                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                                        Text(LoneWordGlue.shared.kept(line: w.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                        Text(LoneWordGlue.shared.kept(line: w.meta)).font(MekaType.caption)
+                                            .foregroundStyle(w.state == .due ? palette.accent : palette.textTertiary)
+                                    }
+                                    .padding(.vertical, MekaSpace.xs)
+                                }
+                                if Int(v.waitingTotal) > v.waiting.count {
+                                    Text("+\(Int(v.waitingTotal) - v.waiting.count) more in Lists")
+                                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                }
                             }
-                            if Int(v.waitingTotal) > v.waiting.count {
-                                Text("+\(Int(v.waitingTotal) - v.waiting.count) more in Lists")
-                                    .font(MekaType.caption).foregroundStyle(palette.textTertiary).staggeredAppear(2)
-                            }
+                            .staggeredAppear(2)
                         }
 
                         if !v.attention.isEmpty {
-                            SectionLabel("On your lists", palette).padding(.top, MekaSpace.l).staggeredAppear(3)
-                            ForEach(v.attention, id: \.id) { a in
-                                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                    Text(LoneWordGlue.shared.kept(line: a.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                                    if let d = a.detail { Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.accent) }
+                            WeekAheadCard(palette: palette) {
+                                SectionLabel("On your lists", palette)
+                                ForEach(v.attention, id: \.id) { a in
+                                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                                        Text(LoneWordGlue.shared.kept(line: a.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                        if let d = a.detail { Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.accent) }
+                                    }
+                                    .padding(.vertical, MekaSpace.xs)
                                 }
-                                .padding(.vertical, MekaSpace.xs).padding(.horizontal, MekaSpace.xs)
-                                .staggeredAppear(3)
                             }
+                            .staggeredAppear(3)
                         }
 
                         // A15: habits and a running fast each under their own label, so the fast doesn't read as the habit.
-                        if let habits = v.habitsShown {
-                            SectionLabel("Habits", palette).padding(.top, MekaSpace.l).staggeredAppear(4)
-                            Text(LoneWordGlue.shared.kept(line: habits)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).staggeredAppear(4)
-                        }
-                        if let fast = v.fastingShown {
-                            SectionLabel("Fasting", palette).padding(.top, v.habitsShown == nil ? MekaSpace.l : MekaSpace.m).staggeredAppear(4)
-                            Text(LoneWordGlue.shared.kept(line: fast)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).staggeredAppear(4)
+                        if v.habitsShown != nil || v.fastingShown != nil {
+                            WeekAheadCard(palette: palette) {
+                                if let habits = v.habitsShown {
+                                    SectionLabel("Habits", palette)
+                                    Text(LoneWordGlue.shared.kept(line: habits)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                }
+                                if let fast = v.fastingShown {
+                                    SectionLabel("Fasting", palette).padding(.top, v.habitsShown == nil ? 0 : MekaSpace.xs)
+                                    Text(LoneWordGlue.shared.kept(line: fast)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                            .staggeredAppear(4)
                         }
 
-                        HStack {
-                            SectionLabel("Headlines", palette)
-                            Spacer()
-                            // Walk-through week 5, A17: "Topics · Barça, AI +2", a menu of the core's ticks, as the Fold's row
-                            // and sheet (and News's), each topic saying what being chosen does.
-                            topicsMenu(v.newsTopics)
-                                .menuStyle(.borderlessButton).fixedSize()
+                        WeekAheadCard(palette: palette) {
+                            HStack {
+                                SectionLabel("Headlines", palette)
+                                Spacer()
+                                // Walk-through week 5, A17: "Topics · Barça, AI +2", a menu of the core's ticks, as the Fold's row
+                                // and sheet (and News's), each topic saying what being chosen does.
+                                topicsMenu(v.newsTopics)
+                                    .menuStyle(.borderlessButton).fixedSize()
+                            }
+                            if !v.newsTopics.contains(where: \.chosen) {
+                                Text("No topics chosen. Open Topics to pick some.").font(MekaType.caption)
+                                    .foregroundStyle(palette.textTertiary)
+                            } else if v.headlines.isEmpty {
+                                Text("No headlines yet. They're fetched every hour.").font(MekaType.caption)
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                            ForEach(v.headlines, id: \.id) { h in
+                                HeadlineRow(headline: h, palette: palette) { url in openURL(url) }
+                            }
                         }
-                        .padding(.top, MekaSpace.l).staggeredAppear(5)
-                        if !v.newsTopics.contains(where: \.chosen) {
-                            Text("No topics chosen. Open Topics to pick some.").font(MekaType.caption)
-                                .foregroundStyle(palette.textTertiary).staggeredAppear(5)
-                        } else if v.headlines.isEmpty {
-                            Text("No headlines yet. They're fetched every hour.").font(MekaType.caption)
-                                .foregroundStyle(palette.textTertiary).staggeredAppear(5)
-                        }
-                        ForEach(v.headlines, id: \.id) { h in
-                            HeadlineRow(headline: h, palette: palette) { url in openURL(url) }
-                                .staggeredAppear(5)
-                        }
+                        .staggeredAppear(5)
                         // Slice 3: the one-liner the spoken brief closes with.
                         Text(LoneWordGlue.shared.kept(line: "“\(v.oneLiner)”")).font(MekaType.body).foregroundStyle(palette.textSecondary)
                             .padding(.top, MekaSpace.l).staggeredAppear(6)
