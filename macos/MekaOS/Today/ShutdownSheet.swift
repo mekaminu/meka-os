@@ -20,63 +20,18 @@ struct ShutdownSheet: View {
                 doneCount(v).staggeredAppear(0)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                        // Done for the day: what got done today, newest first, each with a check and its time.
-                        if !v.done.isEmpty {
-                            SectionLabel("Done today", palette).staggeredAppear(1)
-                            ForEach(v.done, id: \.id) { r in
-                                DoneLine(row: r, palette: palette).staggeredAppear(1)
-                            }
-                            if let more = v.doneMore {
-                                Text(more).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                    .padding(.bottom, MekaSpace.m)
-                                    .staggeredAppear(1)
-                            }
-                        }
-                        SectionLabel("Left from today", palette).staggeredAppear(1)
-                        if v.left.isEmpty {
-                            Text("Nothing left from today.")
-                                .font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
-                                .transition(.opacity)
-                        }
-                        ForEach(v.left, id: \.task.id) { item in
-                            LeftRow(item: item, palette: palette)
-                                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .bottom)))
-                                .staggeredAppear(1)
-                        }
-                        if v.left.count > 1 {
-                            Button("Move the rest to tomorrow") { model.carryAllToTomorrow() }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
-                                .padding(.vertical, MekaSpace.xs)
-                                .staggeredAppear(1)
-                        }
+                        // Walk-through 2026-11-22, A17 (g3b 10): Done today, Left from today, Tomorrow and the wake
+                        // alarm are each a card (WeekAheadCard, as the Fold's ShutCard), not bare text on the sheet.
+                        if !v.done.isEmpty { doneCard(v).staggeredAppear(1) }
+                        leftCard(v).staggeredAppear(1)
 
                         // Week board, item (11): how he feels; Tired or Stretched offers to lighten tomorrow.
-                        FeelingSection(palette: palette).padding(.top, MekaSpace.l).staggeredAppear(2)
+                        FeelingSection(palette: palette).padding(.top, MekaSpace.xs).staggeredAppear(2)
 
-                        // Walk-through 2026-11-22 A15 (g3a 11): the label and the counts on one row, then the day's
-                        // facts in the Tomorrow sheet's one card. It was four tight lines in four type sizes.
-                        let heading = ShutdownRules.shared.heading(p: v.tomorrow, titled: false)
-                        HStack(alignment: .firstTextBaseline) {
-                            SectionLabel(heading.label, palette)
-                            Spacer(minLength: MekaSpace.xs)
-                            if let counts = heading.counts {
-                                Text(LoneWordGlue.shared.kept(line: counts)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                                    .lineLimit(1).contentTransition(.opacity)
-                            }
-                        }
-                        .padding(.top, MekaSpace.l).staggeredAppear(2)
-                        TomorrowFactsCard(facts: ShutdownRules.shared.facts(p: v.tomorrow), palette: palette)
-                            .padding(.bottom, MekaSpace.xs)
-                            .staggeredAppear(2)
-                        ForEach(v.tomorrow.rows, id: \.id) { r in
-                            TomorrowLine(row: r, palette: palette)
-                                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .top)))
-                                .staggeredAppear(2)
-                        }
+                        tomorrowCard(v).staggeredAppear(2)
                         // The smart wake alarm (Alarms, slice 1): confirm MEKA's suggestion or set your own.
                         if let wake = model.wake {
-                            WakeSection(wake: wake, palette: palette, under: v.tomorrow)
-                                .padding(.top, MekaSpace.l)
+                            WeekAheadCard(palette: palette) { WakeSection(wake: wake, palette: palette, under: v.tomorrow) }
                                 .staggeredAppear(3)
                         }
                     }
@@ -117,6 +72,60 @@ struct ShutdownSheet: View {
         }
         .padding(MekaSpace.l)
         .frame(width: 480)
+    }
+
+    /// Done today's card: what got done, newest first, each with a check and its time.
+    private func doneCard(_ v: ShutdownView) -> some View {
+        WeekAheadCard(palette: palette) {
+            SectionLabel("Done today", palette)
+            ForEach(v.done, id: \.id) { r in DoneLine(row: r, palette: palette) }
+            if let more = v.doneMore {
+                Text(more).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            }
+        }
+    }
+
+    /// Left from today's card: each task to tick or move, and Move the rest once there are two or more.
+    private func leftCard(_ v: ShutdownView) -> some View {
+        WeekAheadCard(palette: palette) {
+            SectionLabel("Left from today", palette)
+            if v.left.isEmpty {
+                Text("Nothing left from today.")
+                    .font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                    .transition(.opacity)
+            }
+            ForEach(v.left, id: \.task.id) { item in
+                LeftRow(item: item, palette: palette)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .bottom)))
+            }
+            if v.left.count > 1 {
+                Button("Move the rest to tomorrow") { model.carryAllToTomorrow() }
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .padding(.vertical, MekaSpace.xs)
+            }
+        }
+    }
+
+    /// Tomorrow's card (walk-through 2026-11-22 A15, g3a 11): the label and the counts on one row, the day's facts in
+    /// the Tomorrow sheet's one card, then tomorrow's rows.
+    private func tomorrowCard(_ v: ShutdownView) -> some View {
+        let heading = ShutdownRules.shared.heading(p: v.tomorrow, titled: false)
+        return WeekAheadCard(palette: palette) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionLabel(heading.label, palette)
+                Spacer(minLength: MekaSpace.xs)
+                if let counts = heading.counts {
+                    Text(LoneWordGlue.shared.kept(line: counts)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                        .lineLimit(1).contentTransition(.opacity)
+                }
+            }
+            TomorrowFactsCard(facts: ShutdownRules.shared.facts(p: v.tomorrow), palette: palette)
+                .padding(.bottom, MekaSpace.xs)
+            ForEach(v.tomorrow.rows, id: \.id) { r in
+                TomorrowLine(row: r, palette: palette)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .top)))
+            }
+        }
     }
 
     @ViewBuilder

@@ -2,6 +2,7 @@ package os.meka.android.today
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +61,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
@@ -137,66 +139,63 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit) {
         }
 
         // Done for the day: what got done today, newest first, each with a small check and when it was ticked.
+        // Walk-through 2026-11-22, A17 (g3b 10): Done today, Left from today and Tomorrow are each a card ([ShutCard]),
+        // not bare text on the page; a card glides to its new height as rows leave or arrive.
         if (v.done.isNotEmpty()) {
-            item(key = "h-done") { SectionLabel("Done today", Modifier.animateItem().appear(rememberAppearance(1))) }
-            items(v.done, key = { "d-" + it.id }) { r -> DoneLine(r, Modifier.animateItem().appear(rememberAppearance(1))) }
-            v.doneMore?.let { more ->
-                item(key = "done-more") {
-                    Text(more, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(bottom = MekaSpace.m).animateItem().appear(rememberAppearance(1)))
+            item(key = "done") {
+                ShutCard(Modifier.animateItem().appear(rememberAppearance(1))) {
+                    SectionLabel("Done today")
+                    v.done.forEach { r -> key("d-" + r.id) { DoneLine(r, Modifier) } }
+                    v.doneMore?.let { more -> Text(more, style = MekaType.caption, color = Meka.colors.textTertiary) }
                 }
             }
         }
 
-        item(key = "h-left") { SectionLabel("Left from today", Modifier.animateItem().appear(rememberAppearance(1))) }
-        // A move whose write failed: the task is back, and this says why (fades in like any new row).
-        failed?.let { line ->
-            item(key = "failed") {
-                Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.critical,
-                    modifier = Modifier.animateItem().appear(rememberAppearance(1)))
-            }
-        }
-        if (v.left.isEmpty()) {
-            item(key = "none-left") {
-                Text("Nothing left from today.", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().appear(rememberAppearance(1)))
-            }
-        }
-        items(v.left, key = { "l-" + it.task.id }) { item ->
-            LeftRow(
-                item, tick,
-                move = { m ->
-                    haptics.tick(); failed = null
-                    when (m) {
-                        ShutdownMove.TOMORROW -> TaskTaps.move(scope, item.task.id, TaskMove.TOMORROW, onFail) { core.carryOver(item.task.id) }
-                        ShutdownMove.SKIP -> TaskTaps.move(scope, item.task.id, TaskMove.SKIP, onFail) { core.skipOccurrence(item.task.id) }
-                        ShutdownMove.SOMEDAY -> TaskTaps.move(scope, item.task.id, TaskMove.SOMEDAY, onFail) { core.moveToSomeday(item.task.id, SomedayKind.IDEA) }
+        item(key = "left") {
+            ShutCard(Modifier.animateItem().appear(rememberAppearance(1))) {
+                SectionLabel("Left from today")
+                // A move whose write failed: the task is back, and this says why (fades in like any new line).
+                failed?.let { line -> Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.critical) }
+                if (v.left.isEmpty()) Text("Nothing left from today.", style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+                v.left.forEach { item ->
+                    key("l-" + item.task.id) {
+                        LeftRow(
+                            item, tick,
+                            move = { m ->
+                                haptics.tick(); failed = null
+                                when (m) {
+                                    ShutdownMove.TOMORROW -> TaskTaps.move(scope, item.task.id, TaskMove.TOMORROW, onFail) { core.carryOver(item.task.id) }
+                                    ShutdownMove.SKIP -> TaskTaps.move(scope, item.task.id, TaskMove.SKIP, onFail) { core.skipOccurrence(item.task.id) }
+                                    ShutdownMove.SOMEDAY -> TaskTaps.move(scope, item.task.id, TaskMove.SOMEDAY, onFail) { core.moveToSomeday(item.task.id, SomedayKind.IDEA) }
+                                }
+                            },
+                            modifier = Modifier,
+                        )
                     }
-                },
-                modifier = Modifier.animateItem().appear(rememberAppearance(1)),
-            )
-        }
-        if (v.left.size > 1) {
-            item(key = "carry-all") {
-                ShutdownButton("Move the rest to tomorrow", filled = false, Modifier.padding(top = MekaSpace.xs).animateItem().appear(rememberAppearance(1))) {
-                    haptics.tick(); failed = null; TaskTaps.carryAll(scope, v, onFail) { core.carryAllToTomorrow() }
+                }
+                if (v.left.size > 1) {
+                    ShutdownButton("Move the rest to tomorrow", filled = false, Modifier.padding(top = MekaSpace.xs)) {
+                        haptics.tick(); failed = null; TaskTaps.carryAll(scope, v, onFail) { core.carryAllToTomorrow() }
+                    }
                 }
             }
         }
 
         // Week board, item (11): how he feels; Tired or Stretched offers to lighten tomorrow (his tap, with Undo).
         item(key = "feeling") {
-            FeelingSection(core, Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(2)))
+            FeelingSection(core, Modifier.padding(top = MekaSpace.xs).animateItem().appear(rememberAppearance(2)))
         }
 
-        item(key = "h-tomorrow") {
-            TomorrowHeader(v, Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(2)))
+        item(key = "tomorrow") {
+            ShutCard(Modifier.animateItem().appear(rememberAppearance(2))) {
+                TomorrowHeader(v, Modifier)
+                v.tomorrow.rows.forEach { r -> key("r-" + r.id) { TomorrowLine(r, Modifier) } }
+            }
         }
-        items(v.tomorrow.rows, key = { "r-" + it.id }) { r -> TomorrowLine(r, Modifier.animateItem().appear(rememberAppearance(2))) }
 
         // The smart wake alarm (Alarms, slice 1): confirm MEKA's suggestion or set your own.
         item(key = "wake") {
-            WakeSection(core, Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(3)), under = v.tomorrow)
+            WakeSection(core, Modifier.animateItem().appear(rememberAppearance(3)), under = v.tomorrow, carded = true)
         }
 
         // On this day (Screenshots and photos, slice 4): a photo from this date in past years, picked on the phone.
@@ -266,6 +265,27 @@ private fun CardSwitch(v: ShutdownView, said: String?, modifier: Modifier, onSet
 
 /** The tag the screen tests find the evening card's row by. */
 internal const val SHUTDOWN_CARD_ROW_TAG = "shutdown-card-row"
+
+/** The tag on each of Shut down's cards (Done today, Left from today, Tomorrow, the wake alarm), for the screen test. */
+internal const val SHUTDOWN_SECTION_CARD_TAG = "shutdown-section-card"
+
+/** Words inside a Shut down card start this far in from its edge, as Week ahead's and Lists' cards. */
+internal val SHUT_CARD_INSET = MekaSpace.m
+
+/**
+ * Walk-through 2026-11-22, A17 (g3b 10): a Shut down card, as Week ahead's are: the surface, the large radius, the
+ * Light edge, the words [SHUT_CARD_INSET] in. Its height glides as rows leave or arrive (reduced motion: it snaps).
+ */
+@Composable
+internal fun ShutCard(modifier: Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.l)
+    Column(
+        modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
+            .animateContentSize(MekaMotion.expand(Meka.reducedMotion)).testTag(SHUTDOWN_SECTION_CARD_TAG)
+            .padding(horizontal = SHUT_CARD_INSET, vertical = MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) { content() }
+}
 
 @Composable
 private fun LeftRow(

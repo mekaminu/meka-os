@@ -7977,3 +7977,17 @@ stored.
   sheet gone and the calendar named); `CalendarRenameRowTest` saves through the sheet's Save.
 - Mac: `CalendarOnTodayRow`'s Rename opens `CheckedLineSheet` (now shared from GoalsScreen) as a sheet;
   `MekaCoreBridgeTests.testCalendarRenameSheetReachesSwift`. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 154 (2026-11-28): A17 on Shut down: its sections are cards (g3b 10)
+Shut down the day read as plain stacked text on the page (walk-through g3b 10: "The Brief, Shutdown and Week ahead are
+plain stacked text on black, with no cards"). Done today, Left from today (its tasks, Nothing left from today and Move
+the rest to tomorrow), Tomorrow (the label and counts row, the facts card and tomorrow's rows) and the wake alarm are now
+each one card: the surface, the large radius, Light's edge, the words 16 dp in, as Week ahead's (slice 151). How are you
+feeling? and Evening card were already card rows; the wake alarm's Time to get ready row is raised on its card. A card's
+height glides as rows leave or arrive (reduced motion: it snaps); the rows no longer stagger one by one, the cards do.
+Nothing new stored.
+- Fold: `ShutdownPane` (`ShutCard`, `SHUTDOWN_SECTION_CARD_TAG`), `WakeSection(carded = true)`;
+  `ShutdownScreensTest.assertInCards` on every shot fails if a section heading, a done or left task, Nothing left from
+  today or a tomorrow row sits outside a card or closer than 16 dp to its edge.
+- Mac: `ShutdownSheet`'s `doneCard`, `leftCard` and `tomorrowCard` and the wake alarm in `WeekAheadCard`. Mac checked
+  nightly.

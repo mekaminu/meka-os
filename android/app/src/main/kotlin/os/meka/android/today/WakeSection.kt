@@ -65,7 +65,7 @@ internal const val WAKE_BUFFER_ROW_TAG = "wake-buffer-row"
  * Motion: the digits slide the way the time moved, the line cross-fades, chips blend; reduced motion cross-fades.
  */
 @Composable
-internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: TomorrowPreview? = null) {
+internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: TomorrowPreview? = null, carded: Boolean = false) {
     val w by core.wakeView.collectAsState()
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
@@ -81,7 +81,9 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
         if (w.isSet) act { core.setWake(m) } else draft = m
     }
 
-    Column(modifier.fillMaxWidth()) {
+    // Walk-through 2026-11-22, A17 (g3b 10): in Shut down the wake alarm is a card ([ShutCard]) like the sections above
+    // it, its get-ready row raised on the card's surface.
+    val body: @Composable () -> Unit = {
         SectionLabel("Wake alarm")
         // A15: under Shut down's tomorrow block the day is already said, so only a different day ("This morning · …") shows.
         (if (under != null) ShutdownRules.wakeDayShown(w.dayLabel, under) else w.dayLabel)?.let {
@@ -163,7 +165,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
         // chip ran off the cover's edge). A pick moves the suggestion only, never an alarm already set.
         var choosing by rememberSaveable { mutableStateOf(false) }
         NotifyChoiceRowView(
-            WakeBufferChoiceRules.row(w), Modifier.padding(top = MekaSpace.m).testTag(WAKE_BUFFER_ROW_TAG),
+            WakeBufferChoiceRules.row(w), Modifier.padding(top = MekaSpace.m).testTag(WAKE_BUFFER_ROW_TAG), raised = carded,
         ) { haptics.tick(); choosing = true }
         if (choosing) NotifyChoiceSheetView(
             WakeBufferChoiceRules.sheet(w),
@@ -171,6 +173,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
             onClose = { choosing = false },
         )
     }
+    if (carded) ShutCard(modifier) { body() } else Column(modifier.fillMaxWidth()) { body() }
 }
 
 @Composable

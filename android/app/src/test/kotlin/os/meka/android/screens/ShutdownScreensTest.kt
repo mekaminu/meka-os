@@ -50,6 +50,7 @@ import os.meka.core.domain.FeelingChoiceRules
 import os.meka.core.domain.ShutdownCardChoiceRules
 import os.meka.core.domain.ShutdownMoveChoiceRules
 import os.meka.android.today.SHUTDOWN_MOVE_TAG
+import os.meka.android.today.SHUTDOWN_SECTION_CARD_TAG
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.OnThisDayRules
 import os.meka.core.domain.ShutdownRules
@@ -246,6 +247,7 @@ class ShutdownScreensTest {
         assertChipsFollowTheirTask(name, v.left.size)
         assertTomorrowTimesClose(name, p.rows.filter { it.time != null }.map { it.title })
         assertShutDownButton(name)
+        assertInCards(name, v)
         if (compose.onAllNodes(hasText(OnThisDayRules.OFFER), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
             ScreenShots.assertOneLine(compose, name, OnThisDayRules.OFFER)
         }
@@ -288,6 +290,30 @@ class ShutdownScreensTest {
             if (m.boundsInRoot.bottom < t.boundsInRoot.top || m.boundsInRoot.top > t.boundsInRoot.bottom)
                 fail("$name: \"$title\"'s Move › isn't on its row")
         }
+    }
+
+    /**
+     * Walk-through 2026-11-22, A17 (g3b 10): Shut down was bare text on the page. Done today, Left from today, Tomorrow
+     * and the wake alarm are each drawn inside a card: their headings, the done and left titles and tomorrow's rows sit
+     * in one, the words 16 dp in from its edge. Words scrolled away are skipped.
+     */
+    private fun assertInCards(name: String, v: os.meka.core.domain.ShutdownView) {
+        val cards = compose.onAllNodes(hasTestTag(SHUTDOWN_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        if (cards.isEmpty()) fail("$name: nothing on Shut down is drawn as a card")
+        val words = listOf("LEFT FROM TODAY", "WAKE ALARM") + (if (v.done.isEmpty()) emptyList() else listOf("DONE TODAY")) +
+            v.done.map { it.title } + v.left.map { it.task.title } + v.tomorrow.rows.map { it.title } +
+            (if (v.left.isEmpty()) listOf("Nothing left from today.") else emptyList())
+        var seen = 0
+        words.distinct().forEach { text ->
+            val word = textNodes(text).firstOrNull()?.boundsInRoot ?: return@forEach
+            if (word.height <= 0f) return@forEach
+            seen++
+            val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
+                ?: fail("$name: \"$text\" sits bare on the page, not inside a card")
+            val inset = dp(word.left - card.left)
+            if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from its card's edge, not 16")
+        }
+        if (seen == 0) fail("$name: none of Shut down's sections were on screen to check")
     }
 
     /** Tomorrow's titles start close to their times (slice 47: a 92 dp column pushed them far right). */
