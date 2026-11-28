@@ -7943,3 +7943,21 @@ sheet of On · Off, the one in force lit, each saying what it does; a choice wri
 while he's on leave. The Mac's is a menu of the same choices. Tests: `ShutdownCardChoicesTest`,
 `ShutdownScreensTest.theCardTurnsOffByHand` (no Turn off / Turn on on the page, Off then On through the sheet),
 `testShutdownCardChoicesReachSwift`; help names the row.
+
+### Found and fixing, week 5 — slice 152 (2026-11-28): A17 on Work mode's Watch for requests
+Work mode → Watch for requests from ended in two bare accent links, "Add from contacts" and "Add a group", the second
+unfolding an open "Group name, as in WhatsApp" box on the page with Cancel under it; Family and Always notify ended in
+the same bare "Add from contacts" link. Each is now a card row: "+ Add from contacts" (what it does under it) opening the
+contact picker as before, and "+ Add a group chat" ("Named as it's called in WhatsApp") opening the shared checked-line
+sheet "Watch a group chat": the name with an invented example, what Navilife does with it and where Remove is, Close ·
+Add. Add stays dark until a name is typed; a group already watched (any spelling) keeps the sheet open with the name and
+says "That group is already watched" under it; a new one is added, the sheet closes and its row joins the list. Nothing
+new stored (RequestWatchRules.addGroup as before).
+- Core: `RequestWatch.kt` (`addPersonRow`, `addToListRow`, `addGroupRow`, `groupSheet`, `canAddGroup`, `groupProblem`);
+  `RequestWatchAddSheetTest`.
+- Fold: `RequestWatchSection`'s rows (GoalAddRowView + CheckedLineSheetView) replace the links and `GroupNameField`;
+  `WorkScreens`' `PeopleSection` ends in the same row; `WorkScreensTest.byHand` (no group box on the page, Add dark
+  before typing, "book club" refused beside Book club with the sheet open and the list unchanged, Football parents added
+  and the sheet gone).
+- Fold only: the notification listener and these lists live on the phone; nothing on the Mac.
+

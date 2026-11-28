@@ -31,11 +31,13 @@ import os.meka.android.work.AT_WORK_NOTE
 import os.meka.android.work.COMMUTE_TO_WORK_TAG
 import os.meka.android.work.CALL_ASSISTANT_TAG
 import os.meka.android.work.BLOCK_ADD_ROW_TAG
+import os.meka.android.work.WATCH_ADD_GROUP_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.text.AnnotatedString
 import os.meka.core.domain.BlockedCallerRules
+import os.meka.core.domain.RequestWatchRules
 import os.meka.android.work.WHATSAPP_CALLS_TAG
 import os.meka.android.work.WHATSAPP_MESSAGE_TAG
 import os.meka.android.work.LEAVING_TO_TAG
@@ -495,6 +497,36 @@ class WorkScreensTest {
             fail("Work: Block in the sheet didn't block ${BlockedCallerRules.ADD_EXAMPLE} (${core.blockedCallers.value.rows})")
         }
         if (blockSheetOpen()) fail("Work: the block sheet stayed open once the number was blocked")
+        // Walk-through week 5, A17: Watch for requests' "+ Add a group chat" opens a sheet, not an open box on the page;
+        // Add stays dark with nothing typed, a group already watched keeps the sheet open saying so, a new one is added
+        // and the sheet goes.
+        if (compose.onAllNodes(hasContentDescription(RequestWatchRules.GROUP_SPOKEN) and SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText),
+                useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("Work: a group name box is open on the page")
+        fun groupSheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        val groupBox = hasContentDescription(RequestWatchRules.GROUP_SPOKEN) and SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
+        val addGroup = hasContentDescription("${RequestWatchRules.groupSheet.addLabel}, ${RequestWatchRules.groupSheet.title}")
+        captures.setWatch(captures.watch.value.copy(groups = setOf("Book club")))
+        turns(500)
+        compose.onNodeWithTag(WATCH_ADD_GROUP_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!groupSheetOpen()) fail("Work: + Add a group chat opened no sheet")
+        if (compose.onAllNodes(addGroup, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.contains(SemanticsProperties.Disabled) != true) {
+            fail("Work: the group sheet's Add is lit with nothing typed")
+        }
+        compose.onAllNodes(groupBox, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("book club")) }
+        turns(500)
+        compose.onAllNodes(addGroup, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        await { compose.onAllNodes(hasText(LoneWordGlue.kept(RequestWatchRules.ALREADY_WATCHED)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        if (!groupSheetOpen()) fail("Work: a group already watched closed the sheet")
+        if (captures.watch.value.groups != setOf("Book club")) fail("Work: a group already watched changed the list (${captures.watch.value.groups})")
+        compose.onAllNodes(groupBox, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(RequestWatchRules.GROUP_EXAMPLE)) }
+        turns(500)
+        compose.onAllNodes(addGroup, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        await { RequestWatchRules.GROUP_EXAMPLE in captures.watch.value.groups && !groupSheetOpen() }
+        if (RequestWatchRules.GROUP_EXAMPLE !in captures.watch.value.groups) fail("Work: Add in the group sheet didn't watch ${RequestWatchRules.GROUP_EXAMPLE}")
+        if (groupSheetOpen()) fail("Work: the group sheet stayed open once the group was added")
+        captures.setWatch(captures.watch.value.copy(groups = emptySet()))
+        turns(500)
         // Walk-through 2026-11-15 A12 ("work inner by-hand = inner empty"): the shot was the opening screen, at work on
         // Navilife's hours like the empty page; it is taken again after the hand: work stopped (Start work now, Back to
         // my hours) and Saturday lit.

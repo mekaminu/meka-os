@@ -21,6 +21,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,8 +32,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -51,7 +52,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -59,59 +59,61 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.border
-import os.meka.android.designsystem.LightInk
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.launch
-import os.meka.android.MekaApplication
-import os.meka.android.designsystem.Meka
-import os.meka.android.designsystem.MekaMotion
-import os.meka.android.designsystem.MekaRadius
-import os.meka.android.designsystem.MekaSpace
-import os.meka.android.designsystem.DonePill
-import os.meka.android.designsystem.minTouch
-import os.meka.android.designsystem.MekaType
-import os.meka.android.designsystem.appear
-import os.meka.android.designsystem.rememberAppearance
-import os.meka.android.designsystem.MekaHaptics
-import os.meka.android.designsystem.rememberMekaHaptics
-import os.meka.core.domain.AfterWorkDone
-import os.meka.core.domain.GroupChatRules
-import os.meka.core.domain.HandleForMeRules
-import os.meka.core.domain.AfterWorkSummary
-import os.meka.core.domain.BlockedCallerRules
-import os.meka.core.domain.BlockedCallersView
-import os.meka.core.domain.CallScreeningRules
-import os.meka.core.domain.ScreenUnknownRules
-import os.meka.core.domain.CallChoiceRules
-import os.meka.android.notify.NotifyChoiceRowView
-import os.meka.android.notify.NotifyChoiceSheetView
-import os.meka.core.domain.ContactNumbers
-import os.meka.core.domain.HeldPreview
-import os.meka.core.domain.HeldPreviewRow
-import os.meka.core.domain.HeldPreviewRules
-import os.meka.core.domain.CallAssistantRules
-import os.meka.core.domain.VoiceRecordingRules
-import os.meka.core.domain.LocalClock
-import os.meka.core.domain.PeopleLists
-import os.meka.core.domain.PersonSummary
-import os.meka.core.domain.WorkSchedule
-import os.meka.core.domain.CommuteRules
-import os.meka.core.domain.LeavingRules
-import os.meka.core.domain.LoneWordGlue
-import os.meka.core.facade.MekaCore
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import os.meka.android.shell.SharedMotion
-import os.meka.android.shell.MoreItem
+import kotlinx.coroutines.launch
+import os.meka.android.MekaApplication
+import os.meka.android.designsystem.DonePill
+import os.meka.android.designsystem.LightInk
+import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.MekaHaptics
+import os.meka.android.designsystem.MekaMotion
+import os.meka.android.designsystem.MekaRadius
+import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.rememberAppearance
+import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.goals.GoalAddRowView
+import os.meka.android.notify.NotifyChoiceRowView
+import os.meka.android.notify.NotifyChoiceSheetView
+import os.meka.android.shell.MoreItem
+import os.meka.android.shell.SharedMotion
+import os.meka.core.domain.AfterWorkDone
+import os.meka.core.domain.AfterWorkSummary
+import os.meka.core.domain.BlockedCallerRules
+import os.meka.core.domain.BlockedCallersView
+import os.meka.core.domain.CallAssistantRules
+import os.meka.core.domain.CallChoiceRules
+import os.meka.core.domain.CallScreeningRules
+import os.meka.core.domain.CommuteRules
+import os.meka.core.domain.ContactNumbers
+import os.meka.core.domain.GroupChatRules
+import os.meka.core.domain.HandleForMeRules
+import os.meka.core.domain.HeldPreview
+import os.meka.core.domain.HeldPreviewRow
+import os.meka.core.domain.HeldPreviewRules
+import os.meka.core.domain.LeavingRules
+import os.meka.core.domain.LocalClock
+import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.PeopleLists
+import os.meka.core.domain.PersonSummary
+import os.meka.core.domain.RequestWatchRules
+import os.meka.core.domain.ScreenUnknownRules
+import os.meka.core.domain.VoiceRecordingRules
+import os.meka.core.domain.WorkSchedule
+import os.meka.core.facade.MekaCore
 
 internal const val STEP_MINUTES = 15
 
@@ -707,8 +709,8 @@ private fun PeopleSection(kind: ListKind, lists: PeopleLists, set: (PeopleLists)
                 modifier = Modifier.clickable(role = Role.Button) { set(kind.remove(lists, name)) }.minTouch().padding(horizontal = MekaSpace.xs))
         }
     }
-    Text("Add from contacts", style = MekaType.itemMeta, color = Meka.colors.accent,
-        modifier = Modifier.clickable(role = Role.Button) { onAdd() }.minTouch())
+    // Walk-through week 5, A17: a card row, not a bare link.
+    GoalAddRowView(RequestWatchRules.addToListRow, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(index))) { onAdd() }
 }
 
 @Composable

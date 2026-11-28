@@ -55,6 +55,43 @@ object RequestWatchRules {
         return watch.copy(groups = watch.groups + n)
     }
 
+    // Walk-through week 5, A17: no open box or bare links on Work mode's Watch for requests. "+ Add from contacts" and
+    // "+ Add a group chat" are card rows; the group's opens a sheet with the name to type, which stays open and says
+    // why when the group is already watched.
+    const val ADD_PERSON_ROW = "+ Add from contacts"
+    const val ADD_GROUP_ROW = "+ Add a group chat"
+    const val GROUP_SPOKEN = "Group name, as in WhatsApp"
+    /** An invented group's name, the sheet's example. */
+    const val GROUP_EXAMPLE = "Football parents"
+    const val ALREADY_WATCHED = "That group is already watched"
+
+    /** The card row opening the phone's contact picker. */
+    val addPersonRow: GoalAddRow = GoalAddRow(ADD_PERSON_ROW, "Their requests become cards in Needs you, all day")
+
+    /** Family's and Always notify's own "+ Add from contacts" rows (the same picker, onto that list). */
+    val addToListRow: GoalAddRow = GoalAddRow(ADD_PERSON_ROW, "Pick someone from your contacts")
+
+    /** The card row opening [groupSheet]. */
+    val addGroupRow: GoalAddRow = GoalAddRow(ADD_GROUP_ROW, "Named as it's called in WhatsApp")
+
+    /** The group's sheet: its name with an example, what Navilife does with it, Close · Add. */
+    val groupSheet: GoalAddSheet = GoalAddSheet(
+        title = "Watch a group chat",
+        hint = GROUP_EXAMPLE,
+        spokenHint = GROUP_SPOKEN,
+        note = "Its messages are read for requests like a 1:1 chat. It shows under Watch for requests from, where Remove takes it off.",
+        addLabel = GoalAddRules.ADD,
+    )
+
+    /** Add lights once a name is typed. */
+    fun canAddGroup(typed: String): Boolean = clean(typed) != null
+
+    /** What the sheet says under the name when [typed] can't be added, or null when it can. */
+    fun groupProblem(watch: RequestWatch, typed: String): String? {
+        val n = clean(typed) ?: return null
+        return if (watch.groups.any { People.key(it) == People.key(n) }) ALREADY_WATCHED else null
+    }
+
     fun removeGroup(watch: RequestWatch, name: String): RequestWatch =
         watch.copy(groups = watch.groups.filterNot { People.key(it) == People.key(name) }.toSet())
 

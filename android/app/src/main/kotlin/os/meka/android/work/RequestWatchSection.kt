@@ -4,46 +4,31 @@ import android.content.Intent
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.platform.testTag
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -53,6 +38,8 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.goals.CheckedLineSheetView
+import os.meka.android.goals.GoalAddRowView
 import os.meka.core.domain.HandleForMeRules
 import os.meka.core.domain.PeopleLists
 import os.meka.core.domain.RequestWatch
@@ -112,10 +99,10 @@ internal fun RequestWatchSection(
         }
         Text(RequestWatchRules.NOTIFY_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
         Text(HandleForMeRules.PERSON_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text("Add from contacts", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) {
-                runCatching { pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }
-            }.minTouch())
+        // Walk-through week 5, A17: a card row, not a bare link.
+        GoalAddRowView(RequestWatchRules.addPersonRow, Modifier.testTag(WATCH_ADD_PERSON_TAG)) {
+            runCatching { pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }
+        }
 
         Crossfade(RequestWatchRules.groupsLine(watch), animationSpec = MekaMotion.appear(reduced), label = "watch-groups") { line ->
             Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
@@ -124,23 +111,29 @@ internal fun RequestWatchSection(
         watch.groups.sortedBy { it.lowercase() }.forEach { name ->
             WatchRow(name, "Group", action = "Remove") { haptics.tick(); setWatch(RequestWatchRules.removeGroup(watch, name)) }
         }
-        AnimatedVisibility(
-            addingGroup,
-            enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-            exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-        ) {
-            GroupNameField { typed ->
-                haptics.light()
-                setWatch(RequestWatchRules.addGroup(watch, typed))
-                addingGroup = false
-            }
+        // Walk-through week 5, A17: "+ Add a group chat" opens a sheet with the name, not an open box on the page; a
+        // group already watched is said in the sheet, the name still there.
+        GoalAddRowView(RequestWatchRules.addGroupRow, Modifier.testTag(WATCH_ADD_GROUP_TAG)) { addingGroup = true }
+        if (addingGroup) {
+            CheckedLineSheetView(
+                RequestWatchRules.groupSheet, initial = "", canSave = RequestWatchRules::canAddGroup,
+                maxLength = RequestWatchRules.MAX_NAME,
+                submit = { typed, done ->
+                    val problem = RequestWatchRules.groupProblem(watch, typed)
+                    if (problem == null) setWatch(RequestWatchRules.addGroup(watch, typed))
+                    done(problem)
+                },
+                onClose = { addingGroup = false },
+            )
         }
-        Text(if (addingGroup) "Cancel" else "Add a group", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); addingGroup = !addingGroup }.minTouch())
 
         Text(RequestWatchRules.LIMITS, style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }
+
+/** The test tags of the two add rows. */
+const val WATCH_ADD_PERSON_TAG = "watch-add-person"
+const val WATCH_ADD_GROUP_TAG = "watch-add-group"
 
 /** "Notify straight away" beside a watched person: whether it's on and how to flip it. */
 private class NotifyNowState(val on: Boolean, val set: (Boolean) -> Unit)
@@ -195,27 +188,4 @@ private fun StatePill(label: String, spoken: String, state: NotifyNowState) {
             .minTouch().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
             .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
     )
-}
-
-@Composable
-private fun GroupNameField(onDone: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
-    ) {
-        if (text.isEmpty()) Text("Group name, as in WhatsApp", style = MekaType.body, color = Meka.colors.textTertiary)
-        BasicTextField(
-            value = text,
-            onValueChange = { text = it.take(RequestWatchRules.MAX_NAME) },
-            singleLine = true,
-            textStyle = MekaType.body.copy(color = Meka.colors.textPrimary),
-            cursorBrush = SolidColor(Meka.colors.accent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone(text) }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Group name" },
-        )
-    }
 }
