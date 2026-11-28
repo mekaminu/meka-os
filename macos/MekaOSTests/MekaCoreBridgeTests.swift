@@ -2627,6 +2627,17 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(MailLabelChoiceRules.shared.named(label: .personal, name: "PERSONAL"))
     }
 
+    func testShutdownCardChoicesReachSwift() {
+        // Walk-through week 5, A17: Shut down's evening card is a row with an On · Off menu, as the Fold's sheet.
+        let R = ShutdownCardChoiceRules.shared
+        XCTAssertEqual(R.row(off: false).value, "On")
+        XCTAssertEqual(R.under(off: false, onLeave: true), "Not on annual leave days")
+        XCTAssertNil(R.under(off: true, onLeave: true))
+        XCTAssertEqual(R.sheet(off: true).choices.filter { $0.lit }.map { $0.label }, ["Off"])
+        XCTAssertEqual(R.named(off: true, name: "on")?.boolValue, true)
+        XCTAssertNil(R.named(off: false, name: "on"))
+    }
+
     func testMailSwitchChoicesReachSwift() {
         // Walk-through week 5, A17 (mail finding g2b 12): Mail's three switches are rows with an On · Off menu.
         let R = MailChoiceRules.shared

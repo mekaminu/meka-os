@@ -7934,3 +7934,12 @@ An open booked habit (Gym) on Goals unfolded an always-open "Link to your workou
 - Fold: `GoalsRoute`'s `AppLinkRow` (GoalAddRowView + CheckedLineSheetView) replaces `AppLinkField`; the unused `Field` removed; `GoalsScreensTest.habitAppLinkByHand` (no open box on the booked habit, Save dark before typing, a bad line refused with the sheet open, hevy.com saved and on the row, the sheet starting with it, blank removes it).
 - Mac: `GoalsScreen.swift`'s `AppLinkRow` (GoalAddRowButton + CheckedLineSheet) replaces the text field and Remove; `testGoalAppLinkSheetReachesSwift`. Mac checked nightly.
 - Help (docs/help/goals.md) and the motion catalogue's Goals line name the row. Nothing open is left on Goals.
+
+### Found and fixing, week 5 — slice 150 (2026-11-28): A17 on Shut down's evening card
+Shut down the day's foot was a grey "Evening card · on · with a heads-up when the evening starts" line with a small
+Turn off pill. It is now one "Evening card" · "On" › row (core `ShutdownCardChoiceRules`) opening the shared choice
+sheet of On · Off, the one in force lit, each saying what it does; a choice writes what the pill wrote
+(`setShutdownCard`) and closes the sheet, and the line under the row says what it did, or "Not on annual leave days"
+while he's on leave. The Mac's is a menu of the same choices. Tests: `ShutdownCardChoicesTest`,
+`ShutdownScreensTest.theCardTurnsOffByHand` (no Turn off / Turn on on the page, Off then On through the sheet),
+`testShutdownCardChoicesReachSwift`; help names the row.

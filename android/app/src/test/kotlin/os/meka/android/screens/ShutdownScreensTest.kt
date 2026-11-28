@@ -47,6 +47,7 @@ import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.EventFields
 import os.meka.core.domain.Feeling
 import os.meka.core.domain.FeelingChoiceRules
+import os.meka.core.domain.ShutdownCardChoiceRules
 import os.meka.core.domain.ShutdownMoveChoiceRules
 import os.meka.android.today.SHUTDOWN_MOVE_TAG
 import os.meka.core.domain.MekaSchema
@@ -233,7 +234,7 @@ class ShutdownScreensTest {
         val w = core.wakeView.value
         val h = ShutdownRules.heading(p, titled = false)
         val lines = listOfNotNull(
-            v.doneCountLine, ShutdownRules.cardLine(v.cardOff, v.onLeave), h.first, p.workLine, h.counts, p.weatherLine,
+            v.doneCountLine, ShutdownCardChoiceRules.under(v.cardOff, v.onLeave), h.first, p.workLine, h.counts, p.weatherLine,
             p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER,
         ) + v.left.mapNotNull { it.line } + p.rows.mapNotNull { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
@@ -482,17 +483,44 @@ class ShutdownScreensTest {
             fail("$name: the row doesn't say Tired")
     }
 
-    /** The evening card's Turn off turns the card off, and the line under it says so. */
+    /**
+     * Walk-through week 5, A17: the evening card is an "Evening card" · "On" › row opening an On · Off sheet, not a grey
+     * line with a Turn off pill. Off through the sheet turns the card off, closes the sheet and the row says Off; On
+     * through it again brings the card back.
+     */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theCardTurnsOffByHand() {
         val name = "cover-dark-card-off"
         val core = setUp(ThemeChoice.DARK, Fill.ONE)
         if (core.shutdownView.value.cardOff) fail("$name: the card starts off")
-        tap(name, "Turn off", hasText("Turn off"))
-        until { core.shutdownView.value.cardOff }
-        if (!core.shutdownView.value.cardOff) fail("$name: Turn off left the card on")
-        scrollTo(hasText("Turn on"))
-        ScreenShots.assertShows(compose, name, "Turn on")
+        listOf("Turn off", "Turn on").forEach { l ->
+            if (compose.onAllNodes(hasText(l), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a \"$l\" pill is still on the page")
+        }
+        fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
+        fun choose(label: String, off: Boolean) {
+            val row = ShutdownCardChoiceRules.row(!off)
+            scrollTo(hasContentDescription(row.spoken))
+            tap(name, "Evening card", hasContentDescription(row.spoken))
+            until { sheetOpen() }
+            if (!sheetOpen()) fail("$name: the Evening card row didn't open its sheet")
+            val line = if (off) ShutdownCardChoiceRules.OFF_LINE else ShutdownCardChoiceRules.ON_LINE
+            val says = SemanticsMatcher("reads \"$line\"") { n ->
+                n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.replace('\u00A0', ' ') == line
+            }
+            if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: the sheet doesn't say \"$line\" for $label")
+            compose.onAllNodes(hasText(label) and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))[0]
+                .performSemanticsAction(SemanticsActions.OnClick)
+            until { !sheetOpen() && core.shutdownView.value.cardOff == off }
+            if (sheetOpen()) fail("$name: choosing $label didn't close the sheet")
+            if (core.shutdownView.value.cardOff != off) fail("$name: choosing $label didn't set the card")
+        }
+        choose("Off", off = true)
+        val offRow = ShutdownCardChoiceRules.row(off = true)
+        scrollTo(hasContentDescription(offRow.spoken))
+        if (compose.onAllNodes(hasContentDescription(offRow.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: the row doesn't say Off")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("shutdown", name))
+        choose("On", off = false)
     }
 
     /**

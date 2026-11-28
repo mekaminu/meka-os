@@ -94,16 +94,11 @@ struct ShutdownSheet: View {
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.scale(scale: 0.6).combined(with: .opacity))
                 }
                 // Done for the day, completeness: the evening card's switch (synced) and what the last click did.
-                HStack(spacing: MekaSpace.xs) {
-                    Text(LoneWordGlue.shared.kept(line: ShutdownRules.shared.cardLine(off: v.cardOff, onLeave: v.onLeave)))
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    Spacer()
-                    Button(v.cardOff ? "Turn on" : "Turn off") { setCard(on: v.cardOff) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
-                }
-                .padding(.top, MekaSpace.xs)
-                if let said = cardSaid {
-                    Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                // Walk-through week 5, A17: an "Evening card" row with a menu of On · Off, each saying what it does,
+                // as the Fold's row and sheet, not a grey line with a Turn off button.
+                cardRow(v).padding(.top, MekaSpace.xs)
+                if let line = cardSaid ?? ShutdownCardChoiceRules.shared.under(off: v.cardOff, onLeave: v.onLeave) {
+                    Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .transition(.opacity)
                 }
             } else {
@@ -132,6 +127,32 @@ struct ShutdownSheet: View {
         } else {
             Text(LoneWordGlue.shared.kept(line: v.doneCountLine)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
         }
+    }
+
+    /// "Evening card" · On ›, a menu of On · Off, each choice saying what it does.
+    private func cardRow(_ v: ShutdownView) -> some View {
+        let off = v.cardOff
+        let row = ShutdownCardChoiceRules.shared.row(off: off)
+        let sheet = ShutdownCardChoiceRules.shared.sheet(off: off)
+        return HStack {
+            Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+            Spacer()
+            Menu {
+                ForEach(sheet.choices, id: \.name) { c in
+                    Button(c.lit ? "\(c.label) ✓ · \(c.line)" : "\(c.label) · \(c.line)") {
+                        guard let on = ShutdownCardChoiceRules.shared.named(off: off, name: c.name)?.boolValue else { return }
+                        setCard(on: on)
+                    }
+                }
+            } label: {
+                Text(row.value).font(MekaType.itemMeta)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help(LoneWordGlue.shared.kept(line: sheet.note))
+            .accessibilityLabel(row.spoken)
+        }
+        .frame(maxWidth: 360)
     }
 
     /// The evening card on or off, on both apps; the line under it cross-fades to what it did.

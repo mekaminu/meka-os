@@ -71,6 +71,7 @@ import os.meka.core.domain.Feeling
 import os.meka.core.domain.FeelingOffer
 import os.meka.core.domain.FeelingRules
 import os.meka.core.domain.FeelingChoiceRules
+import os.meka.core.domain.ShutdownCardChoiceRules
 import os.meka.core.domain.ShutdownMove
 import os.meka.core.domain.ShutdownMoveChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
@@ -235,26 +236,36 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
-/** "Evening card · on · …" with Turn off / Turn on; the line under it says what the tap did (cross-fades). */
+/**
+ * Walk-through week 5, A17: the evening card is an "Evening card" · "On" › row opening an On · Off sheet, each saying
+ * what it does, not a grey line with a Turn off pill. "Not on annual leave days" sits under it on leave; the line under
+ * that says what the last choice did (cross-fades).
+ */
 @Composable
 private fun CardSwitch(v: ShutdownView, said: String?, modifier: Modifier, onSet: (Boolean) -> Unit) {
     val reduced = Meka.reducedMotion
-    Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(LoneWordGlue.kept(ShutdownRules.cardLine(v.cardOff, v.onLeave)), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-            Text(
-                if (v.cardOff) "Turn on" else "Turn off", style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                    .clickable(role = Role.Button) { onSet(v.cardOff) }.minTouch().padding(horizontal = MekaSpace.xs),
-            )
-        }
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth().testTag(SHUTDOWN_CARD_ROW_TAG), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+        NotifyChoiceRowView(ShutdownCardChoiceRules.row(v.cardOff)) { open = true }
+        val under = ShutdownCardChoiceRules.under(v.cardOff, v.onLeave)
         AnimatedContent(
-            targetState = said,
+            targetState = said ?: under,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "card-switch-said",
-        ) { line -> if (line != null) Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary) }
+        ) { line ->
+            if (line != null) Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = MekaSpace.m))
+        }
     }
+    if (open) NotifyChoiceSheetView(
+        ShutdownCardChoiceRules.sheet(v.cardOff),
+        onChoose = { name -> ShutdownCardChoiceRules.named(v.cardOff, name)?.let(onSet) },
+        onClose = { open = false },
+    )
 }
+
+/** The tag the screen tests find the evening card's row by. */
+internal const val SHUTDOWN_CARD_ROW_TAG = "shutdown-card-row"
 
 @Composable
 private fun LeftRow(
