@@ -32,6 +32,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.WeekAheadPane
+import os.meka.android.ask.WEEK_AHEAD_CARD_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.designsystem.Meka
@@ -213,12 +214,39 @@ class WeekAheadScreensTest {
         ScreenShots.assertReadable(compose, name, v.days.flatMap { d -> d.lines.map { it.text } }, mustShow = false)
         // The range under the title reads on one line ("This week · Wed 21 – Sun 25 Oct").
         ScreenShots.assertEachOneLine(compose, name, listOf("${v.title} · ${v.rangeLabel}"))
+        assertInCards(name, v)
         // Walk-through week 5, A17: no open chip row for the Sunday heads-up; its times live in the row's sheet.
         (listOf("On", "Off") + setting.choices.map(LocalClock::formatMinute)).forEach { label ->
             if (compose.onAllNodes(hasText(label) and hasClickAction() and !hasTestTag(NOTIFY_CHOICE_ROW_TAG)).fetchSemanticsNodes().isNotEmpty()) {
                 fail("$name: a \"$label\" chip on the page; it belongs in the heads-up's sheet")
             }
         }
+    }
+
+    /**
+     * Walk-through 2026-11-22, A17 (g3b 10): Week ahead was bare text on the page. Every day's heading, each status line
+     * (car, mail, calls, protected time, balance), Family sync and the goals shown is drawn inside a card, its words 16 dp
+     * in from the card's edge. Lines the lazy list hasn't composed (scrolled away) are skipped.
+     */
+    private fun assertInCards(name: String, v: os.meka.core.domain.WeekAheadView) {
+        val cards = compose.onAllNodes(hasTestTag(WEEK_AHEAD_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        if (cards.isEmpty()) fail("$name: nothing on Week ahead is drawn as a card")
+        val px = compose.density.density
+        val words = v.days.map { it.label.uppercase() } +
+            listOfNotNull(v.car, v.mail, v.calls, v.protectedLine).map(LoneWordGlue::measured) +
+            listOfNotNull(v.balance).map(LoneWordGlue::listed) +
+            (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map(LoneWordGlue::measured)) +
+            (if (v.goals.goals.isEmpty()) emptyList() else listOf("GOALS FOR THE WEEK") + v.goals.goals.map { it.title })
+        var seen = 0
+        words.forEach { text ->
+            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return@forEach
+            seen++
+            val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
+                ?: fail("$name: \"$text\" sits bare on the page, not inside a card")
+            val inset = (word.left - card.left) / px
+            if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from its card's edge, not 16")
+        }
+        if (seen == 0) fail("$name: none of Week ahead's days or lines were on screen to check")
     }
 
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {

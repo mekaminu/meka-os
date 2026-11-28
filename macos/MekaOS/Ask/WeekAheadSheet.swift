@@ -48,53 +48,28 @@ struct WeekAheadSheet: View {
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                 .staggeredAppear(1)
-            // Car completeness slice 2: "Car · MOT ran out Sat 31 Oct · book one before you drive", in red, first.
-            if let car = v.car {
-                Text(LoneWordGlue.shared.kept(line: car)).font(MekaType.caption).foregroundStyle(palette.critical)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: car)
-                    .staggeredAppear(1)
-            }
-            // Inbox autopilot, slice 9b: "Mail · 3 emails need you, from … · 2 to chase this week".
-            if let mail = v.mail {
-                Text(LoneWordGlue.shared.kept(line: mail)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: mail)
-                    .staggeredAppear(1)
-            }
-            // Call assistant completeness: "Calls · your call assistant took 4 in the last 7 days · 1 urgent".
-            if let calls = v.calls {
-                Text(LoneWordGlue.shared.kept(line: calls)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: calls)
-                    .staggeredAppear(1)
-            }
-            // Protected time, slice 5: "Protected · Sat, Sun all day · 5 evenings from 19:00".
-            if let line = v.protectedLine {
-                Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
-                    .staggeredAppear(1)
-            }
-            // Balance view, slice 3: "Balance as planned · family 6 h of 8 h · work 2 h over".
-            if let line = v.balance {
-                Text(LoneWordGlue.shared.listed(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
-                    .staggeredAppear(1)
+            // Walk-through 2026-11-22, A17 (g3b 10): the week's status lines (car in red, mail, calls, protected time,
+            // balance) sit in one card under the summary, as the Fold's, not as bare grey lines on the sheet.
+            let status = statusLines(v)
+            if !status.isEmpty {
+                WeekAheadCard(palette: palette) {
+                    ForEach(status, id: \.key) { line in
+                        Text(line.text).font(MekaType.caption)
+                            .foregroundStyle(line.critical ? palette.critical : palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: line.text)
+                    }
+                }
+                .staggeredAppear(1)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: MekaSpace.m) {
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     ForEach(Array(v.days.enumerated()), id: \.element.epochDay) { i, d in
                         WeekAheadDayView(day: d, palette: palette).staggeredAppear(2 + i)
                     }
                     if !v.sync.isEmpty {
-                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                        WeekAheadCard(palette: palette) {
                             label("Family sync")
                             Text(WeekAheadRules.shared.syncTitle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                             ForEach(v.sync, id: \.self) { line in
@@ -133,6 +108,17 @@ struct WeekAheadSheet: View {
         }
     }
 
+    /// The status card's lines, in the Fold's order; only Strings leave the Kotlin view.
+    private func statusLines(_ v: WeekAheadView) -> [WeekStatusLine] {
+        var out: [WeekStatusLine] = []
+        if let car = v.car { out.append(WeekStatusLine(key: "car", text: LoneWordGlue.shared.kept(line: car), critical: true)) }
+        if let mail = v.mail { out.append(WeekStatusLine(key: "mail", text: LoneWordGlue.shared.kept(line: mail))) }
+        if let calls = v.calls { out.append(WeekStatusLine(key: "calls", text: LoneWordGlue.shared.kept(line: calls))) }
+        if let p = v.protectedLine { out.append(WeekStatusLine(key: "protected", text: LoneWordGlue.shared.kept(line: p))) }
+        if let b = v.balance { out.append(WeekStatusLine(key: "balance", text: LoneWordGlue.shared.listed(line: b))) }
+        return out
+    }
+
     /// Listen on Sunday's heads-up: reads once the week is in, once.
     private func readIfAsked() {
         guard model.readWeekAheadOnOpen, let v = model.weekAhead, !v.spoken.isEmpty else { return }
@@ -153,7 +139,7 @@ struct WeekAheadSheet: View {
 
     /// Goals for the week: click a goal to pick it (up to three); the rest dim once three are picked.
     private func goalsPick(_ g: WeekAheadGoals) -> some View {
-        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+        WeekAheadCard(palette: palette) {
             label("Goals for the week")
             Text(LoneWordGlue.shared.kept(line: g.line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .contentTransition(.opacity)
@@ -215,12 +201,34 @@ struct WeekAheadSheet: View {
     }
 }
 
+private struct WeekStatusLine {
+    let key: String
+    let text: String
+    var critical = false
+}
+
+/// Walk-through 2026-11-22, A17 (g3b 10): one of Week ahead's cards (the status lines, every day, Family sync, the
+/// goals), as the Fold's `WeekCard`: the raised surface on the sheet, the large radius, Light's 1 pt edge, the words
+/// 16 pt in.
+struct WeekAheadCard<Content: View>: View {
+    let palette: MekaPalette
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xxs) { content() }
+            .padding(MekaSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+            .lightCardEdge(palette, radius: MekaRadius.l)
+    }
+}
+
 private struct WeekAheadDayView: View {
     let day: WeekAheadDay
     let palette: MekaPalette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+        WeekAheadCard(palette: palette) {
             Text(day.label.uppercased())
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(palette.textTertiary)

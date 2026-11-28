@@ -23,6 +23,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +47,8 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.lightCardEdge
+import androidx.compose.ui.platform.testTag
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
@@ -81,6 +84,9 @@ import os.meka.core.facade.MekaCore
  * else here changes anything.
  *
  * Type weight (Meka, 2026-10-06): everything here is context, so the `body` style; a day's label is a section label.
+ *
+ * Walk-through 2026-11-22, A17 (g3b 10): the status lines, every day, Family sync and Goals for the week are cards
+ * ([WeekCard]), not bare text on the page; the heads-up was already a card row.
  *
  * Motion: the pane springs up (MekaPane) with the More row's title travelling in; the summary cross-fades as it changes;
  * the days and the family sync stagger in 40 ms apart (the list's item motion as a day's lines change). Reduced motion:
@@ -137,54 +143,35 @@ fun WeekAheadPane(
                 Text(LoneWordGlue.listed(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
             }
         }
-        // Car completeness slice 2: "Car · MOT ran out Sat 31 Oct · book one before you drive", in red, first (cross-fades as it changes).
-        v.car?.let { car ->
-            item(key = "car") {
-                Crossfade(car, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-car", modifier = Modifier.animateItem()) { c ->
-                    Text(LoneWordGlue.measured(c), style = MekaType.caption, color = Meka.colors.critical, modifier = Modifier.appear(rememberAppearance(1)))
-                }
-            }
-        }
-        // Inbox autopilot, slice 9b: "Mail · 3 emails need you, from … · 2 to chase this week" (cross-fades as it changes).
-        v.mail?.let { mail ->
-            item(key = "mail") {
-                Crossfade(mail, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-mail", modifier = Modifier.animateItem()) { m ->
-                    Text(LoneWordGlue.measured(m), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
-                }
-            }
-        }
-        // Call assistant completeness: "Calls · your call assistant took 4 in the last 7 days · 1 urgent" (cross-fades as it changes).
-        v.calls?.let { calls ->
-            item(key = "calls") {
-                Crossfade(calls, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-calls", modifier = Modifier.animateItem()) { c ->
-                    Text(LoneWordGlue.measured(c), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
-                }
-            }
-        }
-        // Protected time, slice 5: "Protected · Sat, Sun all day · 5 evenings from 19:00" (cross-fades as it changes).
-        v.protectedLine?.let { line ->
-            item(key = "protected") {
-                Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-protected", modifier = Modifier.animateItem()) { l ->
-                    Text(LoneWordGlue.measured(l), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
-                }
-            }
-        }
-        // Balance view, slice 3: "Balance as planned · family 6 h of 8 h · work 2 h over" (cross-fades as it changes).
-        v.balance?.let { line ->
-            item(key = "balance") {
-                Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-balance", modifier = Modifier.animateItem()) { l ->
-                    // Found and fixing A10: "6 h of 8 h" kept whole; A13: "family 2 h 45 of 8 h" goes down whole with its label.
-                    Text(LoneWordGlue.listed(l), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
+        // Walk-through 2026-11-22, A17 (g3b 10): the week's status lines (car, mail, calls, protected time, balance) sit in
+        // one card under the summary, not as bare grey lines on the page. Each still cross-fades as it changes.
+        val status = listOfNotNull(
+            v.car?.let { StatusLine("car", LoneWordGlue.measured(it), critical = true) },
+            v.mail?.let { StatusLine("mail", LoneWordGlue.measured(it)) },
+            v.calls?.let { StatusLine("calls", LoneWordGlue.measured(it)) },
+            v.protectedLine?.let { StatusLine("protected", LoneWordGlue.measured(it)) },
+            // Found and fixing A10: "6 h of 8 h" kept whole; A13: "family 2 h 45 of 8 h" goes down whole with its label.
+            v.balance?.let { StatusLine("balance", LoneWordGlue.listed(it)) },
+        )
+        if (status.isNotEmpty()) {
+            item(key = "status") {
+                WeekCard(Modifier.animateItem().appear(rememberAppearance(1))) {
+                    status.forEach { line ->
+                        key(line.key) {
+                            Crossfade(line.text, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-${line.key}") { t ->
+                                Text(t, style = MekaType.caption, color = if (line.critical) Meka.colors.critical else Meka.colors.textSecondary)
+                            }
+                        }
+                    }
                 }
             }
         }
         itemsIndexed(v.days, key = { _, d -> "day-${d.epochDay}" }) { i, d ->
-            DayBlock(d, Modifier.animateItem().padding(top = MekaSpace.m).appear(rememberAppearance(2 + i)))
+            DayBlock(d, Modifier.animateItem().appear(rememberAppearance(2 + i)))
         }
         if (v.sync.isNotEmpty()) {
             item(key = "sync") {
-                Column(Modifier.animateItem().padding(top = MekaSpace.l).appear(rememberAppearance(2 + v.days.size)),
-                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                WeekCard(Modifier.animateItem().appear(rememberAppearance(2 + v.days.size))) {
                     SectionLabel("Family sync", Modifier.semantics { heading() })
                     Text(WeekAheadRules.syncTitle(), style = MekaType.caption, color = Meka.colors.textTertiary)
                     v.sync.forEach { line ->
@@ -199,7 +186,7 @@ fun WeekAheadPane(
         }
         if (v.goals.goals.isNotEmpty()) {
             item(key = "goals") {
-                GoalsPick(v.goals, Modifier.animateItem().padding(top = MekaSpace.l).appear(rememberAppearance(3 + v.days.size))) { id, on ->
+                GoalsPick(v.goals, Modifier.animateItem().appear(rememberAppearance(3 + v.days.size))) { id, on ->
                     if (on) haptics.light() else haptics.tick()
                     scope.launch { runCatching { core.pickWeekGoal(id, on) } }
                 }
@@ -213,11 +200,34 @@ fun WeekAheadPane(
     }
 }
 
+/** The tag on each of Week ahead's cards (the status card, every day, Family sync, Goals for the week), for the screen test. */
+internal const val WEEK_AHEAD_CARD_TAG = "week-ahead-card"
+
+/** Words inside a Week ahead card start this far in from its edge, as Lists' row cards. */
+internal val WEEK_CARD_INSET = MekaSpace.m
+
+private data class StatusLine(val key: String, val text: String, val critical: Boolean = false)
+
+/**
+ * Walk-through 2026-11-22, A17 (g3b 10): a Week ahead card, as Lists' rows are: the surface, the large radius, the
+ * Light edge, the words [WEEK_CARD_INSET] in. Every day, the status lines, Family sync and the goals are one each, so
+ * the page no longer reads as bare text floating on it.
+ */
+@Composable
+private fun WeekCard(modifier: Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.l)
+    Column(
+        modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface).testTag(WEEK_AHEAD_CARD_TAG)
+            .padding(horizontal = WEEK_CARD_INSET, vertical = MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) { content() }
+}
+
 /** Goals for the week: tap a goal to pick it (up to three); the rest dim once three are picked. */
 @Composable
 private fun GoalsPick(g: WeekAheadGoals, modifier: Modifier, onPick: (String, Boolean) -> Unit) {
     val reduced = Meka.reducedMotion
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+    WeekCard(modifier) {
         SectionLabel("Goals for the week", Modifier.semantics { heading() })
         Crossfade(g.line, animationSpec = MekaMotion.appear(reduced), label = "week-goals-line") { line ->
             Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -287,7 +297,7 @@ private fun HeadsUpSetting(s: WeekAheadSettingView, modifier: Modifier, onSet: (
 
 @Composable
 private fun DayBlock(d: WeekAheadDay, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+    WeekCard(modifier) {
         SectionLabel(d.label, Modifier.semantics { heading() })
         // Protected time, slice 5: "Protected all day" / "Protected from 19:00" beside the day's hours.
         val meta = listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ")
