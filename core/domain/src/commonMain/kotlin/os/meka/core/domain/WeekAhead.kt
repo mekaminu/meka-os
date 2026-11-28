@@ -193,6 +193,9 @@ data class WeekAheadInputs(
  *   picked ones, then the other open goals in the Goals order (This week first), Someday left out, at most
  *   [MAX_GOAL_CHOICES]. With none picked the heads-up asks for them.
  */
+/** A family sync line in two parts: [day] ("Wed 21 Oct 18:30", or null) over [what] ("Swimming lesson — who's taking them?"). */
+data class WeekSyncLine(val day: String?, val what: String)
+
 object WeekAheadRules {
     /** Today's line from Sunday 18:00 (the default time; slice 2 makes it a setting). */
     const val NOTICE_MIN = 18 * 60
@@ -337,6 +340,17 @@ object WeekAheadRules {
             out += Keyed(window.startMs - 1, WeekAheadLine("r-${r.id}-${if (cancel) "c" else "d"}", WeekAheadKind.DUE, null, text, cancel, text))
         }
         return out.sortedWith(compareBy<Keyed> { it.key }.thenBy { it.line.text }).map { it.line }
+    }
+
+    /**
+     * Walk-through 2026-11-22, A17 (g3b 10): a family sync line as its card shows it, the day (and time) over what it is
+     * ("Wed 21 Oct 18:30" over "Swimming lesson"), so a line inside the card's 16 dp inset never ends on its dot. A line
+     * with no " · " is all [WeekSyncLine.what].
+     */
+    fun syncParts(line: String): WeekSyncLine {
+        val at = line.indexOf(" · ")
+        if (at <= 0) return WeekSyncLine(null, line)
+        return WeekSyncLine(line.substring(0, at), line.substring(at + 3))
     }
 
     /** The family sync for the week: things that need both of them. */

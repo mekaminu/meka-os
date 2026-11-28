@@ -72,12 +72,21 @@ struct WeekAheadSheet: View {
                         WeekAheadCard(palette: palette) {
                             label("Family sync")
                             Text(WeekAheadRules.shared.syncTitle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                            // A17 (g3b 10): the day and time over what it is, as the Fold's card.
                             ForEach(v.sync, id: \.self) { line in
+                                let parts = WeekAheadRules.shared.syncParts(line: line)
                                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                                     Circle().fill(palette.accent).frame(width: 6, height: 6)
-                                    Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        if let day = parts.day {
+                                            Text(LoneWordGlue.shared.kept(line: day)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                                        }
+                                        Text(LoneWordGlue.shared.kept(line: parts.what)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                 }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(line)
                             }
                         }
                         .staggeredAppear(2 + v.days.count)

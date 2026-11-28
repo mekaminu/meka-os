@@ -202,7 +202,7 @@ class WeekAheadScreensTest {
         val v = core.weekAheadView.value
         val setting = core.weekAheadSettingView.value
         val lines = listOfNotNull(v.summary, v.mail, v.protectedLine, v.balance, v.goals.line.takeIf { it.isNotEmpty() }) +
-            v.sync + v.days.flatMap { d -> d.lines.map { it.text } + listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ") } +
+            v.sync.map { WeekAheadRules.syncParts(it).what } + v.days.flatMap { d -> d.lines.map { it.text } + listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ") } +
             v.goals.goals.flatMap { listOf(it.title, it.meta) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -235,7 +235,7 @@ class WeekAheadScreensTest {
         val words = v.days.map { it.label.uppercase() } +
             listOfNotNull(v.car, v.mail, v.calls, v.protectedLine).map(LoneWordGlue::measured) +
             listOfNotNull(v.balance).map(LoneWordGlue::listed) +
-            (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map(LoneWordGlue::measured)) +
+            (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map { LoneWordGlue.measured(WeekAheadRules.syncParts(it).what) }) +
             (if (v.goals.goals.isEmpty()) emptyList() else listOf("GOALS FOR THE WEEK") + v.goals.goals.map { it.title })
         var seen = 0
         words.forEach { text ->

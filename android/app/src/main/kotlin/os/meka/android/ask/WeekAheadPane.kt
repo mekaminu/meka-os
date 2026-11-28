@@ -174,11 +174,18 @@ fun WeekAheadPane(
                 WeekCard(Modifier.animateItem().appear(rememberAppearance(2 + v.days.size))) {
                     SectionLabel("Family sync", Modifier.semantics { heading() })
                     Text(WeekAheadRules.syncTitle(), style = MekaType.caption, color = Meka.colors.textTertiary)
+                    // A17 (g3b 10): the day and time over what it is, so a line inside the card never ends on its dot.
                     v.sync.forEach { line ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs), verticalAlignment = Alignment.Top) {
+                        val parts = WeekAheadRules.syncParts(line)
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).semantics(mergeDescendants = true) { contentDescription = line },
+                            verticalAlignment = Alignment.Top,
+                        ) {
                             Box(Modifier.padding(top = MekaSpace.xs).size(6.dp).background(Meka.colors.accent, CircleShape))
-                            Text(LoneWordGlue.measured(line), style = MekaType.body, color = Meka.colors.textPrimary,
-                                modifier = Modifier.padding(start = MekaSpace.xs).weight(1f))
+                            Column(Modifier.padding(start = MekaSpace.xs).weight(1f)) {
+                                parts.day?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                                Text(LoneWordGlue.measured(parts.what), style = MekaType.body, color = Meka.colors.textPrimary)
+                            }
                         }
                     }
                 }

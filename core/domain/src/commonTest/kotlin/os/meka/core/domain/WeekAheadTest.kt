@@ -193,4 +193,15 @@ class WeekAheadTest {
         assertEquals(listOf(16 * 60, 17 * 60, 18 * 60, 18 * 60 + 30, 19 * 60, 20 * 60), sv.choices)
         assertEquals("Off · no Sunday heads-up · the week ahead is still here", WeekAheadRules.summary(off))
     }
+
+    /** Walk-through 2026-11-22, A17 (g3b 10): a sync line's day and time go over what it is, inside its card. */
+    @Test
+    fun syncLinesSplitIntoTheirDayAndWhatItIs() {
+        assertEquals(WeekSyncLine("Wed 21 Oct 18:30", "Swimming lesson"), WeekAheadRules.syncParts("Wed 21 Oct 18:30 · Swimming lesson"))
+        assertEquals(
+            WeekSyncLine("Fri 23 Oct", "Alex is off and you're in the office · who's covering?"),
+            WeekAheadRules.syncParts("Fri 23 Oct · Alex is off and you're in the office · who's covering?"),
+        )
+        assertEquals(WeekSyncLine(null, "Date night"), WeekAheadRules.syncParts("Date night"))
+    }
 }
