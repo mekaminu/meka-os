@@ -50,6 +50,7 @@ import os.meka.core.domain.MailLabel
 import os.meka.core.domain.MailLabelChoiceRules
 import os.meka.core.domain.MailAccountsView
 import os.meka.core.domain.MailAutopilotPanelRules
+import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.MailAutoDraftRules
 import os.meka.core.domain.MailProviders
 import os.meka.core.facade.AccountsApi
@@ -73,7 +74,8 @@ import kotlin.test.fail
  * server can't be reached, with nothing connected, one Gmail sorted and tidied, and three accounts (one sorted, one whose
  * sign-in ended, one whose last check failed), each on the Fold's cover and inner screens, Dark (and the full one in
  * Light). Saved under `mail/` and read for nonsense, cut lines, broken words, split dates, times and numbers, a word left
- * alone and a line starting with a dot. Mail by hand: tap Autopilot's Turn off and Autopilot is off, its line saying so;
+ * alone and a line starting with a dot. Mail by hand: Autopilot's row opens its On · Off sheet and Off turns it off, the
+ * row and Mail's note saying so, then Mark tidied mail as read the same way (walk-through week 5, A17);
  * Meeting prep's row opens its sheet and 30 min, then Off, save and close it; a Chase waits row opens its sheet and 2
  * weeks, then Back to usual, save and close it (walk-through week 5, A17).
  * Talks to a stand-in server held in the test. Invented data only (rule 13): example.com addresses.
@@ -189,7 +191,6 @@ class MailScreensTest {
     private fun lines(v: MailAccountsView): List<String> =
         listOf(MailAccountRules.HEADER) + listOfNotNull(v.emptyLine, v.toConnect, v.repliesLine) +
             v.rows.flatMap { listOfNotNull(it.line, it.sortedLine, it.tidyLine) } +
-            listOfNotNull(v.autopilot?.shortLine, v.autopilot?.markReadShort, v.autopilot?.readerReadShort) +
             listOfNotNull(v.autopilot?.title, v.autopilot?.markReadTitle, v.autopilot?.readerReadTitle)
 
     /** Lines [text] takes as laid out (its first drawn node), or null when it isn't drawn. */
@@ -201,34 +202,24 @@ class MailScreensTest {
         }
 
     /**
-     * Quality gate slice 32 (Mail's shots: Autopilot's 14-line paragraph beside its Turn off): every switch shows a
-     * short line of at most three lines (titles keep their last words, see [lines]), and on the cover screen its button under the words.
+     * Walk-through week 5, A17 (mail finding g2b 12): each switch is one row reading what's in force ("Autopilot" · "On"),
+     * with no Turn off / Turn on pill, no How it works or Hide, and none of the old short or full lines on the page.
      */
-    private fun switchesShort(name: String, v: MailAccountsView, cover: Boolean) {
+    private fun switchRows(name: String, v: MailAccountsView) {
         val p = v.autopilot ?: return
         val r = MailAutopilotPanelRules
-        // Each switch's short line in whichever state the screen drew (it may still be catching up with the sync).
-        val switches = listOf(
-            listOf(r.ON_SHORT, r.OFF_SHORT, r.PAUSED_SHORT) to listOf(r.ON_LINE, r.OFF_LINE, r.PAUSED_LINE),
-            listOf(r.MARK_READ_ON_SHORT, r.MARK_READ_OFF_SHORT) to listOf(r.MARK_READ_ON_LINE, r.MARK_READ_OFF_LINE),
-            listOf(r.READER_READ_ON_SHORT, r.READER_READ_OFF_SHORT) to listOf(r.READER_READ_ON_LINE, r.READER_READ_OFF_LINE),
-        )
-        val drawn = switches.map { (shorts, fulls) ->
-            fulls.forEach {
-                if (compose.onAllNodes(hasText(LoneWordGlue.kept(it)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-                    fail("$name: the full \"$it\" shows before How it works is tapped")
-            }
-            val shown = shorts.firstOrNull { lineCount(LoneWordGlue.kept(it)) != null }
-                ?: fail("$name: none of ${shorts.map { "\"$it\"" }} is drawn (${p.shortLine}); on screen:\n" +
-                    ScreenShots.texts(compose).filter { "·" in it }.joinToString("\n") { "- $it" })
-            val lines = lineCount(LoneWordGlue.kept(shown)) ?: 0
-            if (lines > 3) fail("$name: \"$shown\" takes $lines lines")
-            shown
+        listOf(r.TURN_OFF, r.TURN_ON, r.HOW_IT_WORKS, r.HIDE_HOW).forEach {
+            if (compose.onAllNodes(hasText(it) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+                fail("$name: a \"$it\" on Mail's switches; each is a row opening its sheet")
         }
-        if (cover) {
-            val line = compose.onAllNodes(hasText(LoneWordGlue.kept(drawn[0])), useUnmergedTree = true).fetchSemanticsNodes().first()
-            val button = compose.onAllNodes(hasText(r.TURN_OFF) or hasText(r.TURN_ON), useUnmergedTree = true).fetchSemanticsNodes().first()
-            if (button.boundsInRoot.top < line.boundsInRoot.bottom - 1f) fail("$name: Autopilot's button sits beside its words on the cover screen")
+        listOf(r.ON_SHORT, r.OFF_SHORT, r.ON_LINE, r.OFF_LINE, r.MARK_READ_ON_SHORT, r.MARK_READ_OFF_SHORT, r.MARK_READ_ON_LINE,
+            r.MARK_READ_OFF_LINE, r.READER_READ_ON_SHORT, r.READER_READ_OFF_SHORT, r.READER_READ_ON_LINE, r.READER_READ_OFF_LINE).forEach {
+            if (ScreenShots.anyOnScreen(compose, listOf(it, LoneWordGlue.kept(it)))) fail("$name: the switch card's line \"$it\" is still drawn")
+        }
+        MailChoiceRules.SWITCHES.forEach { key ->
+            val row = MailChoiceRules.switchRow(key, p)!!
+            if (compose.onAllNodes(hasContentDescription(row.spoken)).fetchSemanticsNodes().isEmpty())
+                fail("$name: no \"${row.title}\" row reading \"${row.value}\"")
         }
     }
 
@@ -267,11 +258,10 @@ class MailScreensTest {
         // Titles ("Personal · Gmail"), the buttons and the label chips each on one line.
         ScreenShots.assertEachOneLine(
             compose, name,
-            v.rows.map { it.title } + v.connects.map { it.label } + listOf("Reconnect", MailAccountRules.DISCONNECT) +
-                listOfNotNull(v.autopilot?.action),
+            v.rows.map { it.title } + v.connects.map { it.label } + listOf("Reconnect", MailAccountRules.DISCONNECT),
         )
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
-        switchesShort(name, v, cover = name.startsWith("cover"))
+        switchRows(name, v)
         noChoiceChips(name, core)
         // Found and fixing week 5, A8: the Life audit counts the emails Needs you lists (its own rule), never the all-clear
         // over them.
@@ -457,40 +447,37 @@ class MailScreensTest {
         if (runBlocking { core.meetingPrepLeadSetting() } != MeetingPrepLead.OFF) fail("$name: Off didn't save")
     }
 
-    /** Works by hand: Autopilot's Turn off turns it off, and its line and button say so. */
+    /**
+     * Works by hand (A17): Autopilot's row opens its On · Off sheet; Off turns it off, closes the sheet, and the row and
+     * Mail's note say so. Then Mark tidied mail as read's row, Off, the same way.
+     */
     private fun autopilotByHand(core: MekaCore) {
-        val before = runBlocking { core.mailAccounts() }?.autopilot ?: fail("Mail: no Autopilot with an account connected")
-        if (!before.on) fail("Mail: Autopilot starts off (${before.line})")
-        val buttons = compose.onAllNodes(hasText(MailAutopilotPanelRules.TURN_OFF) and hasClickAction())
-        if (buttons.fetchSemanticsNodes().isEmpty()) fail("Mail: no Turn off")
-        // Autopilot's card is the first switch on the screen; its button's own click action (no scroll, no touch).
-        buttons[0].performSemanticsAction(SemanticsActions.OnClick)
-        repeat(40) {
-            if (runBlocking { core.mailAccounts() }?.autopilot?.on == false) return@repeat
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(50)
-            compose.mainClock.advanceTimeBy(100)
-        }
+        val name = "mail-by-hand"
+        fun panel() = runBlocking { core.mailAccounts() }?.autopilot
+        val before = panel() ?: fail("$name: no Autopilot with an account connected")
+        if (!before.on) fail("$name: Autopilot starts off (${before.line})")
+        tapSaid(name, MailChoiceRules.switchRow(MailChoiceRules.AUTOPILOT, before)!!.spoken)
+        until { sheetOpen() }
+        if (!sheetOpen()) fail("$name: Autopilot's row didn't open its sheet")
+        val sheet = MailChoiceRules.switchSheet(MailChoiceRules.AUTOPILOT, before)!!
+        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(MailChoiceRules.AUTOPILOT_OFF_LINE))
+        tapSaid(name, sheet.choices.first { it.name == CallChoiceRules.OFF }.spoken)
+        until { panel()?.on == false && !sheetOpen() }
+        val after = panel() ?: fail("$name: Autopilot went away after Off")
+        if (after.on) fail("$name: Off didn't turn Autopilot off")
+        if (sheetOpen()) fail("$name: the sheet stayed open after a choice")
         turns()
-        val after = runBlocking { core.mailAccounts() }?.autopilot ?: fail("Mail: Autopilot went away after Turn off")
-        if (after.on) fail("Mail: Turn off didn't turn Autopilot off")
-        ScreenShots.assertShows(compose, "mail-by-hand", LoneWordGlue.kept(MailAutopilotPanelRules.OFF_SHORT))
-        // How it works opens the full line under the short one (Autopilot's card is the first).
-        val how = compose.onAllNodes(hasText(MailAutopilotPanelRules.HOW_IT_WORKS) and hasClickAction(), useUnmergedTree = true)
-        if (how.fetchSemanticsNodes().isEmpty()) fail("Mail: no How it works")
-        how[0].performSemanticsAction(SemanticsActions.OnClick)
+        val row = MailChoiceRules.switchRow(MailChoiceRules.AUTOPILOT, after)!!.spoken
+        if (compose.onAllNodes(hasContentDescription(row)).fetchSemanticsNodes().isEmpty()) fail("$name: Autopilot's row doesn't say Off")
+        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(MailAutopilotPanelRules.switchedLine(false)))
+        // Mark tidied mail as read: its own row and sheet.
+        tapSaid(name, MailChoiceRules.switchRow(MailChoiceRules.MARK_READ, after)!!.spoken)
+        until { sheetOpen() }
+        if (!sheetOpen()) fail("$name: Mark tidied mail as read's row didn't open its sheet")
+        tapSaid(name, MailChoiceRules.switchSheet(MailChoiceRules.MARK_READ, after)!!.choices.first { it.name == CallChoiceRules.OFF }.spoken)
+        until { panel()?.markRead == false && !sheetOpen() }
+        if (panel()?.markRead != false) fail("$name: Off didn't turn Mark tidied mail as read off")
         turns()
-        if (compose.onAllNodes(hasText(LoneWordGlue.kept(MailAutopilotPanelRules.OFF_LINE)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            fail("Mail: How it works didn't open Autopilot's full line")
-        // Walk-through A11 (2026-11-08): the full line takes the short one's place, so "new mail stays where it lands" shows once.
-        val repeats = compose.onAllNodes(hasText("new mail stays", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-            .count { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text) != null }
-        if (repeats != 1) fail("Mail: \"new mail stays\" is drawn $repeats times with How it works open")
-        ScreenShots.assertShows(compose, "mail-by-hand", MailAutopilotPanelRules.HIDE_HOW)
-        ScreenShots.assertShows(compose, "mail-by-hand", LoneWordGlue.kept(MailAutopilotPanelRules.switchedLine(false)))
-        if (compose.onAllNodes(hasText(MailAutopilotPanelRules.TURN_ON) and hasClickAction()).fetchSemanticsNodes().isEmpty()) {
-            fail("Mail: no Turn on after Turn off")
-        }
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOffline() { mail("cover-dark-offline", Fill.OFFLINE) }

@@ -6,13 +6,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -21,9 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import os.meka.android.designsystem.MotionMath
@@ -44,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -319,9 +316,20 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                         auditOpen = !auditOpen
                     }
                 }
-                v.autopilot?.let { AutopilotCard(it, Modifier.appear(rememberAppearance(0))) { switchAutopilot(!it.on) } }
-                v.autopilot?.let { MarkReadCard(it, Modifier.appear(rememberAppearance(0))) { switchMarkRead(!it.markRead) } }
-                v.autopilot?.let { ReaderReadCard(it, Modifier.appear(rememberAppearance(0))) { switchReaderRead(!it.readerRead) } }
+                // Walk-through week 5, A17 (mail finding g2b 12): the three switches are rows opening On · Off sheets.
+                v.autopilot?.let { p ->
+                    MailChoiceRules.SWITCHES.forEach { key ->
+                        androidx.compose.runtime.key(key) {
+                            MailSwitchSetting(key, p, Modifier.appear(rememberAppearance(0))) { on ->
+                                when (key) {
+                                    MailChoiceRules.AUTOPILOT -> switchAutopilot(on)
+                                    MailChoiceRules.MARK_READ -> switchMarkRead(on)
+                                    else -> switchReaderRead(on)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (v.autopilot != null) momentTime?.let { t ->
                     MailChoiceSetting(MailChoiceRules.momentRow(t), MailChoiceRules.momentSheet(t), Modifier.appear(rememberAppearance(0))) { n ->
                         MailChoiceRules.moment(n)?.takeIf { it != t }?.let { setMoment(it) }
@@ -620,84 +628,24 @@ private fun AuditLine(l: LifeAuditReviewLine, modifier: Modifier) {
     }
 }
 
-/** Autopilot's switch: what it does (or that it's off or paused) and Turn off / Turn on. */
-@Composable
-private fun AutopilotCard(panel: MailAutopilotPanel, modifier: Modifier, onSwitch: () -> Unit) =
-    SwitchCard(panel.on && !panel.paused, panel.title, panel.shortLine, panel.line, panel.action, "autopilot", modifier, onSwitch)
-
-/** Inbox fixes, slice 5: "Mark tidied mail as read" with its line and Turn off / Turn on (tick haptic). */
-@Composable
-private fun MarkReadCard(panel: MailAutopilotPanel, modifier: Modifier, onSwitch: () -> Unit) =
-    SwitchCard(panel.markRead, panel.markReadTitle, panel.markReadShort, panel.markReadLine, panel.markReadAction, "mark-read", modifier, onSwitch)
-
-/** Read the full email, slice 3: "Mark an email read when I open it" (off unless he turns it on), the same card. */
-@Composable
-private fun ReaderReadCard(panel: MailAutopilotPanel, modifier: Modifier, onSwitch: () -> Unit) =
-    SwitchCard(panel.readerRead, panel.readerReadTitle, panel.readerReadShort, panel.readerReadLine, panel.readerReadAction, "reader-read", modifier, onSwitch)
-
 /**
- * One of Mail's switches: a dot (gold when on) on the title's line, the title kept whole, its short line and
- * Turn off / Turn on, crossfading as it flips. Quality gate slice 32: the full line is what TalkBack reads and what
- * "How it works" opens (expand, or a fade under reduced motion); below 420 dp the button sits under the words.
+ * One of Mail's switches (walk-through week 5, A17; mail finding g2b 12: a Turn off pill, How it works and dead space
+ * where every other page has a row): one card row saying what's in force ("Autopilot" · "On" ›) opening the shared
+ * choice sheet of On · Off with what each does; a choice ticks, saves and closes it. Paused Autopilot's reason sits
+ * under its row, cross-fading as it comes and goes.
  */
 @Composable
-private fun SwitchCard(
-    on: Boolean, title: String, short: String, full: String, action: String, tag: String, modifier: Modifier, onSwitch: () -> Unit,
-) {
-    val reduced = Meka.reducedMotion
-    var open by rememberSaveable(tag) { mutableStateOf(false) }
-    val dot by animateColorAsState(
-        if (on) Meka.colors.accent else Meka.colors.hairline, MekaMotion.appear(reduced), label = "$tag-dot",
-    )
-    BoxWithConstraints(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
-    ) {
-        val stacked = MailAutopilotPanelRules.stacked(maxWidth.value)
-        val button: @Composable () -> Unit = {
-            Crossfade(action, animationSpec = MekaMotion.appear(reduced), label = "$tag-action") { a ->
-                Text(
-                    a, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline)
-                        .clickable(role = Role.Button) { onSwitch() }.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-                )
-            }
+private fun MailSwitchSetting(key: String, p: MailAutopilotPanel, modifier: Modifier, onSet: (Boolean) -> Unit) {
+    val row = MailChoiceRules.switchRow(key, p) ?: return
+    var open by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth().testTag("mail-switch-$key"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+        NotifyChoiceRowView(row) { open = true }
+        Crossfade(MailChoiceRules.switchUnder(key, p), animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-switch-$key") { u ->
+            u?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(horizontal = MekaSpace.m)) }
         }
-        val words: @Composable (Modifier) -> Unit = { m ->
-            Column(m) {
-                Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "$title. $full" }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
-                        Text(LoneWordGlue.kept(title), style = MekaType.body, color = Meka.colors.textPrimary)
-                    }
-                    // Walk-through A11: How it works puts the full line in the short one's place (cross-fade, the
-                    // card growing on the expand spring), so the same words never show twice.
-                    Crossfade(
-                        MailAutopilotPanelRules.shownLine(short, full, open), animationSpec = MekaMotion.appear(reduced), label = "$tag-line",
-                        modifier = Modifier.animateContentSize(MekaMotion.expand(reduced)),
-                    ) {
-                        Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
-                    }
-                }
-                if (MailAutopilotPanelRules.hasMore(short, full)) {
-                    Text(
-                        if (open) MailAutopilotPanelRules.HIDE_HOW else MailAutopilotPanelRules.HOW_IT_WORKS,
-                        style = MekaType.caption, color = Meka.colors.accent,
-                        modifier = Modifier.clickable(role = Role.Button) { open = !open }.minTouch(),
-                    )
-                }
-            }
-        }
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                words(Modifier.fillMaxWidth())
-                button()
-            }
-        } else {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                words(Modifier.weight(1f))
-                button()
-            }
-        }
+    }
+    if (open) MailChoiceRules.switchSheet(key, p)?.let { sheet ->
+        NotifyChoiceSheetView(sheet, onChoose = { name -> MailChoiceRules.switchNamed(key, p, name)?.let(onSet) }, onClose = { open = false })
     }
 }
 

@@ -58,6 +58,85 @@ object MailChoiceRules {
 
     fun warranty(name: String): MailWarrantyLevel? = MailWarrantyLevel.entries.firstOrNull { it.name == name }
 
+    // ---- The three switches (walk-through week 5, A17 and mail finding g2b 12) ----
+    //
+    // Autopilot, Mark tidied mail as read and Mark an email read when I open it were cards with a Turn off / Turn on pill,
+    // a "How it works" link (a "Hide" where there was nothing more to say) and dead space over the pill on the cover,
+    // while Obi on calls and every other Settings page used rows. Each is now one card row ("Autopilot" · "On" ›) opening
+    // the shared choice sheet of On · Off, the one in force lit, each saying what it does; a choice writes what the pill
+    // wrote and closes the sheet. Autopilot paused with everything reads "Paused", its reason under the row.
+
+    const val AUTOPILOT = "autopilot"
+    const val MARK_READ = "mark-read"
+    const val READER_READ = "reader-read"
+    val SWITCHES = listOf(AUTOPILOT, MARK_READ, READER_READ)
+    const val PAUSED_LABEL = "Paused"
+    const val AUTOPILOT_ON_LINE = "Newsletters, receipts, notifications and promos are archived as they arrive, each with Undo. " +
+        "Junk is checked once a day. Never mail from people, schools, banks or threads you wrote in"
+    const val AUTOPILOT_OFF_LINE = "New mail stays where it lands; what was tidied stays tidied, with its Undo"
+    const val MARK_READ_ON_LINE = "Whatever Navilife tidies is marked read, so your unread counts fall; Undo puts it back unread"
+    const val MARK_READ_OFF_LINE = "Tidied mail keeps its unread mark"
+    const val READER_READ_ON_LINE = "Opening an email in Navilife's reader marks it read in your mail too"
+    const val READER_READ_OFF_LINE = "Emails you read in Navilife stay unread; Done still archives them"
+    const val AUTOPILOT_NOTE = "Syncs with your other devices. Each account's first day is a dry run."
+    const val PAUSED_NOTE = "Paused with everything Navilife does on its own: nothing moves until you Resume in What Navilife " +
+        "may do. Syncs with your other devices."
+
+    /** Whether the switch [key] is on in [p]; null for a key that isn't one of [SWITCHES]. */
+    fun switchOn(key: String, p: MailAutopilotPanel): Boolean? = when (key) {
+        AUTOPILOT -> p.on
+        MARK_READ -> p.markRead
+        READER_READ -> p.readerRead
+        else -> null
+    }
+
+    /** The switch's row: "Autopilot" · "On", "Paused" while everything is paused and it's on. */
+    fun switchRow(key: String, p: MailAutopilotPanel): NotifyChoiceRow? {
+        val on = switchOn(key, p) ?: return null
+        val value = when {
+            key == AUTOPILOT && on && p.paused -> PAUSED_LABEL
+            on -> CallChoiceRules.ON_LABEL
+            else -> CallChoiceRules.OFF_LABEL
+        }
+        return row(switchTitle(key, p), value)
+    }
+
+    /** The line under a switch's row: only Autopilot's reason while it's paused, else nothing. */
+    fun switchUnder(key: String, p: MailAutopilotPanel): String? =
+        if (key == AUTOPILOT && p.on && p.paused) MailAutopilotPanelRules.PAUSED_SHORT else null
+
+    /** The switch's sheet: On · Off, the one in force lit (paused Autopilot keeps On lit: the setting is still on). */
+    fun switchSheet(key: String, p: MailAutopilotPanel): NotifyChoiceSheet? {
+        val on = switchOn(key, p) ?: return null
+        val (onLine, offLine) = when (key) {
+            AUTOPILOT -> AUTOPILOT_ON_LINE to AUTOPILOT_OFF_LINE
+            MARK_READ -> MARK_READ_ON_LINE to MARK_READ_OFF_LINE
+            else -> READER_READ_ON_LINE to READER_READ_OFF_LINE
+        }
+        val note = when {
+            key == AUTOPILOT && p.paused -> PAUSED_NOTE
+            key == AUTOPILOT -> AUTOPILOT_NOTE
+            else -> NOTE
+        }
+        return NotifyChoiceSheet(
+            switchTitle(key, p), note,
+            listOf(
+                choice(CallChoiceRules.ON, CallChoiceRules.ON_LABEL, onLine, on),
+                choice(CallChoiceRules.OFF, CallChoiceRules.OFF_LABEL, offLine, !on),
+            ),
+        )
+    }
+
+    /** True for On, false for Off; null when [name] isn't a choice, [key] isn't a switch, or it's already in force. */
+    fun switchNamed(key: String, p: MailAutopilotPanel, name: String): Boolean? =
+        switchOn(key, p)?.let { CallChoiceRules.named(it, name) }
+
+    private fun switchTitle(key: String, p: MailAutopilotPanel): String = when (key) {
+        AUTOPILOT -> p.title
+        MARK_READ -> p.markReadTitle
+        else -> p.readerReadTitle
+    }
+
     private fun row(title: String, value: String) = NotifyChoiceRow(title, value, "$title, $value. Opens the choices")
 
     private fun choice(name: String, label: String, line: String, lit: Boolean) =

@@ -2627,6 +2627,18 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(MailLabelChoiceRules.shared.named(label: .personal, name: "PERSONAL"))
     }
 
+    func testMailSwitchChoicesReachSwift() {
+        // Walk-through week 5, A17 (mail finding g2b 12): Mail's three switches are rows with an On · Off menu.
+        let R = MailChoiceRules.shared
+        let panel = MailAutopilotPanelRules.shared.panel(setting: MailAutopilotSetting(on: true, changedAtMs: nil, markRead: true, readerMarksRead: false), paused: true)
+        XCTAssertEqual(R.SWITCHES, ["autopilot", "mark-read", "reader-read"])
+        XCTAssertEqual(R.switchRow(key: R.AUTOPILOT, p: panel)?.value, "Paused")
+        XCTAssertNotNil(R.switchUnder(key: R.AUTOPILOT, p: panel))
+        XCTAssertEqual(R.switchSheet(key: R.READER_READ, p: panel)?.choices.filter { $0.lit }.map { $0.label }, ["Off"])
+        XCTAssertEqual(R.switchNamed(key: R.READER_READ, p: panel, name: "on")?.boolValue, true)
+        XCTAssertNil(R.switchNamed(key: R.MARK_READ, p: panel, name: "on"))
+    }
+
     func testGoalHabitChoicesReachSwift() {
         // Walk-through week 5, A17: Goals' habit settings are menus of the same choices as the Fold's sheets.
         let R = GoalHabitChoiceRules.shared
