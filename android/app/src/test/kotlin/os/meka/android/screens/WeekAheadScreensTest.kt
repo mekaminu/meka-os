@@ -226,7 +226,7 @@ class WeekAheadScreensTest {
     /**
      * Walk-through 2026-11-22, A17 (g3b 10): Week ahead was bare text on the page. Every day's heading, each status line
      * (car, mail, calls, protected time, balance), Family sync and the goals shown is drawn inside a card, its words 16 dp
-     * in from the card's edge. Lines the lazy list hasn't composed (scrolled away) are skipped.
+     * in from the card's edge. Lines not wholly on screen (scrolled away or half off the top) are skipped.
      */
     private fun assertInCards(name: String, v: os.meka.core.domain.WeekAheadView) {
         val cards = compose.onAllNodes(hasTestTag(WEEK_AHEAD_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -237,9 +237,12 @@ class WeekAheadScreensTest {
             listOfNotNull(v.balance).map(LoneWordGlue::listed) +
             (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map { LoneWordGlue.measured(WeekAheadRules.syncParts(it).what) }) +
             (if (v.goals.goals.isEmpty()) emptyList() else listOf("GOALS FOR THE WEEK") + v.goals.goals.map { it.title })
+        // Only words wholly on screen: a card scrolled half off the top is clipped there, its heading above it.
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
         var seen = 0
         words.forEach { text ->
-            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return@forEach
+            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+                .firstOrNull { it.height > 0f && it.top >= screen.top && it.bottom <= screen.bottom } ?: return@forEach
             seen++
             val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
                 ?: fail("$name: \"$text\" sits bare on the page, not inside a card")
