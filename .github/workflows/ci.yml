@@ -135,8 +135,10 @@ jobs:
       - name: Kotlin/Native tests (facade)
         env: { CI_RUN_WATCH_MIN: "60" }
         run: tools/ci-run.sh ./gradlew :core:facade:macosArm64ReleaseTest
+      # The release link alone took 21-22 min on 2026-11-27/28 and passed 30 min on a slower runner (run 46197576252,
+      # linkReleaseFrameworkMacosArm64 still going, nothing hung): leave room.
       - name: XCFramework
-        env: { CI_RUN_WATCH_MIN: "30" }
+        env: { CI_RUN_WATCH_MIN: "50" }
         run: tools/ci-run.sh ./gradlew :core:facade:assembleMekaKitReleaseXCFramework
       # When the facade's native test process dies without a word ("Test running process exited unexpectedly", ci run
       # 871), run its first test straight from the binary so the log shows the crash itself and the exit status.
