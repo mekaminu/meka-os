@@ -94,6 +94,7 @@ import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.Goals
 import os.meka.core.domain.HabitItem
+import os.meka.core.domain.HabitMark
 import os.meka.core.domain.HabitPace
 import os.meka.core.domain.HabitTiming
 import os.meka.core.domain.MoneyStreaksView
@@ -433,7 +434,7 @@ private fun HabitRow(
                 // A booked habit's week: "Booked Today 17:45 · Thu 17:45".
                 h.sessionLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
-                    if (h.weekly) WeekSlots(h.slotsFilled, h.weekTarget, h.week) else WeekDots(h.week)
+                    if (h.weekly) WeekSlots(h.slotsFilled, h.weekTarget, h.week) else WeekDots(h.dots, h.dotsLabel, h.id)
                     if (h.streak >= 2) {
                         Spacer(Modifier.width(MekaSpace.xs))
                         RollingNumber(h.streak)
@@ -508,14 +509,21 @@ private fun TickCircle(done: Boolean, title: String, onClick: () -> Unit) {
 
 /** Monday to Sunday: a filled dot where ticked. */
 @Composable
-private fun WeekDots(week: List<Boolean>) {
+private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
+    // Walk-through week 5, A18: the Habits screen's seven days ending today, kept green and missed red as there, so
+    // the same habit reads the same on both pages (it was Monday to Sunday in gold here).
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp), // rhythm: ok (the week's dots are one 6 dp mark, not rows)
-        modifier = Modifier.semantics { contentDescription = "${week.count { it }} days ticked this week" },
+        modifier = Modifier.testTag("goals-dots-$id").semantics { contentDescription = label },
     ) {
-        week.forEach { on ->
-            val c by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.complete(Meka.reducedMotion), label = "dot")
-            Box(Modifier.size(6.dp).clip(CircleShape).background(c))
+        dots.forEachIndexed { i, m ->
+            val target = when (m) {
+                HabitMark.DONE -> Meka.colors.success
+                HabitMark.MISSED -> Meka.colors.critical
+                HabitMark.CLEAR -> Meka.colors.surfaceRaised
+            }
+            val c by animateColorAsState(target, MekaMotion.complete(Meka.reducedMotion), label = "dot")
+            Box(Modifier.size(6.dp).clip(CircleShape).background(c).testTag("goals-dot-$id-$i-${m.name}"))
         }
     }
 }

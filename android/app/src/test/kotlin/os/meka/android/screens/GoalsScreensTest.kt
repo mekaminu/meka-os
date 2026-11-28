@@ -187,6 +187,23 @@ class GoalsScreensTest {
             swipes++
         }
         habits.forEach { ScreenShots.assertShows(compose, name, it) }
+        // Walk-through week 5, A18 (g4b 8): a habit's dots are the Habits screen's seven days ending today, so Brush
+        // teeth's 7 day streak lights seven and Drink water's tick today lights the last; they were Monday to Sunday.
+        if (fill == Fill.MANY) {
+            val byTitle = core.goalsView.value.habits.associateBy { it.title }
+            fun dotShown(title: String, i: Int, mark: os.meka.core.domain.HabitMark): Boolean {
+                val id = byTitle.getValue(title).id
+                return compose.onAllNodes(hasTestTag("goals-dot-$id-$i-${mark.name}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            (0..6).forEach { i -> assertTrue(dotShown("Brush teeth", i, os.meka.core.domain.HabitMark.DONE), "$name: Brush teeth's dot $i isn't kept") }
+            assertTrue(dotShown("Drink water", 6, os.meka.core.domain.HabitMark.DONE), "$name: Drink water's tick today isn't the last dot")
+            assertTrue(dotShown("No biscuits", 5, os.meka.core.domain.HabitMark.MISSED), "$name: No biscuits' slip yesterday isn't shown")
+            val habitsBoard = os.meka.core.domain.HabitBoardRules.board(core.goalsView.value, 6, os.meka.core.domain.HabitBoardRules.ALL)
+            habitsBoard.groups.flatMap { it.rows }.forEach { r ->
+                val h = core.goalsView.value.habits.single { it.id == r.id }
+                if (!h.weekly) assertTrue(r.week == h.dots, "$name: ${h.title}'s dots differ from the Habits screen's")
+            }
+        }
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)

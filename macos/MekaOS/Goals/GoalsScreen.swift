@@ -155,6 +155,15 @@ private struct HabitRowView: View {
     let toggle: () -> Void
     private var R: GoalHabitChoiceRules { GoalHabitChoiceRules.shared }
 
+    /// A day's dot as the Habits sheet draws it: done green, missed red, not marked faint.
+    private func goalDot(_ m: HabitMark) -> Color {
+        switch m.name {
+        case HabitMark.done.name: palette.success
+        case HabitMark.missed.name: palette.critical
+        default: palette.surfaceRaised
+        }
+    }
+
     /// "How often · 5 a week" with a menu of its choices, each "3 a week · 3 days Monday to Sunday…".
     private func choiceMenu(_ row: NotifyChoiceRow, _ sheet: NotifyChoiceSheet, pick: @escaping (String) -> Void) -> some View {
         Menu("\(row.title) · \(row.value)") {
@@ -193,12 +202,15 @@ private struct HabitRowView: View {
                                 WeekSlotsView(filled: Int(habit.slotsFilled), total: Int(habit.weekTarget),
                                               week: habit.week.map(\.boolValue), palette: palette, reduceMotion: reduceMotion)
                             } else {
+                                // Walk-through week 5, A18: the Habits sheet's seven days ending today, kept green
+                                // and missed red as there, so the same habit reads the same on both.
                                 HStack(spacing: 3) { // rhythm: ok (the week's dots are one mark)
-                                    ForEach(Array(habit.week.enumerated()), id: \.offset) { _, on in
-                                        Circle().fill(on.boolValue ? palette.accent : palette.surfaceRaised).frame(width: 6, height: 6)
+                                    ForEach(Array(habit.dots.enumerated()), id: \.offset) { _, m in
+                                        Circle().fill(goalDot(m)).frame(width: 6, height: 6)
                                     }
                                 }
-                                .accessibilityLabel("\(habit.week.filter { $0.boolValue }.count) days ticked this week")
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(habit.dotsLabel)
                             }
                             if habit.streak >= 2 {
                                 HStack(spacing: 0) {

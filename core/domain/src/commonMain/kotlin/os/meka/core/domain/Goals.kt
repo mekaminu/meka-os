@@ -74,6 +74,29 @@ data class HabitItem(
     /** Habits screen, slice 3: the longest run of days in a row it was done (kept off, for Avoid), ever. */
     val bestRun: Int = 0,
 ) {
+    /**
+     * Walk-through week 5, A18 (g4b 8): Goals' dots for a daily habit are the Habits screen's seven days ending today
+     * (oldest first), done, missed or not marked, so a 7 day streak lights seven dots on both pages and today's tick
+     * lights the last dot on both. They were Monday to Sunday here (three lit on a Wednesday) beside Habits' seven.
+     */
+    val dots: List<HabitMark>
+        get() = if (recent.size == HabitBoardRules.DAYS) recent
+        else List(HabitBoardRules.DAYS - recent.size.coerceAtMost(HabitBoardRules.DAYS)) { HabitMark.CLEAR } + recent.takeLast(HabitBoardRules.DAYS)
+
+    /** The dots for a screen reader: "Done 7 of the last 7 days", "Kept off 1 of the last 7 days · 1 slip". */
+    val dotsLabel: String
+        get() {
+            val done = dots.count { it == HabitMark.DONE }
+            val missed = dots.count { it == HabitMark.MISSED }
+            val head = if (avoid) "Kept off" else "Done"
+            val tail = when {
+                missed == 0 -> ""
+                avoid -> " · $missed ${if (missed == 1) "slip" else "slips"}"
+                else -> " · $missed missed"
+            }
+            return "$head $done of the last ${HabitBoardRules.DAYS} days$tail"
+        }
+
     /** "Hevy"; null without a link. */
     val appName: String? get() = appLink?.let { SessionRules.appName(it) }
     val needsRoomToday: Boolean get() = pace == HabitPace.BEHIND || pace == HabitPace.DUE

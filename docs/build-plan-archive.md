@@ -8034,3 +8034,18 @@ quiet hours the card's surface fades to 40 % with the words, so the stand stays 
 - Fold: `BedsideClock`'s `DayHalf` (`BEDSIDE_CARD_TAG`); `BedsideScreensTest.assertInCard` on every stand shot (the
   heading and each line inside the one card, 16 dp in; the card clickable exactly when it opens something).
 - Mac: no bedside stand on the Mac.
+
+### Found and fixing, week 5 — slice 159 (2026-11-28): A17 closed; A18 starts with Goals' habit dots (g4b 8)
+
+A17's last two named boxes, Shopping's and Money → Trading's adds, were checked and already open from + Add in their
+sheets (Lists' add sheet, Trading's address sheet), so A17 is finished. A18 (g4b 8): Goals drew a daily habit's dots
+Monday to Sunday in gold, so on a Wednesday Brush teeth's 7 day streak lit three dots while Habits lit seven, and
+Drink water's tick today lit Goals' third dot but Habits' last. `HabitItem.dots` is now the Habits screen's seven days
+ending today (done, missed or not marked) and `dotsLabel` reads them ("Done 7 of the last 7 days", "Kept off 0 of the
+last 7 days · 1 slip"); Goals draws them kept green, missed red, as Habits does. The week's meta line ("Done today ·
+3 of 7 this week") and N-a-week habits' slots still count Monday to Sunday, as they say "this week".
+- Core: `HabitItem.dots`, `HabitItem.dotsLabel`; `GoalHabitDotsTest` (a 7 day streak lights seven, today's tick is
+  the last dot, a slip its own mark, and each equals the Habits board's row).
+- Fold: `GoalsRoute`'s `WeekDots` (tags `goals-dot-<id>-<i>-<MARK>`); `GoalsScreensTest` checks Brush teeth's seven,
+  Drink water's last and No biscuits' slip on the many shots, and every daily habit's dots against the Habits board.
+- Mac: `GoalsScreen`'s habit row draws `dots` with the Habits sheet's colours; Mac checked nightly.
