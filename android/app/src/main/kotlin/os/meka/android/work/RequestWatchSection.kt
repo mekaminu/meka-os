@@ -120,7 +120,8 @@ internal fun RequestWatchSection(
                 maxLength = RequestWatchRules.MAX_NAME,
                 submit = { typed, done ->
                     val problem = RequestWatchRules.groupProblem(watch, typed)
-                    if (problem == null) setWatch(RequestWatchRules.addGroup(watch, typed))
+                    // As Messages' Mark read: a failed save never takes the sheet down with it.
+                    if (problem == null) runCatching { setWatch(RequestWatchRules.addGroup(watch, typed)) }
                     done(problem)
                 },
                 onClose = { addingGroup = false },

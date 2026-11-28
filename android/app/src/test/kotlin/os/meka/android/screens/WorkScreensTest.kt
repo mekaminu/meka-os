@@ -505,7 +505,8 @@ class WorkScreensTest {
         fun groupSheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         val groupBox = hasContentDescription(RequestWatchRules.GROUP_SPOKEN) and SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
         val addGroup = hasContentDescription("${RequestWatchRules.groupSheet.addLabel}, ${RequestWatchRules.groupSheet.title}")
-        captures.setWatch(captures.watch.value.copy(groups = setOf("Book club")))
+        // The store seals with the Android Keystore, which Robolectric hasn't: the value is set before the save fails.
+        runCatching { captures.setWatch(captures.watch.value.copy(groups = setOf("Book club"))) }
         turns(500)
         compose.onNodeWithTag(WATCH_ADD_GROUP_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
@@ -525,7 +526,7 @@ class WorkScreensTest {
         await { RequestWatchRules.GROUP_EXAMPLE in captures.watch.value.groups && !groupSheetOpen() }
         if (RequestWatchRules.GROUP_EXAMPLE !in captures.watch.value.groups) fail("Work: Add in the group sheet didn't watch ${RequestWatchRules.GROUP_EXAMPLE}")
         if (groupSheetOpen()) fail("Work: the group sheet stayed open once the group was added")
-        captures.setWatch(captures.watch.value.copy(groups = emptySet()))
+        runCatching { captures.setWatch(captures.watch.value.copy(groups = emptySet())) }
         turns(500)
         // Walk-through 2026-11-15 A12 ("work inner by-hand = inner empty"): the shot was the opening screen, at work on
         // Navilife's hours like the empty page; it is taken again after the hand: work stopped (Start work now, Back to
