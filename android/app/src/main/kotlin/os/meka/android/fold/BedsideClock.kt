@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -73,6 +74,7 @@ import os.meka.android.designsystem.MekaPane
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
@@ -372,12 +374,18 @@ private fun DayHalf(
         // Slice 3: while it listens for the phrase, a brass dot and the line say so (the visible indicator).
         os.meka.android.ask.HelloWakeLine(wakeListening, Modifier.align(Alignment.End))
         val opens = v.opens
-        // No rounded clip (walk-through 2026-10-30, A10): the heading sits flush with this area's left edge, so a 16 dp
-        // corner cut the "U" of "UP NEXT"; the press's ripple stays inside the rectangle anyway.
+        // Walk-through 2026-11-22 g3b 10: what's next sits in a card (surface, large radius, Light's edge, words 16 dp
+        // in), as Shut down's and the Brief's sections, not bare text on black; the whole card is the tap that opens the
+        // brief or tomorrow. The 16 dp inset keeps the heading clear of the corner (the A10 cut "U" of "UP NEXT").
+        // In quiet hours the card's surface fades with the words, so the stand stays dark at night.
+        val shape = RoundedCornerShape(MekaRadius.l)
+        val cardAlpha by animateFloatAsState(if (v.dim) 0.4f else 1f, MekaMotion.themeBlend(reduced), label = "bedside-card")
         Column(
             Modifier.fillMaxWidth().appear(rememberAppearance(3))
+                .clip(shape).lightCardEdge(shape).background(Meka.colors.surface.copy(alpha = Meka.colors.surface.alpha * cardAlpha))
                 .then(if (opens != null) Modifier.clickable(role = Role.Button) { haptics.tick(); onOpen(opens) } else Modifier)
-                .padding(vertical = MekaSpace.xxs),
+                .testTag(BEDSIDE_CARD_TAG)
+                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.m),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
             Text(v.heading.uppercase(), style = MekaType.sectionLabel, color = if (v.dim) Meka.colors.textTertiary else Meka.colors.textSecondary)
@@ -401,6 +409,9 @@ private fun DayHalf(
         }
     }
 }
+
+/** The card holding the bedside's heading and lines (walk-through 2026-11-22 g3b 10); the screen tests find it by this. */
+const val BEDSIDE_CARD_TAG = "bedside-card"
 
 /**
  * "Hello, Navilife" slice 9: the entrance's stage over the bedside clock, fed by Talk's state as the shell's is: it flies

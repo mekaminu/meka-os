@@ -8025,3 +8025,12 @@ whole 48 dp tap. Nothing new stored.
 - Fold: `WatchPane` (`ShutCard(tag = WATCH_CARD_TAG)`, `WATCH_UNLINK_TAG`); `WatchHealthScreensTest.assertWatchInCards`
   and `assertUnlinkTaps` on every Watch shot.
 - Mac: `WatchSheet`'s summary in `WeekAheadCard`, the rows at `MekaRadius.l`. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 158 (2026-11-28): A17 on the Bedside stand: what's next in a card (g3b 10)
+On the stand's lower half the section (UP NEXT / THIS MORNING / TONIGHT, its lines and "Open the brief ›" or "See
+tomorrow ›") sat as bare text on black (walk-through g3b 10). It is now one card (surface, large radius, Light's edge,
+words 16 dp in), as Shut down's, the Brief's and Watch's; the whole card is the tap that opens the brief or tomorrow; in
+quiet hours the card's surface fades to 40 % with the words, so the stand stays dark at night. Nothing new stored.
+- Fold: `BedsideClock`'s `DayHalf` (`BEDSIDE_CARD_TAG`); `BedsideScreensTest.assertInCard` on every stand shot (the
+  heading and each line inside the one card, 16 dp in; the card clickable exactly when it opens something).
+- Mac: no bedside stand on the Mac.

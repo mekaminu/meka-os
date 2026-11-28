@@ -36,6 +36,7 @@ import org.robolectric.shadows.ShadowAlarmManager
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.fold.BEDSIDE_CARD_TAG
 import os.meka.android.fold.BedsideClock
 import os.meka.android.fold.BedsideDream
 import os.meka.android.fold.FoldState
@@ -259,6 +260,9 @@ class BedsideScreensTest {
             val touchDp = back.boundsInRoot.height / compose.density.density
             if (touchDp < 47.5f) fail("$name: ‹ Back is ${touchDp.toInt()} dp tall to tap (at least 48)")
         } ?: fail("$name: no ‹ Back")
+        // Walk-through 2026-11-22 g3b 10: the heading and its lines sit in one card, words 16 dp in, not bare on black;
+        // when the section opens something, the card itself is the tap.
+        assertInCard(name, listOf(v.heading.uppercase()) + v.lines.map { LoneWordGlue.kept(it) }, opens = v.opens != null)
         // The watch face beside the time on the inner screen's clock half.
         if (compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: no watch face beside the time")
@@ -280,6 +284,22 @@ class BedsideScreensTest {
         }
         // A19: one alarm through the day: every shot with the daily alarm says the same 06:30.
         if (scene.alarm && (!v.alarmSet || !v.alarmLine.startsWith("Alarm 06:30"))) fail("$name: the alarm reads \"${v.alarmLine}\"")
+    }
+
+    private fun assertInCard(name: String, words: List<String>, opens: Boolean) {
+        val nodes = compose.onAllNodes(hasTestTag(BEDSIDE_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        val card = nodes.singleOrNull()?.boundsInRoot ?: fail("$name: ${nodes.size} cards for what's next, not one")
+        words.distinct().forEach { text ->
+            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                ?: fail("$name: \"$text\" isn't on the clock")
+            if (word.left < card.left || word.right > card.right || word.top < card.top || word.bottom > card.bottom) {
+                fail("$name: \"$text\" sits bare on the page, not inside the card")
+            }
+            val inset = (word.left - card.left) / compose.density.density
+            if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from the card's edge, not 16")
+        }
+        val tappable = compose.onAllNodes(hasTestTag(BEDSIDE_CARD_TAG) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (tappable != opens) fail("$name: the card ${if (opens) "doesn't open" else "is a tap with nothing to open"}")
     }
 
     // ---- Shots: the inner screen standing half folded ----
