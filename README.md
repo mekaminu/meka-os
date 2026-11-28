@@ -498,6 +498,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/setup/cover-light-one.png](docs/screens/fold/setup/cover-light-one.png)
 - [fold/setup/inner-dark-many.png](docs/screens/fold/setup/inner-dark-many.png)
 - [fold/setup/inner-dark-one.png](docs/screens/fold/setup/inner-dark-one.png)
+- [fold/shutdown/cover-dark-card-off.png](docs/screens/fold/shutdown/cover-dark-card-off.png)
 - [fold/shutdown/cover-dark-carry.png](docs/screens/fold/shutdown/cover-dark-carry.png)
 - [fold/shutdown/cover-dark-empty.png](docs/screens/fold/shutdown/cover-dark-empty.png)
 - [fold/shutdown/cover-dark-feeling.png](docs/screens/fold/shutdown/cover-dark-feeling.png)
