@@ -7961,3 +7961,19 @@ new stored (RequestWatchRules.addGroup as before).
   and the sheet gone).
 - Fold only: the notification listener and these lists live on the phone; nothing on the Mac.
 
+
+### Found and fixing, week 5 — slice 153 (2026-11-28): A17 on Calendars' Rename
+Calendars' ON TODAY rows had a "Rename" link that unfolded an open name box under the calendar's row on the page (the
+link turning to "Cancel"); on the Mac the same, a rounded field under the row. Rename now opens the one-line sheet the
+other pages use: "Rename Kids", the field starting with his own name (empty when it has none, the default as its hint),
+"Only in Navilife: the calendar keeps its name in Google. Empty goes back to Kids.", Close · Save. Save stays dark until
+the name would change what's kept (the same name spaces aside, or the default typed over the default, is no change);
+Save keeps the name as before (CalendarRules.cleanName), the sheet closes and the row's name cross-fades. Nothing new
+stored.
+- Core: `CalendarOnTodayChoices.kt` (`CalendarRenameRules`: `title`, `home`, `note`, `sheet`, `initial`, `canSave`);
+  `CalendarRenameTest`.
+- Fold: `CalendarSwitchRow`'s Rename opens `CheckedLineSheetView` (the in-place `CalendarNameField` is gone);
+  `CalendarsScreensTest.byHand` (the sheet opens with its name field, Save dark before typing, "School run" saved, the
+  sheet gone and the calendar named); `CalendarRenameRowTest` saves through the sheet's Save.
+- Mac: `CalendarOnTodayRow`'s Rename opens `CheckedLineSheet` (now shared from GoalsScreen) as a sheet;
+  `MekaCoreBridgeTests.testCalendarRenameSheetReachesSwift`. Mac checked nightly.

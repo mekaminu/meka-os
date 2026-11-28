@@ -345,7 +345,7 @@ class CalendarsScreensTest {
 
     /**
      * Works by hand: a calendar's row opens its On · Off sheet (walk-through week 5, A17: no switch on the page); Off
-     * takes it off Today and the row says Off; On puts it back; Rename opens its name field.
+     * takes it off Today and the row says Off; On puts it back; Rename opens its sheet and Save keeps a new name.
      */
     private fun byHand(core: MekaCore) {
         val first = core.calendarsOnToday.value.firstOrNull { it.canRename } ?: fail("Calendars: nothing on Today (${core.calendarsOnToday.value})")
@@ -391,13 +391,29 @@ class CalendarsScreensTest {
         turns()
         if (!now().onToday) fail("Calendars: On in ${first.label}'s sheet left it off Today")
         val after = now()
-        // Rename unfolds the field under the row.
+        // Walk-through week 5, A17: Rename opens the one-line sheet (no box unfolding on the page); Save stays dark
+        // until the name changes, then keeps it and closes the sheet, and the row reads the new name.
         val rename = compose.onAllNodes(hasContentDescription("Rename ${after.label}") and hasClickAction(), useUnmergedTree = true)
         if (rename.fetchSemanticsNodes().isEmpty()) fail("Calendars: no Rename for ${after.label}")
         rename[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        fun nameField() = compose.onAllNodes(hasContentDescription("Name for ${after.defaultLabel}") and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText), useUnmergedTree = true)
+        if (nameField().fetchSemanticsNodes().isEmpty()) fail("Calendars: Rename ${after.label} opened no sheet with its name field")
+        val save = SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Save, Rename ${after.label}"))
+        if (compose.onAllNodes(save and androidx.compose.ui.test.isNotEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+            fail("Calendars: Rename's Save is lit before the name changed")
+        }
+        nameField()[0].performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString("School run")) }
+        turns(300)
+        val lit = compose.onAllNodes(save and androidx.compose.ui.test.isEnabled(), useUnmergedTree = true)
+        if (lit.fetchSemanticsNodes().isEmpty()) fail("Calendars: Rename's Save stayed dark for a new name")
+        lit[0].performSemanticsAction(SemanticsActions.OnClick)
+        waitFor { now().label == "School run" && nameField().fetchSemanticsNodes().isEmpty() }
         turns()
-        ScreenShots.assertShows(compose, "calendars-by-hand", "Name for ${after.defaultLabel}")
-        ScreenShots.assertShows(compose, "calendars-by-hand", "Cancel")
+        if (now().label != "School run") fail("Calendars: Save in Rename didn't keep the name (${now().label})")
+        if (nameField().fetchSemanticsNodes().isNotEmpty()) fail("Calendars: Save didn't close Rename's sheet")
+        ScreenShots.assertShows(compose, "calendars-by-hand", "School run")
     }
 
     /**

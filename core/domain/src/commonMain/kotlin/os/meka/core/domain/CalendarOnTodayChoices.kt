@@ -38,3 +38,39 @@ object CalendarOnTodayChoiceRules {
     private fun choice(name: String, label: String, line: String, lit: Boolean) =
         NotifyChoice(name, label, line, lit, "$label, $line" + if (lit) ", chosen" else "")
 }
+
+/**
+ * Calendars' Rename without an open box on the page (walk-through week 5, A17). Rename unfolded a field under the
+ * calendar's row in place; it now opens the one-line sheet the other pages use ([GoalAddSheet]): "Rename Kids", the
+ * field starting with Meka's own name (empty when it has none, the default as its hint), a note that only Navilife's
+ * name changes, Close · Save. Save stays dark until the name would change what's kept; empty goes back to the default.
+ * Pure; it stores what the field stored ([CalendarRules.cleanName]).
+ */
+object CalendarRenameRules {
+    const val SAVE = "Save"
+
+    /** "Rename Kids": the sheet's title, and what the Rename button says to a screen reader. */
+    fun title(c: CalendarChoice): String = "Rename ${c.label}"
+
+    /** Where the calendar keeps its own name: "Google" from "Google · alex@example.com", else "its app". */
+    fun home(c: CalendarChoice): String =
+        c.detail?.substringBefore(" · ")?.trim()?.takeIf { it in CalendarRules.PROVIDER_NAMES } ?: "its app"
+
+    fun note(c: CalendarChoice): String =
+        "Only in Navilife: the calendar keeps its name in ${home(c)}. Empty goes back to ${c.defaultLabel}."
+
+    fun sheet(c: CalendarChoice): GoalAddSheet =
+        GoalAddSheet(title(c), c.defaultLabel, "Name for ${c.defaultLabel}", note(c), SAVE)
+
+    /** What the field starts with: his own name, or empty (the default is the hint). */
+    fun initial(c: CalendarChoice): String = if (c.renamed) c.label else ""
+
+    /** The name kept now: his own, or null for the default. */
+    private fun kept(c: CalendarChoice): String? = if (c.renamed) c.label else null
+
+    /** Whether Save would change anything: the cleaned name differs from what's kept (the default typed counts as none). */
+    fun canSave(typed: String, c: CalendarChoice): Boolean {
+        val next = CalendarRules.cleanName(typed)?.takeUnless { it == c.defaultLabel }
+        return next != kept(c)
+    }
+}

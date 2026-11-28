@@ -45,3 +45,40 @@ class CalendarOnTodayChoicesTest {
         assertEquals("Home on Today", rules.sheet(home).title)
     }
 }
+
+/** Walk-through week 5, A17: Calendars' Rename opens a one-line sheet, not a box unfolding on the page. */
+class CalendarRenameTest {
+    private val rules = CalendarRenameRules
+    private val kids = CalendarChoice("google|alex@example.com|Kids", "Kids", "Google · alex@example.com", onToday = true, canRename = true)
+    private val mine = CalendarChoice("google|alex@example.com|Personal", "Home stuff", "Google · alex@example.com", onToday = true,
+        defaultLabel = "Personal", canRename = true)
+
+    @Test
+    fun theSheetNamesTheCalendarAndSaysOnlyNavilifesNameChanges() {
+        val s = rules.sheet(kids)
+        assertEquals("Rename Kids", s.title)
+        assertEquals("Kids", s.hint)
+        assertEquals("Name for Kids", s.spokenHint)
+        assertEquals("Save", s.addLabel)
+        assertEquals("Only in Navilife: the calendar keeps its name in Google. Empty goes back to Kids.", s.note)
+        assertEquals("its app", rules.home(kids.copy(detail = null)))
+        assertEquals("its app", rules.home(kids.copy(detail = "FC Barcelona")))
+    }
+
+    @Test
+    fun theFieldStartsWithHisOwnNameOrEmpty() {
+        assertEquals("", rules.initial(kids))
+        assertEquals("Home stuff", rules.initial(mine))
+    }
+
+    @Test
+    fun saveLightsOnlyForAChange() {
+        assertTrue(!rules.canSave("", kids))
+        assertTrue(!rules.canSave("  Kids ", kids), "the default typed is no change")
+        assertTrue(rules.canSave("School run", kids))
+        assertTrue(!rules.canSave("Home   stuff", mine), "the same name, spaces aside")
+        assertTrue(rules.canSave("", mine), "empty goes back to the default")
+        assertTrue(rules.canSave("Personal", mine), "the default typed goes back to it")
+        assertTrue(rules.canSave("Family", mine))
+    }
+}

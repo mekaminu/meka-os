@@ -1,20 +1,10 @@
 package os.meka.android.today
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import os.meka.android.goals.fold
-import os.meka.android.goals.unfold
+import os.meka.core.domain.CalendarRenameRules
 import os.meka.core.domain.CalendarRules
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -246,8 +236,10 @@ private fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, onRec
 /**
  * One calendar as a card row: its name and line, then whether it's on Today ("On" ›), which opens its On · Off sheet
  * (walk-through week 5, A17: no switches on a page); the value cross-fades as it changes. "Rename" (a calendar with events, not the
- * fixtures) unfolds a field under the row in place; Done saves MEKA's own name (blank: back to the default, which the
- * field shows as its hint), the label cross-fades to it and the field folds away.
+ * fixtures) opens the one-line sheet (A17: no open box on the page; [CalendarRenameRules]): it rises over a fading scrim
+ * with his own name in the field (empty: the default as its hint), Save dark until the name would change; Save keeps
+ * MEKA's own name (blank: back to the default) with a light haptic, the sheet closes and the label cross-fades to it.
+ * Reduced motion: cross-fades.
  */
 @Composable
 internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier, onRename: (String) -> Unit = {}, onOpen: () -> Unit) {
@@ -269,10 +261,10 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
                 c.detail?.let { CalendarDetailLine(it, c.detailShort) }
             }
             if (c.canRename) {
-                Text(if (renaming) "Cancel" else "Rename", style = MekaType.caption, color = Meka.colors.accent,
+                Text("Rename", style = MekaType.caption, color = Meka.colors.accent,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-                        .clickable(role = Role.Button) { haptics.tick(); renaming = !renaming }
-                        .semantics { contentDescription = if (renaming) "Cancel renaming ${c.label}" else "Rename ${c.label}" }
+                        .clickable(role = Role.Button) { haptics.tick(); renaming = true }
+                        .semantics { contentDescription = CalendarRenameRules.title(c) }
                         .minTouchSquare().padding(horizontal = MekaSpace.xs))
             }
             Crossfade(row.value, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "on-today-value") {
@@ -281,12 +273,14 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
             }
             Text("›", style = MekaType.body, color = Meka.colors.textTertiary, modifier = Modifier.padding(start = MekaSpace.xs))
         }
-        AnimatedVisibility(renaming, enter = unfold(), exit = fold()) {
-            CalendarNameField(c) { typed ->
-                onRename(typed)
-                haptics.light()
-                renaming = false
-            }
+        if (renaming) {
+            // The sheet gives its own light haptic on Save.
+            os.meka.android.goals.CheckedLineSheetView(
+                CalendarRenameRules.sheet(c), CalendarRenameRules.initial(c),
+                canSave = { CalendarRenameRules.canSave(it, c) }, maxLength = CalendarRules.MAX_NAME,
+                submit = { typed, done -> onRename(typed); done(null) },
+                onClose = { renaming = false },
+            )
         }
     }
 }
@@ -307,34 +301,6 @@ private fun CalendarDetailLine(full: String, short: String?) {
         val shown = if (fits || short == null) full else short
         Text(LoneWordGlue.kept(shown), style = style, color = Meka.colors.textTertiary,
             modifier = Modifier.semantics { contentDescription = full })
-    }
-}
-
-/** The rename field: the current name to edit, the default as its hint once cleared; Done saves. */
-@Composable
-private fun CalendarNameField(c: CalendarChoice, onDone: (String) -> Unit) {
-    var text by rememberSaveable(c.key, c.label) { mutableStateOf(if (c.renamed) c.label else "") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Column(Modifier.fillMaxWidth().padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
-        ) {
-            if (text.isEmpty()) Text(c.defaultLabel, style = MekaType.body, color = Meka.colors.textTertiary)
-            BasicTextField(
-                value = text,
-                onValueChange = { text = it.take(CalendarRules.MAX_NAME) },
-                singleLine = true,
-                textStyle = MekaType.body.copy(color = Meka.colors.textPrimary),
-                cursorBrush = SolidColor(Meka.colors.accent),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onDone(text) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Name for ${c.defaultLabel}" },
-            )
-        }
-        Text(LoneWordGlue.kept("Only in Navilife: the calendar keeps its name in ${c.detail?.substringBefore(" · ") ?: "its app"}. Empty goes back to ${c.defaultLabel}."),
-            style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }
 

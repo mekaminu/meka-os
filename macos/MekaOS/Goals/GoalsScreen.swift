@@ -814,8 +814,8 @@ private enum GoalNumberSheetKind: String, Identifiable {
 /// A sheet whose line is checked before it goes, the Mac twin of the Fold's `CheckedLineSheetView` (walk-through week 5,
 /// A17): it starts with [initial]; Save/Add is disabled until [canSave] and while the line is checked; [submit] returns
 /// what was wrong (the sheet stays open with the words, the problem under the field in the critical colour) or nil (it
-/// closes). Typing clears the problem. Only Strings cross to the core.
-private struct CheckedLineSheet: View {
+/// closes). Typing clears the problem. Only Strings cross to the core. Calendars' Rename uses it too.
+struct CheckedLineSheet: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let sheet: GoalAddSheet
     let palette: MekaPalette

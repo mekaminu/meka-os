@@ -1671,15 +1671,15 @@ private struct PlanCalendarToggle: View {
 
 /// One calendar in Calendars' On Today list: an On · Off menu from the core's sheet (walk-through week 5, A17, as the
 /// Fold's row and sheet), the lit choice's words under it, and Rename (Fold review 2026-10-09 07:26, item 9), which
-/// unfolds a field under the row in place; Return saves MEKA's own name (empty: back to the default, the field's
-/// placeholder), the name cross-fades and the field folds away. The real calendar keeps its name.
+/// opens the one-line sheet (walk-through week 5, A17: no open box on the page; core CalendarRenameRules): his own name
+/// in the field (empty: the default as its placeholder), Save disabled until the name would change; Save keeps MEKA's
+/// own name (empty: back to the default), the sheet closes and the name cross-fades. The real calendar keeps its name.
 private struct CalendarOnTodayRow: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let choice: CalendarChoice
     let palette: MekaPalette
     @State private var renaming = false
-    @State private var text = ""
 
     var body: some View {
         let key = choice.key, label = choice.label, onToday = choice.onToday
@@ -1720,35 +1720,26 @@ private struct CalendarOnTodayRow: View {
                 .help(LoneWordGlue.shared.kept(line: sheet.note))
                 .accessibilityLabel(row.spoken)
                 if choice.canRename {
-                    Button(renaming ? "Cancel" : "Rename") {
+                    Button("Rename") {
                         MekaHaptics.tick()
-                        text = choice.renamed ? label : ""
-                        renaming.toggle()
+                        renaming = true
                     }
                     .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
-                    .accessibilityLabel(renaming ? "Cancel renaming \(label)" : "Rename \(label)")
+                    .accessibilityLabel(CalendarRenameRules.shared.title(c: choice))
                 }
-            }
-            if renaming {
-                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    TextField(choice.defaultLabel, text: $text)
-                        .textFieldStyle(.roundedBorder).font(MekaType.body).frame(maxWidth: 260)
-                        .accessibilityLabel("Name for \(choice.defaultLabel)")
-                        .onSubmit {
-                            model.renameCalendar(key: key, name: text)
-                            renaming = false
-                        }
-                        .onChange(of: text) {
-                            let max = Int(CalendarRules.shared.MAX_NAME)
-                            if text.count > max { text = String(text.prefix(max)) }
-                        }
-                    Text("Only in Navilife: the calendar keeps its own name. Empty goes back to \(choice.defaultLabel).")
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(MekaMotion.expand(reduced: reduceMotion), value: renaming)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: label)
+        .sheet(isPresented: $renaming) {
+            // Strings only cross to the core: the rules read the choice here, the sheet hands back the typed name.
+            let rules = CalendarRenameRules.shared
+            let sheet = rules.sheet(c: choice), initial = rules.initial(c: choice)
+            let canSave: (String) -> Bool = { [choice] typed in CalendarRenameRules.shared.canSave(typed: typed, c: choice) }
+            CheckedLineSheet(sheet: sheet, palette: palette, initial: initial, canSave: canSave,
+                             close: { renaming = false }) { typed in
+                await MainActor.run { model.renameCalendar(key: key, name: typed) }
+                return nil
+            }
+        }
     }
 }

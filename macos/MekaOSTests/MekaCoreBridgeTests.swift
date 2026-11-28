@@ -3670,6 +3670,19 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(rules.named(onToday: true, name: CallChoiceRules.shared.ON))
     }
 
+    func testCalendarRenameSheetReachesSwift() {
+        // Walk-through week 5, A17: Calendars' Rename opens a one-line sheet, Save lit only for a change.
+        let rules = CalendarRenameRules.shared
+        let kids = CalendarChoice(key: "google|alex@example.com|Kids", label: "Kids", detail: "Google · alex@example.com", onToday: true, defaultLabel: "Kids", canRename: true)
+        let sheet = rules.sheet(c: kids)
+        XCTAssertEqual(sheet.title, "Rename Kids")
+        XCTAssertEqual(sheet.hint, "Kids")
+        XCTAssertEqual(sheet.addLabel, "Save")
+        XCTAssertEqual(rules.initial(c: kids), "")
+        XCTAssertFalse(rules.canSave(typed: "Kids", c: kids))
+        XCTAssertTrue(rules.canSave(typed: "School run", c: kids))
+    }
+
     func testAutonomyChoicesReachSwift() {
         // Walk-through week 5, A17: What Navilife may do's pause switch and rows are menus of two choices.
         let choices = AutonomyChoiceRules.shared
