@@ -3565,7 +3565,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         let r = BalanceRow(
             area: .family, label: "Family", minutes: 390, targetMin: 480, pct: 0, line: "", status: nil, lit: false,
             items: [], moreItems: 0, choices: [240, 360, 480, 600, 840].map { KotlinInt(int: $0) }, defaultTarget: true,
-            spoken: "Family", trend: [], trendTargetPct: 0, trendLine: nil
+            spoken: "Family", trend: [], trendTargetPct: 0, trendLine: nil, barLit: true
         )
         XCTAssertEqual(rules.row(r: r).value, "8 h a week")
         let sheet = rules.sheet(r: r)
