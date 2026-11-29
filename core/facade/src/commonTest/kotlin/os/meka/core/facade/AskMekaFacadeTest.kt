@@ -502,7 +502,7 @@ class AskMekaFacadeTest {
         val out = assertIs<AskOutcome.Answered>(c.askMeka("we need eggs, bread and milk"))
         // The list went with the question as one line.
         val line = server.asked.single().second.items.single { it.kind == os.meka.core.domain.AskItemKind.SHOPPING }
-        assertEquals("Shopping list · 1 to buy: eggs", line.line)
+        assertEquals("Shopping list · 1 to buy: Eggs", line.line)
         val card = out.answer.cards.single()
         assertEquals("Add to shopping · eggs, bread and milk", card.line)
         // Nothing until tapped.
