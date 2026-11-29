@@ -25,6 +25,14 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
+import os.meka.android.ask.AI_ROW_TAG
+import os.meka.android.ask.AI_SPEND_TAG
+import os.meka.android.ask.SettingsBoxCard
+import os.meka.android.shell.MoreItem
+import os.meka.core.domain.SettingsBox
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import os.meka.android.designsystem.Meka
@@ -69,10 +77,20 @@ class AiScreensTest {
         AiMonthUse("extract.callscam", 4, 0), AiMonthUse("handle.share", 1, 1),
     )
 
+    /**
+     * Found and fixing week 5, A19 (g5a 6): Many's month split only $2.82 of $18.30 by feature, so one long bar said
+     * "Not split by feature $15.48". A busy month's features now carry most of it, the rest a small last row ($1.94).
+     */
+    private val monthMany = listOf(
+        AiMonthUse("ask.talk", 120, 620), AiMonthUse("mail.triage", 340, 410), AiMonthUse("voice.polly", 412, 180),
+        AiMonthUse("ask", 18, 140), AiMonthUse("ask.brief", 23, 160), AiMonthUse("extract.message", 96, 90),
+        AiMonthUse("extract.callscam", 4, 30), AiMonthUse("handle.share", 1, 6),
+    )
+
     private fun status(fill: Fill): AiStatusView = when (fill) {
         Fill.EMPTY -> AskRules.STATUS_NOT_CONNECTED
         Fill.ONE -> AskRules.statusView("on", null, spentCents = 205, budgetCents = 2_000, level = "ok", month = month.take(2))
-        Fill.MANY -> AskRules.statusView("on", null, spentCents = 1_830, budgetCents = 2_000, level = "alert", month = month, keyRefused = true)
+        Fill.MANY -> AskRules.statusView("on", null, spentCents = 1_830, budgetCents = 2_000, level = "alert", month = monthMany, keyRefused = true)
     }
 
     private fun turns(ms: Long = SETTLE_MS) {
@@ -84,10 +102,13 @@ class AiScreensTest {
 
     private fun onScreen(text: String): Boolean = ScreenShots.texts(compose).any { DateGlue.plain(it).contains(text) }
 
+    /** The AI row's own line: a button only when there's spend to unfold (the Obi box's header is a button too). */
+    private fun rowIsButton(): Boolean =
+        compose.onAllNodes(hasTestTag(AI_ROW_TAG) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+
     private fun tapRow() {
-        val clickable = compose.onAllNodes(hasClickAction())
-        if (clickable.fetchSemanticsNodes().isEmpty()) fail("the AI row isn't a button with spend to show")
-        clickable[0].performSemanticsAction(SemanticsActions.OnClick)
+        if (!rowIsButton()) fail("the AI row isn't a button with spend to show")
+        compose.onNodeWithTag(AI_ROW_TAG).performSemanticsAction(SemanticsActions.OnClick)
         turns()
     }
 
@@ -99,7 +120,13 @@ class AiScreensTest {
             MekaTheme {
                 Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
                     // Walk-through A15: the row scrolls as it does in Settings, so Many's last rows can be shot.
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(MekaSpace.gutter)) { AiSpendRow(ai) }
+                    // Found and fixing week 5, A19 (g5a 9): drawn alone, the row read as a page with no title or Close.
+                    // It is a row in Settings' Obi box, so it is shot there, under the box's title, as Ask draws it.
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(MekaSpace.gutter)) {
+                        SettingsBoxCard(SettingsBox.OBI, listOf(MoreItem.AI), open = true, onToggle = {}) {
+                            AiSpendRow(ai, inBox = true)
+                        }
+                    }
                 }
             }
         }
@@ -117,6 +144,7 @@ class AiScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         if (!onScreen("Navilife's AI")) fail("$name: the row has no title")
+        if (!onScreen(SettingsBox.OBI.title)) fail("$name: the row isn't shown in its Settings box")
         if (!onScreen(ai.line)) fail("$name: its line \"${ai.line}\" isn't on screen")
         val lines = listOfNotNull(ai.line, ai.fallbackHeading, ai.spendHeading) + ai.fallbacks.map { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
@@ -127,7 +155,8 @@ class AiScreensTest {
         val marks = ScreenShots.assertDrawnMarks(compose, name)
         if (ai.spend.isNotEmpty() && marks != 1) fail("$name: the open card should draw one fold chevron, found $marks")
         if (ai.spend.isEmpty() && marks != 0) fail("$name: a chevron with nothing to unfold")
-        if (onScreen("›")) fail("$name: a bare › glyph is still drawn")
+        val bare = compose.onAllNodes(hasText("›", substring = true) and hasAnyAncestor(hasTestTag(AI_SPEND_TAG)), useUnmergedTree = true)
+        if (bare.fetchSemanticsNodes().isNotEmpty()) fail("$name: a bare › glyph is still drawn in the AI row")
         when (fill) {
             Fill.EMPTY -> {
                 if (!onScreen("Until then")) fail("$name: doesn't say what works until it's connected")
@@ -135,7 +164,7 @@ class AiScreensTest {
                 val said = ScreenShots.texts(compose).count { "this device is connected" in DateGlue.plain(it) }
                 if (said != 1) fail("$name: \"this device is connected\" is said $said times")
                 AiFeature.entries.forEach { if (!onScreen(it.label)) fail("$name: ${it.label}'s fallback isn't listed") }
-                if (compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().isNotEmpty()) fail("$name: the row is a button with nothing to unfold")
+                if (rowIsButton()) fail("$name: the row is a button with nothing to unfold")
             }
             Fill.ONE -> {
                 if (!onScreen("On · \$2.05 of \$20 this month")) fail("$name: the line doesn't read the month's spend")
@@ -148,10 +177,11 @@ class AiScreensTest {
             Fill.MANY -> {
                 if (!onScreen("Key refused by Anthropic")) fail("$name: the refused key isn't said")
                 if (!onScreen("Until it answers again")) fail("$name: what still works isn't headed")
-                AiSpendRules.lines(month).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
+                AiSpendRules.lines(monthMany).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
                 if (!onScreen("412 clips")) fail("$name: Voice isn't counted in clips")
                 // Walk-through A5: the rows add up to "$18.30 in all", the rest on its own row.
-                if (!onScreen(AiSpendRules.UNSPLIT) || !onScreen("\$15.48")) fail("$name: the spend not split by feature isn't its own row")
+                if (!onScreen(AiSpendRules.UNSPLIT) || !onScreen("\$1.94")) fail("$name: the spend not split by feature isn't its own row")
+                if (onScreen("\$15.48")) fail("$name: most of the month is still not split by feature")
                 // Walk-through A15: Many's shot stopped above its last row; the end of the list gets its own shot.
                 val last = ai.spend.lastOrNull()?.label ?: ai.fallbacks.last().label
                 ScreenShots.shootBelow(compose, "ai", name, last, settle = { turns(1_000) })
@@ -166,7 +196,7 @@ class AiScreensTest {
         if (onScreen("This month by feature")) fail("$name: the month by feature is open before a tap")
         tapRow()
         if (!onScreen("This month by feature")) fail("$name: a tap didn't unfold the month by feature")
-        val state = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().first().config.getOrNull(SemanticsProperties.StateDescription)
+        val state = compose.onNodeWithTag(AI_ROW_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
         if (state != "expanded") fail("$name: TalkBack hears \"$state\" once open")
         tapRow()
         if (onScreen("This month by feature")) fail("$name: a second tap didn't fold it")

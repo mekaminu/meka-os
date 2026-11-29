@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -60,6 +61,10 @@ import os.meka.core.domain.LoneWordGlue
  * box it is one more row under the box's hairline, like its neighbours, with no edge of its own; its own rounded edge
  * sat on the box's last divider and ran into the box's sides in Light. Standing alone it keeps its card edge.
  */
+/** The whole row (its line, fallbacks and month), and its tappable line, for the screen tests. */
+internal const val AI_SPEND_TAG = "ai-spend"
+internal const val AI_ROW_TAG = "ai-row"
+
 @Composable
 internal fun AiSpendRow(ai: AiStatusView?, modifier: Modifier = Modifier, inBox: Boolean = false) {
     val reduced = Meka.reducedMotion
@@ -71,14 +76,14 @@ internal fun AiSpendRow(ai: AiStatusView?, modifier: Modifier = Modifier, inBox:
         if (ai?.lit == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "ai-line",
     )
     Column(
-        modifier.fillMaxWidth()
+        modifier.testTag(AI_SPEND_TAG).fillMaxWidth()
             .clip(RoundedCornerShape(MekaRadius.m))
             .then(if (inBox) Modifier else Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)))
             .background(Meka.colors.surface)
             .animateContentSize(MekaMotion.expand(reduced)),
     ) {
         Row(
-            Modifier.fillMaxWidth()
+            Modifier.testTag(AI_ROW_TAG).fillMaxWidth()
                 .then(if (canOpen) Modifier.clickable(role = Role.Button) { haptics.tick(); open = !open } else Modifier)
                 .semantics { if (canOpen) stateDescription = if (open) "expanded" else "collapsed" }
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),

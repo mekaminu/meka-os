@@ -8106,3 +8106,14 @@ over "Reviewed … at …". Fold `ReviewRoute` and Mac `ReviewScreen` draw them.
 `MekaCoreTest` expect the Ahead headings; `ReviewScreensTest` (one: the mark shown, no Done reviewing button, From
 your lists with no Fasting heading, Ahead · this week; many: Fasting and From your lists apart, no old shared heading,
 Ahead · next week). Mac checked nightly.
+
+### Found and fixing, week 5 — slice 166 (2026-11-29): A18 closed, A19 starts with Navilife's AI shots (g5a 9, 6)
+
+A18's last finding, Habits' empty page (g4b 18), had already landed in slice 145 under A15 (a blank board shows one
+line and Add a habit, no chips or day tiles), so A18 is finished. A19 (AI spend): `AiScreensTest` drew the AI row
+alone, so its shots read as a page with no title or Close (g5a 9); it is a row in Settings' Obi box, so the shots now
+draw it inside `SettingsBoxCard(SettingsBox.OBI)` with `inBox = true`, as Ask does, and fail if the box title is
+missing. The row and its line carry `ai-spend` / `ai-row` tags so the tests tap the row (not the box header) and look
+for a bare › inside the row only. Many's invented month split only $2.82 of $18.30 by feature (g5a 6); its features
+now carry $16.36, with $1.94 as Not split by feature, and the shot fails if $15.48 is back. Fold only (a test tag and
+the test), nothing to check on the devices. Next: A19's two currencies (g5a 5).
