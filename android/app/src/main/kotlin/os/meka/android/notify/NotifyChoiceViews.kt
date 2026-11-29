@@ -44,6 +44,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -70,8 +71,13 @@ const val NOTIFY_CHOICE_SHEET_TAG = "notify-choice-sheet"
 internal fun NotifyChoiceRowView(
     row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, onOpen: () -> Unit,
 ) {
+    // Walk-through 2026-11-22, A22 (g5a 12): in Light a page-level choice row (Autonomy's Pause everything, Notifications'
+    // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
+    // draws the cards' 1 dp track edge in Light, none in Dark. A raised row sits inside a card that already has one.
+    val shape = RoundedCornerShape(MekaRadius.m)
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface)
+        modifier.fillMaxWidth().clip(shape).then(if (raised) Modifier else Modifier.lightCardEdge(shape))
+            .background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface)
             .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)

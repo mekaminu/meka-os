@@ -548,4 +548,32 @@ class LightCardEdgeTest {
         val edge = leftEdge(ThemeChoice.LIGHT, fuelRow)
         if (!close(edge, MekaLightColors.track)) fail("Light: a fuel row's edge is $edge, not the track ink")
     }
+
+    /** Walk-through 2026-11-22, A22 (g5a 12): Autonomy's Pause card and Notifications' choice rows had no edge in Light. */
+    private val pauseRow: @Composable (Modifier) -> Unit = { m ->
+        // Wrapped, so the capture's tag isn't crossed with the row's own.
+        Box(m) { os.meka.android.notify.NotifyChoiceRowView(os.meka.core.domain.AutonomyChoiceRules.pauseRow(false)) {} }
+    }
+
+    private val raisedRow: @Composable (Modifier) -> Unit = { m ->
+        Box(m) { os.meka.android.notify.NotifyChoiceRowView(os.meka.core.domain.NotifyChoiceRow("Often", "Every day", "Often, Every day"), raised = true) {} }
+    }
+
+    @Test
+    fun theAutonomyPauseRowHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, pauseRow)
+        if (!close(edge, MekaLightColors.track)) fail("Light: the Pause everything row's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun theAutonomyPauseRowHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, pauseRow)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: the Pause everything row's side is $edge, not the surface")
+    }
+
+    @Test
+    fun aRaisedChoiceRowInsideACardHasNoEdgeOfItsOwn() {
+        val edge = leftEdge(ThemeChoice.LIGHT, raisedRow)
+        if (!close(edge, MekaLightColors.surfaceRaised)) fail("Light: a raised choice row's side is $edge, not its raised fill")
+    }
 }

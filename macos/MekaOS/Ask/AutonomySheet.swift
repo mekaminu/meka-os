@@ -40,6 +40,8 @@ struct AutonomySheet: View {
                 pauseRow(paused)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+                    // Walk-through 2026-11-22, A22 (g5a 12): the Pause card had no edge in Light; now the cards' 1 pt edge.
+                    .lightCardEdge(palette)
                     .padding(.top, MekaSpace.xs)
                     .staggeredAppear(2)
                 ForEach(Array(v.sections.enumerated()), id: \.offset) { i, section in
