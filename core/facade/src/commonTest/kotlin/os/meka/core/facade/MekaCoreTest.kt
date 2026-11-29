@@ -1145,9 +1145,9 @@ class MekaCoreTest {
         now = kotlinx.datetime.LocalDateTime(2026, 10, 4, 20, 30).toInstant(london).toEpochMilliseconds() // Sunday evening
         val a = core("android"); val m = core("mac")
         a.tick()
-        // Not counted yet: no row of its own, named in the one pending line.
+        // Not counted yet: no row of its own, said in the one pending line ("Nothing counted yet…" with nothing counted).
         assertEquals(null, a.reviewView.value.northStar.firstOrNull { it.key == "interruptions" })
-        assertTrue(a.reviewView.value.northStarPendingLine.orEmpty().contains("interruptions"))
+        assertNotNull(a.reviewView.value.northStarPendingLine)
 
         val result = a.governNotifications(null, os.meka.core.domain.DeviceAlerts.ALL)
         assertTrue(result.post.isNotEmpty())
