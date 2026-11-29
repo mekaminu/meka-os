@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +53,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.TextAutosave
@@ -119,9 +121,11 @@ internal fun GoalSection(task: Task, actions: TodayActions) {
             val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "goal-chip")
             Text(
                 label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+                // Walk-through 2026-11-22 A21: drawn as before, its tap a whole 48 dp in place.
+                modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
                     .semantics { selected = lit }
                     .clickable(role = Role.Button) { if (!lit) actions.setGoal(task.id, id) }
+                    .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
             )
         }

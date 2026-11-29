@@ -284,6 +284,9 @@ class FastingScreensTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { MekaTheme { FastingPane(core, onClose = {}) } }
         settle()
+        // Walk-through 2026-11-22 A21: the plan chip's whole 48 dp box takes the tap, not only the drawn chip.
+        ScreenShots.assertTallTarget(compose, "Fasting plan chip",
+            androidx.compose.ui.test.hasContentDescription("Plan ", substring = true) and androidx.compose.ui.test.hasClickAction())
         tap(FastingScreenRules.MORE_OPTIONS)
         if (shown("30 min ago")) fail("Started earlier's times are open on the page")
         if (shown("36 h")) fail("Longer fast's lengths are open on the page")

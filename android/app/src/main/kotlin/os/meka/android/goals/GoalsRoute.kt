@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -952,9 +954,12 @@ private fun Chip(label: String, lit: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "chip")
     Text(
         label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+        // Walk-through 2026-11-22 A21: the chip is drawn as before, its tap a whole 48 dp in place.
+        modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .semantics { selected = lit }
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+            .clickable(role = Role.Button) { onClick() }
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
 

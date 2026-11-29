@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -56,6 +57,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -370,9 +372,11 @@ private fun FormChip(label: String, lit: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "add-chip")
     Text(
         label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+        // Walk-through 2026-11-22 A21: the chip is drawn as before, its tap a whole 48 dp in place.
+        modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .semantics { selected = lit }
             .clickable(role = Role.Button) { onClick() }
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
@@ -381,9 +385,10 @@ private fun FormChip(label: String, lit: Boolean, onClick: () -> Unit) {
 private fun Step(symbol: String, description: String, onClick: () -> Unit) {
     Text(
         symbol, style = MekaType.itemTitle, color = Meka.colors.accent,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+        modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
     )
 }

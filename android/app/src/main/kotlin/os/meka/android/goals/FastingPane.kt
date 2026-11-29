@@ -374,12 +374,15 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
 @Composable
 private fun PlanChip(label: String, lit: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "plan-chip")
-    Box(Modifier.minTouch(), contentAlignment = Alignment.Center) {
+    // Walk-through 2026-11-22 A21: the 48 dp box it already sat in takes the tap, not only the drawn chip.
+    Box(
+        Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onClick() }
+            .semantics { contentDescription = "Plan $label" }.minTouch(),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(
             label, style = MekaType.captionStrong, color = if (lit) Meka.colors.onAccent else Meka.colors.accent,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
-                .clickable(role = Role.Button) { onClick() }
-                .semantics { contentDescription = "Plan $label" }
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )
     }
