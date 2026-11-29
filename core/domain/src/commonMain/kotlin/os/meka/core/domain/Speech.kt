@@ -296,18 +296,21 @@ object SpeechRules {
 
     /**
      * One voice for Obi, slice 3: what read-outs cost this month, from the AI budget's per-feature spend in whole cents
-     * ([GEMINI_FEATURE] Google's Gemini voice, [POLLY_FEATURE] Amazon Polly's clips and mouth sounds).
+     * ([GEMINI_FEATURE] Google's Gemini voice, [POLLY_FEATURE] Amazon Polly's clips and mouth sounds). [gbpPerUsdMicros]: the server's day rate, so the cost is said in pounds like
+     * the rest of the AI ([AiMoney], walk-through A19); null says dollars.
      */
-    data class VoiceCost(val googleCents: Long, val amazonCents: Long)
+    data class VoiceCost(val googleCents: Long, val amazonCents: Long, val gbpPerUsdMicros: Long? = null)
 
     const val GEMINI_FEATURE = "voice.gemini"
     const val POLLY_FEATURE = "voice.polly"
 
     /** [VoiceCost] from the AI status's month list; null when the list is empty (an older server, or no status). */
-    fun voiceCost(month: List<Pair<String, Long>>): VoiceCost? {
+    fun voiceCost(month: List<Pair<String, Long>>): VoiceCost? = voiceCost(month, null)
+
+    fun voiceCost(month: List<Pair<String, Long>>, gbpPerUsdMicros: Long?): VoiceCost? {
         if (month.isEmpty()) return null
         fun of(f: String) = month.filter { it.first == f }.sumOf { it.second.coerceAtLeast(0) }
-        return VoiceCost(of(GEMINI_FEATURE), of(POLLY_FEATURE))
+        return VoiceCost(of(GEMINI_FEATURE), of(POLLY_FEATURE), gbpPerUsdMicros)
     }
 
     /**
@@ -315,11 +318,13 @@ object SpeechRules {
      * budget": both engines named only when both cost something.
      */
     fun costLine(c: VoiceCost): String {
+        val gbpPerUsdMicros = c.gbpPerUsdMicros
         val g = c.googleCents.coerceAtLeast(0)
         val a = c.amazonCents.coerceAtLeast(0)
         val total = g + a
-        val head = if (total == 0L) "under 1¢ this month" else "${AskRules.dollars(total)} this month"
-        val split = if (g > 0 && a > 0) " (Google ${AskRules.dollars(g)} · Amazon ${AskRules.dollars(a)})" else ""
+        val none = if (AiMoney.rateOk(gbpPerUsdMicros)) "under 1p" else "under 1¢"
+        val head = if (total == 0L) "$none this month" else "${AiMoney.of(total, gbpPerUsdMicros)} this month"
+        val split = if (g > 0 && a > 0) " (Google ${AiMoney.of(g, gbpPerUsdMicros)} · Amazon ${AiMoney.of(a, gbpPerUsdMicros)})" else ""
         return "$head, inside your AI budget$split"
     }
 

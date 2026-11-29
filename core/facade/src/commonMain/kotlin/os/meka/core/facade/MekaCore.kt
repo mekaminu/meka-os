@@ -14386,7 +14386,7 @@ class MekaCore(
     private suspend fun voiceCost(): os.meka.core.domain.SpeechRules.VoiceCost? {
         val api = aiApi ?: return null
         val r = try { api.aiStatus() } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } ?: return null
-        return os.meka.core.domain.SpeechRules.voiceCost(r.month.map { it.feature to it.cents })
+        return os.meka.core.domain.SpeechRules.voiceCost(r.month.map { it.feature to it.cents }, r.gbpPerUsdMicros)
     }
 
     /**
@@ -14568,7 +14568,7 @@ class MekaCore(
         val r = try { api.aiStatus() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             return os.meka.core.domain.AskRules.STATUS_UNKNOWN
         } ?: return os.meka.core.domain.AskRules.STATUS_UNKNOWN
-        return os.meka.core.domain.AskRules.statusView(r.state, r.reason, r.spentCents, r.budgetCents, r.level, r.month, r.keyRefused)
+        return os.meka.core.domain.AskRules.statusView(r.state, r.reason, r.spentCents, r.budgetCents, r.level, r.month, r.keyRefused, r.gbpPerUsdMicros)
     }
 
     /** The AI's status as last asked, and when; [aiFeatureLine] reuses it for [AI_SEEN_MS]. */
@@ -14592,7 +14592,7 @@ class MekaCore(
     suspend fun aiTodayLine(): String? {
         val api = aiApi ?: return null
         val r = try { api.aiStatus() } catch (e: CancellationException) { throw e } catch (e: Exception) { return null } ?: return null
-        return os.meka.core.domain.AiTodayRules.line(r.today)
+        return os.meka.core.domain.AiTodayRules.line(r.today, r.gbpPerUsdMicros)
     }
 
     /** An earlier exchange trimmed to what the server accepts (question, answer, at most three confirmed lines). */

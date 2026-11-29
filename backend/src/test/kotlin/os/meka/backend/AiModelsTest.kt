@@ -228,6 +228,35 @@ class AiModelsTest {
         assertEquals("ask", b["features"]!!.jsonArray.single().jsonObject["feature"]!!.jsonPrimitive.content)
         assertFalse(goodKey in json.toString())
         assertFalse("budget" in AiLayer(AiHealth(key = { null }, nowMs = { now })).statusJson())
+        assertFalse("gbpPerUsdMicros" in b)
+    }
+
+    /** Walk-through A19: the day's dollar rate travels with the budget so the devices say the spend in pounds. */
+    @Test
+    fun theStatusCarriesTheDaysDollarRateOnlyWhenBelievable() {
+        val (_, budget, _) = setup()
+        fun rateIn(r: Long?) = AiLayer(AiHealth(key = { goodKey }, http = { _, _ -> 200 }, nowMs = { now }), budget, gbpPerUsd = { r })
+            .statusJson()["budget"]!!.jsonObject["gbpPerUsdMicros"]?.jsonPrimitive?.content
+        assertEquals("790000", rateIn(790_000))
+        assertEquals(null, rateIn(null))
+        assertEquals(null, rateIn(9_000_000))
+        val throwing = AiLayer(AiHealth(key = { goodKey }, http = { _, _ -> 200 }, nowMs = { now }), budget, gbpPerUsd = { error("rate down") })
+        assertEquals(2000, throwing.statusJson()["budget"]!!.jsonObject["budgetCents"]!!.jsonPrimitive.int)
+    }
+
+    /** The status never waits on the ECB: the first ask starts a read in the background and a later one has the rate. */
+    @Test
+    fun theDollarRateIsReadInTheBackgroundForTheStatus() {
+        val xml = "<Cube time='2026-11-27'><Cube currency='USD' rate='1.0000'/><Cube currency='GBP' rate='0.7900'/></Cube>"
+        val gate = java.util.concurrent.CountDownLatch(1)
+        var gets = 0
+        val ecb = os.meka.backend.integrations.EcbDollarRate({ _ -> gets++; gate.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to xml }, { now })
+        assertEquals(null, ecb.readSoon()) // returns at once while the read waits
+        gate.countDown()
+        val deadline = System.currentTimeMillis() + 5_000
+        while (ecb.readSoon() == null && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertEquals(790_000L, ecb.readSoon()?.gbpPerUsdMicros)
+        assertEquals(1, gets)
     }
 
     @Test

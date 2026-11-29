@@ -131,6 +131,8 @@ data class AiStatusReply(
     val month: List<os.meka.core.domain.AiMonthUse> = emptyList(),
     /** Anthropic refused the key itself (Health red). */
     val keyRefused: Boolean = false,
+    /** The server's pounds per dollar × 1,000,000 for the day, so AI spend is said in pounds; null from an older server. */
+    val gbpPerUsdMicros: Long? = null,
 )
 
 /** Ask MEKA (V1 AI layer, slice 3), available once the device is connected. */
@@ -1024,7 +1026,7 @@ class HttpSyncTransport(
             st.state, st.reason, st.spentCents, st.budgetCents, st.level,
             st.today.map { os.meka.core.domain.AiDayUse(it.feature, it.calls, it.microUsd) },
             st.month.map { os.meka.core.domain.AiMonthUse(it.feature, it.calls, it.cents) },
-            st.keyRefused,
+            st.keyRefused, st.gbpPerUsdMicros,
         )
     }
 

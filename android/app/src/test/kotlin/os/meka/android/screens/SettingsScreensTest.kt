@@ -116,8 +116,8 @@ class SettingsScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
-        /** The connected phone's AI: on, $1.82 of a $20 month (invented). */
-        val AI_ON = AiStatusReply("on", null, spentCents = 182, budgetCents = 2_000, level = "ok")
+        /** The connected phone's AI: on, $1.82 of a $20 month at the server's £0.79 a dollar, so said in pounds (invented). */
+        val AI_ON = AiStatusReply("on", null, spentCents = 182, budgetCents = 2_000, level = "ok", gbpPerUsdMicros = 790_000)
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -220,7 +220,7 @@ class SettingsScreensTest {
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.label })
         ScreenShots.assertNoLoneWords(compose, name, rows.map { it.line } + ShellNav.moreLine(MoreItem.WORK, 0, false, null, null))
         // Walk-through 2026-11-22 A8: a connected phone's Navilife's AI never says it isn't connected.
-        val aiLine = AskRules.statusView(AI_ON.state, AI_ON.reason, AI_ON.spentCents, AI_ON.budgetCents, AI_ON.level).line
+        val aiLine = AskRules.statusView(AI_ON.state, AI_ON.reason, AI_ON.spentCents, AI_ON.budgetCents, AI_ON.level, AI_ON.month, AI_ON.keyRefused, AI_ON.gbpPerUsdMicros).line
         if (connected) {
             if (ScreenShots.anyOnScreen(compose, listOf(AskRules.NOT_CONNECTED_LINE))) fail("$name: connected, yet Navilife's AI says \"${AskRules.NOT_CONNECTED_LINE}\"")
         } else if (ScreenShots.anyOnScreen(compose, listOf(aiLine))) fail("$name: not connected, yet Navilife's AI reads \"$aiLine\"")

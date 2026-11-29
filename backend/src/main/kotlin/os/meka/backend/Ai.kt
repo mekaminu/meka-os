@@ -130,5 +130,7 @@ fun aiFromEnv(ds: DataSource? = null): AiLayer? {
             System.err.println("ai: budget ${if (level == AiBudget.Level.OVER) "used up, AI off until the 1st" else "70 % used"} ($month)")
         })
     }
-    return AiLayer(health, budget, budget?.let { AnthropicProvider(key, it) })
+    // Walk-through A19: the day's dollar rate (the ECB's, as Live uses), read in the background so a status never waits.
+    val rate = os.meka.backend.integrations.EcbDollarRate.network()
+    return AiLayer(health, budget, budget?.let { AnthropicProvider(key, it) }, gbpPerUsd = { rate.readSoon()?.gbpPerUsdMicros })
 }

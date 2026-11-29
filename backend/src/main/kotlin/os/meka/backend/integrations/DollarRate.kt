@@ -47,6 +47,21 @@ class EcbDollarRate internal constructor(
         return last
     }
 
+    private val reading = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * The last good rate at once, never waiting on the network: when a read is due it runs on a background thread (one
+     * at a time) and the next call sees it. For answers that must stay quick (the AI status).
+     */
+    fun readSoon(): DollarRateRead? {
+        val t = now()
+        val due = (last == null || t - readAt >= EVERY_MS) && t - triedAt >= RETRY_MS
+        if (due && reading.compareAndSet(false, true)) {
+            Thread { try { read() } finally { reading.set(false) } }.apply { isDaemon = true; name = "dollar-rate" }.start()
+        }
+        return last
+    }
+
     companion object {
         const val URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
         const val EVERY_MS = 6 * 60 * 60_000L

@@ -1448,6 +1448,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         let today = [AiDayUse(feature: "ask", calls: 2, microUsd: 6_000), AiDayUse(feature: "ask.talk", calls: 6, microUsd: 12_000)]
         XCTAssertEqual(rules.line(today: today), "Navilife's AI today · Talk 6 · Ask 2 · 2¢")
         XCTAssertEqual(rules.cost(microUsd: 1_200_000), "$1.20")
+        XCTAssertEqual(rules.line(today: today, gbpPerUsdMicros: KotlinLong(value: 790_000)), "Navilife's AI today · Talk 6 · Ask 2 · 1p")
     }
 
     /// N-a-week habits (Fold review 2026-10-09 13:45, item 1): never "Behind" for a day off, the week's goes as slots.
@@ -2013,6 +2014,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         let status = try await core.aiStatus()
         XCTAssertFalse(status.canAsk)
         XCTAssertEqual(AskRules.shared.statusView(state: "on", reason: nil, spentCents: 120, budgetCents: 2000, level: "ok", month: [], keyRefused: false).line, "On · $1.20 of $20 this month")
+        // Walk-through A19: with the server's day rate the AI's month is in pounds, as Obi's voice Live says its own.
+        XCTAssertEqual(AskRules.shared.statusView(state: "on", reason: nil, spentCents: 120, budgetCents: 2000, level: "ok", month: [], keyRefused: false, gbpPerUsdMicros: KotlinLong(value: 790_000)).line, "On · £0.95 of £15.80 this month")
         XCTAssertEqual(AskRules.shared.answerLines(text: "One.\n\nTwo."), ["One.", "Two."])
         let card = AskRules.shared.cardOf(p: AskProposalAddTask(title: "Milk", day: nil, minute: nil), today: 0)
         XCTAssertEqual(card.line, "Add “Milk”")

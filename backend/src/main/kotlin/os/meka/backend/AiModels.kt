@@ -2,6 +2,7 @@ package os.meka.backend
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -538,10 +539,20 @@ class AnthropicProvider(
 }
 
 /** The AI layer the routes see: the key's health, and the budget when the meter is set up. */
-class AiLayer(val health: AiHealth, val budget: AiBudget? = null, val provider: LanguageModelProvider? = null) {
+/**
+ * [gbpPerUsd]: the day's pounds per dollar × 1,000,000 as already read (never waits on the network), sent with the
+ * budget so the devices say the AI's spend in pounds like Live's (walk-through A19); null leaves it out and the
+ * devices keep dollars.
+ */
+class AiLayer(
+    val health: AiHealth, val budget: AiBudget? = null, val provider: LanguageModelProvider? = null,
+    private val gbpPerUsd: () -> Long? = { null },
+) {
     fun statusJson(): JsonObject {
         val s = health.status().toJson()
         val b = budget?.state() ?: return s
-        return JsonObject(s + ("budget" to b.toJson()))
+        val rate = runCatching { gbpPerUsd() }.getOrNull()?.takeIf { it in 300_000L..2_000_000L }
+        val bj = b.toJson().let { j -> if (rate == null) j else JsonObject(j + ("gbpPerUsdMicros" to JsonPrimitive(rate))) }
+        return JsonObject(s + ("budget" to bj))
     }
 }

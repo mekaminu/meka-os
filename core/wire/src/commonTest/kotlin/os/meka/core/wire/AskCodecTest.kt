@@ -2,6 +2,7 @@ package os.meka.core.wire
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -183,6 +184,16 @@ class AskCodecTest {
         assertTrue(st.keyRefused)
         assertFalse(AskCodec.decodeStatus("""{"state":"on","keyRefused":"yes"}""").keyRefused)
         assertFalse(AskCodec.decodeStatus("""{"state":"on"}""").keyRefused)
+    }
+
+    @Test
+    fun theStatusReadsTheDaysDollarRateOnlyWhenBelievable() {
+        fun rate(v: String) = AskCodec.decodeStatus("""{"state":"on","budget":{"spentCents":1,"budgetCents":2,"level":"ok","gbpPerUsdMicros":$v}}""").gbpPerUsdMicros
+        assertEquals(790_000L, rate("790000"))
+        assertNull(rate("\"790000\""))
+        assertNull(rate("5000000"))
+        assertNull(rate("0"))
+        assertNull(AskCodec.decodeStatus("""{"state":"on","budget":{"spentCents":1,"budgetCents":2,"level":"ok"}}""").gbpPerUsdMicros)
     }
 
     @Test

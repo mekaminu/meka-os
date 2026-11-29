@@ -504,6 +504,11 @@ object AskCodec {
         val month: List<MonthUse> = emptyList(),
         /** Anthropic refused the key itself (revoked, expired or not allowed), not just a failed check. */
         val keyRefused: Boolean = false,
+        /**
+         * `budget.gbpPerUsdMicros`: the server's pounds per dollar × 1,000,000 for the day (walk-through A19, so the AI's
+         * spend is said in pounds like Live's); null from an older server or a rate outside 0.3–2.
+         */
+        val gbpPerUsdMicros: Long? = null,
     )
 
     /** One feature's calls and cost (whole cents) this month ("mail.sort" · 340 calls · 85¢). */
@@ -511,7 +516,7 @@ object AskCodec {
 
     /**
      * Reads `{"state", "reason"?, "budget": {"spentCents", "budgetCents", "level", "today": [{"feature", "calls",
-     * "microUsd"}]?, "features": [{"feature", "calls", "cents"}]?}?, "keyRefused"?}` (the status carries no wire version: it is a small read-only answer, and unknown fields are
+     * "microUsd"}]?, "features": [{"feature", "calls", "cents"}]?, "gbpPerUsdMicros"?}?, "keyRefused"?}` (the status carries no wire version: it is a small read-only answer, and unknown fields are
      * ignored; a malformed day entry is skipped, never the whole status).
      */
     fun decodeStatus(body: String): Status = wrap("ai status") {
@@ -531,7 +536,8 @@ object AskCodec {
             MonthUse(feature, calls, d.long("cents")?.coerceAtLeast(0) ?: 0)
         }
         val refused = (o["keyRefused"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
-        Status(o.str("state"), o.optStr("reason"), b?.long("spentCents"), b?.long("budgetCents"), b?.optStr("level"), today, month, refused)
+        val rate = b?.long("gbpPerUsdMicros")?.takeIf { it in 300_000L..2_000_000L }
+        Status(o.str("state"), o.optStr("reason"), b?.long("spentCents"), b?.long("budgetCents"), b?.optStr("level"), today, month, refused, rate)
     }
 
     private fun actionsOf(o: JsonObject): List<Action> =

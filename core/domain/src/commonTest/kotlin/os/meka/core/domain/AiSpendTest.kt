@@ -85,4 +85,52 @@ class AiSpendTest {
         // A total under what the rows say (rounding) never makes a negative row.
         assertEquals(2, AiSpendRules.lines(month, 280).size)
     }
+
+    /**
+     * Found and fixing week 5, A19 (g5a 5): the AI page said "$2.05 of $20" while Obi's voice Live said "£2.10 of £5",
+     * two currencies for the same AI. With the server's day rate every AI amount is in pounds, and still adds up.
+     */
+    @Test
+    fun withTheDaysRateEveryAiAmountIsInPounds() {
+        val rate = 790_000L // £0.79 a dollar
+        val month = listOf(AiMonthUse("ask.talk", 120, 120), AiMonthUse("mail.triage", 340, 84), AiMonthUse("ask", 3, 1))
+        val v = AskRules.statusView("on", null, spentCents = 205, budgetCents = 2_000, level = "ok", month = month, keyRefused = false, gbpPerUsdMicros = rate)
+        assertEquals("On · £1.62 of £15.80 this month", v.line)
+        assertFalse('$' in v.line + v.spend.joinToString { it.detail } + v.spendHeading.orEmpty())
+        assertEquals(listOf("120 calls · 95p", "340 calls · 66p", "3 calls · 1p"), v.spend.map { it.detail })
+        // The month's line already says £1.62, so the heading doesn't say it again.
+        assertEquals("This month by feature", v.spendHeading)
+
+        // The rows add up to the month in pounds (95p + 66p + 1p = £1.62); on a busy month too, each row its share of the pence.
+        val busy = listOf(AiMonthUse("ask.talk", 120, 620), AiMonthUse("mail.triage", 340, 410), AiMonthUse("voice.polly", 412, 180),
+            AiMonthUse("ask", 18, 140), AiMonthUse("ask.brief", 23, 160), AiMonthUse("extract.message", 96, 90),
+            AiMonthUse("extract.callscam", 4, 30), AiMonthUse("handle.share", 1, 6))
+        val lines = AiSpendRules.lines(busy, 1_830, rate)
+        fun pence(s: String): Long = when {
+            s.endsWith("under 1p") -> 0
+            s.endsWith("p") -> s.substringAfterLast("· ").substringAfterLast(' ').removeSuffix("p").toLong()
+            else -> s.substringAfterLast('£').let { t -> t.substringBefore('.').toLong() * 100 + (t.substringAfter('.', "0").padEnd(2, '0').toLong()) }
+        }
+        assertEquals(AiMoney.pence(1_830, rate), lines.sumOf { pence(it.detail) })
+        assertEquals("This month by feature · £14.46 in all", AiSpendRules.heading(lines, 1_830, false, rate))
+        assertEquals(AiSpendRules.UNSPLIT, lines.last().label)
+
+        // Activity's day and Obi's voice say pounds too.
+        assertEquals("Navilife's AI today · Talk 6 · 2p", AiTodayRules.line(listOf(AiDayUse("ask.talk", 6, 20_000)), rate))
+        assertEquals("under 1p", AiTodayRules.cost(9_000, rate))
+        assertEquals("£1.20", AiTodayRules.cost(1_518_988, rate))
+        assertEquals("£0.33 this month, inside your AI budget (Google £0.30 · Amazon £0.03)",
+            SpeechRules.costLine(SpeechRules.voiceCost(listOf(SpeechRules.GEMINI_FEATURE to 38L, SpeechRules.POLLY_FEATURE to 4L), rate)!!))
+    }
+
+    @Test
+    fun withNoRateOrAnUnbelievableOneTheAmountsStayInDollars() {
+        assertEquals("On · $2.05 of $20 this month", AskRules.statusView("on", null, 205, 2_000, "ok", emptyList(), false, null).line)
+        assertEquals("On · $2.05 of $20 this month", AskRules.statusView("on", null, 205, 2_000, "ok", emptyList(), false, 5_000_000).line)
+        assertEquals("$1.20", AiTodayRules.cost(1_200_000))
+        assertEquals("$1.20", AiSpendRules.cost(120))
+        assertEquals("£16", AiMoney.of(2_000, 800_000))
+        assertEquals(listOf(1L, 1L, 1L), AiMoney.share(listOf(1, 1, 1), 1_000_000))
+        assertEquals(listOf(2L, 1L), AiMoney.share(listOf(2, 2), 800_000)) // 3.2p in all → 3p, the larger remainder first
+    }
 }

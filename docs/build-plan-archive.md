@@ -8117,3 +8117,21 @@ missing. The row and its line carry `ai-spend` / `ai-row` tags so the tests tap 
 for a bare › inside the row only. Many's invented month split only $2.82 of $18.30 by feature (g5a 6); its features
 now carry $16.36, with $1.94 as Not split by feature, and the shot fails if $15.48 is back. Fold only (a test tag and
 the test), nothing to check on the devices. Next: A19's two currencies (g5a 5).
+
+### Found and fixing, week 5 — slice 167 (2026-11-29): A19's two currencies (g5a 5)
+
+Navilife's AI said its month in dollars ("On · $2.05 of $20 this month", "Talk · 120 calls · $1.20") while Obi's voice
+Live said its own in pounds ("£2.10 of £5 this month"): two currencies for the same AI. Anthropic bills in dollars, so
+the server still meters in dollars; `AiLayer.statusJson` now adds `budget.gbpPerUsdMicros` (additive), the ECB's day
+rate that Live already turns its dollars into pence with, read through the new `EcbDollarRate.readSoon()` (the last
+good rate at once, a due read on a background thread) so a status never waits on the ECB. `AskCodec.Status` /
+`AiStatusReply` carry it (only 0.3–2 is believed), and the facade passes it to `AskRules.statusView`,
+`AiTodayRules.line` and `SpeechRules.voiceCost`. The new `AiMoney` says every AI amount in pounds ("On · £1.62 of
+£15.80 this month", "95p", "under 1p", "£1.20"); `AiMoney.share` gives each feature row its largest-remainder share of
+the month's pence, so the rows still add up to the month (A5's rule). No rate (an older server) keeps dollars, never a
+guessed rate. Kotlin overloads, not default arguments, so the Mac's Swift calls stay valid. Tests: core `AiSpendTest`
+(pounds everywhere, rows add up, dollars without a believable rate), `AskCodecTest` (the rate read only when
+believable), backend `AiModelsTest` (the rate in the status, a failing rate never breaks it, the background read),
+the Fold's `AiScreensTest` (pounds on the line and rows, no "$" on any AI shot) and `SettingsScreensTest`'s connected
+AI in pounds, the Mac's `MekaCoreBridgeTests` (the pounds overloads reach Swift). Both apps (the line comes from the
+core), Mac checked nightly. Live's own £5 cap stays separate from the AI's monthly budget, as built.

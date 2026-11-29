@@ -67,7 +67,12 @@ class AiScreensTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+
+        /** Walk-through A19 (g5a 5): the server's day rate, £0.79 a dollar, so the AI's spend is in pounds like Live's. */
+        const val RATE = 790_000L
+    }
 
     private enum class Fill { EMPTY, ONE, MANY }
 
@@ -89,8 +94,8 @@ class AiScreensTest {
 
     private fun status(fill: Fill): AiStatusView = when (fill) {
         Fill.EMPTY -> AskRules.STATUS_NOT_CONNECTED
-        Fill.ONE -> AskRules.statusView("on", null, spentCents = 205, budgetCents = 2_000, level = "ok", month = month.take(2))
-        Fill.MANY -> AskRules.statusView("on", null, spentCents = 1_830, budgetCents = 2_000, level = "alert", month = monthMany, keyRefused = true)
+        Fill.ONE -> AskRules.statusView("on", null, spentCents = 205, budgetCents = 2_000, level = "ok", month = month.take(2), keyRefused = false, gbpPerUsdMicros = RATE)
+        Fill.MANY -> AskRules.statusView("on", null, spentCents = 1_830, budgetCents = 2_000, level = "alert", month = monthMany, keyRefused = true, gbpPerUsdMicros = RATE)
     }
 
     private fun turns(ms: Long = SETTLE_MS) {
@@ -146,6 +151,8 @@ class AiScreensTest {
         if (!onScreen("Navilife's AI")) fail("$name: the row has no title")
         if (!onScreen(SettingsBox.OBI.title)) fail("$name: the row isn't shown in its Settings box")
         if (!onScreen(ai.line)) fail("$name: its line \"${ai.line}\" isn't on screen")
+        // Walk-through A19 (g5a 5): one currency for the AI, pounds, as Obi's voice Live says its month.
+        if (ScreenShots.texts(compose).any { '$' in it }) fail("$name: an amount is still in dollars")
         val lines = listOfNotNull(ai.line, ai.fallbackHeading, ai.spendHeading) + ai.fallbacks.map { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -167,20 +174,21 @@ class AiScreensTest {
                 if (rowIsButton()) fail("$name: the row is a button with nothing to unfold")
             }
             Fill.ONE -> {
-                if (!onScreen("On · \$2.05 of \$20 this month")) fail("$name: the line doesn't read the month's spend")
+                if (!onScreen("On · £1.62 of £15.80 this month")) fail("$name: the line doesn't read the month's spend in pounds")
                 if (!onScreen("This month by feature")) fail("$name: the month by feature doesn't open")
-                // Found and fixing week 4, A16: the line above says $2.05; the heading doesn't say it again.
-                if (onScreen("\$2.05 in all")) fail("$name: the month's spend is said twice")
+                // Found and fixing week 4, A16: the line above says £1.62; the heading doesn't say it again.
+                if (onScreen("£1.62 in all")) fail("$name: the month's spend is said twice")
                 if (!onScreen("Talk")) fail("$name: Talk's row isn't shown")
                 if (onScreen("While it's off")) fail("$name: fallbacks listed while the AI answers")
             }
             Fill.MANY -> {
                 if (!onScreen("Key refused by Anthropic")) fail("$name: the refused key isn't said")
                 if (!onScreen("Until it answers again")) fail("$name: what still works isn't headed")
-                AiSpendRules.lines(monthMany).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
+                AiSpendRules.lines(monthMany, 1_830, RATE).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
                 if (!onScreen("412 clips")) fail("$name: Voice isn't counted in clips")
                 // Walk-through A5: the rows add up to "$18.30 in all", the rest on its own row.
-                if (!onScreen(AiSpendRules.UNSPLIT) || !onScreen("\$1.94")) fail("$name: the spend not split by feature isn't its own row")
+                val unsplit = AiSpendRules.lines(monthMany, 1_830, RATE).last()
+                if (unsplit.label != AiSpendRules.UNSPLIT || !onScreen(AiSpendRules.UNSPLIT) || !onScreen(unsplit.detail)) fail("$name: the spend not split by feature isn't its own row")
                 if (onScreen("\$15.48")) fail("$name: most of the month is still not split by feature")
                 // Walk-through A15: Many's shot stopped above its last row; the end of the list gets its own shot.
                 val last = ai.spend.lastOrNull()?.label ?: ai.fallbacks.last().label

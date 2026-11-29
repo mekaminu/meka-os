@@ -635,16 +635,23 @@ object AskRules {
     /**
      * Ask's status line from the server's AI status: [state] on · off · failing (anything else reads as failing),
      * [level] ok · alert · over for the month's budget, [spentCents]/[budgetCents] when the server meters (null on an
-     * older server). Money is in US dollars, as Anthropic bills it.
+     * older server). The server meters in US dollars, as Anthropic bills it; with its day's [gbpPerUsdMicros] every
+     * amount is said in pounds ([AiMoney], walk-through A19), like Obi's voice Live.
      */
     fun statusView(
         state: String, reason: String?, spentCents: Long?, budgetCents: Long?, level: String?,
         month: List<AiMonthUse> = emptyList(), keyRefused: Boolean = false,
+    ): AiStatusView = statusView(state, reason, spentCents, budgetCents, level, month, keyRefused, null)
+
+    /** [statusView] with the server's day rate ([gbpPerUsdMicros]): every amount in pounds. */
+    fun statusView(
+        state: String, reason: String?, spentCents: Long?, budgetCents: Long?, level: String?,
+        month: List<AiMonthUse>, keyRefused: Boolean, gbpPerUsdMicros: Long?,
     ): AiStatusView {
-        val base = statusLine(state, reason, spentCents, budgetCents, level)
-        val lines = AiSpendRules.lines(month, spentCents)
-        val said = !keyRefused && spentCents != null && dollars(spentCents) in base.line
-        val heading = AiSpendRules.heading(lines, spentCents, said)
+        val base = statusLine(state, reason, spentCents, budgetCents, level, gbpPerUsdMicros)
+        val lines = AiSpendRules.lines(month, spentCents, gbpPerUsdMicros)
+        val said = !keyRefused && spentCents != null && AiMoney.of(spentCents, gbpPerUsdMicros) in base.line
+        val heading = AiSpendRules.heading(lines, spentCents, said, gbpPerUsdMicros)
         val view = when {
             keyRefused && state != "off" -> AiStatusView(AiSpendRules.REFUSED_LINE, lit = true, canAsk = true, refused = true, spend = lines, spendHeading = heading)
             else -> base.copy(spend = lines, spendHeading = heading)
@@ -652,8 +659,8 @@ object AskRules {
         return AiFeatureRules.withMode(view, AiFeatureRules.mode(state, level, keyRefused))
     }
 
-    private fun statusLine(state: String, reason: String?, spentCents: Long?, budgetCents: Long?, level: String?): AiStatusView {
-        val spend = if (spentCents != null && budgetCents != null && budgetCents > 0) "${dollars(spentCents)} of ${dollars(budgetCents)} this month" else null
+    private fun statusLine(state: String, reason: String?, spentCents: Long?, budgetCents: Long?, level: String?, rate: Long?): AiStatusView {
+        val spend = if (spentCents != null && budgetCents != null && budgetCents > 0) "${AiMoney.of(spentCents, rate)} of ${AiMoney.of(budgetCents, rate)} this month" else null
         return when {
             state == "off" -> AiStatusView("Off · Search still finds everything", lit = false, canAsk = false)
             level == "over" -> AiStatusView("This month's budget is used up · back on the 1st", lit = true, canAsk = false)
