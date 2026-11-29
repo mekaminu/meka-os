@@ -45,8 +45,16 @@ struct GoalsScreen: View {
                         .accessibilityHint("Mark each habit done or missed, and earlier days")
                 }
                 .staggeredAppear(2)
-                ForEach(model.goals?.habits ?? [], id: \.id) { h in
+                // Walk-through 2026-11-22 g4b 15: five habits (and an open one further down), then See all opens Habits.
+                ForEach(model.goals?.shownHabits(open: open) ?? [], id: \.id) { h in
                     HabitRowView(habit: h, goals: model.goals?.goals ?? [], expanded: open == h.id, palette: palette) { toggle(h.id) }
+                }
+                if let line = model.goals?.habitsSeeAll(open: open) {
+                    Button(line) { MekaHaptics.light(); model.showHabits = true }
+                        .buttonStyle(MekaPressStyle())
+                        .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .padding(.top, MekaSpace.xs).padding(.leading, MekaSpace.xxs)
+                        .accessibilityHint("Every habit on the Habits screen")
                 }
                 AddHabitRow(palette: palette).padding(.top, MekaSpace.m)
                 // A hand-made gym/workout/training habit: book it in place, keeping its ticks (Fold review 13:45, item 2).

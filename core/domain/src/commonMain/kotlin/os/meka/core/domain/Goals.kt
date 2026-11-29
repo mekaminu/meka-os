@@ -198,6 +198,22 @@ data class GoalsView(
     val bookOffer: HabitItem? get() = SessionRules.bookOffer(habits)
 
     /**
+     * Walk-through 2026-11-22 g4b 15: Goals' HABITS ran to 8 rows with the last one cut. The page lists the first
+     * [HABITS_SHOWN] (behind and due first, by [habits]' order) plus the [open] one if it sits further down (a search
+     * result or a just-added habit), and [habitsSeeAll] opens the Habits screen for the rest. Both apps.
+     */
+    fun shownHabits(open: String? = null): List<HabitItem> {
+        if (habits.size <= HABITS_SHOWN) return habits
+        val first = habits.take(HABITS_SHOWN)
+        val extra = open?.let { id -> habits.drop(HABITS_SHOWN).firstOrNull { it.id == id } }
+        return if (extra == null) first else first + extra
+    }
+
+    /** "See all 8 habits ›" under the list when [shownHabits] leaves some out; null when every habit is listed. */
+    fun habitsSeeAll(open: String? = null): String? =
+        if (shownHabits(open).size < habits.size) "See all ${habits.size} habits ›" else null
+
+    /**
      * "1 habit behind · 2 to do today"; "1 habit to do today · 1 more this week" when an open habit isn't due today
      * (walk-through 2026-11-15 A9); "1 habit to do today" alone (walk-through 2026-11-08 A8: a bare "1 to do today"
      * under the brief's "4 tasks" read as a task count); "All habits on track" or null with no habits.
@@ -218,6 +234,8 @@ data class GoalsView(
         if (sessions.lines.isEmpty()) this else copy(habits = habits.map { h -> sessions.lines[h.id]?.let { h.copy(sessionLine = it) } ?: h })
 
     companion object {
+        /** How many habits Goals lists before "See all" ([shownHabits]). */
+        const val HABITS_SHOWN = 5
         val EMPTY = GoalsView(emptyList(), emptyList(), 0)
     }
 }

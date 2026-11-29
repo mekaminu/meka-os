@@ -8087,3 +8087,11 @@ the suggestion line dates every day once the days named run into a second week (
 - `WeeklyReviewView.northStar` now holds only rows with something to say; rows never counted are one line, `northStarPendingLine` ("Nothing counted yet. These start the first time Navilife acts, reminds or asks for you." or "Not counted yet: prevented misses, not relevant"). Fold `ReviewRoute` and Mac `ReviewScreen` draw it under the rows.
 - Shots: `ShotReviewWeek` builds many's and one's north star through the real rules (many: 12 handled, 75%, about 17 min, 7 interruptions; one: 1 change kept, 2 heads-ups, no requests).
 - Tests: core `NorthStarTest` (rules, the pending line, from the replica on both devices), `WeeklyReviewTest`, `InterruptionsTest`, facade `MekaCoreTest`; Android `ReviewScreensTest` checks the pending line is said once, no "Counted once" row, and many's figures; Mac `MekaCoreBridgeTests`. No server change, no migration, Mac checked nightly. "Not relevant" stays uncounted until dismissals are recorded.
+
+### Found and fixing, week 5 — slice 164 (2026-11-29): A18, Goals' habits list (g4b 15)
+Goals' HABITS ran to eight rows with the last cut and only "Open Habits ›" in the header. Core `GoalsView.shownHabits(open)`
+lists the first five (`HABITS_SHOWN`, in the view's behind/due-first order) plus the open habit if it sits further down
+(a search result or a just-added habit), and `habitsSeeAll(open)` gives "See all 8 habits ›" when any are left out.
+Fold `GoalsRoute` and Mac `GoalsScreen` draw the five and the See all line, which opens the Habits screen. Tests:
+`GoalsTest.goalsListsFiveHabitsThenSeeAllKeepingAnOpenOneFurtherDown`; `GoalsScreensTest` (many: five listed, none
+past them, See all shown and opening Habits with a left-out habit). Mac checked nightly.

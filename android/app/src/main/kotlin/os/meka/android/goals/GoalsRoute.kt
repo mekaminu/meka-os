@@ -214,7 +214,8 @@ fun GoalsRoute(core: MekaCore) {
                     modifier = Modifier.clickable(role = Role.Button) { haptics.light(); habitsOpen = true }.minTouch().testTag("goals-open-habits"))
             }
         }
-        items(view.habits, key = { "h-${it.id}" }) { h ->
+        // Walk-through 2026-11-22 g4b 15: five habits (and an open one further down), then See all opens Habits.
+        items(view.shownHabits(open), key = { "h-${it.id}" }) { h ->
             HabitRow(
                 h, view.goals, open == h.id, { toggle(h.id) }, Modifier.animateItem(),
                 tick = { haptics.light(); HabitTaps.tick(scope, core, h.id, !h.doneToday) },
@@ -231,6 +232,14 @@ fun GoalsRoute(core: MekaCore) {
                 rotate = { i -> haptics.tick(); act { core.setHabitRotation(h.id, i) } },
                 appLink = { link, done -> TypingSaves.launch { done(core.setHabitAppLink(h.id, link)) } },
             )
+        }
+        view.habitsSeeAll(open)?.let { line ->
+            item(key = "habits-see-all") {
+                Text(line, style = MekaType.itemMeta, color = Meka.colors.accent,
+                    modifier = Modifier.animateItem().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+                        .clickable(role = Role.Button) { haptics.light(); habitsOpen = true }
+                        .minTouch().padding(horizontal = MekaSpace.xxs).testTag(GOALS_HABITS_SEE_ALL_TAG))
+            }
         }
         // Walk-through week 5, A17: one card row opening its sheet, not an open "New habit…" box on the page.
         item(key = "add-habit") {
@@ -960,6 +969,7 @@ private enum class Adding { HABIT, GOAL }
 
 /** The tags the screen tests find Goals' add rows by. */
 const val GOALS_ADD_HABIT_TAG = "goals-add-habit"
+const val GOALS_HABITS_SEE_ALL_TAG = "goals-habits-see-all"
 const val GOALS_ADD_GOAL_TAG = "goals-add-goal"
 
 /**

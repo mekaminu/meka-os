@@ -33,6 +33,33 @@ class GoalsTest {
     // ---- Pace rules ----
 
     @Test
+    fun goalsListsFiveHabitsThenSeeAllKeepingAnOpenOneFurtherDown() {
+        // Walk-through 2026-11-22 g4b 15: HABITS ran to 8 rows with the last cut and no See all.
+        val ids = (1..8).map { g.addHabit("Habit $it", perWeek = 3) }
+        val v = g.view(d.tasks.all())
+        assertEquals(8, v.habits.size)
+        assertEquals(v.habits.take(5), v.shownHabits())
+        assertEquals("See all 8 habits ›", v.habitsSeeAll())
+        // The open one (a search result, a just-added habit) stays on the page under the five.
+        val last = v.habits.last().id
+        assertEquals(v.habits.take(5) + v.habits.last(), v.shownHabits(open = last))
+        assertEquals("See all 8 habits ›", v.habitsSeeAll(open = last))
+        // An open one already in the five adds nothing.
+        assertEquals(5, v.shownHabits(open = v.habits.first().id).size)
+        // Five or fewer: every habit, no See all.
+        ids.drop(5).forEach { g.deleteHabit(it) }
+        val five = g.view(d.tasks.all())
+        assertEquals(five.habits, five.shownHabits())
+        assertNull(five.habitsSeeAll())
+        // Six with the sixth open: every habit is listed, so no See all.
+        g.addHabit("Habit 6", perWeek = 3)
+        val six = g.view(d.tasks.all())
+        assertEquals(six.habits, six.shownHabits(open = six.habits.last().id))
+        assertNull(six.habitsSeeAll(open = six.habits.last().id))
+        assertEquals("See all 6 habits ›", six.habitsSeeAll())
+    }
+
+    @Test
     fun aDailyHabitIsDueEachDayAndBehindOnceADayIsMissed() {
         val h = g.addHabit("Stretch", perWeek = 7)
         assertEquals(HabitPace.DUE, habit(h).pace)

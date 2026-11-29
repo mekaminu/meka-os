@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import org.robolectric.Shadows
 import os.meka.android.goals.GOALS_ADD_GOAL_TAG
 import os.meka.android.goals.GOALS_ADD_HABIT_TAG
+import os.meka.android.goals.GOALS_HABITS_SEE_ALL_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.goals.STUDY_ADD_COURSE_TAG
 import os.meka.core.domain.GoalAddRules
@@ -40,6 +42,7 @@ import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import kotlin.test.fail
 import kotlin.math.abs
 import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
@@ -178,15 +181,24 @@ class GoalsScreensTest {
         // Down to the habits: each whole, nothing cut or broken there either.
         // Swiped by finger, a bounded number of times: the test clock is paused, so a semantics scroll (which animates)
         // would never move.
-        val habits = titles(fill).filter { !it.startsWith("Run a") && it != "Learn Spanish" }
+        // Walk-through 2026-11-22 g4b 15: Goals lists five habits, then See all (MANY has the Habits screen's eight).
+        val view = core.goalsView.value
+        val habits = view.shownHabits().map { it.title }
+        assertTrue(habits.size <= os.meka.core.domain.GoalsView.HABITS_SHOWN, "$name: Goals lists ${habits.size} habits")
+        val seeAll = view.habitsSeeAll()
+        if (fill == Fill.MANY) assertEquals("See all 8 habits ›", seeAll)
         var swipes = 0
-        while (habits.any { !shown(it) } && swipes < MAX_SWIPES) {
+        while ((habits.any { !shown(it) } || (seeAll != null && !shown(seeAll))) && swipes < MAX_SWIPES) {
             compose.onNodeWithTag("screen").performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.45f, durationMillis = 400) }
             compose.mainClock.advanceTimeBy(SETTLE_MS)
             compose.waitForIdle()
             swipes++
         }
         habits.forEach { ScreenShots.assertShows(compose, name, it) }
+        seeAll?.let { ScreenShots.assertShows(compose, name, it) }
+        view.habits.drop(os.meka.core.domain.GoalsView.HABITS_SHOWN).forEach { h ->
+            assertTrue(compose.onAllNodes(hasText(h.title), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(), "$name: ${h.title} is listed past the five")
+        }
         // Walk-through week 5, A18 (g4b 8): a habit's dots are the Habits screen's seven days ending today, so Brush
         // teeth's 7 day streak lights seven and Drink water's tick today lights the last; they were Monday to Sunday.
         if (fill == Fill.MANY) {
@@ -195,9 +207,11 @@ class GoalsScreensTest {
                 val id = byTitle.getValue(title).id
                 return compose.onAllNodes(hasTestTag("goals-dot-$id-$i-${mark.name}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
-            (0..6).forEach { i -> assertTrue(dotShown("Brush teeth", i, os.meka.core.domain.HabitMark.DONE), "$name: Brush teeth's dot $i isn't kept") }
-            assertTrue(dotShown("Drink water", 6, os.meka.core.domain.HabitMark.DONE), "$name: Drink water's tick today isn't the last dot")
-            assertTrue(dotShown("No biscuits", 5, os.meka.core.domain.HabitMark.MISSED), "$name: No biscuits' slip yesterday isn't shown")
+            // Only the five listed are drawn; the rest are on the Habits screen behind See all.
+            if ("Brush teeth" in habits) (0..6).forEach { i -> assertTrue(dotShown("Brush teeth", i, os.meka.core.domain.HabitMark.DONE), "$name: Brush teeth's dot $i isn't kept") }
+            if ("Drink water" in habits) assertTrue(dotShown("Drink water", 6, os.meka.core.domain.HabitMark.DONE), "$name: Drink water's tick today isn't the last dot")
+            if ("No biscuits" in habits) assertTrue(dotShown("No biscuits", 5, os.meka.core.domain.HabitMark.MISSED), "$name: No biscuits' slip yesterday isn't shown")
+            assertTrue(listOf("Brush teeth", "Drink water", "No biscuits").any { it in habits }, "$name: none of the dot checks' habits is listed")
             val habitsBoard = os.meka.core.domain.HabitBoardRules.board(core.goalsView.value, 6, os.meka.core.domain.HabitBoardRules.ALL)
             habitsBoard.groups.flatMap { it.rows }.forEach { r ->
                 val h = core.goalsView.value.habits.single { it.id == r.id }
@@ -207,6 +221,12 @@ class GoalsScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // See all opens the Habits screen, which lists a habit Goals left out.
+        if (fill == Fill.MANY) {
+            compose.onNodeWithTag(GOALS_HABITS_SEE_ALL_TAG, useUnmergedTree = true).performClick()
+            val left = view.habits.drop(os.meka.core.domain.GoalsView.HABITS_SHOWN).map { it.title }
+            waitFor("the Habits screen after See all") { left.any { shown(it) } }
+        }
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
