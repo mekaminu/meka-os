@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import os.meka.android.designsystem.MekaPane
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.search.SearchPane
 import os.meka.core.domain.RequestCard
@@ -81,10 +83,11 @@ private fun RequestPill(label: String, filled: Boolean, spoken: String, quiet: B
     Text(
         label, style = MekaType.itemMeta,
         color = when { filled -> Meka.colors.onAccent; quiet -> Meka.colors.textSecondary; else -> Meka.colors.accent },
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (filled) Meka.colors.accent else Meka.colors.surface)
+        modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
+            // Walk-through 2026-11-22 A21: the pill is drawn as before, its tap a whole 48 dp in place.
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(if (filled) Meka.colors.accent else Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
