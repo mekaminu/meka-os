@@ -8149,3 +8149,11 @@ rounds to the nearest whole per cent, but says 100% only at or past the target a
 (99.6% → 99%, 0.2% → 1%). It feeds every number goal's line, ring and parent rollup, and Money's goals, on both apps
 through the core. Test: `GoalNumbersTest.a_goals_share_is_rounded_to_the_nearest_per_cent_but_only_full_at_the_target`.
 Mac checked nightly.
+
+### Found and fixing, week 5 — slice 172 (2026-11-29): A22's Bins reminder times
+
+Walk-through g6 9: Bins' Reminder row read "The evening before · Today says it from 16:00" with "19:00" on its right, so
+it wasn't clear which was the reminder, and "16:00" wrapped onto a line by itself on the cover. `BinsPageRules.remindRowLine`
+is now "A heads-up at this time the evening before" (`REMIND_ROW_LINE`): one time on the row, the one on its right. Today's
+16:00 stays in the page's info and the Reminder sheet's line. Both apps through the core. Tests: `BinsPageTest` (no clock
+time in the row's line, short enough for the cover), `MekaCoreBridgeTests`. Mac checked nightly.

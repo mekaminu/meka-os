@@ -76,7 +76,10 @@ class BinsPageTest {
         assertEquals(listOf(BinsPageRules.KEY_REMIND, BinsPageRules.KEY_COUNCIL), settings.rows.map { it.key })
         assertEquals("19:00", settings.rowAt(0).whenText)
         // g7 7: the row's line says only when, never the time again ("… at 19:00 · …" was cut under it).
-        assertEquals("The evening before · Today says it from 16:00", settings.rowAt(0).line)
+        assertEquals("A heads-up at this time the evening before", settings.rowAt(0).line)
+        // A22 (g6 9): one time on the row, the one on its right; Today's 16:00 isn't a second time beside it.
+        assertFalse(Regex("\\d{1,2}:\\d{2}").containsMatchIn(settings.rowAt(0).line), settings.rowAt(0).line)
+        assertTrue(settings.rowAt(0).line.length <= 44, settings.rowAt(0).line)
         assertEquals(BinsPageRules.OWN_DAYS, settings.rowAt(1).line)
         // A12: short enough for the cover's two lines, and it names the sheet's own button.
         assertTrue(BinsPageRules.OWN_DAYS.length <= 60, BinsPageRules.OWN_DAYS)

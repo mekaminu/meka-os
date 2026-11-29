@@ -127,9 +127,13 @@ object BinsPageRules {
     /**
      * The Reminder row's grey line (walk-through 2026-11-15, g7 7: the sheet's "Reminder the evening before at 19:00 · Today
      * says it from 16:00" was cut to "… at 19:00 · …" under the row's own name and time): the time is on the right and
-     * the name says Reminder, so the line says only when.
+     * the name says Reminder, so the line says only when. Walk-through 2026-11-22 g6 9 (A22): "The evening before · Today
+     * says it from 16:00" beside "19:00" read as two reminder times, and "16:00" wrapped alone on the cover; the row now
+     * says the time on its right is the heads-up's, and Today's 16:00 stays in the info and the sheet.
      */
-    fun remindRowLine(): String = "The evening before · Today says it from ${LocalClock.formatMinute(BinRules.EVE_FROM_MIN)}"
+    fun remindRowLine(): String = REMIND_ROW_LINE
+
+    const val REMIND_ROW_LINE = "A heads-up at this time the evening before"
 
     /** The bin behind a row's key, or null when it's gone (removed while the sheet was opening). */
     fun bin(view: BinsView, key: String): BinRow? = binId(key)?.let { id -> view.rows.firstOrNull { it.id == id } }

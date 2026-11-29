@@ -5251,7 +5251,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))
-        XCTAssertEqual(BinsPageRules.shared.remindRowLine(), "The evening before · Today says it from 16:00")
+        XCTAssertEqual(BinsPageRules.shared.remindRowLine(), "A heads-up at this time the evening before")
         // A15 part 7: an article or "+" leads the word after it ("+ Add a birthday", "hold its ≡").
         XCTAssertTrue(LifePageRules.shared.shown(text: GiftsPageRules.shared.COMING_EMPTY).contains("+\(nb)Add a\(nb)birthday"))
         XCTAssertTrue(LoneWordGlue.shared.kept(line: DayListBoardRules.shared.HINT).contains("its\(nb)≡"))
