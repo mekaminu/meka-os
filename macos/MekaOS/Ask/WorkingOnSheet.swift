@@ -199,6 +199,7 @@ struct WorkingOnSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(j.spoken)
     }
@@ -245,6 +246,7 @@ struct WorkingOnSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .animation(MekaMotion.expand(reduced: reduceMotion), value: r.status)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(r.spoken)
@@ -787,6 +789,7 @@ struct WorkingOnSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(c.spoken)
     }

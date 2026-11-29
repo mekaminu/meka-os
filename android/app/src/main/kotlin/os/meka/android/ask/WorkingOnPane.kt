@@ -61,6 +61,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -334,12 +335,12 @@ private const val REFRESH_MS = 15_000L
  * YOU, the draft in its own box with Copy (and that Navilife never sends it), and Stop while it is open.
  */
 @Composable
-private fun JobCard(
+internal fun JobCard(
     j: ObiJobRow, modifier: Modifier, onCopy: (String) -> Unit, onAnswer: () -> Unit, onCarryOn: () -> Unit, onStop: () -> Unit,
 ) {
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+            .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
             .semantics(mergeDescendants = false) { contentDescription = j.spoken }
             .testTag("errand-card"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -461,10 +462,10 @@ private fun ErrandTextSheet(
 }
 
 @Composable
-private fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit) {
+internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit) {
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+            .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
             .semantics(mergeDescendants = false) { contentDescription = c.spoken }
             .testTag("working-on-card"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),

@@ -61,6 +61,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.core.domain.BookingCallRow
 import os.meka.core.domain.CallRecordingRules
@@ -102,7 +103,7 @@ fun BookingCallCard(
     val reduced = Meka.reducedMotion
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+            .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
             .let { if (reduced) it else it.animateContentSize(MekaMotion.expand(false)) }
             .semantics(mergeDescendants = false) { contentDescription = r.spoken }
             .testTag("call-card"),

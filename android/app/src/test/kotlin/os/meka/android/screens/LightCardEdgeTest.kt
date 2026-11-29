@@ -23,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
+import os.meka.android.ask.ErrandCard
 import os.meka.android.ask.LifePageCard
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaDarkColors
@@ -41,6 +42,8 @@ import os.meka.core.domain.HeaderTileKind
 import os.meka.core.domain.NeedsYouGroup
 import os.meka.core.domain.NeedsYouGroupHead
 import os.meka.core.domain.PageCard
+import os.meka.core.domain.StandingErrand
+import os.meka.core.domain.WorkingOnCard
 import os.meka.core.domain.PageRow
 import androidx.compose.ui.test.onAllNodesWithTag
 import kotlinx.datetime.TimeZone
@@ -113,6 +116,23 @@ class LightCardEdgeTest {
     fun aLifePageCardHasNoEdgeInDark() {
         val edge = leftEdge(ThemeChoice.DARK, lifeCard)
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: a Life page card's edge is $edge, not the surface")
+    }
+
+    /** Walk-through 2026-11-22, A22 (g2-needs-01 14): Working on's light-grey cards sat on the off-white page with no edge. */
+    private val workingOnCard: @Composable (Modifier) -> Unit = { m ->
+        ErrandCard(WorkingOnCard(StandingErrand.FOLLOW_UPS, "Watching 2 things you're waiting on", null, "Follow-up chaser"), m) {}
+    }
+
+    @Test
+    fun aWorkingOnCardHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, workingOnCard)
+        if (!close(edge, MekaLightColors.track)) fail("Light: a Working on card's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun aWorkingOnCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, workingOnCard)
+        if (!close(edge, MekaDarkColors.surfaceRaised)) fail("Dark: a Working on card's edge is $edge, not its own surface")
     }
 
     @Test
