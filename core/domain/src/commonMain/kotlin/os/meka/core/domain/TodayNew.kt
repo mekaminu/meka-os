@@ -115,6 +115,10 @@ object EveningCardRules {
     fun scheduleLabel(sectionLabel: String): String =
         if (sectionLabel.startsWith(TimelineRules.SECTION)) SCHEDULE + sectionLabel.removePrefix(TimelineRules.SECTION) else sectionLabel
 
-    /** The inline add line under Today's tasks (it opens the Day list, where Enter adds one after another). */
-    const val ADD_LINE = "+ Add for today · Enter for the next"
+    /**
+     * The inline add line under Today's tasks (it opens the Day list, where Enter adds one after another). Walk-through
+     * 2026-11-22 A22: "+ Add for today · Enter for the next" was a keyboard hint on a touch screen; the line says what a
+     * tap does, and the Day list's own add bar keeps the Enter prompt where there's a field to type in.
+     */
+    const val ADD_LINE = "+ Add tasks for today"
 }

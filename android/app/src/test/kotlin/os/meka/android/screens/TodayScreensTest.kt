@@ -1002,7 +1002,7 @@ class TodayScreensTest {
     /**
      * Meka 2026-11-09 19:16: the app closed when he tapped "Day list ›" on Today in the evening. Today on the Fold
      * (folded and open), with the evening card up and tasks under it: Day list › opens the Day list without a crash, and
-     * so does "+ Add for today".
+     * so does "+ Add tasks for today".
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun dayListOpensFromTodayFolded() = opensDayList()

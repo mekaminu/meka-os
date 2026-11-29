@@ -1504,7 +1504,7 @@ private fun TodayPane(
                         TaskRow(t, actions, motion = rowMotion(t.id), modifier = if (rule) m.hairlineInGapBelow() else m)
                     }
                 }
-                // "+ Add for today · Enter for the next" opens the Day list, where Enter adds one after another.
+                // "+ Add tasks for today" opens the Day list, where Enter adds one after another.
                 item(key = "today-add") {
                     Text(
                         EveningCardRules.ADD_LINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,

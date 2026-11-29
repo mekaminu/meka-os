@@ -750,7 +750,7 @@ struct TodayView: View {
                         }
                         .staggeredAppear(step(.anytime), play: play)
                 }
-                // "+ Add for today · Enter for the next" opens the Day list, where Enter adds one after another.
+                // "+ Add tasks for today" opens the Day list, where Enter adds one after another.
                 Button { MekaHaptics.tick(); model.openDayList() } label: {
                     Text(EveningCardRules.shared.ADD_LINE).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 }

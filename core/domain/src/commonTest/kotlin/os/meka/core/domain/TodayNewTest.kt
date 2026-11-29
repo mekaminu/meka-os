@@ -120,4 +120,11 @@ class TodayNewTest {
         assertEquals("Schedule · Work 09:00–17:30 · 2 events", EveningCardRules.scheduleLabel("Today · Work 09:00–17:30 · 2 events"))
         assertEquals("Schedule", EveningCardRules.scheduleLabel("Today"))
     }
+
+    @Test
+    fun todaysAddLineSaysWhatATapDoes() {
+        // Walk-through 2026-11-22 A22: a keyboard hint on a touch screen; the Day list's add bar keeps the Enter prompt.
+        assertEquals("+ Add tasks for today", EveningCardRules.ADD_LINE)
+        assertFalse(EveningCardRules.ADD_LINE.contains("Enter"))
+    }
 }
