@@ -38,6 +38,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.LoneWordGlue
@@ -68,7 +69,7 @@ internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier
     }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
-            .padding(MekaSpace.m).testTag("phone-calendars"),
+            .lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m).testTag("phone-calendars"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(PhoneCalendarRules.SECTION, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)

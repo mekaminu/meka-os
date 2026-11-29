@@ -176,6 +176,41 @@ class LightCardEdgeTest {
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: the Schedule card's side is $edge, not the surface")
     }
 
+    /** Walk-through 2026-11-22, A22 (g4 16): Calendars' account and On Today cards barely separated from Light's page. */
+    private val calendarAccount: @Composable (Modifier) -> Unit = { m ->
+        os.meka.android.today.AccountRow(
+            os.meka.core.facade.ConnectedAccount("google", "alex@example.org", "ok", 0L), m, onReconnect = {}, onEditing = {},
+        )
+    }
+
+    private val calendarOnToday: @Composable (Modifier) -> Unit = { m ->
+        os.meka.android.today.CalendarSwitchRow(os.meka.core.domain.CalendarChoice("g:1", "Personal", "Google", true), m) {}
+    }
+
+    @Test
+    fun aCalendarsAccountCardHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, calendarAccount)
+        if (!close(edge, MekaLightColors.track)) fail("Light: a Calendars account card's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun aCalendarsAccountCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, calendarAccount)
+        if (!close(edge, MekaDarkColors.surfaceRaised)) fail("Dark: a Calendars account card's edge is $edge, not its own surface")
+    }
+
+    @Test
+    fun aCalendarsOnTodayRowHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, calendarOnToday)
+        if (!close(edge, MekaLightColors.track)) fail("Light: a Calendars On Today row's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun aCalendarsOnTodayRowHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, calendarOnToday)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: a Calendars On Today row's edge is $edge, not the surface")
+    }
+
     @Test
     fun noEdgeInDark() {
         val edge = leftEdge(ThemeChoice.DARK, obiCalls)

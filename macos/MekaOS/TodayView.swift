@@ -1020,6 +1020,7 @@ struct CalendarsSheet: View {
                     }
                     .padding(MekaSpace.m)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+                    .lightCardEdge(palette)
                     .staggeredAppear(i)
                 }
             } else {

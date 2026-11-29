@@ -52,6 +52,7 @@ import os.meka.core.domain.CalendarOnTodayChoiceRules
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.android.designsystem.SkeletonRows
 import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -175,8 +176,9 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
 }
 
 @Composable
-private fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, onReconnect: () -> Unit, onEditing: () -> Unit) {
+internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, onReconnect: () -> Unit, onEditing: () -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        .lightCardEdge(RoundedCornerShape(MekaRadius.m))
         .testTag("account:${a.provider}:${a.email}")) {
         // Quality gate slice 33: on the cover screen the actions beside the words squeezed them to a sliver; below
         // 420 dp they sit under them, each on one line.
@@ -249,7 +251,7 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
-                .clickable(role = Role.Button) { onOpen() }
+                .lightCardEdge(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
                 .semantics { contentDescription = row.spoken }
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
