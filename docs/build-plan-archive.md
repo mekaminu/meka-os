@@ -8187,3 +8187,12 @@ switch is a row saying On or Off, so the state line no longer needs the colour: 
 (Speaking up, where a section has no row) draw it in the primary ink in On and Off alike, and the Mac's TalkSheet and
 SpeakUpSheet do the same. Gold stays for taps (the rows' choice, the action pills). Test:
 `TalkOnLineInkTest` (both Talk sections switched on, and a lit Speaking up line without a row, are text-primary).
+
+### Found and fixing, week 5 — slice 177 (2026-11-29): A22's Dinners card header
+
+g6d 11: on Dinners, "This week 7 · See all ›" stood about 30 px taller than "Shopping 1" and "Favourites 4". The
+cause was shared by every Life page: `LifePageCard`'s header row was only as tall as its title unless the card had a
+gold link, whose `minTouch()` made that row 48 dp. Every card's header row is now one 48 dp row (`heightIn(min = touch)`),
+link or not, so sibling cards' first rows sit at the same depth and the link keeps its whole tap. Fold only: the Mac's
+`LifePageCardView` uses a link-style button that adds no height. Test: `LifeCardHeaderHeightTest` (a card with See all
+and two without: three 48 dp headers, first rows at one depth under their titles).

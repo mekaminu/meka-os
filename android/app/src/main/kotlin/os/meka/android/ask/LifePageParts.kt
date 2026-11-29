@@ -161,6 +161,7 @@ internal fun LifePageHeader(
 
 /** Each number tile's tag (the screen tests check the three share one height). */
 internal const val LIFE_TILE_TAG = "life-page-tile"
+internal const val LIFE_CARD_HEADER_TAG = "life-card-header"
 
 /**
  * The three number tiles in a row: the number (brass when lit) over its words. The row is as tall as its tallest
@@ -199,7 +200,9 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Walk-through 2026-11-22 A22 (Dinners' taller header): every card's header row is one 48 dp line, link or not, so
+        // "This week 7 · See all ›" (its link a whole 48 dp tap) sits at the same height as "Shopping 1" and "Favourites 4".
+        Row(Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).testTag(LIFE_CARD_HEADER_TAG), verticalAlignment = Alignment.CenterVertically) {
             Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
             if (card.showsCount) Text(
                 "${card.count}", style = MekaType.caption, color = Meka.colors.textSecondary,
