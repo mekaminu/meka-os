@@ -39,6 +39,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -401,6 +404,9 @@ internal fun AllDayRow(
                         CustomAccessibilityAction(hideLabel) { handlers.hideCalendar(item.calendarKey, item.calendarLabel); true },
                     )
                 }
+                // A21: a row showing "Make it a task" is a whole 48 dp row, so the link's 48 dp tap fits inside the
+                // row's rounded clip (a clip stops touches past its edge); other all-day rows keep their height.
+                .then(if (item.todo && handlers != null) Modifier.heightIn(min = MekaSpace.touch) else Modifier)
                 .padding(vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -415,10 +421,16 @@ internal fun AllDayRow(
                 val outlined = !LocalScheduleCard.current
                 Text(
                     "Make it a task", style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                        .then(if (outlined) Modifier.border(1.dp, Meka.colors.hairline, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+                    // Walk-through 2026-11-22 A21: the quiet link was its words plus 4 dp (about 24 dp to hit); it
+                    // now takes a whole 48 dp tap in place, the row's height and the drawn pill as before.
+                    modifier = Modifier.padding(start = MekaSpace.xs).minTouchInPlace()
+                        .clip(RoundedCornerShape(MekaRadius.pill))
                         .clickable(role = Role.Button) { haptics.light(); handlers.makeTask(item.event) }
-                        .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(MekaRadius.pill))
+                        .then(if (outlined) Modifier.border(1.dp, Meka.colors.hairline, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+                        .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs)
+                        .testTag("allday-make-task"),
                 )
             }
         }
