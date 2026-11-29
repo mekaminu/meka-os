@@ -279,13 +279,15 @@ internal fun Week(
             items(v.goals, key = { "g-" + it.id }) { g -> GoalLine(g, Modifier.appear(rememberAppearance(6))) }
         }
 
-        // Fasting and lists
-        val more = listOfNotNull(v.fastingLine) + v.listsLines
-        if (more.isNotEmpty()) {
-            item(key = "h-more") {
+        // Fasting, then what closed in Lists, each under its own heading (A18 g4b 14: no "1 decision made" under Fasting).
+        listOf(
+            Triple("h-fasting", ReviewRules.FASTING_TITLE, listOfNotNull(v.fastingLine)),
+            Triple("h-lists", ReviewRules.LISTS_TITLE, v.listsLines),
+        ).filter { it.third.isNotEmpty() }.forEach { (key, title, lines) ->
+            item(key = key) {
                 Column(Modifier.appear(rememberAppearance(7))) {
-                    SectionLabel("Fasting and lists", Modifier.padding(top = MekaSpace.l))
-                    more.forEach { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs)) }
+                    SectionLabel(title, Modifier.padding(top = MekaSpace.l))
+                    lines.forEach { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs)) }
                 }
             }
         }
@@ -332,7 +334,7 @@ internal fun Week(
                     Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 } else {
                     Text(
-                        "Done reviewing", style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = Meka.colors.onAccent,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                             .clickable(role = Role.Button) { reviewDone() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
                     )
@@ -447,7 +449,7 @@ private fun ReviewedCheck(visible: Boolean) {
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
         Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent).padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)) {
-            Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent)
+            Text(ReviewRules.DONE_REVIEWING_MARK, style = MekaType.itemTitle, color = Meka.colors.onAccent)
         }
     }
 }

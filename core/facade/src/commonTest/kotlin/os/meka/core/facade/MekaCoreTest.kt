@@ -1100,7 +1100,7 @@ class MekaCoreTest {
         assertEquals("This week", v.title)
         assertEquals("Mon 28 Sep – Sun 4 Oct", v.rangeLabel)
         assertEquals(listOf("Book the MOT"), v.done.map { it.title })
-        assertEquals("Next week", v.aheadTitle)
+        assertEquals("Ahead · next week", v.aheadTitle)
 
         a.showReviewWeek(-1)
         assertEquals("Last week", a.reviewView.value.title)

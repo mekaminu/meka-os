@@ -82,7 +82,7 @@ data class WeeklyReviewView(
     val listsLines: List<String>,
     val stillOpen: List<ReviewOpen>,
     val stillOpenMore: Int,
-    /** "Next week" or "This week" (when reviewing last week on a Monday); null when the following week is past. */
+    /** "Ahead · next week", or "Ahead · this week" when reviewing last week; null when the following week is past. */
     val aheadTitle: String?,
     /** "3 events · 2 tasks planned · 1 renewal due · 1 decision to review · 2 to chase". */
     val aheadLines: List<String>,
@@ -143,6 +143,19 @@ data class ReviewCard(
 
 /** Pure rules, unit-tested without a replica. */
 object ReviewRules {
+    /**
+     * Walk-through 2026-11-22, A18 g4b 14: the same slot says the same thing on a quiet week and a busy one. The week
+     * after the one reviewed is always "Ahead", then which week it is; fasting and what closed in Lists are their own
+     * sections, so "1 decision made" never sits under a Fasting heading; the finish control keeps its words once done.
+     */
+    const val AHEAD_NEXT_WEEK = "Ahead · next week"
+    const val AHEAD_THIS_WEEK = "Ahead · this week"
+    const val FASTING_TITLE = "Fasting"
+    const val LISTS_TITLE = "From your lists"
+    const val DONE_REVIEWING = "Done reviewing"
+    /** The finish control once the week is reviewed: the same words with the check, no longer a button. */
+    const val DONE_REVIEWING_MARK = "✓ Done reviewing"
+
     /** The card (and its heads-up) starts at 18:00 on Sunday by default and stays through Monday. */
     const val CARD_START_MIN = 18 * 60
 
@@ -440,8 +453,8 @@ class WeeklyReview(
         // Ahead: the week after the one reviewed, while it isn't over.
         val aheadStart = ws + 7
         val aheadTitle = when (off) {
-            0 -> "Next week"
-            -1 -> "This week"
+            0 -> ReviewRules.AHEAD_NEXT_WEEK
+            -1 -> ReviewRules.AHEAD_THIS_WEEK
             else -> null
         }
         val aheadLines = if (aheadTitle == null) emptyList() else ahead(aheadStart, all, events, window)

@@ -206,7 +206,17 @@ class ReviewScreensTest {
             Fill.ONE -> {
                 if (!onScreen("Reviewed Sun 18 Oct at 18:42")) fail("$name: a reviewed week doesn't say when")
                 if (!onScreen("1 change you kept")) fail("$name: a quiet week's one thing handled isn't counted")
-                if (onScreen("Done reviewing")) fail("$name: Done reviewing offered on a week already reviewed")
+                // A18 g4b 14: the finish control keeps its words once done, a check and no longer a button.
+                scrollTo(ReviewRules.DONE_REVIEWING_MARK)
+                if (!onScreen(ReviewRules.DONE_REVIEWING_MARK)) fail("$name: a reviewed week's finish control lost its words")
+                if (compose.onAllNodes(hasText(ReviewRules.DONE_REVIEWING) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
+                    fail("$name: Done reviewing offered on a week already reviewed")
+                }
+                // The same slots as a busy week's: "1 decision made" under From your lists, never under Fasting.
+                scrollTo(ReviewRules.LISTS_TITLE.uppercase())
+                if (onScreen(ReviewRules.FASTING_TITLE.uppercase())) fail("$name: a Fasting heading with no fasts")
+                scrollTo(ReviewRules.AHEAD_THIS_WEEK.uppercase())
+                if (!onScreen(ReviewRules.AHEAD_THIS_WEEK.uppercase())) fail("$name: the week ahead isn't headed Ahead · this week")
             }
             Fill.MANY -> {
                 if (!onScreen("Interruptions")) fail("$name: Interruptions isn't listed")
@@ -215,6 +225,14 @@ class ReviewScreensTest {
                 if (!onScreen("about 17 min")) fail("$name: Time returned doesn't follow what was handled")
                 scrollTo("and 2 more")
                 if (!onScreen("and 2 more")) fail("$name: still open's \"and 2 more\" isn't shown")
+                // A18 g4b 14: fasting and Lists each under their own heading; the week ahead headed as on a quiet week.
+                scrollTo(ReviewRules.FASTING_TITLE.uppercase())
+                if (!onScreen(ReviewRules.FASTING_TITLE.uppercase())) fail("$name: the fasts have no Fasting heading")
+                scrollTo(ReviewRules.LISTS_TITLE.uppercase())
+                if (!onScreen(ReviewRules.LISTS_TITLE.uppercase())) fail("$name: what closed in Lists has no From your lists heading")
+                if (onScreen("FASTING AND LISTS")) fail("$name: the old shared Fasting and lists heading is back")
+                scrollTo(ReviewRules.AHEAD_NEXT_WEEK.uppercase())
+                if (!onScreen(ReviewRules.AHEAD_NEXT_WEEK.uppercase())) fail("$name: the week ahead isn't headed Ahead · next week")
             }
         }
     }

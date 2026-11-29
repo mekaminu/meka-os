@@ -112,12 +112,14 @@ struct ReviewScreen: View {
                 ForEach(v.goals, id: \.id) { g in GoalWeekRow(goal: g, palette: palette).staggeredAppear(6) }
             }
 
-            let more = [v.fastingLine].compactMap { $0 } + v.listsLines
-            if !more.isEmpty {
-                section("Fasting and lists", 7)
-                ForEach(more, id: \.self) { l in
-                    Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xxs).staggeredAppear(7)
-                }
+            // Fasting, then what closed in Lists, each under its own heading (A18 g4b 14).
+            if let fasting = v.fastingLine {
+                section(ReviewRules.shared.FASTING_TITLE, 7)
+                moreLine(fasting)
+            }
+            if !v.listsLines.isEmpty {
+                section(ReviewRules.shared.LISTS_TITLE, 7)
+                ForEach(v.listsLines, id: \.self) { l in moreLine(l) }
             }
 
             if !v.stillOpen.isEmpty {
@@ -159,13 +161,14 @@ struct ReviewScreen: View {
 
             VStack(spacing: MekaSpace.xs) {
                 if v.reviewed {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(MekaType.greeting)
+                    // The finish control keeps its words once done (A18 g4b 14): the check and "Done reviewing".
+                    Text(ReviewRules.shared.DONE_REVIEWING_MARK)
+                        .font(MekaType.itemTitle)
                         .foregroundStyle(palette.accent)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
                 } else {
-                    Button("Done reviewing") { model.reviewDone() }
+                    Button(ReviewRules.shared.DONE_REVIEWING) { model.reviewDone() }
                         .buttonStyle(.borderedProminent)
                         .tint(palette.accent)
                         .controlSize(.large)
@@ -188,6 +191,10 @@ struct ReviewScreen: View {
         }
         .padding(.top, MekaSpace.l)
         .staggeredAppear(index)
+    }
+
+    private func moreLine(_ text: String) -> some View {
+        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xxs).staggeredAppear(7)
     }
 
     private func note(_ text: String, _ index: Int) -> some View {

@@ -202,12 +202,12 @@ class WeeklyReviewTest {
             CalendarEvent("e2", "This week's thing", at(monday + 4, 9), at(monday + 4, 10), false, null, "google", null, null),
         )
         val v = view(events = events)
-        assertEquals("Next week", v.aheadTitle)
+        assertEquals("Ahead · next week", v.aheadTitle)
         assertEquals(listOf("1 event", "1 task planned or due", "1 renewal or bill due", "1 to chase"), v.aheadLines)
 
         // Reviewing last week, "ahead" is this week; further back there's nothing ahead to show.
         val last = view(offset = -1, events = events)
-        assertEquals("This week", last.aheadTitle)
+        assertEquals("Ahead · this week", last.aheadTitle)
         assertEquals("1 event", last.aheadLines.first())
         assertNull(view(offset = -2).aheadTitle)
         assertEquals(listOf("Nothing in the diary yet"), WeeklyReview(world.device("empty").replica, ::now)

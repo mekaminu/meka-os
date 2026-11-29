@@ -8095,3 +8095,14 @@ lists the first five (`HABITS_SHOWN`, in the view's behind/due-first order) plus
 Fold `GoalsRoute` and Mac `GoalsScreen` draw the five and the See all line, which opens the Habits screen. Tests:
 `GoalsTest.goalsListsFiveHabitsThenSeeAllKeepingAnOpenOneFurtherDown`; `GoalsScreensTest` (many: five listed, none
 past them, See all shown and opening Habits with a left-out habit). Mac checked nightly.
+
+### Found and fixing, week 5 — slice 165 (2026-11-29): A18, Review's one vs many labels (g4b 14)
+The same slot said different things on a quiet week and a busy one: the week after the one reviewed was headed "This
+week" or "Next week" alone, "1 decision made" sat under "Fasting and lists" with no fasts, and the finish control was
+"Done reviewing" before and a bare ✓ after. Core `ReviewRules` now holds the words: the week ahead is always
+"Ahead · next week" / "Ahead · this week" (`AHEAD_NEXT_WEEK`, `AHEAD_THIS_WEEK`), fasting and what closed in Lists
+are two sections ("Fasting", "From your lists"), and a reviewed week shows "✓ Done reviewing" (no longer a button)
+over "Reviewed … at …". Fold `ReviewRoute` and Mac `ReviewScreen` draw them. Tests: `WeeklyReviewTest` and
+`MekaCoreTest` expect the Ahead headings; `ReviewScreensTest` (one: the mark shown, no Done reviewing button, From
+your lists with no Fasting heading, Ahead · this week; many: Fasting and From your lists apart, no old shared heading,
+Ahead · next week). Mac checked nightly.

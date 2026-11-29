@@ -61,7 +61,7 @@ object ShotReviewWeek {
         Fill.EMPTY -> WeeklyReviewView.EMPTY.copy(
             weekStart = ws, rangeLabel = ReviewRules.rangeLabel(ws), canGoBack = true,
             tiles = listOf(ReviewTile("Done", 0, "tasks"), ReviewTile("Lists", 0, "closed")),
-            aheadTitle = "Next week", aheadLines = listOf("Nothing in the diary yet"),
+            aheadTitle = ReviewRules.AHEAD_NEXT_WEEK, aheadLines = listOf("Nothing in the diary yet"),
         )
         Fill.ONE -> WeeklyReviewView.EMPTY.copy(
             weekStart = ws - 7, offset = -1, title = ReviewRules.title(-1, ws - 7), rangeLabel = ReviewRules.rangeLabel(ws - 7),
@@ -74,7 +74,7 @@ object ShotReviewWeek {
             goals = listOf(ReviewGoal("g1", "Run 5k", 40, "40 % · 1 task done this week")),
             listsLines = listOf("1 decision made"),
             stillOpen = listOf(ReviewOpen("o1", "Renew the car insurance", "Was due Wed 14 Oct")),
-            aheadTitle = "This week", aheadLines = listOf("3 events · 2 tasks planned or due"),
+            aheadTitle = ReviewRules.AHEAD_THIS_WEEK, aheadLines = listOf("3 events · 2 tasks planned or due"),
             reviewed = true, reviewedLine = "Reviewed Sun 18 Oct at 18:42",
             northStar = oneNorth.rows, northStarPendingLine = oneNorth.pendingLine,
         )
@@ -112,7 +112,7 @@ object ShotReviewWeek {
                     ReviewOpen("o5", "Book the half-term swimming lessons", "Planned Sat 24 Oct"),
                 ),
                 stillOpenMore = 2,
-                aheadTitle = "Next week",
+                aheadTitle = ReviewRules.AHEAD_NEXT_WEEK,
                 aheadLines = listOf("9 events · 6 tasks planned or due · 1 renewal or bill due · 1 decision to review · 2 to chase"),
                 northStar = manyNorth.rows,
                 northStarPendingLine = manyNorth.pendingLine,
