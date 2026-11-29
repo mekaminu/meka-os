@@ -92,13 +92,19 @@ data class WeeklyReviewView(
     val reviewedLine: String?,
     /** The Sunday-evening card in Today (and its heads-up), for the week that is ending or just ended. */
     val card: ReviewCard = ReviewCard.NONE,
+    /**
+     * The north-star rows never counted yet, said once under the counted ones ([NorthStarRules.split]); [northStar]
+     * then holds only rows with something to say. Null when every row is counted.
+     */
+    val northStarPendingLine: String? = null,
 ) {
     companion object {
         val EMPTY = WeeklyReviewView(
             weekStart = 0, offset = 0, title = "This week", rangeLabel = "", isCurrent = true, canGoBack = false, canGoForward = false,
             tiles = emptyList(), comparedLine = null, done = emptyList(), doneMore = 0, habits = emptyList(), habitsLine = null,
             goals = emptyList(), fastingLine = null, listsLines = emptyList(), stillOpen = emptyList(), stillOpenMore = 0,
-            aheadTitle = null, aheadLines = emptyList(), northStar = ReviewRules.NORTH_STAR_PENDING, reviewed = false, reviewedLine = null,
+            aheadTitle = null, aheadLines = emptyList(), northStar = emptyList(), reviewed = false, reviewedLine = null,
+            northStarPendingLine = NorthStarRules.split(ReviewRules.NORTH_STAR_PENDING).pendingLine,
         )
     }
 }
@@ -280,6 +286,7 @@ class WeeklyReview(
 ) {
     private val interruptions = Interruptions(replica, calendar)
     private val prevented = PreventedMisses(replica, calendar)
+    private val counts = NorthStarCounts(replica, calendar)
 
     /** The Sunday time the card starts (slice 3 of the weekly reflection; 18:00 until set). */
     fun startMinute(): Int = ReviewRules.readStart(replica.entity(EntityTypes.CONTEXT_MODE, ReviewRules.TIME_ENTITY_ID)?.fields)
@@ -448,6 +455,20 @@ class WeeklyReview(
             add(ReviewTile("Lists", received + decided + renewed, "closed"))
         }
 
+        val (handled, time) = counts.handledAndTime(ws)
+        val northStar = NorthStarRules.split(
+            ReviewRules.NORTH_STAR_PENDING.map {
+                when (it.key) {
+                    InterruptionRules.KEY -> interruptions.metric(ws)
+                    PreventedMissRules.KEY -> prevented.metric(ws, all)
+                    NorthStarRules.HANDLED -> handled
+                    NorthStarRules.APPROVAL -> counts.approval(ws)
+                    NorthStarRules.TIME -> time
+                    else -> it
+                }
+            },
+        )
+
         val reviewedWeek = reviewedWeek()
         val reviewed = reviewedWeek == ws
         val reviewedAt = replica.entity(EntityTypes.CONTEXT_MODE, ENTITY_ID)?.get(ReviewFields.REVIEWED_AT)?.longOrNull
@@ -476,15 +497,10 @@ class WeeklyReview(
             stillOpenMore = open.size - stillOpen.size,
             aheadTitle = aheadTitle,
             aheadLines = aheadLines,
-            northStar = ReviewRules.NORTH_STAR_PENDING.map {
-                when (it.key) {
-                    InterruptionRules.KEY -> interruptions.metric(ws)
-                    PreventedMissRules.KEY -> prevented.metric(ws, all)
-                    else -> it
-                }
-            },
+            northStar = northStar.rows,
             reviewed = reviewed,
             reviewedLine = reviewedLine,
+            northStarPendingLine = northStar.pendingLine,
         )
     }
 

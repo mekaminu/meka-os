@@ -151,6 +151,11 @@ struct ReviewScreen: View {
                 .accessibilityElement(children: .combine)
                 .staggeredAppear(10)
             }
+            // The rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13), not six empty lines.
+            if let pending = v.northStarPendingLine {
+                Text(LoneWordGlue.shared.kept(line: pending)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .padding(.vertical, MekaSpace.xxs).staggeredAppear(10)
+            }
 
             VStack(spacing: MekaSpace.xs) {
                 if v.reviewed {

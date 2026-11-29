@@ -167,7 +167,7 @@ class ReviewScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertReadable(compose, name, v.done.map { it.title } + v.stillOpen.map { it.title }, mustShow = false)
-        val lines = listOfNotNull(v.comparedLine, v.habitsLine, v.fastingLine, v.reviewedLine, w.weekLine) +
+        val lines = listOfNotNull(v.comparedLine, v.habitsLine, v.fastingLine, v.reviewedLine, w.weekLine, v.northStarPendingLine) +
             v.listsLines + v.aheadLines + v.northStar.map { it.line } + v.goals.map { it.line }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -190,22 +190,29 @@ class ReviewScreensTest {
         // A11: when the wins were on screen already the scroll does nothing; the opening shot shows them, so no copy is kept.
         val last = if (ScreenShots.shootUnlessSame(compose, "review", "$name-wins", name)) "$name-wins" else name
         assertLines("$name-wins", fill)
-        scrollTo("Time returned")
+        // The north star's last line: the rows never counted, said once (A18 g4b 13).
+        val pendingLine = v.northStarPendingLine ?: fail("$name: the fixture has no north-star pending line")
+        scrollTo(pendingLine.substringBefore(":").substringBefore("."))
         ScreenShots.shootUnlessSame(compose, "review", "$name-north", last)
         assertLines("$name-north", fill)
         if (onScreen("—")) fail("$name: a north-star number not counted yet shows a dash")
         when (fill) {
             Fill.EMPTY -> {
-                if (!onScreen("Counted once Navilife acts for you")) fail("$name: a pending number doesn't say when it's counted")
+                if (!onScreen("Nothing counted yet")) fail("$name: nothing counted doesn't say so once")
+                if (onScreen("Counted once")) fail("$name: an uncounted north-star row is still drawn on its own")
                 scrollTo("Done reviewing")
                 if (!onScreen("Done reviewing")) fail("$name: no Done reviewing")
             }
             Fill.ONE -> {
                 if (!onScreen("Reviewed Sun 18 Oct at 18:42")) fail("$name: a reviewed week doesn't say when")
+                if (!onScreen("1 change you kept")) fail("$name: a quiet week's one thing handled isn't counted")
                 if (onScreen("Done reviewing")) fail("$name: Done reviewing offered on a week already reviewed")
             }
             Fill.MANY -> {
                 if (!onScreen("Interruptions")) fail("$name: Interruptions isn't listed")
+                if (!onScreen("4 changes you kept · 2 calls screened · 6 emails tidied")) fail("$name: Handled doesn't say what it counted")
+                if (!onScreen("75%")) fail("$name: the approval rate isn't shown")
+                if (!onScreen("about 17 min")) fail("$name: Time returned doesn't follow what was handled")
                 scrollTo("and 2 more")
                 if (!onScreen("and 2 more")) fail("$name: still open's \"and 2 more\" isn't shown")
             }

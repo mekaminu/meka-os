@@ -1,7 +1,10 @@
 package os.meka.android.screens
 
 import os.meka.core.domain.CivilDate
+import os.meka.core.domain.InterruptionRules
+import os.meka.core.domain.InterruptionWeek
 import os.meka.core.domain.LocalCalendar
+import os.meka.core.domain.NorthStarRules
 import os.meka.core.domain.ReviewDone
 import os.meka.core.domain.ReviewGoal
 import os.meka.core.domain.ReviewHabit
@@ -31,6 +34,28 @@ object ShotReviewWeek {
 
     private fun at17(day: Long) = cal.toEpochMs(day, 17 * 60)
 
+    /** Counting began a month before; the walk-through's "North Star mostly says nothing" (A18 g4b 13). */
+    private val countingSince = ws - 30
+
+    private fun north(weekStart: Long, interruptions: InterruptionWeek, handled: NorthStarRules.Handled, approved: Int, answered: Int) =
+        NorthStarRules.split(
+            ReviewRules.NORTH_STAR_PENDING.map {
+                when (it.key) {
+                    InterruptionRules.KEY -> InterruptionRules.metric(weekStart, countingSince, interruptions)
+                    NorthStarRules.HANDLED -> NorthStarRules.handled(weekStart, countingSince, handled)
+                    NorthStarRules.TIME -> NorthStarRules.time(weekStart, countingSince, handled)
+                    NorthStarRules.APPROVAL -> NorthStarRules.approval(weekStart, countingSince, approved, answered)
+                    else -> it
+                }
+            },
+        )
+
+    /** Many: 4 changes kept, 2 calls screened, 6 emails tidied (12), 3 of 4 requests approved, 7 heads-ups. */
+    val manyNorth = north(ws, InterruptionWeek(0, 2, 5, before = 9), NorthStarRules.Handled(4, 2, 6), approved = 3, answered = 4)
+
+    /** One (last week): a quiet week, 1 change kept and 2 heads-ups, nothing to approve. */
+    val oneNorth = north(ws - 7, InterruptionWeek(0, 0, 2, before = 2), NorthStarRules.Handled(1, 0, 0), approved = 0, answered = 0)
+
     /** The review week each fill shows, the same on every Review shot. */
     fun week(fill: Fill): WeeklyReviewView = when (fill) {
         Fill.EMPTY -> WeeklyReviewView.EMPTY.copy(
@@ -51,6 +76,7 @@ object ShotReviewWeek {
             stillOpen = listOf(ReviewOpen("o1", "Renew the car insurance", "Was due Wed 14 Oct")),
             aheadTitle = "This week", aheadLines = listOf("3 events · 2 tasks planned or due"),
             reviewed = true, reviewedLine = "Reviewed Sun 18 Oct at 18:42",
+            northStar = oneNorth.rows, northStarPendingLine = oneNorth.pendingLine,
         )
         Fill.MANY -> {
             val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
@@ -88,13 +114,8 @@ object ShotReviewWeek {
                 stillOpenMore = 2,
                 aheadTitle = "Next week",
                 aheadLines = listOf("9 events · 6 tasks planned or due · 1 renewal or bill due · 1 decision to review · 2 to chase"),
-                northStar = ReviewRules.NORTH_STAR_PENDING.map {
-                    when (it.key) {
-                        "interruptions" -> it.copy(value = "7", line = "Heads-ups that reached a device this week")
-                        "handled" -> it.copy(value = "12", line = "Cards Navilife dealt with for you")
-                        else -> it
-                    }
-                },
+                northStar = manyNorth.rows,
+                northStarPendingLine = manyNorth.pendingLine,
             )
         }
     }

@@ -217,9 +217,9 @@ class WeeklyReviewTest {
     @Test
     fun northStarMetricsSayWhenTheyStartCounting() {
         val v = view()
-        assertEquals(6, v.northStar.size)
-        assertTrue(v.northStar.all { it.value == null && it.line.isNotBlank() }) // nothing could post yet
-        assertEquals("Interruptions", v.northStar.single { it.key == "interruptions" }.label)
+        // Nothing could post yet: no six empty rows, one line saying so (walk-through 2026-11-22, A18 g4b 13).
+        assertTrue(v.northStar.isEmpty())
+        assertEquals("Nothing counted yet. These start the first time Navilife acts, reminds or asks for you.", v.northStarPendingLine)
     }
 
     // ---- Done reviewing, across devices ----

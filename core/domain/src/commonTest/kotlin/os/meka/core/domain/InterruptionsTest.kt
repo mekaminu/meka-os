@@ -127,6 +127,10 @@ class InterruptionsTest {
         val metric = v.northStar.single { it.key == "interruptions" }
         assertEquals("1", metric.value)
         assertTrue(metric.line.startsWith("1 heads-up"))
-        assertEquals(5, v.northStar.count { it.value == null })
+        assertEquals(1, v.northStar.size) // the five never counted are one line
+        assertEquals(
+            "Not counted yet: handled without you, prevented misses, approval rate, not relevant, time returned",
+            v.northStarPendingLine,
+        )
     }
 }

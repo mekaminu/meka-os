@@ -705,7 +705,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.title, "This week")
         XCTAssertEqual(v.done.map(\.title), ["Book the MOT"])
         XCTAssertEqual(v.tiles.first?.value, 1)
-        XCTAssertEqual(v.northStar.count, 6)
+        // Nothing counted yet: no empty rows, one line saying so (A18 g4b 13).
+        XCTAssertTrue(v.northStar.isEmpty)
+        XCTAssertNotNil(v.northStarPendingLine)
         XCTAssertFalse(v.reviewed)
         try await core.reviewDone()
         XCTAssertTrue(core.reviewView.value.reviewed)
@@ -735,6 +737,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Reporting what posted (even nothing) starts the review's Interruptions count.
         try await core.notificationsPosted(posted: off.post)
         let interruptions = core.reviewView.value.northStar.first { $0.key == "interruptions" }
+        XCTAssertNotNil(interruptions)
         XCTAssertNotEqual(interruptions?.line, "Counted once Navilife can notify you on a device")
         XCTAssertEqual(NotifyRules.shared.deviceFromName(name: "DIGESTS", fallback: .off), .digests)
         XCTAssertEqual(NotifyRules.shared.deviceFromName(name: nil, fallback: .off), .off)

@@ -310,6 +310,15 @@ internal fun Week(
         // North star (ADR-013)
         item(key = "h-north") { Section("North star", 10) }
         items(v.northStar, key = { "n-" + it.key }) { m -> NorthStarLine(m, Modifier.appear(rememberAppearance(10))) }
+        // The rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13), not six empty lines.
+        v.northStarPendingLine?.let { line ->
+            item(key = "n-pending") {
+                Text(
+                    LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textTertiary,
+                    modifier = Modifier.padding(vertical = MekaSpace.xxs).appear(rememberAppearance(10)),
+                )
+            }
+        }
 
         item(key = "reviewed") {
             Column(
