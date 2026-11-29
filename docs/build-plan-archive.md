@@ -8168,3 +8168,13 @@ the Lists field, Ask/Talk, the meal plan's ingredients and his wife's family pag
 server agree. Tests: `ShoppingTest.aThingTypedInSmallLettersGetsItsCapital`, and the expectations in `ShoppingTest`,
 `AskShoppingTest`, `ShoppingFacadeTest`, `AskMekaFacadeTest`, `MealPlanFacadeTest`, `FamilyShareTest`, `FamilyRoutesTest`
 now read capitals. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 175 (2026-11-29): A22's ⓘ touching the title
+
+Walk-through g6 (lifeb 00 and 01): on Date night, Car, Bins and Appointments the ⓘ circle touched the title's last
+letter. Slice 99 (A20) laid the ⓘ's 48 dp square over the title's last 12 dp so the drawn circle began exactly where the
+title ended. `LifePageHeader` now places the circle `LIFE_INFO_SPACE` (6 dp) after the title; when the title fills its
+room ("Appointments" on the closed Fold), the space comes out of the 8 dp gap before + Add, never leaving less than 4 dp
+there, so the title keeps its one line and its width. Fold only (the Mac's header is an HStack with 8 pt spacing, already
+clear). Test: `LifeTitleInfoTargetTest.theCircleNeverTouchesTheTitle` (Car, Bins, Date night, Appointments, What
+Navilife knows: at least 6 dp for a short title, 4 dp for a full one, 4 dp before + Add).

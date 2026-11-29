@@ -87,13 +87,14 @@ class LifeTitleInfoTargetTest {
         }
         val size = compose.onNode(target).fetchSemanticsNode().size
         if (size.width / d < 47.5f) fail("the ⓘ's square is ${size.width / d} dp wide")
-        // 6 dp inside the right edge: the square's last 4 dp may lie under + Add's own target when the title fills its room.
-        tapAt(42f)
+        // 9 dp inside the right edge: the square's last 8 dp may lie under + Add's own target when the title fills its room
+        // (the circle keeps 4 dp before + Add, A22).
+        tapAt(39f)
         if (state() != "Shown") {
             val i = compose.onNode(target).fetchSemanticsNode()
             val add = compose.onNode(hasContentDescription("Add")).fetchSemanticsNode()
             val t = compose.onNode(hasText("Appointments"), useUnmergedTree = true).fetchSemanticsNode()
-            fail("a tap 6 dp inside the target's right edge didn't unfold the words (state ${state()}); " +
+            fail("a tap 9 dp inside the target's right edge didn't unfold the words (state ${state()}); " +
                 "title x ${t.positionInRoot.x / d}..${(t.positionInRoot.x + t.size.width) / d} dp, " +
                 "ⓘ x ${i.positionInRoot.x / d}..${(i.positionInRoot.x + i.size.width) / d} dp, " +
                 "Add x ${add.positionInRoot.x / d}..${(add.positionInRoot.x + add.size.width) / d} dp")
@@ -108,5 +109,36 @@ class LifeTitleInfoTargetTest {
         show("What Navilife knows")
         ScreenShots.assertTallTarget(compose, "Facts", hasContentDescription(LifePageRules.INFO_LABEL), square = true)
         ScreenShots.assertHeaderWhole(compose, "Facts")
+    }
+    /**
+     * Walk-through 2026-11-22 A22: the drawn ⓘ circle touched the title's last letter on Date night, Car, Bins and
+     * Appointments. It now starts at least 4 dp after the title (6 dp unless the title fills its room) and ends at least
+     * 4 dp before + Add.
+     */
+    @Test
+    fun theCircleNeverTouchesTheTitle() {
+        val d = compose.density.density
+        var current by mutableStateOf("Car")
+        compose.setContent {
+            MekaTheme {
+                Column(Modifier.width(344.dp).background(Meka.colors.background).padding(horizontal = 16.dp)) {
+                    LifePageHeader(title = current, info = info, infoOpen = false, onInfo = {}, onAdd = {})
+                }
+            }
+        }
+        for (title in listOf("Car", "Bins", "Date night", "Appointments", "What Navilife knows")) {
+            current = title
+            compose.waitForIdle()
+            val t = compose.onNode(hasText(title), useUnmergedTree = true).fetchSemanticsNode()
+            val square = compose.onNode(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNode()
+            val add = compose.onNode(hasContentDescription("Add")).fetchSemanticsNode()
+            val titleEnd = (t.positionInRoot.x + t.size.width) / d
+            // The 24 dp circle sits in the middle of the 48 dp square.
+            val circleStart = square.positionInRoot.x / d + 12f
+            val circleEnd = circleStart + 24f
+            if (circleStart - titleEnd < 3.5f) fail("$title: the ⓘ circle starts ${circleStart - titleEnd} dp after the title")
+            if (title.length <= 10 && circleStart - titleEnd < 5.5f) fail("$title: a short title's ⓘ is only ${circleStart - titleEnd} dp away")
+            if (add.positionInRoot.x / d - circleEnd < 3.5f) fail("$title: the ⓘ circle ends ${add.positionInRoot.x / d - circleEnd} dp before + Add")
+        }
     }
 }

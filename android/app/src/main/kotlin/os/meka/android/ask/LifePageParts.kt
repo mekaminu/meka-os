@@ -78,6 +78,9 @@ import os.meka.core.domain.PageTile
  */
 const val LIFE_ADD_SHEET_TAG = "life-add-sheet"
 
+/** The room between a Life page title's last letter and its ⓘ circle (walk-through 2026-11-22 A22). */
+internal val LIFE_INFO_SPACE = 6.dp
+
 /** The title row: the page's title (with [titleModifier]'s shared motion), the ⓘ and + Add; the ⓘ's words under it. */
 @Composable
 internal fun LifePageHeader(
@@ -115,17 +118,23 @@ internal fun LifePageHeader(
                 },
                 modifier = Modifier.weight(1f),
             ) { (titleText, infoButton), constraints ->
+                // Walk-through 2026-11-22 A22: the drawn circle started right at the title's last letter ("Car", "Bins",
+                // "Appointments" read as one with their ⓘ). It now sits [LIFE_INFO_SPACE] after the title, taken from the gap
+                // before + Add only when the title fills its room, so the title keeps its line and + Add stays clear.
                 val drawn = MekaSpace.l.roundToPx()
                 val gap = MekaSpace.xs.roundToPx()
+                val space = LIFE_INFO_SPACE.roundToPx()
                 val i = infoButton.measure(Constraints())
                 val bleed = (i.width - drawn) / 2
                 val room = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
                 val t = titleText.measure(Constraints(maxWidth = if (room == Constraints.Infinity) room else (room - drawn - gap).coerceAtLeast(0)))
-                val width = if (constraints.hasBoundedWidth) constraints.maxWidth else t.width + drawn + gap
+                val width = if (constraints.hasBoundedWidth) constraints.maxWidth else t.width + space + drawn + gap
                 val height = maxOf(t.height, i.height)
+                // Never less than 4 dp between the circle and + Add, never left of the title's end.
+                val circleAt = minOf(t.width + space, width - drawn - MekaSpace.xxs.roundToPx()).coerceAtLeast(t.width)
                 layout(width, height) {
                     t.place(0, (height - t.height) / 2)
-                    i.place(t.width - bleed, (height - i.height) / 2)
+                    i.place(circleAt - bleed, (height - i.height) / 2)
                 }
             }
             Text(
