@@ -1,7 +1,6 @@
 package os.meka.android.ask
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -131,11 +130,7 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
 fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
-private fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, onAction: () -> Unit) {
-    val reduced = Meka.reducedMotion
-    val statusColor by animateColorAsState(
-        if (s.lit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "speak-status",
-    )
+internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, onAction: () -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Text(s.label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
         // A choice is a row saying what's chosen, opening its sheet (walk-through week 5, A17).
@@ -143,7 +138,8 @@ private fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
         if (row != null) {
             os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)), raised = true, onOpen = onOpen)
         } else {
-            Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = statusColor)
+            // Walk-through week 5, A22: an "On" line is plain words, never link gold.
+            Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
         }
         s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
         // Quality gate slice 55: drawn 32 dp with its 48 dp touch outside, straight under the words (no extra gap).

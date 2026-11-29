@@ -8178,3 +8178,12 @@ room ("Appointments" on the closed Fold), the space comes out of the 8 dp gap be
 there, so the title keeps its one line and its width. Fold only (the Mac's header is an HStack with 8 pt spacing, already
 clear). Test: `LifeTitleInfoTargetTest.theCircleNeverTouchesTheTitle` (Car, Bins, Date night, Appointments, What
 Navilife knows: at least 6 dp for a short title, 4 dp for a full one, 4 dp before + Add).
+
+### Found and fixing, week 5 — slice 176 (2026-11-29): A22's "On" in link gold
+
+Walk-through g5 (finding 15, talk shots): Settings → Talk's "On: opening Navilife from the home screen listens…" and
+"On: start talking while Navilife speaks…" were whole headlines in the accent, so they read as links. Since A17 each
+switch is a row saying On or Off, so the state line no longer needs the colour: `TalkSection` (Talk) and `SpeakSection`
+(Speaking up, where a section has no row) draw it in the primary ink in On and Off alike, and the Mac's TalkSheet and
+SpeakUpSheet do the same. Gold stays for taps (the rows' choice, the action pills). Test:
+`TalkOnLineInkTest` (both Talk sections switched on, and a lit Speaking up line without a row, are text-primary).

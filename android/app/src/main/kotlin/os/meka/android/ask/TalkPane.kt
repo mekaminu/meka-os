@@ -8,7 +8,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.ui.platform.testTag
@@ -41,7 +40,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import os.meka.android.designsystem.Meka
-import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
@@ -167,10 +165,6 @@ fun talkRowTag(label: String): String = "talk-row-" + label.filter { it.isLetter
 
 @Composable
 internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit = {}, onAction: () -> Unit) {
-    val reduced = Meka.reducedMotion
-    val statusColor by animateColorAsState(
-        if (s.lit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "talk-status",
-    )
     Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Text(s.label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
         // A switch is a row saying what's chosen, opening its On · Off sheet (walk-through week 5, A17).
@@ -178,7 +172,9 @@ internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
         if (row != null) {
             os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)), raised = true, onOpen = onOpen)
         }
-        Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = statusColor)
+        // Walk-through week 5, A22: the "On: …" line is plain words, never link gold (gold is only for taps; the row
+        // above already says On or Off).
+        Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
         s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
         s.action?.takeIf { row == null }?.let { label ->
             Spacer(Modifier.height(MekaSpace.xs))

@@ -54,7 +54,7 @@ struct SpeakUpSheet: View {
                         if let sheet = choices.sheet(s: s) {
                             choiceMenu(sheet, s.label)
                         } else {
-                            Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(s.lit ? palette.accent : palette.textPrimary)
+                            Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
                                 .contentTransition(.opacity)
                                 .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
                         }

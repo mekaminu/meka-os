@@ -63,7 +63,7 @@ struct TalkSheet: View {
                             if choices.named(on: choices.isOn(s: s), name: name) != nil { toggle(s.label) }
                         }
                     }
-                    Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(s.lit ? palette.accent : palette.textPrimary)
+                    Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
