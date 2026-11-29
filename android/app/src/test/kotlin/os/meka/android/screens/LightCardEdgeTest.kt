@@ -159,13 +159,16 @@ class LightCardEdgeTest {
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: Today's fasting card's edge is $edge, not the surface")
     }
 
-    @Test
-    fun everyScheduleCardRowHasItsSidesInLight() {
-        for (e in CardEdge.entries) {
-            val edge = leftEdge(ThemeChoice.LIGHT, scheduleRow(e))
-            if (!close(edge, MekaLightColors.track)) fail("Light: a $e Schedule row's side is $edge, not the track ink")
-        }
+    // One row per test: the rule's activity takes setContent once.
+    private fun scheduleSideInLight(e: CardEdge) {
+        val edge = leftEdge(ThemeChoice.LIGHT, scheduleRow(e))
+        if (!close(edge, MekaLightColors.track)) fail("Light: a $e Schedule row's side is $edge, not the track ink")
     }
+
+    @Test fun theScheduleCardsOnlyRowHasItsSidesInLight() = scheduleSideInLight(CardEdge.ONLY)
+    @Test fun theScheduleCardsFirstRowHasItsSidesInLight() = scheduleSideInLight(CardEdge.FIRST)
+    @Test fun aScheduleCardsMiddleRowHasItsSidesInLight() = scheduleSideInLight(CardEdge.MIDDLE)
+    @Test fun theScheduleCardsLastRowHasItsSidesInLight() = scheduleSideInLight(CardEdge.LAST)
 
     @Test
     fun theScheduleCardHasNoEdgeInDark() {
