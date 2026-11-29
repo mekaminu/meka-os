@@ -66,6 +66,18 @@ object ShoppingRules {
     fun tidy(title: String): String = title.trim().replace(Regex("\\s+"), " ").take(MAX_TITLE).trim()
 
     /**
+     * How a new thing's name is kept: "eggs" → "Eggs", so a typed thing sits beside "Washing-up liquid" and "Bananas"
+     * (walk-through 2026-11-22 A22). Only a first word typed all in small letters gets its capital; "iPhone cable",
+     * "eBay parcel tape" and "UHT milk" stay as typed. The name still matches its row ignoring case ([key]).
+     */
+    fun capital(title: String): String {
+        val t = tidy(title)
+        val first = t.substringBefore(' ')
+        if (first.isEmpty() || first.any { it.isUpperCase() } || !first[0].isLetter()) return t
+        return t.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    /**
      * What one typed line adds: "milk, eggs\nbread" → [milk, eggs, bread]. Commas, semicolons and new lines separate
      * (never "and", so "fish and chips" stays one thing); blanks and repeats within the line are dropped.
      */
@@ -135,7 +147,8 @@ object ShoppingRules {
 
     /**
      * What adding [text] for [by] writes ([split]): a name already to buy is left as it is; one under Got (or bought
-     * longer ago) comes back to buy on its own entity; anything else is a new entity from [newId] (asked in typed
+     * longer ago) comes back to buy on its own entity, keeping its name; anything else is a new entity from [newId], named
+     * with its [capital] (asked in typed
      * order). Several things in one line keep their typed order: each is stamped a millisecond after the one before.
      */
     fun add(text: String, items: Map<String, Map<String, FieldValue>>, by: String, nowMs: Long, newId: () -> String): ShoppingAdd {
@@ -155,7 +168,7 @@ object ShoppingRules {
             }
             val id = newId()
             writes += id to mapOf(
-                ShoppingFields.TITLE to name.fv(),
+                ShoppingFields.TITLE to capital(name).fv(),
                 ShoppingFields.GOT to false.fv(),
                 ShoppingFields.ADDED_AT to at.fv(),
                 ShoppingFields.BY to who.fv(),

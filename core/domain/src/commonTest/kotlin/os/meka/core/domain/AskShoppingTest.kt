@@ -62,11 +62,11 @@ class AskShoppingTest {
         assertEquals(eggs, a.ids[0])
         assertEquals(listOf(bread), a.revived)
         assertEquals(1, a.created.size)
-        assertEquals(listOf("eggs", "bread", "milk"), shop.view().toBuy.map { it.title })
+        assertEquals(listOf("Eggs", "Bread", "Milk"), shop.view().toBuy.map { it.title })
 
         assertTrue(shop.takeBack(a.created, a.revived))
-        assertEquals(listOf("eggs"), shop.view().toBuy.map { it.title })
-        assertEquals(listOf("bread"), shop.view().got.map { it.title })
+        assertEquals(listOf("Eggs"), shop.view().toBuy.map { it.title })
+        assertEquals(listOf("Bread"), shop.view().got.map { it.title })
         // Twice: nothing left to take back.
         assertFalse(shop.takeBack(a.created, a.revived))
     }
@@ -77,7 +77,7 @@ class AskShoppingTest {
         shop.add("milk, eggs")
         val ctx = AskRules.context(today(), world.clock.nowMs, cal, shopping = shop.view())
         val line = ctx.items.single { it.kind == AskItemKind.SHOPPING }
-        assertEquals("Shopping list · 2 to buy: milk, eggs", line.line)
+        assertEquals("Shopping list · 2 to buy: Milk, Eggs", line.line)
         assertEquals("", line.ref)
         assertEquals("shopping", AskItemKind.SHOPPING.wire)
         assertFalse(ctx.untrusted)
@@ -111,7 +111,7 @@ class AskShoppingTest {
         val g = r.groups.single()
         assertEquals(SearchKind.SHOPPING, g.kind)
         assertEquals("Shopping", g.label)
-        assertEquals(listOf("free range eggs", "duck eggs"), g.hits.map { it.title })
+        assertEquals(listOf("Free range eggs", "Duck eggs"), g.hits.map { it.title })
         assertEquals(listOf("To buy", "Got today"), g.hits.map { it.detail })
         assertTrue(g.hits.all { it.target == SearchTarget.LISTS_SHOPPING })
         assertEquals("Shopping · To buy", AskFieldRules.row(g.hits[0]).line)

@@ -27,7 +27,7 @@ class ShoppingFacadeTest {
         val fold = core("android")
         val mac = core("mac")
         val (milk, _) = fold.addShopping("Milk, eggs")
-        assertEquals(listOf("Milk", "eggs"), fold.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Eggs"), fold.listsView.value.shopping.toBuy.map { it.title })
         assertEquals("2 to buy", fold.listsView.value.shopping.line)
         assertTrue(fold.addShopping(" , ").isEmpty())
 
@@ -40,7 +40,7 @@ class ShoppingFacadeTest {
         assertTrue(mac.putBackShopping(milk))
         assertEquals(0, mac.clearGotShopping()) // nothing under Got now
         mac.syncNow(); fold.syncNow()
-        assertEquals(listOf("Milk", "eggs"), fold.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Eggs"), fold.listsView.value.shopping.toBuy.map { it.title })
 
         fold.gotShopping(milk)
         assertEquals(1, fold.clearGotShopping())

@@ -137,7 +137,7 @@ class FamilyShareTest {
 
         nowMs += 60_000
         val added = obj(family.add(jordan, """{"text":"milk, Bread, fish and chips"}""").body)
-        assertEquals(listOf("Milk", "Bread", "fish and chips"), added["toBuy"]!!.jsonArray.map { it.jsonObject.str("title") })
+        assertEquals(listOf("Milk", "Bread", "Fish and chips"), added["toBuy"]!!.jsonArray.map { it.jsonObject.str("title") })
         // Her own things carry no "From Jordan" on her page.
         assertEquals(listOf(null, null, null), added["toBuy"]!!.jsonArray.map { it.jsonObject.str("meta") })
         assertEquals("3 to buy", added.str("line"))
@@ -145,7 +145,7 @@ class FamilyShareTest {
 
         // On Meka's Fold: milk is still one row, hers say who added them.
         var lists = fold().view()
-        assertEquals(listOf("Milk", "Bread", "fish and chips"), lists.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Bread", "Fish and chips"), lists.toBuy.map { it.title })
         assertEquals(listOf(null, "From Jordan · today", "From Jordan · today"), lists.toBuy.map { it.meta })
         assertTrue(ops.after("hh", 0, 1000).map { it.op }.filter { it.deviceId == "server" }.all { it.entityType == EntityTypes.SHOPPING_ITEM })
 
@@ -158,7 +158,7 @@ class FamilyShareTest {
         assertEquals(listOf("Milk"), lists.got.map { it.title })
         nowMs += 60_000
         family.putBack(jordan, """{"id":"milk1"}""")
-        assertEquals(listOf("Milk", "Bread", "fish and chips"), fold().view().toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Bread", "Fish and chips"), fold().view().toBuy.map { it.title })
 
         // An id that isn't a shopping item writes nothing.
         val before = ops.size

@@ -74,7 +74,7 @@ class FamilyRoutesTest {
         assertEquals(HttpStatusCode.OK, after.status)
         assertEquals("no-store", after.headers["Cache-Control"])
         val rows = Json.parseToJsonElement(after.bodyAsText()).jsonObject["toBuy"]!!.jsonArray.map { it.jsonObject["title"]!!.jsonPrimitive.content }
-        assertEquals(listOf("bread", "eggs"), rows)
+        assertEquals(listOf("Bread", "Eggs"), rows)
         assertEquals(8, ops.size) // two items × title, got, addedAtMs, by
 
         // Unsigned, or with only the invite id, nothing.

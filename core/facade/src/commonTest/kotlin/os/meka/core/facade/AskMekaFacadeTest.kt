@@ -496,7 +496,7 @@ class AskMekaFacadeTest {
     fun addToShoppingFromAskAddsToTheListTakesBackAndSearchFindsIt() = runTest {
         val c = core()
         c.addShopping("eggs, bread")
-        val bread = c.listsView.value.shopping.toBuy.single { it.title == "bread" }.id
+        val bread = c.listsView.value.shopping.toBuy.single { it.title == "Bread" }.id
         c.gotShopping(bread)
         server.reply = AskReply.Answered("Added.", listOf(AskRawAction("add_shopping", title = "eggs, bread, milk")))
         val out = assertIs<AskOutcome.Answered>(c.askMeka("we need eggs, bread and milk"))
@@ -506,11 +506,11 @@ class AskMekaFacadeTest {
         val card = out.answer.cards.single()
         assertEquals("Add to shopping · eggs, bread and milk", card.line)
         // Nothing until tapped.
-        assertEquals(listOf("eggs"), c.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Eggs"), c.listsView.value.shopping.toBuy.map { it.title })
 
         val done = c.doAsk(card)
         assertEquals("Added eggs, bread and milk to shopping", done.line)
-        assertEquals(listOf("eggs", "bread", "milk"), c.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Eggs", "Bread", "Milk"), c.listsView.value.shopping.toBuy.map { it.title })
         c.search("bread")
         val hit = c.searchView.value.hits.single()
         assertEquals(os.meka.core.domain.SearchTarget.LISTS_SHOPPING, hit.target)
@@ -519,8 +519,8 @@ class AskMekaFacadeTest {
         // Undo: milk leaves, bread goes back under Got, eggs (already there) stay.
         val undo = assertIs<AskUndo.TakeBackShopping>(done.undo)
         assertTrue(c.undoAsk(undo))
-        assertEquals(listOf("eggs"), c.listsView.value.shopping.toBuy.map { it.title })
-        assertEquals(listOf("bread"), c.listsView.value.shopping.got.map { it.title })
+        assertEquals(listOf("Eggs"), c.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Bread"), c.listsView.value.shopping.got.map { it.title })
         assertEquals("Got today", c.searchView.value.hits.single().detail)
         assertFalse(c.undoAsk(undo))
     }

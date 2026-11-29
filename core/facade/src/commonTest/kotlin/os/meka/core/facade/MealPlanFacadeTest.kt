@@ -52,13 +52,13 @@ class MealPlanFacadeTest {
         now += 60_000L // a minute on, so the list keeps its order (things added together are a millisecond apart)
         val done = fold.mealsToShopping()
         assertEquals("Added 3 to shopping · 1 was already on it", done.line)
-        assertEquals(listOf("milk", "rice", "mince", "kidney beans", "noodles"), fold.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Rice", "Mince", "Kidney beans", "Noodles"), fold.listsView.value.shopping.toBuy.map { it.title })
         assertNull(fold.mealsView.value.shoppingLabel)
         assertEquals("Everything is already on the shopping list", fold.mealsToShopping().line)
 
         // Undo takes off only what it added.
         assertTrue(fold.undoMealsShopping(done))
-        assertEquals(listOf("milk", "rice"), fold.listsView.value.shopping.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Rice"), fold.listsView.value.shopping.toBuy.map { it.title })
 
         // Tonight's dinner in Today's header in the evening only.
         assertNull(fold.today.value.dinner)

@@ -42,7 +42,7 @@ class ShoppingTest {
         val again = sFold.add("bread, MILK")
         assertEquals(first[0], again[1])
         val v = sFold.view()
-        assertEquals(listOf("Milk", "eggs", "bread"), v.toBuy.map { it.title })
+        assertEquals(listOf("Milk", "Eggs", "Bread"), v.toBuy.map { it.title })
         assertEquals("3 to buy", v.line)
         assertNull(v.toBuy[0].meta) // Meka's own: no line
         assertEquals(3, v.count)
@@ -55,18 +55,18 @@ class ShoppingTest {
         assertTrue(sFold.got(milk))
         assertFalse(sFold.got(milk)) // already got
         var v = sFold.view()
-        assertEquals(listOf("eggs"), v.toBuy.map { it.title })
+        assertEquals(listOf("Eggs"), v.toBuy.map { it.title })
         assertEquals(listOf("Milk"), v.got.map { it.title })
         assertEquals("Got today", v.got[0].meta)
         assertEquals("1 to buy · 1 got", v.line)
         assertTrue(sFold.putBack(milk))
-        assertEquals(listOf("Milk", "eggs"), sFold.view().toBuy.map { it.title }) // back in its first place
+        assertEquals(listOf("Milk", "Eggs"), sFold.view().toBuy.map { it.title }) // back in its first place
         // Got again, then typed again: the same row comes back, now at the end.
         sFold.got(milk)
         world.clock.nowMs += hour
         assertEquals(listOf(milk), sFold.add("milk"))
         v = sFold.view()
-        assertEquals(listOf("eggs", "Milk"), v.toBuy.map { it.title })
+        assertEquals(listOf("Eggs", "Milk"), v.toBuy.map { it.title })
         assertTrue(v.got.isEmpty())
         sFold.got(eggs)
         sFold.got(milk)
@@ -81,7 +81,7 @@ class ShoppingTest {
         sFold.got(eggs)
         assertEquals("Got Sat 10 Oct", sFold.view().got.last().meta)
         world.clock.nowMs = at(sat + 7, 9)
-        assertEquals(listOf("eggs"), sFold.view().got.map { it.title }) // a week on, the first drops off
+        assertEquals(listOf("Eggs"), sFold.view().got.map { it.title }) // a week on, the first drops off
         assertEquals(1, sFold.clearGot())
         assertTrue(sFold.view().got.isEmpty())
         assertTrue(sFold.remove(tea))
@@ -140,6 +140,27 @@ class ShoppingTest {
         assertEquals(true.fv(), ShoppingRules.gotFields(items["a"], now)!![ShoppingFields.GOT])
         assertNull(ShoppingRules.putBackFields(items["a"]))
         assertEquals(false.fv(), ShoppingRules.putBackFields(items["b"])!![ShoppingFields.GOT])
+    }
+
+    @Test
+    fun aThingTypedInSmallLettersGetsItsCapital() {
+        // Walk-through 2026-11-22 A22: "eggs" and "butter" sat beside "Washing-up liquid" and "Bananas".
+        assertEquals("Eggs", ShoppingRules.capital("eggs"))
+        assertEquals("Fish and chips", ShoppingRules.capital("  fish   and chips "))
+        assertEquals("iPhone cable", ShoppingRules.capital("iPhone cable"))
+        assertEquals("UHT milk", ShoppingRules.capital("UHT milk"))
+        assertEquals("2 pints of milk", ShoppingRules.capital("2 pints of milk"))
+        assertEquals("", ShoppingRules.capital(" "))
+        var k = 0
+        val add = ShoppingRules.add("eggs, butter, iPad case", emptyMap(), "meka", at(sat, 10), { "n${k++}" })
+        assertEquals(listOf("Eggs", "Butter", "iPad case"), add.writes.map { it.second[ShoppingFields.TITLE]!!.textOrNull })
+        // A got thing typed again comes back under the name it already had, and still matches ignoring case.
+        val items = mapOf("g" to mapOf(ShoppingFields.TITLE to "oat milk".fv(), ShoppingFields.GOT to true.fv(), ShoppingFields.GOT_AT to at(sat, 9).fv()))
+        val back = ShoppingRules.add("Oat Milk", items, "meka", at(sat, 10), { "x" })
+        assertEquals(listOf("g"), back.ids)
+        assertEquals(null, back.writes.single().second[ShoppingFields.TITLE])
+        sFold.add("bread, tea")
+        assertEquals(listOf("Bread", "Tea"), sFold.view().toBuy.map { it.title }.takeLast(2))
     }
 
     @Test

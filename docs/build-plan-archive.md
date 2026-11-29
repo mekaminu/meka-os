@@ -8157,3 +8157,14 @@ it wasn't clear which was the reminder, and "16:00" wrapped onto a line by itsel
 is now "A heads-up at this time the evening before" (`REMIND_ROW_LINE`): one time on the row, the one on its right. Today's
 16:00 stays in the page's info and the Reminder sheet's line. Both apps through the core. Tests: `BinsPageTest` (no clock
 time in the row's line, short enough for the cover), `MekaCoreBridgeTests`. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 173 (2026-11-29): A22's Shopping capitals
+
+Walk-through g6 14: on Shopping's by-hand shot the typed "eggs" and "butter" sat in small letters beside "Washing-up
+liquid", "Bananas" and "Coffee beans". A new thing's name now gets its capital as it is added (`ShoppingRules.capital`):
+only a first word typed all in small letters, so "iPhone cable" and "UHT milk" stay as typed, and a got thing typed again
+comes back under the name it already had (names still match ignoring case). Every way in goes through `ShoppingRules.add`:
+the Lists field, Ask/Talk, the meal plan's ingredients and his wife's family page on the server, so both apps and the
+server agree. Tests: `ShoppingTest.aThingTypedInSmallLettersGetsItsCapital`, and the expectations in `ShoppingTest`,
+`AskShoppingTest`, `ShoppingFacadeTest`, `AskMekaFacadeTest`, `MealPlanFacadeTest`, `FamilyShareTest`, `FamilyRoutesTest`
+now read capitals. Mac checked nightly.
