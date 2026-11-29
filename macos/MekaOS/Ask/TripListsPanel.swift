@@ -416,6 +416,8 @@ struct TripListsPanel: View {
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
                             .background(on ? palette.accent : palette.background, in: Capsule())
+                            // Walk-through 2026-11-22, A22 (finding 13): an unpicked chip is white on Light's page.
+                            .overlay { if !on { Capsule().fill(Color.clear).lightCardEdge(palette, radius: MekaRadius.pill) } }
                     }
                     .buttonStyle(MekaPressStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])

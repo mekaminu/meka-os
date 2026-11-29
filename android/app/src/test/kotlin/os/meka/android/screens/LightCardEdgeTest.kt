@@ -24,6 +24,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
 import os.meka.android.ask.ErrandCard
+import os.meka.android.ask.slimPill
+import os.meka.android.ask.tripCard
 import os.meka.android.goals.FastingTodayCardView
 import os.meka.android.today.scheduleSegment
 import os.meka.core.domain.CardEdge
@@ -174,6 +176,42 @@ class LightCardEdgeTest {
     fun theScheduleCardHasNoEdgeInDark() {
         val edge = leftEdge(ThemeChoice.DARK, scheduleRow(CardEdge.ONLY))
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: the Schedule card's side is $edge, not the surface")
+    }
+
+    /** Walk-through 2026-11-22, A22 (finding 13): Trip lists' group cards (Documents) and the unpicked Me / Kids chips were white on Light's page. */
+    private fun tripPiece(p: os.meka.core.domain.TripBesideRules.Piece): @Composable (Modifier) -> Unit =
+        { m -> Box(m.then(Modifier.tripCard(p)).height(40.dp)) }
+
+    private fun tripSideInLight(p: os.meka.core.domain.TripBesideRules.Piece) {
+        val edge = leftEdge(ThemeChoice.LIGHT, tripPiece(p))
+        if (!close(edge, MekaLightColors.track)) fail("Light: a $p Trip lists card piece's side is $edge, not the track ink")
+    }
+
+    @Test fun aTripListsCardsOnlyPieceHasItsSidesInLight() = tripSideInLight(os.meka.core.domain.TripBesideRules.Piece.ONLY)
+    @Test fun aTripListsCardsHeadHasItsSidesInLight() = tripSideInLight(os.meka.core.domain.TripBesideRules.Piece.FIRST)
+    @Test fun aTripListsCardsMiddleRowHasItsSidesInLight() = tripSideInLight(os.meka.core.domain.TripBesideRules.Piece.MIDDLE)
+    @Test fun aTripListsCardsLastRowHasItsSidesInLight() = tripSideInLight(os.meka.core.domain.TripBesideRules.Piece.LAST)
+
+    @Test
+    fun aTripListsCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, tripPiece(os.meka.core.domain.TripBesideRules.Piece.ONLY))
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: a Trip lists card's side is $edge, not the surface")
+    }
+
+    private val tripWhoChip: @Composable (Modifier) -> Unit = { m ->
+        androidx.compose.material3.Text("Kids", m.then(Modifier.slimPill(Meka.colors.surface, edge = true)))
+    }
+
+    @Test
+    fun anUnpickedTripWhoChipHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, tripWhoChip)
+        if (!close(edge, MekaLightColors.track)) fail("Light: an unpicked Me / Kids chip's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun anUnpickedTripWhoChipHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, tripWhoChip)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: an unpicked Me / Kids chip's edge is $edge, not the surface")
     }
 
     /** Walk-through 2026-11-22, A22 (g4 16): Calendars' account and On Today cards barely separated from Light's page. */

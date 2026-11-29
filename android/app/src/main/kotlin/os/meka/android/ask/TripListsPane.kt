@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.FoldChevron
+import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MoreButton
 import os.meka.android.designsystem.MekaMotion
@@ -513,7 +514,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             modifier = Modifier
                                 .clickable(role = Role.Tab) { haptics.tick(); who = w }
                                 .semantics { if (on) stateDescription = "Selected" }
-                                .slimPill(if (on) Meka.colors.accent else Meka.colors.surface),
+                                .slimPill(if (on) Meka.colors.accent else Meka.colors.surface, edge = !on)
+                                .testTag("trip-who-${w.name}"),
                         )
                     }
                 }
@@ -936,9 +938,12 @@ private fun ItemRow(row: TripListRow, done: Boolean, modifier: Modifier, onTick:
  * list's gap above and below so the pieces join into one card; the head rounds the top, the last piece the bottom, and
  * every row but the head has a faint line on top. The card's top gap and its inside (16 dp either side) come here too.
  */
-private fun Modifier.tripCard(piece: TripBesideRules.Piece): Modifier = composed {
+internal fun Modifier.tripCard(piece: TripBesideRules.Piece): Modifier = composed {
     val fill = Meka.colors.surface
     val line = Meka.colors.hairline
+    // Walk-through 2026-11-22, A22 (finding 13): the card is the surface on Light's off-white page, so in Light each
+    // piece draws its slice of the cards' 1 dp track edge (none in Dark), through the same rect as its fill.
+    val edgeInk = LightInk.cardEdge(Meka.colors, Meka.theme.isDark)
     val radius = MekaRadius.m
     val inset = TripBesideRules.CARD_PAD_DP.dp
     val half = MekaSpace.xs / 2
@@ -956,6 +961,9 @@ private fun Modifier.tripCard(piece: TripBesideRules.Piece): Modifier = composed
                 bottomLeft = if (piece.roundBottom) CornerRadius(r) else CornerRadius.Zero,
             )
             drawPath(Path().apply { addRoundRect(shape) }, fill)
+            if (edgeInk != null) {
+                drawPath(tripEdgePath(size.width, top, bottom, r, piece.roundTop, piece.roundBottom, 1.dp.toPx()), edgeInk, style = Stroke(1.dp.toPx()))
+            }
             if (piece.lineOnTop) {
                 val y = top
                 drawLine(line, Offset(inset.toPx(), y), Offset(size.width - inset.toPx(), y), strokeWidth = 1.dp.toPx())
@@ -965,9 +973,44 @@ private fun Modifier.tripCard(piece: TripBesideRules.Piece): Modifier = composed
         .padding(bottom = if (piece.roundBottom) MekaSpace.xxs else 0.dp)
 }
 
+/**
+ * The Light edge's slice for one Trip lists card piece (see [tripCard]): a stroke [w] wide drawn on its middle, inside
+ * the piece's fill from [top] to [bottom]; the sides run its whole height, the top rounds when [roundTop], the bottom
+ * when [roundBottom], so the pieces' slices join into one card's edge.
+ */
+internal fun tripEdgePath(width: Float, top: Float, bottom: Float, radius: Float, roundTop: Boolean, roundBottom: Boolean, w: Float): Path {
+    val h = w / 2f
+    val rr = (radius - h).coerceAtLeast(0f)
+    val right = width - h
+    val t = top + h
+    val b = bottom - h
+    return Path().apply {
+        if (roundTop) {
+            moveTo(h, t + rr)
+            arcTo(Rect(h, t, h + 2 * rr, t + 2 * rr), 180f, 90f, false)
+            lineTo(right - rr, t)
+            arcTo(Rect(right - 2 * rr, t, right, t + 2 * rr), 270f, 90f, false)
+        } else {
+            moveTo(right, top)
+        }
+        lineTo(right, if (roundBottom) b - rr else bottom)
+        if (roundBottom) {
+            arcTo(Rect(right - 2 * rr, b - 2 * rr, right, b), 0f, 90f, false)
+            lineTo(h + rr, b)
+            arcTo(Rect(h, b - 2 * rr, h + 2 * rr, b), 90f, 90f, false)
+        } else {
+            moveTo(h, bottom)
+        }
+        lineTo(h, if (roundTop) t + rr else top)
+    }
+}
+
 /** Beside its mockup: a slim pill ([TripBesideRules.PILL_DP] drawn) centred in its 48 dp touch target. Put it last. */
-private fun Modifier.slimPill(color: Color): Modifier =
-    minTouch().clip(RoundedCornerShape(MekaRadius.pill)).background(color).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+internal fun Modifier.slimPill(color: Color, edge: Boolean = false): Modifier = composed {
+    val shape = RoundedCornerShape(MekaRadius.pill)
+    minTouch().clip(shape).background(color).let { if (edge) it.lightCardEdge(shape) else it }
+        .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+}
 
 /** Beside its mockup: the add field as one pill ending on a gold Add (Done on the keyboard adds too). */
 @Composable
