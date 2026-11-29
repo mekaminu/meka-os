@@ -444,7 +444,6 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/recovery/inner-dark-by-hand-words.png](docs/screens/fold/recovery/inner-dark-by-hand-words.png)
 - [fold/recovery/inner-dark-one.png](docs/screens/fold/recovery/inner-dark-one.png)
 - [fold/review/cover-dark-empty-balance.png](docs/screens/fold/review/cover-dark-empty-balance.png)
-- [fold/review/cover-dark-empty-north.png](docs/screens/fold/review/cover-dark-empty-north.png)
 - [fold/review/cover-dark-empty.png](docs/screens/fold/review/cover-dark-empty.png)
 - [fold/review/cover-dark-many-balance-foot.png](docs/screens/fold/review/cover-dark-many-balance-foot.png)
 - [fold/review/cover-dark-many-balance.png](docs/screens/fold/review/cover-dark-many-balance.png)
