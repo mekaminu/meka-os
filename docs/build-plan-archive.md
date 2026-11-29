@@ -8198,6 +8198,17 @@ link or not, so sibling cards' first rows sit at the same depth and the link kee
 and two without: three 48 dp headers, first rows at one depth under their titles).
 
 
+### Found and fixing, week 5 — slice 184 (2026-11-29): A22's mixed countdown units on Trips
+
+The walk-through's g6 report (finding 8): Trips' first tile said "3 wks to Barcelona" while the same trip's row in Your
+trips said "In 24 days" (`trips/cover-dark-one.png`). The tile used `LifePageRules.until` (days under two weeks, then
+weeks, then months), as every Life page's tiles and rows do (School's, Leave's, Kids'); the Trips row alone used
+`TripRules.status`'s "In N days". `TripsPageRules.tripRows` now says a trip to come in `LifePageRules.until`'s unit, so
+the row and the tile agree ("3 wks" / "3 wks"); on a trip ("Day 3 of 5") and after it ("Ended …") the row keeps its own
+words, and the trip's own sheet keeps "In 24 days" where it is one line, not a column. School's column ("5 days",
+"12 days", "3 wks") was already the one rule's steps. Core only (both apps draw the page from it): `TripsPageTest`
+(`aTripWeeksAwayCountsDownInTheTilesUnit`; the 5-day row now "5 days").
+
 ## Nightly Mac check 2026-11-29
 
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.

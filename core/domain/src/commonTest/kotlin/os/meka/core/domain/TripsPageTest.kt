@@ -81,7 +81,7 @@ class TripsPageTest {
         assertEquals("Booked for Barcelona", p.cardAt(1).title)
         val trip = p.cardAt(0).rowAt(0)
         assertEquals("trip:b", trip.key)
-        assertEquals("In 5 days", trip.whenText)
+        assertEquals("5 days", trip.whenText)
         assertTrue(trip.lit)
         assertTrue(trip.line.length <= TripsPageRules.SHORT_LINE)
         // Each booking line a row in the timeline's order (a day's untimed first), the check-out its own, a time on
@@ -149,5 +149,20 @@ class TripsPageTest {
         val cut = TripsPageRules.shortLine("A very long single part that has no dots at all in it anywhere")
         assertTrue(cut.endsWith("…"))
         assertTrue(cut.length <= TripsPageRules.SHORT_LINE)
+    }
+
+    @Test
+    fun aTripWeeksAwayCountsDownInTheTilesUnit() {
+        // Walk-through 2026-11-22 A22: the tile said "3 wks to Barcelona" beside its row's "In 24 days".
+        val away = bcn.copy(startDay = today + 24, endDay = today + 28)
+        val p = page(listOf(away, rome))
+        assertEquals("3 wks", p.tileAt(0).number)
+        val rows = p.cardAt(0).rows
+        assertEquals(p.tileAt(0).number, rows.first { it.key == "trip:b" }.whenText)
+        // Every trip to come in the one unit; none in the trip's own "In N days".
+        assertTrue(rows.none { it.whenText.startsWith("In ") })
+        // On the trip the row keeps its own words.
+        val on = page(listOf(bcn), d(11, 16)).cardAt(0).rowAt(0)
+        assertEquals("Day 3 of 5", on.whenText)
     }
 }

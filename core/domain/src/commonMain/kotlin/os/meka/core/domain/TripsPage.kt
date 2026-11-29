@@ -84,9 +84,15 @@ object TripsPageRules {
     fun nextTrip(view: TripsView, today: Long): TripRow? =
         view.rows.firstOrNull { today in it.startDay..it.endDay } ?: view.rows.filter { it.startDay > today }.minByOrNull { it.startDay }
 
+    /**
+     * A trip to come counts down in the page's one unit ([LifePageRules.until], as the first tile and every Life page's
+     * rows): "3 wks" beside the tile's "3 wks to Barcelona", never "In 24 days" (week 5 A22, mixed countdown units).
+     * On a trip or after it the row keeps its own words ("Day 2 of 5", "Ended Wed 18 Nov").
+     */
     private fun tripRows(view: TripsView, today: Long): List<PageRow> = view.rows.map { r ->
-        val soon = r.startDay > today && r.startDay - today <= SOON_DAYS
-        PageRow(tripKey(r.id), r.name, shortLine(r.line), r.status, r.statusLit || soon)
+        val ahead = r.startDay > today
+        val soon = ahead && r.startDay - today <= SOON_DAYS
+        PageRow(tripKey(r.id), r.name, shortLine(r.line), if (ahead) LifePageRules.until(r.startDay, today) else r.status, r.statusLit || soon)
     }
 
     /** The next trip's bookings from today on, a row a line (a stay's check-out is its own row). */
