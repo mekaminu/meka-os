@@ -8074,3 +8074,9 @@ the suggestion line dates every day once the days named run into a second week (
   inner squares, and one surface (`LessonSurfaceKey`) for every lesson row on screen.
 - Mac: the pick mark is `square.inset.filled` instead of `checkmark.square.fill`; rows already kept one surface.
   Mac checked nightly.
+
+### Found and fixing, week 5 — slice 162 (2026-11-29): A18's Work hours bar
+- Review's Balance in a week with nothing on read "40 h 30 of your 40 h 30 · Within your hours so far" over a full gold bar, then "Your work hours · 40 h 30" again, beside "0 of 3 targets met so far" (g4b 10).
+- Core `BalanceRules.count`: "Your work hours" is listed only when work outside his hours is listed too, so it shows how the total splits instead of repeating the line; `BalanceRow.barLit`: work's bar is neutral (secondary text colour) unless he went over his target, every other area's bar stays in the accent.
+- Fold `BalanceSection` and Mac `BalanceSection.swift` draw the bar's colour from `barLit` (theme blend; reduced motion sets it).
+- Tests: `BalanceTest.workWithinItsHoursIsSaidOnceAndItsBarIsntGold`; Android `ReviewBalanceReflectScreensTest` fails if "Your work hours" repeats the line or work's bar is gold within his hours. No server change, no migration, Mac checked nightly.

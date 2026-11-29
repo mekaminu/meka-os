@@ -214,7 +214,9 @@ private struct BalanceRowView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.surfaceRaised)
-                    Capsule().fill(palette.accent).frame(width: geo.size.width * shown)
+                    // Walk-through A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit).
+                    Capsule().fill(row.barLit ? palette.accent : palette.textSecondary).frame(width: geo.size.width * shown)
+                        .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: row.barLit)
                 }
             }
             .frame(height: 6)

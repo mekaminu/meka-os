@@ -92,6 +92,26 @@ class BalanceTest {
     }
 
     @Test
+    fun workWithinItsHoursIsSaidOnceAndItsBarIsntGold() {
+        // Walk-through 2026-11-22 A18 (g4b 10): an empty week by Saturday read "40 h 30 of your 40 h 30" over a full
+        // gold bar, then "Your work hours · 40 h 30" again, beside "0 of 3 targets met so far".
+        val empty = BalanceRules.view(mon, at(mon + 5, 14), cal, work, emptyList(), emptyList(), emptyMap(), childOf)
+        val w = row(empty, BalanceArea.WORK)
+        assertEquals("40 h 30 of your 40 h 30", w.line)
+        assertEquals(100, w.pct)
+        assertTrue(w.items.isEmpty(), "the hours are the line already: ${w.items}")
+        assertFalse(w.barLit)
+        assertTrue(empty.rows.filter { it.area != BalanceArea.WORK }.all { it.barLit })
+        // Work outside the hours still shows how the total splits.
+        val v = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, emptyMap(), childOf)
+        assertEquals(listOf("Your work hours · 39 h 30", "Client call · Mon · 30 min"), row(v, BalanceArea.WORK).items)
+        // Over his target, the bar is lit with the status.
+        val over = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, mapOf(BalanceArea.WORK to 35 * 60), childOf)
+        assertTrue(row(over, BalanceArea.WORK).lit)
+        assertTrue(row(over, BalanceArea.WORK).barLit)
+    }
+
+    @Test
     fun targetsAreHisAndSynced() {
         val world = SyncWorld()
         val fold = world.device("android")

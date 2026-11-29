@@ -145,6 +145,11 @@ data class BalanceRow(
     val trendTargetPct: Int = 0,
     /** "Last 4 weeks · met in 2 · about 6 h 30 a week" (work: "over in 3"); null when all four are empty. */
     val trendLine: String? = null,
+    /**
+     * Walk-through 2026-11-22 A18 (g4b 10): the bar's fill in the accent. Work's bar fills with his hours whether or
+     * not anything is met, so it stays neutral unless he went over; a full gold bar beside "0 of 3 targets met" read as met.
+     */
+    val barLit: Boolean = true,
 )
 
 data class BalanceView(
@@ -382,7 +387,11 @@ object BalanceRules {
                 items += BalanceItem(area, title.trim(), day, each)
             }
         }
-        if (blockMin > 0) items += BalanceItem(BalanceArea.WORK, "Your work hours", -1, minutes.getValue(BalanceArea.WORK) - outsideWork.toInt())
+        // Walk-through 2026-11-22 A18 (g4b 10): "Your work hours · 40 h 30" under "40 h 30 of your 40 h 30" said it
+        // twice; the hours are listed only beside work done outside them, where they show how the total splits.
+        if (blockMin > 0 && items.any { it.area == BalanceArea.WORK }) {
+            items += BalanceItem(BalanceArea.WORK, "Your work hours", -1, minutes.getValue(BalanceArea.WORK) - outsideWork.toInt())
+        }
         return minutes to (items to uncounted)
     }
 
@@ -485,6 +494,7 @@ object BalanceRules {
                 "${a.label}: ${spokenHours(n)} of ${spokenHours(target)}" + (status?.let { ", ${it.lowercase()}" } ?: "") +
                     (trendLine?.let { ". $it" } ?: ""),
                 weeks, targetPct, trendLine,
+                barLit = a != BalanceArea.WORK || lit,
             )
         }
         val others = rows.filter { it.area != BalanceArea.WORK }

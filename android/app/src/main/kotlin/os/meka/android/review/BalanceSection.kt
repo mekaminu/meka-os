@@ -117,6 +117,11 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
     val statusColor by animateColorAsState(
         if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "balance-status",
     )
+    // Walk-through 2026-11-22 A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit), as a full
+    // gold bar read as met beside "0 of 3 targets met".
+    val barColor by animateColorAsState(
+        if (r.barLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.themeBlend(reduced), label = "balance-bar",
+    )
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(r.label, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
@@ -127,7 +132,7 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
             }
         }
         Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
-            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(barColor))
         }
         Text(shown(r.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         r.items.forEach { Text(shown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
