@@ -81,6 +81,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -1085,14 +1086,18 @@ private fun LessonRow(
 ) {
     val reduced = Meka.reducedMotion
     val fade by animateFloatAsState(if (done) 0.5f else 1f, MekaMotion.appear(reduced), label = "study-lesson-fade")
-    // Study fixes (3) slice 3: while selecting, a tap (or a hold) picks the lesson instead of ticking it; the row lights.
-    val bg by animateColorAsState(if (selected == true || grip?.lifted == true) Meka.colors.surfaceRaised else Meka.colors.background, MekaMotion.appear(reduced), label = "study-lesson-selected")
+    // Study fixes (3) slice 3: while selecting, a tap (or a hold) picks the lesson instead of ticking it.
+    // Walk-through 2026-11-22 A18 (g4b 7): a picked row used to light onto the raised card while the others stayed bare,
+    // so the list switched between cards and bare rows; every row now keeps its surface and a pick gets an accent edge.
+    val surface = lessonSurface(grip?.lifted == true)
+    val bg by animateColorAsState(if (surface == LessonSurface.RAISED) Meka.colors.surfaceRaised else Meka.colors.background, MekaMotion.appear(reduced), label = "study-lesson-lift-bg")
+    val edge by animateColorAsState(if (selected == true) Meka.colors.accent else Color.Transparent, MekaMotion.appear(reduced), label = "study-lesson-selected")
     // Drag to reorder: the held row lifts onto the raised surface (scale 1.02 on the approve spring) and follows the finger.
     val lift by animateFloatAsState(if (grip?.lifted == true && !reduced) 1f else 0f, MekaMotion.approve(reduced), label = "study-lesson-lift")
     Row(
         modifier.fillMaxWidth().zIndex(if (grip?.lifted == true) 1f else 0f).onSizeChanged { onMeasured(it.height.toFloat()) }
             .graphicsLayer { translationY = grip?.dy ?: 0f; scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift }
-            .clip(RoundedCornerShape(MekaRadius.m)).background(bg)
+            .clip(RoundedCornerShape(MekaRadius.m)).background(bg).border(1.5.dp, edge, RoundedCornerShape(MekaRadius.m))
             .combinedClickable(
                 role = Role.Checkbox,
                 onClick = { if (selected != null) onSelect() else onTick(!done) },
@@ -1102,6 +1107,7 @@ private fun LessonRow(
             .semantics(mergeDescendants = true) {
                 contentDescription = row.spoken.removeSuffix(", done")
                 stateDescription = when (selected) { null -> if (done) "Done" else "Not done"; true -> "Selected"; false -> "Not selected" }
+                this[LessonSurfaceKey] = surface
             }
             .minTouch().padding(start = MekaSpace.m).testTag("study-lesson-${row.id}"),
         verticalAlignment = Alignment.CenterVertically,
@@ -1216,21 +1222,33 @@ internal object StudyOrder {
 }
 
 /**
- * A selection mark in place of the tick ring while selecting: an outlined square box, filled in the accent with a check
- * once picked. A19 (g4b 6): it was a round gold tick, the same as a done lesson's, so picked lessons read as done; a
- * square is a pick, a ring is done.
+ * A selection mark in place of the tick ring while selecting: an outlined square box, with a smaller accent square
+ * inside once picked. A19 (g4b 6): it was a round gold tick, the same as a done lesson's, so picked lessons read as
+ * done; 2026-11-22 A18 (g4b 7): the square still carried the same gold ✓ under "0 of 3", so a pick has no tick at all:
+ * a tick only ever means done.
  */
 @Composable
 private fun SelectDot(on: Boolean) {
-    val fill by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.background, MekaMotion.appear(Meka.reducedMotion), label = "study-select-dot")
+    val inner by animateFloatAsState(if (on) 1f else 0f, MekaMotion.appear(Meka.reducedMotion), label = "study-select-dot")
     val box = RoundedCornerShape(SELECT_BOX_RADIUS)
     Box(
-        Modifier.size(22.dp).clip(box).background(fill)
+        Modifier.size(22.dp).clip(box)
             .border(1.5.dp, if (on) Meka.colors.accent else Meka.colors.textTertiary, box)
             .testTag(if (on) "study-select-on" else "study-select-off"),
         contentAlignment = Alignment.Center,
-    ) { if (on) Text("✓", style = MekaType.caption, color = Meka.colors.onAccent) }
+    ) {
+        if (inner > 0f) Box(Modifier.size(12.dp).graphicsLayer { scaleX = inner; scaleY = inner; alpha = inner }
+            .clip(RoundedCornerShape(SELECT_BOX_RADIUS / 2)).background(Meka.colors.accent).testTag("study-select-fill"))
+    }
 }
+
+/** A lesson row's surface: the raised card only while held for a drag; picking a lesson never changes it (A18, g4b 7). */
+internal enum class LessonSurface { PLAIN, RAISED }
+
+internal fun lessonSurface(lifted: Boolean): LessonSurface = if (lifted) LessonSurface.RAISED else LessonSurface.PLAIN
+
+/** The row's surface in its semantics, so the screen tests can check every row in a selection keeps the same one. */
+internal val LessonSurfaceKey = SemanticsPropertyKey<LessonSurface>("LessonSurface")
 
 /** A19: the selection box's corner, square enough never to be read as the round done ring. */
 internal val SELECT_BOX_RADIUS = 5.dp

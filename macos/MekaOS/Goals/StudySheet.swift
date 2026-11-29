@@ -1112,7 +1112,8 @@ struct StudySheet: View {
             HStack(spacing: MekaSpace.xs) {
                 if let picked {
                     // Walk-through 2026-11-15 A19: a picked lesson is a square box, never the round done ring.
-                    Image(systemName: picked ? "checkmark.square.fill" : "square")
+                    // 2026-11-22 A18 (g4b 7): and never a tick either (a tick only means done): an inner square.
+                    Image(systemName: picked ? "square.inset.filled" : "square")
                         .foregroundStyle(picked ? palette.accent : palette.textTertiary)
                         .frame(width: 18, height: 18)
                 } else {

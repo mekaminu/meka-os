@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -41,6 +42,8 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.goals.LessonSurface
+import os.meka.android.goals.LessonSurfaceKey
 import os.meka.android.goals.StudyPane
 import os.meka.android.shell.ShellDestination
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -389,6 +392,13 @@ class StudyScreensTest {
         assertTrue(bar.top >= list.bottom - 1f, "the selection bar (top ${bar.top}) covers the lessons (list ends ${list.bottom})")
         // A picked lesson's mark is the square box, not the round done ring.
         compose.onAllNodesWithTag("study-select-on", useUnmergedTree = true).assertCountEquals(2)
+        // Walk-through 2026-11-22 A18 (g4b 7): a pick carries no tick (a tick only means done), just the inner square;
+        // and every lesson row keeps the same surface, picked or not, so the list never switches cards and bare rows.
+        compose.onAllNodes(hasTestTag("study-select-on") and hasAnyDescendant(hasText("✓")), useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithTag("study-select-fill", useUnmergedTree = true).assertCountEquals(2)
+        val surfaces = compose.onAllNodes(SemanticsMatcher.keyIsDefined(LessonSurfaceKey)).fetchSemanticsNodes().map { it.config[LessonSurfaceKey] }
+        assertTrue(surfaces.size >= 3, "expected the picked and unpicked lessons on screen, saw ${surfaces.size}")
+        assertEquals(setOf(LessonSurface.PLAIN), surfaces.toSet(), "picked and unpicked lessons must share one surface")
         compose.onNodeWithTag("study-select-plan-Tomorrow").performClick()
         compose.waitUntil(5_000L) { core.studyView.value.course(id)!!.modules[1].lessons.take(2).all { it.plannedDay == StudyFixture.TODAY + 1 } }
         compose.waitForIdle()

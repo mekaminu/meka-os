@@ -8064,3 +8064,13 @@ the suggestion line dates every day once the days named run into a second week (
   week at `booked`; `StudyAutoTest.aFinishDateBooksOnlyTheSessionsAWeekThePlanTakes`; StudyTest / StudyPlanChoicesTest.
 - Fold: `StudyScreensTest`'s plan shots fail if a week has more suggested days than the plan's two.
 - Mac: the times menu shows the core's lines; `testStudyPlanChoicesReachSwift` checks Evenings' days; Mac checked nightly.
+
+### Found and fixing, week 5 — slice 161 (2026-11-29): A18's picked lesson vs a done one (g4b 7)
+- Walk-through 2026-11-22 g4b 7: in "2 lessons selected" the picked lessons showed the same gold ✓ (in a square) as a
+  done lesson, right under "Core skills 0 of 3", and the picked rows lit onto the raised card while "Lookups" stayed bare.
+- Fold: `SelectDot` is an outlined square with a smaller accent square inside once picked, no tick (a tick only ever
+  means done); a picked row gets a 1.5 dp accent edge; every row keeps its surface (`lessonSurface`: raised only while
+  held for a drag). `StudyScreensTest.severalLessonsSelectedArePlannedForADayTogether` checks no pick carries a ✓, two
+  inner squares, and one surface (`LessonSurfaceKey`) for every lesson row on screen.
+- Mac: the pick mark is `square.inset.filled` instead of `checkmark.square.fill`; rows already kept one surface.
+  Mac checked nightly.
