@@ -69,6 +69,6 @@ class TalkOnLineInkTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(colors.textPrimary, colourOf("On: hold the side key"))
+        assertEquals(colors.textPrimary, colourOf("On: hold"))
     }
 }
