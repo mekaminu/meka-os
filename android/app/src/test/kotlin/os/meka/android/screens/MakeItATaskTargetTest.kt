@@ -47,7 +47,7 @@ class MakeItATaskTargetTest {
     val compose = createComposeRule()
 
     private val event = CalendarEvent(
-        id = "e1", title = "Pay the window cleaner", startAtMs = 0L, endAtMs = 86_400_000L, allDay = true,
+        id = "e1", title = "Pay the cleaner", startAtMs = 0L, endAtMs = 86_400_000L, allDay = true,
         location = null, provider = "google", account = null, calendarName = "Personal",
     )
 
@@ -76,8 +76,10 @@ class MakeItATaskTargetTest {
         ScreenShots.assertTallTarget(compose, "$name Make it a task", m)
         val d = compose.density.density
         val row = compose.onNodeWithTag("row").fetchSemanticsNode()
-        // The row is a 48 dp row (the link's tap fits inside its rounded clip), never taller.
-        if (row.size.height / d !in 47.5f..49f) fail("$name: the all-day row is ${row.size.height / d} dp, not 48")
+        // The link's whole target lies inside the row, whose rounded clip would stop a touch past its edge.
+        val link = compose.onNode(m).fetchSemanticsNode().boundsInRoot
+        if (link.top < row.boundsInRoot.top - 0.5f || link.bottom > row.boundsInRoot.bottom + 0.5f)
+            fail("$name: the link's target ($link) runs past its row (${row.boundsInRoot})")
         val node = compose.onNode(m)
         node.performTouchInput { click(Offset(centerX, 2f * d)) }
         compose.waitForIdle()
