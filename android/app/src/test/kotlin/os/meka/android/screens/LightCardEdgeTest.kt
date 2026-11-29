@@ -25,6 +25,8 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
 import os.meka.android.ask.ErrandCard
 import os.meka.android.ask.slimPill
+import os.meka.android.ask.TimerCard
+import os.meka.android.ask.FuelRow
 import os.meka.android.ask.tripCard
 import os.meka.android.goals.FastingTodayCardView
 import os.meka.android.today.scheduleSegment
@@ -509,5 +511,41 @@ class LightCardEdgeTest {
     fun tomorrowsPillsHaveNoEdgeInDark() {
         val chip = edgeOf(ThemeChoice.DARK, "tomorrow-chip", MekaDarkColors.track, tomorrowChip())
         if (close(chip, MekaDarkColors.track) && !close(MekaDarkColors.track, MekaDarkColors.surfaceRaised)) fail("Dark: Tomorrow's chip has a track edge")
+    }
+
+    /** Walk-through 2026-11-22, A22 (g6d 11): Car's parking timer card (and its fuel rows) were white on Light's page. */
+    private val timerCard: @Composable (Modifier) -> Unit = { m ->
+        TimerCard(
+            os.meka.core.domain.TimerRow(
+                carId = "c1", title = "Car", line = "Paid until 15:30 · 1 h 20 left", lit = false, ended = false,
+                endText = "15:30", note = null, timer = os.meka.core.domain.ParkingTimer("c1", 0L, 1L),
+            ),
+            showTitle = true, modifier = m, onExtend = {}, onEnd = {},
+        )
+    }
+
+    private val fuelRow: @Composable (Modifier) -> Unit = { m ->
+        FuelRow(
+            os.meka.core.domain.FuelPriceRow("Oakfield Fuel", "139.9p", "1.2 km · AB1 2CD", cheapest = false, stale = false, lat = 0.0, lon = 0.0),
+            m,
+        ) {}
+    }
+
+    @Test
+    fun theParkingTimerCardHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, timerCard)
+        if (!close(edge, MekaLightColors.track)) fail("Light: the parking timer card's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun theParkingTimerCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, timerCard)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: the parking timer card's side is $edge, not the surface")
+    }
+
+    @Test
+    fun aFuelRowHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, fuelRow)
+        if (!close(edge, MekaLightColors.track)) fail("Light: a fuel row's edge is $edge, not the track ink")
     }
 }

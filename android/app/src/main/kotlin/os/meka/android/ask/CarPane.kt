@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -571,7 +572,7 @@ private fun BluetoothRow(
 ) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
@@ -636,9 +637,9 @@ private const val FUEL_AGAIN = "Look again"
 
 /** One forecourt: its name, the distance, postcode and how fresh the price is, and the price (brass when cheapest). A tap: directions. */
 @Composable
-private fun FuelRow(row: FuelPriceRow, modifier: Modifier, onOpen: () -> Unit) {
+internal fun FuelRow(row: FuelPriceRow, modifier: Modifier, onOpen: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = "${row.title}, ${row.price}, ${row.line}. Opens directions" }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
@@ -686,14 +687,16 @@ private fun FuelCarRow(title: String, fuel: FuelKind, open: Boolean, modifier: M
  * One car's parking timer: the time left (brass in its last ten minutes and once ended), the note he typed, +15 min /
  * +30 min / +1 h and Stop timer (Clear once ended; wrapping whole to the next line when the row is narrow). The line cross-fades as the minutes go.
  */
+// Walk-through 2026-11-22, A22 (g6d 11): in Light the parking timer card (and the parked, Bluetooth and fuel cards beside
+// it) was white on the off-white page with no edge; each now draws the cards' 1 dp track edge in Light, none in Dark.
 @Composable
-private fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, onExtend: (Int) -> Unit, onEnd: () -> Unit) {
+internal fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, onExtend: (Int) -> Unit, onEnd: () -> Unit) {
     val reduced = Meka.reducedMotion
     val lineColor by animateColorAsState(
         if (row.lit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "timer-line",
     )
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
@@ -731,7 +734,7 @@ private fun ParkedCard(
     val reduced = Meka.reducedMotion
     var big by remember(row.carId) { mutableStateOf(false) }
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {

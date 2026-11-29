@@ -84,6 +84,7 @@ struct CarSheet: View {
                     .padding(MekaSpace.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+                    .lightCardEdge(palette)
                     .transition(.opacity)
                 }
                 if view.tileCount > 0 {
@@ -178,6 +179,8 @@ struct CarSheet: View {
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        // Walk-through 2026-11-22, A22 (g6d 11): the parking timer card had no edge on Light's sheet.
+        .lightCardEdge(palette)
     }
 
     private func label(_ text: String) -> some View {
