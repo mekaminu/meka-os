@@ -8196,3 +8196,10 @@ gold link, whose `minTouch()` made that row 48 dp. Every card's header row is no
 link or not, so sibling cards' first rows sit at the same depth and the link keeps its whole tap. Fold only: the Mac's
 `LifePageCardView` uses a link-style button that adds no height. Test: `LifeCardHeaderHeightTest` (a card with See all
 and two without: three 48 dp headers, first rows at one depth under their titles).
+
+
+## Nightly Mac check 2026-11-29
+
+**Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.
+
+Confirmed 2026-11-29 21:24 UTC: dispatched ci run 46311996642 on c7c187c green on tokens-and-infra, core-and-backend, android and macos (Kotlin/Native tests, XCFramework, SwiftUI build and tests, UI checks).
