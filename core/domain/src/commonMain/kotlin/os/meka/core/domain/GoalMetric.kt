@@ -198,8 +198,17 @@ object GoalMetricRules {
         if (unit in CURRENCIES || unit.isEmpty()) "${format(current, unit)} of ${format(target, unit)}"
         else "${format(current, "")} of ${format(target, unit)}"
 
-    fun pct(current: Long, target: Long): Int =
-        if (target <= 0) 0 else (current.coerceAtLeast(0) * 100 / target).coerceIn(0, 100).toInt()
+    /**
+     * The share done, to the nearest whole per cent (£800 of £3,000 is 27%, not 26%; walk-through 2026-11-22 A22),
+     * but never 100% before the target is reached nor 0% once something is in (99.6% says 99%, 0.2% says 1%).
+     */
+    fun pct(current: Long, target: Long): Int {
+        if (target <= 0) return 0
+        val c = current.coerceAtLeast(0)
+        if (c >= target) return 100
+        if (c == 0L) return 0
+        return ((c * 200 + target) / (target * 2)).coerceIn(1, 99).toInt()
+    }
 
     /**
      * The chart: the cumulative number on each day something changed, from [sinceDay] (what came before counts there)

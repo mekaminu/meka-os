@@ -176,4 +176,22 @@ class GoalNumbersTest {
         g.deleteGoal(save)
         assertTrue(fold.replica.entities(EntityTypes.GOAL_ENTRY).all { it.deleted })
     }
+
+    @Test
+    fun a_goals_share_is_rounded_to_the_nearest_per_cent_but_only_full_at_the_target() {
+        // Walk-through 2026-11-22 A22: "£800 of £3,000 · 26%" (26.7%) reads 27%.
+        assertEquals(27, GoalMetricRules.pct(80_000, 300_000))
+        assertEquals(40, GoalMetricRules.pct(80_000, 200_000))
+        assertEquals(33, GoalMetricRules.pct(1, 3))
+        assertEquals(67, GoalMetricRules.pct(2, 3))
+        assertEquals(50, GoalMetricRules.pct(1, 2))
+        // Never full before the target, never empty once something is in.
+        assertEquals(99, GoalMetricRules.pct(996, 1000))
+        assertEquals(1, GoalMetricRules.pct(2, 1000))
+        assertEquals(100, GoalMetricRules.pct(1000, 1000))
+        assertEquals(100, GoalMetricRules.pct(1500, 1000))
+        assertEquals(0, GoalMetricRules.pct(0, 1000))
+        assertEquals(0, GoalMetricRules.pct(-50, 1000))
+        assertEquals(0, GoalMetricRules.pct(50, 0))
+    }
 }
