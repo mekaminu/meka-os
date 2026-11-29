@@ -60,6 +60,7 @@ struct FastingTodayCardView: View {
         }
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(hovering ? palette.surfaceRaised : palette.surface))
+        .lightCardEdge(palette) // walk-through 2026-11-22, A22: an edge on Light's page, as Today's other cards
         .onHover { h in withAnimation(MekaMotion.appear(reduced: reduceMotion)) { hovering = h } }
     }
 }

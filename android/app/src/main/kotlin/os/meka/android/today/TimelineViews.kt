@@ -48,6 +48,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -61,6 +65,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import os.meka.android.calendar.EventActionHandlers
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.mekaMenuBorder
 import os.meka.android.designsystem.MekaMotion
@@ -125,11 +130,19 @@ internal fun Modifier.scheduleSegment(edge: CardEdge): Modifier {
     val surface = Meka.colors.surface
     val inset = SCHEDULE_INSET
     val gap = SCHEDULE_ROW_GAP
+    // Walk-through 2026-11-22, A22 (g3-today-00 12): the card is the surface on Light's off-white page, so in Light it
+    // draws the cards' 1 dp track edge (none in Dark). Each row draws its slice: both sides (down through the gap under a
+    // row that isn't the last), the rounded top on the first row and the rounded bottom on the last.
+    val edgeInk = LightInk.cardEdge(Meka.colors, Meka.theme.isDark)
     // The re-shoot beside TodayNew (2026-11-11): each row is its own item in Today's list, which spaces its items 8 dp
     // apart, so the screen's black showed between the rows as stripes and the card read as a stack of black-edged
     // boxes. A row that isn't the card's last fills the gap under it with the card's surface (drawn before the clip,
     // so it reaches past the row) and draws the hairline in the gap's middle: one card, rows parted by a hairline.
     return this.fillMaxWidth()
+        .drawWithContent {
+            drawContent()
+            if (edgeInk != null) drawPath(scheduleEdgePath(edge, r.toPx(), gap.toPx(), 1.dp.toPx(), size), edgeInk, style = Stroke(1.dp.toPx()))
+        }
         .drawBehind {
             if (!edge.roundsBottom) {
                 val g = gap.toPx()
@@ -143,6 +156,37 @@ internal fun Modifier.scheduleSegment(edge: CardEdge): Modifier {
         .semantics { scheduleSegment = true }
         .padding(horizontal = inset)
         .padding(top = if (edge.roundsTop) MekaSpace.xxs else 0.dp, bottom = if (edge.roundsBottom) MekaSpace.xxs else 0.dp)
+}
+
+/**
+ * The Light edge's slice for one Schedule card row of [size] (see [scheduleSegment]): a stroke [w] wide drawn on its
+ * middle, so it sits inside the row; a row that isn't the last carries its sides on through the [gap] to the next row.
+ */
+internal fun scheduleEdgePath(edge: CardEdge, radius: Float, gap: Float, w: Float, size: Size): Path {
+    val h = w / 2f
+    val rr = (radius - h).coerceAtLeast(0f)
+    val right = size.width - h
+    val bottom = size.height - h
+    val sideEnd = if (edge.roundsBottom) bottom - rr else size.height + gap
+    return Path().apply {
+        if (edge.roundsTop) {
+            moveTo(h, h + rr)
+            arcTo(Rect(h, h, h + 2 * rr, h + 2 * rr), 180f, 90f, false)
+            lineTo(right - rr, h)
+            arcTo(Rect(right - 2 * rr, h, right, h + 2 * rr), 270f, 90f, false)
+        } else {
+            moveTo(right, 0f)
+        }
+        lineTo(right, sideEnd)
+        if (edge.roundsBottom) {
+            arcTo(Rect(right - 2 * rr, bottom - 2 * rr, right, bottom), 0f, 90f, false)
+            lineTo(h + rr, bottom)
+            arcTo(Rect(h, bottom - 2 * rr, h + 2 * rr, bottom), 90f, 90f, false)
+        } else {
+            moveTo(h, sideEnd)
+        }
+        lineTo(h, if (edge.roundsTop) h + rr else 0f)
+    }
 }
 
 /** The space Today's lists put between items ([Arrangement.spacedBy] in TodayRoute); the card's rows bridge it. */

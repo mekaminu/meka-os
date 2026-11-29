@@ -40,6 +40,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.FastingScreenRules
@@ -76,6 +77,7 @@ fun FastingTodayCardView(
     val haptics = rememberMekaHaptics()
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(colors.surface)
+            .lightCardEdge(RoundedCornerShape(MekaRadius.m)) // walk-through 2026-11-22 A22: white on Light's page, so an edge
             .clickable(role = Role.Button) { haptics.light(); open() }
             .padding(MekaSpace.m)
             .testTag(FASTING_TODAY_TAG)

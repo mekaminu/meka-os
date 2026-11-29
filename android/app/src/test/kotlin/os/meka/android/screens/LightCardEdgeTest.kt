@@ -24,6 +24,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
 import os.meka.android.ask.ErrandCard
+import os.meka.android.goals.FastingTodayCardView
+import os.meka.android.today.scheduleSegment
+import os.meka.core.domain.CardEdge
+import os.meka.core.domain.FastingTodayCard
+import androidx.compose.foundation.layout.height
 import os.meka.android.ask.LifePageCard
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaDarkColors
@@ -133,6 +138,39 @@ class LightCardEdgeTest {
     fun aWorkingOnCardHasNoEdgeInDark() {
         val edge = leftEdge(ThemeChoice.DARK, workingOnCard)
         if (!close(edge, MekaDarkColors.surfaceRaised)) fail("Dark: a Working on card's edge is $edge, not its own surface")
+    }
+
+    /** Walk-through 2026-11-22, A22 (g3-today-00 12): Today's fasting card and Schedule card were white on Light's page with no edge. */
+    private val fastingCard: @Composable (Modifier) -> Unit = { m ->
+        FastingTodayCardView(FastingTodayCard("f1", "Fasting", "13:30", "Switching to fat", "Ends in 2:30 · 12:00", 0.6f, "Fasting"), {}, {}, m)
+    }
+
+    private fun scheduleRow(edge: CardEdge): @Composable (Modifier) -> Unit = { m -> Box(m.scheduleSegment(edge).height(40.dp)) }
+
+    @Test
+    fun todaysFastingCardHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, fastingCard)
+        if (!close(edge, MekaLightColors.track)) fail("Light: Today's fasting card's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun todaysFastingCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, fastingCard)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: Today's fasting card's edge is $edge, not the surface")
+    }
+
+    @Test
+    fun everyScheduleCardRowHasItsSidesInLight() {
+        for (e in CardEdge.entries) {
+            val edge = leftEdge(ThemeChoice.LIGHT, scheduleRow(e))
+            if (!close(edge, MekaLightColors.track)) fail("Light: a $e Schedule row's side is $edge, not the track ink")
+        }
+    }
+
+    @Test
+    fun theScheduleCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, scheduleRow(CardEdge.ONLY))
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: the Schedule card's side is $edge, not the surface")
     }
 
     @Test

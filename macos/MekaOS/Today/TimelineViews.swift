@@ -58,6 +58,8 @@ struct ScheduleCard<Content: View>: View {
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
         // The card's corners clip its rows (Today regression 3): nothing pokes out of it.
         .clipShape(RoundedRectangle(cornerRadius: MekaRadius.m))
+        // Walk-through 2026-11-22, A22: the surface on Light's off-white page gets the cards' 1 pt edge (none in Dark).
+        .lightCardEdge(palette)
         .environment(\.scheduleCard, true)
     }
 }
