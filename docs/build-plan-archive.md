@@ -8258,3 +8258,13 @@ and "Sat 24 · Sun 25" after the Sunday pill.
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.
 
 Confirmed 2026-11-29 21:24 UTC: dispatched ci run 46311996642 on c7c187c green on tokens-and-infra, core-and-backend, android and macos (Kotlin/Native tests, XCFramework, SwiftUI build and tests, UI checks).
+
+### Found and fixing, week 5 — slice 189 (2026-11-30): A22's back labels
+The walk-through (g3b 13) found three back words on the bedside shots: "Close" on the brief and the shutdown opened over
+the clock, "‹ Clock" on the whole day (and News, and Talk), "‹ Back" on the clock itself. Core `BedsideBackRules` (in
+FoldModes.kt) now holds one word per place: `OVER_CLOCK` "‹ Clock" for any page over the clock (WatchFaceRules'
+BEDSIDE_SHEET_BACK and TalkStartRules' BEDSIDE_BACK point at it), `LEAVE_CLOCK` "‹ Back" for the clock, `OVER_APP` "Close"
+for pages over the app. BriefPane and ShutdownPane take a `closeLabel` (default "Close"); BedsideClock passes "‹ Clock",
+and News over the clock uses the rule. Week ahead and Watch open over the app, so their "Close" stays. Fold only (no
+bedside clock on the Mac). Tests: core `BedsideBackTest`; `BedsideScreensTest`'s brief and shutdown by-hand tests check
+"‹ Clock" shows, no "Close" button, and that tapping it returns to the clock without leaving it.

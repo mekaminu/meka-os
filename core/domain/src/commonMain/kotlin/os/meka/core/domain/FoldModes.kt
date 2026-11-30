@@ -63,6 +63,21 @@ data class BedsideView(
 
 enum class BedsideOpens { BRIEF, SHUTDOWN }
 
+/**
+ * One back line per place (walk-through 2026-11-22 A22, "inconsistent back labels"): every page opened over the
+ * bedside clock (the brief, the shutdown, the whole day, Talk, News) goes back with [OVER_CLOCK]; the clock itself
+ * leaves for the app with [LEAVE_CLOCK]; a page over the app keeps its [OVER_APP]. The brief and the shutdown said
+ * "Close" over the clock while the day and News beside them said "‹ Clock".
+ */
+object BedsideBackRules {
+    const val OVER_CLOCK = "‹ Clock"
+    const val LEAVE_CLOCK = "‹ Back"
+    const val OVER_APP = "Close"
+
+    /** The back line of a page opened over the clock ([overClock]) or over the app. */
+    fun label(overClock: Boolean): String = if (overClock) OVER_CLOCK else OVER_APP
+}
+
 object FoldModeRules {
     /** The same breakpoint the shell and Today use for two panes. */
     const val WIDE_DP = 600f

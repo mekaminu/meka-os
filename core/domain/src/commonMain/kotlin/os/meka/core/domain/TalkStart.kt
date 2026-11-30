@@ -97,7 +97,7 @@ object TalkStartRules {
     const val MIC_LABEL = "Talk to Navilife"
 
     /** The pane that springs up over the bedside clock: its back line and title. */
-    const val BEDSIDE_BACK = "‹ Clock"
+    const val BEDSIDE_BACK = BedsideBackRules.OVER_CLOCK
     const val BEDSIDE_TITLE = "Talk"
 
     /**

@@ -41,6 +41,7 @@ import os.meka.android.fold.BedsideClock
 import os.meka.android.fold.BedsideDream
 import os.meka.android.fold.FoldState
 import os.meka.android.today.WATCH_FACE_TAG
+import os.meka.core.domain.BedsideBackRules
 import os.meka.core.domain.AboutField
 import os.meka.core.domain.BedsideSection
 import os.meka.core.domain.EntityTypes
@@ -361,6 +362,7 @@ class BedsideScreensTest {
         tap(name, "the morning's section", hasText("Open the brief ›", substring = true))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         ScreenShots.assertShows(compose, name, "Good morning")
+        overClockGoesBack(name)
     }
 
     /** In the evening the section opens the shutdown over the clock. */
@@ -373,6 +375,23 @@ class BedsideScreensTest {
         if (compose.onAllNodes(hasText("Shut down", substring = true)).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the section's tap didn't open Shut down the day")
         }
+        overClockGoesBack(name)
+    }
+
+    /**
+     * A22's back labels: a page over the clock says "‹ Clock" like the whole day and News (never "Close", the app's
+     * pages' word), and it drops back to the clock with its ‹ Back.
+     */
+    private fun overClockGoesBack(name: String) {
+        ScreenShots.assertShows(compose, name, BedsideBackRules.OVER_CLOCK)
+        if (compose.onAllNodes(hasText(BedsideBackRules.OVER_APP) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: the page over the clock says \"Close\"; it goes back with \"${BedsideBackRules.OVER_CLOCK}\"")
+        }
+        tap(name, BedsideBackRules.OVER_CLOCK, hasText(BedsideBackRules.OVER_CLOCK))
+        if (compose.onAllNodes(hasText(BedsideBackRules.OVER_CLOCK)).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: ${BedsideBackRules.OVER_CLOCK} didn't return to the clock")
+        }
+        if (backs != 0) fail("$name: ${BedsideBackRules.OVER_CLOCK} left the clock for the app")
     }
 
     /** The watch face springs the whole day up; ‹ Clock drops it away. */

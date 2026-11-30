@@ -251,22 +251,26 @@ private fun BedsideClockContent(core: MekaCore, fold: FoldState, onBack: () -> U
         }
         // ‹ Back, quiet in the clock's corner (dimmer in quiet hours, like the clock).
         Text(
-            "‹ Back", style = MekaType.itemMeta, color = Meka.colors.accent,
+            os.meka.core.domain.BedsideBackRules.LEAVE_CLOCK, style = MekaType.itemMeta, color = Meka.colors.accent,
             modifier = Modifier.align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(MekaSpace.m).alpha(if (v.dim) 0.5f else 1f)
                 // The click before minTouch, so the whole 48 dp answers (quality gate slice 63: it was 17 dp).
                 .clickable(role = Role.Button, onClickLabel = "Leave the bedside clock") { onBack() }.minTouch(),
         )
-        MekaPane(visible = open == BedsideOpens.BRIEF) { BriefPane(core, onClose = { open = null }) }
-        MekaPane(visible = open == BedsideOpens.SHUTDOWN) { ShutdownPane(core, onClose = { open = null }) }
+        MekaPane(visible = open == BedsideOpens.BRIEF) {
+            BriefPane(core, onClose = { open = null }, closeLabel = os.meka.core.domain.BedsideBackRules.label(overClock = true))
+        }
+        MekaPane(visible = open == BedsideOpens.SHUTDOWN) {
+            ShutdownPane(core, onClose = { open = null }, closeLabel = os.meka.core.domain.BedsideBackRules.label(overClock = true))
+        }
         MekaPane(visible = dayOpen) {
             DayRingSheet(today.dayRing, today.dayTiles, onOpenArc = null, onClose = { dayOpen = false }, backLabel = WatchFaceRules.BEDSIDE_SHEET_BACK)
         }
         MekaPane(visible = talkOpen) { BedsideTalkPane(core, onClose = { talkOpen = false }) }
         MekaPane(visible = newsOpen != null) {
             newsShown?.let { start ->
-                key(start) { NewsPane(core, onClose = { newsOpen = null }, backLabel = "‹ Clock", startStoryId = start.ifEmpty { null }) }
+                key(start) { NewsPane(core, onClose = { newsOpen = null }, backLabel = os.meka.core.domain.BedsideBackRules.OVER_CLOCK, startStoryId = start.ifEmpty { null }) }
             }
         }
         if (entrance && talkApp != null) BedsideHelloStage(

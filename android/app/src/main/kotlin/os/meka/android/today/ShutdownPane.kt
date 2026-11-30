@@ -102,7 +102,7 @@ private const val SHUT_DOWN_HOLD_MS = 700L
  * the pane drops away. Reduced motion: cross-fades only.
  */
 @Composable
-fun ShutdownPane(core: MekaCore, onClose: () -> Unit) {
+fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.meka.core.domain.BedsideBackRules.OVER_APP) {
     val coreView by core.shutdownView.collectAsState()
     // Taps feel instant (InstantTaskRules): a tick, Tomorrow, Skip, Someday or Move the rest shows in the same frame.
     val taps by TaskTaps.taps.collectAsState()
@@ -122,7 +122,8 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
+            // "Close" over the app, "‹ Clock" over the bedside clock (BedsideBackRules, A22).
+            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         }
         item(key = "title") {

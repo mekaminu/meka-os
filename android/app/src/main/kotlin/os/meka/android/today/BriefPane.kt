@@ -99,7 +99,10 @@ private const val GOT_IT_HOLD_MS = 600L
  * away. Reduced motion: cross-fades only.
  */
 @Composable
-fun BriefPane(core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, onTalkAfter: (() -> Unit)? = null) {
+fun BriefPane(
+    core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, onTalkAfter: (() -> Unit)? = null,
+    closeLabel: String = os.meka.core.domain.BedsideBackRules.OVER_APP,
+) {
     val v by core.briefView.collectAsState()
     // One name everywhere: About you's name (none: the greeting leaves it out).
     val about by core.aboutYouView.collectAsState()
@@ -157,7 +160,8 @@ fun BriefPane(core: MekaCore, onClose: () -> Unit, readAloud: Boolean = false, o
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
+            // "Close" over the app, "‹ Clock" over the bedside clock (BedsideBackRules, A22).
+            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         }
         item(key = "title") {

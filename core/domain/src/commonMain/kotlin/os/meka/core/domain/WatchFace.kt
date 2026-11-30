@@ -168,7 +168,7 @@ object WatchFaceRules {
     fun bedsideAlpha(quiet: Boolean): Float = if (quiet) DayRingLive.BEDSIDE_QUIET_ALPHA else 1f
 
     /** The bedside face's tap opens the whole day over the clock, titled so (the pane's back line returns to it). */
-    const val BEDSIDE_SHEET_BACK = "‹ Clock"
+    const val BEDSIDE_SHEET_BACK = BedsideBackRules.OVER_CLOCK
 
     /**
      * The rim's radius on a dial of [sizeDp]: half the dial less half the rim stroke and a [RIM_INSET_DP] inset — room
