@@ -41,7 +41,7 @@ class BoardHandsFacadeTest {
 
         val board = fold.weekBoard.value.day(day)!!
         assertEquals(listOf(a, b, c), board.openCards.map { it.id })
-        assertEquals(listOf(null, "15m", "1h"), board.openCards.map { it.estimate })
+        assertEquals(listOf(null, "15 min", "1 h"), board.openCards.map { it.estimate })
 
         // The drag's landing place: the top of the day.
         assertTrue(fold.moveOnBoard(c, day, 0)!!.startsWith("Moved “Order new bins”"))
@@ -55,7 +55,7 @@ class BoardHandsFacadeTest {
         fold.syncNow(); mac.syncNow()
         val onMac = mac.weekBoard.value.day(day)!!
         assertEquals(listOf(c, b), onMac.openCards.map { it.id })
-        assertEquals("1h", onMac.cards.single { it.id == c }.estimate)
+        assertEquals("1 h", onMac.cards.single { it.id == c }.estimate)
 
         fold.reopen(a)
         assertFalse(fold.weekBoard.value.day(day)!!.cards.single { it.id == a }.done)

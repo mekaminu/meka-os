@@ -179,7 +179,7 @@ class DayListSpreadScreensTest {
         val head = DayListBoardRules.head(week)
         assertTrue(shows(head.month) && shows(head.weekLine), "$name: the header isn't the mockup's (${head.weekLine})")
         assertTrue(shows("1 day") && shows("2 days") && shows("3 days"), "$name: no 1 · 2 · 3 days switch")
-        assertTrue(described("Wednesday 21 October, today, 1h planned").fetchSemanticsNodes().isNotEmpty(), "$name: today's pill doesn't carry its length")
+        assertTrue(described("Wednesday 21 October, today, 1 h planned").fetchSemanticsNodes().isNotEmpty(), "$name: today's pill doesn't carry its length")
         // Three days across by default, today first: Wed · Thu · Fri, each its own Day list.
         assertEquals(3, columns(), "$name: not three days across")
         assertTrue(shows("Wed 21 · today") && shows("Thu 22") && shows("Fri 23"), "$name: the three days' headings aren't shown")

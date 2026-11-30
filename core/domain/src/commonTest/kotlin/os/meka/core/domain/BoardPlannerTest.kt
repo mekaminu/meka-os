@@ -29,11 +29,11 @@ class BoardPlannerTest {
 
     @Test
     fun hoursNeverSayZeroHours() {
-        assertEquals("45m", BoardPlannerRules.hours(45))
-        assertEquals("1h", BoardPlannerRules.hours(60))
-        assertEquals("4h 05", BoardPlannerRules.hours(245))
-        assertEquals("1h 20", BoardPlannerRules.hours(80))
-        assertEquals("12h", BoardPlannerRules.hours(720))
+        assertEquals("45 min", BoardPlannerRules.hours(45))
+        assertEquals("1 h", BoardPlannerRules.hours(60))
+        assertEquals("4 h 05", BoardPlannerRules.hours(245))
+        assertEquals("1 h 20", BoardPlannerRules.hours(80))
+        assertEquals("12 h", BoardPlannerRules.hours(720))
     }
 
     @Test
@@ -76,19 +76,19 @@ class BoardPlannerTest {
     fun theBudgetPillSaysPlannedAgainstFree() {
         val under = BoardPlannerRules.budget(BoardCapacity(80, 180, 0))
         assertEquals("planned", under.label)
-        assertEquals("1h 20 / 3h", under.value)
+        assertEquals("1 h 20 / 3 h", under.value)
         assertFalse(under.over)
         val over = BoardPlannerRules.budget(BoardCapacity(245, 180, 1))
-        assertEquals("4h 05 / 3h", over.value)
+        assertEquals("4 h 05 / 3 h", over.value)
         assertTrue(over.over)
         assertEquals(1f, over.fill)
         val small = BoardPlannerRules.budget(BoardCapacity(45, 30, 0))
-        assertEquals("45m / 30m", small.value)
+        assertEquals("45 min / 30 min", small.value)
         assertTrue(small.over)
         // Always "planned" against free (Meka 2026-10-24 14:39: no "free 7h" pill); never "0h", never empty.
         val free = BoardPlannerRules.budget(BoardCapacity(0, 420, 2))
         assertEquals("planned", free.label)
-        assertEquals("nothing yet / 7h", free.value)
+        assertEquals("nothing yet / 7 h", free.value)
         assertFalse(free.over)
         assertEquals(0f, free.fill)
         val none = BoardPlannerRules.budget(BoardCapacity(0, 0, 0))
@@ -96,14 +96,14 @@ class BoardPlannerTest {
         assertEquals("nothing yet / no free time", none.value)
         assertFalse(none.over)
         val packed = BoardPlannerRules.budget(BoardCapacity(60, 0, 0))
-        assertEquals("1h / no free time", packed.value)
+        assertEquals("1 h / no free time", packed.value)
         assertTrue(packed.over)
         assertEquals(1f, packed.fill)
         // A compact lane draws it as one line: the value.
-        assertEquals("1h 20 / 3h", BoardPlannerRules.compactLine(under))
-        assertEquals("nothing yet / 7h", BoardPlannerRules.compactLine(free))
+        assertEquals("1 h 20 / 3 h", BoardPlannerRules.compactLine(under))
+        assertEquals("nothing yet / 7 h", BoardPlannerRules.compactLine(free))
         assertEquals("nothing yet / no free time", BoardPlannerRules.compactLine(none))
-        assertEquals("1h / no free time", BoardPlannerRules.compactLine(packed))
+        assertEquals("1 h / no free time", BoardPlannerRules.compactLine(packed))
         // The quality gate's nonsense check finds nothing in any of them.
         listOf(under, over, small, free, none, packed).forEach {
             assertTrue(ScreenSenseRules.problemsIn("${it.label} ${it.value}").isEmpty(), "${it.label} ${it.value}")

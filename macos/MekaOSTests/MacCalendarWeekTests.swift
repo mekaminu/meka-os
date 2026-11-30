@@ -36,7 +36,7 @@ final class MacCalendarWeekTests: XCTestCase {
         XCTAssertEqual(rules.hours.last, "20:00")
         XCTAssertEqual(rules.heightDp(hourDp: rules.HOUR_DP), 13 * 40)
         XCTAssertEqual(rules.minuteDp(minute: 9 * 60 + 30, hourDp: rules.HOUR_DP), 60)
-        XCTAssertEqual(rules.hoursLabel(minutes: 348), "5.8 h")
+        XCTAssertEqual(rules.hoursLabel(minutes: 348), "5 h 50")
     }
 
     func testHourLabelsSitOnTheirLinesAndShortBlocksAreOneLine() {

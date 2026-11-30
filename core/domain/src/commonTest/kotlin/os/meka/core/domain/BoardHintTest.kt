@@ -42,15 +42,15 @@ class BoardHintTest {
         val h = hints.single()
         assertEquals(BoardHintKind.OVER, h.kind)
         assertEquals("gym", h.taskId)
-        assertEquals("Tomorrow is 1h over · move it to today?", h.line)
+        assertEquals("Tomorrow is 1 h over · move it to today?", h.line)
         assertEquals(mon, h.toDay)
-        assertEquals("✦ Tomorrow is 1h over · move it to today?", h.shown)
+        assertEquals("✦ Tomorrow is 1 h over · move it to today?", h.shown)
         // A narrow column says only how far over; the pill says where, short enough to show whole (the walk-throughs
         // 2026-11-02 and 2026-11-08, A6: "over" alone on a line, the pill cut to "Move to").
-        assertEquals("✦ 1h over", h.shownBrief)
+        assertEquals("✦ 1 h over", h.shownBrief)
         assertEquals("Move to today", h.action)
         assertEquals("To today", h.actionBrief)
-        assertEquals("Obi suggests: Tomorrow is 1h over, move it to today?", h.spoken)
+        assertEquals("Obi suggests: Tomorrow is 1 h over, move it to today?", h.spoken)
         assertEquals("Moved “Title gym” to today", BoardHintRules.appliedLine(h, gym.title))
     }
 
@@ -62,10 +62,10 @@ class BoardHintTest {
         val others = listOf(task("a", "Book the MOT for the van", estimate = 60), task("b", "MOT paperwork", estimate = 60))
         val h = BoardHintRules.of(board(mon, days, others), mon, cal).single()
         assertEquals(BoardHintKind.LONGER, h.kind)
-        assertEquals("Usually about 1h for you, not 15m", h.line)
-        assertEquals("Make it 1h", h.action)
+        assertEquals("Usually about 1 h for you, not 15 min", h.line)
+        assertEquals("Make it 1 h", h.action)
         assertEquals(60, h.minutes)
-        assertEquals("“Book the MOT” · about 1h", BoardHintRules.appliedLine(h, mot.title))
+        assertEquals("“Book the MOT” · about 1 h", BoardHintRules.appliedLine(h, mot.title))
         // Close to his usual: nothing to say.
         assertNull(BoardHintRules.longer(card(mot.copy(estimateMinutes = 45)), others))
     }
@@ -77,8 +77,8 @@ class BoardHintTest {
         val h = BoardHintRules.of(board(mon, days), mon, cal).single()
         assertEquals("tm1", h.taskId)
         assertEquals(BoardHintKind.REPLY, h.kind)
-        assertEquals("From an email · give it 15m for the reply?", h.line)
-        assertEquals("15m", h.action)
+        assertEquals("From an email · give it 15 min for the reply?", h.line)
+        assertEquals("15 min", h.action)
     }
 
     @Test

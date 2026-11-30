@@ -56,7 +56,7 @@ class BoardBlockTest {
         val board = WeekBoardRules.build(tasks, emptyList(), now, cal, work)
         val mot = BoardBlockRules.offer(board, "mot", now, emptyList(), cal, work, "google", hasBlock = false)!!
         assertEquals(60, mot.lengthMin)
-        assertEquals("Block time · 1h", mot.heading)
+        assertEquals("Block time · 1 h", mot.heading)
         assertEquals(sat, mot.epochDay)
         assertEquals("09:00–10:00", mot.slots.first().label)
         assertTrue(mot.canBlock)

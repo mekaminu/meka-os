@@ -49,10 +49,10 @@ class BoardNudgeTest {
         assertEquals(BoardNudgeKind.OVER, n.kind)
         assertTrue(n.warns)
         // Wed–Sun all have 7h free; the most room wins, the earlier on a tie (Wed).
-        assertEquals("Today is 1h over · move “Title gym” to Wed?", n.line)
+        assertEquals("Today is 1 h over · move “Title gym” to Wed?", n.line)
         assertEquals("gym", n.fixTaskId)
         assertEquals(mon + 2, n.fixDay)
-        assertEquals("Obi says: Today is 1h over, move “Title gym” to Wed?", n.spoken)
+        assertEquals("Obi says: Today is 1 h over, move “Title gym” to Wed?", n.spoken)
     }
 
     @Test
@@ -63,9 +63,9 @@ class BoardNudgeTest {
         days[0] = day(mon, mon, 255, 195, listOf(cook))
         val (b, w) = board(mon, days)
         val n = BoardNudgeRules.of(b, w, cal)!!
-        assertEquals("Today is 1h over · move “Title batch…” to tomorrow?", n.line)
+        assertEquals("Today is 1 h over · move “Title batch…” to tomorrow?", n.line)
         // The screen reader still hears the whole name.
-        assertEquals("Obi says: Today is 1h over, move “Title batch cook for the week” to tomorrow?", n.spoken)
+        assertEquals("Obi says: Today is 1 h over, move “Title batch cook for the week” to tomorrow?", n.spoken)
         assertEquals("Gym", BoardNudgeRules.clipTitle("Gym"))
         assertEquals("Send the quote", BoardNudgeRules.clipTitle("Send the quote"))
         assertEquals("Batch cook for…", BoardNudgeRules.clipTitle("Batch cook for the week"))
@@ -80,7 +80,7 @@ class BoardNudgeTest {
         days[2] = day(mon + 2, mon, 150, 120, listOf(task("walk", 30, repeat = true), task("form", 120, due = mon + 2)))
         val (b, w) = board(mon, days)
         val n = BoardNudgeRules.of(b, w, cal)!!
-        assertEquals("Wed is 30m over · move something?", n.line)
+        assertEquals("Wed is 30 min over · move something?", n.line)
         assertNull(n.fix)
         assertEquals(-1L, n.fixDay)
     }

@@ -87,7 +87,7 @@ class TodayNewTest {
     fun todaysHeadCountsWhatIsLeftAndHowLong() {
         // The time is the rows' own lengths (b has none, so it adds nothing); the bar still counts b as 30 min.
         val h = EveningCardRules.head(listOf(task("a", 10), task("b")), listOf(task("c", 20)), null)
-        assertEquals("Today · 2 left · 10m", h.label)
+        assertEquals("Today · 2 left · 10 min", h.label)
         assertEquals(20f / 60f, h.progress)
         assertEquals("1 of 3 done", h.doneLine)
         assertEquals("Today · all done", EveningCardRules.head(emptyList(), listOf(task("c")), null).label)
@@ -95,7 +95,7 @@ class TodayNewTest {
         assertEquals("Today", none.label)
         assertEquals(0f, none.progress)
         assertNull(none.doneLine)
-        assertEquals("Today · 1 left · 1h 30m", EveningCardRules.head(listOf(task("a", 90)), emptyList(), null).label)
+        assertEquals("Today · 1 left · 1 h 30", EveningCardRules.head(listOf(task("a", 90)), emptyList(), null).label)
         assertEquals("Today · 1 left", EveningCardRules.head(listOf(task("a")), emptyList(), null).label)
     }
 
@@ -107,10 +107,10 @@ class TodayNewTest {
     fun withUpNextAboveTheRowsAreTheMoreAfterIt() {
         val rows = listOf(task("bins"), task("mot", 30), task("cleaner", 15), task("football", 120))
         val h = EveningCardRules.head(rows, listOf(task("done", 15)), task("gate", 60))
-        assertEquals("Today · 4 more · 2h 45m", h.label)
+        assertEquals("Today · 4 more · 2 h 45", h.label)
         assertEquals("1 of 6 done", h.doneLine)
         // Up next among the rows (it isn't drawn above them) is counted once, as a row.
-        assertEquals("Today · 4 left · 2h 45m", EveningCardRules.head(rows, emptyList(), rows[1]).label)
+        assertEquals("Today · 4 left · 2 h 45", EveningCardRules.head(rows, emptyList(), rows[1]).label)
         // Only Up next open: the head names the list, not "all done".
         assertEquals("Today", EveningCardRules.head(emptyList(), listOf(task("done")), task("gate")).label)
     }

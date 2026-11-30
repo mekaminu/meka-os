@@ -113,8 +113,8 @@ class DayListTest {
         assertEquals(BoardArea.MONEY, list[1].area)
         assertTrue(DayListRules.isList("a\nb"))
         assertFalse(DayListRules.isList("a\n\n"))
-        assertEquals("Added 4 tasks · 15m", DayListRules.addedLine(list))
-        assertEquals("Added “Email Sam” · 15m", DayListRules.addedLine(list.take(1)))
+        assertEquals("Added 4 tasks · 15 min", DayListRules.addedLine(list))
+        assertEquals("Added “Email Sam” · 15 min", DayListRules.addedLine(list.take(1)))
     }
 
     @Test
@@ -125,14 +125,14 @@ class DayListTest {
             card(task("c", "Call the school", null), suggested = 15),
             card(task("d", "Book the MOT", 15, done = true)),
         )), nowMinute = 0, timesOn = true)
-        assertEquals("1h 30m", v.total)
+        assertEquals("1 h 30", v.total)
         assertEquals("1 of 4 done", v.doneLine)
         assertEquals("ends about 10:15", v.endsLine)
         assertEquals(15f / 90f, v.progress)
         assertEquals(listOf("09:00", "09:30", "10:00", null), v.rows.map { it.time })
         assertEquals("Work", v.rows[0].areaLabel)
         assertTrue(v.rows[2].lengthGuessed)
-        assertEquals("15m", v.rows[2].length)
+        assertEquals("15 min", v.rows[2].length)
         assertEquals(listOf("a", "b", "c"), v.openIds)
         assertEquals("Sunday 8 November", v.title.substringAfter("· "))
     }

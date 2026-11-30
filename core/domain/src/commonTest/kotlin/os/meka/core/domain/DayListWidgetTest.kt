@@ -36,7 +36,7 @@ class DayListWidgetTest {
         assertEquals(listOf("b", "c"), w.rows.map { it.id }) // done ones are left off
         assertEquals("14:30", w.rows[0].time)
         assertNull(w.rows[1].time) // no projected starts on the widget
-        assertEquals("Call Sam, 14:30, 15m long", w.rows[0].spoken)
+        assertEquals("Call Sam, 14:30, 15 min long", w.rows[0].spoken)
         assertEquals(40, w.progressPercent) // 30 of 75 planned minutes
         assertNull(w.more)
     }
@@ -65,7 +65,7 @@ class DayListWidgetTest {
     @Test
     fun screenReadersHearTheWholeWidget() {
         val w = DayListWidgetRules.view(list(card(task("b", "Call Sam", 15), time = "14:30")))
-        assertEquals("Today. ${w.line}. Call Sam, 14:30, 15m long", DayListWidgetRules.describe(w))
+        assertEquals("Today. ${w.line}. Call Sam, 14:30, 15 min long", DayListWidgetRules.describe(w))
         assertEquals("Mark done: Call Sam", DayListWidgetRules.tickLabel(w.rows[0]))
     }
 

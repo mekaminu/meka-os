@@ -1701,7 +1701,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rules.START_OVER, "Start over")
         let ghost = GhostCard(taskId: "t1", title: "Book MOT", day: 20_000, minutes: 30, why: "No day yet")
         XCTAssertEqual(ghost.duration, "0:30")
-        XCTAssertEqual(ghost.spoken, "Obi's draft: Book MOT, about 30m, no day yet")
+        XCTAssertEqual(ghost.spoken, "Obi's draft: Book MOT, about 30 min, no day yet")
         // Part 1, slice 2: "plan my week" said to Obi drafts first, then he says it (only a String crosses).
         XCTAssertEqual(rules.spoken(draft: nil), rules.NOTHING_SPOKEN)
         let asked = TalkFlow.shared.heard(s: TalkFlow.shared.start().session, utterance: "plan my week", places: TalkOpenRules.shared.MAC)
@@ -1771,18 +1771,18 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(WeekBoardRules.shared.placeLabel(p: BoardPlace.office), "Office")
         XCTAssertEqual(WeekBoardRules.shared.placeLabel(p: BoardPlace.away), "Away")
         // Slice 3: estimates and capacity.
-        XCTAssertEqual(TaskEstimateRules.shared.label(minutes: 90), "1h 30m")
+        XCTAssertEqual(TaskEstimateRules.shared.label(minutes: 90), "1 h 30")
         XCTAssertEqual(TaskEstimateRules.shared.MENU_TITLE, "How long?")
-        XCTAssertEqual(TaskEstimateRules.shared.choices(estimate: nil, suggested: KotlinInt(int: 30)).map(\.menuLabel), ["15m", "30m · suggested", "1h", "2h"])
-        XCTAssertEqual(BoardCapacity(plannedMin: 300, freeMin: 240, unsized: 0).line, "5h planned · 1h over")
+        XCTAssertEqual(TaskEstimateRules.shared.choices(estimate: nil, suggested: KotlinInt(int: 30)).map(\.menuLabel), ["15 min", "30 min · suggested", "1 h", "2 h"])
+        XCTAssertEqual(BoardCapacity(plannedMin: 300, freeMin: 240, unsized: 0).line, "5 h planned · 1 h over")
         // Option B, slice 1: the planner cards' durations and the day's budget pill.
         let planner = BoardPlannerRules.shared
         XCTAssertEqual(planner.duration(minutes: 45), "0:45")
         let budget = planner.budget(c: BoardCapacity(plannedMin: 245, freeMin: 180, unsized: 0))
         XCTAssertEqual(budget.label, "planned")
-        XCTAssertEqual(budget.value, "4h 05 / 3h")
+        XCTAssertEqual(budget.value, "4 h 05 / 3 h")
         XCTAssertTrue(budget.over)
-        XCTAssertEqual(planner.compactLine(b: planner.budget(c: BoardCapacity(plannedMin: 0, freeMin: 420, unsized: 0))), "nothing yet / 7h")
+        XCTAssertEqual(planner.compactLine(b: planner.budget(c: BoardCapacity(plannedMin: 0, freeMin: 420, unsized: 0))), "nothing yet / 7 h")
         // The Week board made to match Option B: the headers, no folded days, "Any time", "+ add", next week at the weekend.
         let match = BoardMatchRules.shared
         let monday = CivilDate.shared.toEpochDay(year: 2026, month: 10, day: 26)
@@ -1858,7 +1858,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Option B, slice 4: Obi's nudge in the header.
         let nudges = BoardNudgeRules.shared
         XCTAssertEqual(nudges.SPEAKER, "Obi")
-        XCTAssertEqual(nudges.spoken(line: "Mon is 1h over · move something?"), "Obi says: Mon is 1h over, move something?")
+        XCTAssertEqual(nudges.spoken(line: "Mon is 1 h over · move something?"), "Obi says: Mon is 1 h over, move something?")
         let fits = BoardNudge(kind: BoardNudgeKind.fits, line: "Everything fits this week", spoken: "", fix: nil)
         XCTAssertFalse(fits.warns)
         XCTAssertNil(fits.fixTaskId)
@@ -1891,7 +1891,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(head.BUTTON, 36)
         XCTAssertFalse(head.goalHint(empty: true, inHeader: true))
         let empty = BoardPlannerRules.shared.budget(c: BoardCapacity(plannedMin: 0, freeMin: 240, unsized: 0))
-        XCTAssertEqual(head.pillValue(b: empty, narrow: true), "0m / 4h")
+        XCTAssertEqual(head.pillValue(b: empty, narrow: true), "0 min / 4 h")
         let block = DayBlock(key: "t:a", title: "Send the quote", startMinute: 750, endMinute: 795, kind: DayBlockKind.task,
                              done: false, taskId: "a", event: nil, tone: 0, column: 0, columns: 1)
         XCTAssertEqual(block.label, "12:30–13:15")
@@ -1906,13 +1906,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Slice 6: Block time.
         XCTAssertEqual(BoardBlockRules.shared.MENU_TITLE, "Block time")
         let none = BlockOffer(taskId: "t", title: "Book MOT", epochDay: 0, lengthMin: 30, slots: [], provider: nil, moves: false)
-        XCTAssertEqual(none.heading, "Block time · 30m")
+        XCTAssertEqual(none.heading, "Block time · 30 min")
         XCTAssertFalse(none.canBlock)
         XCTAssertEqual(none.line, BoardBlockRules.shared.NO_ACCOUNT)
         // Slice 9: free times in a day's timeline.
         let free = BoardFreeTime(startMs: 0, endMs: 7_200_000, startMinute: 600, endMinute: 720)
         XCTAssertEqual(free.label, "10:00–12:00")
-        XCTAssertEqual(free.lengthLabel, "2h free")
+        XCTAssertEqual(free.lengthLabel, "2 h free")
         XCTAssertEqual(BoardBlockRules.shared.FREE_TITLE, "Free")
         XCTAssertEqual(FreeTimeDrop(line: "x", done: false).done, false)
         // Slice 7: the goals lane.

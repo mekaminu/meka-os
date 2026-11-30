@@ -474,7 +474,7 @@ class StudyTest {
         assertNull(shown.day(today + 1)!!.study)
         // Walk-through 2026-11-02 (A10): the budget pill counts the lessons still to do, never "nothing yet / 2h".
         assertEquals(60, shown.day(today + 2)!!.capacity!!.plannedMin)
-        assertEquals("1h / 2h", BoardPlannerRules.budget(shown.day(today + 2)!!.capacity!!).value)
+        assertEquals("1 h / 2 h", BoardPlannerRules.budget(shown.day(today + 2)!!.capacity!!).value)
         assertEquals(60, shown.day(today)!!.capacity!!.plannedMin) // Welcome 15 + Spreadsheets 45, the rolled-over one too
         assertTrue(shown.day(today + 2)!!.accessibilityLabel.startsWith("Day ${today + 2}, 1 hour planned, 2 hours free"))
         assertEquals(0, shown.day(today + 1)!!.capacity!!.plannedMin) // no lessons that day

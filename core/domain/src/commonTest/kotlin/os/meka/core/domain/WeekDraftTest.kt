@@ -41,7 +41,7 @@ class WeekDraftTest {
 
         val form = ghosts.values.flatten().single { it.taskId == "form" }
         assertEquals("0:30", form.duration)
-        assertEquals("Obi's draft: Trip form, about 30m, due Fri", form.spoken)
+        assertEquals("Obi's draft: Trip form, about 30 min, due Fri", form.spoken)
         assertEquals("✦ Obi's draft · 3 tasks over 3 days", draft.line)
         // Due first, then the carried one; the third is "and 1 more"; the lightest free day left is kept light.
         val formDay = draft.plan.dayLabel(placed.getValue("form"))

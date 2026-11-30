@@ -46,10 +46,10 @@ class BoardFitTest {
     @Test
     fun theCapacityLineIsShortOnACompactLane() {
         val c = BoardCapacity(plannedMin = 90, freeMin = 120, unsized = 0)
-        assertEquals("1h 30m planned · 2h free", BoardFitRules.capacityLine(c, false))
-        assertEquals("1h 30m of 2h", BoardFitRules.capacityLine(c, true))
-        assertEquals("5h · 1h over", BoardCapacity(300, 240, 0).shortLine)
-        assertEquals("7h free", BoardCapacity(0, 420, 2).shortLine)
+        assertEquals("1 h 30 planned · 2 h free", BoardFitRules.capacityLine(c, false))
+        assertEquals("1 h 30 of 2 h", BoardFitRules.capacityLine(c, true))
+        assertEquals("5 h · 1 h over", BoardCapacity(300, 240, 0).shortLine)
+        assertEquals("7 h free", BoardCapacity(0, 420, 2).shortLine)
         // Short enough for a ~110 dp line of micro text (about 16 characters).
         listOf(BoardCapacity(15, 240, 0), BoardCapacity(135, 165, 0), BoardCapacity(600, 540, 0)).forEach {
             assertTrue(it.shortLine.length <= 16, it.shortLine)
@@ -59,7 +59,7 @@ class BoardFitTest {
     @Test
     fun freeTimeOnACompactLaneSaysOnlyWhen() {
         val stretches = listOf(free(10 * 60, 11 * 60), free(19 * 60, 21 * 60))
-        assertEquals("19:00–21:00 · 2h free · +1 more", BoardFitRules.freeLine(stretches, false)!!.label)
+        assertEquals("19:00–21:00 · 2 h free · +1 more", BoardFitRules.freeLine(stretches, false)!!.label)
         val compact = BoardFitRules.freeLine(stretches, true)!!
         assertEquals("19:00–21:00 free · +1 more", compact.label)
         assertEquals(BoardLookRules.freeLine(stretches)!!.spoken, compact.spoken)

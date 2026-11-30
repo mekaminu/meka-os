@@ -11,7 +11,7 @@ class BoardHandsTest {
     fun addRowAndEstimateChips() {
         assertEquals("Add a task for Thu 22", BoardHandRules.addLabel("Thu 22"))
         val chips = BoardHandRules.estimateChips(60)
-        assertEquals(listOf("15m", "30m", "1h", "2h"), chips.map { it.label })
+        assertEquals(listOf("15 min", "30 min", "1 h", "2 h"), chips.map { it.label })
         assertEquals(listOf(false, false, true, false), chips.map { it.picked })
         assertTrue(BoardHandRules.estimateChips(null).none { it.picked })
         // A tap picks; tapping the lit one again clears it.

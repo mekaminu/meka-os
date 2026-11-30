@@ -29,7 +29,7 @@ class BoardLookTest {
         val c = card("a", time = "14:30", line = "Carried 2 days", carried = true, estimate = 30, goal = "Run 5k")
         val chips = BoardLookRules.chips(c)
         assertEquals(listOf(CardChipKind.TIME, CardChipKind.ESTIMATE, CardChipKind.CARRIED, CardChipKind.GOAL), chips.map { it.kind })
-        assertEquals(listOf("14:30", "30m", "Carried 2 days", "◎ Run 5k"), chips.map { it.label })
+        assertEquals(listOf("14:30", "30 min", "Carried 2 days", "◎ Run 5k"), chips.map { it.label })
         assertEquals(CardChipKind.REPEAT, BoardLookRules.chips(card("r", line = "↻ Every weekday")).single().kind)
         assertEquals(CardChipKind.NOTE, BoardLookRules.chips(card("s", line = "Idea")).single().kind)
         // A plain card has no chips; a done card has none at all.
@@ -68,14 +68,14 @@ class BoardLookTest {
     fun freeTimeIsOneQuietLineNeverBoxes() {
         assertNull(BoardLookRules.freeLine(emptyList()))
         val one = BoardLookRules.freeLine(listOf(free(19 * 60, 21 * 60)))!!
-        assertEquals("19:00–21:00 · 2h free", one.label)
+        assertEquals("19:00–21:00 · 2 h free", one.label)
         assertEquals("Free from 19:00 to 21:00", one.spoken)
         // The longest stretch leads, with how many more; equals go to the earlier one.
         val three = BoardLookRules.freeLine(listOf(free(9 * 60, 10 * 60), free(13 * 60, 16 * 60), free(19 * 60, 20 * 60)))!!
-        assertEquals("13:00–16:00 · 3h free · +2 more", three.label)
+        assertEquals("13:00–16:00 · 3 h free · +2 more", three.label)
         assertEquals("Free from 13:00 to 16:00, and 2 more free times", three.spoken)
         val tie = BoardLookRules.freeLine(listOf(free(9 * 60, 10 * 60), free(14 * 60, 15 * 60)))!!
-        assertEquals("09:00–10:00 · 1h free · +1 more", tie.label)
+        assertEquals("09:00–10:00 · 1 h free · +1 more", tie.label)
         assertEquals("Free from 09:00 to 10:00, and 1 more free time", tie.spoken)
     }
 }

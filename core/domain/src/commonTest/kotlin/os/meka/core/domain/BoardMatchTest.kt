@@ -102,7 +102,7 @@ class BoardMatchTest {
         assertEquals("Calendar", cards[0].calendar)
         assertEquals("0:30", cards[1].duration)
         assertEquals("Work", cards[1].calendar)
-        assertEquals("Team stand-up, 09:30, 30m, Work", cards[1].spoken)
+        assertEquals("Team stand-up, 09:30, 30 min, Work", cards[1].spoken)
         assertEquals("Half term, all day, Calendar", cards[0].spoken)
     }
 
@@ -185,7 +185,7 @@ class BoardMatchTest {
     fun theWordPlannedStaysInEveryPillStackedOnANarrowLane() {
         val b = BoardPlannerRules.budget(BoardCapacity(245, 180, 0))
         assertEquals("planned", BoardMatchRules.pillLabel(b))
-        assertEquals("4h 05 / 3h", b.value)
+        assertEquals("4 h 05 / 3 h", b.value)
         assertTrue(BoardMatchRules.pillStacked(compact = true))
         assertFalse(BoardMatchRules.pillStacked(compact = false))
     }

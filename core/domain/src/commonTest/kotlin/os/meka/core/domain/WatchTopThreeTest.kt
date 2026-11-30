@@ -56,7 +56,7 @@ class WatchTopThreeTest {
             listOf(task("p", "Pick up parcel", scheduled = at(14), estimate = 90), task("e", "Email Sam", estimate = 60)),
             at(9), shown = "none",
         )!!
-        assertEquals(listOf("At 14:00 · 1h 30m", "1h"), v.rows.map { it.line })
+        assertEquals(listOf("At 14:00 · 1 h 30", "1 h"), v.rows.map { it.line })
         assertNull(v.moreLine)
     }
 

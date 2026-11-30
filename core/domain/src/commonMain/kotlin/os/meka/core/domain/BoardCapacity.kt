@@ -44,8 +44,7 @@ data class BoardCapacity(val plannedMin: Int, val freeMin: Int, val unsized: Int
 
     /** Screen readers: "3 hours planned, 4 hours free, 2 tasks without a time". */
     val spoken: String get() = buildList {
-        add(line.replace(" · ", ", ").replace(Regex("(\\d+)h")) { "${it.groupValues[1]} hour${if (it.groupValues[1] == "1") "" else "s"}" }
-            .replace(Regex("(\\d+)m")) { "${it.groupValues[1]} minutes" })
+        add(DurationLabel.spokenIn(line.replace(" · ", ", ")))
         if (unsized == 1) add("1 task without a time") else if (unsized > 1) add("$unsized tasks without a time")
     }.joinToString(", ")
 }
@@ -73,17 +72,8 @@ object TaskEstimateRules {
         "put", "out", "off", "back", "new", "all", "any",
     )
 
-    /** "15m", "1h", "1h 30m", "0m". */
-    fun label(minutes: Int): String {
-        val m = minutes.coerceAtLeast(0)
-        val h = m / 60
-        val r = m % 60
-        return when {
-            h == 0 -> "${r}m"
-            r == 0 -> "${h}h"
-            else -> "${h}h ${r}m"
-        }
-    }
+    /** "15 min", "1 h", "1 h 30", "0 min": the one way a length reads across the app ([DurationLabel]). */
+    fun label(minutes: Int): String = DurationLabel.of(minutes)
 
     /** Lower-case words of three letters or more, without the filler words. */
     fun words(title: String): Set<String> =

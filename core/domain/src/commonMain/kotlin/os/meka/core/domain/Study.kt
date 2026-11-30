@@ -385,9 +385,7 @@ object StudyRules {
     /** "45 min", "1 h", "1 h 30"; "" for none. */
     fun minsLabel(mins: Int?): String = when {
         mins == null || mins <= 0 -> ""
-        mins < 60 -> "$mins min"
-        mins % 60 == 0 -> "${mins / 60} h"
-        else -> "${mins / 60} h ${mins % 60}"
+        else -> DurationLabel.of(mins)
     }
 
     /** "about 18 h", "about 40 min", rounding to the half hour from an hour up. */
@@ -506,14 +504,14 @@ object StudyRules {
         if (l.suggested && !l.done && l.plannedDay != null) {
             val chip = StudyAutoRules.chip(l.plannedDay, today)
             val spoken = listOfNotNull(
-                l.title, mins.takeIf { it.isNotEmpty() }?.replace(" min", " minutes")?.replace(" h", " hours"),
+                l.title, mins.takeIf { it.isNotEmpty() }?.let(DurationLabel::spokenIn),
                 "suggested for ${plannedLabel(l.plannedDay, today)}",
             ).joinToString(", ")
             return StudyLessonRow(l.id, l.title, mins, false, spoken, chip, plannedDay = null, late = false, suggested = true)
         }
         val planned = if (l.done) null else l.plannedDay?.let { plannedLabel(it, today) }
         val spoken = listOfNotNull(
-            l.title, mins.takeIf { it.isNotEmpty() }?.replace(" min", " minutes")?.replace(" h", " hours"),
+            l.title, mins.takeIf { it.isNotEmpty() }?.let(DurationLabel::spokenIn),
             planned?.let { "planned for ${it.replace(" · ", ", ")}" }, if (l.done) "done" else null,
         ).joinToString(", ")
         return StudyLessonRow(l.id, l.title, mins, l.done, spoken, planned, l.plannedDay, late = !l.done && (l.plannedDay ?: today) < today)

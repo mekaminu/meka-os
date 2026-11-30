@@ -28,10 +28,10 @@ class BoardCapacityTest {
 
     @Test
     fun labelsReadShortAndSnapToTheFourChoices() {
-        assertEquals("15m", TaskEstimateRules.label(15))
-        assertEquals("1h", TaskEstimateRules.label(60))
-        assertEquals("1h 30m", TaskEstimateRules.label(90))
-        assertEquals("0m", TaskEstimateRules.label(-5))
+        assertEquals("15 min", TaskEstimateRules.label(15))
+        assertEquals("1 h", TaskEstimateRules.label(60))
+        assertEquals("1 h 30", TaskEstimateRules.label(90))
+        assertEquals("0 min", TaskEstimateRules.label(-5))
         assertEquals(15, TaskEstimateRules.snap(5))
         assertEquals(30, TaskEstimateRules.snap(40))
         assertEquals(60, TaskEstimateRules.snap(75))
@@ -59,9 +59,9 @@ class BoardCapacityTest {
     @Test
     fun theMenuTicksTheOneSetOrMarksTheGuess() {
         val guessed = TaskEstimateRules.choices(null, 30)
-        assertEquals(listOf("15m", "30m · suggested", "1h", "2h"), guessed.map { it.menuLabel })
+        assertEquals(listOf("15 min", "30 min · suggested", "1 h", "2 h"), guessed.map { it.menuLabel })
         val set = TaskEstimateRules.choices(60, 30)
-        assertEquals(listOf("15m", "30m", "✓ 1h", "2h"), set.map { it.menuLabel })
+        assertEquals(listOf("15 min", "30 min", "✓ 1 h", "2 h"), set.map { it.menuLabel })
     }
 
     @Test
@@ -98,19 +98,19 @@ class BoardCapacityTest {
         assertEquals(12 * 60, s.freeMin)
         assertEquals(1, s.unsized)
         assertFalse(s.over)
-        assertEquals("3h planned · 12h free", s.line)
+        assertEquals("3 h planned · 12 h free", s.line)
         assertEquals(0.25f, s.fill)
         assertTrue(b.day(sat)!!.accessibilityLabel.endsWith("3 hours planned, 12 hours free, 1 task without a time"))
-        assertEquals("1h", b.day(sat)!!.cards.first { it.id == "mot" }.estimate)
-        assertEquals("09:00 · 1h", b.day(sat)!!.cards.first { it.id == "mot" }.meta)
+        assertEquals("1 h", b.day(sat)!!.cards.first { it.id == "mot" }.estimate)
+        assertEquals("09:00 · 1 h", b.day(sat)!!.cards.first { it.id == "mot" }.meta)
 
         val thu = b.day(today + 1)!!.capacity!!
-        assertTrue(thu.over, "4h planned on an office day with 3h free")
-        assertEquals("4h planned · 1h over", thu.line)
+        assertTrue(thu.over, "4 h planned on an office day with 3 h free")
+        assertEquals("4 h planned · 1 h over", thu.line)
         assertEquals(1f, thu.fill)
 
         assertNull(b.day(today - 1)!!.capacity, "no capacity on a day gone by")
-        assertEquals("12h free", b.day(today + 4)!!.capacity!!.line)
+        assertEquals("12 h free", b.day(today + 4)!!.capacity!!.line)
     }
 
     @Test
@@ -124,7 +124,7 @@ class BoardCapacityTest {
         )
         val card = b.day(today)!!.cards.single()
         assertEquals(30, card.suggestedMinutes)
-        assertEquals("30m · suggested", card.estimateChoices[1].menuLabel)
+        assertEquals("30 min · suggested", card.estimateChoices[1].menuLabel)
         assertNull(card.estimate)
     }
 

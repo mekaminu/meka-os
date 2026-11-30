@@ -135,7 +135,7 @@ object BoardHintRules {
     fun reply(card: BoardCard): BoardHint? {
         val t = card.task
         if (card.done || t.isRepeating || t.estimateMinutes != null || card.source != CardSource.MAIL) return null
-        return BoardHint(t.id, BoardHintKind.REPLY, "reply", "From an email · give it ${REPLY_MIN}m for the reply?", "${REPLY_MIN}m", minutes = REPLY_MIN)
+        return BoardHint(t.id, BoardHintKind.REPLY, "reply", "From an email · give it ${TaskEstimateRules.label(REPLY_MIN)} for the reply?", TaskEstimateRules.label(REPLY_MIN), minutes = REPLY_MIN)
     }
 
     /** True when he put away the thought [key] on [task] ([Task.boardHintNo]). */

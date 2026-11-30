@@ -40,17 +40,8 @@ object BoardPlannerRules {
         return "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
     }
 
-    /** The budget's hours: 45 → "45m", 60 → "1h", 245 → "4h 05". Never "0h": under an hour is minutes. */
-    fun hours(minutes: Int): String {
-        val m = minutes.coerceAtLeast(0)
-        val h = m / 60
-        val r = m % 60
-        return when {
-            h == 0 -> "${r}m"
-            r == 0 -> "${h}h"
-            else -> "${h}h ${r.toString().padStart(2, '0')}"
-        }
-    }
+    /** The budget's hours: 45 → "45 min", 60 → "1 h", 245 → "4 h 05" ([DurationLabel]). Never "0 h": under an hour is minutes. */
+    fun hours(minutes: Int): String = DurationLabel.of(minutes)
 
     /** The card's top line, or null when it has neither a time nor an estimate. */
     fun top(card: BoardCard): PlannerCardTop? {

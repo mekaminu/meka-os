@@ -8281,3 +8281,17 @@ everything's; core `AskFieldRules.conversationEmpty(idle, searching)` drops the 
 until a shot shows the same overlap. Tests: core `AskFieldTest.theConversationIsEmptyOnlyWhileMatchesShowAndNothingIsAsked`;
 `AskScreensTest.handRows` checks the tabs sit within 24 dp of "See all" and the focused empty field's placeholder starts
 at least 4 dp after the field's start. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 191 (2026-11-30): A22's one way to write a length
+The walk-through (g4a 18) found lengths written three ways on sibling screens: "1h 30m" / "15m" (the Day list and Week
+board, from `TaskEstimateRules.label`), "1 h" / "40 min" (Study's `minsLabel`) and "5.5 h" (the Calendar's booked hours,
+`CalendarWeekRules.hoursLabel`). Fix: core `DurationLabel.of` ("15 min", "1 h", "1 h 30", "1 h 05", as Study, the week
+ahead and the event sheet already wrote it) is now what `TaskEstimateRules.label`, `BoardPlannerRules.hours`,
+`StudyRules.minsLabel` and `CalendarWeekRules.hoursLabel` (to the nearest 5 minutes) return, so every Board pill, card,
+hint, nudge, Today's head, the brief's plan line, the watch's top three, the Day list widget and the Calendar's "Booked
+this week" agree; Obi's reply hint says "give it 15 min". `DurationLabel.spokenIn` reads lengths in words for screen
+readers (the Board's capacity and Study's rows; Study had said "1 hours"). The narrow pill's empty "0m" is "0 min".
+Typed input ("30m", "1h30") is still read as before. Fasting keeps its own clock-style figures (next in A22). Tests: core
+`DurationLabelTest`, every Board/Day list/Today/Study/Calendar test's strings; facade `WeekBoardFacadeTest`,
+`DayListFacadeTest`, `BoardHandsFacadeTest`; the Fold's Day list screen tests; the Mac's bridge and calendar tests.
+Mac checked nightly.

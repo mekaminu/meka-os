@@ -7,8 +7,8 @@ import XCTest
 final class DeskDayListSnapshotTests: XCTestCase {
     private func widgetView(open: Int, more: String? = nil) -> WidgetDayList {
         let rows = (0..<open).map { i in
-            WidgetDayListRow(id: "t\(i)", title: "Task \(i)", time: i == 0 ? "09:00" : nil, length: "30m",
-                             spoken: "Task \(i), 30m long")
+            WidgetDayListRow(id: "t\(i)", title: "Task \(i)", time: i == 0 ? "09:00" : nil, length: "30 min",
+                             spoken: "Task \(i), 30 min long")
         }
         return WidgetDayList(title: "Today", line: "1 of \(open + 1) done · ends about 11:15", progressPercent: 25,
                              rows: rows, more: more, empty: false)

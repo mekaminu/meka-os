@@ -40,8 +40,8 @@ class DayListBoardTest {
         val strip = DayListBoardRules.strip(board.weeks[0])
         assertEquals(listOf("M", "T", "W", "T", "F", "S", "S"), strip.map { it.letter })
         assertEquals(listOf("9", "10", "11"), strip.take(3).map { it.number })
-        assertEquals(listOf("45m", "1h 30m", "·"), strip.take(3).map { it.length })
-        assertEquals("Tuesday 10 November, today, 1h 30m planned", strip[1].spoken)
+        assertEquals(listOf("45 min", "1 h 30", "·"), strip.take(3).map { it.length })
+        assertEquals("Tuesday 10 November, today, 1 h 30 planned", strip[1].spoken)
         assertEquals("Wednesday 11 November, nothing planned", strip[2].spoken)
         // The day's total on its Day list says the same as its pill.
         assertEquals(strip[1].length, DayListRules.view(board.weeks[0].days[1], 0, true).total)
@@ -51,7 +51,7 @@ class DayListBoardTest {
     fun theHeaderNamesTheMonthTheWeekAndItsTotal() {
         val h = DayListBoardRules.head(board.weeks[0])
         assertEquals("November", h.month)
-        assertEquals("Week 46 · 2h 15m planned", h.weekLine)
+        assertEquals("Week 46 · 2 h 15 planned", h.weekLine)
         // Folded, the week alone, as the folded mockup: never a total cut in half beside the month (A10, week 4).
         assertEquals("Week 46", h.foldedLine)
         assertEquals("Week 47", DayListBoardRules.head(board.weeks[1]).foldedLine)

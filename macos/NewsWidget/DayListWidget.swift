@@ -33,8 +33,8 @@ struct DeskDayListEntry: TimelineEntry {
         snapshot: DeskDayListSnapshot(
             title: "Today", line: "1 of 4 done · ends about 11:15", progressPercent: 25,
             rows: [
-                .init(id: "p1", title: "Your tasks for today", time: "09:00", length: "30m", spoken: "", tickLabel: ""),
-                .init(id: "p2", title: "Tick one off here", time: nil, length: "15m", spoken: "", tickLabel: ""),
+                .init(id: "p1", title: "Your tasks for today", time: "09:00", length: "30 min", spoken: "", tickLabel: ""),
+                .init(id: "p2", title: "Tick one off here", time: nil, length: "15 min", spoken: "", tickLabel: ""),
                 .init(id: "p3", title: "Or add more", time: nil, length: nil, spoken: "", tickLabel: ""),
             ],
             more: nil, empty: false, emptyHint: "", addLabel: "+ Add tasks", spoken: "Today",

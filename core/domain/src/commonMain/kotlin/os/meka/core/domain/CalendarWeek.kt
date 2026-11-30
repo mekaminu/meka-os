@@ -340,10 +340,10 @@ object CalendarWeekRules {
     const val AT_THE_WEEKEND = "at the weekend"
     const val ON_OTHER_DAYS = "on other days"
 
-    /** "5.8 h" · "0 h" · "12 h" */
+    /** "5 h 50" · "0 h" · "12 h": to the nearest 5 minutes, written as every other length ([DurationLabel]). */
     fun hoursLabel(minutes: Int): String {
-        val tenths = (minutes * 10 + 30) / 60
-        return if (tenths % 10 == 0) "${tenths / 10} h" else "${tenths / 10}.${tenths % 10} h"
+        val m = ((minutes.coerceAtLeast(0) + 2) / 5) * 5
+        return if (m == 0) "0 h" else DurationLabel.of(m)
     }
 
     private fun timedMinutes(d: Long, events: List<CalendarEvent>, calendar: LocalCalendar): Int {

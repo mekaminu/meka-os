@@ -24,7 +24,7 @@ class BoardFreeTimeTest {
         val lunch = listOf(event("lunch", at(sat, 13, 10), at(sat, 14, 20)))
         val free = BoardBlockRules.freeTimes(sat, today, now, lunch, cal, work)
         assertEquals(listOf("09:00–13:00", "14:30–21:00"), free.map { it.label })
-        assertEquals("4h free", free[0].lengthLabel)
+        assertEquals("4 h free", free[0].lengthLabel)
         assertEquals(1f, free[1].weight)
         assertEquals("Free from 09:00 to 13:00, drop a task here to block it", free[0].spoken)
         // Today at the office: only the evening after the commute.
@@ -54,7 +54,7 @@ class BoardFreeTimeTest {
         val free = BoardBlockRules.freeTimes(sat, today, now, busy, cal, work).single()
         assertEquals("09:00–09:45", free.label)
         assertNull(BoardBlockRules.dropSlot(free, 60, 0f, sat, cal))
-        assertEquals("“Book MOT” needs 1h · only 45m free there", BoardBlockRules.tooShort("Book MOT", 60, free))
+        assertEquals("“Book MOT” needs 1 h · only 45 min free there", BoardBlockRules.tooShort("Book MOT", 60, free))
     }
 
     @Test

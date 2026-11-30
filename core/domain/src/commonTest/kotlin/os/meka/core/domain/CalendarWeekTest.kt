@@ -40,12 +40,12 @@ class CalendarWeekTest {
         assertEquals("November 2026", g.title)
         assertEquals("Week 46", g.weekLabel)
         assertEquals(listOf("Mon 9", "Tue 10", "Wed 11", "Thu 12", "Fri 13"), g.days.map { "${it.weekday} ${it.number}" })
-        // The whole week counts, Saturday's match too: 15 + 60 + 80 minutes = 2.6 h.
-        assertEquals("2.6 h", g.booked)
-        // The match's 1.3 h is off the five-day grid, so the line says where it is (A10, week 4).
-        assertEquals("1.3 h at the weekend", g.outOfView)
-        assertEquals("Booked this week 2.6 h · 1.3 h at the weekend", g.bookedLine)
-        assertEquals("Week 46 · booked 2.6 h", g.foldedLine)
+        // The whole week counts, Saturday's match too: 15 + 60 + 80 minutes = 2 h 35, written as every length (A22).
+        assertEquals("2 h 35", g.booked)
+        // The match's 1 h 20 is off the five-day grid, so the line says where it is (A10, week 4).
+        assertEquals("1 h 20 at the weekend", g.outOfView)
+        assertEquals("Booked this week 2 h 35 · 1 h 20 at the weekend", g.bookedLine)
+        assertEquals("Week 46 · booked 2 h 35", g.foldedLine)
         assertTrue(g.days[0].isToday)
         assertEquals(19 * 60 + 20, g.days[0].nowMinute)
         assertNull(g.days[1].nowMinute)
@@ -263,6 +263,8 @@ class CalendarWeekTest {
         assertEquals(listOf("Week", "Board", "Agenda"), CalendarMode.entries.map { it.label })
         assertEquals("0 h", CalendarWeekRules.hoursLabel(0))
         assertEquals("12 h", CalendarWeekRules.hoursLabel(720))
+        assertEquals("5 h 50", CalendarWeekRules.hoursLabel(348))
+        assertEquals("10 min", CalendarWeekRules.hoursLabel(9))
     }
 
     private fun block(start: Int, end: Int) =

@@ -34,12 +34,12 @@ class DayListFacadeTest {
         val day = fold.weekBoard.value.todayEpochDay + 2
 
         val one = fold.addToDayList("Complete feedbacks 30m #work", day)!!
-        assertEquals("Added “Complete feedbacks” · 30m", one.line)
+        assertEquals("Added “Complete feedbacks” · 30 min", one.line)
         now += 1_000L
         val two = fold.addToDayList("Dentist 14:00 1h", day)!!
         now += 1_000L
         val list = fold.addToDayList("- Email Sam 15m\n- Pay the nursery #money\n\n", day)!!
-        assertEquals("Added 2 tasks · 15m", list.line)
+        assertEquals("Added 2 tasks · 15 min", list.line)
         assertNull(fold.addToDayList("  #work 30m ", day))
 
         var v = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
@@ -47,7 +47,7 @@ class DayListFacadeTest {
         assertEquals(listOf("Complete feedbacks", "Email Sam", "Pay the nursery", "Dentist"), v.rows.map { it.title })
         assertEquals(listOf("09:00", "09:30", "09:45", "14:00"), v.rows.map { it.time })
         assertEquals(listOf(false, false, false, true), v.rows.map { it.timeIsSet })
-        assertEquals(listOf("30m", "15m", null, "1h"), v.rows.map { it.length })
+        assertEquals(listOf("30 min", "15 min", null, "1 h"), v.rows.map { it.length })
         assertEquals(BoardArea.WORK, v.rows[0].area)
         assertEquals(BoardArea.MONEY, v.rows[2].area)
         assertEquals("ends about 15:00", v.endsLine)
@@ -101,7 +101,7 @@ class DayListFacadeTest {
         fold.tick()
         val day = fold.weekBoard.value.todayEpochDay + 2
         val added = fold.sayToDayList("call the garage then half an hour of email for work then pick up the boys at half past three", day)!!
-        assertEquals("Added 3 tasks · 30m", added.line)
+        assertEquals("Added 3 tasks · 30 min", added.line)
         assertNull(fold.sayToDayList("um then", day))
         val v = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
         assertEquals(listOf("Call the garage", "Email", "Pick up the boys"), v.rows.map { it.title })

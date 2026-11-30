@@ -127,7 +127,7 @@ class DayListScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", name))
         assertTrue(shows("Complete feedbacks") && shows("Call the school about Friday") && shows("Book the MOT"), "$name: the rows aren't listed")
         assertTrue(shows("1 of 3 done"), "$name: the done line isn't shown")
-        assertTrue(shows("1h"), "$name: the day's total isn't shown")
+        assertTrue(shows("1 h"), "$name: the day's total isn't shown")
         assertTrue(shows("Work") && shows("Family"), "$name: the areas aren't shown")
         assertTrue(shows("Paste a list") && shows("Fit times from"), "$name: Paste a list or Fit times is missing")
         // A18: Fit times starts where the rows do (it read the wall clock and offered 19:30). Walk-through 2026-11-22 A3:
@@ -141,7 +141,7 @@ class DayListScreensTest {
         compose.onNode(hasSetTextAction()).performTextInput("Pay the nursery 15m #money")
         compose.onNode(hasSetTextAction()).performImeAction()
         // The line is drawn through LoneWordGlue (the last words held together), so look for it as drawn.
-        val addedLine = LoneWordGlue.kept("Added “Pay the nursery” · 15m")
+        val addedLine = LoneWordGlue.kept("Added “Pay the nursery” · 15 min")
         until { shows(addedLine) }
         assertTrue(shows(addedLine), "$name: the add isn't said")
         val day = core.weekBoard.value.day(core.weekBoard.value.todayEpochDay)!!
@@ -161,7 +161,7 @@ class DayListScreensTest {
         // Walk-through 2026-11-15, A15 (g4a 14): "No estimate" sat alone on a second row; the length chips share out.
         val lengths = TaskEstimateRules.CHOICES.map { TaskEstimateRules.label(it) } + TaskEstimateRules.CLEAR
         assertTrue(ScreenShots.assertNoChipAlone(compose, "$name-sheet", labels = lengths, underTag = DAY_TASK_SHEET_TAG) >= 4, "$name-sheet: no length chips")
-        compose.onAllNodes(hasText("1h") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onAllNodes(hasText("1 h") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         val id = day.cards.single { it.title == "Complete feedbacks" }.id
         until { core.weekBoard.value.day(day.epochDay)?.cards?.single { it.id == id }?.task?.estimateMinutes == 60 }
         assertEquals(60, core.weekBoard.value.day(day.epochDay)!!.cards.single { it.id == id }.task.estimateMinutes)

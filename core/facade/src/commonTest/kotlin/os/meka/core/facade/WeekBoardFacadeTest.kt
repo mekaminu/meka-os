@@ -143,17 +143,17 @@ class WeekBoardFacadeTest {
         fold.tick()
         val today = fold.weekBoard.value.todayEpochDay
         val id = fold.addOnBoard("Book MOT", today + 2)!!
-        assertEquals("“Book MOT” · about 30m", fold.setEstimate(id, 30))
+        assertEquals("“Book MOT” · about 30 min", fold.setEstimate(id, 30))
         val day = fold.weekBoard.value.day(today + 2)!!
-        assertEquals("30m", day.cards.single().estimate)
+        assertEquals("30 min", day.cards.single().estimate)
         assertEquals(30, day.capacity!!.plannedMin)
 
         fold.syncNow(); mac.syncNow()
-        assertEquals("30m", mac.weekBoard.value.day(today + 2)!!.cards.single().estimate)
+        assertEquals("30 min", mac.weekBoard.value.day(today + 2)!!.cards.single().estimate)
 
-        assertEquals("“Book MOT” · about 1h", fold.setEstimate(id, 60))
+        assertEquals("“Book MOT” · about 1 h", fold.setEstimate(id, 60))
         assertTrue(fold.undoEstimate())
-        assertEquals("30m", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
+        assertEquals("30 min", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
         assertFalse(fold.undoEstimate())
         assertEquals("“Book MOT” · no estimate", fold.setEstimate(id, null))
         assertNull(fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
@@ -172,13 +172,13 @@ class WeekBoardFacadeTest {
         val week = board.weeks.first { w -> w.days.any { it.epochDay == today + 2 } }.startEpochDay
         val hint = fold.boardHints(board, week).single { it.taskId == car }
         assertEquals(os.meka.core.domain.BoardHintKind.LONGER, hint.kind)
-        assertEquals("Usually about 1h for you, not 15m", hint.line)
+        assertEquals("Usually about 1 h for you, not 15 min", hint.line)
 
-        assertEquals("“Book the MOT” · about 1h", fold.applyBoardHint(hint))
-        assertEquals("1h", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
+        assertEquals("“Book the MOT” · about 1 h", fold.applyBoardHint(hint))
+        assertEquals("1 h", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
         assertTrue(fold.boardHints(fold.weekBoard.value, week).none { it.taskId == car })
         assertTrue(fold.undoBoardHint())
-        assertEquals("15m", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
+        assertEquals("15 min", fold.weekBoard.value.day(today + 2)!!.cards.single().estimate)
         assertFalse(fold.undoBoardHint())
 
         assertEquals(os.meka.core.domain.BoardHintRules.PUT_AWAY, fold.dismissBoardHint(car, hint.key))
@@ -301,14 +301,14 @@ class WeekBoardFacadeTest {
 
         fold.refreshCalendarAccounts()
         val offer = fold.blockOffer(id)!!
-        assertEquals("Block time · 30m", offer.heading)
+        assertEquals("Block time · 30 min", offer.heading)
         assertEquals(listOf("09:00–09:30", "10:00–10:30", "11:00–11:30", "12:00–12:30"), offer.slots.map { it.label })
         assertEquals("Adds it to Google as busy time when you tap a start", offer.line)
         assertTrue(fold.calendarEditLines.value.isEmpty(), "nothing before his tap")
 
         assertEquals("Blocked “Book MOT” · Sat 10 Oct 10:00–10:30 in Google", fold.blockOnBoard(id, offer.slots[1].startMs))
         val card = fold.weekBoard.value.day(today + 2)!!.cards.single()
-        assertEquals("10:00 · 30m", card.meta)
+        assertEquals("10:00 · 30 min", card.meta)
         assertEquals(listOf("Adding “Book MOT” to Google"), fold.calendarEditLines.value.map { it.text })
         assertTrue(fold.weekBoard.value.day(today + 2)!!.chips.isEmpty(), "the task stands for its block")
         assertTrue(fold.blockOffer(id)!!.moves)
@@ -345,7 +345,7 @@ class WeekBoardFacadeTest {
         assertTrue(drop.done)
         assertEquals("Blocked “Book MOT” · Sat 10 Oct 14:45–15:15 in Google", drop.line)
         assertTrue(fold.weekBoard.value.day(today + 1)!!.cards.isEmpty())
-        assertEquals("14:45 · 30m", fold.weekBoard.value.day(sat)!!.cards.single().meta)
+        assertEquals("14:45 · 30 min", fold.weekBoard.value.day(sat)!!.cards.single().meta)
         assertEquals(listOf("Adding “Book MOT” to Google"), fold.calendarEditLines.value.map { it.text })
 
         assertTrue(fold.undoBlock())
@@ -357,7 +357,7 @@ class WeekBoardFacadeTest {
         val monday = fold.weekBoard.value.weeks[0].startEpochDay
         fold.parkOnBoard(id, monday, 0)
         assertTrue(fold.dropOnFreeTime(id, sat, free.startMs, 0f)!!.done)
-        assertEquals("09:00 · 30m", fold.weekBoard.value.day(sat)!!.cards.single().meta)
+        assertEquals("09:00 · 30 min", fold.weekBoard.value.day(sat)!!.cards.single().meta)
         assertTrue(fold.weekBoard.value.weeks[0].lane.isEmpty())
         assertTrue(fold.undoBlock())
         assertEquals(listOf(id), fold.weekBoard.value.weeks[0].lane.map { it.id })

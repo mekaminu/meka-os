@@ -261,7 +261,7 @@ class MorningBriefTest {
         val due = WaitingItem("w", "Quote", "Casey", null, 0L, null, 0L, DueState.DUE, "Casey · chase today", false)
         assertNull(BriefRules.waitingHead(listOf(due), 1))
         assertEquals("2 more to chase today", BriefRules.waitingHead(listOf(due), 3))
-        assertEquals("About 3h 30m of tasks", DayPlan(0, 4, 210).line)
+        assertEquals("About 3 h 30 of tasks", DayPlan(0, 4, 210).line)
         assertEquals("1 to do today", BriefRules.habitsShown("1 habit to do today"))
         assertEquals("1 behind · 2 to do today", BriefRules.habitsShown("1 habit behind · 2 to do today"))
         assertEquals("All on track", BriefRules.habitsShown("All habits on track"))

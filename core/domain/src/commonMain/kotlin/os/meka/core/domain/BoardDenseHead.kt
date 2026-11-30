@@ -45,7 +45,7 @@ object BoardDenseHeadRules {
     const val ADD_SP = 11f
 
     /** Nothing planned yet, on a narrow lane's one line of figures: "0m / 4h" (a bare dash read as a fault; A6, 2026-10-30). */
-    const val NOTHING_SHORT = "0m"
+    const val NOTHING_SHORT = "0 min"
 
     /** Whether the week's goals sit in the header's row (unfolded and the Mac) rather than a row of their own. */
     fun goalsInHeader(wide: Boolean): Boolean = wide
