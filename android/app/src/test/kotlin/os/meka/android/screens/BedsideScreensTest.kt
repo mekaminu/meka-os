@@ -50,6 +50,9 @@ import os.meka.core.domain.FoldModeRules
 import os.meka.core.domain.FoldPosture
 import os.meka.core.domain.HeadlineFields
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
+import androidx.compose.ui.semantics.SemanticsProperties
 import os.meka.core.domain.LocalClock
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.WatchFaceRules
@@ -238,6 +241,20 @@ class BedsideScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        // Walk-through 2026-11-22 A22: "First thing 07:00 Gym before / work · 1 event · 2 tasks" and "… · home / about
+        // 16:50"; a line that wraps breaks at a dot, never mid-part and never on a dot.
+        ScreenShots.assertNoDotEndingALine(compose, name, lines)
+        lines.filter { " · " in it }.forEach { line -> assertWrapsAtDots(name, line) }
+    }
+
+    /** A " · " line that takes more than one line breaks only between its parts (A22). */
+    private fun assertWrapsAtDots(name: String, line: String) {
+        val drawn = ScreenShots.texts(compose).firstOrNull { DotBreak.plain(it) == DateGlue.plain(line) } ?: return
+        if (DotBreak.BREAK !in drawn) return
+        val parts = DateGlue.plain(line).split(" · ").toSet()
+        drawn.split(DotBreak.BREAK).forEach { l ->
+            DateGlue.plain(l).split(" · ").forEach { if (it !in parts) fail("$name: \"$line\" broke inside \"$it\"") }
+        }
     }
 
     private fun shoot(name: String, scene: Scene, theme: ThemeChoice = ThemeChoice.DARK) {
@@ -291,7 +308,10 @@ class BedsideScreensTest {
         val nodes = compose.onAllNodes(hasTestTag(BEDSIDE_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         val card = nodes.singleOrNull()?.boundsInRoot ?: fail("$name: ${nodes.size} cards for what's next, not one")
         words.distinct().forEach { text ->
-            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            // A line laid by DotListText may break at a dot; it is matched as its plain words.
+            val word = compose.onAllNodes(SemanticsMatcher("drawn \"$text\"") { n ->
+                n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { DotBreak.plain(it.text) == DateGlue.plain(text) }
+            }, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
                 ?: fail("$name: \"$text\" isn't on the clock")
             if (word.left < card.left || word.right > card.right || word.top < card.top || word.bottom > card.bottom) {
                 fail("$name: \"$text\" sits bare on the page, not inside the card")

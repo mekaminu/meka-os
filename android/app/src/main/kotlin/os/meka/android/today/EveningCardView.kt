@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -100,8 +101,9 @@ private fun EveningStepRow(index: Int, step: EveningStep, onOpen: () -> Unit) {
             // Walk-through 2026-11-15, A15 (g3a 15): "Plan tomorrow · Thu 22 Oct · 1 event · first 1…" was cut on the
             // cover with room below; the line wraps to a second line, its last words going down whole. Walk-through
             // 2026-11-22 A1: a full Thursday ("1 event · 2 tasks · 1 bill due · first 07:00 Gym before work") needs a third
-            // on the cover, so it may take three.
-            Text(LoneWordGlue.kept(step.line), style = MekaType.itemMeta, color = Meka.colors.textTertiary, maxLines = 3,
+            // on the cover, so it may take three. Walk-through 2026-11-22 A22: "Thu 22 Oct · nothing / planned yet" broke
+            // mid-part; a line that wraps breaks at a dot and drops it.
+            DotListText(step.line, style = MekaType.itemMeta, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept, maxLines = 3,
                 overflow = TextOverflow.Ellipsis)
         }
         Text("›", style = MekaType.body, color = Meka.colors.textTertiary)

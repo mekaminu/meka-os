@@ -69,7 +69,9 @@ private struct MacEveningStepRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(step.title).font(MekaType.body)
                         .foregroundStyle(step.done ? palette.textSecondary : palette.textPrimary).lineLimit(1)
-                    Text(LoneWordGlue.shared.kept(line: step.line)).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).lineLimit(1...2) // A15: wraps whole, never cut
+                    // A15: wraps whole, never cut; A22 (walk-through 2026-11-22): a wrapped line breaks at a dot, not "nothing / planned yet".
+                    DotListText(text: step.line, style: .itemMeta, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary).lineLimit(1...3)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary)

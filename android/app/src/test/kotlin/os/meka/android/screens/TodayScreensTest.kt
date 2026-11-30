@@ -618,6 +618,12 @@ class TodayScreensTest {
         // Walk-through 2026-11-22 A1: Plan tomorrow read "nothing planned yet" (or the 10:00 planning meeting) while Tomorrow
         // and the bedside start Thursday with the gym at 07:00. It is the same Thursday (ShotLife).
         ScreenShots.assertShows(compose, "evening", "first 07:00")
+        // Walk-through 2026-11-22 A22: the cover's Plan tomorrow read "Thu 22 Oct · nothing / planned yet"; its line breaks
+        // at a dot where it wraps, never on one.
+        val planLine = ScreenShots.texts(compose).map { os.meka.core.domain.DotBreak.plain(it) }.first { "first 07:00" in it && " · " in it }
+        ScreenShots.assertNoDotEndingALine(compose, "evening", listOf(planLine))
+        ScreenShots.assertNoDotStartingALine(compose, "evening", listOf(planLine))
+        ScreenShots.assertNoLoneWords(compose, "evening", listOf(planLine))
         // Walk-through 2026-11-15, A15 (g3a 15): "Plan tomorrow · Thu 22 Oct · 1 event · first 1…" was cut on the cover;
         // each step's line wraps whole instead.
         ScreenShots.assertNothingCutUnder(compose, "evening", EVENING_CARD_TAG)

@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.Text
 import os.meka.core.domain.DotBreak
@@ -27,6 +29,8 @@ fun DotListText(
     modifier: Modifier = Modifier,
     glue: (String) -> String = LoneWordGlue::measured,
     maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign? = null,
+    overflow: TextOverflow = TextOverflow.Clip,
 ) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
@@ -36,7 +40,7 @@ fun DotListText(
             else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
         }
         val spoken = DotBreak.plain(laid)
-        Text(laid, style = style, color = color, maxLines = maxLines,
+        Text(laid, style = style, color = color, maxLines = maxLines, textAlign = textAlign, overflow = overflow,
             modifier = if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier)
     }
 }

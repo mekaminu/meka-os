@@ -56,6 +56,27 @@ class DotBreakTest {
         assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, 48).size }, LoneWordGlue::kept)))
     }
 
+    @Test fun theBedsidesLinesBreakAtADot() {
+        // Walk-through 2026-11-22, A22: "First thing 07:00 Gym before / work · 1 event · 2 tasks" and "… · home / about 16:50".
+        for (line in listOf(
+            "First thing 07:00 Gym before work · 1 event · 2 tasks",
+            "Work 09:00–15:30 · leave 07:40 · home about 16:50",
+        )) {
+            val laid = DotBreak.laid(line, { laidLines(it, 36).size }, LoneWordGlue::kept)
+            val got = laidLines(laid, 36).map { it.replace(nbsp, ' ') }
+            assertTrue(got.size == 2, got.toString())
+            got.forEach { l -> assertFalse(DotBreak.dotEndsLine(l), l); l.split(" · ").forEach { assertTrue(it in line.split(" · "), "$line broke inside: $it") } }
+            assertEquals(line, DotBreak.plain(laid))
+        }
+    }
+
+    @Test fun planTomorrowsNothingPlannedStaysWhole() {
+        // Walk-through 2026-11-22, A22: the cover's Plan tomorrow read "Thu 22 Oct · nothing / planned yet".
+        val line = "Thu 22 Oct · nothing planned yet"
+        val got = laidLines(DotBreak.laid(line, { laidLines(it, 24).size }, LoneWordGlue::kept), 24).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Thu 22 Oct", "nothing planned yet"), got)
+    }
+
     @Test fun aOneWordPartNeverGoesDownAlone() {
         val got = lines("Oakfield Shoes · oakfield-shoes.example · Personal", 40)
         assertEquals(listOf("Oakfield Shoes", "oakfield-shoes.example · Personal"), got)

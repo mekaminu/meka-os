@@ -201,7 +201,8 @@ object ScreenShots {
         val found = compose.onAllNodes(hasText(text, substring = true) or hasContentDescription(text, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes()
         // A line drawn with no-break spaces (LoneWordGlue, DateGlue) reads the same: the words are compared as plain.
-        if (found.isEmpty() && texts(compose).none { DateGlue.plain(it).contains(DateGlue.plain(text)) }) fail("$name: \"$text\" isn't on screen")
+        // A " · " line drawn by DotListText may break at a dot (DotBreak): it is read back as one plain line.
+        if (found.isEmpty() && texts(compose).none { DotBreak.plain(it).contains(DateGlue.plain(text)) }) fail("$name: \"$text\" isn't on screen")
     }
 
     /** A node whose text, read as plain words (no-break spaces as spaces), is [text] (or holds it, with [substring]). */

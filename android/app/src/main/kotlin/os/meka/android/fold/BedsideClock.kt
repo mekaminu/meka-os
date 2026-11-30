@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaPane
 import os.meka.android.designsystem.MekaRadius
@@ -399,8 +400,11 @@ private fun DayHalf(
                 label = "bedside-lines",
             ) { lines ->
                 Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                    // Walk-through 2026-11-22 A22: "First thing 07:00 Gym before / work · 1 event · 2 tasks" and "… · home /
+                    // about 16:50" wrapped mid-part; a line that wraps breaks at a dot and drops it.
                     lines.forEachIndexed { i, line ->
-                        Text(LoneWordGlue.kept(line), style = if (i == 0) MekaType.body else MekaType.itemMeta, color = if (i == 0) text else Meka.colors.textTertiary)
+                        DotListText(line, style = if (i == 0) MekaType.body else MekaType.itemMeta, color = if (i == 0) text else Meka.colors.textTertiary,
+                            glue = LoneWordGlue::kept)
                     }
                 }
             }
@@ -589,9 +593,9 @@ private fun BedsideDreamContent(core: MekaCore, onDim: (Boolean) -> Unit) {
                 ) { lines ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                         lines.forEachIndexed { i, line ->
-                            Text(
-                                LoneWordGlue.kept(line), style = if (i == 0) MekaType.body else MekaType.itemMeta,
-                                color = if (i == 0) primary else Meka.colors.textTertiary, textAlign = TextAlign.Center,
+                            DotListText(
+                                line, style = if (i == 0) MekaType.body else MekaType.itemMeta,
+                                color = if (i == 0) primary else Meka.colors.textTertiary, glue = LoneWordGlue::kept, textAlign = TextAlign.Center,
                             )
                         }
                     }

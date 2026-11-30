@@ -8319,3 +8319,16 @@ where they wrap, they break at a dot and drop it, laid with each screen's own me
 fits reads as before and screen readers hear the plain line. `DotListText` on the Fold takes `maxLines` (both keep two
 lines). Tests: core `DotBreakTest.tomorrowsPeekBreaksAtADot`; the Fold's `TomorrowScreensTest` reads the peek back
 plain and checks no line ends or starts on a "·". Mac checked nightly.
+
+### Found and fixing, week 5 — slice 197 (2026-11-30): A22's bedside and Plan tomorrow lines
+
+The bedside clock's lines wrapped mid-part ("First thing 07:00 Gym before / work · 1 event · 2 tasks", "… · home / about
+16:50", g3-today-00 11) and Today's evening card's Plan tomorrow on the cover read "Thu 22 Oct · nothing / planned yet".
+The bedside's lines (the stand's card and the centred screen saver) and every evening step's line are now drawn by
+`DotListText`: where they wrap they break at a dot and drop it, laid with each screen's own measure; a line that fits
+reads as before. `DotListText` on the Fold takes `textAlign` and `overflow` (the screen saver stays centred; Plan
+tomorrow keeps three lines with an ellipsis). The Mac's evening card step lines use its `DotListText` (up to three
+lines); the bedside is the Fold's alone. Tests: core `DotBreakTest.theBedsidesLinesBreakAtADot` and
+`planTomorrowsNothingPlannedStaysWhole`; the Fold's `BedsideScreensTest` checks no line ends on a "·" and a wrapped
+" · " line breaks only between its parts (its card check reads lines back plain), `TodayScreensTest.theEveningIsOneCardUnderNow`
+checks Plan tomorrow's line; `ScreenShots.assertShows` reads a dot-broken line back plain. Mac checked nightly.
