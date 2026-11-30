@@ -77,6 +77,9 @@ internal const val NEEDS_YOU_LISTS_LEAD_TAG = "needs-you-lists-lead"
 internal const val NEEDS_YOU_MAIL_ROW_TAG = "needs-you-mail-row"
 internal const val NEEDS_YOU_SCHOOL_SUMMARY_TAG = "needs-you-school-summary"
 internal const val NEEDS_YOU_MAIL_LEAD_TAG = "needs-you-mail-lead"
+
+/** A group lead's line, laid at its dot. */
+internal const val NEEDS_YOU_GROUP_LEAD_LINE_TAG = "needs-you-group-lead-line"
 /** School emails first, slice 1b: the From the school box's emails. */
 internal const val NEEDS_YOU_SCHOOL_TAG = "needs-you-school"
 
@@ -208,8 +211,10 @@ internal fun NeedsYouGroupLead(
             .padding(start = MekaSpace.m, end = MekaSpace.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(needsShown(line), style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f))
+        // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead breaks at its dot ("Ten-minute inbox / one at a time",
+        // "1 renewal due / from your lists"), never "Ten-minute / inbox · one at a time".
+        os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textSecondary, glue = ::needsShown,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag(NEEDS_YOU_GROUP_LEAD_LINE_TAG))
         if (second != null) {
             Box(
                 Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { haptics.tick(); onSecond() }

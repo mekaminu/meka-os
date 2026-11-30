@@ -115,8 +115,9 @@ struct NeedsYouGroupLeadView: View {
 
     var body: some View {
         HStack(spacing: MekaSpace.xs) {
-            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            // Walk-through 2026-11-22, A22: the lead breaks at its dot ("Ten-minute inbox / one at a time").
+            DotListText(text: line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                .foregroundStyle(palette.textSecondary).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             if let second {
                 Button {
                     MekaHaptics.light()

@@ -111,4 +111,19 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: a), hidden)
         XCTAssertEqual(DotBreak.shared.plain(laid: b), tile)
     }
+
+    /// A22: Needs you's decide line read "Task: Check / the algorithm · Today" and the ten-minute lead "Ten-minute /
+    /// inbox · one at a time"; laid at their dot they break there, with no dot at either end.
+    func testNeedsYousDecideLineAndLeadBreakAtTheirDot() {
+        let cases: [(String, CGFloat, CGFloat)] = [("Task: Check the algorithm · Today", 185, 13),
+                                                   (NeedsYouGroupRules.shared.MAIL_LEAD, 100, 11)]
+        for (line, width, size) in cases {
+            let laid = DotListLayout.laid(line, width: width, size: size, glue: { LoneWordGlue.shared.kept(line: $0) })
+            let lines = laid.components(separatedBy: "\n").map { DateGlue.shared.plain(line: $0) }
+            XCTAssertEqual(lines, line.components(separatedBy: " · "), laid)
+            XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+        }
+        XCTAssertFalse(DotListLayout.laid("Task: Check the algorithm · Today", width: 600, size: 13,
+                                          glue: { LoneWordGlue.shared.kept(line: $0) }).contains("\n"))
+    }
 }

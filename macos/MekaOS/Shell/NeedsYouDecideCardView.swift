@@ -33,7 +33,10 @@ struct NeedsYouDecideCardView: View {
                     .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.s))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(card.whatShown).font(MekaType.taskTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
+                    // Walk-through 2026-11-22, A22: where it wraps it breaks at its dot ("Task: Check the algorithm /
+                    // Today"), never "Task: Check / the algorithm · Today" with room left on the line.
+                    DotListText(text: card.what, style: .taskTitle, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textPrimary).lineLimit(2)
                     Text(card.from).font(MekaType.caption)
                         .foregroundStyle(card.urgent ? palette.critical : palette.textSecondary)
                         .lineLimit(3).truncationMode(.tail)

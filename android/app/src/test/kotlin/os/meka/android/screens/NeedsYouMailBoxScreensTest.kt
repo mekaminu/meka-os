@@ -118,7 +118,7 @@ class NeedsYouMailBoxScreensTest {
         turns()
     }
 
-    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DateGlue.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
+    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
     private val mailRow = SemanticsMatcher("a thin mail row") { n ->
         n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("$NEEDS_YOU_MAIL_ROW_TAG-") == true
     }
@@ -131,6 +131,12 @@ class NeedsYouMailBoxScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         if (!onScreen("Ten-minute inbox · one at a time")) fail("$name: the ten-minute inbox isn't the box's lead line")
+        // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead is laid at its dot, never "Ten-minute / inbox · one at a time".
+        if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.today.NEEDS_YOU_GROUP_LEAD_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the lead line isn't laid at its dot")
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
+        ScreenShots.assertNoDotStartingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("Ten-minute inbox · one at a time"))
         if (!onScreen("1–5 of ${ShotMailToAnswer.size}")) fail("$name: the box head doesn't say which page")
         assertEquals(NeedsYouGroupRules.PAGE_SIZE, rows(), "$name: Mail to answer shows one page of five")
         if (onScreen("card ending")) fail("$name: a thin row shows the email's body")

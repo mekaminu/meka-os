@@ -67,6 +67,9 @@ internal fun NeedsYouDecideCardView(card: NeedsYouDecideCard, onChoice: (Request
  * the yes · change · no pills and, when the card has any, its quieter [NeedsYouDecideCard.more] row. Yes and change
  * press in with a light haptic, no and the quieter taps with a tick.
  */
+/** The decide card's one line, laid at its dot. */
+internal const val NEEDS_YOU_DECIDE_WHAT_TAG = "needs-you-decide-what"
+
 @Composable
 internal fun NeedsYouDecideShell(
     card: NeedsYouDecideCard,
@@ -87,7 +90,11 @@ internal fun NeedsYouDecideShell(
             verticalAlignment = if (card.details.isEmpty()) Alignment.CenterVertically else Alignment.Top) {
             DecideIcon(card.icon)
             Column(Modifier.weight(1f).padding(start = MekaSpace.xs)) {
-                Text(card.whatShown, style = MekaType.taskTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Walk-through 2026-11-22, A22 (g2-needs-00 9): where it wraps it breaks at its dot ("Task: Check the
+                // algorithm / Today"), never "Task: Check / the algorithm · Today" with room left on the line.
+                os.meka.android.designsystem.DotListText(card.what, style = MekaType.taskTitle, color = Meka.colors.textPrimary,
+                    glue = os.meka.core.domain.LoneWordGlue::kept, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(NEEDS_YOU_DECIDE_WHAT_TAG))
                 // The line under it carries the reason to act (an expiry, when he last went, who asked): it wraps
                 // to three lines rather than being cut on the folded phone (walk-through 2026-11-15, A14).
                 Text(card.from, style = MekaType.caption, color = if (card.urgent) Meka.colors.critical else Meka.colors.textSecondary,

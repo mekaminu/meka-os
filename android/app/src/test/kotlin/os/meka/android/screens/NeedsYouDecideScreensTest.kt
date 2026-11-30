@@ -1,6 +1,7 @@
 package os.meka.android.screens
 
 import android.os.Looper
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.NEEDS_YOU_DECIDE_TAG
+import os.meka.android.today.NEEDS_YOU_DECIDE_WHAT_TAG
 import os.meka.android.today.NeedsYouDecideCardView
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.RequestChoice
@@ -81,7 +83,7 @@ class NeedsYouDecideScreensTest {
         turns()
     }
 
-    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DateGlue.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
+    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
 
     /** On the narrow cover a long "what" may take its second line (the card allows two); on the inner screen it's one. */
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK, wide: Boolean = false) {
@@ -92,7 +94,21 @@ class NeedsYouDecideScreensTest {
         ScreenShots.assertEachOneLine(compose, name, listOf("Add", "Change", "No") +
             (if (wide) listOf("Work from home · Wed 16 Dec", "Task: Check the algorithm · Today") else emptyList()))
         // Walk-through 2026-11-15, A15 part 3: the cover read "Task: Check the algorithm · / Today".
-        ScreenShots.assertNoLoneWords(compose, name, listOf("Work from home · Wed 16 Dec", "Task: Check the algorithm · Today"))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("Work from home · Wed 16 Dec"))
+        // Walk-through 2026-11-22, A22 (g2-needs-00 9): it then broke "Task: Check / the algorithm · Today" with room
+        // left; now each card's line is laid at its dot, so where it wraps it reads "Task: Check the algorithm / Today".
+        val whats = listOf("Work from home · Wed 16 Dec", "Task: Check the algorithm · Today")
+        fun textOf(n: androidx.compose.ui.semantics.SemanticsNode): String? =
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
+                ?: n.children.firstNotNullOfOrNull { textOf(it) }
+        val laid = compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_WHAT_TAG, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { textOf(it) }
+        if (laid.size != 2) fail("$name: the cards' lines aren't laid at their dots (${laid.size})")
+        val task = laid.firstOrNull { os.meka.core.domain.DotBreak.plain(it) == whats[1] } ?: fail("$name: the task card's line is missing")
+        val taskLines = task.split(os.meka.core.domain.DotBreak.BREAK).map { os.meka.core.domain.DateGlue.plain(it) }
+        if (taskLines != listOf(whats[1]) && taskLines != listOf("Task: Check the algorithm", "Today"))
+            fail("$name: the task card's line is laid as $taskLines, not at its dot")
+        ScreenShots.assertNoDotEndingALine(compose, name, whats)
+        ScreenShots.assertNoDotStartingALine(compose, name, whats)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }

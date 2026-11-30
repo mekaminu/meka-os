@@ -180,6 +180,25 @@ class DotBreakTest {
         }
     }
 
+    @Test fun needsYousDecideLineAndGroupLeadsBreakAtTheirDot() {
+        // Walk-through 2026-11-22, A22 (g2-needs-00 9): "Task: Check / the algorithm · Today" broke after "Check" with room
+        // left, "1 renewal / due · from your lists" and "Ten-minute / inbox · one at a time" the same. Laid at their dot
+        // they read "Task: Check the algorithm / Today", "1 renewal due / from your lists", "Ten-minute inbox / one at a time".
+        val kept: (String) -> String = LoneWordGlue::kept
+        fun laidAt(line: String, width: Int) =
+            laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
+        val what = "Task: Check the algorithm · Today"
+        assertEquals(listOf("Task: Check the algorithm", "Today"), laidAt(what, 28))
+        assertEquals(listOf("1 renewal due", "from your lists"), laidAt(NeedsYouGroupRules.listsLead("1 renewal due"), 20))
+        assertEquals(listOf("Ten-minute inbox", "one at a time"), laidAt(NeedsYouGroupRules.MAIL_LEAD, 24))
+        for ((line, width) in listOf(what to 28, NeedsYouGroupRules.MAIL_LEAD to 24)) {
+            laidAt(line, width).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(it.trimStart().startsWith("·"), it) }
+            assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, width).size }, kept)))
+        }
+        // On the open Fold it fits and reads as before.
+        assertEquals(listOf(what), laidAt(what, 60))
+    }
+
     @Test fun appearancesDoneLineAndATwoPartTileBreakAtTheirDot() {
         // Walk-through 2026-11-22, A22 (g5a 14): Settings' Done tasks line read "… Undo after a tick still / works", and the
         // Gifts tile "Sam's / birthday · Tue 3 Nov"; laid at their dot each part stays whole.

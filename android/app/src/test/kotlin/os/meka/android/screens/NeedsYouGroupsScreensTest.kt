@@ -201,7 +201,7 @@ class NeedsYouGroupsScreensTest {
         turns()
     }
 
-    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DateGlue.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
+    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
     private fun fyiRows() = compose.onAllNodesWithTag(NEEDS_YOU_FYI_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
     private fun tapHead(g: NeedsYouGroup) {
         compose.onAllNodesWithTag(NEEDS_YOU_GROUP_TAG, useUnmergedTree = true)
@@ -241,6 +241,12 @@ class NeedsYouGroupsScreensTest {
         if (!onScreen(peeks.getValue(NeedsYouGroup.TIDIED))) fail("$name: a closed box doesn't peek")
         if (onScreen("emails need you")) fail("$name: Mail to answer's peek says its count again")
         if (!onScreen("1 renewal due · from your lists")) fail("$name: From your lists isn't one row inside To decide")
+        // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead is laid at its dot, never "1 renewal / due · from your lists".
+        if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.today.NEEDS_YOU_GROUP_LEAD_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the lead line isn't laid at its dot")
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf("1 renewal due · from your lists"))
+        ScreenShots.assertNoDotStartingALine(compose, name, listOf("1 renewal due · from your lists"))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("1 renewal due · from your lists"))
         if (!onScreen("At work until 17:30 · 37 held for later ›")) fail("$name: the after-work foot line is missing")
         // Walk-through 2026-11-22 A9: no chat shown under the at-work line came in after work ends, and no two say the same.
         val until = Regex("until (\\d{2}:\\d{2})").find(foot)!!.groupValues[1]
