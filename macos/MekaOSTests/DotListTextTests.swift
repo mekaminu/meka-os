@@ -24,4 +24,18 @@ final class DotListTextTests: XCTestCase {
         let laid = DotListLayout.laid(head, width: 900, size: 13, glue: { LoneWordGlue.shared.measured(line: $0) })
         XCTAssertFalse(laid.contains("\n"))
     }
+
+    /// A22: Money's payment row "Groceries · / Current account" ended a line on the dot; in caption it breaks at one.
+    func testAMoneyRowLineBreaksAtADotInCaption() {
+        let line = "Mon 26 Oct · Groceries · yours · Shared · Current account"
+        let laid = DotListLayout.laid(line, width: 120, size: 11, glue: { MoneyPaymentSheet.shared.partsKept(line: $0) })
+        let lines = laid.components(separatedBy: "\n")
+        XCTAssertGreaterThan(lines.count, 1)
+        for l in lines {
+            let t = l.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "\u{00A0}")))
+            XCTAssertFalse(t.hasSuffix("·"), l)
+            XCTAssertFalse(t.hasPrefix("·"), l)
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+    }
 }

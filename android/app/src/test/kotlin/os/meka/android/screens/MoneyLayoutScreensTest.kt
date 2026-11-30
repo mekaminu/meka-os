@@ -141,6 +141,9 @@ class MoneyLayoutScreensTest {
         // Walk-through 2026-11-15, A15: a payment's grey line never leaves a word alone ("Groceries · Current / account").
         val rowLines = core.moneyView.value.month!!.txns.flatMap { listOf(os.meka.core.domain.MoneyPaymentSheet.rowLine(it), os.meka.core.domain.MoneyPaymentSheet.rowLine(it, showDay = false)) }
         ScreenShots.assertNoLoneWords(compose, "money-layout-foot-cover", rowLines)
+        // Walk-through 2026-11-22, A22: nor ends a line on a dot ("Groceries · / Current account").
+        ScreenShots.assertNoDotEndingALine(compose, "money-layout-foot-cover", rowLines)
+        ScreenShots.assertNoDotStartingALine(compose, "money-layout-foot-cover", rowLines)
         ScreenShots.assertSquareTarget(compose, "MoneyLayoutScreensTest", "money-foot-info")
         tap("money-foot-info")
         assertTrue(showsText(MoneyRules.FOOT) && showsText("From your statements"), "the foot's ⓘ says where the numbers came from")

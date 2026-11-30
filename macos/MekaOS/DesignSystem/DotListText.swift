@@ -5,13 +5,25 @@ import SwiftUI
 /// Walk-through 2026-11-22, A22, as the Fold's `DotListText`: a " · " summary line that wraps at a dot and drops it
 /// (Setup's head ended a line on "6 come later ·", Activity's on "1 reminder (1 digest) ·"). Laid by the core's
 /// `DotBreak` with this text's measure at the width it's drawn; a line that fits reads exactly as `glue` makes it.
-/// In MekaType's body or itemMeta (both regular); VoiceOver hears the plain line.
+/// In MekaType's body, itemMeta or caption (all regular); VoiceOver hears the plain line.
 struct DotListText: View {
     /// The MekaType token it's drawn in, with the base size its measure uses.
     enum Style {
-        case body, itemMeta
-        var font: Font { self == .body ? MekaType.body : MekaType.itemMeta }
-        var baseSize: CGFloat { self == .body ? 13 : 12 }
+        case body, itemMeta, caption
+        var font: Font {
+            switch self {
+            case .body: MekaType.body
+            case .itemMeta: MekaType.itemMeta
+            case .caption: MekaType.caption
+            }
+        }
+        var baseSize: CGFloat {
+            switch self {
+            case .body: 13
+            case .itemMeta: 12
+            case .caption: 11
+            }
+        }
     }
 
     let text: String

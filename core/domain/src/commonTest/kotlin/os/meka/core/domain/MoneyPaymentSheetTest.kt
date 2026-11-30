@@ -19,9 +19,44 @@ class MoneyPaymentSheetTest {
         assertEquals("Groceries", MoneyPaymentSheet.rowLine(row.copy(shared = false, account = ""), showDay = false))
         // Walk-through 2026-11-15, A15: "Groceries · Current / account" on the cover; the account goes down whole.
         val nb = LifeTileRules.GLUE
-        assertEquals("Mon${nb}26${nb}Oct${nb}· Groceries${nb}· Shared${nb}· Current${nb}account", MoneyPaymentSheet.rowLineShown(row))
-        val long = MoneyPaymentSheet.rowLineShown(row.copy(shared = false, account = "Joint household account"), showDay = false)
-        assertEquals("Groceries${nb}· Joint household account", long)
+        assertEquals("Mon${nb}26${nb}Oct · Groceries · Shared · Current${nb}account", MoneyPaymentSheet.partsKept(MoneyPaymentSheet.rowLine(row)))
+        val long = MoneyPaymentSheet.partsKept(MoneyPaymentSheet.rowLine(row.copy(shared = false, account = "Joint household account"), showDay = false))
+        assertEquals("Groceries · Joint household account", long)
+    }
+
+    /** Greedy wrap at [width] characters, never at a no-break space (as DotBreakTest's). */
+    private fun laidLines(text: String, width: Int): List<String> = text.split(DotBreak.BREAK).flatMap { para ->
+        val out = mutableListOf<String>()
+        var cur = ""
+        for (w in para.split(' ').flatMap { it.chunked(width) }) {
+            cur = when {
+                cur.isEmpty() -> w
+                cur.length + 1 + w.length <= width -> "$cur $w"
+                else -> { out += cur; w }
+            }
+        }
+        out += cur
+        out
+    }
+
+    @Test
+    fun aWrappedRowLineBreaksAtADotAndNeverEndsOnOne() {
+        // Walk-through 2026-11-22, A22: "Groceries · / Current account" and "Groceries · yours · / Current account".
+        for ((line, width) in listOf(
+            MoneyPaymentSheet.rowLine(row.copy(shared = false), showDay = false) to 20,
+            MoneyPaymentSheet.rowLine(row.copy(shared = false, taught = true), showDay = false) to 24,
+            MoneyPaymentSheet.rowLine(row) to 30,
+        )) {
+            val laid = DotBreak.laid(line, { laidLines(it, width).size }, MoneyPaymentSheet::partsKept)
+            val got = laidLines(laid, width)
+            assertTrue(got.size > 1, got.toString())
+            got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+            assertTrue(got.last().replace(LifeTileRules.GLUE[0], ' ').endsWith("Current account"), got.toString())
+            assertEquals(line, DotBreak.plain(laid))
+        }
+        // A row that fits stays one line, its parts kept whole.
+        val fits = MoneyPaymentSheet.rowLine(row.copy(shared = false), showDay = false)
+        assertEquals(MoneyPaymentSheet.partsKept(fits), DotBreak.laid(fits, { laidLines(it, 40).size }, MoneyPaymentSheet::partsKept))
     }
 
     @Test

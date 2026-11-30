@@ -65,16 +65,13 @@ object MoneyPaymentSheet {
     const val PART_MAX = 18
 
     /**
-     * [rowLine] as drawn: each part kept whole (its date, or an account name up to [PART_MAX]) and each "·" held to the
-     * part before it, so the line breaks only after a dot ("Groceries · / Current account"). CI on slice 40: the
-     * whole-line hold made "Groceries · Current account" one run wider than the cover's row, broken mid-word.
+     * [rowLine] (or any one of its parts) as drawn: each part kept whole (its date, or an account name up to
+     * [PART_MAX]). Both apps lay the line through DotListText with this as its glue, so where it wraps it breaks at a
+     * dot and drops it (walk-through 2026-11-22, A22: "Groceries · / Current account" ended a line on the dot).
      */
-    fun rowLineShown(row: MoneyTxnRow, showDay: Boolean = true): String {
-        val nb = LifeTileRules.GLUE
-        return rowLine(row, showDay).split(" · ").joinToString("$nb· ") { p ->
-            val kept = PhraseGlue.kept(p)
-            if (p.length <= PART_MAX) kept.replace(" ", nb) else kept
-        }
+    fun partsKept(line: String): String = line.split(" · ").joinToString(" · ") { p ->
+        val kept = PhraseGlue.kept(p)
+        if (p.length <= PART_MAX) kept.replace(" ", LifeTileRules.GLUE) else kept
     }
 
     /** Under the payee: "Mon 26 Oct · HSBC current". */

@@ -415,8 +415,10 @@ class MoneyPaymentSheetScreensTest {
         ScreenShots.assertInsideRing(compose, "cover-dark-needs-wants")
         // A15: "2 payments without a / category" and "Income · Current / account" left a word alone on the cover.
         val m15 = core.moneyView.value.month!!
-        ScreenShots.assertNoLoneWords(compose, "cover-dark-needs-wants",
-            listOfNotNull(m15.unsorted?.line) + m15.txns.flatMap { listOf(os.meka.core.domain.MoneyPaymentSheet.rowLine(it), os.meka.core.domain.MoneyPaymentSheet.rowLine(it, showDay = false)) })
+        val lines15 = listOfNotNull(m15.unsorted?.line) + m15.txns.flatMap { listOf(os.meka.core.domain.MoneyPaymentSheet.rowLine(it), os.meka.core.domain.MoneyPaymentSheet.rowLine(it, showDay = false)) }
+        ScreenShots.assertNoLoneWords(compose, "cover-dark-needs-wants", lines15)
+        // Walk-through 2026-11-22, A22: "Groceries · / Current account" ended a line on the dot; it breaks at one now.
+        ScreenShots.assertNoDotEndingALine(compose, "cover-dark-needs-wants", lines15)
         compose.mainClock.autoAdvance = true
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Wants, ", substring = true))
         compose.waitForIdle()
