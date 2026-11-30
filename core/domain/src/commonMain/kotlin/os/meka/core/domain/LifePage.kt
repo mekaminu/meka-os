@@ -43,8 +43,12 @@ data class PageCard(
     val rowCount: Int get() = rows.size
     fun rowAt(index: Int): PageRow = rows[index]
 
-    /** Whether the count pill shows: never a "0" beside a card with nothing in it (walk-through 2026-11-15, A9). */
-    val showsCount: Boolean get() = count > 0
+    /**
+     * Whether the count pill shows: never a "0" beside a card with nothing in it (walk-through 2026-11-15, A9), nor a "1"
+     * beside the one row it counts (walk-through 2026-11-22, A22: "Your bins 1", "Parked 1", "Booked 1"). A lone count
+     * still shows when its row isn't on the card.
+     */
+    val showsCount: Boolean get() = count > 1 || (count == 1 && rows.isEmpty())
 }
 
 /** One choice in + Add's sheet ("A date", "Where I parked"): the app maps [key] to what it already does. */

@@ -58,7 +58,8 @@ class ReadingPageTest {
         assertEquals(0, ReadingPageRules.page(ReadingView.EMPTY).cardAt(3).count)
         val g = ReadingGoalView("Read 12 books in 2026", "4 of 12", "On pace", 0.33f, true, "")
         assertEquals(1, ReadingPageRules.page(view(g)).cardAt(3).count)
-        assertTrue(ReadingPageRules.page(view(g)).cardAt(3).showsCount)
+        // Walk-through 2026-11-22 A22: one goal shown is its own count, so no "1" pill beside it.
+        assertFalse(ReadingPageRules.page(view(g)).cardAt(3).showsCount)
         assertTrue(p.cardAt(0).showsCount)
     }
 

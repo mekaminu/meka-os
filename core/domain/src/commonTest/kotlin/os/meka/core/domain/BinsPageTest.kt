@@ -46,7 +46,14 @@ class BinsPageTest {
         assertEquals("Every Friday", yours.rowAt(0).line)
         assertEquals("Tue 20 Oct", yours.rowAt(1).whenText)
         assertEquals("Every other Tuesday", yours.rowAt(1).line)
-        assertEquals(PageTile("Fri", "Green bin", false), p.tileAt(0))
+        // Walk-through 2026-11-22 A22: the tile names the day as its row and the subtitle do, never a lone "Fri".
+        assertEquals(PageTile("Fri 16 Oct", "Green bin", false), p.tileAt(0))
+        assertEquals(yours.rowAt(0).whenText, p.tileAt(0).number)
+        // One bin on the card: no "1" pill beside its one row; two bins keep their "2".
+        assertTrue(yours.showsCount)
+        val one = BinsPageRules.page(view(mon, bin("Green bin", 5, 1, d(10, 16))), mon).cardAt(0)
+        assertEquals(1, one.count)
+        assertFalse(one.showsCount)
         // Today and Tomorrow stay words in the column.
         assertEquals("Tomorrow", BinsPageRules.rowWhen(mon + 1, mon))
     }

@@ -93,7 +93,9 @@ object BinsPageRules {
         val nextTile = if (firstDay != null) {
             val going = dated.filter { it.nextDay == firstDay }.mapIndexed { i, r -> if (i == 0) r.name else r.name.replaceFirstChar { it.lowercase() } }
             val names = if (going.size <= 1) going.joinToString() else going.dropLast(1).joinToString(", ") + " and " + going.last()
-            PageTile(dayWord(firstDay, today), names, soon(firstDay, today))
+            // Walk-through 2026-11-22 A22: the tile names the day as the rows and the subtitle do ("Fri 23 Oct", never a
+            // lone "Fri" over "Fri 23 Oct"); Today and Tomorrow stay words everywhere.
+            PageTile(rowWhen(firstDay, today), names, soon(firstDay, today))
         } else if (view.rows.isEmpty()) PageTile("Nothing", "to put out yet", false)
         else PageTile("No dates", "in the next six weeks", false)
         val n = view.rows.size
