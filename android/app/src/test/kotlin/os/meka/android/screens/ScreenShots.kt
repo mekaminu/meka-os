@@ -113,7 +113,7 @@ object ScreenShots {
         val laid = laidOut(compose)
         val problems = buildList {
             titles.forEach { t ->
-                val shown = laid.filter { it.text == t || DateGlue.plain(it.text) == t }
+                val shown = laid.filter { it.text == t || DateGlue.plain(it.text) == t || DotBreak.plain(it.text) == t }
                 if (shown.isEmpty() && mustShow) add("\"$t\" isn't on screen")
                 shown.filterNot { BoardFitRules.titleReadable(t, it.cut, it.wholeLines) }
                     .forEach { add("\"$t\" is cut after ${it.wholeLines} characters") }

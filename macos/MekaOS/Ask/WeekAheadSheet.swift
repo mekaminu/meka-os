@@ -245,7 +245,9 @@ private struct WeekAheadDayView: View {
             // Protected time, slice 5: "Protected all day" / "Protected from 19:00" beside the day's hours.
             let meta = [day.dayLine, day.weather, day.protectedLine].compactMap { $0 }.joined(separator: " · ")
             if !meta.isEmpty {
-                Text(LoneWordGlue.shared.kept(line: meta)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                // Walk-through 2026-11-22, A22 (g3b 12): the day's line and each event's break at a dot where they wrap.
+                DotListText(text: meta, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.textSecondary)
             }
             if day.lines.isEmpty && day.dayLine == nil {
                 Text("Nothing in the diary").font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -254,8 +256,9 @@ private struct WeekAheadDayView: View {
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                     Text(l.time ?? WeekAheadDayView.mark(l.kind)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                         .frame(width: 52, alignment: .leading)
-                    Text(LoneWordGlue.shared.kept(line: l.text)).font(MekaType.body).foregroundStyle(l.lit ? palette.accent : palette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // "… engineering leads / Harbour House", never "… the design / and engineering / leads · Harbour House".
+                    DotListText(text: l.text, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(l.lit ? palette.accent : palette.textPrimary)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(l.spoken)

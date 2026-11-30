@@ -20,6 +20,15 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), head)
     }
 
+    /// A22 (g3b 12): Week ahead's "Quarterly planning with the design / and engineering / leads · Harbour House" broke
+    /// early; laid at its dot the place starts its own line.
+    func testAWeekAheadEventLineBreaksBeforeItsPlace() {
+        let line = "Quarterly planning with the design and engineering leads · Harbour House"
+        let laid = DotListLayout.laid(line, width: 180, size: 13, glue: { LoneWordGlue.shared.kept(line: $0) })
+        XCTAssertTrue(laid.contains("\nHarbour"), laid)
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+    }
+
     func testAWideHeadIsLeftOnOneLine() {
         let laid = DotListLayout.laid(head, width: 900, size: 13, glue: { LoneWordGlue.shared.measured(line: $0) })
         XCTAssertFalse(laid.contains("\n"))

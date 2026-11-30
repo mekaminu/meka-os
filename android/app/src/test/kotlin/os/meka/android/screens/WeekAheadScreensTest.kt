@@ -33,6 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.WeekAheadPane
 import os.meka.android.ask.WEEK_AHEAD_CARD_TAG
+import os.meka.android.ask.WEEK_AHEAD_LINE_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.designsystem.Meka
@@ -43,6 +44,7 @@ import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.EventFields
 import os.meka.core.domain.GoalHorizon
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.LocalClock
 import os.meka.core.domain.WeekAheadChoiceRules
@@ -252,6 +254,29 @@ class WeekAheadScreensTest {
         if (seen == 0) fail("$name: none of Week ahead's days or lines were on screen to check")
     }
 
+    /**
+     * Walk-through 2026-11-22, A22 (g3b 12): the cover read "Quarterly planning with the design / and engineering / leads ·
+     * Harbour House", breaking early with room left. Each event line is laid at its dot, so where it wraps the place
+     * starts its own line ("… engineering leads / Harbour House") and no line ends or starts on the dot.
+     */
+    private fun assertPlanningLaidAtItsDot(name: String, v: os.meka.core.domain.WeekAheadView) {
+        val line = v.days.flatMap { it.lines }.firstOrNull { it.text.startsWith("Quarterly planning") }
+            ?: fail("$name: the quarterly planning isn't in the week")
+        if (" · " !in line.text) fail("$name: the planning line has no place (\"${line.text}\")")
+        fun textOf(n: androidx.compose.ui.semantics.SemanticsNode): String? =
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
+                ?: n.children.firstNotNullOfOrNull { textOf(it) }
+        val laid = compose.onAllNodesWithTag(WEEK_AHEAD_LINE_TAG, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { textOf(it) }
+        if (laid.isEmpty()) fail("$name: the week's lines aren't laid at their dots")
+        val planning = laid.firstOrNull { DotBreak.plain(it) == line.text } ?: return // scrolled out of the shot
+        // Where it breaks at a dot, the place is a line of its own; where it doesn't, the place fitted beside the title.
+        val parts = planning.split(DotBreak.BREAK).map { DateGlue.plain(it).trim() }
+        if (parts.size > 1 && parts.last() != line.text.substringAfterLast(" · "))
+            fail("$name: the planning line is laid as $parts, not at its dot")
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf(line.text))
+        ScreenShots.assertNoDotStartingALine(compose, name, listOf(line.text))
+    }
+
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {
         val core = setUp(theme, fill)
         val v = core.weekAheadView.value
@@ -282,6 +307,7 @@ class WeekAheadScreensTest {
                 // A13: Thursday has the parents' evening at 18:00, as Tomorrow and the bedside have it.
                 val thu = v.days.first { it.label.startsWith("Thu") }.lines
                 if (thu.none { it.time == "18:00" && it.text.startsWith("Parents' evening") }) fail("$name: Thursday has no parents' evening at 18:00 ($thu)")
+                assertPlanningLaidAtItsDot(name, v)
             }
         }
     }

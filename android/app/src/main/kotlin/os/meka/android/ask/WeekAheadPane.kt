@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -210,6 +211,10 @@ fun WeekAheadPane(
 /** The tag on each of Week ahead's cards (the status card, every day, Family sync, Goals for the week), for the screen test. */
 internal const val WEEK_AHEAD_CARD_TAG = "week-ahead-card"
 
+/** A day's event line and its day line, each laid at its dot (walk-through 2026-11-22, A22). */
+internal const val WEEK_AHEAD_LINE_TAG = "week-ahead-line"
+internal const val WEEK_AHEAD_DAY_META_TAG = "week-ahead-day-meta"
+
 /** Words inside a Week ahead card start this far in from its edge, as Lists' row cards. */
 internal val WEEK_CARD_INSET = MekaSpace.m
 
@@ -308,7 +313,9 @@ private fun DayBlock(d: WeekAheadDay, modifier: Modifier) {
         SectionLabel(d.label, Modifier.semantics { heading() })
         // Protected time, slice 5: "Protected all day" / "Protected from 19:00" beside the day's hours.
         val meta = listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ")
-        if (meta.isNotEmpty()) Text(LoneWordGlue.measured(meta), style = MekaType.caption, color = Meka.colors.textSecondary)
+        // Walk-through 2026-11-22, A22 (g3b 12): the day's line and each event's break at a dot where they wrap.
+        if (meta.isNotEmpty()) DotListText(meta, style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = Modifier.testTag(WEEK_AHEAD_DAY_META_TAG))
         if (d.lines.isEmpty() && d.dayLine == null) {
             Text("Nothing in the diary", style = MekaType.caption, color = Meka.colors.textTertiary)
         }
@@ -324,7 +331,11 @@ private fun WeekLine(l: WeekAheadLine) {
         verticalAlignment = Alignment.Top,
     ) {
         Text(l.time ?: mark(l.kind), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.width(56.dp))
-        Text(LoneWordGlue.measured(l.text), style = MekaType.body, color = if (l.lit) Meka.colors.accent else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+        // Walk-through 2026-11-22, A22 (g3b 12): "Quarterly planning with the design / and engineering / leads · Harbour
+        // House" broke early with room left; laid at its dot it reads "… engineering leads / Harbour House". The row says
+        // the whole line ([WeekAheadLine.spoken]), so the text adds nothing of its own for screen readers.
+        DotListText(l.text, style = MekaType.body, color = if (l.lit) Meka.colors.accent else Meka.colors.textPrimary, spoken = false,
+            modifier = Modifier.weight(1f).testTag(WEEK_AHEAD_LINE_TAG))
     }
 }
 

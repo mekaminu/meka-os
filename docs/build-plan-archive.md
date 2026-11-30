@@ -8359,3 +8359,13 @@ words) like Your bins' right column and the subtitle, instead of a bare weekday.
 `count > 1 || (count == 1 && rows.isEmpty())`, so no "1" pill sits beside a card's one row on any Life page, both apps
 (the Fold's `LifeCard` and the Mac's `LifePageCardView` read it from the core). Tests: `BinsPageTest`
 (tile equals the row's day; one bin no pill, two bins a pill), `ReadingPageTest` (one goal, no pill).
+
+### Found and fixing, week 5 · slice 209 (2026-11-30)
+A22 (walk-through 2026-11-22 g3b 12): Week ahead's event lines read "Quarterly planning with the design / and engineering /
+leads · Harbour House", breaking early because the glue held "leads · Harbour House" together. Each event line and each
+day's line ("Office 09:00–15:30 · 14° · Protected from 19:00") is now drawn by `DotListText` (the Fold, measured glue) and
+the Mac's `DotListText` (kept glue), so where it wraps it breaks at its dot and drops it. The Fold's `DotListText` takes
+`spoken = false` where its row already says the whole line (Week ahead's rows), so screen readers don't hear it twice.
+`ScreenShots.assertReadable` reads a dot-laid line back by `DotBreak.plain`. Tests: `WeekAheadScreensTest` (the many
+shots check the planning line is laid at its dot, the place its own line where it wraps, no dot ending or starting a
+line), the Mac's `DotListTextTests.testAWeekAheadEventLineBreaksBeforeItsPlace`.
