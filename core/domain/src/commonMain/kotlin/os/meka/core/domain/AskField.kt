@@ -69,6 +69,13 @@ object AskFieldRules {
         if (canAsk) "Type to find tasks, events and lists; Return asks Navilife about your day, or to add, move or tick off a task, add to shopping, start a fast or set a timer. Nothing happens until you ${if (mac) "click" else "tap"}."
         else "Type to find tasks, events, lists, goals and habits. Searched on this ${if (mac) "Mac" else "phone"}; nothing leaves it."
 
+    /**
+     * True when the conversation under the field has nothing to show: no question asked or being answered ([idle]) and
+     * the matches showing ([searching]), which hide the hint and the example chips. Its gaps above and below go too, so
+     * "See all" isn't left 40 dp above the tabs (walk-through week 5, A22).
+     */
+    fun conversationEmpty(idle: Boolean, searching: Boolean): Boolean = idle && searching
+
     /** The kind as one word in front of a match's line. */
     fun kindWord(kind: SearchKind): String = when (kind) {
         SearchKind.TASK -> "Task"

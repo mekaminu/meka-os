@@ -90,4 +90,13 @@ class AskFieldTest {
         assertEquals("Type to search · Return asks Navilife", AskFieldRules.idleLine(true, mac = false, used = true))
         assertEquals("Searched on this Mac; nothing leaves it.", AskFieldRules.idleLine(false, mac = true, used = true))
     }
+
+    @Test
+    fun theConversationIsEmptyOnlyWhileMatchesShowAndNothingIsAsked() {
+        // Walk-through week 5, A22: the matches hide the hint, so the gap under them goes too.
+        assertTrue(AskFieldRules.conversationEmpty(idle = true, searching = true))
+        assertFalse(AskFieldRules.conversationEmpty(idle = true, searching = false))
+        assertFalse(AskFieldRules.conversationEmpty(idle = false, searching = true))
+        assertFalse(AskFieldRules.conversationEmpty(idle = false, searching = false))
+    }
 }

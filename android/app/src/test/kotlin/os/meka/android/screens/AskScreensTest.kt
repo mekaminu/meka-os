@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import org.robolectric.Shadows
@@ -21,6 +22,7 @@ import os.meka.android.ask.ASK_FIELD_TAG
 import os.meka.android.ask.ASK_LIST_TAG
 import os.meka.android.ask.ASK_MATCH_TAG
 import os.meka.android.ask.ASK_MIC_TAG
+import os.meka.android.ask.ASK_TABS_TAG
 import os.meka.android.ask.LIFE_WELCOME_TAG
 import os.meka.android.ask.SET_UP_LABEL_TAG
 import androidx.compose.ui.test.performScrollToKey
@@ -46,6 +48,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AskRoute
+import os.meka.android.designsystem.CaretClear
+import os.meka.android.designsystem.FIELD_PLACEHOLDER_TAG
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
@@ -434,6 +438,12 @@ class AskScreensTest {
         assertTouchTargets(name)
         val seeAll = hasText("See all", substring = true) and hasClickAction()
         if (!shows(seeAll)) fail("$name: seven matches for \"milk\" and no See all")
+        // Week 5's walk-through (A22): with the matches showing, the empty hint's room is gone, so the tabs follow
+        // "See all" at the list's own spacing, not 40 dp further down.
+        val seeAllFoot = compose.onAllNodes(seeAll)[0].fetchSemanticsNode().boundsInRoot.bottom
+        val tabsTop = compose.onNodeWithTag(ASK_TABS_TAG).fetchSemanticsNode().boundsInRoot.top
+        val gapDp = (tabsTop - seeAllFoot) / compose.density.density
+        if (gapDp > 24f) fail("$name: ${gapDp.toInt()} dp of empty room between See all and the tabs")
         compose.onAllNodes(seeAll)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { shows(close) }
         if (!shows(close)) fail("$name: See all opened nothing")
@@ -454,6 +464,17 @@ class AskScreensTest {
         compose.onNodeWithTag(ASK_FIELD_TAG).performTextReplacement("")
         until { !shows(match) }
         if (shows(match)) fail("$name: an empty field left the matches")
+        // Week 5's walk-through (A22): the focused empty field's placeholder starts clear of the caret, not under it.
+        if (compose.onNodeWithTag(ASK_FIELD_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) != true) {
+            compose.onNodeWithTag(ASK_FIELD_TAG).performClick()
+        }
+        turns()
+        if (compose.onNodeWithTag(ASK_FIELD_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true) {
+            val fieldLeft = compose.onNodeWithTag(ASK_FIELD_TAG).fetchSemanticsNode().boundsInRoot.left
+            val words = compose.onNodeWithTag(FIELD_PLACEHOLDER_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+            val clearDp = (words - fieldLeft) / compose.density.density
+            if (clearDp < CaretClear.value - 0.5f) fail("$name: the focused field's placeholder starts ${clearDp} dp after the caret, under it")
+        } else fail("$name: the field took no focus")
         // The status row (Setup or Health), when it shows.
         val status = ShellNav.statusItem(core.healthView.value?.attention ?: 0, core.setupView.value?.toDo ?: 0)
         if (status != null) opens(name, status, hasText(status.label) and hasClickAction(), places)

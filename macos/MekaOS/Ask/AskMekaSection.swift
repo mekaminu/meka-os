@@ -92,9 +92,12 @@ struct AskMekaSection: View {
                     .padding(.top, MekaSpace.xs)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
+            // Week 5's walk-through (A22): while the matches show and nothing is asked, the conversation is empty, so
+            // its gaps go too (no dead room under "See all").
+            let empty = AskFieldRules.shared.conversationEmpty(idle: thinking == nil && !(reply != nil && question != nil), searching: searching)
             conversation
-                .padding(.top, MekaSpace.xs)
-                .padding(.bottom, MekaSpace.l)
+                .padding(.top, empty ? 0 : MekaSpace.xs)
+                .padding(.bottom, empty ? 0 : MekaSpace.l)
                 .accessibilityElement(children: .contain)
         }
         .animation(MekaMotion.expand(reduced: reduceMotion), value: talk.active || talk.problem != nil)

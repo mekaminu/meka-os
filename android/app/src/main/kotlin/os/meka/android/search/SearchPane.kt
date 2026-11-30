@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.FieldPlaceholder
 import os.meka.android.designsystem.LocalSharedScope
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -62,6 +64,7 @@ import os.meka.android.shell.SearchNav
 import os.meka.android.today.DetailPane
 import os.meka.android.today.SectionLabel
 import os.meka.android.today.todayActions
+import os.meka.core.domain.AskFieldRules
 import os.meka.core.domain.SearchHit
 import os.meka.core.domain.SearchKind
 import os.meka.core.domain.SearchTarget
@@ -185,7 +188,9 @@ private fun SearchField(value: String, onValue: (String) -> Unit, focus: FocusRe
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     ) {
-        if (value.isEmpty()) Text("Search everything…", style = MekaType.body, color = Meka.colors.textTertiary)
+        var focused by remember { mutableStateOf(false) }
+        // Week 5's walk-through (A22): focused, the placeholder sits clear of the caret, not under it.
+        if (value.isEmpty()) FieldPlaceholder(AskFieldRules.PLACEHOLDER_SEARCH, focused)
         BasicTextField(
             value = value,
             onValueChange = onValue,
@@ -194,7 +199,8 @@ private fun SearchField(value: String, onValue: (String) -> Unit, focus: FocusRe
             cursorBrush = SolidColor(Meka.colors.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onDone() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search everything" },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
+                .semantics { contentDescription = "Search everything" },
         )
     }
 }

@@ -1,6 +1,7 @@
 package os.meka.android.ask
 
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -67,6 +68,7 @@ import os.meka.core.domain.AskMatches
 import os.meka.core.domain.AskReturn
 import os.meka.core.domain.SearchTarget
 import os.meka.android.calendar.EventUndo
+import os.meka.android.designsystem.FieldPlaceholder
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -145,6 +147,7 @@ fun AskMekaSection(
     LaunchedEffect(asks) { status = core.aiStatus() }
     val canAsk = status?.canAsk != false
     val fieldFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    var fieldFocused by remember { mutableStateOf(false) }
     LaunchedEffect(focusEpoch) {
         if (focusEpoch == 0) return@LaunchedEffect
         // The pane springs away first; the field is composed again at the list's top by then.
@@ -400,7 +403,8 @@ fun AskMekaSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text(AskFieldRules.placeholder(canAsk), style = MekaType.body, color = Meka.colors.textTertiary)
+                // Week 5's walk-through (A22): focused, the placeholder sits clear of the caret, not under it.
+                if (text.isEmpty()) FieldPlaceholder(AskFieldRules.placeholder(canAsk), fieldFocused)
                 BasicTextField(
                     value = text,
                     onValueChange = { text = it.take(AskRules.MAX_QUESTION) },
@@ -409,7 +413,8 @@ fun AskMekaSection(
                     cursorBrush = SolidColor(Meka.colors.accent),
                     keyboardOptions = KeyboardOptions(imeAction = if (canAsk) ImeAction.Send else ImeAction.Search),
                     keyboardActions = KeyboardActions(onSend = { onReturn() }, onSearch = { onReturn() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).testTag(ASK_FIELD_TAG)
+                    modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).onFocusChanged { fieldFocused = it.isFocused }
+                        .testTag(ASK_FIELD_TAG)
                         .semantics { contentDescription = AskFieldRules.fieldLabel(canAsk) },
                 )
             }
@@ -456,8 +461,12 @@ fun AskMekaSection(
         ) {
             TalkPanel(talk, needsYouStack.cards.size) { haptics.tick(); talk.tapOrb() }
         }
+        // Week 5's walk-through (A22): while the matches show, the idle hint is gone, so its room goes too (it left a
+        // 40 dp gap between "See all" and the tabs).
+        val conversationGap = !AskFieldRules.conversationEmpty(idle = shown == AskShown.Idle, searching = searching)
         Column(
-            Modifier.fillMaxWidth().padding(top = MekaSpace.m, bottom = MekaSpace.l)
+            Modifier.fillMaxWidth()
+                .padding(top = if (conversationGap) MekaSpace.m else 0.dp, bottom = if (conversationGap) MekaSpace.l else 0.dp)
                 .animateContentSize(MekaMotion.expand(reduced))
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),

@@ -8268,3 +8268,16 @@ for pages over the app. BriefPane and ShutdownPane take a `closeLabel` (default 
 and News over the clock uses the rule. Week ahead and Watch open over the app, so their "Close" stays. Fold only (no
 bedside clock on the Mac). Tests: core `BedsideBackTest`; `BedsideScreensTest`'s brief and shutdown by-hand tests check
 "‹ Clock" shows, no "Close" button, and that tapping it returns to the clock without leaving it.
+
+### Found and fixing, week 5 — slice 190 (2026-11-30): A22's search cursor
+The walk-through (g3a 17) found the gold caret on the "S" of "Search everything…" on Ask's Daily and Settings by-hand
+shots (the focused empty field: the caret is drawn at the text's start, where the placeholder's first letter also sits),
+and about 150 px of dead room between "See all 6 matches" and the Life · Daily · Settings tabs in the field state. The
+gap was the conversation column's 16 dp top and 24 dp bottom padding kept while it held nothing (the idle hint and chips
+hide while the matches show). Fixes: a shared `FieldPlaceholder` (designsystem/FieldPlaceholder.kt) moves a focused
+field's placeholder `CaretClear` (4 dp: the 2 dp caret and a 2 dp gap) right, used by Ask's field and Search
+everything's; core `AskFieldRules.conversationEmpty(idle, searching)` drops the column's padding on both apps (the Mac's
+8 + 24 pt too; its TextField is native, so its caret is the system's). Other fields keep their placeholder as it is
+until a shot shows the same overlap. Tests: core `AskFieldTest.theConversationIsEmptyOnlyWhileMatchesShowAndNothingIsAsked`;
+`AskScreensTest.handRows` checks the tabs sit within 24 dp of "See all" and the focused empty field's placeholder starts
+at least 4 dp after the field's start. Mac checked nightly.
