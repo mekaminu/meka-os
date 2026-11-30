@@ -287,7 +287,7 @@ class LightCardEdgeTest {
 
     /** A21 part 5: Needs you's group box (head, rows, foot) is the surface on Light's page; in Light it gets the edge. */
     private fun groupHead(open: Boolean): @Composable (Modifier) -> Unit = { m ->
-        NeedsYouGroupHeadView(NeedsYouGroupHead(NeedsYouGroup.MESSAGES, "Messages", "2", "Alex, Sam", open, "Messages, 2"), {}, m)
+        NeedsYouGroupHeadView(NeedsYouGroupHead(NeedsYouGroup.MESSAGES, "Messages", "2", "${ShotLife.PARTNER}, Lee", open, "Messages, 2"), {}, m)
     }
 
     @Test

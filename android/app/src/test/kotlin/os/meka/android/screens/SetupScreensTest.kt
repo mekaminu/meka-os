@@ -102,7 +102,7 @@ class SetupScreensTest {
                 device = SetupDevice(
                     mac = false, notificationsAllowed = true, batteryExempt = true, notificationAccess = true,
                     callRoleHeld = ShotLife.CALL_SCREENING_WHEN_FULL,
-                    people = PeopleLists(family = setOf("Morgan", "Alex", "Sam"), numbers = mapOf("Morgan" to setOf("+447700900123"), "Alex" to setOf("+447700900124"), "Sam" to setOf("+447700900125"))),
+                    people = PeopleLists(family = setOf("Morgan", ShotLife.PARTNER, "Rose"), numbers = mapOf("Morgan" to setOf("+447700900123"), ShotLife.PARTNER to setOf("+447700900124"), "Rose" to setOf("+447700900125"))),
                     watch = RequestWatch(people = setOf("Morgan")),
                 ),
                 connected = true,

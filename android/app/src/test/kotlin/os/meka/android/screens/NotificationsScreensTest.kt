@@ -89,11 +89,11 @@ class NotificationsScreensTest {
             }
             // Walk-through 2026-11-08 A23: one and many each have things waiting for the evening digest, so the line under
             // the title says what the state holds ("1 thing so far", "3 things so far" or more); both used to read "nothing yet".
-            Fill.ONE -> core.addPromise("Send Sam the photos", "Sam", 0)
+            Fill.ONE -> core.addPromise("Send Jo the photos", ShotLife.sender("Jo"), 0)
             Fill.MANY -> {
-                core.addPromise("Send Sam the photos", "Sam", 0)
+                core.addPromise("Send Jo the photos", ShotLife.sender("Jo"), 0)
                 core.addWaiting("Quote for the boiler", "Riley", 0)
-                core.addPromise("Return the drill", "Alex", 0)
+                core.addPromise("Return the drill", ShotLife.sender("Kim"), 0)
                 core.setQuietHours(true, 21 * 60 + 30, 6 * 60 + 45)
                 core.setNoticeTier(NoticeSource.BRIEF, NoticeTier.DIGEST)
                 core.setNoticeTier(NoticeSource.WEEKLY_REVIEW, NoticeTier.SILENT)

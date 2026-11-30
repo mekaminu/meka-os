@@ -177,7 +177,7 @@ class WorkingOnScreensTest {
             Fill.ONE -> core.addWaiting("The drill back", "Casey", 0)
             Fill.MANY -> {
                 core.addRenewal("Home insurance", ObligationKind.INSURANCE, today + 15, RenewalRepeat.YEARLY, null, null)
-                core.addOccasion("Sam's birthday 25 Oct")
+                core.addOccasion(ShotLife.SAM_BIRTHDAY)
                 core.addWaiting("The drill back", "Casey", 0)
             }
         }

@@ -105,8 +105,8 @@ class ListsScreensTest {
         fill == Fill.EMPTY -> emptyList()
         tab == ListTab.SHOPPING -> listOf("Milk", "Bread", "Washing-up liquid", "Bananas", "Coffee beans")
         tab == ListTab.RENEWALS -> listOf("Car insurance", "Streaming subscription", "Boiler service")
-        fill == Fill.ONE -> listOf("Send Sam the photos")
-        else -> listOf("Send Sam the photos", "Fix the gate latch for Casey", "Parcel from the garden shop", "Quote for the fence", longWait)
+        fill == Fill.ONE -> listOf("Send Jo the photos")
+        else -> listOf("Send Jo the photos", "Fix the gate latch for Casey", "Parcel from the garden shop", "Quote for the fence", longWait)
     }
 
     private fun shoot(name: String, tab: ListTab, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
@@ -116,7 +116,7 @@ class ListsScreensTest {
         context.useCoreForScreens(core)
         runBlocking {
             core.tick()
-            if (fill != Fill.EMPTY) core.addPromise("Send Sam the photos", "Sam", 2)
+            if (fill != Fill.EMPTY) core.addPromise("Send Jo the photos", ShotLife.sender("Jo"), 2)
             if (fill == Fill.MANY) {
                 core.addPromise("Fix the gate latch for Casey", "Casey", 0)
                 core.addWaiting("Parcel from the garden shop", "Garden shop", 0)
@@ -177,7 +177,7 @@ class ListsScreensTest {
                 if (compose.onAllNodes(hasText("Boiler service")).fetchSemanticsNodes().size > 1) fail("$name: Boiler service says its name twice")
             }
             else -> {
-                ScreenShots.assertShows(compose, name, "Send Sam the photos")
+                ScreenShots.assertShows(compose, name, "Send Jo the photos")
                 if (fill == Fill.MANY) {
                     // Something to chase today: the due line under the title is lit, never "Nothing to chase".
                     core.listsView.value.dueLine?.let { ScreenShots.assertShows(compose, name, it) }
@@ -362,7 +362,7 @@ class ListsScreensTest {
         reach(name, tab(ListTab.WAITING), "Promises tab")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { compose.onAllNodes(lit(ListTab.WAITING)).fetchSemanticsNodes().isNotEmpty() }
         if (compose.onAllNodes(lit(ListTab.WAITING)).fetchSemanticsNodes().isEmpty()) fail("$name: tapping Promises didn't light it")
-        reach(name, hasText("Send Sam the photos"), "promise on Promises")
+        reach(name, hasText("Send Jo the photos"), "promise on Promises")
         assertTouchTargets(name)
         reach(name, tab(ListTab.SHOPPING), "Shopping tab")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { compose.onAllNodes(lit(ListTab.SHOPPING)).fetchSemanticsNodes().isNotEmpty() }
@@ -374,7 +374,7 @@ class ListsScreensTest {
     private fun assertRowsUnderHeadings(name: String) {
         fun left(text: String) = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
         val heading = left("YOU PROMISED") ?: fail("$name: no You promised heading")
-        val row = left("Send Sam the photos") ?: fail("$name: no promise row")
+        val row = left("Send Jo the photos") ?: fail("$name: no promise row")
         val px = compose.density.density
         if (kotlin.math.abs(heading - row) > 1.5f * px) fail("$name: You promised starts ${(row - heading) / px} dp from its rows' titles")
     }

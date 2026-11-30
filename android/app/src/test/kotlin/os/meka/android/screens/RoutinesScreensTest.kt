@@ -289,11 +289,11 @@ class RoutinesScreensTest {
         tap(RoutineSentence.NEW_SPOKEN)
         until { count(NEW_ROUTINE_TAG) == 1 }
         if (count(NEW_ROUTINE_TAG) != 1) fail("$name: + New didn't open New routine")
-        compose.onNodeWithTag("new-routine-field").performTextInput(RoutineSentence.HINT + ", and text Sam I'm home")
+        compose.onNodeWithTag("new-routine-field").performTextInput(RoutineSentence.HINT + ", and text ${ShotLife.PARTNER} I'm home")
         until { count("new-routine-step") == 4 }
         if (count("new-routine-step") != 4) fail("$name: ${count("new-routine-step")} steps, not 4")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-new"))
-        val d = RoutineSentence.draft(RoutineSentence.HINT + ", and text Sam I'm home")
+        val d = RoutineSentence.draft(RoutineSentence.HINT + ", and text ${ShotLife.PARTNER} I'm home")
         val lines = listOfNotNull(RoutineSentence.FOOT, RoutineSentence.NOTE, d.leftOut, d.whenTile) + d.steps.map { it.title }
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
@@ -303,7 +303,7 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         assertTouchTargets(name)
         if (!onScreen("Sundays 19:00")) fail("$name: WHEN doesn't say Sundays 19:00")
-        if (count("new-routine-left-out") != 1 || !onScreen("Left out: Text Sam")) fail("$name: the text to Sam isn't named as left out")
+        if (count("new-routine-left-out") != 1 || !onScreen("Left out: Text ${ShotLife.PARTNER}")) fail("$name: the text to ${ShotLife.PARTNER} isn't named as left out")
         tap(d.steps[1].spoken)
         until { onScreen("Just show") && compose.onAllNodes(hasContentDescription(d.steps[1].spoken)).fetchSemanticsNodes().isEmpty() }
         tap("${RoutineSentence.SAVE}: ${d.name}, ${d.whenTile}, 4 steps")
@@ -312,7 +312,7 @@ class RoutinesScreensTest {
         if (row.name != "Sunday evening") fail("$name: saved as \"${row.name}\"")
         val page = core.routinesView.value.detail(row.id)!!
         if (page.steps[1].badge != "Just show") fail("$name: the label he chose wasn't kept (${page.steps[1].badge})")
-        if (page.steps.any { it.title.contains("Sam") }) fail("$name: a step that texts someone was saved")
+        if (page.steps.any { it.title.contains(ShotLife.PARTNER) }) fail("$name: a step that texts someone was saved")
         if (!onScreen("Saved Sunday evening · first run")) fail("$name: the list doesn't say it was saved")
         // Walk-through 2026-11-15 A8: Sunday evening is Sunday reset in his words, so START WITH ONE doesn't offer it again.
         until { count("routine-starter") == 3 }
