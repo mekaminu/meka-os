@@ -388,7 +388,8 @@ class WorkingOnScreensTest {
             }
             Fill.MANY -> {
                 if (cards != 3) fail("$name: $cards cards, not 3")
-                if (v.summary != "Keeping an eye on 3 things · 3 need you") fail("$name: the summary reads \"${v.summary}\"")
+                // A22: Sam's birthday is ShotLife's 3 Nov, 13 days out, so it is watched but doesn't need him yet.
+                if (v.summary != "Keeping an eye on 3 things · 2 need you") fail("$name: the summary reads \"${v.summary}\"")
                 if (!onScreen(WorkingOnRules.NEED.uppercase())) fail("$name: no WHAT I NEED FROM YOU")
                 assertActionsStart(name, "working-on-card", "working-on-open")
             }
