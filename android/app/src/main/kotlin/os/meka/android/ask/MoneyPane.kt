@@ -1677,7 +1677,9 @@ private fun TradingEquityCardBlock(c: TradingEquityCard, chosen: String, onRange
                 }
             } }
         }
-        c.foot?.let { f -> Text(moneyShown(f), style = MekaType.caption, color = Meka.colors.textTertiary) }
+        // A22: the reading line ("All time +$412 · updated 14:02") breaks at its dot, never ending a line on it.
+        c.foot?.let { f -> os.meka.android.designsystem.DotListText(f, style = MekaType.caption, color = Meka.colors.textTertiary,
+            modifier = Modifier.testTag("money-trading-foot"), glue = ::moneyShown) }
     }
 }
 
@@ -1815,7 +1817,10 @@ private fun TradingAddressesBlock(t: TradingView, onAdd: () -> Unit, onRemove: (
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = w.name + ". " + w.line }) {
                 Text(w.name, style = MekaType.body, color = Meka.colors.textPrimary)
-                Text(moneyShown(w.line), style = MekaType.caption, color = if (w.lit) Meka.colors.accent else Meka.colors.textSecondary)
+                // A22: the address's line ("0x12ab…9f3c · $2,140 · updated 14:02") breaks at a dot, never ending a line on it.
+                os.meka.android.designsystem.DotListText(w.line, style = MekaType.caption,
+                    color = if (w.lit) Meka.colors.accent else Meka.colors.textSecondary,
+                    modifier = Modifier.testTag("money-address-line-${w.id}"), glue = ::moneyShown)
             }
             Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(w.id) }
@@ -2617,7 +2622,9 @@ private fun WorthBlock(w: MoneyWorthView, modifier: Modifier, onOther: () -> Uni
         }
         if (w.points.size >= 2) WorthLine(w.points)
         w.chartLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary) }
-        w.missingLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary) }
+        // A22: "… aren't in it yet · add their balances" breaks at its dot, not inside "aren't in it / yet".
+        w.missingLine?.let { l -> os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textTertiary,
+            modifier = Modifier.testTag("money-worth-missing"), glue = ::moneyShown) }
         MoneyWorthOther.row(w)?.let { r -> WorthOtherRow(r, onOther) }
         // Layout rule (c): how net worth is worked out is said behind Accounts' foot ⓘ (MoneyTabs.info).
     }

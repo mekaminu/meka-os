@@ -1360,7 +1360,8 @@ struct MoneySheet: View {
                 if let ch = w.changeLine { Text(ch).font(MekaType.caption).foregroundStyle(palette.textTertiary).contentTransition(.opacity) }
                 if w.points.count >= 2 { MoneyWorthLine(points: w.points, palette: palette, reduced: reduceMotion) }
                 if let l = w.chartLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                if let m = w.missingLine { Text(m).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
+                // A22: "… aren't in it yet · add their balances" breaks at its dot.
+                if let m = w.missingLine { DotListText(text: m, style: .caption).foregroundStyle(palette.textTertiary) }
                 // Money review (layout rule (e)): what he typed outside his accounts is one row opening its popover.
                 if let r = MoneyWorthOther.shared.row(w: w) { worthOtherRow(r) }
             }
@@ -2632,7 +2633,8 @@ struct MoneySheet: View {
                     .accessibilityAddTraits(ch.on ? .isSelected : [])
                 }
             }
-            if let f = c.foot { Text(f).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
+            // A22: the reading line breaks at its dot, never ending a line on it.
+            if let f = c.foot { DotListText(text: f, style: .caption).foregroundStyle(palette.textTertiary) }
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: r.change)
     }
@@ -2718,7 +2720,8 @@ struct MoneySheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(w.name).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        Text(w.line).font(MekaType.caption).foregroundStyle(w.lit ? palette.accent : palette.textSecondary)
+                        // A22: the address's line breaks at a dot, never ending a line on it.
+                        DotListText(text: w.line, style: .caption).foregroundStyle(w.lit ? palette.accent : palette.textSecondary)
                     }
                     Spacer()
                     Button("Remove") {
@@ -3229,8 +3232,9 @@ struct MoneySheet: View {
                     // Mockup check item 7: no cut words; a long name or line wraps instead.
                     Text(r.name).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(r.sub).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
-                        .lineLimit(3).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
+                    // A22: the line breaks at a dot, never inside a part ("Card · Statement / to Tue 20 Oct").
+                    DotListText(text: r.sub, style: .caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                        .lineLimit(3).contentTransition(.opacity)
                 }
                 Spacer()
                 Text(r.amount).font(r.addBalance ? MekaType.caption : MekaType.metaStrong)

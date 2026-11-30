@@ -148,6 +148,11 @@ class MoneyAccountsScreensTest {
         // day it was imported (a second, later date beside it).
         assertTrue(showsText(MoneyAccountList.STATEMENT_TO + "Tue 20 Oct"), "the current account should say Statement to Tue 20 Oct")
         if (showsText("Imported ")) fail("an imported account still says the day it was imported")
+        // Walk-through 2026-11-22, A22: a row's line breaks at a dot, never inside a part ("Card · Statement / to Tue 20 Oct").
+        val subs = items.map { it.sub }
+        ScreenShots.assertNoDotEndingALine(compose, "cover-dark-accounts-list", subs)
+        ScreenShots.assertNoDotStartingALine(compose, "cover-dark-accounts-list", subs)
+        items.forEach { assertTrue(shows("money-account-sub-${it.id}"), "\"${it.name}\" has no line laid at its dots") }
         // Nothing scattered on the page any more.
         if (showsText("Remove it?") || compose.onAllNodesWithText("Remove", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             fail("a Remove link is still on the page")

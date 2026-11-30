@@ -118,6 +118,31 @@ class DotBreakTest {
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
     }
 
+    @Test fun anAccountRowsStatementLineBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22: a card's row read "Card · Statement / to Tue 20 Oct"; it breaks at the dot instead.
+        val line = "Card · " + MoneyAccountList.STATEMENT_TO + "Tue 20 Oct"
+        val got = lines(line, 24)
+        assertEquals(listOf("Card", "Statement to Tue 20 Oct"), got)
+        assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, 24).size })))
+    }
+
+    @Test fun netWorthsMissingLineBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22: "Your 2 accounts aren't in it / yet · add their balances".
+        val line = "Your 2 accounts aren't in it yet · add their balances"
+        val got = lines(line, 34)
+        assertEquals(listOf("Your 2 accounts aren't in it yet", "add their balances"), got)
+    }
+
+    @Test fun anAddressAndItsReadingLineBreakAtADot() {
+        // Walk-through 2026-11-22, A22: the Hyperliquid address's line and the equity card's reading line ended on "·".
+        val address = "0x12ab…9f3c · $2,140.00 · 4% below this month's high · updated 14:02"
+        val got = lines(address, 40)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals("updated 14:02", got.last())
+        val foot = "All time +$412.50 · updated 14:02"
+        assertEquals(listOf("All time +$412.50", "updated 14:02"), lines(foot, 24))
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

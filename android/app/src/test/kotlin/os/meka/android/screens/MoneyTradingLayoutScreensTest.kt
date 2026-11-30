@@ -371,6 +371,17 @@ class MoneyTradingLayoutScreensTest {
         tap("money-trading-other")
         repeat(40) { if (core.moneyView.value.trading?.equity?.total?.startsWith("£") != true) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
         assertTrue(core.moneyView.value.trading?.equity?.total?.startsWith("£") == true, "a tap on ≈ £ shows Trading in pounds")
+        // Walk-through 2026-11-22, A22: the reading line and each address's line break at a dot, never ending a line on it.
+        val read = core.moneyView.value.trading!!
+        listOfNotNull(read.equity?.foot).let { f ->
+            if (f.isNotEmpty()) assertTrue(shows("money-trading-foot"), "the reading line isn't laid at its dots")
+            ScreenShots.assertNoDotEndingALine(compose, "cover-dark-trading-equity", f)
+        }
+        scrollTo("money-addresses-card")
+        val lines = read.wallets.map { it.line }
+        read.wallets.forEach { w -> assertTrue(shows("money-address-line-${w.id}"), "${w.name}'s line isn't laid at its dots") }
+        ScreenShots.assertNoDotEndingALine(compose, "cover-dark-trading-addresses", lines)
+        ScreenShots.assertNoDotStartingALine(compose, "cover-dark-trading-addresses", lines)
     }
 
     @Test @Config(qualifiers = ScreenShots.INNER)

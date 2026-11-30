@@ -87,7 +87,10 @@ internal fun MoneyAccountsCard(items: List<MoneyAccountItem>, modifier: Modifier
                     // Mockup check item 7: no cut words; a long name or line wraps instead.
                     Text(r.name, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 2)
                     Crossfade(r.sub, animationSpec = MekaMotion.appear(reduced), label = "money-account-sub-${r.id}") { l ->
-                        Text(moneyShown(l), style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 3)
+                        // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Card · Statement / to Tue 20 Oct").
+                        os.meka.android.designsystem.DotListText(l, style = MekaType.caption,
+                            color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 3,
+                            modifier = Modifier.testTag("money-account-sub-${r.id}"), glue = ::moneyShown)
                     }
                 }
                 Crossfade(r.amount, animationSpec = MekaMotion.appear(reduced), label = "money-account-amount-${r.id}") { a ->

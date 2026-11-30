@@ -63,4 +63,16 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: a), next)
         XCTAssertEqual(DotBreak.shared.plain(laid: b), feed)
     }
+
+    /// A22: Money's account row "Card · Statement / to Tue 20 Oct", net worth's "aren't in it / yet" and the Hyperliquid
+    /// address's line now break at a dot in caption.
+    func testMoneyStatementMissingAndAddressLinesBreakAtADot() {
+        let texts = ["Card · Statement to Tue 20 Oct", "Your 2 accounts aren't in it yet · add their balances",
+                     "0x12ab…9f3c · $2,140.00 · updated 14:02"]
+        for t in texts {
+            let laid = DotListLayout.laid(t, width: 130, size: 11, glue: { LoneWordGlue.shared.measured(line: $0) })
+            for l in laid.components(separatedBy: "\n") { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+            XCTAssertEqual(DotBreak.shared.plain(laid: laid), t)
+        }
+    }
 }
