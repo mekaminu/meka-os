@@ -3,7 +3,7 @@ import SwiftUI
 
 /// FASTING, its own sheet on the Mac (Fasting rebuild slice 3, the approved design docs/design/fasting/fasting.dc.html,
 /// like the Fold's FastingPane): the plan chip, a big gold ring with a glowing tip and 4/8/12h markers, the time in
-/// the middle and "Ends in … · 12:00"; the Started and Goal tiles (each click opens a menu of its choices); one main button,
+/// the middle and "… to go · 12:00"; the Started and Goal tiles (each click opens a menu of its choices); one main button,
 /// Start fast or End fast, with Undo end after an end; "More options" for a fast started earlier, longer fasts (the GP
 /// note above them) and a day and time; what's happening now; the seven stages, each unfolding its words and
 /// evidence; this week as seven small rings; History as a list. Every word comes from core FastingScreenRules; only

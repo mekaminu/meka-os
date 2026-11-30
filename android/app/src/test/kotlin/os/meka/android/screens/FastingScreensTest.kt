@@ -143,7 +143,7 @@ class FastingScreensTest {
                 val tiles = compose.onAllNodes(hasTestTag("fasting-edit-tile"), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.height }
                 if (tiles.size != 2 || kotlin.math.abs(tiles[0] - tiles[1]) > 1f) fail("$name: the Started and Goal tiles differ in height ($tiles)")
                 ScreenShots.assertShows(compose, name, "13:30")
-                ScreenShots.assertShows(compose, name, "Ends in 2 h 30")
+                ScreenShots.assertShows(compose, name, "2 h 30 to go")
                 ScreenShots.assertShows(compose, name, "End fast")
                 ScreenShots.assertShows(compose, name, "Started")
             }

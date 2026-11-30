@@ -157,7 +157,7 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
 
 /**
  * FASTING, its own screen (Fasting rebuild slice 2, the approved design docs/design/fasting/fasting.dc.html): the plan
- * chip, a big gold ring with a glowing tip and 4/8/12h markers, the time in the middle and "Ends in … · 12:00"; the
+ * chip, a big gold ring with a glowing tip and 4/8/12h markers, the time in the middle and "… to go · 12:00"; the
  * Started and Goal tiles (each taps open its choices); one main button, Start fast or End fast; "More options" for a
  * fast started earlier, longer fasts (the GP note above them) and a day and time; what's happening now; the seven
  * stages, each tapping open its words and evidence; this week as seven small rings; History as a list. Every word

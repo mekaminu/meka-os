@@ -146,7 +146,7 @@ class LightCardEdgeTest {
 
     /** Walk-through 2026-11-22, A22 (g3-today-00 12): Today's fasting card and Schedule card were white on Light's page with no edge. */
     private val fastingCard: @Composable (Modifier) -> Unit = { m ->
-        FastingTodayCardView(FastingTodayCard("f1", "Fasting", "13:30", "Switching to fat", "Ends in 2 h 30 · 12:00", 0.6f, "Fasting"), {}, {}, m)
+        FastingTodayCardView(FastingTodayCard("f1", "Fasting", "13:30", "Switching to fat", "2 h 30 to go · 12:00", 0.6f, "Fasting"), {}, {}, m)
     }
 
     private fun scheduleRow(edge: CardEdge): @Composable (Modifier) -> Unit = { m -> Box(m.scheduleSegment(edge).height(40.dp)) }

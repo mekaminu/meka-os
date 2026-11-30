@@ -1222,7 +1222,7 @@ private val FIND_ARROW = 76.dp
 /**
  * The fast, in the Fasting design (docs/design/fasting/today-card.dc.html): running, a gold ring sweeping over a dark
  * track towards the goal with its 4h/8h/12h marks (passed ones dark in the gold), a glowing tip that breathes (2.4 s,
- * still under reduced motion) and the time in the middle; under it "FASTING" over the stage it's in, "Ends in … · …"
+ * still under reduced motion) and the time in the middle; under it "FASTING" over the stage it's in, "… to go · …"
  * in gold and End. Resting: "Not fasting", the eating window's line and Start. The ring sweeps in when it appears.
  */
 @Composable

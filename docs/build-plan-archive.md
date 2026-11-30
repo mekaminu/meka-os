@@ -8300,7 +8300,8 @@ Mac checked nightly.
 The walk-through (g6c 11) found Fasting writing lengths four ways on one page: "13:30" in the ring, "Ends in 2:30",
 "16h 05m" in History, "6½h short" and the Goal tile's "16h", and the sheets' "16 h 20 m" / "36 h 00 m". Fix: core
 `FastingRules.duration` is `DurationLabel.of` ("16 h 20", "36 h", "45 min"); `FastingScreenRules.length` is
-`FastingRules.longDuration` ("4 d 18 h" from two days up), `left` (countdowns, still rounded up) writes "2 h 30", past the
+`FastingRules.longDuration` ("4 d 18 h" from two days up), `left` (countdowns, still rounded up) writes "2 h 30" and the line under the ring "2 h 30 to go · 12:00" (the sheets'
+"to go"; "Ends in 2 h 30 · 19:45" wrapped on Today's card on the cover, CI run 46361672097), past the
 goal reads "40 min past your goal", the next stage "in 2 h 30", the Goal tile "16 h", and `FastingBesideRules.goalOnRow`
 reads the new "6 h 30 short" as "6½ h short". The ring's big running time stays "13:30" (a running clock, as in the
 mockup). Screen readers hear the lengths in words (`DurationLabel.spokenIn` on the week rings, History rows, Today's

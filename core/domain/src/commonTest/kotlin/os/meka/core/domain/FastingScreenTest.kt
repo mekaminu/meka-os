@@ -76,7 +76,7 @@ class FastingScreenTest {
         val s = screen()
         assertEquals("Fasting", s.topLine)
         assertEquals("13:30", s.bigTime)
-        assertEquals("Ends in 2 h 30 · 12:00", s.subLine)
+        assertEquals("2 h 30 to go · 12:00", s.subLine)
         assertEquals("Mon 20:00", s.startedTile)
         assertEquals("Tue 12:00 · 16 h", s.goalTile)
         assertEquals("End fast", s.mainLabel)
@@ -128,7 +128,7 @@ class FastingScreenTest {
         assertEquals(listOf("24h", "48h", "72h", "96h"), s.marks.map { it.label })
         assertEquals(listOf(true, false, false, false), s.marks.map { it.passed })
         assertEquals("Sat 20:00 · 5 days", s.goalTile)
-        assertEquals("Ends in 3 d 18 h · Sat 20:00", s.subLine)
+        assertEquals("3 d 18 h to go · Sat 20:00", s.subLine)
     }
 
     @Test
@@ -147,7 +147,7 @@ class FastingScreenTest {
             s.history.flatMap { listOf(it.length, it.goal, FastingBesideRules.goalOnRow(it.goal)) }
         val stray = Regex("""\d[hm]\b|\d m\b|in \d+:\d{2}|[+−]\d+:\d{2}""")
         assertEquals(emptyList(), lines.filter { stray in it })
-        assertTrue(s.subLine.startsWith("Ends in 2 h 30 · "), s.subLine)
+        assertTrue(s.subLine.startsWith("2 h 30 to go · "), s.subLine)
         assertEquals(listOf("16 h 05" to "on goal", "9 h 30" to "6 h 30 short"), s.history.map { it.length to it.goal }.reversed())
         assertEquals("6½ h short", FastingBesideRules.goalOnRow(s.history.first().goal))
         assertEquals("13:30", s.bigTime)
@@ -237,10 +237,10 @@ class FastingScreenTest {
         assertEquals("Fasting", c.label)
         assertEquals("13:30", c.time)
         assertEquals("Switching to fat", c.stage)
-        assertEquals("Ends in 2 h 30 · 12:00", c.line)
+        assertEquals("2 h 30 to go · 12:00", c.line)
         assertEquals("End", c.endLabel)
         near(13.5f / 16f, c.fraction)
-        assertEquals("Fasting, 13 hours 30 minutes in, switching to fat. Ends in 2 hours 30 minutes · 12:00. Tap for the Fasting screen.", c.spoken)
+        assertEquals("Fasting, 13 hours 30 minutes in, switching to fat. 2 hours 30 minutes to go · 12:00. Tap for the Fasting screen.", c.spoken)
         // Past the goal: the label and line say so, the ring full.
         hours(3)
         val past = assertNotNull(screen().todayCard)

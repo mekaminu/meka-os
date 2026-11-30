@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Today's live Fasting card on the Mac (Fasting rebuild slice 4, the approved design
 /// docs/design/fasting/today-card.dc.html, like the Fold's FastingTodayCardView): a small gold ring with the time in,
-/// "FASTING" over the stage the fast is in, "Ends in 2 h 30 · 12:00" in gold and an End pill. Shown only while a fast
+/// "FASTING" over the stage the fast is in, "2 h 30 to go · 12:00" in gold and an End pill. Shown only while a fast
 /// runs. A click on the card opens the Fasting sheet; End ends the fast with "Fast ended · Undo" on the bar. Every word
 /// comes from core FastingScreenRules (read on the main actor). The ring sweeps with the clock (a one-second linear
 /// glide); Reduce Motion: it steps each tick.

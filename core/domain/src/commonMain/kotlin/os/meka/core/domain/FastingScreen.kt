@@ -66,7 +66,7 @@ data class FastingScreen(
     val topLine: String,
     /** The big time in the ring: "13:30" (hours:minutes in), or the plan's goal "16 h" when not fasting. */
     val bigTime: String,
-    /** Under it: "Ends in 2 h 30 · 12:00" · "40 min past your goal" · "Next fast from 20:00". */
+    /** Under it: "2 h 30 to go · 12:00" · "40 min past your goal" · "Next fast from 20:00". */
     val subLine: String,
     /** The ring's fill, 0 to 1. */
     val fraction: Float,
@@ -102,7 +102,7 @@ data class FastingScreen(
 
 /**
  * Today's live Fasting card (docs/design/fasting/today-card.dc.html): a small ring with the time in, "FASTING" over the
- * stage it's in ("Switching to fat"), "Ends in 2 h 30 · 12:00" in gold and an End pill. Shown only while a fast runs; a
+ * stage it's in ("Switching to fat"), "2 h 30 to go · 12:00" in gold and an End pill. Shown only while a fast runs; a
  * tap on the card opens the Fasting screen.
  */
 data class FastingTodayCard(
@@ -113,7 +113,7 @@ data class FastingTodayCard(
     val time: String,
     /** "Switching to fat". */
     val stage: String,
-    /** "Ends in 2 h 30 · 12:00" · "30 min past your goal" · "Ends in 3 d 18 h · Sat 20:00". */
+    /** "2 h 30 to go · 12:00" · "30 min past your goal" · "3 d 18 h to go · Sat 20:00". */
     val line: String,
     /** The ring's fill, 0 to 1. */
     val fraction: Float,
@@ -180,7 +180,7 @@ object FastingScreenRules {
     /**
      * A countdown, "2 h 30": rounded up to the minute, so with 2 h 29 m 50 s to go it still says 2 h 30 (the time in plus
      * the time left always make the goal; it reads "0 min" only once the goal is reached). Written as every length is
-     * ([DurationLabel]), so "Ends in 2 h 30 · 12:00" no longer reads as two clock times (walk-through 2026-11-22 A22).
+     * ([DurationLabel]), so "2 h 30 to go · 12:00" no longer reads as two clock times (walk-through 2026-11-22 A22).
      */
     fun left(ms: Long): String = length((ms.coerceAtLeast(0) + 59_999L) / 60_000L * 60_000L)
 
@@ -226,8 +226,8 @@ object FastingScreenRules {
         val (top, sub) = when {
             cur == null -> "Not fasting" to "Next fast from ${FastingRules.hm(v.plan.eatingEndMin)}"
             nowMs >= cur.goalAtMs -> "Goal reached" to "${length(nowMs - cur.goalAtMs)} past your goal"
-            cur.extended -> "Fasting" to "Ends in ${FastingRules.longDuration(cur.goalAtMs - nowMs)} · ${cur.goalWhen}"
-            else -> "Fasting" to "Ends in ${left(cur.goalAtMs - nowMs)} · ${cur.goalWhen}"
+            cur.extended -> "Fasting" to "${FastingRules.longDuration(cur.goalAtMs - nowMs)} to go · ${cur.goalWhen}"
+            else -> "Fasting" to "${left(cur.goalAtMs - nowMs)} to go · ${cur.goalWhen}"
         }
         return FastingScreen(
             planChip = plan,
