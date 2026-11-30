@@ -74,7 +74,7 @@ object FastingChoiceRules {
     /** A fast "until" a moment (not a number of hours). */
     private fun isUntil(cur: FastNow) = cur.extended && cur.title.startsWith("Fast until")
 
-    /** "Ends 14:05 · 4 h 20 m to go", a longer fast "1 d 04 h to go", or [REACHED]. */
+    /** "Ends 14:05 · 4 h 20 to go", a longer fast "2 d 04 h to go", or [REACHED]. */
     fun goalLine(cur: FastNow, hours: Int, nowMs: Long): String {
         val goal = cur.startedAtMs + hours * HOUR_MS
         if (goal <= nowMs) return REACHED
@@ -157,7 +157,7 @@ object FastingChoiceRules {
     /** The minutes-ago choices past Now ([FastingRules.STARTED_AGO_CHOICES]). */
     fun earlierMinutes(): List<Int> = FastingRules.STARTED_AGO_CHOICES.filter { it > 0 }
 
-    /** "Goal 16 h · 15 h 30 m to go" for a fast on [plan] started [minutesAgo] ago. */
+    /** "Goal 16 h · 15 h 30 to go" for a fast on [plan] started [minutesAgo] ago. */
     fun earlierLine(plan: FastingPlan, minutesAgo: Int): String =
         "Goal ${plan.targetHours} h · ${FastingRules.duration((plan.targetHours * 60L - minutesAgo) * 60_000L)} to go"
 

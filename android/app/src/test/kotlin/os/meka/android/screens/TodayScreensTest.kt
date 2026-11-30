@@ -229,8 +229,8 @@ class TodayScreensTest {
             ScreenShots.assertShows(compose, name, "Switching to fat")
             // The first shots (c3582a9): on the cover screen the stage wrapped "Switching to / fat"; it reads on one line.
             ScreenShots.assertOneLine(compose, name, "Switching to fat")
-            ScreenShots.assertShows(compose, name, "Ends in 2:30 · 19:45")
-            ScreenShots.assertOneLine(compose, name, "Ends in 2:30")
+            ScreenShots.assertShows(compose, name, "Ends in 2 h 30 · 19:45")
+            ScreenShots.assertOneLine(compose, name, "Ends in 2 h 30")
             ScreenShots.assertShows(compose, name, "FASTING")
             if (shownText("goal 16 h")) fail("$name: the strip still has a fast tile beside the card")
             // Walk-through week 4, A6: on the open Fold the capped header crushed the card to a ~30 dp strip under Up

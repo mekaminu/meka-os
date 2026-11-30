@@ -37,7 +37,7 @@ data class FastingStageRow(
 data class FastingNowCard(
     val stage: FastingStage,
     val tone: EvidenceTone,
-    /** "Next: ketones rising in 2:30"; null past the last stage. */
+    /** "Next: ketones rising in 2 h 30"; null past the last stage. */
     val next: String?,
 )
 
@@ -52,11 +52,11 @@ data class FastingWeekRing(
     val fill: Float,
     val onGoal: Boolean,
     val isToday: Boolean,
-    /** "Thu, 16h 40m, on goal" for TalkBack and VoiceOver. */
+    /** "Thu, 16 hours 40 minutes, on goal" for TalkBack and VoiceOver. */
     val spoken: String,
 )
 
-/** One History row: "Tue 20 → Wed 21" · "16h 40m" · "on goal" (or "6h short"). */
+/** One History row: "Tue 20 → Wed 21" · "16 h 40" · "on goal" (or "6 h 30 short", drawn "6½ h short"). */
 data class FastingHistoryRow(val id: String, val span: String, val length: String, val goal: String, val onGoal: Boolean)
 
 data class FastingScreen(
@@ -66,7 +66,7 @@ data class FastingScreen(
     val topLine: String,
     /** The big time in the ring: "13:30" (hours:minutes in), or the plan's goal "16 h" when not fasting. */
     val bigTime: String,
-    /** Under it: "Ends in 2:30 · 12:00" · "+0:40 past your goal" · "Next fast from 20:00". */
+    /** Under it: "Ends in 2 h 30 · 12:00" · "40 min past your goal" · "Next fast from 20:00". */
     val subLine: String,
     /** The ring's fill, 0 to 1. */
     val fraction: Float,
@@ -102,7 +102,7 @@ data class FastingScreen(
 
 /**
  * Today's live Fasting card (docs/design/fasting/today-card.dc.html): a small ring with the time in, "FASTING" over the
- * stage it's in ("Switching to fat"), "Ends in 2:30 · 12:00" in gold and an End pill. Shown only while a fast runs; a
+ * stage it's in ("Switching to fat"), "Ends in 2 h 30 · 12:00" in gold and an End pill. Shown only while a fast runs; a
  * tap on the card opens the Fasting screen.
  */
 data class FastingTodayCard(
@@ -113,7 +113,7 @@ data class FastingTodayCard(
     val time: String,
     /** "Switching to fat". */
     val stage: String,
-    /** "Ends in 2:30 · 12:00" · "+0:30 past your goal" · "Ends in 3 d 18 h · Sat 20:00". */
+    /** "Ends in 2 h 30 · 12:00" · "30 min past your goal" · "Ends in 3 d 18 h · Sat 20:00". */
     val line: String,
     /** The ring's fill, 0 to 1. */
     val fraction: Float,
@@ -178,24 +178,16 @@ object FastingScreenRules {
     }
 
     /**
-     * A countdown, "2:30": rounded up to the minute, so with 2 h 29 m 50 s to go it still says 2:30 (the time in plus
-     * the time left always make the goal; it reads 0:00 only once the goal is reached).
+     * A countdown, "2 h 30": rounded up to the minute, so with 2 h 29 m 50 s to go it still says 2 h 30 (the time in plus
+     * the time left always make the goal; it reads "0 min" only once the goal is reached). Written as every length is
+     * ([DurationLabel]), so "Ends in 2 h 30 · 12:00" no longer reads as two clock times (walk-through 2026-11-22 A22).
      */
-    fun left(ms: Long): String = hm((ms.coerceAtLeast(0) + 59_999L) / 60_000L * 60_000L)
+    fun left(ms: Long): String = length((ms.coerceAtLeast(0) + 59_999L) / 60_000L * 60_000L)
 
-    /** "16h 40m", "45m", "16h" (no "16 h 00 m"); two days up "4d 18h". */
-    fun length(ms: Long): String {
-        val min = ms.coerceAtLeast(0) / 60_000L
-        val h = min / 60; val m = min % 60
-        return when {
-            h >= 48 -> "${h / 24}d ${h % 24}h"
-            h == 0L -> "${m}m"
-            m == 0L -> "${h}h"
-            else -> "${h}h ${m.toString().padStart(2, '0')}m"
-        }
-    }
+    /** "16 h 40", "45 min", "16 h"; two days up "4 d 18 h" ([FastingRules.longDuration]). */
+    fun length(ms: Long): String = FastingRules.longDuration(ms)
 
-    /** "on goal", "6h short", "40m short". */
+    /** "on goal", "6 h 30 short", "40 min short". */
     fun goalWord(plannedMs: Long, actualMs: Long): String =
         if (actualMs >= plannedMs) "on goal" else "${length(plannedMs - actualMs)} short"
 
@@ -203,7 +195,7 @@ object FastingScreenRules {
     fun stageAt(hours: Double): FastingStage =
         STAGES.firstOrNull { it.id != AUTOPHAGY && hours >= it.fromHours && hours < it.toHours } ?: STAGES.first()
 
-    /** "Next: ketones rising in 2:30"; null past the last stage. */
+    /** "Next: ketones rising in 2 h 30"; null past the last stage. */
     fun nextLine(elapsedMs: Long): String? {
         val hours = elapsedMs / HOUR_MS.toDouble()
         val next = STAGES.firstOrNull { it.id != AUTOPHAGY && it.fromHours > hours } ?: return null
@@ -233,7 +225,7 @@ object FastingScreenRules {
         }
         val (top, sub) = when {
             cur == null -> "Not fasting" to "Next fast from ${FastingRules.hm(v.plan.eatingEndMin)}"
-            nowMs >= cur.goalAtMs -> "Goal reached" to "+${hm(nowMs - cur.goalAtMs)} past your goal"
+            nowMs >= cur.goalAtMs -> "Goal reached" to "${length(nowMs - cur.goalAtMs)} past your goal"
             cur.extended -> "Fasting" to "Ends in ${FastingRules.longDuration(cur.goalAtMs - nowMs)} · ${cur.goalWhen}"
             else -> "Fasting" to "Ends in ${left(cur.goalAtMs - nowMs)} · ${cur.goalWhen}"
         }
@@ -263,7 +255,7 @@ object FastingScreenRules {
                 FastingTodayCard(
                     fastId = f.id, label = top, time = hm(elapsed), stage = stage, line = sub,
                     fraction = f.progress(nowMs),
-                    spoken = "$top, ${spokenLength(elapsed)} in, ${stage.lowercase()}. $sub. Tap for the Fasting screen.",
+                    spoken = "$top, ${spokenLength(elapsed)} in, ${stage.lowercase()}. ${DurationLabel.spokenIn(sub)}. Tap for the Fasting screen.",
                 )
             },
         )
@@ -308,6 +300,6 @@ object FastingScreenRules {
             running != null -> "fasting now"
             else -> "no fast"
         }
-        FastingWeekRing(d.label, fill, d.reachedGoal, d.isToday, "${d.label}, $said")
+        FastingWeekRing(d.label, fill, d.reachedGoal, d.isToday, DurationLabel.spokenIn("${d.label}, $said"))
     }
 }

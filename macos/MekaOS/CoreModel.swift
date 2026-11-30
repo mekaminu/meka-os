@@ -5025,7 +5025,7 @@ final class CoreModel {
     }
 
     /// What runs outside the app (Outside the app, slice 1): beside MEKA's mark in the menu bar, the next event's
-    /// countdown from half an hour before ("12 min", then "Now") or a running fast ("14 h 12 m"). Read from Today and the
+    /// countdown from half an hour before ("12 min", then "Now") or a running fast ("14 h 12"). Read from Today and the
     /// fast, so it follows Today's minute refresh. nil when nothing is going on.
     var menuBarStatus: (text: String, symbol: String)? {
         _ = today; _ = fasting // observed: the menu bar redraws whenever either does

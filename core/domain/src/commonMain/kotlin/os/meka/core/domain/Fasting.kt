@@ -271,12 +271,8 @@ object FastingRules {
         return "${s / 3600}:${((s / 60) % 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}"
     }
 
-    /** "16 h 20 m", "45 m". */
-    fun duration(ms: Long): String {
-        val totalMin = (ms.coerceAtLeast(0) / 60_000L)
-        val h = totalMin / 60; val m = totalMin % 60
-        return if (h == 0L) "$m m" else "$h h ${m.toString().padStart(2, '0')} m"
-    }
+    /** "16 h 20", "16 h", "45 min": the app's one way a length reads ([DurationLabel]; walk-through 2026-11-22 A22). */
+    fun duration(ms: Long): String = DurationLabel.of((ms.coerceAtLeast(0) / 60_000L).toInt())
 
     /** Share of the goal done, 0 to 1 (capped). */
     fun progress(startedAtMs: Long, targetHours: Int, nowMs: Long): Float =
@@ -546,7 +542,7 @@ class Fasting(
                 goalWhen = if (f.extended) dayTime(goal) else FastingRules.hm(calendar.minuteOfDay(goal)),
                 doneLine = if (f.extended && reached) FastingRules.doneLine(f.start, goal) else null,
                 startedTile = dayTime(f.start),
-                goalTile = "${dayTime(goal)} · " + if (f.extended) FastingRules.daysLabel(((goal - f.start + HOUR - 1) / HOUR).toInt()) else "${f.target}h",
+                goalTile = "${dayTime(goal)} · " + if (f.extended) FastingRules.daysLabel(((goal - f.start + HOUR - 1) / HOUR).toInt()) else "${f.target} h",
             )
         }
         val history = merged()

@@ -8295,3 +8295,16 @@ Typed input ("30m", "1h30") is still read as before. Fasting keeps its own clock
 `DurationLabelTest`, every Board/Day list/Today/Study/Calendar test's strings; facade `WeekBoardFacadeTest`,
 `DayListFacadeTest`, `BoardHandsFacadeTest`; the Fold's Day list screen tests; the Mac's bridge and calendar tests.
 Mac checked nightly.
+
+### Found and fixing, week 5 — slice 192 (2026-11-30): A22's Fasting lengths
+The walk-through (g6c 11) found Fasting writing lengths four ways on one page: "13:30" in the ring, "Ends in 2:30",
+"16h 05m" in History, "6½h short" and the Goal tile's "16h", and the sheets' "16 h 20 m" / "36 h 00 m". Fix: core
+`FastingRules.duration` is `DurationLabel.of` ("16 h 20", "36 h", "45 min"); `FastingScreenRules.length` is
+`FastingRules.longDuration` ("4 d 18 h" from two days up), `left` (countdowns, still rounded up) writes "2 h 30", past the
+goal reads "40 min past your goal", the next stage "in 2 h 30", the Goal tile "16 h", and `FastingBesideRules.goalOnRow`
+reads the new "6 h 30 short" as "6½ h short". The ring's big running time stays "13:30" (a running clock, as in the
+mockup). Screen readers hear the lengths in words (`DurationLabel.spokenIn` on the week rings, History rows, Today's
+card and the watch). Obi's fasting answers, the menu bar's running fast and the weekly review follow through the same
+rules. Tests: core `FastingScreenTest.everyLengthOnThePageReadsOneWay` (no "16h", "5m" or "in 2:30" anywhere on the
+page) and the Fasting, FastAsk, choices, Ongoing, watch and review tests; facade `FastAskFacadeTest`; the Fold's
+Fasting, Today and light-edge shots; the Mac's bridge and command bar tests. Mac checked nightly.

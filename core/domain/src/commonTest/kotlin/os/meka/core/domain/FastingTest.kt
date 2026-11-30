@@ -66,11 +66,11 @@ class FastingTest {
         val v = f.view()
         assertNull(v.current)
         val last = assertNotNull(v.last)
-        assertEquals("Last fast 17 h 00 m · goal reached", last.line)
+        assertEquals("Last fast 17 h · goal reached", last.line)
         assertTrue(last.canResume)
         assertEquals(17.0, v.week.last().hours)
         assertTrue(v.week.last().reachedGoal)
-        assertEquals("1 fast in 7 days · average 17 h 00 m · 1 reached the goal", v.weekLine)
+        assertEquals("1 fast in 7 days · average 17 h · 1 reached the goal", v.weekLine)
         assertEquals("Eating window open until 20:00", v.windowLine)
     }
 
@@ -142,8 +142,8 @@ class FastingTest {
     fun timerTextAndProgress() {
         assertEquals("14:05:09", FastingRules.clock(14 * hourMs + 5 * 60_000 + 9_000))
         assertEquals("26:00:00", FastingRules.clock(26 * hourMs))
-        assertEquals("45 m", FastingRules.duration(45 * 60_000L))
-        assertEquals("16 h 05 m", FastingRules.duration(16 * hourMs + 5 * 60_000))
+        assertEquals("45 min", FastingRules.duration(45 * 60_000L))
+        assertEquals("16 h 05", FastingRules.duration(16 * hourMs + 5 * 60_000))
         assertEquals(0.5f, FastingRules.progress(0, 16, 8 * hourMs))
         assertEquals(1f, FastingRules.progress(0, 16, 20 * hourMs))
         assertEquals("1 h ago", FastingRules.startedAgoLabel(60))
@@ -165,7 +165,7 @@ class FastingTest {
         d.sync(); mac.sync(); d.sync()
         assertNull(f.view().current)
         val v = f.view()
-        assertEquals("1 fast in 7 days · average 16 h 30 m · 1 reached the goal", v.weekLine)
+        assertEquals("1 fast in 7 days · average 16 h 30 · 1 reached the goal", v.weekLine)
     }
 
     @Test
@@ -175,7 +175,7 @@ class FastingTest {
         val v = f.view()
         assertEquals(7, v.week.size)
         assertTrue(v.week.all { it.hours == 16.0 && it.reachedGoal })
-        assertEquals("7 fasts in 7 days · average 16 h 00 m · 7 reached the goal", v.weekLine)
+        assertEquals("7 fasts in 7 days · average 16 h · 7 reached the goal", v.weekLine)
     }
 
     @Test

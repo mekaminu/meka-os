@@ -158,7 +158,7 @@ class WeeklyReviewTest {
         fa.end()
         world.clock.nowMs = at(monday + 3, 10)
         val v = view()
-        assertEquals("2 fasts · average 15 h 00 m · 1 reached the goal", v.fastingLine)
+        assertEquals("2 fasts · average 15 h · 1 reached the goal", v.fastingLine)
         assertEquals(2, v.tiles.single { it.label == "Fasts" }.value)
         assertNull(view(offset = -1).fastingLine)
     }

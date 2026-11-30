@@ -93,7 +93,7 @@ class FastingScreensTest {
         runBlocking {
             core.tick()
             if (fill == Fill.MANY) {
-                // Four evenings this week, 20:00 → the next day: 16h 40m, 9h 30m (short), 17h 10m, 16h 05m.
+                // Four evenings this week, 20:00 → the next day: 16 h 40, 9 h 30 (short), 17 h 10, 16 h 05.
                 listOf(16 * 60 + 40, 9 * 60 + 30, 17 * 60 + 10, 16 * 60 + 5).forEachIndexed { i, minutes ->
                     clock = now - (5 - i) * 24 * hourMs + (20 - 17) * hourMs - 15 * 60_000L // that day's 20:00
                     core.startFast(0)
@@ -143,7 +143,7 @@ class FastingScreensTest {
                 val tiles = compose.onAllNodes(hasTestTag("fasting-edit-tile"), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.height }
                 if (tiles.size != 2 || kotlin.math.abs(tiles[0] - tiles[1]) > 1f) fail("$name: the Started and Goal tiles differ in height ($tiles)")
                 ScreenShots.assertShows(compose, name, "13:30")
-                ScreenShots.assertShows(compose, name, "Ends in 2:30")
+                ScreenShots.assertShows(compose, name, "Ends in 2 h 30")
                 ScreenShots.assertShows(compose, name, "End fast")
                 ScreenShots.assertShows(compose, name, "Started")
             }
@@ -152,7 +152,7 @@ class FastingScreensTest {
         val last = when (fill) {
             Fill.EMPTY -> FastingScreenRules.HISTORY_EMPTY
             Fill.ONE -> FastingScreenRules.HISTORY_EMPTY
-            Fill.MANY -> "16h 40m"
+            Fill.MANY -> "16 h 40"
         }
         var swipes = 0
         while (!shown(last) && swipes < MAX_SWIPES) {
@@ -170,7 +170,7 @@ class FastingScreensTest {
             Fill.MANY -> {
                 ScreenShots.assertShows(compose, name, "on goal")
                 ScreenShots.assertShows(compose, name, "short")
-                // Each History span on one line, even beside "6h 30m short" (the first shots' finding).
+                // Each History span on one line, even beside "6½ h short" (the first shots' finding).
                 ScreenShots.assertOneLine(compose, name, "→")
             }
         }
@@ -292,7 +292,7 @@ class FastingScreensTest {
         if (shown("36 h")) fail("Longer fast's lengths are open on the page")
         tap(FastingChoiceRules.EARLIER_HEAD)
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).assertExists()
-        ScreenShots.assertShows(compose, "earlier", LoneWordGlue.kept("Goal 16 h · 14 h 00 m to go"))
+        ScreenShots.assertShows(compose, "earlier", LoneWordGlue.kept("Goal 16 h · 14 h to go"))
         tap("2 h ago")
         awaitCore("Started 2 h ago") { core.fastingView.value.current != null }
         val cur = core.fastingView.value.current!!

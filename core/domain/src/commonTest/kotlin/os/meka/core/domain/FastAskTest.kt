@@ -22,7 +22,7 @@ class FastAskTest {
 
     private val idle = FastingView(
         FastingRules.DEFAULT_PLAN, null,
-        LastFast("f0", start, start + 16 * h, 16.3, true, "Last fast 16 h 20 m · goal reached", canResume = true),
+        LastFast("f0", start, start + 16 * h, 16.3, true, "Last fast 16 h 20 · goal reached", canResume = true),
         "Eating window open until 20:00", emptyList(), null,
     )
 
@@ -72,7 +72,7 @@ class FastAskTest {
             FastAskRules.started(v),
         )
         val (r, later) = running(13.5)
-        assertEquals("You're already fasting · 13 h 30 m in · switching to fat · 2 h 30 m to go to your 16 h goal, at 12:05.", FastAskRules.alreadyFasting(r, later))
+        assertEquals("You're already fasting · 13 h 30 in · switching to fat · 2 h 30 to go to your 16 h goal, at 12:05.", FastAskRules.alreadyFasting(r, later))
         assertEquals("Started your fast.", FastAskRules.started(idle))
         assertEquals(now, start)
     }
@@ -80,9 +80,9 @@ class FastAskTest {
     @Test
     fun saysHowLongInAndToGo() {
         val (v, now) = running(14.5)
-        assertEquals("Yes · 14 h 30 m in · switching to fat · 1 h 30 m to go to your 16 h goal, at 12:05.", FastAskRules.status(v, now))
+        assertEquals("Yes · 14 h 30 in · switching to fat · 1 h 30 to go to your 16 h goal, at 12:05.", FastAskRules.status(v, now))
         val (r, later) = running(17.0)
-        assertEquals("Yes · 17 h 00 m in · ketones rising · you reached your 16 h goal at 12:05. Say “end my fast” when you eat.", FastAskRules.status(r, later))
+        assertEquals("Yes · 17 h in · ketones rising · you reached your 16 h goal at 12:05. Say “end my fast” when you eat.", FastAskRules.status(r, later))
     }
 
     @Test
@@ -93,20 +93,20 @@ class FastAskTest {
 
     @Test
     fun notFastingSaysTheLastOneAndTheWindow() {
-        assertEquals("You're not fasting · last fast 16 h 20 m · goal reached · eating window open until 20:00.", FastAskRules.status(idle, start))
-        assertEquals("You're not fasting · last fast 16 h 20 m · goal reached · eating window open until 20:00 · nothing to end.", FastAskRules.nothingToEnd(idle))
+        assertEquals("You're not fasting · last fast 16 h 20 · goal reached · eating window open until 20:00.", FastAskRules.status(idle, start))
+        assertEquals("You're not fasting · last fast 16 h 20 · goal reached · eating window open until 20:00 · nothing to end.", FastAskRules.nothingToEnd(idle))
         assertEquals("You're not fasting.", FastAskRules.notFasting(FastingView.EMPTY))
     }
 
     @Test
     fun endedSaysWhatItCameToAndHowToTakeItBack() {
         assertEquals(
-            "Ended your fast · 16 h 20 m · goal reached. Ended by mistake? Say “resume my fast” in the next 10 minutes.",
+            "Ended your fast · 16 h 20 · goal reached. Ended by mistake? Say “resume my fast” in the next 10 minutes.",
             FastAskRules.ended(idle),
         )
         val (v, now) = running(16.5)
-        assertEquals("Your fast is running again · 16 h 30 m in, from 20:05 yesterday.", FastAskRules.resumed(v, now))
-        assertEquals("You're still fasting · 16 h 30 m in · ketones rising · you reached your 16 h goal at 12:05. Say “end my fast” when you eat.", FastAskRules.cantResume(v, now))
+        assertEquals("Your fast is running again · 16 h 30 in, from 20:05 yesterday.", FastAskRules.resumed(v, now))
+        assertEquals("You're still fasting · 16 h 30 in · ketones rising · you reached your 16 h goal at 12:05. Say “end my fast” when you eat.", FastAskRules.cantResume(v, now))
         assertEquals(
             "Your last fast ended more than 10 minutes ago, so it can't be resumed · start a new one in Goals and habits, or say “start a 16-hour fast”.",
             FastAskRules.cantResume(idle.copy(last = idle.last!!.copy(canResume = false)), start),

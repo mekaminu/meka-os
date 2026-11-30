@@ -151,7 +151,7 @@ struct MekaOSApp: App {
     }
 }
 
-/// MEKA's mark in the menu bar, and beside it "12 min" before the next event or "14 h 12 m" into a fast.
+/// MEKA's mark in the menu bar, and beside it "12 min" before the next event or "14 h 12" into a fast.
 /// It lives as long as the app, so it also starts the floating ticker (which needs a way to reopen the window).
 struct MenuBarStatusLabel: View {
     let model: CoreModel

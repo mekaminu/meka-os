@@ -7,28 +7,28 @@ import kotlin.test.assertTrue
 class FastingBesideTest {
     @Test
     fun goalOnRowRoundsToTheNearestHalfHour() {
-        assertEquals("6½h short", FastingBesideRules.goalOnRow("6h 30m short"))
-        assertEquals("12h short", FastingBesideRules.goalOnRow("12h 05m short"))
-        assertEquals("6h short", FastingBesideRules.goalOnRow("6h 14m short"))
-        assertEquals("6½h short", FastingBesideRules.goalOnRow("6h 15m short"))
-        assertEquals("7h short", FastingBesideRules.goalOnRow("6h 45m short"))
-        assertEquals("6h short", FastingBesideRules.goalOnRow("6h short"))
-        assertEquals("40m short", FastingBesideRules.goalOnRow("40m short"))
+        assertEquals("6½ h short", FastingBesideRules.goalOnRow("6 h 30 short"))
+        assertEquals("12 h short", FastingBesideRules.goalOnRow("12 h 05 short"))
+        assertEquals("6 h short", FastingBesideRules.goalOnRow("6 h 14 short"))
+        assertEquals("6½ h short", FastingBesideRules.goalOnRow("6 h 15 short"))
+        assertEquals("7 h short", FastingBesideRules.goalOnRow("6 h 45 short"))
+        assertEquals("6 h short", FastingBesideRules.goalOnRow("6 h short"))
+        assertEquals("40 min short", FastingBesideRules.goalOnRow("40 min short"))
         assertEquals("on goal", FastingBesideRules.goalOnRow("on goal"))
     }
 
     @Test
     fun goalOnRowFromTheScreensOwnWords() {
         val goal = FastingScreenRules.goalWord(plannedMs = 16 * 3_600_000L, actualMs = (9 * 60 + 30) * 60_000L)
-        assertEquals("6h 30m short", goal)
-        // The row adds up: 9h 30m of a 16 h goal is 6½ h short (walk-through 2026-11-02 A14).
-        assertEquals("6½h short", FastingBesideRules.goalOnRow(goal))
+        assertEquals("6 h 30 short", goal)
+        // The row adds up: 9 h 30 of a 16 h goal is 6½ h short (walk-through 2026-11-02 A14).
+        assertEquals("6½ h short", FastingBesideRules.goalOnRow(goal))
     }
 
     @Test
     fun spokenSaysTheGoalInFull() {
-        val row = FastingHistoryRow("f1", "Sat 17 → Sun 18", "9h 30m", "6h 30m short", onGoal = false)
-        assertEquals("Sat 17 to Sun 18, 9h 30m, 6h 30m short", FastingBesideRules.spoken(row))
+        val row = FastingHistoryRow("f1", "Sat 17 → Sun 18", "9 h 30", "6 h 30 short", onGoal = false)
+        assertEquals("Sat 17 to Sun 18, 9 hours 30 minutes, 6 hours 30 minutes short", FastingBesideRules.spoken(row))
     }
 
     @Test

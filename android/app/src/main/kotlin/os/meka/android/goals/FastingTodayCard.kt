@@ -60,7 +60,7 @@ fun rememberFastingTodayCard(core: MekaCore): FastingTodayCard? {
 
 /**
  * Today's live Fasting card (Fasting rebuild slice 4, the approved design docs/design/fasting/today-card.dc.html): a
- * small gold ring with the time in, "FASTING" over the stage the fast is in, "Ends in 2:30 · 12:00" in gold, and an
+ * small gold ring with the time in, "FASTING" over the stage the fast is in, "Ends in 2 h 30 · 12:00" in gold, and an
  * End pill. A tap on the card opens the Fasting screen; End ends the fast with "Fast ended · Undo" on Today's bar.
  * Same card on the cover screen and unfolded.
  *

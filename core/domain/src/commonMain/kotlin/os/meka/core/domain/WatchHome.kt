@@ -94,7 +94,7 @@ data class WatchButton(val action: NowAction, val label: String, val primary: Bo
 /**
  * The fast row: running, in the Fasting design (docs/design/fasting/today-card.dc.html, the watch's ring): "Fasting"
  * (or "Goal reached", or an extended fast's own title) over the stage it's in ("Switching to fat"), the time in the ring
- * "14:05", "Ends in 1:55 · 17:54" in gold, the ring's share with its 4h/8h/12h marks and glowing tip, and End; or
+ * "14:05", "Ends in 1 h 55 · 17:54" in gold, the ring's share with its 4h/8h/12h marks and glowing tip, and End; or
  * resting (the eating window's line) with Start.
  */
 data class WatchFast(
@@ -116,7 +116,7 @@ data class WatchFast(
     val marks: List<FastingMark> = emptyList(),
     /** The glowing tip at the ring's end (once the fast has begun). */
     val tip: Boolean = false,
-    /** One line for TalkBack: "Fasting, 14 hours 5 minutes in, switching to fat. Ends in 1:55 · 17:54." */
+    /** One line for TalkBack: "Fasting, 14 hours 5 minutes in, switching to fat. Ends in 1 hour 55 minutes · 17:54." */
     val spoken: String = "",
 )
 
@@ -172,7 +172,7 @@ object WatchHomeRules {
             stage = card.stage,
             marks = screen.marks,
             tip = screen.showTip,
-            spoken = "$title, ${FastingScreenRules.spokenLength(nowMs - f.startedAtMs)} in, ${card.stage.lowercase()}. ${card.line}.",
+            spoken = "$title, ${FastingScreenRules.spokenLength(nowMs - f.startedAtMs)} in, ${card.stage.lowercase()}. ${DurationLabel.spokenIn(card.line)}.",
         )
     }
 

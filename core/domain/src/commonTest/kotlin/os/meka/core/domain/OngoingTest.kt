@@ -112,7 +112,7 @@ class OngoingTest {
         assertFalse(item.countDown)
         assertEquals(25, item.progressPercent)
         assertFalse(item.lit)
-        assertEquals("4 h 00 m", v.menuBar)
+        assertEquals("4 h", v.menuBar)
         assertEquals(at(36), v.nextChangeMs) // the goal, before midnight comes round again
 
         world.clock.nowMs = at(36, 30)

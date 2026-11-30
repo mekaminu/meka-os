@@ -127,7 +127,7 @@ class OngoingNotifier(private val context: Context, private val app: MekaApplica
     )
 
     /**
-     * After End fast from the shade: a silent "Fast ended · 62 h 10 m" on the Now channel with Undo, for as long as the
+     * After End fast from the shade: a silent "Fast ended · 62 h 10" on the Now channel with Undo, for as long as the
      * core allows a resume (10 minutes); it times out on its own.
      */
     fun postEnded(fastId: String) {

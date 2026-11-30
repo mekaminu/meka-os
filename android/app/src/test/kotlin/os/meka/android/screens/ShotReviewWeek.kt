@@ -102,7 +102,7 @@ object ShotReviewWeek {
                     ReviewGoal("g1", "Run 5k without stopping", 60, "60 % · 2 tasks done this week"),
                     ReviewGoal("g2", "Clear the garage", 25, "25 %"),
                 ),
-                fastingLine = "4 fasts · average 16 h 10 m · 3 reached the goal",
+                fastingLine = "4 fasts · average 16 h 10 · 3 reached the goal",
                 listsLines = listOf("2 things you were waiting for arrived", "1 promise kept", "1 decision made", "1 renewal or bill dealt with"),
                 stillOpen = listOf(
                     ReviewOpen("o1", "Renew the car insurance", "Was due Wed 21 Oct"),

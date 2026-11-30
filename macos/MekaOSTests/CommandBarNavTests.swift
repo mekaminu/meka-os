@@ -39,7 +39,7 @@ final class CommandBarNavTests: XCTestCase {
         // The custom "until" check the Mac's popover shows.
         let now: Int64 = 1_760_000_000_000
         XCTAssertFalse(FastingRules.shared.untilPick(nowMs: now, untilMs: now + 3_600_000).ok)
-        XCTAssertEqual(FastingRules.shared.untilPick(nowMs: now, untilMs: now + 36 * 3_600_000).line, "Goal 36 h 00 m · starts now")
+        XCTAssertEqual(FastingRules.shared.untilPick(nowMs: now, untilMs: now + 36 * 3_600_000).line, "Goal 36 h · starts now")
         XCTAssertEqual(FastingRules.shared.untilLatest(nowMs: now) - FastingRules.shared.untilEarliest(nowMs: now), 228 * 3_600_000)
     }
 }

@@ -45,10 +45,10 @@ class FastingScreenTest {
         hours(1)
         f.start(); hours(16); f.end()
         val after = f.view()
-        assertEquals("Last fast 16 h 00 m · goal reached", assertNotNull(after.last).line)
-        assertEquals("1 fast in 7 days · average 16 h 00 m · 1 reached the goal", after.weekLine)
+        assertEquals("Last fast 16 h · goal reached", assertNotNull(after.last).line)
+        assertEquals("1 fast in 7 days · average 16 h · 1 reached the goal", after.weekLine)
         assertEquals(1, after.history.fasts.size)
-        assertFalse(listOfNotNull(after.last?.line, after.weekLine, after.history.totalsLine).any { "0 m" in it && "00 m" !in it })
+        assertFalse(listOfNotNull(after.last?.line, after.weekLine, after.history.totalsLine).any { Regex("(^| )0 min") in it })
     }
 
     @Test
@@ -76,9 +76,9 @@ class FastingScreenTest {
         val s = screen()
         assertEquals("Fasting", s.topLine)
         assertEquals("13:30", s.bigTime)
-        assertEquals("Ends in 2:30 · 12:00", s.subLine)
+        assertEquals("Ends in 2 h 30 · 12:00", s.subLine)
         assertEquals("Mon 20:00", s.startedTile)
-        assertEquals("Tue 12:00 · 16h", s.goalTile)
+        assertEquals("Tue 12:00 · 16 h", s.goalTile)
         assertEquals("End fast", s.mainLabel)
         assertTrue(s.showTip)
         near(13.5f / 16f, s.fraction)
@@ -88,7 +88,7 @@ class FastingScreenTest {
         assertEquals("Switching to fat", now.stage.name)
         assertEquals("Well established", now.stage.evidence)
         assertEquals(EvidenceTone.STRONG, now.tone)
-        assertEquals("Next: ketones rising in 2:30", now.next)
+        assertEquals("Next: ketones rising in 2 h 30", now.next)
         assertEquals(listOf("digest", "sugar", "fat"), s.stages.filter { it.reached }.map { it.stage.id })
         assertEquals(listOf("fat"), s.stages.filter { it.here }.map { it.stage.id })
         // Today's small ring fills with the running fast.
@@ -98,7 +98,7 @@ class FastingScreenTest {
         hours(3) // 16:30 in
         val past = screen()
         assertEquals("Goal reached", past.topLine)
-        assertEquals("+0:30 past your goal", past.subLine)
+        assertEquals("30 min past your goal", past.subLine)
         assertEquals("Ketones rising", assertNotNull(past.now).stage.name)
     }
 
@@ -132,18 +132,42 @@ class FastingScreenTest {
     }
 
     @Test
+    fun everyLengthOnThePageReadsOneWay() {
+        // Walk-through 2026-11-22 A22 (g6c 11): the page read "13:30" in the ring, "Ends in 2:30", "16h 05m" in History,
+        // "6½h short" and "Goal … 16h". Now only the ring's running time and times of day are clock-shaped; every length
+        // is written as the rest of the app writes one ("2 h 30", "16 h 05", "40 min", "6½ h short").
+        f.start(); hours(16); mins(5); f.end()
+        hours(4); mins(30)
+        f.start(); hours(9); mins(30); f.end()
+        hours(4)
+        f.start(); hours(13); mins(30)
+        val s = screen()
+        val card = assertNotNull(s.todayCard)
+        val lines = listOf(s.subLine, assertNotNull(s.now?.next), s.goalTile.orEmpty(), card.line) +
+            s.history.flatMap { listOf(it.length, it.goal, FastingBesideRules.goalOnRow(it.goal)) }
+        val stray = Regex("""\d[hm]\b|\d m\b|in \d+:\d{2}|[+−]\d+:\d{2}""")
+        assertEquals(emptyList(), lines.filter { stray in it })
+        assertTrue(s.subLine.startsWith("Ends in 2 h 30 · "), s.subLine)
+        assertEquals(listOf("16 h 05" to "on goal", "9 h 30" to "6 h 30 short"), s.history.map { it.length to it.goal }.reversed())
+        assertEquals("6½ h short", FastingBesideRules.goalOnRow(s.history.first().goal))
+        assertEquals("13:30", s.bigTime)
+        hours(3)
+        assertEquals("30 min past your goal", screen().subLine)
+    }
+
+    @Test
     fun theWeekAndHistoryReadShortAndPlain() {
         f.start(); hours(16); mins(40); f.end() // Mon 20:00 → Tue 12:40, on goal
         hours(7); mins(20) // Tue 20:00
         f.start(); hours(17); mins(10); f.end() // → Wed 13:10, on goal
         hours(7); mins(50) // Wed 21:00
-        f.start(); hours(9); mins(30); f.end() // → Thu 06:30, 6h 30m short
+        f.start(); hours(9); mins(30); f.end() // → Thu 06:30, 6 h 30 short
         val s = screen()
         assertEquals(
             listOf(
-                FastingHistoryRow("F2", "Wed 21 → Thu 22", "9h 30m", "6h 30m short", false),
-                FastingHistoryRow("F1", "Tue 20 → Wed 21", "17h 10m", "on goal", true),
-                FastingHistoryRow("F0", "Mon 19 → Tue 20", "16h 40m", "on goal", true),
+                FastingHistoryRow("F2", "Wed 21 → Thu 22", "9 h 30", "6 h 30 short", false),
+                FastingHistoryRow("F1", "Tue 20 → Wed 21", "17 h 10", "on goal", true),
+                FastingHistoryRow("F0", "Mon 19 → Tue 20", "16 h 40", "on goal", true),
             ).map { it.length to it.goal },
             s.history.map { it.length to it.goal },
         )
@@ -154,7 +178,7 @@ class FastingScreenTest {
         near(9.5f / 16f, thu.fill)
         assertFalse(thu.onGoal)
         assertEquals(1f, s.week[s.week.size - 2].fill)
-        assertEquals("Wed, 17h 10m, on goal", s.week[s.week.size - 2].spoken)
+        assertEquals("Wed, 17 hours 10 minutes, on goal", s.week[s.week.size - 2].spoken)
     }
 
     @Test
@@ -168,17 +192,17 @@ class FastingScreenTest {
 
     @Test
     fun lengthsNeverReadAsSixteenHoursZeroMinutes() {
-        assertEquals("16h", FastingScreenRules.length(16 * hourMs))
-        assertEquals("16h 05m", FastingScreenRules.length(16 * hourMs + 5 * 60_000L))
-        assertEquals("45m", FastingScreenRules.length(45 * 60_000L))
-        assertEquals("4d 18h", FastingScreenRules.length(114 * hourMs))
+        assertEquals("16 h", FastingScreenRules.length(16 * hourMs))
+        assertEquals("16 h 05", FastingScreenRules.length(16 * hourMs + 5 * 60_000L))
+        assertEquals("45 min", FastingScreenRules.length(45 * 60_000L))
+        assertEquals("4 d 18 h", FastingScreenRules.length(114 * hourMs))
         assertEquals("on goal", FastingScreenRules.goalWord(16 * hourMs, 17 * hourMs))
-        // Countdowns round up: ten seconds short of 2:30 left still reads 2:30, and the in-time plus the left make the goal.
-        assertEquals("2:30", FastingScreenRules.left(150 * 60_000L - 10_000L))
-        assertEquals("2:30", FastingScreenRules.left(150 * 60_000L))
-        assertEquals("0:01", FastingScreenRules.left(1_000L))
-        assertEquals("0:00", FastingScreenRules.left(0L))
-        assertEquals("40m short", FastingScreenRules.goalWord(16 * hourMs, 15 * hourMs + 20 * 60_000L))
+        // Countdowns round up: ten seconds short of 2 h 30 left still reads 2 h 30, and the in-time plus the left make the goal.
+        assertEquals("2 h 30", FastingScreenRules.left(150 * 60_000L - 10_000L))
+        assertEquals("2 h 30", FastingScreenRules.left(150 * 60_000L))
+        assertEquals("1 min", FastingScreenRules.left(1_000L))
+        assertEquals("0 min", FastingScreenRules.left(0L))
+        assertEquals("40 min short", FastingScreenRules.goalWord(16 * hourMs, 15 * hourMs + 20 * 60_000L))
     }
 
     @Test
@@ -213,15 +237,15 @@ class FastingScreenTest {
         assertEquals("Fasting", c.label)
         assertEquals("13:30", c.time)
         assertEquals("Switching to fat", c.stage)
-        assertEquals("Ends in 2:30 · 12:00", c.line)
+        assertEquals("Ends in 2 h 30 · 12:00", c.line)
         assertEquals("End", c.endLabel)
         near(13.5f / 16f, c.fraction)
-        assertEquals("Fasting, 13 hours 30 minutes in, switching to fat. Ends in 2:30 · 12:00. Tap for the Fasting screen.", c.spoken)
+        assertEquals("Fasting, 13 hours 30 minutes in, switching to fat. Ends in 2 hours 30 minutes · 12:00. Tap for the Fasting screen.", c.spoken)
         // Past the goal: the label and line say so, the ring full.
         hours(3)
         val past = assertNotNull(screen().todayCard)
         assertEquals("Goal reached", past.label)
-        assertEquals("+0:30 past your goal", past.line)
+        assertEquals("30 min past your goal", past.line)
         assertEquals("Ketones rising", past.stage)
         near(1f, past.fraction)
         // Ended: no card.

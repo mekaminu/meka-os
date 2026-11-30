@@ -57,16 +57,16 @@ class FastAskFacadeTest {
 
         fold.startFast(0)
         now += 14 * 3_600_000L + 30 * 60_000L // 07:45 on Friday
-        assertEquals("Yes · 14 h 30 m in · switching to fat · 1 h 30 m to go to your 16 h goal, at 09:15.", fold.say("How long left?"))
+        assertEquals("Yes · 14 h 30 in · switching to fat · 1 h 30 to go to your 16 h goal, at 09:15.", fold.say("How long left?"))
         assertEquals(fold.say("how long left on my fast?"), fold.say("am I fasting?"))
 
-        assertTrue(fold.say("I've broken my fast").startsWith("Ended your fast · 14 h 30 m · goal 16 h. Ended by mistake?"))
+        assertTrue(fold.say("I've broken my fast").startsWith("Ended your fast · 14 h 30 · goal 16 h. Ended by mistake?"))
         assertFalse(fold.fastingView.value.isFasting)
         fold.syncNow(); mac.syncNow()
         assertFalse(mac.fastingView.value.isFasting)
 
         now += 2 * 60_000L
-        assertEquals("Your fast is running again · 14 h 32 m in, from 17:15 yesterday.", fold.say("resume my fast"))
+        assertEquals("Your fast is running again · 14 h 32 in, from 17:15 yesterday.", fold.say("resume my fast"))
         assertTrue(fold.fastingView.value.isFasting)
         fold.syncNow(); mac.syncNow()
         assertTrue(mac.fastingView.value.isFasting)
@@ -94,8 +94,8 @@ class FastAskFacadeTest {
 
         // Asked again while it runs: where it stands, nothing new started.
         now += 13 * 3_600_000L
-        assertEquals("You're already fasting · 13 h 00 m in · switching to fat · 3 h 00 m to go to your 16 h goal, at 12:15.", fold.say("start my fast"))
-        assertEquals("Yes · 13 h 00 m in · switching to fat · 3 h 00 m to go to your 16 h goal, at 12:15.", mac.say("how long have I been fasting?"))
+        assertEquals("You're already fasting · 13 h in · switching to fat · 3 h to go to your 16 h goal, at 12:15.", fold.say("start my fast"))
+        assertEquals("Yes · 13 h in · switching to fat · 3 h to go to your 16 h goal, at 12:15.", mac.say("how long have I been fasting?"))
         fold.say("end my fast")
         fold.syncNow(); mac.syncNow()
 
