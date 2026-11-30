@@ -38,4 +38,14 @@ final class DotListTextTests: XCTestCase {
         }
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
+
+    /// A22: Clear my cards' Debt-free tile "Dec 2027 · / 14 mo" breaks at its dot in the tile's semibold title.
+    func testTheDebtFreeTileBreaksAtItsDot() {
+        let tile = "Dec 2027 · 14 mo"
+        let laid = DotListLayout.laid(tile, width: 80, size: 14, weight: .semibold, glue: { PhraseGlue.shared.kept(line: $0) })
+        let lines = laid.components(separatedBy: "\n")
+        XCTAssertEqual(lines.count, 2, laid)
+        for l in lines { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), tile)
+    }
 }

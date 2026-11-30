@@ -163,6 +163,11 @@ class MoneyAccountsScreensTest {
         assertTrue(shows("money-account-import"), "no Import in the sheet")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-account-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-account-sheet")
+        // Walk-through 2026-11-22, A22: the sheet's line ended one on a dot ("20 Oct 2026 · / imported Wed 21 Oct").
+        assertTrue(shows("money-account-line"), "no line under the account's name")
+        val sheetLine = listOfNotNull(MoneyAccountList.sheet(core.moneyView.value, current.id)?.line)
+        ScreenShots.assertNoDotEndingALine(compose, "cover-dark-account-sheet", sheetLine)
+        ScreenShots.assertNoDotStartingALine(compose, "cover-dark-account-sheet", sheetLine)
         // Remove asks first, and Cancel keeps it.
         tap("money-account-remove")
         assertTrue(showsText("Remove Current account and its"), "Remove didn't ask first")

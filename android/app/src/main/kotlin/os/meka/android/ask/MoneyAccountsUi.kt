@@ -202,7 +202,9 @@ internal fun MoneyAccountDetails(
     var name by rememberSaveable(a.id) { mutableStateOf(a.nick ?: a.title) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         a.fullName?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        Text(moneyShown(a.line), style = MekaType.caption, color = Meka.colors.textSecondary)
+        // Walk-through 2026-11-22, A22: the line breaks at a dot, never ending one on it ("20 Oct 2026 · / imported Wed 21 Oct").
+        os.meka.android.designsystem.DotListText(a.line, style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = Modifier.testTag("money-account-line"), glue = ::moneyShown)
         // Accounts' rest: Name — type what to call it and press Done on the keyboard; clear it for its own name.
         Text(MoneyAccountNames.RENAME.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
         Field(MoneyAccountNames.RENAME_HINT, modifier = Modifier.testTag("money-account-name"), value = name,

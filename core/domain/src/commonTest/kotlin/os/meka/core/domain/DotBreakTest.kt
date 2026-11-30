@@ -82,6 +82,25 @@ class DotBreakTest {
         assertEquals(listOf("Oakfield Shoes", "oakfield-shoes.example · Personal"), got)
     }
 
+    @Test fun clearMyCardsDebtFreeTileBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22: the Debt-free tile read "Dec 2027 · / 14 mo"; each half stays whole (A15).
+        val tile = "Dec 2027 · 14 mo"
+        val laid = DotBreak.laid(tile, { laidLines(it, 10).size }, PhraseGlue::kept)
+        assertEquals(listOf("Dec 2027", "14 mo"), laidLines(laid, 10).map { it.replace(nbsp, ' ') })
+        assertEquals(tile, DotBreak.plain(laid))
+        // Where it fits, it reads as before.
+        assertEquals(PhraseGlue.kept(tile), DotBreak.laid(tile, { laidLines(it, 24).size }, PhraseGlue::kept))
+    }
+
+    @Test fun anAccountsImportedLineBreaksAtADot() {
+        // Walk-through 2026-11-22, A22: the account sheet read "… 20 Oct 2026 · / imported Wed 21 Oct".
+        val line = "4 transactions · 1 Aug – 20 Oct 2026 · imported Wed 21 Oct"
+        val got = laidLines(DotBreak.laid(line, { laidLines(it, 40).size }), 40).map { it.replace(nbsp, ' ') }
+        assertTrue(got.size == 2, got.toString())
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals("imported Wed 21 Oct", got.last())
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

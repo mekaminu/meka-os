@@ -144,9 +144,15 @@ class MoneyClearScreensTest {
         assertTrue(showsText("Smallest-first clears"), "smallest first should say it costs more")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-clear-cover.png")
         // Walk-through 2026-11-15, A15: the Debt-free tile never leaves "mo" alone ("Dec 2027 · 14 / mo").
+        // 2026-11-22, A22: nor ends a line on its dot ("Dec 2027 · / 14 mo"); the tile is laid by DotListText.
         compose.onAllNodesWithTag("money-clear-free", useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
-            val free = n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
+            val free = (listOf(n) + n.children).firstNotNullOf { c ->
+                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
+            }
+            val plain = os.meka.core.domain.DotBreak.plain(free)
             ScreenShots.assertNoLoneWords(compose, "money-plan-clear-cover", listOf(free))
+            ScreenShots.assertNoDotEndingALine(compose, "money-plan-clear-cover", listOf(plain))
+            assertTrue(plain.contains(" · ") && plain.endsWith(" mo"), "the Debt-free tile reads its date and months: $plain")
         }
         tap("money-clear-use")
         fun made() = core.goalsView.value.goals.any { it.title.startsWith("Clear my cards by ") }

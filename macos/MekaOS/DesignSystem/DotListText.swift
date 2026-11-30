@@ -5,16 +5,18 @@ import SwiftUI
 /// Walk-through 2026-11-22, A22, as the Fold's `DotListText`: a " · " summary line that wraps at a dot and drops it
 /// (Setup's head ended a line on "6 come later ·", Activity's on "1 reminder (1 digest) ·"). Laid by the core's
 /// `DotBreak` with this text's measure at the width it's drawn; a line that fits reads exactly as `glue` makes it.
-/// In MekaType's body, itemMeta or caption (all regular); VoiceOver hears the plain line.
+/// In MekaType's body, itemMeta or caption (all regular), or upNextCardTitle (semibold, Clear my cards' tiles);
+/// VoiceOver hears the plain line.
 struct DotListText: View {
     /// The MekaType token it's drawn in, with the base size its measure uses.
     enum Style {
-        case body, itemMeta, caption
+        case body, itemMeta, caption, cardTitle
         var font: Font {
             switch self {
             case .body: MekaType.body
             case .itemMeta: MekaType.itemMeta
             case .caption: MekaType.caption
+            case .cardTitle: MekaType.upNextCardTitle
             }
         }
         var baseSize: CGFloat {
@@ -22,8 +24,10 @@ struct DotListText: View {
             case .body: 13
             case .itemMeta: 12
             case .caption: 11
+            case .cardTitle: 14
             }
         }
+        var weight: NSFont.Weight { self == .cardTitle ? .semibold : .regular }
     }
 
     let text: String
@@ -32,7 +36,7 @@ struct DotListText: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
-        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(style.baseSize), glue: glue)
+        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(style.baseSize), weight: style.weight, glue: glue)
         Text(laid)
             .font(style.font)
             .fixedSize(horizontal: false, vertical: true)
@@ -43,10 +47,11 @@ struct DotListText: View {
 }
 
 enum DotListLayout {
-    /// [text] laid for [width] points of the system font at [size]; before the width is known it reads as [glue] makes it.
-    static func laid(_ text: String, width: CGFloat, size: CGFloat, glue: @escaping (String) -> String) -> String {
+    /// [text] laid for [width] points of the system font at [size] and [weight]; before the width is known it reads as [glue] makes it.
+    static func laid(_ text: String, width: CGFloat, size: CGFloat, weight: NSFont.Weight = .regular,
+                     glue: @escaping (String) -> String) -> String {
         guard width > 0 else { return glue(text) }
-        let font = NSFont.systemFont(ofSize: size, weight: .regular)
+        let font = NSFont.systemFont(ofSize: size, weight: weight)
         return DotBreak.shared.laid(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width))) }, glue: glue)
     }
 

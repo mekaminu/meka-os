@@ -3254,7 +3254,8 @@ struct MoneySheet: View {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 Text(a.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 if let f = a.fullName { Text(f).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1) }
-                Text(a.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+                // A22: the line breaks at a dot, never ending one on it ("20 Oct 2026 · / imported Wed 21 Oct").
+                DotListText(text: a.line, style: .caption).foregroundStyle(palette.textSecondary)
                 // Accounts' rest: Name — type what to call it and press Return; clear it for its own name.
                 Text(MoneyAccountNames.shared.RENAME.uppercased()).font(MekaType.caption).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xs)
                 TextField(MoneyAccountNames.shared.RENAME_HINT, text: $accountName)
