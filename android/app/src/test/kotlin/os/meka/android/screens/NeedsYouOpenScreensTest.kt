@@ -39,6 +39,7 @@ import os.meka.android.today.NEEDS_YOU_ROW_TAG
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.NeedsYouMessageRowView
 import os.meka.android.today.NeedsYouOpenView
+import os.meka.android.today.needsShown
 import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.NeedsYouLayoutRules
 import os.meka.core.domain.NeedsYouOpenRules
@@ -114,7 +115,9 @@ class NeedsYouOpenScreensTest {
                             }
                         }
                     }
-                    Text(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary)
+                    // As Needs you draws it (A22): laid at its dot.
+                    os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary,
+                        glue = { needsShown(it) })
                 }
             }
         }
