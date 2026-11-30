@@ -4093,8 +4093,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Slice 2b part 2: THIS WEEK's rows cross with their state's name, and Start, Done and Undo take only Strings.
         _ = try await core.planStudyLessons(ids: ids, epochDay: nil)
         for key in ["eve", "night", "thu", "sat"] { _ = try await core.setStudySlot(courseId: id, key: key, on: true) }
+        // Welcome was ticked today, so today's row can already read Done (when today has a session), and with a finish
+        // date a week books only the plan's sessions: on a Monday the one session is today's, so no row may say Start.
+        // Plan the open lesson onto the first row's day, which then always has a Start.
+        let firstDay = try XCTUnwrap(core.studyView.value.course(id: id)?.week.first?.day)
+        let open = try XCTUnwrap(core.studyView.value.course(id: id)).modules.flatMap { $0.lessons.filter { !$0.done }.map(\.id) }
+        XCTAssertFalse(open.isEmpty)
+        _ = try await core.planStudyLessons(ids: open, epochDay: KotlinLong(longLong: firstDay))
         let week = try XCTUnwrap(core.studyView.value.course(id: id)?.week)
-        // Welcome was ticked today, so today's row can already read Done (when today has a session): take a Start row.
         let row = try XCTUnwrap(week.first { $0.button == StudyWeekRules.shared.START })
         XCTAssertEqual(row.state.name, "START")
         XCTAssertEqual(row.button, StudyWeekRules.shared.START)
