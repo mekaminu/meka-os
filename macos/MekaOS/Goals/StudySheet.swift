@@ -29,9 +29,10 @@ struct StudySection: View {
                         StudyRing(fraction: Double(c.fraction), label: "\(c.pct)", size: 40, width: 4, sub: nil, palette: palette)
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                            Text(c.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps.
+                            DotListText(text: c.line, style: .caption).foregroundStyle(palette.textSecondary)
                             if let next = c.next {
-                                Text(next).font(MekaType.caption).foregroundStyle(c.allDone ? palette.success : palette.textTertiary)
+                                DotListText(text: next, style: .caption).foregroundStyle(c.allDone ? palette.success : palette.textTertiary)
                             }
                         }
                         Spacer(minLength: MekaSpace.xs)
@@ -349,9 +350,9 @@ struct StudySheet: View {
             StudyRing(fraction: total == 0 ? 0 : Double(done) / Double(total), label: "\(pct)%", size: 96, width: 8, sub: "done", palette: palette)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(c.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
-                Text(c.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                DotListText(text: c.line, style: .caption).foregroundStyle(palette.textSecondary)
                 if let next = c.next {
-                    Text(next).font(MekaType.captionStrong).foregroundStyle(c.allDone ? palette.success : palette.accent)
+                    DotListText(text: next, style: .captionStrong).foregroundStyle(c.allDone ? palette.success : palette.accent)
                 }
                 if let status = p.status {
                     Text(status).font(MekaType.caption).foregroundStyle(p.behind ? palette.accent : palette.success)

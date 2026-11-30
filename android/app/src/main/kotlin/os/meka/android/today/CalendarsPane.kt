@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -193,7 +194,10 @@ internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, onRe
                 // "Headlines" (never "news_more") on the line under it (Meka's screenshot 2026-10-09 09:01).
                 Text(LoneWordGlue.kept(a.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
                 // The time on the core's clock and zone, like Health's (quality gate slice 33).
-                Text(LoneWordGlue.kept(a.shownStatus), style = MekaType.caption, color = if (a.needsReconnect) Meka.colors.critical else Meka.colors.textTertiary)
+                // A22: "GOV.UK · England and Wales · synced Tue 20 Oct 17:15" breaks at a dot where it wraps, never mid-part.
+                DotListText(a.statusLine(a.syncedAt), style = MekaType.caption,
+                    color = if (a.needsReconnect) Meka.colors.critical else Meka.colors.textTertiary,
+                    glue = LoneWordGlue::kept, modifier = Modifier.testTag("calendar-status-${a.provider}"))
                 // Whether its events come through: "No events in the next 30 days" says an empty calendar, not a broken one.
                 a.eventsLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 // Calendar editing: read-only or editing allowed; the line cross-fades as it changes.

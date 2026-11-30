@@ -101,6 +101,23 @@ class DotBreakTest {
         assertEquals("imported Wed 21 Oct", got.last())
     }
 
+    @Test fun studysNextLessonBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22 (g4a 13): Study read "Next: Pivot tables · / Module 2: Core skills".
+        val line = "Next: Pivot tables · Module 2: Core skills"
+        val got = lines(line, 26)
+        assertEquals(listOf("Next: Pivot tables", "Module 2: Core skills"), got)
+        assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, 26).size })))
+    }
+
+    @Test fun aCalendarFeedsLineBreaksAtADot() {
+        // Walk-through 2026-11-22, A22 (g4a 13): Calendars read "GOV.UK · England and Wales · synced / Tue 20 Oct 17:15".
+        val line = CalendarAccountRules.statusLine("bank_holidays", "GOV.UK · England and Wales", "ok", "Tue 20 Oct 17:15", "Bank holidays")
+        assertEquals("GOV.UK · England and Wales · synced Tue 20 Oct 17:15", line)
+        val got = laidLines(DotBreak.laid(line, { laidLines(it, 36).size }, LoneWordGlue::kept), 36).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("GOV.UK · England and Wales", "synced Tue 20 Oct 17:15"), got)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

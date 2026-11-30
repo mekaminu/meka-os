@@ -193,6 +193,9 @@ class CalendarsScreensTest {
             list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        // Walk-through 2026-11-22, A22: "GOV.UK · England and Wales · synced / Tue 20 Oct 17:15"; an account's line is
+        // laid by DotListText, so where it wraps it breaks at a dot and never ends a line on one.
+        ScreenShots.assertNoDotEndingALine(compose, name, list.map { it.statusLine(it.syncedAt) })
         // Walk-through 2026-11-08, A14: "work's" alone under Where I am now, and a "→" starting a line. Every other line
         // that wraps on the pane holds its last words and its dots and arrows too (an arrow counts as a dot here).
         val here = core.hereSetting(on = false, permitted = false)

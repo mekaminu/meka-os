@@ -984,7 +984,9 @@ struct CalendarsSheet: View {
                             // the address and "Headlines" (never "news_more") under it (Meka's screenshot 2026-10-09 09:01).
                             Text(a.title).font(MekaType.itemTitle)
                             // On the core's clock and zone, like Health's (quality gate slice 33).
-                            Text(a.shownStatus).font(MekaType.caption)
+                            // A22: a feed's line breaks at a dot where it wraps ("… England and Wales / synced Tue 20 Oct 17:15").
+                            DotListText(text: a.statusLine(syncedAt: a.syncedAt), style: .caption,
+                                        glue: { LoneWordGlue.shared.kept(line: $0) })
                                 .foregroundStyle(a.needsReconnect ? palette.critical : palette.textTertiary)
                             // Whether its events come through: "No events in the next 30 days" says an empty calendar,
                             // not a broken one (Meka's 10:48 screenshots, 2026-10-09).

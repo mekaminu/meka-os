@@ -48,4 +48,19 @@ final class DotListTextTests: XCTestCase {
         for l in lines { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), tile)
     }
+
+    /// A22: Study's "Next: Pivot tables · / Module 2: Core skills" and Calendars' "… · synced / Tue 20 Oct 17:15"
+    /// now break at their dots in caption and captionStrong.
+    func testStudyAndCalendarLinesBreakAtADot() {
+        let next = "Next: Pivot tables · Module 2: Core skills"
+        let a = DotListLayout.laid(next, width: 140, size: 11, weight: .semibold, glue: { LoneWordGlue.shared.measured(line: $0) })
+        let feed = "GOV.UK · England and Wales · synced Tue 20 Oct 17:15"
+        let b = DotListLayout.laid(feed, width: 170, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
+        for laid in [a, b] {
+            XCTAssertTrue(laid.contains("\n"), laid)
+            for l in laid.components(separatedBy: "\n") { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: a), next)
+        XCTAssertEqual(DotBreak.shared.plain(laid: b), feed)
+    }
 }

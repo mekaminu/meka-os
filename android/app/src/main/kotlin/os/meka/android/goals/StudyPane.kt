@@ -95,6 +95,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import os.meka.android.ask.TripPill
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.FoldChevron
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -190,8 +191,9 @@ private fun CourseRow(c: StudyCourseView, onOpen: () -> Unit) {
         CourseRing(c.fraction, "${c.pct}", 40.dp, 4.dp, null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(c.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(studyShown(c.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-            c.next?.let { Text(studyShown(it), style = MekaType.caption, color = if (c.allDone) Meka.colors.success else Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps, never ending a line on "·".
+            DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("study-line-${c.id}"))
+            c.next?.let { DotListText(it, style = MekaType.caption, color = if (c.allDone) Meka.colors.success else Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("study-next-${c.id}")) }
         }
         Text("›", style = MekaType.body, color = Meka.colors.accent)
     }
@@ -495,8 +497,8 @@ internal fun StudyPane(
                 CourseRing(if (total == 0) 0f else done.toFloat() / total, "$pct%", 96.dp, 8.dp, "done")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(c.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
-                    Text(studyShown(c.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-                    c.next?.let { Text(studyShown(it), style = MekaType.captionStrong, color = if (c.allDone) Meka.colors.success else Meka.colors.accent) }
+                    DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
+                    c.next?.let { DotListText(it, style = MekaType.captionStrong, color = if (c.allDone) Meka.colors.success else Meka.colors.accent, modifier = Modifier.testTag("study-head-next")) }
                     Crossfade(plan.status, animationSpec = MekaMotion.appear(reduced), label = "study-status") { st ->
                         st?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.behind) Meka.colors.accent else Meka.colors.success, modifier = Modifier.testTag("study-status")) }
                     }
