@@ -110,7 +110,7 @@ class NeedsYouMailScreensTest {
 
     private fun email(message: String, from: String, subject: String, preview: String, agoMs: Long, account: String): String {
         val id = MailNeedsRules.itemId("acc1", message)
-        serverWrite(EntityTypes.MAIL_ITEM, id, MailNeedsRules.serverFields(account, from, null, subject, preview, now - agoMs, 1))
+        serverWrite(EntityTypes.MAIL_ITEM, id, MailNeedsRules.serverFields(account, ShotLife.sender(from), null, subject, preview, now - agoMs, 1))
         return id
     }
 
@@ -141,7 +141,7 @@ class NeedsYouMailScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
-        football = email("m1", "Sam Taylor", "Football on Saturday", "Can you drive the boys to the match?", hour, "Personal")
+        football = email("m1", "Chris Taylor", "Football on Saturday", "Can you drive the boys to the match?", hour, "Personal")
         invoice = email("m2", "Chris Reed", "Invoice question", "Could you check the March invoice for me?", 2 * hour, "Business")
         streamly = renewal("m3", "Streamly", "Your membership renews soon", "It renews on 3 Nov for £10.99 a month")
         safeDrive = renewal("m4", "Safe Drive", "Your car insurance is due for renewal", "Renewal date: 28/11/2026")
@@ -212,7 +212,7 @@ class NeedsYouMailScreensTest {
         fun left(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("$name: no \"$text\" on screen")
         val dp = compose.density.density
-        val sender = left("Sam Taylor").left
+        val sender = left("Chris Taylor").left
         val lead = left("Ten-minute inbox").left
         if (kotlin.math.abs(sender - lead) / dp > 1.5f) {
             fail("$name: the mail row's sender starts ${((sender - lead) / dp).toInt()} dp off the ten-minute inbox's words")

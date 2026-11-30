@@ -93,20 +93,20 @@ class NeedsYouGroupsScreensTest {
 
     // Walk-through 2026-11-22 A9: each FYI says its own thing (seven "Says thanks for Saturday" read as duplicates).
     private val fyi = listOf(
-        "Alex" to "Says thanks for Saturday", "Sam" to "Is running ten minutes late", "Jo" to "Sent the photos from the party",
+        "Lee" to "Says thanks for Saturday", ShotLife.PARTNER to "Is running ten minutes late", "Jo" to "Sent the photos from the party",
         "Kim" to "Got home safely", "Robin" to "Booked the table for Friday", "Casey" to "Loved your message",
         "Morgan" to "Shared the parking details",
-    ).mapIndexed { i, (who, what) -> NeedsYouFyiRow("f$i", who, what, "$who: $what. No reply needed.") }
+    ).mapIndexed { i, (who, what) -> NeedsYouFyiRow("f$i", ShotLife.sender(who), what, "$who: $what. No reply needed.") }
 
     // Week 4, A7: Messages opens onto its three chats (it showed open with nothing under it); one to reply each, as the header says.
     // Walk-through 2026-11-22 A9: the shot is at work until 17:30, so its chats came in during the day (they read 18:01 and
     // 19:02 under "At work until 17:30 · 37 held for later"), and each says its own thing, not one shared preview.
     private val messages = listOf(
-        Triple("Alex", "AL", "Can you send the times for Saturday?"),
+        Triple(ShotLife.PARTNER, "PR", "Can you send the times for Saturday?"),
         Triple("Game testing group", "GT", "Who's bringing the controllers on Friday?"),
-        Triple("Sam", "SA", "Are we still on for lunch tomorrow?"),
+        Triple("Lee", "LE", "Are we still on for lunch tomorrow?"),
     ).mapIndexed { i, (who, letters, line) ->
-        NeedsYouMessageRow("m$i", letters, who, listOf("12:10", "13:25", "14:40")[i], line, "1 to reply", true,
+        NeedsYouMessageRow("m$i", letters, ShotLife.sender(who), listOf("12:10", "13:25", "14:40")[i], line, "1 to reply", true,
             "$who: $line 1 to reply.")
     }
 
@@ -127,12 +127,12 @@ class NeedsYouGroupsScreensTest {
 
     private val peeks = mapOf(
         NeedsYouGroup.DECIDE to NeedsYouGroupRules.decidePeekOf(0, 0, 0, listOf(listsCard)),
-        NeedsYouGroup.MESSAGES to NeedsYouGroupRules.names(listOf("Alex", "Game testing group", "Sam")),
+        NeedsYouGroup.MESSAGES to NeedsYouGroupRules.names(listOf(ShotLife.PARTNER, "Game testing group", "Lee")),
         NeedsYouGroup.FYI to NeedsYouGroupRules.fyiPeek(fyi.map { it.who }),
         NeedsYouGroup.CHATS to "1 group · 3 messages · digest at 12:30",
         // Walk-through 2026-11-22 A15: "Mail to answer 3 / 3 emails need you" said the count twice; the peek is the
         // app's own, the senders.
-        NeedsYouGroup.MAIL to NeedsYouGroupRules.names(listOf("Sam Taylor", "Oakfield School", "Council")),
+        NeedsYouGroup.MAIL to NeedsYouGroupRules.names(listOf("Chris Taylor", "Oakfield School", "Council")),
         NeedsYouGroup.RENEWALS to NeedsYouGroupRules.renewalsPeek(listOf("Streamly", "Music Plus")),
         NeedsYouGroup.TIDIED to "41 tidied · 12 newsletters · 24 promos · 5 junk & scams",
     )

@@ -90,7 +90,7 @@ class NeedsYouScamScreensTest {
 
     private fun email(message: String, from: String, subject: String, agoMs: Long, warning: String = ""): String {
         val id = MailNeedsRules.itemId("acc1", message)
-        serverWrite(id, MailNeedsRules.serverFields("Personal", from, "x@mail-x.example", subject, null, now - agoMs, 1, warning = warning))
+        serverWrite(id, MailNeedsRules.serverFields("Personal", ShotLife.sender(from), "x@mail-x.example", subject, null, now - agoMs, 1, warning = warning))
         return id
     }
 
@@ -135,7 +135,7 @@ class NeedsYouScamScreensTest {
     private fun shoot(name: String, theme: ThemeChoice, byHand: Boolean, trash: Boolean = false) {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
-        val real = email("m1", "Sam Taylor", "Football on Saturday", hour)
+        val real = email("m1", "Chris Taylor", "Football on Saturday", hour)
         val scam = email("m2", "Invest Co", "Our bank account details are changing", 2 * hour,
             warning = "⚠ Possible scam · sent from mail-x.example, not invest.example")
         val core = MekaCore(

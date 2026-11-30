@@ -19,6 +19,25 @@ import os.meka.core.sync.fv
  * (Brief, Calendar, Bedside and Fasting all stand on Wed 21 Oct 2026 in London) are here too. Invented data only (rule 13).
  */
 object ShotLife {
+    /**
+     * The boys' first names. Walk-through 2026-11-22 A22 (g2a 13): Alex and Sam were the children off for an INSET day
+     * and also the person asking him to work from home, a missed caller and the football email's sender. A child is
+     * never a shot's sender: messages from home are from [PARTNER], everyone else is one of [ADULTS].
+     */
+    val CHILDREN: List<String> = listOf("Alex", "Sam")
+
+    /** His wife in every shot (her birthday is in [BIRTHDAYS]). */
+    const val PARTNER = "Priya"
+
+    /** Grown-ups who message or email him in the shots; none shares a first name with a child. */
+    val ADULTS: List<String> = listOf("Jo", "Kim", "Lee", "Robin", "Casey", "Morgan", "Riley", "Chris Taylor")
+
+    /** [who] as a shot's sender, failing the test if it is one of the children (A22: one name, one person). */
+    fun sender(who: String): String {
+        check(who.substringBefore(' ') !in CHILDREN) { "$who is one of the children, not a sender (ShotLife.CHILDREN)" }
+        return who
+    }
+
     /** The family GP, kept under Emergency → Call and as a Fact. */
     const val GP = "GP: Dr Patel, 01632 960123"
 

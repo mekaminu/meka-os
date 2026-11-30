@@ -69,15 +69,15 @@ class NeedsYouLookScreensTest {
     private fun card(id: String, who: String, at: Long, gist: String, lane: TriageLane = TriageLane.FYI, group: String? = null): TriageCard {
         val time = "19:" + (at % 60).toString().padStart(2, '0')
         val from = if (group != null) "$who in $group · $time" else "$who · $time"
-        return TriageCard(id, lane, People.key(who), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
+        return TriageCard(id, lane, People.key(ShotLife.sender(who)), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
     }
 
     private val chats = TriageChatRules.chats(listOf(
-        card("a1", "Alex", 7, "All is well, homework and activities done"),
-        card("a2", "Alex", 8, "Asks if you can work from home on the show day", TriageLane.NEEDS_REPLY),
+        card("a1", ShotLife.PARTNER, 7, "All is well, homework and activities done"),
+        card("a2", ShotLife.PARTNER, 8, "Asks if you can work from home on the show day", TriageLane.NEEDS_REPLY),
         card("g1", "Jo", 20, "Asks you to post the time in the group", TriageLane.NEEDS_REPLY, group = "Game testing group"),
         card("g2", "Kim", 21, "Says she isn't in the group and asks you to fix it", TriageLane.NEEDS_REPLY, group = "Game testing group"),
-        card("h1", "Sam", 23, "Did you see my missed call and voice note?", TriageLane.NEEDS_REPLY),
+        card("h1", "Morgan", 23, "Did you see my missed call and voice note?", TriageLane.NEEDS_REPLY),
         card("n1", "Robin", 31, "Will call you back in about five minutes"),
         card("n2", "Robin", 32, "Jokes the boys have eaten his money"),
         card("f1", "Casey", 40, "Thanked you, regards to the footballers"),
@@ -128,7 +128,7 @@ class NeedsYouLookScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         val messages = NeedsYouLayoutRules.messages(chats)
-        // The header's "to reply" is the badges' sum: Sam 1 + Game testing 2 + Alex 1 (A7: it said 3).
+        // The header's "to reply" is the badges' sum: Morgan 1 + Game testing 2 + Priya 1 (A7: it said 3).
         if (!onScreen("4 to reply · 2 FYI")) fail("$name: the header's counts aren't shown")
         if (onScreen("to decide")) fail("$name: the header counts decisions the page doesn't show")
         if (!onScreen("Clear FYI")) fail("$name: Clear FYI is missing")
@@ -136,7 +136,7 @@ class NeedsYouLookScreensTest {
         if (onScreen("Decide 2") || onScreen("Mail 12")) fail("$name: a chip counts what the page doesn't show")
         // A11: the last chip showed as an "M" at the cover's edge; every chip is whole now.
         ScreenShots.assertNotSliced(compose, name, listOf("All", "Decide", "Reply 4", "FYI 2", "Mail"))
-        // The open row (Sam) says its message once, in full under it, not also as the row's preview.
+        // The open row (Morgan) says its message once, in full under it, not also as the row's preview.
         val samLine = "Did you see my missed call and voice note?"
         val samTimes = ScreenShots.texts(compose).count { it.contains(samLine) }
         if (samTimes != 1) fail("$name: the open row's message shows $samTimes times")
@@ -189,7 +189,7 @@ class NeedsYouLookScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun aTapOpensARowAndASecondClosesIt() {
         draw(ThemeChoice.DARK)
-        // The newest chat needing a reply leads (Sam), open; its message shows inside it.
+        // The newest chat needing a reply leads (Morgan), open; its message shows inside it.
         if (!onScreen("Did you see my missed call")) fail("the first row isn't open")
         compose.onAllNodesWithTag(NEEDS_YOU_ROW_TAG)[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()

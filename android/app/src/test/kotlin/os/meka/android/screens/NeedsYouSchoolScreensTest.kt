@@ -83,7 +83,7 @@ class NeedsYouSchoolScreensTest {
     private fun email(message: String, from: String, subject: String, agoMs: Long, school: Boolean,
                       summary: List<SchoolSummaryLine> = emptyList()): String {
         val id = MailNeedsRules.itemId("acc1", message)
-        serverWrite(id, MailNeedsRules.serverFields("Personal", from, null, subject, "Hello", now - agoMs, 1, school = school, schoolSummary = summary))
+        serverWrite(id, MailNeedsRules.serverFields("Personal", ShotLife.sender(from), null, subject, "Hello", now - agoMs, 1, school = school, schoolSummary = summary))
         return id
     }
 
@@ -106,7 +106,7 @@ class NeedsYouSchoolScreensTest {
             SchoolSummaryLine(SchoolBodyRules.COST, "£1 per adult"),
             SchoolSummaryLine(SchoolBodyRules.BRING, "Bring cakes for the cake stall; no parking at school"),
         ))
-        val football = email("m1", "Sam Taylor", "Football on Saturday", 2 * hour, school = false)
+        val football = email("m1", "Chris Taylor", "Football on Saturday", 2 * hour, school = false)
         val core = MekaCore(
             householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = Server(SyncService(serverOps)),
             secureRandom = Random(43), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },

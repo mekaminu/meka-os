@@ -68,12 +68,12 @@ class NeedsYouOpenScreensTest {
     private fun card(id: String, who: String, at: Long, gist: String, lane: TriageLane = TriageLane.NEEDS_REPLY, group: String? = null): TriageCard {
         val time = "19:" + (at % 60).toString().padStart(2, '0')
         val from = if (group != null) "$who in $group · $time" else "$who · $time"
-        return TriageCard(id, lane, People.key(who), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
+        return TriageCard(id, lane, People.key(ShotLife.sender(who)), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
     }
 
     private val chats = TriageChatRules.chats(listOf(
-        card("a1", "Alex", 7, "All is well; homework and activities are done", TriageLane.FYI),
-        card("a2", "Alex", 8, "The Christmas show is Wed 16 Dec, maybe work from home"),
+        card("a1", ShotLife.PARTNER, 7, "All is well; homework and activities are done", TriageLane.FYI),
+        card("a2", ShotLife.PARTNER, 8, "The Christmas show is Wed 16 Dec, maybe work from home"),
         card("g1", "Jo", 20, "Asks you to put the time in the group", group = "Game testing group"),
         card("g2", "Kim", 21, "Says she isn't in the group and asks you to add her", group = "Game testing group"),
     ))

@@ -51,10 +51,10 @@ class NeedsYouDecideScreensTest {
     private val day = CivilDate.toEpochDay(2026, 12, 14)
 
     private fun request(id: String, who: String, text: String, p: RequestProposal) =
-        MessageRequestRules.card(RequestMessage(id, who, text, cal.toEpochMs(day, 9 * 60)), 0, p, day, cal)
+        MessageRequestRules.card(RequestMessage(id, ShotLife.sender(who), text, cal.toEpochMs(day, 9 * 60)), 0, p, day, cal)
 
     private val cards = listOf(
-        request("m1", "Alex", "the Christmas show is that day", RequestProposal(RequestKind.WORK_FROM_HOME, "Work from home", day + 2, null)),
+        request("m1", ShotLife.PARTNER, "the Christmas show is that day", RequestProposal(RequestKind.WORK_FROM_HOME, "Work from home", day + 2, null)),
         request("m2", "Game testing group", "can you check the algorithm today?", RequestProposal(RequestKind.TASK, "Check the algorithm", day, null)),
     ).map(NeedsYouDecideRules::card)
 
@@ -86,7 +86,7 @@ class NeedsYouDecideScreensTest {
     /** On the narrow cover a long "what" may take its second line (the card allows two); on the inner screen it's one. */
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK, wide: Boolean = false) {
         draw(theme)
-        listOf("TO DECIDE · 2", "Work from home · Wed 16 Dec", "Task: Check the algorithm · Today", "Alex · “the Christmas show",
+        listOf("TO DECIDE · 2", "Work from home · Wed 16 Dec", "Task: Check the algorithm · Today", "${ShotLife.PARTNER} · “the Christmas show",
             "Add", "Change", "No").forEach { if (!onScreen(it)) fail("$name: $it is missing") }
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 2) fail("$name: not two cards")
         ScreenShots.assertEachOneLine(compose, name, listOf("Add", "Change", "No") +
