@@ -8219,6 +8219,19 @@ gone) and rounds the rate to the nearest book; under one a month, or under a mon
 period rule (A15). Core only (Reading, its page row and Goals on both apps read the one line): `ReadingGoalTest`
 (`theMonthlyRateIsAgainstTheMonthsReallyLeft`), `ReadingFacadeTest` (18 Oct, 11 to go: about 5 a month).
 
+### Found and fixing, week 5 — slice 186 (2026-11-30): A22's lines ending on "·" (Setup's head, Activity's week)
+
+Walk-through 2026-11-22 (g5a 10): Setup's head wrapped as "14 steps left · 4 done · 6 come later ·" over "1 couldn't be
+checked", and Activity's line as "… 1 reminder (1 digest) ·" over "1 change.". `LoneWordGlue` holds each dot to the word
+before it so no line starts with one, so a wrap between parts ended the line on it instead. New core `DotBreak.laid`
+lays a " · " line with the screen's own measure (how many lines a text takes at its width): the parts go on a line
+while they fit, and where one doesn't the line breaks there with no dot at either end; a one-word last part takes the
+part before it down; a line that fits reads exactly as before. `DotBreak.plain` reads it back for speech and tests.
+The Fold's new `DotListText` (designsystem) measures with Compose's TextMeasurer at its width; the Mac's
+`DotListText` with the system font at its width (onGeometryChange). Used for Setup's head and Activity's line on both
+apps. Tests: core `DotBreakTest`; the Fold's `ScreenShots.assertNoDotEndingALine` in every Setup and Activity shot (the
+lone-word and dot-start checks now match a laid line by `DotBreak.plain`); the Mac's `DotListTextTests`.
+
 ## Nightly Mac check 2026-11-29
 
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.

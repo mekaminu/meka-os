@@ -56,8 +56,9 @@ struct ActivitySheet: View {
                     .transition(.opacity)
             }
             if let view = model.activity, !view.isEmpty {
-                Text(LoneWordGlue.shared.measured(line: ActivityRules.shared.introLine(view: view)))
-                    .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                // Walk-through A22: where the week's parts wrap, the line breaks at a dot and drops it.
+                DotListText(text: ActivityRules.shared.introLine(view: view), style: .itemMeta)
+                    .foregroundStyle(palette.textSecondary)
                     .staggeredAppear(0)
                 if let note = model.activityNote {
                     Text(note).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).transition(.opacity)

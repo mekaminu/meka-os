@@ -19,7 +19,8 @@ struct SetupSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text("Setup").font(MekaType.upNextTitle).staggeredAppear(0)
             if let view = model.setup {
-                Text(LoneWordGlue.shared.kept(line: view.summary)).font(MekaType.body)
+                // Walk-through A22: where the head's parts wrap, it breaks at a dot and drops it.
+                DotListText(text: view.summary, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
                     .foregroundStyle(view.toDo > 0 ? palette.accent : palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: view.summary)

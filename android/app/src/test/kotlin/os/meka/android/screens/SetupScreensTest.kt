@@ -33,7 +33,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.AiStatusView
 import os.meka.core.domain.BedsideDreamRules
 import os.meka.core.domain.CommuteSetting
-import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.HealthAccount
 import os.meka.core.domain.PeopleLists
 import os.meka.core.domain.RequestWatch
@@ -129,7 +129,7 @@ class SetupScreensTest {
         }
     }
 
-    private fun onScreen(text: String): Boolean = ScreenShots.texts(compose).any { DateGlue.plain(it).contains(text) }
+    private fun onScreen(text: String): Boolean = ScreenShots.texts(compose).any { DotBreak.plain(it).contains(text) }
 
     /** Every button drawn answers a 48 dp touch (the steps' buttons were ~30 dp). */
     private fun assertTouchTargets(name: String) {
@@ -190,6 +190,7 @@ class SetupScreensTest {
         val lines = listOf(v.summary) + v.steps.map { it.line }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        ScreenShots.assertNoDotEndingALine(compose, name, lines)
         val labels = v.steps.filter(SetupRules::hasButton).mapNotNull { it.fixLabel }.toSet()
         ScreenShots.assertEachOneLine(compose, name, labels)
         assertButtonsInView(name, v.steps)

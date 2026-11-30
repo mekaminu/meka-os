@@ -442,3 +442,45 @@ object EvenRows {
         return even
     }
 }
+
+/**
+ * A " · " summary line that wraps at a dot and drops it (walk-through 2026-11-22, A22: Setup's head read "14 steps left ·
+ * 4 done · 6 come later ·" over "1 couldn't be checked", and Activity's "1 reminder (1 digest) ·" over "1 change.": held
+ * dots kept a line from starting with one, so the wrapped line ended on one instead). Laid with the screen's own
+ * measure ([lineCount]: how many lines a text takes at the width it's drawn), the parts go on a line while they fit;
+ * where one doesn't, the line breaks there with no dot at either end. A part of one word never goes down alone: the part
+ * before it goes with it. A line that fits whole, or has no dot, reads as [glue] makes it. Non-AI, pure.
+ */
+object DotBreak {
+    const val BREAK = "\n"
+    private val NBSP = LifeTileRules.GLUE[0]
+
+    fun laid(line: String, lineCount: (String) -> Int, glue: (String) -> String = LoneWordGlue::measured): String {
+        val whole = glue(line)
+        val parts = DateGlue.plain(line).trimEnd().split(" · ").filter { it.isNotEmpty() }
+        if (parts.size < 2 || lineCount(whole) <= 1) return whole
+        val lines = mutableListOf(mutableListOf(parts[0]))
+        fun drawn(ls: List<List<String>>) = ls.joinToString(BREAK) { l -> l.joinToString("$NBSP·$NBSP") { glue(it) } }
+        for (p in parts.drop(1)) {
+            val before = lineCount(drawn(lines))
+            val trial = lines.map { it.toMutableList() }.also { it.last() += p }
+            if (lineCount(drawn(trial)) == before) {
+                lines.last() += p
+            } else {
+                lines += mutableListOf(p)
+            }
+        }
+        // A one-word part alone on the last line takes the part before it down with it.
+        val last = lines.last()
+        if (lines.size > 1 && last.size == 1 && last[0].none { it == ' ' } && lines[lines.size - 2].size > 1) {
+            last.add(0, lines[lines.size - 2].removeAt(lines[lines.size - 2].lastIndex))
+        }
+        return drawn(lines)
+    }
+
+    /** [laid] read back as one plain line, for search, speech and a screen test that compares it with its line. */
+    fun plain(laid: String): String = DateGlue.plain(laid).replace(BREAK, " · ")
+
+    /** True when a laid-out line (plain or kept) ends on a "·", for a screen test. */
+    fun dotEndsLine(laidLine: String): Boolean = laidLine.trimEnd { it.isWhitespace() || it == NBSP }.endsWith("·")
+}

@@ -1,0 +1,41 @@
+package os.meka.android.designsystem
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.material3.Text
+import os.meka.core.domain.DotBreak
+import os.meka.core.domain.LoneWordGlue
+
+/**
+ * A " · " summary line that wraps at a dot and drops it (walk-through 2026-11-22, A22: Setup's head ended a line on
+ * "6 come later ·", Activity's on "1 reminder (1 digest) ·"). Laid by [DotBreak] with this text's own measure at the
+ * width it is given; a line that fits reads exactly as [glue] makes it. Screen readers hear the plain line.
+ */
+@Composable
+fun DotListText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    glue: (String) -> String = LoneWordGlue::measured,
+) {
+    BoxWithConstraints(modifier) {
+        val measurer = rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val laid = remember(text, width, style) {
+            if (width == Constraints.Infinity) glue(text)
+            else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
+        }
+        val spoken = DotBreak.plain(laid)
+        Text(laid, style = style, color = color,
+            modifier = if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier)
+    }
+}

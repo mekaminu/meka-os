@@ -48,6 +48,7 @@ import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.ActivityRow
 import os.meka.core.domain.ActivityFilter
 import os.meka.core.domain.ActivityRules
+import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.StoppedCallRules
 import os.meka.core.domain.StoppedCallerRow
@@ -124,9 +125,10 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         Text("Activity", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ACTIVITY)).appear(rememberAppearance(0)))
-        Text(
+        DotListText(
             // Walk-through A28: "1 / reminder", "stopped." and a lone "log." ended lines; Activity's lines wrap whole.
-            LoneWordGlue.measured(ActivityRules.introLine(view)),
+            // A22: and where the week's parts wrap, the line breaks at a dot and drops it ("(1 digest) ·" ended a line).
+            ActivityRules.introLine(view),
             style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)),
         )
         AnimatedContent(

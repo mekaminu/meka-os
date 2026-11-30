@@ -1,0 +1,61 @@
+package os.meka.core.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class DotBreakTest {
+    private val nbsp = LifeTileRules.GLUE[0]
+
+    /**
+     * Greedy wrap at [width] characters as a screen lays text: breaks at plain spaces and at "\n", never at a no-break
+     * space, unless a run is longer than a line (then it breaks inside it, as the screen would).
+     */
+    private fun laidLines(text: String, width: Int): List<String> = text.split(DotBreak.BREAK).flatMap { para ->
+        val out = mutableListOf<String>()
+        var cur = ""
+        for (w in para.split(' ').flatMap { it.chunked(width) }) {
+            cur = when {
+                cur.isEmpty() -> w
+                cur.length + 1 + w.length <= width -> "$cur $w"
+                else -> { out += cur; w }
+            }
+        }
+        out += cur
+        out
+    }
+
+    private fun lines(text: String, width: Int) = laidLines(DotBreak.laid(text, { laidLines(it, width).size }), width)
+        .map { it.replace(nbsp, ' ') }
+
+    @Test fun aLineThatFitsIsLeftAsItWas() {
+        val s = "3 steps left · 12 done"
+        assertEquals(LoneWordGlue.measured(s), DotBreak.laid(s, { laidLines(it, 40).size }))
+    }
+
+    @Test fun setupsHeadBreaksAtADotAndDropsIt() {
+        // Walk-through 2026-11-22, A22: "14 steps left · 4 done · 6 come later ·" over the last part.
+        val got = lines("14 steps left · 4 done · 6 come later · 1 couldn't be checked", 40)
+        assertEquals(listOf("14 steps left · 4 done · 6 come later", "1 couldn't be checked"), got)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+    }
+
+    @Test fun activitysIntroBreaksBeforeItsLastPart() {
+        val got = lines("What Navilife did and why. This week: 1 reminder (1 digest) · 1 change.", 34)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals("1 change.", got.last())
+    }
+
+    @Test fun aOneWordPartNeverGoesDownAlone() {
+        val got = lines("Oakfield Shoes · oakfield-shoes.example · Personal", 40)
+        assertEquals(listOf("Oakfield Shoes", "oakfield-shoes.example · Personal"), got)
+    }
+
+    @Test fun readsBackAsItsLine() {
+        val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
+        assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))
+        assertTrue(DotBreak.dotEndsLine("4 done ·"))
+        assertFalse(DotBreak.dotEndsLine("4 done"))
+    }
+}

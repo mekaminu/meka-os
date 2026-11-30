@@ -74,6 +74,7 @@ import os.meka.android.today.BatteryCare
 import os.meka.android.work.MekaCallScreeningService
 import os.meka.android.work.WorkAlerts
 import os.meka.android.work.openListenerSettings
+import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.SetupDevice
 import os.meka.core.domain.SetupFix
@@ -201,7 +202,7 @@ internal fun SetupList(view: SetupView?, checking: Boolean, onClose: () -> Unit,
         Text("Setup", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETUP)).appear(rememberAppearance(0)))
         Crossfade(v?.summary ?: (if (checking) "Checking…" else ""), animationSpec = MekaMotion.appear(reduced), label = "setup-summary-text") { s ->
-            Text(LoneWordGlue.kept(s), style = MekaType.body, color = summaryColor, modifier = Modifier.appear(rememberAppearance(0)))
+            DotListText(s, style = MekaType.body, color = summaryColor, modifier = Modifier.appear(rememberAppearance(0)), glue = LoneWordGlue::kept)
         }
         if (v != null) {
             var step = 1

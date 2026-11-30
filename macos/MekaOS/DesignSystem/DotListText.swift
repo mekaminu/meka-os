@@ -1,0 +1,49 @@
+@preconcurrency import MekaKit
+import AppKit
+import SwiftUI
+
+/// Walk-through 2026-11-22, A22, as the Fold's `DotListText`: a " · " summary line that wraps at a dot and drops it
+/// (Setup's head ended a line on "6 come later ·", Activity's on "1 reminder (1 digest) ·"). Laid by the core's
+/// `DotBreak` with this text's measure at the width it's drawn; a line that fits reads exactly as `glue` makes it.
+/// In MekaType's body or itemMeta (both regular); VoiceOver hears the plain line.
+struct DotListText: View {
+    /// The MekaType token it's drawn in, with the base size its measure uses.
+    enum Style {
+        case body, itemMeta
+        var font: Font { self == .body ? MekaType.body : MekaType.itemMeta }
+        var baseSize: CGFloat { self == .body ? 13 : 12 }
+    }
+
+    let text: String
+    let style: Style
+    var glue: (String) -> String = { LoneWordGlue.shared.measured(line: $0) }
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(style.baseSize), glue: glue)
+        Text(laid)
+            .font(style.font)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .accessibilityLabel(DotBreak.shared.plain(laid: laid))
+    }
+}
+
+enum DotListLayout {
+    /// [text] laid for [width] points of the system font at [size]; before the width is known it reads as [glue] makes it.
+    static func laid(_ text: String, width: CGFloat, size: CGFloat, glue: @escaping (String) -> String) -> String {
+        guard width > 0 else { return glue(text) }
+        let font = NSFont.systemFont(ofSize: size, weight: .regular)
+        return DotBreak.shared.laid(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width))) }, glue: glue)
+    }
+
+    /// How many lines [s] takes at [width] in [font].
+    static func lines(_ s: String, font: NSFont, width: CGFloat) -> Int {
+        let rect = (s as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font])
+        let line = NSLayoutManager().defaultLineHeight(for: font)
+        return max(1, Int((rect.height / line).rounded()))
+    }
+}

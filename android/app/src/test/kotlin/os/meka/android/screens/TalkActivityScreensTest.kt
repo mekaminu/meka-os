@@ -266,6 +266,7 @@ class TalkActivityScreensTest {
         )
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        ScreenShots.assertNoDotEndingALine(compose, name, lines)
         return core
     }
 

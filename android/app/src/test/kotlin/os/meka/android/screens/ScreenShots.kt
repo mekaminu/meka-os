@@ -25,6 +25,7 @@ import os.meka.android.ask.LIFE_TILE_TAG
 import os.meka.android.designsystem.MekaSpace
 import os.meka.core.domain.BoardFitRules
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.DurationGlue
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LifePageView
@@ -578,12 +579,12 @@ object ScreenShots {
      * each, when one of [texts] (plain words; drawn plain or kept) wraps and its last line holds a single word.
      */
     fun assertNoLoneWords(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
-        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
         val alone = mutableListOf<String>()
         fun walk(n: SemanticsNode) {
             val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
             val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            if (text != null && action != null && DateGlue.plain(text) in wanted) {
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
                 val results = mutableListOf<TextLayoutResult>()
                 action(results)
                 results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
@@ -603,12 +604,12 @@ object ScreenShots {
      * "· last push 16:55"): fails, naming each, when one of [texts] lays out a line that starts with "·".
      */
     fun assertNoDotStartingALine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
-        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
         val bad = mutableListOf<String>()
         fun walk(n: SemanticsNode) {
             val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
             val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            if (text != null && action != null && DateGlue.plain(text) in wanted) {
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
                 val results = mutableListOf<TextLayoutResult>()
                 action(results)
                 results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
@@ -622,6 +623,32 @@ object ScreenShots {
         }
         walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         if (bad.isNotEmpty()) fail("$name starts a line with a dot:\n" + bad.joinToString("\n") { "- $it" })
+    }
+
+    /**
+     * Walk-through 2026-11-22, A22: "a wrapped list line breaks at a dot and drops it" (Setup's head ended a line on
+     * "6 come later ·"): fails, naming each, when one of [texts] lays out a line, other than its last, ending on "·".
+     */
+    fun assertNoDotEndingALine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
+        val bad = mutableListOf<String>()
+        fun walk(n: SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
+                val results = mutableListOf<TextLayoutResult>()
+                action(results)
+                results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
+                    for (line in 0 until r.lineCount) {
+                        val words = text.substring(r.getLineStart(line), r.getLineEnd(line))
+                        if (line < r.lineCount - 1 && DotBreak.dotEndsLine(words)) bad += "\"${DateGlue.plain(words).trim()}\" in \"${DateGlue.plain(text)}\""
+                    }
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        if (bad.isNotEmpty()) fail("$name ends a line on a dot:\n" + bad.joinToString("\n") { "- $it" })
     }
 
     /**
