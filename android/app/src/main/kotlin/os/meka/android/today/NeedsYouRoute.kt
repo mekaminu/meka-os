@@ -1243,7 +1243,8 @@ internal fun NeedsYouColumn(
         }
         if (inG(NeedsYouGroup.MESSAGES) && messageChats.isNotEmpty()) {
             item(key = "messages-hint") {
-                Text(needsShown(NeedsYouLayoutRules.MESSAGES_HINT), style = MekaType.micro, color = Meka.colors.textTertiary, modifier = Modifier.animateItem().then(inBoxLine).padding(start = MekaSpace.xxs, bottom = if (boxed) MekaSpace.xxs else 0.dp))
+                // Walk-through 2026-11-22, A22 (g2-needs-01 13): the hint breaks at its dot, never "… swipe right for / Done".
+                os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary, glue = ::needsShown, modifier = Modifier.animateItem().then(inBoxLine).testTag("needs-you-messages-hint").padding(start = MekaSpace.xxs, bottom = if (boxed) MekaSpace.xxs else 0.dp))
             }
         }
         boxEnd(NeedsYouGroup.MESSAGES)

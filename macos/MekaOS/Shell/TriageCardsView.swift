@@ -48,8 +48,9 @@ struct TriageCardsView: View {
                     .staggeredAppear(firstIndex + 1 + i)
             }
             if !chats.isEmpty {
-                Text(NeedsYouLayoutRules.shared.MESSAGES_HINT_MAC)
-                    .font(MekaType.micro).foregroundStyle(palette.textTertiary)
+                // Walk-through 2026-11-22, A22: the hint breaks at its dot, never leaving "Done" alone on a line.
+                DotListText(text: NeedsYouLayoutRules.shared.MESSAGES_HINT_MAC, style: .micro)
+                    .foregroundStyle(palette.textTertiary)
                     .padding(.leading, MekaSpace.xxs)
             }
         }

@@ -135,6 +135,11 @@ class NeedsYouOpenScreensTest {
         // A11: Task was sliced flat at the card's edge on the cover screen; the four now wrap whole.
         ScreenShots.assertNotSliced(compose, name, listOf("Reply", "Done", "Later", "Task"))
         if (!onScreen("swipe right for Done")) fail("$name: the hint doesn't say swipe right for Done")
+        // Walk-through 2026-11-22, A22 (g2-needs-01 13): the hint read "… swipe right for / Done"; laid at its dot now.
+        val hint = listOf(NeedsYouOpenRules.HINT)
+        ScreenShots.assertNoDotEndingALine(compose, name, hint)
+        ScreenShots.assertNoDotStartingALine(compose, name, hint)
+        ScreenShots.assertNoLoneWords(compose, name, hint)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }
 

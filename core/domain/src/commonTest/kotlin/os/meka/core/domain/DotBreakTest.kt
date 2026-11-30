@@ -168,6 +168,18 @@ class DotBreakTest {
         assertEquals(hint, DotBreak.plain(DotBreak.laid(hint, { laidLines(it, 45).size }, kept)))
     }
 
+    @Test fun needsYousMessagesHintBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22 (g2-needs-01 13): "Tap a person to see their messages · swipe right for / Done" left
+        // "Done" alone; laid at its dot it reads "Tap a person to see their messages / swipe right for Done".
+        val kept: (String) -> String = LoneWordGlue::measured
+        for (hint in listOf(NeedsYouOpenRules.HINT, NeedsYouOpenRules.HINT_MAC)) {
+            val got = laidLines(DotBreak.laid(hint, { laidLines(it, 40).size }, kept), 40).map { it.replace(nbsp, ' ') }
+            assertEquals(hint.split(" · "), got)
+            got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
+            assertEquals(hint, DotBreak.plain(DotBreak.laid(hint, { laidLines(it, 40).size }, kept)))
+        }
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

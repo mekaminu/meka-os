@@ -138,7 +138,7 @@ object LoneWordGlue {
      * held together while that leaves the line somewhere to break.
      */
     fun kept(line: String): String {
-        val s = dotsHeld(leadsHeld(figuresHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd())))))
+        val s = dotsHeld(leadsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd()))))))
         val starts = wordStarts(s)
         if (starts.size < 3) return s
         val base = starts.size - 2
@@ -291,6 +291,18 @@ object LoneWordGlue {
      * memory line read "pick up where you left / off · 3 notes").
      */
     private val PHRASES = listOf("‹ › for more", "one at a time", "couldn't be checked", "left off")
+
+    /** The longest quoted phrase [quotesHeld] keeps whole; a longer quote wraps inside itself. */
+    const val QUOTE_MAX = 26
+
+    /** A phrase in curly quotes and the mark just after it (“Annual leave · no work”.). */
+    private val QUOTED = Regex("“[^“”]+”[.,;:!?]?")
+
+    /**
+     * [s] with each short quoted phrase ([QUOTED], within [QUOTE_MAX]) held whole, so a line never breaks inside the words
+     * it quotes (walk-through 2026-11-22, A22, g6-lifeb-00: Leave's foot read "the brief says “Annual / leave · no work”").
+     */
+    fun quotesHeld(s: String): String = QUOTED.replace(s) { m -> if (m.value.length <= QUOTE_MAX) m.value.replace(' ', NBSP) else m.value }
 
     /** [s] with each of [PHRASES] held whole. */
     fun phrasesHeld(s: String): String = PHRASES.fold(s) { acc, p -> acc.replace(p, p.replace(' ', NBSP)) }

@@ -269,6 +269,18 @@ class KeptPlacesScreensTest {
                 val page = core.leavePage(v)
                 if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
+                // Walk-through 2026-11-22, A22 (g6-lifeb-00): the foot broke its quote, "the brief says “Annual / leave ·
+                // no work”"; no laid line of it opens a quote it doesn't close.
+                compose.onAllNodes(hasText("Booked leave is a day off", substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes().forEach { n ->
+                        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+                        val r = results.firstOrNull() ?: return@forEach
+                        val text = r.layoutInput.text.text
+                        (0 until r.lineCount).map { text.substring(r.getLineStart(it), r.getLineEnd(it)) }.forEach { l ->
+                            if (l.count { it == '“' } != l.count { it == '”' }) fail("$name: the foot breaks inside its quote: \"${DateGlue.plain(l).trim()}\"")
+                        }
+                    }
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
