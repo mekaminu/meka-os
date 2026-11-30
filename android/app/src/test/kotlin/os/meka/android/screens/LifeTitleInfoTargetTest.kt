@@ -132,7 +132,7 @@ class LifeTitleInfoTargetTest {
             val t = compose.onNode(hasText(title), useUnmergedTree = true).fetchSemanticsNode()
             val square = compose.onNode(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNode()
             val add = compose.onNode(hasContentDescription("Add")).fetchSemanticsNode()
-            val titleEnd = (t.positionInRoot.x + t.size.width) / d
+            val titleEnd = (t.positionInRoot.x + lastLineRight(title)) / d
             // The 24 dp circle sits in the middle of the 48 dp square.
             val circleStart = square.positionInRoot.x / d + 12f
             val circleEnd = circleStart + 24f
@@ -140,5 +140,55 @@ class LifeTitleInfoTargetTest {
             if (title.length <= 10 && circleStart - titleEnd < 5.5f) fail("$title: a short title's ⓘ is only ${circleStart - titleEnd} dp away")
             if (add.positionInRoot.x / d - circleEnd < 3.5f) fail("$title: the ⓘ circle ends ${add.positionInRoot.x / d - circleEnd} dp before + Add")
         }
+    }
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val n = compose.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.firstOrNull() ?: throw AssertionError("no text layout for $text")
+    }
+
+    /** Where the title's last line ends, from the title's left, in px. */
+    private fun lastLineRight(text: String): Float = layoutOf(text).let { it.getLineRight(it.lineCount - 1) }
+
+    /**
+     * Walk-through 2026-11-22 A22 (Facts and Emergency on the cover): a title on two lines is as wide as its room, so the
+     * ⓘ floated out by + Add, away from the title's last word. It now follows the last line, 4–8 dp after its end and
+     * level with it, and still ends 4 dp or more before + Add.
+     */
+    @Test
+    fun aTwoLineTitlesCircleFollowsItsLastLine() {
+        val d = compose.density.density
+        var current by mutableStateOf("What Navilife knows")
+        compose.setContent {
+            MekaTheme {
+                Column(Modifier.width(344.dp).background(Meka.colors.background).padding(horizontal = 16.dp)) {
+                    LifePageHeader(title = current, info = info, infoOpen = false, onInfo = {}, onAdd = {})
+                }
+            }
+        }
+        var wrapped = 0
+        for (title in listOf("What Navilife knows", "Emergency card", "Things to sort at the places you pass most weeks")) {
+            current = title
+            compose.waitForIdle()
+            val lay = layoutOf(title)
+            if (lay.lineCount < 2) continue
+            wrapped++
+            val t = compose.onNode(hasText(title), useUnmergedTree = true).fetchSemanticsNode()
+            val square = compose.onNode(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNode()
+            val add = compose.onNode(hasContentDescription("Add")).fetchSemanticsNode()
+            val last = lay.lineCount - 1
+            val lastEnd = (t.positionInRoot.x + lay.getLineRight(last)) / d
+            val lastMid = (t.positionInRoot.y + (lay.getLineTop(last) + lay.getLineBottom(last)) / 2f) / d
+            val circleStart = square.positionInRoot.x / d + 12f
+            val circleMid = (square.positionInRoot.y + square.size.height / 2f) / d
+            if (circleStart - lastEnd < 3.5f) fail("$title: the ⓘ starts ${circleStart - lastEnd} dp after its last line")
+            if (circleStart - lastEnd > 8.5f && add.positionInRoot.x / d - (circleStart + 24f) > 4.5f)
+                fail("$title: the ⓘ floats ${circleStart - lastEnd} dp after its last line's end")
+            if (kotlin.math.abs(circleMid - lastMid) > 2f) fail("$title: the ⓘ sits ${circleMid - lastMid} dp off its last line")
+            if (add.positionInRoot.x / d - (circleStart + 24f) < 3.5f) fail("$title: the ⓘ ends too near + Add")
+        }
+        if (wrapped == 0) fail("no title wrapped, so the two-line case was never seen")
     }
 }

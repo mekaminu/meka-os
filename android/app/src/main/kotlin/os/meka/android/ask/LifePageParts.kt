@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +90,9 @@ internal fun LifePageHeader(
     onInfo: () -> Unit, onAdd: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
+    // The title's laid-out lines, read in the same measure pass (BasicText reports them as it measures), so a two-line
+    // title's ⓘ can follow its last line rather than the row's end.
+    val titleLines = remember { arrayOfNulls<TextLayoutResult>(1) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The title and its ⓘ take what + Add leaves (walk-through 2026-11-15 A11: "Emergency card" and "What Navilife
@@ -100,6 +105,7 @@ internal fun LifePageHeader(
                     BasicText(
                         title, style = MekaType.greeting.copy(color = Meka.colors.textPrimary), maxLines = 2,
                         autoSize = TextAutoSize.StepBased(minFontSize = MekaType.itemTitle.fontSize, maxFontSize = MekaType.greeting.fontSize, stepSize = 1.sp), // type: ok (steps down to item title, then wraps)
+                        onTextLayout = { titleLines[0] = it },
                         modifier = Modifier.then(titleModifier).semantics { heading() },
                     )
                     Box(
@@ -129,12 +135,31 @@ internal fun LifePageHeader(
                 val room = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
                 val t = titleText.measure(Constraints(maxWidth = if (room == Constraints.Infinity) room else (room - drawn - gap).coerceAtLeast(0)))
                 val width = if (constraints.hasBoundedWidth) constraints.maxWidth else t.width + space + drawn + gap
-                val height = maxOf(t.height, i.height)
-                // Never less than 4 dp between the circle and + Add, never left of the title's end.
-                val circleAt = minOf(t.width + space, width - drawn - MekaSpace.xxs.roundToPx()).coerceAtLeast(t.width)
-                layout(width, height) {
-                    t.place(0, (height - t.height) / 2)
-                    i.place(circleAt - bleed, (height - i.height) / 2)
+                val lines = titleLines[0]?.takeIf { it.lineCount > 1 }
+                // Never less than 4 dp between the circle and + Add.
+                val lastCircle = width - drawn - MekaSpace.xxs.roundToPx()
+                if (lines == null) {
+                    // One line: the circle sits [LIFE_INFO_SPACE] after it, never left of the title's end.
+                    val height = maxOf(t.height, i.height)
+                    val circleAt = minOf(t.width + space, lastCircle).coerceAtLeast(t.width)
+                    layout(width, height) {
+                        t.place(0, (height - t.height) / 2)
+                        i.place(circleAt - bleed, (height - i.height) / 2)
+                    }
+                } else {
+                    // Walk-through 2026-11-22 A22 (Facts, Emergency): a title on two lines is as wide as its room, so the
+                    // circle sat out by + Add, away from "knows" and "card". It now follows the last line's end and sits
+                    // level with that line.
+                    val last = lines.lineCount - 1
+                    val lastEnd = kotlin.math.ceil(lines.getLineRight(last)).toInt()
+                    val lastMid = ((lines.getLineTop(last) + lines.getLineBottom(last)) / 2f).toInt()
+                    val top = (i.height / 2 - lastMid).coerceAtLeast(0)
+                    val height = maxOf(top + t.height, top + lastMid + i.height - i.height / 2)
+                    val circleAt = minOf(lastEnd + space, lastCircle).coerceAtLeast(lastEnd)
+                    layout(width, height) {
+                        t.place(0, top)
+                        i.place(circleAt - bleed, top + lastMid - i.height / 2)
+                    }
                 }
             }
             Text(

@@ -8369,3 +8369,13 @@ the Mac's `DotListText` (kept glue), so where it wraps it breaks at its dot and 
 `ScreenShots.assertReadable` reads a dot-laid line back by `DotBreak.plain`. Tests: `WeekAheadScreensTest` (the many
 shots check the planning line is laid at its dot, the place its own line where it wraps, no dot ending or starting a
 line), the Mac's `DotListTextTests.testAWeekAheadEventLineBreaksBeforeItsPlace`.
+
+### Found and fixing, week 5 · slice 210 (2026-11-30)
+A22 (walk-through 2026-11-22, g6 Life b finding 15): on the closed Fold, a Life page title that takes two lines ("What Navilife knows",
+"Emergency card" at their widths) is as wide as its room, so its ⓘ circle sat out by + Add, away from the title's last
+word. `LifePageHeader` now reads the title's own layout in the same measure pass (BasicText's `onTextLayout`) and, when
+it wraps, places the circle 6 dp after the last line's end (never closer than 4 dp to + Add) and level with that line;
+a one-line title is placed as before (slice 175). Fold only: the Mac's sheet is wide enough that its titles keep one
+line. Test: `LifeTitleInfoTargetTest.aTwoLineTitlesCircleFollowsItsLastLine` (two-line titles: the circle 4–8 dp after
+the last line, within 2 dp of its middle, clear of + Add; fails if no title wrapped), and `theCircleNeverTouchesTheTitle`
+now measures from the last line's end.
