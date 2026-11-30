@@ -57,6 +57,12 @@ data class ParkedRow(
     /** "Parked 14:05 · 2 h ago · ±8 m". */
     val line: String,
     val spot: ParkedSpot,
+    /**
+     * The Car page's row line, under a row whose right-hand side already says "14:05": "2 h ago · ±8 m", "Yesterday ·
+     * ±8 m", "Sat 21 Nov · ±8 m", the "±8 m" held whole (walk-through 2026-11-22, A22 g6d 8: on the two-car cover the row
+     * read "Parked 16:50 · 2 h ago · ±6" over a lone "m", beside "16:50" said again on its right).
+     */
+    val pageLine: String = line,
 )
 
 /** Find my car right now: the line, the arrow's turn from straight ahead (null without a heading) and whether he's there. */
@@ -436,6 +442,20 @@ object ParkingRules {
         }
     }
 
+    /**
+     * How long ago, where the time itself is said beside it (the Car page's row): "2 h ago" today, "Yesterday", then
+     * the day ("Sat 21 Nov"). A22: "Parked 16:50" under a row already showing 16:50 said it twice.
+     */
+    fun sinceLine(savedAtMs: Long, nowMs: Long, cal: LocalCalendar): String {
+        val days = cal.epochDayOf(nowMs) - cal.epochDayOf(savedAtMs)
+        val mins = ((nowMs - savedAtMs) / 60_000L).coerceAtLeast(0)
+        return when {
+            days == 0L -> ago(mins).replaceFirstChar { it.uppercaseChar() }
+            days == 1L -> "Yesterday"
+            else -> CivilDate.shortLabel(cal.epochDayOf(savedAtMs))
+        }
+    }
+
     /** "just now", "12 min ago", "2 h ago", "2 h 30 ago". */
     fun ago(mins: Long): String = when {
         mins < 1 -> "just now"
@@ -452,7 +472,9 @@ object ParkingRules {
             val title = titleOf(s.carId, cars)
             val rough = if (s.accuracyM > ROUGH_M) " · rough" else ""
             val photo = if (s.photoAtMs != null) " · photo" else ""
-            ParkedRow(s.carId, title, s.label, parkedLine(s.savedAtMs, nowMs, cal) + " · ±${metres(s.accuracyM)}$rough$photo", s)
+            val sure = " · ±${metres(s.accuracyM)}$rough$photo"
+            ParkedRow(s.carId, title, s.label, parkedLine(s.savedAtMs, nowMs, cal) + sure, s,
+                sinceLine(s.savedAtMs, nowMs, cal) + sure.replace("±${metres(s.accuracyM)}", "±" + metres(s.accuracyM).replace(' ', LifeTileRules.GLUE[0])))
         }
     }
 

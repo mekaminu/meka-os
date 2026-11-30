@@ -226,6 +226,14 @@ class CarScreensTest {
             val cut = (parked + laid.filter { "Every year from the date" in it.text }).filter { it.cut }
             if (cut.isNotEmpty()) fail("$name cuts these with …: ${cut.map { it.text }}")
         }
+        // Walk-through 2026-11-22 A22 (g6d 8): on the two-car cover a parked row ended a line on "±6" with "m" alone below,
+        // and said "Parked 16:50" beside the 16:50 on its right.
+        if (fill == Fill.MANY) {
+            val orphaned = ScreenShots.wrappedLineEnds(compose) { "±" in it }.filter { Regex("±\\d+$").containsMatchIn(it) }
+            if (orphaned.isNotEmpty()) fail("$name leaves a parked row's unit alone on the next line: $orphaned")
+            val twice = ScreenShots.texts(compose).map { DateGlue.plain(it) }.filter { "±" in it && Regex("^Parked \\d{2}:\\d{2}").containsMatchIn(it) }
+            if (twice.isNotEmpty()) fail("$name says the parked time twice on a row: $twice")
+        }
         return core
     }
 

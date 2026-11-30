@@ -704,6 +704,25 @@ object ScreenShots {
      * Quality gate slice 36: none of [texts], where drawn on more than one line, has a line ending on a "·" (a line laid by
      * [DotBreak], walk-through 2026-11-22 A22, matches its text by [DotBreak.plain]).
      */
+    /** Every line but the last of each wrapped text on screen that [pick] chooses, plain (for a screen test of line ends). */
+    fun wrappedLineEnds(compose: ComposeContentTestRule, pick: (String) -> Boolean): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(n: SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (text != null && action != null && pick(DateGlue.plain(text))) {
+                val results = mutableListOf<TextLayoutResult>()
+                action(results)
+                results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
+                    for (line in 0 until r.lineCount - 1) out += DateGlue.plain(text.substring(r.getLineStart(line), r.getLineEnd(line))).trim()
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return out
+    }
+
     fun assertNoDotEndingALine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
         val wanted = texts.map { DotBreak.plain(it) }.toSet()
         if (wanted.isEmpty()) return

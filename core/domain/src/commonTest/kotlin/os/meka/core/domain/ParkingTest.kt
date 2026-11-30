@@ -150,6 +150,12 @@ class ParkingTest {
         assertEquals(listOf("car", "car2"), rows.map { it.carId })
         assertEquals("Parked yesterday 14:05 · ±6 m", rows[0].line)
         assertEquals("Parked 14:05 · 2 h 30 ago · ±40 m · rough", rows[1].line)
+        // A22 (g6d 8): the Car page's row has 14:05 on its right, so its line says how long ago, the "±6 m" held whole.
+        assertEquals("Yesterday · ±6 m", DateGlue.plain(rows[0].pageLine))
+        assertEquals("2 h 30 ago · ±40 m · rough", DateGlue.plain(rows[1].pageLine))
+        assertTrue(rows.all { r -> Regex("±\\d+\u00A0m").containsMatchIn(r.pageLine) && "Parked" !in r.pageLine })
+        assertEquals("Just now", ParkingRules.sinceLine(at(9, 59), at(9, 59), cal))
+        assertEquals(CivilDate.shortLabel(day - 2), ParkingRules.sinceLine(at(9, 0, day - 2), at(10), cal))
         assertEquals(LifeTileLine("2 cars parked", true), ParkingRules.tileLine(rows, at(16, 35)))
         assertEquals(LifeTileLine("The Golf parked · Level 3 · Row F", true), ParkingRules.tileLine(rows.take(1), at(16, 35)))
         val one = ParkingRules.rows(mapOf("car" to ParkedSpot("car", lat, lon, 6.0, at(16, 23))), cars("Car"), at(16, 35), cal)

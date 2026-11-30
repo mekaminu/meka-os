@@ -8232,6 +8232,16 @@ The Fold's new `DotListText` (designsystem) measures with Compose's TextMeasurer
 apps. Tests: core `DotBreakTest`; the Fold's `ScreenShots.assertNoDotEndingALine` (quality gate slice 36) now also in every Setup and Activity shot (it, the
 lone-word and dot-start checks now match a laid line by `DotBreak.plain`); the Mac's `DotListTextTests`.
 
+### Found and fixing, week 5 — slice 187 (2026-11-30): A22's Car parked rows
+
+Walk-through 2026-11-22 (g6d 8): on the two-car cover a parked row read "Parked 16:50 · 2 h ago · ±6" over a lone "m"
+(the same for "±12 / m"), and the row's right-hand "16:50" said the time again. Core `ParkedRow.pageLine` (from
+`ParkingRules.sinceLine`) is the Car page's row line: how long ago today ("25 min ago"), "Yesterday", or the day, then
+"±6 m" with a no-break space so the unit never goes down alone; `CarPageRules` uses it (with two cars and a bay name
+still led by the car's name). The parked sheet and every other line keep "Parked 14:05 · …" (no time beside them).
+Both apps draw the page from the core. Tests: core `ParkingTest`, `LifePageTest`; the Fold's `CarScreensTest` MANY
+shots fail if a laid line ends on "±N" or a row's line starts "Parked HH:MM" (new `ScreenShots.wrappedLineEnds`).
+
 ## Nightly Mac check 2026-11-29
 
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.

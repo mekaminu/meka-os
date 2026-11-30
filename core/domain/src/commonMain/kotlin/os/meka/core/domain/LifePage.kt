@@ -334,7 +334,7 @@ object CarPageRules {
         val parkedRows = parked.map { p ->
             PageRow(
                 "parked:${p.carId}", p.label ?: ParkingRules.heading(p.title),
-                if (p.label != null && many) "${ParkingRules.heading(p.title)} · ${p.line}" else p.line,
+                if (p.label != null && many) "${ParkingRules.heading(p.title)} · ${p.pageLine}" else p.pageLine,
                 LocalClock.formatMinute(cal.minuteOfDay(p.spot.savedAtMs)), false,
             )
         }

@@ -77,6 +77,8 @@ class LifePageTest {
         assertEquals("Find my car", park.more)
         assertEquals("Level 2", park.rows.single().name)
         assertEquals("08:10", park.rows.single().whenText)
+        // A22 (g6d 8): the time is on the right, so the line doesn't say "Parked 08:10" again.
+        assertEquals("50 min ago · ±6 m", DateGlue.plain(park.rows.single().line))
         assertEquals("parked:car", park.rows.single().key)
         assertEquals(listOf("parked", "timer", "date"), p.addChoices.map { it.key })
     }
