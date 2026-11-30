@@ -8375,7 +8375,7 @@ A22 (walk-through 2026-11-22, g6 Life b finding 15): on the closed Fold, a Life 
 "Emergency card" at their widths) is as wide as its room, so its ⓘ circle sat out by + Add, away from the title's last
 word. `LifePageHeader` now reads the title's own layout in the same measure pass (BasicText's `onTextLayout`) and, when
 it wraps, places the circle 6 dp after the last line's end (never closer than 4 dp to + Add) and level with that line;
-a one-line title is placed as before (slice 175). Fold only: the Mac's sheet is wide enough that its titles keep one
+a one-line title is placed as before (slice 175). The lines are held as state the row's measure reads: the first push kept them in a plain holder, and a new title of the same size ("What Navilife knows" → "Emergency card") is re-measured on its own without the row, so the circle stayed after "knows" (ci run 46518249333 caught it). Fold only: the Mac's sheet is wide enough that its titles keep one
 line. Test: `LifeTitleInfoTargetTest.aTwoLineTitlesCircleFollowsItsLastLine` (two-line titles: the circle 4–8 dp after
 the last line, within 2 dp of its middle, clear of + Add; fails if no title wrapped), and `theCircleNeverTouchesTheTitle`
 now measures from the last line's end.

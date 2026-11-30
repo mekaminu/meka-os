@@ -39,6 +39,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,9 +92,10 @@ internal fun LifePageHeader(
     onInfo: () -> Unit, onAdd: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
-    // The title's laid-out lines, read in the same measure pass (BasicText reports them as it measures), so a two-line
-    // title's ⓘ can follow its last line rather than the row's end.
-    val titleLines = remember { arrayOfNulls<TextLayoutResult>(1) }
+    // The title's laid-out lines (BasicText reports them as it measures), so a two-line title's ⓘ can follow its last line
+    // rather than the row's end. Held as state the row's measure reads: a new title of the same size is re-measured on its
+    // own, without the row, and the new lines must still move the circle.
+    val titleLines = remember { mutableStateOf<TextLayoutResult?>(null, referentialEqualityPolicy()) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The title and its ⓘ take what + Add leaves (walk-through 2026-11-15 A11: "Emergency card" and "What Navilife
@@ -105,7 +108,7 @@ internal fun LifePageHeader(
                     BasicText(
                         title, style = MekaType.greeting.copy(color = Meka.colors.textPrimary), maxLines = 2,
                         autoSize = TextAutoSize.StepBased(minFontSize = MekaType.itemTitle.fontSize, maxFontSize = MekaType.greeting.fontSize, stepSize = 1.sp), // type: ok (steps down to item title, then wraps)
-                        onTextLayout = { titleLines[0] = it },
+                        onTextLayout = { titleLines.value = it },
                         modifier = Modifier.then(titleModifier).semantics { heading() },
                     )
                     Box(
@@ -135,7 +138,7 @@ internal fun LifePageHeader(
                 val room = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
                 val t = titleText.measure(Constraints(maxWidth = if (room == Constraints.Infinity) room else (room - drawn - gap).coerceAtLeast(0)))
                 val width = if (constraints.hasBoundedWidth) constraints.maxWidth else t.width + space + drawn + gap
-                val lines = titleLines[0]?.takeIf { it.lineCount > 1 }
+                val lines = titleLines.value?.takeIf { it.lineCount > 1 }
                 // Never less than 4 dp between the circle and + Add.
                 val lastCircle = width - drawn - MekaSpace.xxs.roundToPx()
                 if (lines == null) {
