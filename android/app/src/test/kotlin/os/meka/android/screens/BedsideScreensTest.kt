@@ -53,6 +53,7 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DotBreak
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import os.meka.core.domain.LocalClock
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.WatchFaceRules
