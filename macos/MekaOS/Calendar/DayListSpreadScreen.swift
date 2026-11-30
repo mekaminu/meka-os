@@ -279,7 +279,8 @@ private struct SpreadColumn: View {
                             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                         }
                         if let hint = DayListHints.shared.hint(view: v, place: .spread) {
-                            Text(LoneWordGlue.shared.kept(line: hint)).font(MekaType.micro).foregroundStyle(palette.textTertiary)
+                            DotListText(text: hint, style: .micro, glue: { LoneWordGlue.shared.kept(line: $0) })
+                                .foregroundStyle(palette.textTertiary)
                                 .padding(.top, MekaSpace.xs)
                         }
                     }

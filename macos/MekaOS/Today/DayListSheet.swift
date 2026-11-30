@@ -106,7 +106,9 @@ struct DayListSheet: View {
                         }
                         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                     }
-                    Text(LoneWordGlue.shared.kept(line: DayListRules.shared.HINT)).font(MekaType.micro).foregroundStyle(palette.textTertiary)
+                    // Walk-through 2026-11-22, A22: the hint breaks at a dot, never leaving a word or a "·" alone.
+                    DotListText(text: DayListRules.shared.HINT, style: .micro, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                         .padding(.top, MekaSpace.xs)
                 }
                 .animation(MekaMotion.replan(reduced: reduceMotion), value: v.rows.map(\.id))

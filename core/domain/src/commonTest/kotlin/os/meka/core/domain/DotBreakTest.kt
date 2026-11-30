@@ -157,6 +157,17 @@ class DotBreakTest {
         assertEquals(expired, DotBreak.plain(DotBreak.laid(expired, { laidLines(it, 30).size }, kept)))
     }
 
+    @Test fun theFoldedBoardsHintBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22 (g3b 13): the folded Week board's "Tap a task to move it to another day · hold its ≡
+        // / to reorder" now breaks at its dot.
+        val kept: (String) -> String = LoneWordGlue::kept
+        val hint = DayListBoardRules.HINT
+        val got = laidLines(DotBreak.laid(hint, { laidLines(it, 45).size }, kept), 45).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Tap a task to move it to another day", "hold its ≡ to reorder"), got)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals(hint, DotBreak.plain(DotBreak.laid(hint, { laidLines(it, 45).size }, kept)))
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

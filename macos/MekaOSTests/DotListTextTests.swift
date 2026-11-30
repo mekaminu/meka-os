@@ -89,4 +89,13 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: a), off)
         XCTAssertEqual(DotBreak.shared.plain(laid: b), expired)
     }
+
+    /// A22: the folded Week board's hint "… another day · hold its ≡ / to reorder" breaks at its dot in the micro style.
+    func testDayListHintsBreakAtADot() {
+        for hint in [DayListBoardRules.shared.HINT, DayListRules.shared.HINT, DayListSpreadRules.shared.HINT] {
+            let laid = DotListLayout.laid(hint, width: 160, size: 10, glue: { LoneWordGlue.shared.kept(line: $0) })
+            for l in laid.components(separatedBy: "\n") { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+            XCTAssertEqual(DotBreak.shared.plain(laid: laid), hint)
+        }
+    }
 }

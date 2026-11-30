@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -144,6 +145,14 @@ class DayListBoardScreensTest {
         assertTrue(shows("Add to Wed"), "$name: the add bar doesn't name the day")
         assertTrue(shows("1 h 30"), "$name: Friday's pill doesn't show its length")
         assertTouchTargets(name)
+        // Walk-through 2026-11-22, A22 (g3b 13): the folded board's hint "… another day · hold its ≡ / to reorder" is laid
+        // at its dot, so where it wraps it reads "… another day / hold its ≡ to reorder", no "·" or lone word at an end.
+        val hints = listOf(os.meka.core.domain.DayListBoardRules.HINT, os.meka.core.domain.DayListHints.TAP_ONLY)
+        assertTrue(compose.onAllNodes(hasTestTag("day-list-hint"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+            "$name: the hint isn't laid at its dots")
+        ScreenShots.assertNoDotEndingALine(compose, name, hints)
+        ScreenShots.assertNoDotStartingALine(compose, name, hints)
+        ScreenShots.assertNoLoneWords(compose, name, hints)
 
         // A pill's tap brings that day's list; Enter there adds to that day.
         described("Friday 23 October").fetchSemanticsNodes().ifEmpty { fail("$name: no Friday pill") }

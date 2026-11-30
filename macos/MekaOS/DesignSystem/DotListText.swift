@@ -10,7 +10,7 @@ import SwiftUI
 struct DotListText: View {
     /// The MekaType token it's drawn in, with the base size its measure uses.
     enum Style {
-        case body, itemMeta, caption, captionStrong, cardTitle
+        case body, itemMeta, caption, captionStrong, cardTitle, micro
         var font: Font {
             switch self {
             case .body: MekaType.body
@@ -18,6 +18,7 @@ struct DotListText: View {
             case .caption: MekaType.caption
             case .captionStrong: MekaType.captionStrong
             case .cardTitle: MekaType.upNextCardTitle
+            case .micro: MekaType.micro
             }
         }
         var baseSize: CGFloat {
@@ -26,6 +27,7 @@ struct DotListText: View {
             case .itemMeta: 12
             case .caption, .captionStrong: 11
             case .cardTitle: 14
+            case .micro: 10
             }
         }
         var weight: NSFont.Weight { self == .cardTitle || self == .captionStrong ? .semibold : .regular }

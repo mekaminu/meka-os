@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.calendar.EventUndoBar
 import os.meka.android.calendar.rememberEventUndo
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.LocalSharedScope
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -309,8 +310,10 @@ fun DayListPane(
                 }
                 val hint = os.meka.core.domain.DayListHints.hint(v, place)
                 if (hint != null) item(key = "hint") {
-                    Text(LoneWordGlue.kept(hint), style = MekaType.micro, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs).animateItem())
+                    // Walk-through 2026-11-22, A22: the folded board's "… another day · hold its ≡ / to reorder" breaks at
+                    // its dot ("… another day / hold its ≡ to reorder"), never leaving a word or a "·" alone.
+                    DotListText(hint, style = MekaType.micro, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept,
+                        modifier = Modifier.padding(top = MekaSpace.xs).animateItem().testTag("day-list-hint"))
                 }
             }
 
