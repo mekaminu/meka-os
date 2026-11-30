@@ -146,8 +146,8 @@ class MoneyClearScreensTest {
         // Walk-through 2026-11-15, A15: the Debt-free tile never leaves "mo" alone ("Dec 2027 · 14 / mo").
         // 2026-11-22, A22: nor ends a line on its dot ("Dec 2027 · / 14 mo"); the tile is laid by DotListText.
         compose.onAllNodesWithTag("money-clear-free", useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
-            val free = (listOf(n) + n.children).firstNotNullOf { c ->
-                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
+            val free: String = (listOf(n) + n.children).firstNotNullOf { c: androidx.compose.ui.semantics.SemanticsNode ->
+                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { s -> s.text }
             }
             val plain = os.meka.core.domain.DotBreak.plain(free)
             ScreenShots.assertNoLoneWords(compose, "money-plan-clear-cover", listOf(free))
