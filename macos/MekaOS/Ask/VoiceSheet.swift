@@ -157,9 +157,11 @@ struct VoiceSheet: View {
             choiceMenu(choices.memorySheet(on: model.remembersChats)) { name in
                 if let on = choices.memoryNamed(on: model.remembersChats, name: name) { model.setRemembersChats(on.boolValue) }
             }
-            Text(LoneWordGlue.shared.kept(line: model.remembersChats ? CompanionMemoryRules.shared.onLine(count: Int32(model.memoryRows.count)) : CompanionMemoryRules.shared.OFF_LINE))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Walk-through 2026-11-22, A22: where it wraps it breaks at its dot ("… where you left off / 3 notes"), never
+            // "… pick up where you / left off · 3 notes" with room left on the line.
+            DotListText(text: model.remembersChats ? CompanionMemoryRules.shared.onLine(count: Int32(model.memoryRows.count)) : CompanionMemoryRules.shared.OFF_LINE,
+                        style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                .foregroundStyle(palette.textTertiary)
             if model.remembersChats && model.memoryRows.isEmpty {
                 Text(CompanionMemoryRules.shared.EMPTY).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

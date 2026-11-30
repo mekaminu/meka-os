@@ -228,6 +228,20 @@ class VoiceScreensTest {
         listOf(CompanionRules.CALL_BY_NAME, CompanionRules.CALL_SIR_LABEL, CompanionMemoryRules.ON_LABEL, CompanionMemoryRules.OFF_LABEL)
             .filter { label -> rows.none { it.value == label } }
             .forEach { if (compose.onAllNodes(hasText(it, substring = false)).fetchSemanticsNodes().isNotEmpty()) fail("$name: \"$it\" is still an open chip on the page") }
+        // Walk-through 2026-11-22, A22 (g5a 14): the memory line read "… pick up where you / left off · 3 notes" with room
+        // left; it's laid at its dot, so where it wraps it reads "… where you left off / 3 notes", no dot ending a line.
+        if (s.remembers == true) {
+            val memory = CompanionMemoryRules.onLine(s.memoryRows.size)
+            fun textOf(n: androidx.compose.ui.semantics.SemanticsNode): String? =
+                n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: n.children.firstNotNullOfOrNull { textOf(it) }
+            val laid = compose.onAllNodesWithTag(os.meka.android.ask.VOICE_MEMORY_LINE_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+                .mapNotNull { textOf(it) }.singleOrNull() ?: fail("$name: the memory line isn't laid at its dot")
+            if (os.meka.core.domain.DotBreak.plain(laid) != memory) fail("$name: the memory line reads \"$laid\", not \"$memory\"")
+            laid.split(os.meka.core.domain.DotBreak.BREAK).forEach { l ->
+                if (os.meka.core.domain.DotBreak.dotEndsLine(l) || DateGlue.plain(l).trimStart().startsWith("·")) fail("$name: the memory line has a line \"$l\" at a dot")
+            }
+            ScreenShots.assertNoDotEndingALine(compose, name, listOf(memory))
+        }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value } + listOf("▶  Sample"))
         assertSamplePills(name)
         assertTouchTargets(name)

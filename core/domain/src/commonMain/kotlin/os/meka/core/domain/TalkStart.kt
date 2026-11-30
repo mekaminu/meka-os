@@ -163,7 +163,7 @@ object TalkStartRules {
                     lit = false,
                     steps = listOf(
                         "The first time, Android may ask which app should answer: choose Navilife, Always.",
-                        "Opening Navilife from a notification never starts listening.",
+                        TalkOnOpenRules.NOTIFICATION_NEVER,
                     ),
                     action = null,
                 ),
@@ -198,6 +198,11 @@ object TalkStartRules {
  * kept from the room check: it is a level, never audio. (Non-AI, pure.)
  */
 object TalkOnOpenRules {
+    /** The Talk pane's steps, one short sentence each so none breaks early on the cover (A22). */
+    const val CHIME = "A quiet chime marks listening."
+    const val QUIET_RETURNS = "Say nothing for 6 seconds and Today comes back."
+    const val NOTIFICATION_NEVER = "A notification never starts listening."
+
     const val WINDOW_MS = 6_000L
     const val ROOM_CHECK_MS = 300L
     /** About a busy café or a loud television; a quiet room is ~30–40, conversation ~55–60. */
@@ -282,10 +287,14 @@ object TalkOnOpenRules {
         lit = on,
         steps = listOf(
             "It checks the room first: if it's noisy it says “${if (mac) TalkProblem.TOO_NOISY.macLine else TalkProblem.TOO_NOISY.line}” instead of listening.",
-            "A quiet chime marks listening. Say nothing for 6 seconds and Today comes back.",
+            // Walk-through 2026-11-22, A22 (g5a 14): as one step the two sentences broke "Say nothing / for 6 seconds…"
+            // with a fifth of the cover's line empty, and "… never / starts listening." the same; one sentence a step,
+            // each fits the folded phone's line.
+            CHIME,
+            QUIET_RETURNS,
             if (mac) "Opening Navilife from a notification or a link never starts listening, and it never asks for the " +
                 "microphone: allow it once by clicking the mic."
-            else "Opening Navilife from a notification never starts listening.",
+            else NOTIFICATION_NEVER,
         ),
         action = if (on) TURN_OFF else TURN_ON,
     )

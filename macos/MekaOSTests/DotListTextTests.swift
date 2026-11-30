@@ -126,4 +126,13 @@ final class DotListTextTests: XCTestCase {
         XCTAssertFalse(DotListLayout.laid("Task: Check the algorithm · Today", width: 600, size: 13,
                                           glue: { LoneWordGlue.shared.kept(line: $0) }).contains("\n"))
     }
+
+    /// A22: Voice's memory line read "… pick up where you / left off · 3 notes"; laid at its dot it breaks there.
+    func testVoicesMemoryLineBreaksAtItsDot() {
+        let line = CompanionMemoryRules.shared.onLine(count: 3)
+        let laid = DotListLayout.laid(line, width: 300, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
+        let lines = laid.components(separatedBy: "\n").map { DateGlue.shared.plain(line: $0) }
+        XCTAssertFalse(lines.contains { $0.hasSuffix("·") || $0.hasPrefix("·") }, laid)
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+    }
 }

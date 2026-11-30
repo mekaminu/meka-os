@@ -134,6 +134,11 @@ class TalkActivityScreensTest {
         ScreenShots.assertEachOneLine(compose, name, sections.mapNotNull { it.action }.filter { a -> sections.any { it.action == a && !TalkChoiceRules.isSwitch(it) } } +
             sections.map { it.label.uppercase() })
         ScreenShots.assertNoLoneWords(compose, name, sections.flatMap { listOf(it.status) + it.steps } + view.intro)
+        // Walk-through 2026-11-22, A22 (g5a 14): "A quiet chime marks listening. Say nothing / for 6 seconds…" and "Opening
+        // Navilife from a notification never / starts listening." broke early; one short sentence a step, these fit a line.
+        val short = listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.NOTIFICATION_NEVER).map { os.meka.core.domain.LoneWordGlue.kept(it) }
+        short.forEach { t -> if (compose.onAllNodes(hasText(t), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$t\" isn't on the page") }
+        ScreenShots.assertEachOneLine(compose, name, short)
     }
 
     /**

@@ -245,4 +245,22 @@ class TalkOnOpenTest {
         assertTrue(TalkAnywhereRules.macSetup(anywhere = false, taken = false, listenOnOpen = true, talkOver = false).sections[2].lit)
         assertFalse(TalkAnywhereRules.macSetup(anywhere = false, taken = false, listenOnOpen = true, talkOver = false).sections[3].lit)
     }
+
+    @Test
+    fun talksStepsAreOneShortSentenceEachSoNoneBreaksEarlyOnTheCover() {
+        // Walk-through 2026-11-22, A22 (g5a 14): "A quiet chime marks listening. Say nothing / for 6 seconds…" and
+        // "Opening Navilife from a notification never / starts listening." each left about a fifth of the cover's line
+        // empty. Each step on the Fold is now one sentence that fits the cover's caption line (about 48 characters).
+        val fold = TalkOnOpenRules.section(on = true).steps
+        val headphones = TalkStartRules.setup(mac = false).sections.first { it.label == "Headphones and the car" }.steps
+        for (step in fold.drop(1) + headphones.last()) {
+            assertTrue(step.length <= 48, step)
+            assertEquals(1, step.count { it == '.' }, step)
+        }
+        assertEquals(listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.QUIET_RETURNS, TalkOnOpenRules.NOTIFICATION_NEVER), fold.drop(1))
+        // The Mac keeps its chime and quiet lines too, and its own longer notification line on its wider sheet.
+        val mac = TalkOnOpenRules.section(on = true, mac = true).steps
+        assertTrue(TalkOnOpenRules.CHIME in mac && TalkOnOpenRules.QUIET_RETURNS in mac)
+        assertTrue(mac.last().contains("or a link never starts listening"))
+    }
 }

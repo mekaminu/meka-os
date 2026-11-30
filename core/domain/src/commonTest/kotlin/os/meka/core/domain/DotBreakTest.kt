@@ -180,6 +180,30 @@ class DotBreakTest {
         }
     }
 
+    @Test fun voicesMemoryLineBreaksAtItsDot() {
+        // Walk-through 2026-11-22, A22 (g5a 14): "so Obi can pick up where you / left off · 3 notes" broke with room left,
+        // "left off · 3 notes" going down as one. Laid at its dot, "left off" stays on the line it fits and "3 notes" goes.
+        val kept: (String) -> String = LoneWordGlue::kept
+        val line = CompanionMemoryRules.onLine(3)
+        var early = 0
+        for (width in 30..120) {
+            val before = laidLines(kept(line), width).map { it.replace(nbsp, ' ') }
+            val laid = laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
+            laid.forEach { assertFalse(DotBreak.dotEndsLine(it), "$width: $it"); assertFalse(it.trimStart().startsWith("·"), "$width: $it") }
+            assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, width).size }, kept)))
+            // Where the old glue sent "left off · 3 notes" down with room for "left off" above, it now ends that line.
+            val at = before.indexOfFirst { it.startsWith("left off · 3 notes") }
+            if (at > 0 && before[at - 1].length + " left off".length <= width) {
+                early++
+                assertTrue(laid.any { it.endsWith("where you left off") }, "$width: $laid")
+                assertEquals("3 notes", laid.last(), "$width: $laid")
+            }
+        }
+        assertTrue(early > 0, "no width showed the early break")
+        // With no notes there is no dot, and it reads as before.
+        assertEquals(LoneWordGlue.kept(CompanionMemoryRules.onLine(0)), DotBreak.laid(CompanionMemoryRules.onLine(0), { laidLines(it, 50).size }, kept))
+    }
+
     @Test fun needsYousDecideLineAndGroupLeadsBreakAtTheirDot() {
         // Walk-through 2026-11-22, A22 (g2-needs-00 9): "Task: Check / the algorithm · Today" broke after "Check" with room
         // left, "1 renewal / due · from your lists" and "Ten-minute / inbox · one at a time" the same. Laid at their dot

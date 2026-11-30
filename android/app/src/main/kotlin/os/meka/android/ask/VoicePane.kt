@@ -294,6 +294,7 @@ fun VoicePane(core: MekaCore, onClose: () -> Unit) {
 const val VOICE_CALL_ROW_TAG = "voice-call-row"
 const val VOICE_FACE_ROW_TAG = "voice-face-row"
 const val VOICE_MEMORY_ROW_TAG = "voice-memory-row"
+const val VOICE_MEMORY_LINE_TAG = "voice-memory-line"
 const val VOICE_LIVE_ROW_TAG = "voice-live-row"
 
 internal data class VoiceScreen(
@@ -398,9 +399,12 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                 ) { haptics.tick(); sheet = CompanionMemoryRules.TITLE }
                 Crossfade(on to s.memoryRows, animationSpec = MekaMotion.appear(reduced), label = "memory") { (now, rows) ->
                     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Text(
-                            LoneWordGlue.kept(if (!now) CompanionMemoryRules.OFF_LINE else CompanionMemoryRules.onLine(rows.size)),
-                            style = MekaType.caption, color = Meka.colors.textTertiary,
+                        // Walk-through 2026-11-22, A22 (g5a 14): where it wraps it breaks at its dot ("… where you left off
+                        // / 3 notes"), never "… pick up where you / left off · 3 notes" with room left on the line.
+                        os.meka.android.designsystem.DotListText(
+                            if (!now) CompanionMemoryRules.OFF_LINE else CompanionMemoryRules.onLine(rows.size),
+                            style = MekaType.caption, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept,
+                            modifier = Modifier.testTag(VOICE_MEMORY_LINE_TAG),
                         )
                         if (now && rows.isEmpty()) Text(CompanionMemoryRules.EMPTY, style = MekaType.caption, color = Meka.colors.textTertiary)
                         rows.forEach { row -> Text(row, style = MekaType.body, color = Meka.colors.textPrimary) }
