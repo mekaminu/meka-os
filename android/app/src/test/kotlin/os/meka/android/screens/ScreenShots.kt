@@ -626,32 +626,6 @@ object ScreenShots {
     }
 
     /**
-     * Walk-through 2026-11-22, A22: "a wrapped list line breaks at a dot and drops it" (Setup's head ended a line on
-     * "6 come later ·"): fails, naming each, when one of [texts] lays out a line, other than its last, ending on "·".
-     */
-    fun assertNoDotEndingALine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
-        val wanted = texts.map { DotBreak.plain(it) }.toSet()
-        val bad = mutableListOf<String>()
-        fun walk(n: SemanticsNode) {
-            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
-            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            if (text != null && action != null && DotBreak.plain(text) in wanted) {
-                val results = mutableListOf<TextLayoutResult>()
-                action(results)
-                results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
-                    for (line in 0 until r.lineCount) {
-                        val words = text.substring(r.getLineStart(line), r.getLineEnd(line))
-                        if (line < r.lineCount - 1 && DotBreak.dotEndsLine(words)) bad += "\"${DateGlue.plain(words).trim()}\" in \"${DateGlue.plain(text)}\""
-                    }
-                }
-            }
-            n.children.forEach { walk(it) }
-        }
-        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
-        if (bad.isNotEmpty()) fail("$name ends a line on a dot:\n" + bad.joinToString("\n") { "- $it" })
-    }
-
-    /**
      * Walk-through 2026-11-08, A14 ("4 days ·", "Oct", "from AI" alone on the cover screen): on a page under Ask, no card's
      * empty line leaves a word alone or ends or starts a line on a "·", and no tile's label starts a line with a "·".
      */
@@ -726,15 +700,18 @@ object ScreenShots {
         }
     }
 
-    /** Quality gate slice 36: none of [texts], where drawn on more than one line, has a line ending on a "·". */
+    /**
+     * Quality gate slice 36: none of [texts], where drawn on more than one line, has a line ending on a "·" (a line laid by
+     * [DotBreak], walk-through 2026-11-22 A22, matches its text by [DotBreak.plain]).
+     */
     fun assertNoDotEndingALine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
-        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
         if (wanted.isEmpty()) return
         val bad = mutableListOf<String>()
         fun walk(n: SemanticsNode) {
             val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
             val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            if (text != null && action != null && DateGlue.plain(text) in wanted) {
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
                 val results = mutableListOf<TextLayoutResult>()
                 action(results)
                 results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->

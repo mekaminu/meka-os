@@ -8229,7 +8229,7 @@ while they fit, and where one doesn't the line breaks there with no dot at eithe
 part before it down; a line that fits reads exactly as before. `DotBreak.plain` reads it back for speech and tests.
 The Fold's new `DotListText` (designsystem) measures with Compose's TextMeasurer at its width; the Mac's
 `DotListText` with the system font at its width (onGeometryChange). Used for Setup's head and Activity's line on both
-apps. Tests: core `DotBreakTest`; the Fold's `ScreenShots.assertNoDotEndingALine` in every Setup and Activity shot (the
+apps. Tests: core `DotBreakTest`; the Fold's `ScreenShots.assertNoDotEndingALine` (quality gate slice 36) now also in every Setup and Activity shot (it, the
 lone-word and dot-start checks now match a laid line by `DotBreak.plain`); the Mac's `DotListTextTests`.
 
 ## Nightly Mac check 2026-11-29
