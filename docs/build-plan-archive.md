@@ -8209,6 +8209,16 @@ words, and the trip's own sheet keeps "In 24 days" where it is one line, not a c
 "12 days", "3 wks") was already the one rule's steps. Core only (both apps draw the page from it): `TripsPageTest`
 (`aTripWeeksAwayCountsDownInTheTilesUnit`; the 5-day row now "5 days").
 
+### Found and fixing, week 5 — slice 185 (2026-11-30): A22's Reading pace line
+
+Walk-through 2026-11-22 (g6 7): "Read 12 books in 2026 · 9 behind pace · 12 to go · about 4 a month" on 21 Oct, with
+about 2⅓ months left, where 12 ÷ 2⅓ is about 5. `ReadingGoalRules.view` counted the months left as whole calendar
+months (Oct, Nov and Dec = 3). It now takes the days after today in months (the pace above already counts today as
+gone) and rounds the rate to the nearest book; under one a month, or under a month left, the line says "by 31 Dec"
+(1 to go in mid-October no longer reads "about 1 a month"). The lone "month" was already held by `LoneWordGlue`'s
+period rule (A15). Core only (Reading, its page row and Goals on both apps read the one line): `ReadingGoalTest`
+(`theMonthlyRateIsAgainstTheMonthsReallyLeft`), `ReadingFacadeTest` (18 Oct, 11 to go: about 5 a month).
+
 ## Nightly Mac check 2026-11-29
 
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.

@@ -114,7 +114,7 @@ class ReadingFacadeTest {
         val g = mac.goalsView.value.reading!!
         assertEquals("Read 12 books in 2026", g.title)
         assertEquals("1 of 12", g.count)
-        assertEquals("8 behind pace · 11 to go · about 4 a month", g.line)
+        assertEquals("8 behind pace · 11 to go · about 5 a month", g.line)
         assertEquals("1 of 12", mac.readingView.value.goal?.count)
         val cleared = mac.setReadingGoal("none")
         assertEquals(null, mac.goalsView.value.reading)

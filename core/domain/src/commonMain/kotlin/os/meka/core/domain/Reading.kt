@@ -3,6 +3,7 @@ package os.meka.core.domain
 import os.meka.core.sync.FieldValue
 import os.meka.core.sync.Replica
 import os.meka.core.sync.fv
+import kotlin.math.roundToInt
 
 /**
  * Reading and learning (V1, Meka approved 2026-10-12), slice 1: the books, podcasts and courses he wants to get to, on
@@ -475,7 +476,10 @@ object ReadingGoalRules {
         val daysInYear = if (CivilDate.isLeap(year)) 366 else 365
         val expected = target.toDouble() * (today - first + 1) / daysInYear
         val toGo = target - done
-        val monthsLeft = 12 - ymd.month + 1
+        // Walk-through 2026-11-22 (A22, Reading's pace line): the months left were counted as whole calendar months
+        // (Oct, Nov, Dec = 3 on 21 Oct), so 12 to go read "about 4 a month" with about 2⅓ months left. They are now the
+        // days after today in months, on the same footing as the pace above (today counts as gone).
+        val monthsLeft = (daysInYear - (today - first + 1)) / (daysInYear / 12.0)
         val pace = when {
             done >= target -> null
             done - expected >= 1 -> "${(done - expected).toInt()} ahead of pace"
@@ -485,7 +489,9 @@ object ReadingGoalRules {
         val line = if (pace == null) {
             "Done" + (if (done > target) " · ${done - target} over" else "") + " · well read"
         } else {
-            val rate = if (monthsLeft <= 1) "by 31 Dec" else "about ${(toGo + monthsLeft - 1) / monthsLeft} a month"
+            val perMonth = if (monthsLeft < 1) 0 else (toGo / monthsLeft).roundToInt()
+            // Under one a month (or under a month left) the rest just needs finishing by the year's end.
+            val rate = if (perMonth < 1) "by 31 Dec" else "about $perMonth a month"
             "$pace · $toGo to go · $rate"
         }
         val lit = pace == null || !pace.endsWith("behind pace")
