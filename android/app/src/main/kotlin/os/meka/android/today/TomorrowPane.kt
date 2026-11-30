@@ -62,6 +62,7 @@ import os.meka.core.domain.ShutdownView
 import os.meka.core.domain.TaskMove
 import os.meka.core.domain.TomorrowFact
 import os.meka.core.domain.TomorrowPeek
+import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.TomorrowRow
 import os.meka.core.facade.MekaCore
 
@@ -85,7 +86,10 @@ internal fun TomorrowPeekCard(peek: TomorrowPeek, onOpen: () -> Unit, modifier: 
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "tomorrow-peek",
             modifier = Modifier.weight(1f),
-        ) { line -> Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 2) }
+        ) { line ->
+            // Walk-through 2026-11-22 A22: "… 1 event · / 2 tasks · 1 bill due …" wrapped on a dot; it breaks at one now.
+            DotListText(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, glue = LoneWordGlue::kept, maxLines = 2)
+        }
         Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.padding(start = MekaSpace.xs))
     }
 }

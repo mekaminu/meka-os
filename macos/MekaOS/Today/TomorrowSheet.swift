@@ -13,7 +13,9 @@ struct TomorrowPeekView: View {
     var body: some View {
         Button { model.openTomorrow() } label: {
             HStack(spacing: MekaSpace.xs) {
-                Text(LoneWordGlue.shared.kept(line: peek.line)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                // Walk-through 2026-11-22 A22: "… 1 event · / 2 tasks · …" wrapped on a dot; it breaks at one now.
+                DotListText(text: peek.line, style: .itemMeta, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
                     .id(peek.line)
                     .transition(.opacity)

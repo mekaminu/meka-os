@@ -46,6 +46,8 @@ import os.meka.android.today.TomorrowPane
 import os.meka.android.today.TomorrowPeekCard
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
+import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.EventFields
 import os.meka.core.domain.LoneWordGlue
@@ -165,6 +167,9 @@ class TomorrowScreensTest {
         turns(1_000)
     }
 
+    /** A " · " line as drawn by DotListText (it may break at a dot), read back plain. */
+    private fun showsLine(line: String) = ScreenShots.texts(compose).any { DotBreak.plain(it) == DateGlue.plain(line) }
+
     private fun shows(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun assertTouchTargets(name: String) {
@@ -200,7 +205,10 @@ class TomorrowScreensTest {
         val peek = assertNotNull(core.shutdownView.value.peek)
         assertTrue(peek.line.endsWith("1 event · 2 tasks · 1 bill due · first 07:00 Gym before work"), peek.line)
         // Lines are drawn through LoneWordGlue (the last words held together), so look for them as drawn.
-        assertTrue(shows(LoneWordGlue.kept(peek.line)), "$name: the peek isn't shown")
+        assertTrue(showsLine(peek.line), "$name: the peek isn't shown")
+        // Walk-through 2026-11-22 A22: the peek wrapped as "… 1 event · / 2 tasks · …"; it breaks at a dot and drops it.
+        ScreenShots.assertNoDotEndingALine(compose, "$name-peek", listOf(peek.line))
+        ScreenShots.assertNoDotStartingALine(compose, "$name-peek", listOf(peek.line))
         // A19: the peek stands clear of the screen's edges (Today's gutter at the sides, its top space above).
         val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
         val card = compose.onNodeWithTag(PEEK_TAG).fetchSemanticsNode().boundsInRoot
@@ -212,7 +220,7 @@ class TomorrowScreensTest {
         // The sheet on its own, as it covers Today: its header is said once and "‹ Today" sits at its top.
         page(sheet = true)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", name))
-        assertTrue(!shows(LoneWordGlue.kept(peek.line)), "$name: the peek's line is drawn over the sheet")
+        assertTrue(!showsLine(peek.line), "$name: the peek's line is drawn over the sheet")
         val close = compose.onAllNodes(hasText("‹ Today") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(close.isNotEmpty(), "$name: no ‹ Today on the sheet")
         val gap = (close.first().boundsInRoot.top - screen.top) / dp
@@ -278,8 +286,8 @@ class TomorrowScreensTest {
         assertTrue(!shows("2 tasks"), "$name: the sheet still counts the moved task")
         // Back on Today, the peek counts it too.
         page(sheet = false)
-        until { shows(LoneWordGlue.kept(afterMove)) }
-        assertTrue(shows(LoneWordGlue.kept(afterMove)) && !shows("2 tasks"), "$name: the peek still counts the moved task")
+        until { showsLine(afterMove) }
+        assertTrue(showsLine(afterMove) && !shows("2 tasks"), "$name: the peek still counts the moved task")
         page(sheet = true)
 
         // Tomorrow on Today, slice 3: Edit opens the task's full detail over the sheet; an edit shows in it at once,

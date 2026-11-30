@@ -8309,3 +8309,13 @@ card and the watch). Obi's fasting answers, the menu bar's running fast and the 
 rules. Tests: core `FastingScreenTest.everyLengthOnThePageReadsOneWay` (no "16h", "5m" or "in 2:30" anywhere on the
 page) and the Fasting, FastAsk, choices, Ongoing, watch and review tests; facade `FastAskFacadeTest`; the Fold's
 Fasting, Today and light-edge shots; the Mac's bridge and command bar tests. Mac checked nightly.
+
+### Found and fixing, week 5 — slice 196 (2026-11-30): A22's Tomorrow lines on Today
+
+Today's evening Tomorrow peek ("Tomorrow · Thu 22 Oct · 1 event · 2 tasks · 1 bill due · first 07:00 Gym before work")
+wrapped on the cover as "… 1 event · / 2 tasks · …" (g3-today-00 11). The peek and the evening glance under the
+shutdown line ("Tomorrow: first thing … · 3 events · 2 tasks") are now drawn by `DotListText` on the Fold and the Mac:
+where they wrap, they break at a dot and drop it, laid with each screen's own measure (core `DotBreak`); a line that
+fits reads as before and screen readers hear the plain line. `DotListText` on the Fold takes `maxLines` (both keep two
+lines). Tests: core `DotBreakTest.tomorrowsPeekBreaksAtADot`; the Fold's `TomorrowScreensTest` reads the peek back
+plain and checks no line ends or starts on a "·". Mac checked nightly.

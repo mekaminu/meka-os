@@ -47,6 +47,15 @@ class DotBreakTest {
         assertEquals("1 change.", got.last())
     }
 
+    @Test fun tomorrowsPeekBreaksAtADot() {
+        // Walk-through 2026-11-22, A22: "Tomorrow · Thu 22 Oct · 1 event · / 2 tasks · 1 bill due · first 07:00 Gym".
+        val line = "Tomorrow · Thu 22 Oct · 1 event · 2 tasks · 1 bill due · first 07:00 Gym before work"
+        val got = laidLines(DotBreak.laid(line, { laidLines(it, 48).size }, LoneWordGlue::kept), 48).map { it.replace(nbsp, ' ') }
+        assertTrue(got.size == 2, got.toString())
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, 48).size }, LoneWordGlue::kept)))
+    }
+
     @Test fun aOneWordPartNeverGoesDownAlone() {
         val got = lines("Oakfield Shoes · oakfield-shoes.example · Personal", 40)
         assertEquals(listOf("Oakfield Shoes", "oakfield-shoes.example · Personal"), got)

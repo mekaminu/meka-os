@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextOverflow
 import os.meka.android.designsystem.wordsTap
+import os.meka.android.designsystem.DotListText
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -470,7 +471,7 @@ internal fun TomorrowGlance(doneLine: String?, glance: String?, onOpen: () -> Un
                 targetState = glance,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "tomorrow-glance",
-            ) { g -> Text(g, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 2) }
+            ) { g -> DotListText(g, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 2) }
         }
     }
 }

@@ -325,7 +325,7 @@ struct TomorrowGlanceView: View {
                     Text(doneLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
                 if let glance {
-                    Text(glance).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    DotListText(text: glance, style: .itemMeta).foregroundStyle(palette.textSecondary)
                         .lineLimit(2)
                         .id(glance)
                         .transition(.opacity)

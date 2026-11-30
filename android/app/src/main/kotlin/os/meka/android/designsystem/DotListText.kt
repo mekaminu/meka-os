@@ -26,6 +26,7 @@ fun DotListText(
     color: Color,
     modifier: Modifier = Modifier,
     glue: (String) -> String = LoneWordGlue::measured,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
@@ -35,7 +36,7 @@ fun DotListText(
             else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
         }
         val spoken = DotBreak.plain(laid)
-        Text(laid, style = style, color = color,
+        Text(laid, style = style, color = color, maxLines = maxLines,
             modifier = if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier)
     }
 }
