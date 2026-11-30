@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -332,12 +333,15 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
         Column(Modifier.weight(1f)) {
             Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "health-line") { l ->
-                Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
+                // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
+                os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary,
+                    modifier = Modifier.testTag("health-line-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
             }
             val detail = row.detail
             if (detail != null) {
                 Crossfade(detail, animationSpec = MekaMotion.appear(reduced), label = "health-detail") { d ->
-                    Text(os.meka.core.domain.LoneWordGlue.kept(d), style = MekaType.caption, color = Meka.colors.textTertiary)
+                    os.meka.android.designsystem.DotListText(d, style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.testTag("health-detail-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
                 }
             }
         }
@@ -394,7 +398,9 @@ fun HealthTodayLine(core: MekaCore, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.fillMaxWidth().padding(start = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 v.rows.filter { it.needsLook && it.key != "battery" && !it.key.startsWith("calendar:") }.forEach { row ->
-                    Text("${row.title} · ${row.line}", style = MekaType.caption, color = Meka.colors.textSecondary)
+                    // A22: "Outlook · sign-in expired · not updating …" breaks at a dot where it wraps.
+                    os.meka.android.designsystem.DotListText("${row.title} · ${row.line}", style = MekaType.caption,
+                        color = Meka.colors.textSecondary, glue = os.meka.core.domain.LoneWordGlue::kept)
                     val label = row.fixLabel
                     if (row.fixHere(panes = false) && label != null) {
                         Text(label, style = MekaType.caption, color = Meka.colors.accent,

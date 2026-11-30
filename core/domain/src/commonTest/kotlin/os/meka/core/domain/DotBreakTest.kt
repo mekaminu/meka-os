@@ -143,6 +143,20 @@ class DotBreakTest {
         assertEquals(listOf("All time +$412.50", "updated 14:02"), lines(foot, 24))
     }
 
+    @Test fun healthsRowLinesBreakAtADot() {
+        // Walk-through 2026-11-22, A22 (g5c 10): Health's "Call assistant / Off · switch it / on in Work mode" and
+        // "Outlook sign-in / expired · not updating".
+        val kept: (String) -> String = LoneWordGlue::kept
+        fun keptLines(line: String, width: Int) =
+            laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Off", "switch it on in Work mode"), keptLines("Off · switch it on in Work mode", 26))
+        val expired = "Outlook sign-in expired · not updating since Wed 20 Oct"
+        val got = keptLines(expired, 30)
+        assertEquals(listOf("Outlook sign-in expired", "not updating since Wed 20 Oct"), got)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals(expired, DotBreak.plain(DotBreak.laid(expired, { laidLines(it, 30).size }, kept)))
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

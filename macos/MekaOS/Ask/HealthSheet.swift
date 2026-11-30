@@ -139,13 +139,14 @@ private struct HealthRowView: View {
                 .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: spoken)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
+                DotListText(text: row.line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
                 if let detail = row.detail {
-                    Text(LoneWordGlue.shared.kept(line: detail)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DotListText(text: detail, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: detail)
                 }

@@ -75,4 +75,18 @@ final class DotListTextTests: XCTestCase {
             XCTAssertEqual(DotBreak.shared.plain(laid: laid), t)
         }
     }
+
+    /// A22: Health's "Off · switch it / on in Work mode" and "… sign-in / expired · not updating" now break at a dot.
+    func testHealthLinesBreakAtADot() {
+        let off = "Off · switch it on in Work mode"
+        let a = DotListLayout.laid(off, width: 120, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
+        XCTAssertEqual(a.components(separatedBy: "\n").first.map { DotBreak.shared.plain(laid: $0) }, "Off", a)
+        let expired = "Outlook sign-in expired · not updating since Wed 20 Oct"
+        let b = DotListLayout.laid(expired, width: 150, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
+        for laid in [a, b] {
+            for l in laid.components(separatedBy: "\n") { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: a), off)
+        XCTAssertEqual(DotBreak.shared.plain(laid: b), expired)
+    }
 }

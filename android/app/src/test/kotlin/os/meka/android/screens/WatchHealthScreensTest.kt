@@ -375,6 +375,15 @@ class WatchHealthScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, listOf(v.summary) + v.rows.map { it.line })
         // Walk-through A28 (2026-11-15): "Navilife can't see notifications ·" ended a line on the dot.
         ScreenShots.assertNoDotEndingALine(compose, name, listOf(v.summary) + v.rows.map { it.line })
+        // Walk-through 2026-11-22, A22 (g5c 10): each row's line and detail is laid at its dots, so "Off · switch it on
+        // in Work mode" breaks as "Off / switch it on in Work mode", never "Off · switch it / on in Work mode".
+        val details = v.rows.mapNotNull { it.detail }
+        ScreenShots.assertNoDotEndingALine(compose, name, details)
+        ScreenShots.assertNoDotStartingALine(compose, name, details)
+        v.rows.forEach { r ->
+            if (compose.onAllNodes(hasTestTag("health-line-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: ${r.title}'s line isn't laid at its dots")
+        }
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         // Walk-through A32: a row's Reconnect / Fix pill and every tappable line are whole 48 dp tall targets.
         ScreenShots.assertWholeTargets(compose, name)
