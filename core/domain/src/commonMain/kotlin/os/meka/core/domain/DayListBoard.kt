@@ -135,7 +135,7 @@ object DayListSpreadRules {
     /** The Mac's days in view: 3, 5 or 7 from [chosen], held inside the week (7 is the whole week, Monday first). */
     fun macInView(week: BoardWeek, chosen: Long, count: Int): List<BoardDay> = slice(week, chosen, macCountOrDefault(count))
 
-    /** The Mac's columns: three or more across are narrow, so each says "Mon 9 · today" and "Add · Enter for next". */
+    /** The Mac's columns: three or more across are narrow, so each says "Mon 9 · today" and "Add to Mon · Enter". */
     fun macColumns(week: BoardWeek, chosen: Long, count: Int): List<DayListColumn> =
         macInView(week, chosen, count).map { column(it, 3) }
 
@@ -149,19 +149,18 @@ object DayListSpreadRules {
     }
 
     /**
-     * A column's heading and prompt. Three across are narrow, so "Mon 9" and "Add · Enter for next"; one or two across
-     * have room for "Monday 9" and "Add to Monday · Enter for the next". A past day's adds land on today, so it says so.
+     * A column's heading and prompt, named the same way at every count, as the one-day list and the pills name a day:
+     * "Mon 9" and "Add to Mon · Enter for the next"; three or more across are narrow, so the prompt keeps its day and
+     * drops "for the next" ("Add to Mon · Enter"). A past day's adds land on today, so it says so. Walk-through
+     * 2026-11-22 A22 (g4a 18): the 3-day view said "Thu 22" and "Add · Enter for next" while the 2-day view said
+     * "Saturday 24" and "Add to Saturday · Enter for the next".
      */
     fun column(day: BoardDay, count: Int): DayListColumn {
         val n = CivilDate.fromEpochDay(day.epochDay).day
-        val long = CivilDate.DAY_LONG[CivilDate.isoDayOfWeek(day.epochDay) - 1]
         val narrow = countOrDefault(count) == 3
-        val title = (if (narrow) "${day.weekday} $n" else "$long $n") + if (day.isToday) " · today" else ""
-        val placeholder = when {
-            day.isPast -> if (narrow) "Add to today · Enter" else "Add to today · Enter for the next"
-            narrow -> "Add · Enter for next"
-            else -> "Add to $long · Enter for the next"
-        }
+        val title = "${day.weekday} $n" + if (day.isToday) " · today" else ""
+        val to = if (day.isPast) "today" else day.weekday
+        val placeholder = if (narrow) "Add to $to · Enter" else "Add to $to · Enter for the next"
         return DayListColumn(day.epochDay, title, placeholder, day.isToday)
     }
 

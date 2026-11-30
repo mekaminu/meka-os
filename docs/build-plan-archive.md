@@ -8242,6 +8242,17 @@ still led by the car's name). The parked sheet and every other line keep "Parked
 Both apps draw the page from the core. Tests: core `ParkingTest`, `LifePageTest`; the Fold's `CarScreensTest` MANY
 shots fail if a laid line ends on "±N" or a row's line starts "Parked HH:MM" (new `ScreenShots.wrappedLineEnds`).
 
+### Found and fixing, week 5 — slice 188 (2026-11-30): A22's Day list headings and add bars
+
+Walk-through 2026-11-22 (g4a 18): the open Fold's spread named a day "Thu 22" with "Add · Enter for next" at three
+across but "Saturday 24" with "Add to Saturday · Enter for the next" at two. Core `DayListSpreadRules.column` now names
+the day as the pills and the one-day list do at every count: "Thu 22" (" · today" on today) and "Add to Thu · Enter for
+the next"; three or more across (the Fold's 3 and every Mac count) keep the day and drop "for the next" ("Add to Thu ·
+Enter", as a past day's "Add to today · Enter" already did). Both apps draw the columns from the core. Tests: core
+`DayListBoardTest` (every count names the day the same way, two across matches the one-day list's prompt); the Fold's
+`DayListSpreadScreensTest` checks "Add to Thu · Enter" at three, "Thu 22" and the full prompt at two (no "Thursday 22"),
+and "Sat 24 · Sun 25" after the Sunday pill.
+
 ## Nightly Mac check 2026-11-29
 
 **Take first (the nightly Mac check, Claude 2026-11-28/29): confirm the Mac build on main.** The Sunday scheduled ci run 46260758296 (f092e0a) passed both Kotlin/Native steps and the XCFramework, then the Swift test target failed to compile: testBalanceTargetMenuReachesSwift built a BalanceRow without `barLit` (added with a Kotlin default in slice 162; Swift needs every argument). Fixed by passing `barLit: true` (90a8c49, Linux ci run 46267964452 green); no other Swift-built core type or Swift-called function changed its parameters since the last green Mac run (6364a8a). *What remains:* tonight's dispatched ci run green → mark [x] (Mac checked up to main); red → read its annotations (repos/mekaminu/meka-os/check-runs/<job id>/annotations) and fix.

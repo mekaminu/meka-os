@@ -116,19 +116,22 @@ class DayListBoardTest {
         val cs = DayListSpreadRules.macColumns(w, mon, 7)
         assertEquals(7, cs.size)
         assertEquals(true, cs[2].title.endsWith(" · today"))
-        assertEquals("Add · Enter for next", cs[3].placeholder)
+        assertEquals("Add to Thu · Enter", cs[3].placeholder)
         assertEquals("Add to today · Enter", cs[0].placeholder)
     }
 
     @Test
-    fun narrowColumnsShortenTheirHeadingAndPrompt() {
+    fun everyCountNamesTheDayTheSameWayAndNarrowColumnsOnlyShortenThePrompt() {
         val d = board.weeks[0].days
         val three = DayListSpreadRules.column(d[1], 3)
         assertEquals("Tue 10 · today", three.title)
-        assertEquals("Add · Enter for next", three.placeholder)
+        assertEquals("Add to Tue · Enter", three.placeholder)
         val two = DayListSpreadRules.column(d[2], 2)
-        assertEquals("Wednesday 11", two.title)
-        assertEquals("Add to Wednesday · Enter for the next", two.placeholder)
+        assertEquals("Wed 11", two.title)
+        assertEquals("Add to Wed · Enter for the next", two.placeholder)
+        // The same words as the one-day list's add bar.
+        assertEquals(DayListBoardRules.placeholder(d[2]), two.placeholder)
+        assertEquals("Wed 11", DayListSpreadRules.column(d[2], 3).title)
         assertEquals("Add to today · Enter for the next", DayListSpreadRules.column(d[0], 1).placeholder)
         assertEquals("Add to today · Enter", DayListSpreadRules.column(d[0], 3).placeholder)
     }

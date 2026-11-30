@@ -184,7 +184,7 @@ class DayListSpreadScreensTest {
         assertEquals(3, columns(), "$name: not three days across")
         assertTrue(shows("Wed 21 · today") && shows("Thu 22") && shows("Fri 23"), "$name: the three days' headings aren't shown")
         assertTrue(shows("Complete feedbacks") && shows("1 of 3 done") && shows("Study module 6"), "$name: the days' lists aren't side by side")
-        assertTrue(shows("Add · Enter for next"), "$name: the narrow add bar's prompt isn't shown")
+        assertTrue(shows("Add to Thu · Enter"), "$name: the narrow add bar's prompt doesn't name its day")
         // A narrow column stacks time · title · area, so the title keeps the width (it was squeezed to "C …", ~10 dp; whole it is ~100 dp).
         val title = compose.onAllNodes(hasText("Complete feedbacks"), useUnmergedTree = true).fetchSemanticsNodes().first()
         assertTrue(title.size.width / compose.density.density > 80f, "$name: a task's title is squeezed (${title.size.width / compose.density.density} dp)")
@@ -223,19 +223,22 @@ class DayListSpreadScreensTest {
         assertTrue(core.weekBoard.value.day(board.todayEpochDay + 1)!!.cards.any { it.id == call }, "$name: the dragged task didn't land on Thursday")
         assertTrue(compose.onAllNodesWithTag(DAY_LIST_GHOST_TAG).fetchSemanticsNodes().isEmpty(), "$name: the card stayed after letting go")
 
-        // Two days: wider headings; a tap on Sunday's pill holds the spread inside the week (Sat · Sun).
+        // Two days: the full prompt; a tap on Sunday's pill holds the spread inside the week (Sat · Sun).
         compose.onNode(hasText("2 days") and hasClickAction(), useUnmergedTree = true).performClick()
-        until { columns() == 2 && shows("Wednesday 21 · today") }
+        // A22 (walk-through 2026-11-22, g4a 18): two across name the days as three do ("Thu 22", not "Thursday 22").
+        until { columns() == 2 && shows("Wed 21 · today") }
+        assertTrue(shows("Thu 22") && shows("Add to Thu · Enter for the next") && !shows("Thursday 22"),
+            "$name: two across name the days differently from three")
         assertEquals(2, columns(), "$name: 2 days didn't show two lists")
         described("Sunday 25 October").fetchSemanticsNodes().ifEmpty { fail("$name: no Sunday pill") }
         described("Sunday 25 October")[0].performSemanticsAction(SemanticsActions.OnClick)
-        until { shows("Saturday 24") && shows("Sunday 25") }
-        assertTrue(shows("Saturday 24") && shows("Sunday 25") && !shows("Complete feedbacks"), "$name: Sunday didn't bring Sat · Sun")
+        until { shows("Sat 24") && shows("Sun 25") }
+        assertTrue(shows("Sat 24") && shows("Sun 25") && !shows("Complete feedbacks"), "$name: Sunday didn't bring Sat · Sun")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-two"))
 
         // Each column adds to its own day: Enter in Sunday's bar lands on Sunday.
         val sundayBar = hasSetTextAction() and SemanticsMatcher("Sunday's add bar") { n ->
-            n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.contains("Add to Sunday") } == true
+            n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.contains("Add to Sun ") } == true
         }
         compose.onNode(sundayBar).performTextInput("Gym 45m")
         compose.onNode(sundayBar).performImeAction()
