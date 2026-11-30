@@ -98,4 +98,17 @@ final class DotListTextTests: XCTestCase {
             XCTAssertEqual(DotBreak.shared.plain(laid: laid), hint)
         }
     }
+
+    /// A22 (g5a 14): Settings' "… Undo after a tick still / works" and the Gifts tile's "Sam's / birthday · Tue 3 Nov" now break at a dot.
+    func testAppearanceAndTileLinesBreakAtADot() {
+        let hidden = DoneShow.hidden.line
+        let a = DotListLayout.laid(hidden, width: 170, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
+        let tile = "Sam's birthday · Tue 3 Nov"
+        let b = DotListLayout.laid(tile, width: 90, size: 11, glue: { LifeTileRules.shared.shown(text: $0) })
+        for laid in [a, b] {
+            for l in laid.components(separatedBy: "\n") { XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), l) }
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: a), hidden)
+        XCTAssertEqual(DotBreak.shared.plain(laid: b), tile)
+    }
 }

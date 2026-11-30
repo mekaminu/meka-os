@@ -180,6 +180,22 @@ class DotBreakTest {
         }
     }
 
+    @Test fun appearancesDoneLineAndATwoPartTileBreakAtTheirDot() {
+        // Walk-through 2026-11-22, A22 (g5a 14): Settings' Done tasks line read "… Undo after a tick still / works", and the
+        // Gifts tile "Sam's / birthday · Tue 3 Nov"; laid at their dot each part stays whole.
+        val hidden = DoneShow.HIDDEN.line
+        val kept: (String) -> String = LoneWordGlue::kept
+        val got = laidLines(DotBreak.laid(hidden, { laidLines(it, 36).size }, kept), 36).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Done tasks aren't shown", "Undo after a tick still works"), got)
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
+        assertEquals(hidden, DotBreak.plain(DotBreak.laid(hidden, { laidLines(it, 36).size }, kept)))
+        val tile = "Sam's birthday · Tue 3 Nov"
+        val shown: (String) -> String = LifeTileRules::shown
+        val t = laidLines(DotBreak.laid(tile, { laidLines(it, 18).size }, shown), 18).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Sam's birthday", "Tue 3 Nov"), t)
+        assertEquals(tile, DotBreak.plain(DotBreak.laid(tile, { laidLines(it, 18).size }, shown)))
+    }
+
     @Test fun readsBackAsItsLine() {
         val s = "14 steps left · 4 done · 6 come later · 1 couldn't be checked"
         assertEquals(s, DotBreak.plain(DotBreak.laid(s, { laidLines(it, 20).size })))

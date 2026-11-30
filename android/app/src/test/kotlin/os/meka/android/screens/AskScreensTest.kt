@@ -178,6 +178,12 @@ class AskScreensTest {
                 val trip = lines.of(os.meka.core.domain.LifeTile.TRIPS)?.text.orEmpty()
                 check(!countdown.startsWith("Seville")) { "$name: Countdowns repeats the trip the Trips tile counts down: '$countdown' beside '$trip'" }
                 check(countdown.startsWith("Christmas")) { "$name: Countdowns should name Christmas beside the trip and Sam's birthday, got '$countdown'" }
+                // Walk-through 2026-11-22, A22 (g5a 14): the Gifts tile read "Sam's / birthday · Tue 3 Nov"; a tile's line
+                // is laid at its dots, so no line ends on one and no word is left alone.
+                val tileLines = os.meka.core.domain.LifeTile.entries.mapNotNull { lines.of(it)?.text }
+                ScreenShots.assertNoDotEndingALine(compose, name, tileLines)
+                ScreenShots.assertNoDotStartingALine(compose, name, tileLines)
+                ScreenShots.assertNoLoneWords(compose, name, tileLines)
             }
         }
     }

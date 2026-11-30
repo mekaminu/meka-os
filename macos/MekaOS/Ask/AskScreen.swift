@@ -449,9 +449,9 @@ private struct LifeTileView: View {
                         // About one line of the name (19 pt), stepped down to centre on the icon's box.
                         .padding(.top, item.symbol == nil ? 0 : CGFloat(LifeTileRules.shared.nameInset(lineHeight: 19)))
                 }
-                // A15 part 5: the line's last words go down together ("Christmas in 65 days", never "65 / days").
-                Text(LifeTileRules.shared.shown(text: text))
-                    .font(MekaType.caption)
+                // A15 part 5: the line's last words go down together ("Christmas in 65 days", never "65 / days"); A22 (g5a 14):
+                // a two-part line breaks at its dot ("Sam's birthday / Tue 3 Nov", not "Sam's / birthday · Tue 3 Nov").
+                DotListText(text: text, style: .caption, glue: { LifeTileRules.shared.shown(text: $0) })
                     .foregroundStyle(lit ? palette.accent : palette.textSecondary)
                     // Two lines at most, space kept for both, so every tile is the same height.
                     .lineLimit(Int(LifeTileRules.shared.MAX_LINES), reservesSpace: true)
@@ -520,8 +520,10 @@ private struct AppearanceRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text("Motion").font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    Text(MotionRules.shared.line(stored: MotionSetting.stored(motion), systemOff: systemReduce, mac: true))
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    // Walk-through 2026-11-22, A22: Appearance's state lines break at a dot, never on a lone word.
+                    DotListText(text: MotionRules.shared.line(stored: MotionSetting.stored(motion), systemOff: systemReduce, mac: true),
+                                style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: motion)
                 }
@@ -537,7 +539,9 @@ private struct AppearanceRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(DoneTodayRules.shared.HEADING).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    Text(model.doneTodayShown.show.line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    // A22 (g5a 14): "Done tasks aren't shown / Undo after a tick still works", not "… still / works".
+                    DotListText(text: model.doneTodayShown.show.line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.doneTodayShown.show.code)
                 }
@@ -552,7 +556,8 @@ private struct AppearanceRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text("News ticker").font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    Text(NewsTickerChoice.mode(ticker).line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    DotListText(text: NewsTickerChoice.mode(ticker).line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: ticker)
                 }

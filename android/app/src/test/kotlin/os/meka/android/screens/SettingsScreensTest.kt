@@ -51,6 +51,9 @@ import os.meka.android.ask.AboutYouPane
 import os.meka.android.ask.SETTINGS_LIST_TAG
 import os.meka.android.ask.SettingsPane
 import os.meka.android.ask.APPEARANCE_DONE_ROW_TAG
+import os.meka.android.ask.APPEARANCE_DONE_LINE_TAG
+import os.meka.android.ask.APPEARANCE_MOTION_LINE_TAG
+import os.meka.android.ask.APPEARANCE_TICKER_LINE_TAG
 import os.meka.android.ask.APPEARANCE_MOTION_ROW_TAG
 import os.meka.android.ask.APPEARANCE_THEME_ROW_TAG
 import os.meka.android.ask.APPEARANCE_TICKER_ROW_TAG
@@ -512,6 +515,16 @@ class SettingsScreensTest {
         chooseInSheet(name, done.label)
         until { core.doneTodayChoice.value.show == done }
         if (core.doneTodayChoice.value.show != done) fail("$name: ${done.label} didn't take (${core.doneTodayChoice.value.show})")
+        // Walk-through 2026-11-22, A22 (g5a 14): Hidden's line read "… Undo after a tick still / works"; every Appearance
+        // state line is laid at its dots, with no lone word and no line ending on a dot.
+        fun laid(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        until { laid(APPEARANCE_DONE_LINE_TAG) }
+        listOf(APPEARANCE_MOTION_LINE_TAG, APPEARANCE_DONE_LINE_TAG, APPEARANCE_TICKER_LINE_TAG).forEach { tag ->
+            if (!laid(tag)) fail("$name: $tag isn't laid at its dots")
+        }
+        val lines = listOf(done.line, TickerChoice.state(context).value.line)
+        ScreenShots.assertNoLoneWords(compose, name, lines)
+        ScreenShots.assertNoDotEndingALine(compose, name, lines)
         // News ticker: Calm or Always moving, whichever isn't chosen.
         val ticker = listOf(TickerMode.CALM, TickerMode.MOVING).first { it != TickerChoice.state(context).value }
         openSheet(t, name, APPEARANCE_TICKER_ROW_TAG)

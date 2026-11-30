@@ -598,6 +598,12 @@ const val APPEARANCE_THEME_ROW_TAG = "appearance-theme-row"
 const val APPEARANCE_MOTION_ROW_TAG = "appearance-motion-row"
 const val APPEARANCE_DONE_ROW_TAG = "appearance-done-row"
 const val APPEARANCE_TICKER_ROW_TAG = "appearance-ticker-row"
+/** Appearance's state lines under their rows (A22), for the screen tests that check where they break. */
+const val APPEARANCE_MOTION_LINE_TAG = "appearance-motion-line"
+const val APPEARANCE_DONE_LINE_TAG = "appearance-done-line"
+const val APPEARANCE_TICKER_LINE_TAG = "appearance-ticker-line"
+/** A Life tile's live line (A22), for the screen tests that check it breaks at its dot. */
+internal const val TILE_LINE_TAG = "life-tile-line"
 internal const val SET_UP_LABEL_TAG = "life-setup-label"
 internal const val LIFE_WELCOME_TAG = "life-welcome"
 
@@ -663,8 +669,10 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
         ) { t ->
             // Two lines at most on every tile, so the rows keep one height.
             // A15 part 5: the line's last words go down together ("Christmas in 65 days", never "65 / days").
-            Text(os.meka.core.domain.LifeTileRules.shown(t), style = MekaType.caption, color = lineColor, maxLines = os.meka.core.domain.LifeTileRules.MAX_LINES,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            // A22 (g5a 14): a two-part line breaks at its dot ("Sam's birthday / Tue 3 Nov", not "Sam's / birthday · Tue 3 Nov").
+            os.meka.android.designsystem.DotListText(t, style = MekaType.caption, color = lineColor, maxLines = os.meka.core.domain.LifeTileRules.MAX_LINES,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, glue = os.meka.core.domain.LifeTileRules::shown,
+                modifier = Modifier.testTag(TILE_LINE_TAG))
         }
     }
 }
@@ -726,7 +734,11 @@ internal fun AppearanceRow(
                 targetState = motion.line,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "motion-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs),
-            ) { line -> Text(line, style = MekaType.caption, color = Meka.colors.textTertiary) }
+            ) { line ->
+                // Walk-through 2026-11-22, A22: Appearance's state lines break at a dot, never on a lone word.
+                os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+                    modifier = Modifier.testTag(APPEARANCE_MOTION_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+            }
             MotionCheckSection(motion, playOpening)
             if (core != null) DoneTodayChoiceSection(core)
             // News ticker (news ticker, slice 2): how the strip under Today's header moves, on this device; Topics
@@ -743,7 +755,10 @@ internal fun AppearanceRow(
                     targetState = tickerMode.line,
                     transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                     label = "ticker-line", modifier = Modifier.weight(1f),
-                ) { line -> Text(line, style = MekaType.caption, color = Meka.colors.textTertiary) }
+                ) { line ->
+                    os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.testTag(APPEARANCE_TICKER_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+                }
                 Text("Topics ›", style = MekaType.caption, color = Meka.colors.accent,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openTopics)
                         // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
@@ -872,7 +887,12 @@ private fun DoneTodayChoiceSection(core: os.meka.core.facade.MekaCore) {
         targetState = show.line,
         transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
         label = "done-choice-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs),
-    ) { line -> Text(line, style = MekaType.caption, color = Meka.colors.textTertiary) }
+    ) { line ->
+        // Walk-through 2026-11-22, A22 (g5a 14): Hidden's line read "… Undo after a tick still / works"; it now breaks at its
+        // dot ("Done tasks aren't shown / Undo after a tick still works").
+        os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+            modifier = Modifier.testTag(APPEARANCE_DONE_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+    }
 }
 
 /** Life tiles in rows of [columns]; each row is keyed by its tiles so it glides when the order changes. */
