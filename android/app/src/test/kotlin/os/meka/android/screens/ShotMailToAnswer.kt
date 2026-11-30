@@ -20,7 +20,7 @@ object ShotMailToAnswer {
 
     // Real-looking subjects and a morning's times, newest first (walk-through A22: "Subject 0…4" at 00:12…04:12).
     val emails = listOf(
-        Email("Sam Taylor", "Are you free for lunch on Friday?", "09:41"),
+        Email(ShotLife.sender("Riley Hughes"), "Are you free for lunch on Friday?", "09:41"),
         Email("PayPal", "Your account has been limited", "09:12", scam = true),
         Email("Oakfield School", "Year 3 trip to the museum: consent form", "08:55"),
         Email("Oakfield School", "Parents' evening booking is open", "08:30"),
@@ -34,7 +34,7 @@ object ShotMailToAnswer {
     /** Needs you's rows for the box shot, as the core would build them. */
     fun rows(): List<MailNeedsRow> = emails.mapIndexed { i, e ->
         MailNeedsRow(
-            id = "m$i", from = e.from, line = "Personal · ${e.time}", subject = e.subject, preview = "Hi Alex, the card ending 1234",
+            id = "m$i", from = e.from, line = "Personal · ${e.time}", subject = e.subject, preview = "Hello, the card ending 1234",
             business = false, spoken = "${e.from}, ${e.subject}", replyLine = "To ${e.from}", scam = e.scam,
             warning = if (e.scam) SCAM_WARNING else null, time = e.time,
         )
@@ -44,7 +44,7 @@ object ShotMailToAnswer {
     fun serverItems(nowMs: Long, account: String = "Personal"): List<Pair<String, Map<String, FieldValue>>> =
         emails.mapIndexed { i, e ->
             MailNeedsRules.itemId("acc1", "answer$i") to MailNeedsRules.serverFields(
-                account, e.from, if (e.scam) "alerts@mail-x.com" else null, e.subject, "Hi Alex, a line or two",
+                account, e.from, if (e.scam) "alerts@mail-x.com" else null, e.subject, "Hello, a line or two",
                 nowMs - e.minutesBefore * 60_000L, 1, warning = if (e.scam) SCAM_WARNING else "",
             )
         }

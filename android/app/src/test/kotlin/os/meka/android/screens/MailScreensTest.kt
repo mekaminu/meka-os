@@ -100,7 +100,7 @@ class MailScreensTest {
     private enum class Fill { OFFLINE, EMPTY, ONE, MANY }
 
     /** Invented people with their own chase waits (rule 13). */
-    private val waits = listOf("Sam Taylor" to 7, "Alex Brown" to 1)
+    private val waits = listOf(ShotLife.sender("Riley Hughes") to 7, ShotLife.sender("Jo Brown") to 1)
 
     /** Navilife's server, as far as Mail asks it: sync and the mail accounts (never a token). */
     private inner class Server(var mail: List<MailAccountFacts>) : SyncTransport, AccountsApi {
@@ -358,31 +358,31 @@ class MailScreensTest {
         }
     }
 
-    /** Works by hand (A17): Sam Taylor's Chase waits row opens its sheet; 2 weeks saves, closes it and the row says so; Back to usual takes him off. */
+    /** Works by hand (A17): Riley Hughes's Chase waits row opens its sheet; 2 weeks saves, closes it and the row says so; Back to usual takes him off. */
     private fun waitsByHand(core: MekaCore) {
         val name = "mail-waits-by-hand"
-        val sam = runBlocking { core.followUpWaitsPanel() }.rows.firstOrNull { it.who == "Sam Taylor" } ?: fail("$name: no Sam Taylor in Chase waits")
-        if (sam.days != 7) fail("$name: Sam Taylor starts on ${sam.choiceRow.value}")
+        val riley = runBlocking { core.followUpWaitsPanel() }.rows.firstOrNull { it.who == "Riley Hughes" } ?: fail("$name: no Riley Hughes in Chase waits")
+        if (riley.days != 7) fail("$name: Riley Hughes starts on ${riley.choiceRow.value}")
         // Its opening shot is Many's top byte for byte, and the row sits below the fold; scrolling the paused-clock page
         // to it never settles (slice 89), so this test keeps no shot and works through the semantics alone.
         File(ScreenShots.path("mail", "cover-dark-waits-by-hand")).delete()
-        tapSaid(name, sam.choiceRow.spoken)
+        tapSaid(name, riley.choiceRow.spoken)
         until { sheetOpen() }
-        if (!sheetOpen()) fail("$name: Sam Taylor's row didn't open its sheet")
-        fun samDays() = runBlocking { core.followUpWaitsPanel() }.rows.firstOrNull { it.who == "Sam Taylor" }?.days
-        tapSaid(name, sam.sheet.choices.first { it.name == "14" }.spoken)
-        until { samDays() == 14 && !sheetOpen() }
-        if (samDays() != 14) fail("$name: 2 weeks didn't save")
+        if (!sheetOpen()) fail("$name: Riley Hughes's row didn't open its sheet")
+        fun rileyDays() = runBlocking { core.followUpWaitsPanel() }.rows.firstOrNull { it.who == "Riley Hughes" }?.days
+        tapSaid(name, riley.sheet.choices.first { it.name == "14" }.spoken)
+        until { rileyDays() == 14 && !sheetOpen() }
+        if (rileyDays() != 14) fail("$name: 2 weeks didn't save")
         if (sheetOpen()) fail("$name: the sheet stayed open after a choice")
-        val row = FollowUpWaitsRules.choiceRow("Sam Taylor", 14).spoken
+        val row = FollowUpWaitsRules.choiceRow("Riley Hughes", 14).spoken
         until { compose.onAllNodes(hasContentDescription(row)).fetchSemanticsNodes().isNotEmpty() }
         if (compose.onAllNodes(hasContentDescription(row)).fetchSemanticsNodes().isEmpty()) fail("$name: the row doesn't say 2 weeks")
         tapSaid(name, row)
         until { sheetOpen() }
-        val reset = runBlocking { core.followUpWaitsPanel() }.rows.first { it.who == "Sam Taylor" }.sheet.choices.first { it.name == FollowUpWaitsRules.RESET_NAME }
+        val reset = runBlocking { core.followUpWaitsPanel() }.rows.first { it.who == "Riley Hughes" }.sheet.choices.first { it.name == FollowUpWaitsRules.RESET_NAME }
         tapSaid(name, reset.spoken)
-        until { samDays() == null && !sheetOpen() }
-        if (samDays() != null) fail("$name: Back to usual left Sam Taylor on his own wait")
+        until { rileyDays() == null && !sheetOpen() }
+        if (rileyDays() != null) fail("$name: Back to usual left Riley Hughes on his own wait")
     }
 
     /** Works by hand (A17): the account's Label row opens its sheet, which says what Business does; Business relabels it, closes the sheet and the row says so. */

@@ -777,7 +777,7 @@ class TodayScreensTest {
     fun prepAndStackingUpUnfoldUnderTheRow() {
         val prep = os.meka.core.domain.MeetingPrep(
             eventId = "e1", startAtMs = 0L, headline = "Prep · Quote review at 14:00 · in 12 min",
-            whoLine = "With Sam Taylor and Alex Green", people = emptyList(), lines = listOf("Sam Taylor · Last email Tue 13:02"),
+            whoLine = "With Riley Hughes and Kim Green", people = emptyList(), lines = listOf("Riley Hughes · Last email Tue 13:02"),
             spoken = "Prep. Quote review at 14:00. In 12 min.",
         )
         val fix = os.meka.core.domain.PressureFix("t1", "Gym", 20_402L, "Move “Gym” to Sat", earlier = false)
@@ -806,10 +806,10 @@ class TodayScreensTest {
         compose.waitForIdle()
         ScreenShots.assertShows(compose, "also", "Quote review at 14:00")
         ScreenShots.assertShows(compose, "also", "Tomorrow")
-        if (shownText("Sam Taylor · Last email Tue 13:02")) fail("prep: detail showed before a tap")
+        if (shownText("Riley Hughes · Last email Tue 13:02")) fail("prep: detail showed before a tap")
         compose.onNodeWithTag("also-tile-prep").performClick()
         compose.waitForIdle()
-        ScreenShots.assertShows(compose, "prep", "Sam Taylor · Last email Tue 13:02")
+        ScreenShots.assertShows(compose, "prep", "Riley Hughes · Last email Tue 13:02")
         compose.onNodeWithTag("also-tile-prep").performClick()
         compose.waitForIdle()
         if (compose.onAllNodesWithTag(os.meka.android.today.ALSO_DETAIL_TAG).fetchSemanticsNodes().isNotEmpty()) fail("prep: a second tap didn't fold it")

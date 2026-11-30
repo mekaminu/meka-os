@@ -138,8 +138,8 @@ class TeamScreensTest {
                 ))
                 // Beside the mockup (2026-11-14): something waits, so the Waiting on you box is in the shot.
                 core.readRequest(
-                    CapturedItem("v1", CaptureApp.WHATSAPP, CaptureKind.MESSAGE, "Sam", "Voice message (0:12)", null, now - 30 * 60_000L),
-                    PeopleLists(), setOf("Sam"),
+                    CapturedItem("v1", CaptureApp.WHATSAPP, CaptureKind.MESSAGE, ShotLife.PARTNER, "Voice message (0:12)", null, now - 30 * 60_000L),
+                    PeopleLists(), setOf(ShotLife.PARTNER),
                 )
             }
             core.tick()

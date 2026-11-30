@@ -119,7 +119,7 @@ class WorkScreensTest {
         core.setCommute(75, 80)
         core.setLeavingNow(true, "Morgan", 45)
         check(core.blockCaller("01632 960691", "Scam call claiming to be the police"))
-        return PeopleLists(family = setOf("Morgan", "Sam Okonkwo-Lee"), alwaysNotify = setOf("Riley"))
+        return PeopleLists(family = setOf("Morgan", "Rose Okonkwo-Lee"), alwaysNotify = setOf("Riley"))
             .withNumbers("Morgan", listOf("07700 900123"))
             .withNumbers("Riley", listOf("07700 900456"))
     }
@@ -277,7 +277,7 @@ class WorkScreensTest {
             Fill.MANY -> {
                 if (!w.callAssistant || !w.screenUnknownAlways) fail("$name: the call assistant isn't on and screening ($w)")
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ScreenUnknownRules.line(true, true)))
-                ScreenShots.assertShows(compose, name, "Sam Okonkwo-Lee")
+                ScreenShots.assertShows(compose, name, "Rose Okonkwo-Lee")
                 ScreenShots.assertShows(compose, name, "Riley")
             }
         }
@@ -368,7 +368,7 @@ class WorkScreensTest {
         }
         // Walk-through week 5, A17: Discord's channels and alerts are rows opening sheets. A channel Discord notified about
         // is a row ("#signals · Example Traders" · "Not followed"); Following in its sheet follows it, and then a post
-        // from Sam there makes a Posting lately row whose Alerts at once puts Sam on the list.
+        // from Robin there makes a Posting lately row whose Alerts at once puts Robin on the list.
         fun await(what: () -> Boolean) {
             repeat(40) {
                 if (what()) return@repeat
@@ -381,7 +381,7 @@ class WorkScreensTest {
         fun pick(label: String) = compose.onAllNodes(hasText(label, substring = false) and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))[0]
             .performSemanticsAction(SemanticsActions.OnClick)
         val signals = DiscordChannel(DiscordRules.key("Example Traders", "signals"), "Example Traders", "signals")
-        runBlocking { core.noteDiscord(listOf(DiscordCaptured(signals, "Alex", "Morning all", now - 60_000))) }
+        runBlocking { core.noteDiscord(listOf(DiscordCaptured(signals, ShotLife.sender("Casey"), "Morning all", now - 60_000))) }
         await { core.discordWatch.value.rows.isNotEmpty() }
         val channelRow = core.discordWatch.value.rows.firstOrNull() ?: fail("Work: Discord didn't list the channel it was told about")
         if (compose.onAllNodes(hasContentDescription(DiscordChoiceRules.channelRow(channelRow).spoken)).fetchSemanticsNodes().isEmpty()) {
@@ -395,19 +395,19 @@ class WorkScreensTest {
         await { core.discordWatch.value.rows.firstOrNull()?.watched == true }
         if (core.discordWatch.value.rows.firstOrNull()?.watched != true) fail("Work: Following in the channel's sheet didn't follow it (${core.discordWatch.value})")
         if (sheetOpen()) fail("Work: choosing Following didn't close the channel's sheet")
-        runBlocking { core.noteDiscord(listOf(DiscordCaptured(signals, "Sam", "Entry at the open", now - 30_000))) }
-        await { "Sam" in core.discordWatch.value.suggestedPeople }
-        val samRow = DiscordChoiceRules.alertRow("Sam", person = true, alerting = false)
-        val sam = compose.onAllNodes(hasContentDescription(samRow.spoken) and hasClickAction())
-        if (sam.fetchSemanticsNodes().isEmpty()) fail("Work: no Posting lately row for Sam (${core.discordWatch.value.suggestedPeople})")
-        sam[0].performSemanticsAction(SemanticsActions.OnClick)
+        runBlocking { core.noteDiscord(listOf(DiscordCaptured(signals, ShotLife.sender("Robin"), "Entry at the open", now - 30_000))) }
+        await { "Robin" in core.discordWatch.value.suggestedPeople }
+        val robinRow = DiscordChoiceRules.alertRow("Robin", person = true, alerting = false)
+        val robin = compose.onAllNodes(hasContentDescription(robinRow.spoken) and hasClickAction())
+        if (robin.fetchSemanticsNodes().isEmpty()) fail("Work: no Posting lately row for Robin (${core.discordWatch.value.suggestedPeople})")
+        robin[0].performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
-        if (!sheetOpen()) fail("Work: Sam's row didn't open its sheet")
+        if (!sheetOpen()) fail("Work: Robin's row didn't open its sheet")
         pick(DiscordChoiceRules.ALERT_LABEL)
-        await { "Sam" in core.discordWatch.value.people }
-        if ("Sam" !in core.discordWatch.value.people) fail("Work: Alerts at once in Sam's sheet didn't put Sam on the list (${core.discordWatch.value})")
-        if (compose.onAllNodes(hasContentDescription(DiscordChoiceRules.alertRow("Sam", person = true, alerting = true).spoken)).fetchSemanticsNodes().isEmpty()) {
-            fail("Work: Sam's row doesn't say Alerts at once after choosing it")
+        await { "Robin" in core.discordWatch.value.people }
+        if ("Robin" !in core.discordWatch.value.people) fail("Work: Alerts at once in Robin's sheet didn't put Robin on the list (${core.discordWatch.value})")
+        if (compose.onAllNodes(hasContentDescription(DiscordChoiceRules.alertRow("Robin", person = true, alerting = true).spoken)).fetchSemanticsNodes().isEmpty()) {
+            fail("Work: Robin's row doesn't say Alerts at once after choosing it")
         }
         // Walk-through week 5, A17: the call assistant's row opens On · Off; the other one there switches it, and back.
         for (step in 0..1) {

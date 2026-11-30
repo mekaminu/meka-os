@@ -137,7 +137,7 @@ class ArchivedAllPagesScreensTest {
 
     private val shops = ShotMailTidied.shops.map { it.first }
 
-    /** Every sender whose row is on the page (its "Alex Books · alexbooks.example" line, not the chips), top to bottom. */
+    /** Every sender whose row is on the page (its "Lantern Books · lanternbooks.example" line, not the chips), top to bottom. */
     private fun senders(): Set<String> {
         toTop()
         val seen = mutableSetOf<String>()

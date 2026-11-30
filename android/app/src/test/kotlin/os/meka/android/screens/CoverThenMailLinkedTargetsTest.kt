@@ -105,9 +105,9 @@ class CoverThenMailLinkedTargetsTest {
     @Test
     fun aMailRowsLinkedLineIsAWholeTarget() {
         val row = MailNeedsRow(
-            id = "m1", from = "Sam Taylor", line = "Personal · 09:12", subject = "Your order", preview = null,
-            business = false, spoken = "Sam Taylor, Your order", replyLine = "To Sam Taylor",
-            linked = listOf(MailLinkedRow("m2", "Sam Taylor", "Your order has shipped", "Personal · yesterday 18:40")),
+            id = "m1", from = "Riley Hughes", line = "Personal · 09:12", subject = "Your order", preview = null,
+            business = false, spoken = "Riley Hughes, Your order", replyLine = "To Riley Hughes",
+            linked = listOf(MailLinkedRow("m2", "Riley Hughes", "Your order has shipped", "Personal · yesterday 18:40")),
             linkedLine = "+ 1 linked · same order 112-4455",
         )
         show {

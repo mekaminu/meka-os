@@ -27,13 +27,13 @@ object ShotMailTidied {
 
     /** The eight promos' senders and subjects, oldest first. */
     val shops: List<Pair<String, String>> = listOf(
-        "Oakfield Shoes" to "Boots from £40 this weekend", "Sam's Deli" to "Christmas hampers are back",
-        "Alex Books" to "Three for two on paperbacks", "Riverside Garden Centre" to "Bulbs half price",
+        "Oakfield Shoes" to "Boots from £40 this weekend", "Rosie's Deli" to "Christmas hampers are back",
+        "Lantern Books" to "Three for two on paperbacks", "Riverside Garden Centre" to "Bulbs half price",
         "Corner Cycles" to "Winter service, book now", "Hilltop Coffee" to "Your loyalty stamps",
         "Northgate Toys" to "Early Christmas deals", "Bramble Homeware" to "New candles in",
     )
 
-    /** The sender's domain as an address gives it: "Sam's Deli" → "samsdeli.example", never a display name. */
+    /** The sender's domain as an address gives it: "Rosie's Deli" → "rosiesdeli.example", never a display name. */
     fun domain(from: String) = from.lowercase().filter { it.isLetterOrDigit() } + ".example"
 
     /**
