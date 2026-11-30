@@ -1,6 +1,11 @@
 package os.meka.android.designsystem
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -43,4 +48,31 @@ fun DotListText(
         Text(laid, style = style, color = color, maxLines = maxLines, textAlign = textAlign, overflow = overflow,
             modifier = if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier)
     }
+}
+
+/**
+ * [DotListText] for a place that asks its children for intrinsic sizes (a row of tiles at `IntrinsicSize.Min`), where
+ * BoxWithConstraints can't go: the line fills its width, reads as [glue] makes it until that width is known, then is
+ * laid at its dots for it (walk-through 2026-11-22, A22: the Gifts tile's "Sam's / birthday · Tue 3 Nov").
+ */
+@Composable
+fun DotListLine(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    glue: (String) -> String = LoneWordGlue::measured,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val measurer = rememberTextMeasurer()
+    var width by remember { mutableIntStateOf(0) }
+    val laid = remember(text, width, style) {
+        if (width <= 0) glue(text)
+        else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
+    }
+    val spoken = DotBreak.plain(laid)
+    Text(laid, style = style, color = color, maxLines = maxLines, overflow = overflow,
+        modifier = modifier.fillMaxWidth().onSizeChanged { if (it.width != width) width = it.width }
+            .then(if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier))
 }

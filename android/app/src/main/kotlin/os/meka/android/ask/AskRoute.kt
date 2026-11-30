@@ -670,7 +670,7 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
             // Two lines at most on every tile, so the rows keep one height.
             // A15 part 5: the line's last words go down together ("Christmas in 65 days", never "65 / days").
             // A22 (g5a 14): a two-part line breaks at its dot ("Sam's birthday / Tue 3 Nov", not "Sam's / birthday · Tue 3 Nov").
-            os.meka.android.designsystem.DotListText(t, style = MekaType.caption, color = lineColor, maxLines = os.meka.core.domain.LifeTileRules.MAX_LINES,
+            os.meka.android.designsystem.DotListLine(t, style = MekaType.caption, color = lineColor, maxLines = os.meka.core.domain.LifeTileRules.MAX_LINES,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, glue = os.meka.core.domain.LifeTileRules::shown,
                 modifier = Modifier.testTag(TILE_LINE_TAG))
         }
