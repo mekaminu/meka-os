@@ -435,9 +435,11 @@ private fun ReasonChip(label: String) {
 }
 
 @Composable
-internal fun ArchivedPill(label: String, spoken: String, quiet: Boolean = false, critical: Boolean = false, onClick: () -> Unit) {
+internal fun ArchivedPill(label: String, spoken: String, quiet: Boolean = false, critical: Boolean = false, fitted: Boolean = false, onClick: () -> Unit) {
+    // [fitted]: drawn without side padding inside a FitChipRow, which gives it its width (the words centred).
     Text(
-        label, style = MekaType.itemMeta,
+        label, style = MekaType.itemMeta, maxLines = if (fitted) 1 else Int.MAX_VALUE, softWrap = !fitted,
+        textAlign = if (fitted) androidx.compose.ui.text.style.TextAlign.Center else null,
         // Slice 2: Move to Trash and Block wear the critical colour, as Junk it & block does.
         color = if (critical) Meka.colors.critical else if (quiet) Meka.colors.textSecondary else Meka.colors.accent,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
@@ -446,6 +448,6 @@ internal fun ArchivedPill(label: String, spoken: String, quiet: Boolean = false,
             // Works by hand (quality gate): the slim pill drawn inside a 48 dp touch, as the other mail cards' pills.
             .minTouch()
             .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
-            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+            .padding(horizontal = if (fitted) 0.dp else MekaSpace.m, vertical = MekaSpace.xs),
     )
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import os.meka.android.designsystem.FitChipRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,6 +67,7 @@ internal const val ARCHIVED_ALL_KINDS_TAG = "archived-all-kinds"
 internal const val ARCHIVED_ALL_SENDERS_TAG = "archived-all-senders"
 internal const val ARCHIVED_ALL_SELECT_TAG = "archived-all-select"
 internal const val ARCHIVED_ALL_CONFIRM_TAG = "archived-all-confirm"
+internal const val ARCHIVED_ALL_BAR_TAG = "archived-all-bar"
 internal const val ARCHIVED_ALL_PAGER_TAG = "archived-all-pager"
 
 /** Hosts All tidied mail over Needs you (or the command centre): it springs up as a pane and drops away on Close. */
@@ -201,17 +203,19 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).padding(MekaSpace.m)) {
                             Text(bar.line, style = MekaType.body, color = Meka.colors.textPrimary,
                                 modifier = Modifier.semantics { contentDescription = bar.spoken })
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                                ArchivedPill(bar.toggle, spoken = bar.toggle, quiet = true) {
+                            // Walk-through 2026-12-01, A3: on the closed Fold the third action slid off the card's edge as
+                            // "Put ba"; the actions now give up side padding, then wrap, each one whole (FitChipRow).
+                            FitChipRow(Modifier.fillMaxWidth().testTag(ARCHIVED_ALL_BAR_TAG)) {
+                                ArchivedPill(bar.toggle, spoken = bar.toggle, quiet = true, fitted = true) {
                                     haptics.tick(); selected = MailTidiedBulkRules.pageToggled(shown, onPage, selected)
                                 }
                                 bar.trash?.let { t ->
-                                    ArchivedPill(t, spoken = "$t, to Trash", critical = true) {
+                                    ArchivedPill(t, spoken = "$t, to Trash", critical = true, fitted = true) {
                                         bulk(shown.filter { it.id in selected && it.row.swipe?.left == MailTidiedAction.TRASH }.map { it.id }, MailTidiedAction.TRASH)
                                     }
                                 }
                                 bar.putBack?.let { b ->
-                                    ArchivedPill(b, spoken = b) {
+                                    ArchivedPill(b, spoken = b, fitted = true) {
                                         bulk(shown.filter { it.id in selected && it.row.swipe?.right == MailTidiedAction.PUT_BACK }.map { it.id }, MailTidiedAction.PUT_BACK)
                                     }
                                 }

@@ -25,6 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.today.ARCHIVED_ALL_BAR_TAG
 import os.meka.android.today.ARCHIVED_ALL_CONFIRM_TAG
 import os.meka.android.today.ArchivedAllPane
 import os.meka.core.domain.EntityTypes
@@ -124,6 +125,15 @@ class ArchivedAllBulkScreensTest {
         compose.onNodeWithText("Select all on this page").performClick()
         turns(800)
         listOf("5 selected", "Trash 5", "Put back 5", "Clear this page").forEach { if (!onScreen(it)) fail("$it is missing from the bar") }
+        // Walk-through 2026-12-01, A3: the bar's actions read whole inside its card on the closed Fold ("Put ba" slid
+        // off its edge): each one lies wholly inside the bar, and the bar inside the screen.
+        val barBox = compose.onNodeWithTag(ARCHIVED_ALL_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val screenBox = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        if (barBox.right > screenBox.right + 0.5f) fail("the selection bar runs past the screen: $barBox in $screenBox")
+        listOf("Clear this page", "Trash 5", "Put back 5").forEach { label ->
+            val b = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            if (b.left < barBox.left - 0.5f || b.right > barBox.right + 0.5f) fail("$label is cut by the bar's edge: $b in $barBox")
+        }
         // Walk-through 2026-11-22, A22: each sender line is laid at its dots, so "Oakfield Shoes · oakfield shoes.example ·
         // / Personal" never ends a line on its dot over a lone "Personal".
         if (compose.onAllNodes(hasTestTag("tidied-from"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())

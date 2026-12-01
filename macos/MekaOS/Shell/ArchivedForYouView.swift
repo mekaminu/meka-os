@@ -377,17 +377,32 @@ private struct ArchivedPill: View {
     var quiet: Bool = false
     /// Slice 2: Move to Trash and Block wear the critical colour.
     var critical: Bool = false
+    /// Drawn without side padding inside a FitChipRow, which gives it its width (the words centred, on one line).
+    var fitted: Bool = false
     let spoken: String
     let action: () -> Void
 
     var body: some View {
-        Button(label, action: action)
+        if fitted {
+            Button(action: action) {
+                Text(label).font(MekaType.itemMeta).lineLimit(1)
+                    .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
+                    .padding(.vertical, MekaSpace.xs)
+                    .frame(maxWidth: .infinity)
+                    .background(palette.surface, in: Capsule())
+                    .contentShape(Capsule())
+            }
             .buttonStyle(MekaPressStyle())
-            .font(MekaType.itemMeta)
-            .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
-            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(palette.surface, in: Capsule())
             .accessibilityLabel(spoken)
+        } else {
+            Button(label, action: action)
+                .buttonStyle(MekaPressStyle())
+                .font(MekaType.itemMeta)
+                .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(palette.surface, in: Capsule())
+                .accessibilityLabel(spoken)
+        }
     }
 }
 
@@ -581,19 +596,20 @@ struct ArchivedAllSheet: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         Text(bar.line).font(MekaType.body).foregroundStyle(palette.textPrimary)
                             .accessibilityLabel(bar.spoken)
-                        HStack(spacing: MekaSpace.xs) {
-                            ArchivedPill(label: bar.toggle, palette: palette, quiet: true, spoken: bar.toggle) {
+                        // Walk-through 2026-12-01, A3 (as the Fold): the actions give up side padding, then wrap, each whole.
+                        FitChipRow {
+                            ArchivedPill(label: bar.toggle, palette: palette, quiet: true, fitted: true, spoken: bar.toggle) {
                                 MekaHaptics.tick()
                                 selected = MailTidiedBulkRules.shared.pageToggled(rows: rows, page: pageRows, selected: selected)
                             }
                             if let t = bar.trash {
-                                ArchivedPill(label: t, palette: palette, critical: true, spoken: "\(t), to Trash") {
+                                ArchivedPill(label: t, palette: palette, critical: true, fitted: true, spoken: "\(t), to Trash") {
                                     let ids = rows.filter { selected.contains($0.id) && $0.row.swipe?.left?.name == "TRASH" }.map(\.id)
                                     bulk(ids, "TRASH")
                                 }
                             }
                             if let b = bar.putBack {
-                                ArchivedPill(label: b, palette: palette, spoken: b) {
+                                ArchivedPill(label: b, palette: palette, fitted: true, spoken: b) {
                                     let ids = rows.filter { selected.contains($0.id) && $0.row.swipe?.right?.name == "PUT_BACK" }.map(\.id)
                                     bulk(ids, "PUT_BACK")
                                 }
