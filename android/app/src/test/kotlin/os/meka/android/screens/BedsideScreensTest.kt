@@ -45,7 +45,6 @@ import os.meka.core.domain.BedsideBackRules
 import os.meka.core.domain.AboutField
 import os.meka.core.domain.BedsideSection
 import os.meka.core.domain.EntityTypes
-import os.meka.core.domain.EventFields
 import os.meka.core.domain.FoldModeRules
 import os.meka.core.domain.FoldPosture
 import os.meka.core.domain.HeadlineFields
@@ -55,7 +54,6 @@ import os.meka.core.domain.DotBreak
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import os.meka.core.domain.LocalClock
-import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.WatchFaceRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.FieldValue
@@ -65,11 +63,9 @@ import os.meka.core.sync.InMemoryServerOpStore
 import os.meka.core.sync.Op
 import os.meka.core.sync.PullRequest
 import os.meka.core.sync.PushRequest
-import os.meka.core.sync.Replica
 import os.meka.core.sync.ReplicaStore
 import os.meka.core.sync.SyncService
 import os.meka.core.sync.SyncTransport
-import os.meka.core.sync.fv
 import kotlin.random.Random
 import kotlin.test.fail
 
@@ -139,20 +135,11 @@ class BedsideScreensTest {
 
     private fun seed(store: ReplicaStore, scene: Scene) {
         if (scene == Scene.EMPTY) return
-        var k = 0
-        val mirror = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "seed${k++}" }
-        fun event(e: ShotLife.WeekEvent) =
-            mirror.commitLocal(EntityTypes.EVENT, e.id, buildMap {
-                put(EventFields.TITLE, e.title.fv())
-                put(EventFields.START_AT, at(e.startMin / 60, e.startMin % 60, e.day).fv())
-                put(EventFields.END_AT, at(e.endMin / 60, e.endMin % 60, e.day).fv())
-                put(EventFields.PROVIDER, "google".fv()); put(EventFields.ACCOUNT, "jordan@example.com".fv())
-                put(EventFields.CALENDAR, e.calendar.fv())
-                e.place?.let { put(EventFields.LOCATION, it.fv()) }
-            })
         // The shots' one week (ShotLife, walk-through A8), as the brief and the Calendar show it. The dentist at 13:45 is
         // within the hour of the day scene's 13:00, so it is what Up next names (TimelineRules.UP_NEXT_WINDOW_MIN).
-        ShotLife.WEEK.forEach(::event)
+        // Found and fixing week 6, A1 (g3a 1): the bedside had Wednesday's four timed events while Today and the brief
+        // have the book fair all day and the dinner as well; it is ShotLife's whole Wednesday now, and Thursday's evening.
+        ShotLife.seedEvents(store, now, ShotLife.WEDNESDAY + ShotLife.PARENTS_EVENING)
         headline("top-0", "Rail fares to rise less than expected next year", "top", 40, "BBC News")
         headline("world-0", "Leaders meet to agree a new climate fund", "world", 95, "BBC News")
     }
@@ -184,8 +171,10 @@ class BedsideScreensTest {
                 core.setWorkSchedule(listOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30, true)
                 core.setAboutYou(AboutField.SHOWN_NAME, "Jordan")
                 val today = core.weekBoard.value.todayEpochDay
-                core.addOnBoardSized("Book the MOT", today, 30)
-                core.addOnBoardSized("Plan Saturday's football run with Sam", today, 60)
+                // A1 (g3a 1): the bedside's own two tasks ("…football run with Sam", "4 events · 2 tasks") were a third
+                // Wednesday; it has the brief's and Today's six (ShotLife), the school reply done once the morning's over.
+                val done = ShotLife.addWednesdayTasks(core, today)[ShotLife.DONE_BY_EVENING]
+                if (scene != Scene.MORNING) done?.let { core.complete(it) }
                 core.addWaiting("Quote for the new fence", "Casey", 0)
                 // Walk-through 2026-11-15 A13: tomorrow as Tomorrow and Week ahead show it (ShotLife's Thursday), so the
                 // evening's "first thing" is the gym at 07:40, never the parents' evening (18:00).

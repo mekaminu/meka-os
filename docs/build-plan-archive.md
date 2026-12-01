@@ -8468,3 +8468,9 @@ fixes, so it ran on Tuesday 1 Dec once week 5 was done: the 583 shots changed si
 e036574d, CI run 2119 → 2457) in seventeen groups of 27–39, each read in full by a fresh reviewer against docs/design/,
 the layout rules and last week's section A. 22 ranked items filed as "Found and fixing, week 6" in
 docs/reviews/2026-12-01-walkthrough.md (section A; each reviewer's report in C). Design only, no code.
+
+## Found and fixing, week 6 (walk-through 2026-12-01)
+
+Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ranked list in `docs/reviews/2026-12-01-walkthrough.md` section A. Slices are recorded here as they land.
+
+- **Slice 1 (2026-12-01, A1 part: Today "many" and the bedside are the brief's Wednesday).** Confirmed in the code: Today, the brief and the bedside read the same day from the core (`TimelineRules`, `BriefRules`, `FoldModeRules`), so the three Wednesdays came from three fixtures: Today's full shot seeded the six tasks but no events (kept task-only by week 5's slice 2 for its counts), so at 17:15 it showed only work and the commute while the brief had the call with Priya on; the bedside seeded `ShotLife.WEEK`'s four timed events (no book fair, no dinner) and two tasks of its own ("…football run with Sam", 60 min). `TodayScreensTest`'s full day now seeds `ShotLife.WEDNESDAY` as well (new `theFullShotHasTheBriefsEvents`; the now line's count check keeps a task-only day, `show(events = false)`, since with the call on the now line is the call's); `BedsideScreensTest` seeds `ShotLife.WEDNESDAY` and Thursday's parents' evening through `ShotLife.seedEvents` and the six `WEDNESDAY_TASKS`, the school reply done after the morning. Tests only, Fold; no Mac or server change, no migration.
