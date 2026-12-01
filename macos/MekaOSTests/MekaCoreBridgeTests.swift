@@ -5274,6 +5274,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(PhraseGlue.shared.kept(line: "Dec 2027 · 14 mo"), "Dec\(nb)2027 · 14\(nb)mo")
         XCTAssertTrue(LoneWordGlue.shared.kept(line: "Card · Imported Wed 21 Oct").hasSuffix("Imported\(nb)Wed\(nb)21\(nb)Oct"))
     }
+    /// Walk-through 2026-12-01, A3: the school card's When reaches the Mac wrapping only at its comma.
+    func testSchoolWhenWrapsAtItsCommaOnTheMac() {
+        let nb = LifeTileRules.shared.GLUE
+        XCTAssertEqual(ClauseGlue.shared.kept(line: "Sat 24 Oct, 12:00–16:00"), "Sat\(nb)24\(nb)Oct, 12:00–16:00")
+    }
     /// Trading's equity card as the mockup reaches the Mac: the ranges 1D · 1W · 1M, the month first, its shares.
     func testTradingEquityCardOnTheMac() {
         XCTAssertEqual(TradingEquity.shared.KEYS, ["1D", "1W", "1M"])

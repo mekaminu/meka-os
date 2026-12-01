@@ -150,6 +150,9 @@ class NeedsYouSchoolScreensTest {
         for (t in listOf("When", "Sat 24 Oct, 12:00–16:00", "Cost", "£1 per adult")) {
             if (compose.onAllNodes(ScreenShots.plainText(t, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the card doesn't say \"$t\"")
         }
+        // Walk-through 2026-12-01, A3 (g2a 1): the When row read "Sat 24 Oct, 12:00–1 / 6:00"; nothing on the card breaks
+        // inside a word or a number now.
+        ScreenShots.assertNoMidWordBreaks(compose, name)
         if (compose.onAllNodes(hasTestTag("$NEEDS_YOU_SCHOOL_SUMMARY_TAG-$football"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a person's email wears a school card")
         if (compose.onAllNodes(hasContentDescription("1 from the school", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() &&
             compose.onAllNodes(ScreenShots.plainText("1 from the school", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {

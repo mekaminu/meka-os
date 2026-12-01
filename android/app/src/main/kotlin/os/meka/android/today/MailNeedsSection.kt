@@ -274,7 +274,8 @@ internal fun SchoolSummaryCard(lines: List<os.meka.core.domain.SchoolSummaryLine
         lines.forEach { l ->
             Row {
                 Text(l.label, style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.width(SCHOOL_LABEL_WIDTH).alignByBaseline())
-                Text(needsShown(l.value), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).alignByBaseline())
+                // Walk-through 2026-12-01, A3: a value wraps only at its commas, so "12:00–16:00" never breaks mid-number.
+                Text(os.meka.core.domain.ClauseGlue.kept(l.value), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).alignByBaseline())
             }
         }
     }

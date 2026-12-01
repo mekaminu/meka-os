@@ -239,7 +239,8 @@ private struct SchoolSummaryLineView: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(line.label).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
                 .frame(width: 76, alignment: .leading)
-            Text(line.value).font(MekaType.body).foregroundStyle(palette.textPrimary)
+            // Walk-through 2026-12-01, A3: the value wraps only at its commas ("Sat 24 Oct," over "12:00–16:00").
+            Text(ClauseGlue.shared.kept(line: line.value)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

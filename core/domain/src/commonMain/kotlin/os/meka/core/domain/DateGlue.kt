@@ -419,6 +419,35 @@ object LoneWordGlue {
 }
 
 
+
+/**
+ * A short value made of ", " clauses, laid so it wraps only at a comma (walk-through 2026-12-01, A3, g2a 1: the school
+ * card's When row read "Sat 24 Oct, 12:00–1 / 6:00": [LoneWordGlue] held "Oct, 12:00–16:00" to the date, so the whole
+ * value was one run wider than its column and broke inside the time). Each clause no longer than [PART_MAX] is held
+ * whole, so "Sat 24 Oct," and "12:00–16:00" each go down whole. A value with no comma, or with a longer clause, reads as
+ * [LoneWordGlue.measured] lays it. Non-AI, pure; only for words drawn on screen.
+ */
+object ClauseGlue {
+    const val PART_MAX = 22
+    private val NBSP = LifeTileRules.GLUE[0]
+
+    fun kept(line: String): String {
+        val plain = DateGlue.plain(line).trimEnd()
+        val parts = plain.split(", ")
+        if (parts.size < 2 || parts.any { it.isEmpty() || it.length > PART_MAX }) return LoneWordGlue.measured(plain)
+        return parts.mapIndexed { i, p -> p.replace(' ', NBSP) + if (i < parts.lastIndex) "," else "" }.joinToString(" ")
+    }
+
+    /** The ranges in [line] (plain or kept) of each clause [kept] holds whole, for a screen test that checks none wraps. */
+    fun ranges(line: String): List<IntRange> {
+        val p = DateGlue.plain(line).trimEnd()
+        val parts = p.split(", ")
+        if (parts.size < 2 || parts.any { it.isEmpty() || it.length > PART_MAX }) return emptyList()
+        var at = 0
+        return parts.map { part -> (at until at + part.length).also { at += part.length + 2 } }
+    }
+}
+
 /**
  * Chips laid in rows with none left alone (walk-through 2026-11-08, A28 slice 5: What if I save…'s month chips put
  * "3 months · 6 months · 12 months" on one row on the cover screen and "24 months" alone under them). Non-AI, pure.
