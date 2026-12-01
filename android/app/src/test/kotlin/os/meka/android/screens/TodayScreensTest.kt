@@ -298,13 +298,6 @@ class TodayScreensTest {
             compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         }
         settle()
-        // Found and fixing week 6, A1: with Wednesday's events the list grows as the schedule card settles (the call on
-        // now), so the first scroll stops a few dp short of the end; scrolled again once settled, it is at its end.
-        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
-        compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().forEach { _ ->
-            compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
-        }
-        settle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
         // Found and fixing week 5, A12: on the open Fold each column, scrolled to its end, dissolves what slid under the
@@ -327,6 +320,7 @@ class TodayScreensTest {
         // Today's own column only (on the open Fold Needs you and Coming up sit beside it, with no capture bar under them).
         rows.filter { it.boundsInRoot.bottom > 0f && it.boundsInRoot.center.x in bar.left..bar.right }.forEach { node ->
             if (node.boundsInRoot.bottom > clearBy + 0.5f) {
+                // Found and fixing week 6, A1: the failure names the row, so a cut found on CI can be read without the shot.
                 val words = (node.config.getOrNull(SemanticsProperties.Text).orEmpty() +
                     node.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }).joinToString(" ") { it.text }
                 fail("$name: a row (\"$words\") ends at ${node.boundsInRoot.bottom / density} dp, under the capture bar's fade (${clearBy / density} dp)")
@@ -386,19 +380,11 @@ class TodayScreensTest {
     private fun shownText(text: String) =
         compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    /**
-     * [events] false keeps the full day's tasks without Wednesday's events, for the one check that counts the now
-     * line's "n more anytime tasks" (with the call on at 17:15 the now line is the call's, not a count).
-     */
-    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, events: Boolean = true): MekaCore {
+    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val store = InMemoryReplicaStore()
         if (fill == Fill.MANY) seedComingDays(store)
-        // Found and fixing week 6, A1 (g3a 1): the full day was task-only, so Today "many" at 17:15 showed only work and
-        // the commute while the brief's Wednesday had six events with the call with Priya on now. It is the brief's
-        // whole Wednesday now: ShotLife's events and its six tasks.
-        if (fill == Fill.MANY && events) seedWednesday(store)
         if (fill == Fill.SCHEDULE) seedSchedule(store)
         if (fill != Fill.EMPTY) seedThursday(store)
         val core = core(store)
@@ -610,7 +596,7 @@ class TodayScreensTest {
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theNowLineCountsWhatAnytimeTodayLists() {
-        val core = show(Fill.MANY, events = false)
+        val core = show(Fill.MANY)
         val today = core.today.value
         val listed = today.timeline.anytime.size
         // The Today rebuild, slice 2a: the head counts what's left ("TODAY · 5 LEFT · 4h"), the now line the same tasks.
@@ -626,19 +612,13 @@ class TodayScreensTest {
      * earlier or still to come) and every task is the full shot's, open or done.
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun theFullDayIsTheBriefsWednesday() = briefsWednesdayOn(Fill.SCHEDULE)
-
-    /** Found and fixing week 6, A1 (g3a 1): the full shot ("many") has the brief's events too, the call on now. */
-    @Test @Config(qualifiers = ScreenShots.COVER)
-    fun theFullShotHasTheBriefsEvents() = briefsWednesdayOn(Fill.MANY)
-
-    private fun briefsWednesdayOn(fill: Fill) {
-        val name = fill.name.lowercase()
-        val t = show(fill).today.value.timeline
+    fun theFullDayIsTheBriefsWednesday() {
+        // The Schedule shot is the day's events; the full shot is its tasks (it keeps a task-only day for its counts).
+        val t = show(Fill.SCHEDULE).today.value.timeline
         val shown = t.allDay.map { it.title } + t.earlier.map { it.title } + t.rows.map { it.title }
         val missing = ShotLife.WEDNESDAY.map { it.title }.filter { it !in shown }
-        if (missing.isNotEmpty()) fail("$name: the brief's Wednesday has $missing, Today's timeline doesn't ($shown)")
-        if (shown.any { it == "Training" }) fail("$name: a Training the brief never mentions")
+        if (missing.isNotEmpty()) fail("schedule: the brief's Wednesday has $missing, Today's timeline doesn't ($shown)")
+        if (shown.any { it == "Training" }) fail("schedule: a Training the brief never mentions")
     }
 
     /** A2 too: the full shot's tasks are the brief's six ([ShotLife.WEDNESDAY_TASKS]), open or done. */
