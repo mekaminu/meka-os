@@ -244,7 +244,8 @@ class ShutdownScreensTest {
         ScreenShots.assertReadable(compose, name, v.left.map { it.task.title } + p.rows.map { it.title }, mustShow = false)
         assertTouchTargets(name)
         assertRegularWeight(name, v.left.map { it.task.title } + p.rows.map { it.title })
-        assertChipsFollowTheirTask(name, v.left.size)
+        // Scrolled to the foot, the Left card may have left the lazy list (its Moves are checked at the top).
+        assertChipsFollowTheirTask(name, if (atTop) v.left.size else 0)
         assertTomorrowTimesClose(name, p.rows.filter { it.time != null }.map { it.title })
         assertShutDownButton(name)
         assertInCards(name, v)
