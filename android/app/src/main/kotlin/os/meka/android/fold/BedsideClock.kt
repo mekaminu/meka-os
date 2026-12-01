@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -393,13 +395,30 @@ private fun DayHalf(
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.m),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
-            Text(v.heading.uppercase(), style = MekaType.sectionLabel, color = if (v.dim) Meka.colors.textTertiary else Meka.colors.textSecondary)
+            // Walk-through 2026-12-01 A3 (g3b 3): "Open the brief ›" sat under the lines and was cut by the card's foot on
+            // the 07:40 stand ("Onen the brief"). It now ends the heading's row, so it is laid first and always whole;
+            // the lines take what height is left and show only the lines that fit whole (WholeLines), never half of one.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    v.heading.uppercase(), style = MekaType.sectionLabel, maxLines = 1,
+                    color = if (v.dim) Meka.colors.textTertiary else Meka.colors.textSecondary, modifier = Modifier.weight(1f),
+                )
+                if (opens != null) {
+                    Text(
+                        if (opens == BedsideOpens.BRIEF) "Open the brief ›" else "See tomorrow ›",
+                        style = MekaType.caption, maxLines = 1, softWrap = false,
+                        color = if (v.dim) Meka.colors.textTertiary else Meka.colors.accent,
+                        modifier = Modifier.padding(start = MekaSpace.m).testTag(BEDSIDE_LINK_TAG),
+                    )
+                }
+            }
             AnimatedContent(
                 targetState = v.lines,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "bedside-lines",
+                modifier = Modifier.weight(1f, fill = false),
             ) { lines ->
-                Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                WholeLines(gap = MekaSpace.xxs) {
                     // Walk-through 2026-11-22 A22: "First thing 07:00 Gym before / work · 1 event · 2 tasks" and "… · home /
                     // about 16:50" wrapped mid-part; a line that wraps breaks at a dot and drops it.
                     lines.forEachIndexed { i, line ->
@@ -408,15 +427,45 @@ private fun DayHalf(
                     }
                 }
             }
-            if (opens != null) {
-                Text(
-                    if (opens == BedsideOpens.BRIEF) "Open the brief ›" else "See tomorrow ›",
-                    style = MekaType.caption, color = if (v.dim) Meka.colors.textTertiary else Meka.colors.accent,
-                )
-            }
         }
     }
 }
+
+/**
+ * The bedside card's lines laid top down, keeping only the lines that fit the height given whole (walk-through
+ * 2026-12-01 A3): on a short stand the last line goes, never half of it. The first line always shows.
+ */
+@Composable
+private fun WholeLines(gap: Dp, content: @Composable () -> Unit) {
+    Layout(content) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val shown = WholeLinesRules.fits(placeables.map { it.height }, gapPx, constraints.maxHeight)
+        val height = placeables.take(shown).sumOf { it.height } + gapPx * (shown - 1).coerceAtLeast(0)
+        val width = placeables.take(shown).maxOfOrNull { it.width } ?: 0
+        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            var y = 0
+            placeables.take(shown).forEach { p -> p.placeRelative(0, y); y += p.height + gapPx }
+        }
+    }
+}
+
+/** How many of the lines (their heights, top down, [gap] apart) fit [max] whole; the first always counts. */
+internal object WholeLinesRules {
+    fun fits(heights: List<Int>, gap: Int, max: Int): Int {
+        if (heights.isEmpty()) return 0
+        var used = heights[0]
+        var n = 1
+        for (h in heights.drop(1)) {
+            if (max != Constraints.Infinity && used + gap + h > max) break
+            used += gap + h; n++
+        }
+        return n
+    }
+}
+
+/** "Open the brief ›" / "See tomorrow ›" on the bedside card's heading row; the screen tests find it by this. */
+const val BEDSIDE_LINK_TAG = "bedside-link"
 
 /** The card holding the bedside's heading and lines (walk-through 2026-11-22 g3b 10); the screen tests find it by this. */
 const val BEDSIDE_CARD_TAG = "bedside-card"

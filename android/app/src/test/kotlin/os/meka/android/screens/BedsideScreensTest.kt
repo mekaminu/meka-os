@@ -37,6 +37,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.fold.BEDSIDE_CARD_TAG
+import os.meka.android.fold.BEDSIDE_LINK_TAG
 import os.meka.android.fold.BedsideClock
 import os.meka.android.fold.BedsideDream
 import os.meka.android.fold.FoldState
@@ -308,6 +309,13 @@ class BedsideScreensTest {
             }
             val inset = (word.left - card.left) / compose.density.density
             if (inset < 15f) fail("$name: \"$text\" starts ${inset.toInt()} dp from the card's edge, not 16")
+        }
+        // Walk-through 2026-12-01 A3 (g3b 3): "Open the brief ›" was cut by the card's foot ("Onen the brief"); the link
+        // sits whole inside the card, and so does every line.
+        if (opens) {
+            val link = compose.onAllNodes(hasTestTag(BEDSIDE_LINK_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+                ?: fail("$name: the card opens something but has no link")
+            if (link.top < card.top || link.bottom > card.bottom || link.right > card.right) fail("$name: the card's link is cut by the card ($link in $card)")
         }
         val tappable = compose.onAllNodes(hasTestTag(BEDSIDE_CARD_TAG) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         if (tappable != opens) fail("$name: the card ${if (opens) "doesn't open" else "is a tap with nothing to open"}")
