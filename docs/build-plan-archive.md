@@ -8379,3 +8379,14 @@ a one-line title is placed as before (slice 175). The lines are held as state th
 line. Test: `LifeTitleInfoTargetTest.aTwoLineTitlesCircleFollowsItsLastLine` (two-line titles: the circle 4–8 dp after
 the last line, within 2 dp of its middle, clear of + Add; fails if no title wrapped), and `theCircleNeverTouchesTheTitle`
 now measures from the last line's end.
+
+### Found and fixing, week 5 · slice 211 (2026-12-01)
+A22 (walk-through 2026-11-22, g2-needs-01 13 and the Working on many shot): Working on's empty errands line read
+"Nothing asked yet · try “find someone / to service the boiler”" and the renewal's need "Home insurance renews / Thu 5 Nov ·
+keep it, or look / around first?", each breaking with room left because the kept glue held the later part to the one before.
+Both are now drawn by `DotListText` with `LoneWordGlue::kept` on the Fold (`WorkingOnPane`: the empty line tagged
+`errand-empty`, each errand's and each standing card's need tagged `working-on-need`) and the Mac (`WorkingOnSheet`), so
+where they wrap they break at the dot and drop it: "Nothing asked yet / try “find someone to service the boiler”", "Home
+insurance renews Thu 5 Nov / keep it, or look around first?". A line that fits reads as before. Tests: core
+`DotBreakTest.workingOnsEmptyLineAndNeedBreakAtTheirDot`; the Fold's `WorkingOnScreensTest` many shots check both are laid
+at their dots and no line ends or starts on "·". Mac checked nightly.

@@ -245,4 +245,18 @@ class DotBreakTest {
         assertTrue(DotBreak.dotEndsLine("4 done ·"))
         assertFalse(DotBreak.dotEndsLine("4 done"))
     }
+
+    @Test fun workingOnsEmptyLineAndNeedBreakAtTheirDot() {
+        // Walk-through 2026-11-22, A22 (g2-needs-01 13): Working on's "Nothing asked yet · try “find someone / to service the
+        // boiler”" and "Home insurance renews / Thu 5 Nov · keep it, or look / around first?" broke with room left (the
+        // glue held each later part to the one before). Laid at their dots each part keeps a line of its own.
+        val kept: (String) -> String = LoneWordGlue::kept
+        val empty = laidLines(DotBreak.laid(ObiJobRules.EMPTY, { laidLines(it, 50).size }, kept), 50).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Nothing asked yet", "try “find someone to service the boiler”"), empty)
+        val need = "Home insurance renews Thu 5 Nov · keep it, or look around first?"
+        val got = laidLines(DotBreak.laid(need, { laidLines(it, 33).size }, kept), 33).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Home insurance renews Thu 5 Nov", "keep it, or look around first?"), got)
+        (empty + got).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
+        assertEquals(need, DotBreak.plain(DotBreak.laid(need, { laidLines(it, 33).size }, kept)))
+    }
 }

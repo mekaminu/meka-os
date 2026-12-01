@@ -392,6 +392,15 @@ class WorkingOnScreensTest {
                 if (v.summary != "Keeping an eye on 3 things · 2 need you") fail("$name: the summary reads \"${v.summary}\"")
                 if (!onScreen(WorkingOnRules.NEED.uppercase())) fail("$name: no WHAT I NEED FROM YOU")
                 assertActionsStart(name, "working-on-card", "working-on-open")
+                // Walk-through 2026-11-22, A22: the empty errands line and each need are laid at their dots, so where they
+                // wrap no line ends or starts on "·" ("Home insurance renews Thu 5 Nov / keep it, or look around first?").
+                if (compose.onAllNodes(hasTestTag("working-on-need"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                    fail("$name: the needs aren't laid at their dots")
+                if (compose.onAllNodes(hasTestTag("errand-empty"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                    fail("$name: the empty errands line isn't laid at its dot")
+                val lines = v.cards.mapNotNull { it.need } + ObiJobRules.EMPTY
+                ScreenShots.assertNoDotEndingALine(compose, name, lines)
+                ScreenShots.assertNoDotStartingALine(compose, name, lines)
             }
         }
         return core

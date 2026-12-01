@@ -145,8 +145,10 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                 Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("errand-said"))
             }
             if (v.jobs.isEmpty()) {
-                Text(LoneWordGlue.kept(ObiJobRules.EMPTY), style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.appear(rememberAppearance(2)))
+                // Walk-through 2026-11-22, A22 (g2-needs-01 13): "Nothing asked yet · try “find someone / to service the
+                // boiler”" broke with room left; it breaks at its dot instead.
+                os.meka.android.designsystem.DotListText(ObiJobRules.EMPTY, style = MekaType.caption, color = Meka.colors.textTertiary,
+                    glue = LoneWordGlue::kept, modifier = Modifier.appear(rememberAppearance(2)).testTag("errand-empty"))
             }
             v.jobs.forEachIndexed { i, j ->
                 JobCard(
@@ -354,7 +356,10 @@ internal fun JobCard(
         j.need?.let { need ->
             Text(WorkingOnRules.NEED.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.xs))
-            Text(LoneWordGlue.kept(need), style = MekaType.body, color = Meka.colors.accent)
+            // Walk-through 2026-11-22, A22: "Home insurance renews / Thu 5 Nov · keep it, or look / around first?" broke
+            // early; the need breaks at its dot where it wraps.
+            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.accent, glue = LoneWordGlue::kept,
+                modifier = Modifier.testTag("working-on-need"))
         }
         // Part 3 slice 5: what he last told Obi on it.
         j.youSaid?.let { said ->
@@ -476,7 +481,10 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit
         c.need?.let { need ->
             Text(WorkingOnRules.NEED.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.xs))
-            Text(LoneWordGlue.kept(need), style = MekaType.body, color = Meka.colors.accent)
+            // Walk-through 2026-11-22, A22: "Home insurance renews / Thu 5 Nov · keep it, or look / around first?" broke
+            // early; the need breaks at its dot where it wraps.
+            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.accent, glue = LoneWordGlue::kept,
+                modifier = Modifier.testTag("working-on-need"))
         }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
             TouchPill(c.errand.openLabel, Meka.colors.surface, Meka.colors.accent, spoken = "${c.errand.openLabel}: ${c.title}",

@@ -115,7 +115,8 @@ struct WorkingOnSheet: View {
                 .transition(.opacity)
         }
         if v.jobs.isEmpty {
-            Text(LoneWordGlue.shared.kept(line: ObiJobRules.shared.EMPTY)).font(MekaType.caption)
+            // Walk-through 2026-11-22, A22: the empty line breaks at its dot where it wraps.
+            DotListText(text: ObiJobRules.shared.EMPTY, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
                 .foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -144,8 +145,9 @@ struct WorkingOnSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let need = j.need {
                 label(WorkingOnRules.shared.NEED).padding(.top, MekaSpace.xs)
-                Text(LoneWordGlue.shared.kept(line: need)).font(MekaType.body).foregroundStyle(palette.accent)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Walk-through 2026-11-22, A22: "Home insurance renews Thu 5 Nov / keep it, or look around first?"
+                DotListText(text: need, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.accent)
             }
             if let youSaid = j.youSaid {
                 label(ObiJobRules.shared.YOU_SAID).padding(.top, MekaSpace.xs)
@@ -768,8 +770,9 @@ struct WorkingOnSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let need = c.need {
                 label(WorkingOnRules.shared.NEED).padding(.top, MekaSpace.xs)
-                Text(LoneWordGlue.shared.kept(line: need)).font(MekaType.body).foregroundStyle(palette.accent)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Walk-through 2026-11-22, A22: "Home insurance renews Thu 5 Nov / keep it, or look around first?"
+                DotListText(text: need, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.accent)
             }
             HStack {
                 Button(c.errand.openLabel) {
