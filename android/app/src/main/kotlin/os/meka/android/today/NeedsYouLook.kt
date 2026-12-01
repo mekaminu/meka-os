@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import os.meka.android.designsystem.FitChipRow
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -102,6 +103,9 @@ import os.meka.core.domain.NeedsYouOpenRules
 internal fun needsShown(line: String): String = os.meka.core.domain.LoneWordGlue.measured(line)
 
 internal const val NEEDS_YOU_CHIPS_TAG = "needs-you-chips"
+
+/** One filter chip, for the screen tests: "needs-you-chip-MAIL". */
+internal fun needsYouChipTag(filter: NeedsYouFilter) = "needs-you-chip-${filter.name}"
 internal const val NEEDS_YOU_HEADER_ACTION_TAG = "needs-you-header-action"
 internal const val NEEDS_YOU_ROW_TAG = "needs-you-row"
 internal const val NEEDS_YOU_FYI_TAG = "needs-you-fyi"
@@ -140,13 +144,13 @@ internal fun NeedsYouHeaderAction(label: String, onClick: () -> Unit) {
 @Composable
 internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, onPick: (NeedsYouFilter) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberMekaHaptics()
-    FlowRow(
+    FitChipRow(
         // Walk-through A27 (2026-11-14): the row reaches the screen's edge, its first chip on the page's left edge.
         // A11 (2026-11-15): it no longer slides; a chip that doesn't fit whole starts the next line ("Mail" was an "M").
+        // A22 (2026-12-01): the chips give up side padding before they wrap, so "Mail 138" stays on the closed Fold's
+        // line, and a row that still wraps never leaves one chip alone under the rest.
         modifier.fillMaxWidth().bleedSides(MekaSpace.gutter).testTag(NEEDS_YOU_CHIPS_TAG)
             .padding(horizontal = MekaSpace.gutter),
-        horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
-        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         chips.forEach { c ->
             val on = c.filter == chosen
@@ -156,9 +160,9 @@ internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, on
                 Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
                     .clickable(role = Role.RadioButton) { if (!on) { haptics.light(); onPick(c.filter) } }
                     .semantics { selected = on }
-                    .padding(horizontal = MekaSpace.m),
+                    .testTag(needsYouChipTag(c.filter)),
                 contentAlignment = Alignment.Center,
-            ) { Text(c.label, style = if (on) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1) }
+            ) { Text(c.label, style = if (on) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1, softWrap = false) }
         }
     }
 }

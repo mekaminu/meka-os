@@ -8433,3 +8433,15 @@ schedule heads pass it), drawn by `DotListText` (tagged `section-label`); the Ma
 ("SCHEDULE · 1 ALL DAY / AT WORK UNTIL 17:30 · 2 EVENTS"); a label that fits reads exactly as before. Tests: core
 `DotBreakTest.todaysScheduleLabelBreaksAtADotInCapitals`; the Fold's `TodayScreensTest` schedule shots fail a label line
 that ends on "·" or breaks inside a part; the Mac's `DotListTextTests.testTodaysScheduleLabelBreaksAtADot`. Mac checked nightly.
+
+### Found and fixing, week 5 · slice 215 (2026-12-01)
+A22 (walk-through 2026-11-22, g2a 14 and its A11 leftover): Needs you's filter chips "All · Decide 2 · Reply 4 · FYI 4 ·
+Mail 138" wrapped on the closed Fold, leaving "Mail" alone on a second row on every cover shot. Core `ChipRowFit`: `pad`
+gives every chip its full 16 side padding while the row fits, the same smaller amount (down to 6) when that makes it fit,
+never a chip under its minimum width (48 dp on the Fold, a whole target for "All"), else null; `lines` wraps greedily and a
+lone last chip takes its neighbour with it. The Fold's `designsystem/FitChipRow` (a `Layout` measuring each chip's words by
+intrinsic width) replaces Needs you's `FlowRow`; each chip is tagged `needs-you-chip-<FILTER>`. The Mac's
+`DesignSystem/FitChipRow` (a nonisolated SwiftUI `Layout` calling the same core rule) replaces the chips' sideways
+`ScrollView`, so a narrow window wraps instead of hiding Mail. Tests: core `ChipRowFitTest`; the Fold's
+`NeedsYouMailScreensTest` fails a chip under 48 dp, a lone last chip, or a wrapped row on the closed Fold; the Mac's
+`FitChipRowTests`. Mac checked nightly.

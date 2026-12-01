@@ -96,26 +96,25 @@ struct NeedsYouChipsView: View {
     @Binding var chosen: NeedsYouFilter
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MekaSpace.xs) {
-                ForEach(Array(chips.enumerated()), id: \.offset) { i, chip in
-                    let on = chip.filter == chosen
-                    Button {
-                        guard !on else { return }
-                        MekaHaptics.light()
-                        withAnimation(MekaMotion.themeBlend(reduced: reduceMotion)) { chosen = chip.filter }
-                    } label: {
-                        Text(chip.label)
-                            .font(on ? MekaType.captionStrong : MekaType.caption).lineLimit(1)
-                            .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
-                            .padding(.horizontal, MekaSpace.m).frame(minHeight: 28)
-                            .background(on ? palette.accent : palette.surface, in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(MekaPressStyle())
-                    .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.option, .command])
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
+        // A22 (2026-12-01): one line while it fits (the chips give up side padding first), never "Mail" alone below.
+        FitChipRow {
+            ForEach(Array(chips.enumerated()), id: \.offset) { i, chip in
+                let on = chip.filter == chosen
+                Button {
+                    guard !on else { return }
+                    MekaHaptics.light()
+                    withAnimation(MekaMotion.themeBlend(reduced: reduceMotion)) { chosen = chip.filter }
+                } label: {
+                    Text(chip.label)
+                        .font(on ? MekaType.captionStrong : MekaType.caption).lineLimit(1)
+                        .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .background(on ? palette.accent : palette.surface, in: Capsule())
+                        .contentShape(Capsule())
                 }
+                .buttonStyle(MekaPressStyle())
+                .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.option, .command])
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
     }

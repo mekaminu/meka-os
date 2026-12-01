@@ -43,6 +43,8 @@ import os.meka.android.today.NEEDS_YOU_GROUP_TAG
 import os.meka.android.today.NEEDS_YOU_BOX_END_TAG
 import os.meka.android.today.NEEDS_YOU_MAIL_LEAD_TAG
 import os.meka.android.today.NEEDS_YOU_CHIPS_TAG
+import os.meka.android.today.needsYouChipTag
+import os.meka.core.domain.NeedsYouFilter
 import os.meka.android.today.NEEDS_YOU_HEADER_ACTION_TAG
 import os.meka.android.today.NEEDS_YOU_RIGHT_TAG
 import os.meka.android.today.NeedsYouGroupStore
@@ -222,11 +224,32 @@ class NeedsYouMailScreensTest {
         val columns = compose.onAllNodesWithTag(NEEDS_YOU_RIGHT_TAG).fetchSemanticsNodes().isNotEmpty()
         val edge = if (columns) screen.width / 2 else screen.right
         if (chips.right < edge - 1f) fail("$name: the chips stop ${((edge - chips.right) / dp).toInt()} dp short of the edge (cut at the gutter)")
+        assertChipLines(name)
         if (columns) {
             val action = compose.onNodeWithTag(NEEDS_YOU_HEADER_ACTION_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             if (action.right < screen.right - 40f * dp) fail("$name: Close all ends ${((screen.right - action.right) / dp).toInt()} dp from the page's right edge")
             if (action.top > left("Needs you").bottom) fail("$name: Close all isn't level with \"Needs you\"")
         }
+    }
+
+    /**
+     * Walk-through A22 (2026-12-01): the filter chips stay one line where they fit (the closed Fold's All · Decide ·
+     * Reply · FYI · Mail 138 used to leave "Mail" alone on a second row), never leave one chip alone under a fuller
+     * line, and each is a whole 48 dp target across.
+     */
+    private fun assertChipLines(name: String) {
+        val dp = compose.density.density
+        val bounds = NeedsYouFilter.entries.map { f ->
+            compose.onAllNodesWithTag(needsYouChipTag(f), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                ?: fail("$name: no ${f.label} chip")
+        }
+        bounds.zip(NeedsYouFilter.entries).forEach { (b, f) ->
+            if (b.width / dp < 47.5f) fail("$name: the ${f.label} chip is ${(b.width / dp).toInt()} dp across, under a 48 dp target")
+        }
+        val lines = bounds.groupBy { (it.top / dp).toInt() }.toSortedMap().values.map { it.size }
+        if (lines.size > 1 && lines.last() == 1) fail("$name: the last chip sits alone on its own row ($lines)")
+        val wide = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot.width / dp
+        if (wide < 600f && lines.size > 1) fail("$name: the chips wrap onto ${lines.size} rows on the closed Fold ($lines)")
     }
 
     /**
