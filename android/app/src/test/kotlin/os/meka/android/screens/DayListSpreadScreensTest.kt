@@ -93,6 +93,10 @@ class DayListSpreadScreensTest {
             core.addToDayList("Call the school about Friday 15m #family", today)
             val mot = core.addToDayList("Book the MOT 15m", today)!!.ids.single()
             core.complete(mot)
+            // Found and fixing week 6, A1 (g4a 1): the Calendar's Wednesday has the window cleaner at 12:00 and its
+            // Thursday the gym and the school's trip; the Day list's days are the same.
+            ShotLife.addWindowCleaner(core)
+            ShotLife.addThursday(core, today + 1)
             core.addToDayList("Study module 6 1h30 21:00", today + 2)
             core.tick()
         }
@@ -183,27 +187,22 @@ class DayListSpreadScreensTest {
         // Three days across by default, today first: Wed · Thu · Fri, each its own Day list.
         assertEquals(3, columns(), "$name: not three days across")
         assertTrue(shows("Wed 21 · today") && shows("Thu 22") && shows("Fri 23"), "$name: the three days' headings aren't shown")
-        assertTrue(shows("Complete feedbacks") && shows("1 of 3 done") && shows("Study module 6"), "$name: the days' lists aren't side by side")
+        assertTrue(shows("Complete feedbacks") && shows("1 of 4 done") && shows("Study module 6"), "$name: the days' lists aren't side by side")
         assertTrue(shows("Add to Thu · Enter"), "$name: the narrow add bar's prompt doesn't name its day")
         // A narrow column stacks time · title · area, so the title keeps the width (it was squeezed to "C …", ~10 dp; whole it is ~100 dp).
         val title = compose.onAllNodes(hasText("Complete feedbacks"), useUnmergedTree = true).fetchSemanticsNodes().first()
         assertTrue(title.size.width / compose.density.density > 80f, "$name: a task's title is squeezed (${title.size.width / compose.density.density} dp)")
         assertTouchTargets(name)
         assertChipsWhole(name)
-        // A18 (walk-through 2026-11-15, g4a 4): Thursday, empty, says so once: no "Nothing yet" pill, no "0 of 0 done"
-        // over an empty bar, and no "Drag a task's ≡" with nothing to drag (only the columns with a ≡ carry the hint).
-        assertTrue(!shows("Nothing yet") && !shows("0 of 0"), "$name: the empty day still says nothing more than once")
-        assertEquals(1, compose.onAllNodes(hasText(DayListRules.EMPTY), useUnmergedTree = true).fetchSemanticsNodes().size,
-            "$name: the empty day's one line isn't shown once")
-        // A15 (walk-through 2026-11-22, g4a 11): the empty line said "Type a task and press Enter, then the next." over
-        // the add bar's own "Enter for next"; the how is said once, by the add bar.
-        assertTrue(compose.onAllNodes(hasText("press Enter", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
-            "$name: the empty day still repeats the add bar's instruction")
+        // Found and fixing week 6, A1 (g4a 1): Thursday is the Calendar's (the gym at 07:00, the school's trip), so no
+        // column of the three is empty; each carries at most one drag hint, and there are ≡ to drag.
+        assertTrue(shows(ShotLife.GYM) && shows(ShotLife.RING_SCHOOL), "$name: Thursday isn't the Calendar's Thursday")
+        assertTrue(!shows(DayListRules.EMPTY), "$name: a day with tasks says it has nothing planned")
         val hints = compose.onAllNodes(hasText(LoneWordGlue.kept(DayListSpreadRules.HINT)), useUnmergedTree = true).fetchSemanticsNodes().size
         val grips = compose.onAllNodes(SemanticsMatcher("a ≡") { n ->
             n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("day-list-grip-") == true
         }, useUnmergedTree = true).fetchSemanticsNodes().size
-        assertTrue(hints in 1..2 && grips > 0, "$name: $hints drag hints for 3 columns, one of them empty ($grips ≡)")
+        assertTrue(hints in 1..3 && grips > 0, "$name: $hints drag hints for 3 columns ($grips ≡)")
 
         // Drag across days (slice 4b): hold "Call the school"'s ≡ and drag it into Thursday's list: a card follows the
         // finger once it leaves Wednesday, Thursday wears a gold ring, and on letting go the task lands on Thursday.
@@ -234,6 +233,18 @@ class DayListSpreadScreensTest {
         described("Sunday 25 October")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { shows("Sat 24") && shows("Sun 25") }
         assertTrue(shows("Sat 24") && shows("Sun 25") && !shows("Complete feedbacks"), "$name: Sunday didn't bring Sat · Sun")
+        // A18 (walk-through 2026-11-15, g4a 4): an empty day says so once: no "Nothing yet" pill, no "0 of 0 done" over an
+        // empty bar, and no "Drag a task's ≡" with nothing to drag. Saturday and Sunday are empty here (Thursday, empty
+        // before week 6's A1, was where this was checked).
+        assertTrue(!shows("Nothing yet") && !shows("0 of 0"), "$name: the empty days still say nothing more than once")
+        assertEquals(2, compose.onAllNodes(hasText(DayListRules.EMPTY), useUnmergedTree = true).fetchSemanticsNodes().size,
+            "$name: each empty day's one line isn't shown once")
+        // A15 (walk-through 2026-11-22, g4a 11): the empty line said "Type a task and press Enter, then the next." over
+        // the add bar's own "Enter for next"; the how is said once, by the add bar.
+        assertTrue(compose.onAllNodes(hasText("press Enter", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+            "$name: the empty days still repeat the add bar's instruction")
+        assertTrue(compose.onAllNodes(hasText(LoneWordGlue.kept(DayListSpreadRules.HINT)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+            "$name: a drag hint over days with nothing to drag")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-two"))
 
         // Each column adds to its own day: Enter in Sunday's bar lands on Sunday.

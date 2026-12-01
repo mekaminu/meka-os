@@ -49,7 +49,7 @@ import os.meka.core.sync.InMemoryReplicaStore
 
 /**
  * The Day list, slice 1 (approved 2026-11-08), on the Fold's cover screen at 19:10 on a Wednesday with three tasks typed
- * in: the header's total and "1 of 3 done", the rows with their lengths and areas; typing "Pay the nursery 15m #money"
+ * in: the header's total and "1 of 4 done", the rows with their lengths and areas; typing "Pay the nursery 15m #money"
  * and pressing Enter adds it (Money, 15m) and clears the bar; a row's tap opens its sheet, where 1h sets the length.
  * Every button answers a 48 dp touch. Dark and Light; saved under `day-list/`. Invented data.
  */
@@ -81,6 +81,10 @@ class DayListScreensTest {
             core.addToDayList("Call the school about Friday 15m #family", today)
             val mot = core.addToDayList("Book the MOT 15m", today)!!.ids.single()
             core.complete(mot)
+            // Found and fixing week 6, A1 (g4a 1): the Calendar's Wednesday has the window cleaner at 12:00 and its
+            // Thursday the gym and the school's trip; the Day list's days are the same.
+            ShotLife.addWindowCleaner(core)
+            ShotLife.addThursday(core, today + 1)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -126,7 +130,7 @@ class DayListScreensTest {
         val core = setUp(theme)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", name))
         assertTrue(shows("Complete feedbacks") && shows("Call the school about Friday") && shows("Book the MOT"), "$name: the rows aren't listed")
-        assertTrue(shows("1 of 3 done"), "$name: the done line isn't shown")
+        assertTrue(shows("1 of 4 done"), "$name: the done line isn't shown")
         assertTrue(shows("1 h"), "$name: the day's total isn't shown")
         assertTrue(shows("Work") && shows("Family"), "$name: the areas aren't shown")
         assertTrue(shows("Paste a list") && shows("Fit times from"), "$name: Paste a list or Fit times is missing")
@@ -148,7 +152,7 @@ class DayListScreensTest {
         val added = day.cards.single { it.title == "Pay the nursery" }
         assertEquals(15, added.task.estimateMinutes)
         assertEquals(BoardAreaRules.raw(BoardArea.MONEY), added.task.area)
-        assertTrue(shows("2 of 4 done").not() && shows("1 of 4 done"), "$name: the header didn't count the new task")
+        assertTrue(shows("2 of 5 done").not() && shows("1 of 5 done"), "$name: the header didn't count the new task")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))
 
         // A row's tap opens its sheet; 1h sets the length.
@@ -174,7 +178,9 @@ class DayListScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun dragGripsReorderTheDay() {
         val core = setUp(ThemeChoice.DARK)
+        // The window cleaner, timed at 12:00 (A1), stays where its time puts it; the two typed rows swap.
         val rows = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!.rows
+            .filter { it.title != ShotLife.WINDOW_CLEANER && it.title != "Book the MOT" }
         val (first, second) = rows[0].title to rows[1].title
         val grip = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Drag to reorder $first")), useUnmergedTree = true)
         grip.assertExists()
@@ -183,8 +189,9 @@ class DayListScreensTest {
         val down = grip.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Move down" }
         compose.runOnIdle { down.action() }
         fun open() = core.weekBoard.value.day(core.weekBoard.value.todayEpochDay)!!.openCards.map { it.title }
-        until { open().firstOrNull() == second }
-        assertEquals(listOf(second, first), open())
+        fun pair() = open().filter { it == first || it == second }
+        until { pair() == listOf(second, first) }
+        assertEquals(listOf(second, first), pair())
         // Walk-through 2026-11-15 A11: the Undo bar sat over the New task field; it rises above the add bar instead.
         assertTrue(shows("Undo"), "no Undo after the move")
         val bar = compose.onNodeWithTag(DAY_LIST_UNDO_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

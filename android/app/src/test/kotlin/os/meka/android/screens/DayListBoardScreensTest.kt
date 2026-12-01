@@ -82,6 +82,10 @@ class DayListBoardScreensTest {
             core.addToDayList("Call the school about Friday 15m #family", today)
             val mot = core.addToDayList("Book the MOT 15m", today)!!.ids.single()
             core.complete(mot)
+            // Found and fixing week 6, A1 (g4a 1): the Calendar's Wednesday has the window cleaner at 12:00 and its
+            // Thursday the gym and the school's trip; the Day list's days are the same.
+            ShotLife.addWindowCleaner(core)
+            ShotLife.addThursday(core, today + 1)
             core.addToDayList("Study module 6 1h30 21:00", today + 2)
             core.tick()
         }
@@ -141,7 +145,7 @@ class DayListBoardScreensTest {
         assertFalse(shows("${head.foldedLine} ·"), "$name: the folded header still carries a total")
         assertTrue(described("Wednesday 21 October, today, 1 h planned").fetchSemanticsNodes().isNotEmpty(), "$name: today's pill doesn't carry its length")
         assertTrue(shows("Wed 21 October · today"), "$name: the day's line isn't shown")
-        assertTrue(shows("Complete feedbacks") && shows("1 of 3 done"), "$name: today's list isn't under the strip")
+        assertTrue(shows("Complete feedbacks") && shows("1 of 4 done"), "$name: today's list isn't under the strip")
         assertTrue(shows("Add to Wed"), "$name: the add bar doesn't name the day")
         assertTrue(shows("1 h 30"), "$name: Friday's pill doesn't show its length")
         assertTouchTargets(name)

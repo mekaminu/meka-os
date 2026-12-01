@@ -173,6 +173,19 @@ object ShotLife {
     suspend fun addWednesdayTasks(core: os.meka.core.facade.MekaCore, today: Long): Map<String, String?> =
         WEDNESDAY_TASKS.associate { it.title to core.addOnBoardSized(it.title, today + it.dayOffset, it.minutes) }
 
+    /** Wednesday's one timed task, at 12:00, as the Calendar shows it ([addWindowCleaner]). */
+    const val WINDOW_CLEANER = "Pay the window cleaner"
+
+    /**
+     * Found and fixing week 6, A1 (g4a 1): the Calendar's Wednesday has [WINDOW_CLEANER] at 12:00 and its Thursday
+     * [addThursday]'s tasks; the Day list's Wednesday and Thursday are the same through this and [addThursday].
+     */
+    suspend fun addWindowCleaner(core: os.meka.core.facade.MekaCore): String {
+        val id = core.addTask(WINDOW_CLEANER)
+        core.schedule(id, LocalDateTime(2026, 10, 21, 12, 0).toInstant(TimeZone.of("Europe/London")).toEpochMilliseconds())
+        return id
+    }
+
     /**
      * Thursday's first thing: the task dated tomorrow at 07:00 that Tomorrow, the bedside and the brief all lead with
      * (the walk-through 2026-11-15, A22: it sat at 07:40, the minute he leaves for work, so "before work" couldn't happen).
