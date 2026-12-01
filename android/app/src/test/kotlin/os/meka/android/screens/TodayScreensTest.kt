@@ -623,6 +623,8 @@ class TodayScreensTest {
         val core = show(Fill.MANY, events = false)
         val today = core.today.value
         val listed = today.timeline.anytime.size
+        // Found and fixing week 6, A1 (g3a 1): Up next is the brief's Focus's Up next, whatever the ids.
+        if (today.upNext?.title != ShotLife.UP_NEXT) fail("many: Up next is \"${today.upNext?.title}\", the brief's is \"${ShotLife.UP_NEXT}\"")
         // The Today rebuild, slice 2a: the head counts what's left ("TODAY · 5 LEFT · 4h"), the now line the same tasks.
         ScreenShots.assertShows(compose, "many", EveningCardRules.head(today.timeline.anytime, today.doneToday, today.upNext).label.uppercase())
         scrollUntilShown("$listed more anytime task", 400f)

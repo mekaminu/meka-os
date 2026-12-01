@@ -316,6 +316,9 @@ class BriefScreensTest {
                 val focus = v.focusLines.mapNotNull { it.taskId }.toSet()
                 if (focus.isEmpty()) fail("$name: an overdue task and three for today, but no Focus")
                 v.dayLines.firstOrNull { it.taskId in focus }?.let { fail("$name: \"${it.title}\" is in Focus and again under Today") }
+                // Found and fixing week 6, A1 (g3a 1): the Focus's Up next is Today's Up next, whatever the ids.
+                val up = v.focusLines.firstOrNull { it.caption?.startsWith("Up next") == true }?.title
+                if (up != ShotLife.UP_NEXT) fail("$name: the Focus's Up next is \"$up\", Today's is \"${ShotLife.UP_NEXT}\"")
                 if (v.habitsLine?.contains("habit") != true) fail("$name: the habits line \"${v.habitsLine}\" doesn't say habit, so it reads as tasks")
                 assertIsTodaysWednesday(name, v)
                 assertSaidOnce(name, v)

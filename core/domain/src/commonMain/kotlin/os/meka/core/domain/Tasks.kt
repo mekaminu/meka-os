@@ -159,16 +159,23 @@ class Tasks(
     private val calendar: LocalCalendar = LocalCalendar.UTC,
 ) {
 
+    /**
+     * The last creation stamp this device gave (walk-through 2026-12-01, A1: tasks made one by one within the same
+     * millisecond, as a school email's or a request's steps are, sorted by their random ids, so Today's Up next and
+     * the brief's Focus could each pick a different one). Each new task is stamped at least a millisecond after it.
+     */
+    private var lastCreatedAt = Long.MIN_VALUE
+
+    /** [nowMs], or a millisecond after the task made just before it, so tasks keep the order they were made in. */
+    private fun createdStamp(): Long = maxOf(nowMs(), lastCreatedAt + 1).also { lastCreatedAt = it }
+
     fun create(draft: NewTask): String = createWithId(ids(), draft)
 
     /**
-     * Several tasks made at once in the order given (the Day list's pasted list): each is stamped a millisecond after
-     * the one before, so a list made within the same millisecond still reads in its typed order everywhere it sorts as added.
+     * Several tasks made at once in the order given (the Day list's pasted list): like every task ([createdStamp]),
+     * each is stamped after the one before, so the list reads in its typed order everywhere it sorts as added.
      */
-    fun createInOrder(drafts: List<NewTask>): List<String> {
-        val base = nowMs()
-        return drafts.mapIndexed { i, d -> createWithId(ids(), d, mapOf(ActionableFields.CREATED_AT to (base + i).fv())) }
-    }
+    fun createInOrder(drafts: List<NewTask>): List<String> = drafts.map { d -> createWithId(ids(), d) }
 
     /**
      * Creates (or, if [id] was deleted or finished, brings back) a task under a chosen id, so two devices making
@@ -181,7 +188,7 @@ class Tasks(
         val fields = linkedMapOf<String, FieldValue>(
             ActionableFields.TITLE to title.fv(),
             ActionableFields.LIFECYCLE to draft.lifecycle.name.fv(),
-            ActionableFields.CREATED_AT to nowMs().fv(),
+            ActionableFields.CREATED_AT to createdStamp().fv(),
             ActionableFields.PRIORITY to draft.priority.fv(),
             ActionableFields.VISIBILITY to Visibility.PRIVATE.name.fv(),
             ActionableFields.PROVENANCE_SOURCE to "user".fv(),

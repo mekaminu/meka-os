@@ -169,6 +169,13 @@ object ShotLife {
         DayTask("Plan Saturday's football run with Alex", 0, 120),
     )
 
+    /**
+     * Found and fixing week 6, A1 (g3a 1): the task both Today's Up next (at 17:15) and the brief's Focus (at 07:40)
+     * name: the first one made. The brief said "Fix the gate latch · Up next" over Today's "Pay the window cleaner"
+     * because tasks made in the same millisecond sorted by their ids, which each shot's seed made differently.
+     */
+    val UP_NEXT: String get() = WEDNESDAY_TASKS.first().title
+
     /** Adds [WEDNESDAY_TASKS] to [core] ([today] the epoch day of Wed 21 Oct) and returns their ids by title. */
     suspend fun addWednesdayTasks(core: os.meka.core.facade.MekaCore, today: Long): Map<String, String?> =
         WEDNESDAY_TASKS.associate { it.title to core.addOnBoardSized(it.title, today + it.dayOffset, it.minutes) }

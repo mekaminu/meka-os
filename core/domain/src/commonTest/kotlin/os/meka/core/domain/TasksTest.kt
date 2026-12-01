@@ -55,4 +55,25 @@ class TasksTest {
     fun invalidEstimateRejected() {
         assertFailsWith<ValidationException> { d.tasks.create(NewTask("x", estimateMinutes = 0)) }
     }
+
+    /**
+     * Walk-through 2026-12-01, A1: tasks made one by one in the same millisecond sorted by their random ids, so Today's
+     * Up next and the brief's Focus (on another device, or in another shot) picked different ones. They now keep the
+     * order they were made in, whatever their ids.
+     */
+    @Test
+    fun tasksMadeInTheSameMillisecondKeepTheOrderTheyWereMadeIn() {
+        val ids = ArrayDeque(listOf("z", "y", "x", "w"))
+        val now = 1_760_000_000_000L
+        val tasks = Tasks(d.replica, { ids.removeFirst() }, { now })
+        val made = listOf("Book the MOT", "Fix the gate latch", "Pay the window cleaner").map { tasks.create(NewTask(it)) }
+        val all = tasks.all().filter { it.id in made }
+        assertEquals(listOf("Book the MOT", "Fix the gate latch", "Pay the window cleaner"), all.sortedWith(BoardTodayRules.anytimeOrder).map { it.title })
+        assertEquals(now, all.minOf { it.createdAtMs }, "the first is stamped now")
+        val day = DayWindow(now - 3_600_000, now + 3_600_000)
+        assertEquals("Book the MOT", TodayProjection.project(all, now, day).upNext?.title)
+        // A pasted list after them still follows them.
+        tasks.createInOrder(listOf(NewTask("Ring the school")))
+        assertEquals("Ring the school", tasks.all().maxBy { it.createdAtMs }.title)
+    }
 }
