@@ -232,7 +232,9 @@ private struct ArchivedEmailPreviewView: View {
             if let p = preview {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text("\(p.from) · \(p.meta)").font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                        // Walk-through 2026-11-22, A22: breaks at a dot where it wraps ("… · / Personal" never).
+                        DotListText(text: "\(p.from) · \(p.meta)", style: .itemMeta, glue: { LoneWordGlue.shared.kept(line: $0) })
+                            .foregroundStyle(palette.textTertiary)
                         Text(p.subject).font(MekaType.body).foregroundStyle(palette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("\(p.chip) · \(p.time)").font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
@@ -654,7 +656,9 @@ struct ArchivedAllSheet: View {
                         .animation(MekaMotion.expand(reduced: reduceMotion), value: picked)
                 }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text("\(r.from) · \(r.meta)").font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                    // Walk-through 2026-11-22, A22: "Oakfield Shoes · oakfield shoes.example / Personal" breaks at a dot.
+                    DotListText(text: "\(r.from) · \(r.meta)", style: .itemMeta, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textTertiary)
                     HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                         Text(r.row.subject).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                             .lineLimit(2)

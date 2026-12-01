@@ -398,7 +398,10 @@ class WorkingOnScreensTest {
                     fail("$name: the needs aren't laid at their dots")
                 if (compose.onAllNodes(hasTestTag("errand-empty"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                     fail("$name: the empty errands line isn't laid at its dot")
-                val lines = v.cards.mapNotNull { it.need } + ObiJobRules.EMPTY
+                // A22: what each standing card did is laid at its dots too ("… Sun 25 Oct / in 4 days", never "in / 4 days").
+                if (compose.onAllNodes(hasTestTag("working-on-did"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                    fail("$name: what each card did isn't laid at its dots")
+                val lines = v.cards.mapNotNull { it.need } + v.cards.map { it.did } + ObiJobRules.EMPTY
                 ScreenShots.assertNoDotEndingALine(compose, name, lines)
                 ScreenShots.assertNoDotStartingALine(compose, name, lines)
             }

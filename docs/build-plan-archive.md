@@ -8390,3 +8390,15 @@ where they wrap they break at the dot and drop it: "Nothing asked yet / try “f
 insurance renews Thu 5 Nov / keep it, or look around first?". A line that fits reads as before. Tests: core
 `DotBreakTest.workingOnsEmptyLineAndNeedBreakAtTheirDot`; the Fold's `WorkingOnScreensTest` many shots check both are laid
 at their dots and no line ends or starts on "·". Mac checked nightly.
+
+### Found and fixing, week 5 · slice 212 (2026-12-01)
+A22 (walk-through 2026-11-22, g2-needs-01 13): the Birthday keeper's card read "Sam's birthday · Sun 25 Oct · in / 4 days"
+(after a dot "in" stays free for the dot to take, so it could end a line), and tidied select's sender line "Oakfield Shoes ·
+oakfield shoes.example · / Personal" ended a line on its dot over a lone "Personal" (a plain Text with no glue). What each
+standing card did (`WorkingOnPane` ErrandCard, tagged `working-on-did`; the Mac's `WorkingOnSheet`) and every tidied sender
+line (`ArchivedAllPane` rows tagged `tidied-from`, `ArchivedForYouSection`'s preview; the Mac's `ArchivedForYouView` row and
+preview) are now drawn by `DotListText` with `LoneWordGlue::kept`, so where they wrap they break at a dot and drop it: "Sam's
+birthday · Sun 25 Oct / in 4 days · no gift ideas yet", "Oakfield Shoes / oakfield shoes.example · Personal". A line that fits
+reads as before. Tests: core `DotBreakTest.aBirthdaysCountdownAndATidiedSendersAccountBreakAtTheirDot`; the Fold's
+`WorkingOnScreensTest` many shots (every card's did laid at its dots, none ending or starting a line on "·") and
+`ArchivedAllBulkScreensTest`'s select shot (sender lines laid at their dots, none ending or starting on "·"). Mac checked nightly.

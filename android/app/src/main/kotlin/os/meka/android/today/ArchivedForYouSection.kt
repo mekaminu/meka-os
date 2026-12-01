@@ -350,7 +350,9 @@ internal fun ArchivedEmailPreviewPanel(
                 .semantics(mergeDescendants = true) { contentDescription = "${pv.spoken}. ${MailReaderRules.READ_WHOLE}" },
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
-            Text("${pv.from} · ${pv.meta}", style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+            // Walk-through 2026-11-22, A22: the sender line breaks at a dot where it wraps ("… · / Personal" never).
+            os.meka.android.designsystem.DotListText("${pv.from} · ${pv.meta}", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
+                glue = os.meka.core.domain.LoneWordGlue::kept)
             Text(pv.subject, style = MekaType.body, color = Meka.colors.textPrimary)
             Text("${pv.chip} · ${pv.time}", style = MekaType.itemMeta, color = Meka.colors.textTertiary)
             Text(pv.lines ?: MailTidiedAskRules.NO_LINES, style = MekaType.itemMeta, color = Meka.colors.textSecondary)

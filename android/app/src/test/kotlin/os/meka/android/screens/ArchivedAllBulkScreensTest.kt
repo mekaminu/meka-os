@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -123,6 +124,14 @@ class ArchivedAllBulkScreensTest {
         compose.onNodeWithText("Select all on this page").performClick()
         turns(800)
         listOf("5 selected", "Trash 5", "Put back 5", "Clear this page").forEach { if (!onScreen(it)) fail("$it is missing from the bar") }
+        // Walk-through 2026-11-22, A22: each sender line is laid at its dots, so "Oakfield Shoes · oakfield shoes.example ·
+        // / Personal" never ends a line on its dot over a lone "Personal".
+        if (compose.onAllNodes(hasTestTag("tidied-from"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("the sender lines aren't laid at their dots")
+        val senders = ScreenShots.texts(compose).map { os.meka.core.domain.DotBreak.plain(it) }.filter { ".example · " in it }
+        if (senders.isEmpty()) fail("no sender line on the select shot")
+        ScreenShots.assertNoDotEndingALine(compose, "tidied-select-cover-dark", senders)
+        ScreenShots.assertNoDotStartingALine(compose, "tidied-select-cover-dark", senders)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "tidied-select-cover-dark"))
         compose.onNodeWithText("Done").performClick()
         turns(800)

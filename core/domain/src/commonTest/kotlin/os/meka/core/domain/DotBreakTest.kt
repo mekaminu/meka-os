@@ -259,4 +259,25 @@ class DotBreakTest {
         (empty + got).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
         assertEquals(need, DotBreak.plain(DotBreak.laid(need, { laidLines(it, 33).size }, kept)))
     }
+
+    @Test fun aBirthdaysCountdownAndATidiedSendersAccountBreakAtTheirDot() {
+        // Walk-through 2026-11-22, A22 (g2-needs-01 13): the Birthday keeper's "Sam's birthday · Sun 25 Oct · in / 4 days"
+        // split "in" from its number, and tidied select's "Oakfield Shoes · oakfield shoes.example · / Personal" ended a
+        // line on the dot over a lone "Personal". Laid at their dots, "in 4 days" and the account go down with their part.
+        val kept: (String) -> String = LoneWordGlue::kept
+        fun laidAt(s: String, w: Int) = laidLines(DotBreak.laid(s, { laidLines(it, w).size }, kept), w).map { it.replace(nbsp, ' ') }
+        val birthday = "Sam's birthday · Sun 25 Oct · in 4 days · no gift ideas yet"
+        assertEquals(listOf("Sam's birthday · Sun 25 Oct", "in 4 days · no gift ideas yet"), laidAt(birthday, 36))
+        val keeping = "Keeping 2 birthdays and anniversaries · next: Sam's birthday, Tue 3 Nov · in 13 days"
+        val k = laidAt(keeping, 44)
+        assertTrue(k.any { it.contains("in 13 days") }, k.toString())
+        val tidied = "Oakfield Shoes · oakfield shoes.example · Personal"
+        assertEquals(listOf("Oakfield Shoes", "oakfield shoes.example · Personal"), laidAt(tidied, 40))
+        (laidAt(birthday, 36) + k + laidAt(tidied, 40)).forEach {
+            assertFalse(DotBreak.dotEndsLine(it), it)
+            assertFalse(it.endsWith(" in"), it)
+            assertFalse(it.trim() == "Personal", it)
+        }
+        assertEquals(tidied, DotBreak.plain(DotBreak.laid(tidied, { laidLines(it, 40).size }, kept)))
+    }
 }

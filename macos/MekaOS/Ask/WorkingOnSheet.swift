@@ -766,7 +766,9 @@ struct WorkingOnSheet: View {
             Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             label(WorkingOnRules.shared.DID)
-            Text(LoneWordGlue.shared.kept(line: c.did)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+            // Walk-through 2026-11-22, A22: "… Sun 25 Oct / in 4 days", never "· in / 4 days".
+            DotListText(text: c.did, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
+                .foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let need = c.need {
                 label(WorkingOnRules.shared.NEED).padding(.top, MekaSpace.xs)

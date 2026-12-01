@@ -477,7 +477,10 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit
     ) {
         Text(c.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Text(LoneWordGlue.kept(c.did), style = MekaType.body, color = Meka.colors.textSecondary)
+        // Walk-through 2026-11-22, A22: the Birthday keeper's "… Sun 25 Oct · in / 4 days" split "in" from its number; the
+        // line breaks at a dot where it wraps, so "in 4 days" goes down whole.
+        os.meka.android.designsystem.DotListText(c.did, style = MekaType.body, color = Meka.colors.textSecondary, glue = LoneWordGlue::kept,
+            modifier = Modifier.testTag("working-on-did"))
         c.need?.let { need ->
             Text(WorkingOnRules.NEED.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.xs))

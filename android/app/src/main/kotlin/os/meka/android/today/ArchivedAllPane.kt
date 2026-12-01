@@ -242,7 +242,10 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
             items(d.rows, key = { r -> "row-${r.id}" }) { r ->
                 val id = r.id
                 Column(Modifier.animateItem().fillMaxWidth()) {
-                    Text("${r.from} · ${r.meta}", style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+                    // Walk-through 2026-11-22, A22: "Oakfield Shoes · oakfield shoes.example · / Personal" ended a line on its
+                    // dot and left "Personal" alone; the line breaks at a dot where it wraps.
+                    os.meka.android.designsystem.DotListText("${r.from} · ${r.meta}", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
+                        glue = os.meka.core.domain.LoneWordGlue::kept, modifier = Modifier.testTag("tidied-from"))
                     val pickable = selecting && r.row.swipe?.any == true
                     if (pickable) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
