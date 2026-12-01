@@ -141,7 +141,8 @@ class ArchivedAllPagesScreensTest {
     private fun senders(): Set<String> {
         toTop()
         val seen = mutableSetOf<String>()
-        fun read() = ScreenShots.texts(compose).forEach { t ->
+        // A22: the sender line is laid at its dots with no-break spaces, so it's read back as one plain line.
+        fun read() = ScreenShots.texts(compose).map { os.meka.core.domain.DotBreak.plain(it) }.forEach { t ->
             shops.forEach { from -> if ("$from · ${ShotMailTidied.domain(from)}" in t) seen += from }
             if (Regex("Sender \\d|Weekend sale p\\d").containsMatchIn(t)) fail("a placeholder sender is on screen: $t")
         }

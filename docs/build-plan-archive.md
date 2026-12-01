@@ -8402,3 +8402,6 @@ birthday · Sun 25 Oct / in 4 days · no gift ideas yet", "Oakfield Shoes / oakf
 reads as before. Tests: core `DotBreakTest.aBirthdaysCountdownAndATidiedSendersAccountBreakAtTheirDot`; the Fold's
 `WorkingOnScreensTest` many shots (every card's did laid at its dots, none ending or starting a line on "·") and
 `ArchivedAllBulkScreensTest`'s select shot (sender lines laid at their dots, none ending or starting on "·"). Mac checked nightly.
+Its first push failed `ArchivedAllPagesScreensTest.fiveAPageWithThePagerAndSelectAllOnThisPage`, which looked for each sender
+line by its plain words; it now reads the laid line back with `DotBreak.plain` (ci run 46553769908 also hit a Robolectric
+download failure on its first android attempt).
