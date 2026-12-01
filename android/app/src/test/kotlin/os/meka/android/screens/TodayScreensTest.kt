@@ -318,10 +318,10 @@ class TodayScreensTest {
         // The Today rebuild, slice 2a: the day's tasks sit under Now and the schedule under them, so the list's end may
         // hold no task row; any that is there clears the bar.
         // Today's own column only (on the open Fold Needs you and Coming up sit beside it, with no capture bar under them).
-        // Found and fixing week 6, A1: only rows the list still holds. A row scrolled out stays in the semantics tree,
-        // deactivated in the list's reuse pool at the place it last had (the probe below: "Fix the gate latch" at
-        // 753–801 dp both at rest and with the list at its end, ci run 46612130715), and is never drawn there.
-        rows.filter { it.layoutInfo.isPlaced && !it.layoutInfo.isDeactivated }
+        // Found and fixing week 6, A1: only rows the list places. A row scrolled out can stay composed but unplaced,
+        // keeping in the semantics tree the place it last had ("Fix the gate latch" at 753–801 dp both at rest and with
+        // the list at its end, placed=false; a probe in ci runs 46612130715 and 46614221747), and is never drawn there.
+        rows.filter { it.layoutInfo.isPlaced }
             .filter { it.boundsInRoot.bottom > 0f && it.boundsInRoot.center.x in bar.left..bar.right }.forEach { node ->
             if (node.boundsInRoot.bottom > clearBy + 0.5f) {
                 // Found and fixing week 6, A1: the failure names the row, so a cut found on CI can be read without the shot.
@@ -604,43 +604,6 @@ class TodayScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverManyEnd() = shootEnd("cover-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
-
-    /**
-     * Found and fixing week 6, A1 probe: with the brief's Wednesday events the cover's many-end shot left "Fix the gate
-     * latch" 3 dp under the capture bar's fade (ci runs 46607220868, 46608476674). This writes where the list stands
-     * after each way of reaching its end to the test log, without failing, so the cause can be read from CI.
-     */
-    @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverManyEndWithEventsProbe() {
-        show(Fill.MANY)
-        val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
-        fun report(step: String) {
-            val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val list = compose.onNodeWithTag(TODAY_LIST_TAG).fetchSemanticsNode()
-            val range = list.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-            val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-                .filter { it.boundsInRoot.bottom > list.boundsInRoot.bottom - 260f * density && it.boundsInRoot.top < list.boundsInRoot.bottom + 400f * density }
-                .sortedBy { it.boundsInRoot.top }
-                .joinToString("; ") { n -> "${n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }.take(40)}@" +
-                    "${(n.boundsInRoot.top / density).toInt()}-${(n.boundsInRoot.bottom / density).toInt()}" }
-            val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
-                .joinToString("; ") { "${(it.boundsInRoot.top / density).toInt()}-${(it.boundsInRoot.bottom / density).toInt()}" +
-                    " placed=${it.layoutInfo.isPlaced} attached=${it.layoutInfo.isAttached} deactivated=${it.layoutInfo.isDeactivated}" }
-            System.err.println("A1-PROBE $step: bar top ${bar.top / density}, list ${list.boundsInRoot.top / density}-${list.boundsInRoot.bottom / density}, " +
-                "scroll ${range?.value?.invoke()} of ${range?.maxValue?.invoke()}, rows [$rows], texts [$texts]")
-        }
-        report("at rest")
-        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
-        report("scrolled, unsettled")
-        settle()
-        report("scrolled, settled")
-        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
-        settle()
-        report("scrolled twice")
-        compose.mainClock.advanceTimeBy(5_000)
-        compose.waitForIdle()
-        report("five seconds on")
-    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerManyEnd() = shootEnd("inner-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
