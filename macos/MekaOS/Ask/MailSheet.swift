@@ -43,7 +43,7 @@ struct MailSheet: View {
                 if let line = MailAutoDraftRules.shared.shownLine(line: view.repliesLine,
                                                                   auditSummary: view.rows.isEmpty ? nil : model.lifeAudit?.summary) {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta)
-                        .foregroundStyle(line == MailAutoDraftRules.shared.NONE_WAITING ? palette.textSecondary : palette.accent)
+                        .foregroundStyle(MailAutoDraftRules.shared.calm(line: line) ? palette.textSecondary : palette.accent)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
                         .staggeredAppear(2)

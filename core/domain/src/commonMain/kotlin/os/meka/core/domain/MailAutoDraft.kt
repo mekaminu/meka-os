@@ -57,8 +57,36 @@ object MailAutoDraftRules {
      * [auditSummary] (null while no audit card shows). "No emails waiting on you ✓" goes when the card under it already
      * says "Nothing needs you from 60 days of mail ✓"; any count of replies, and the all-clear with no card, stay.
      */
-    fun shownLine(line: String?, auditSummary: String?): String? =
-        if (line == NONE_WAITING && auditSummary == LifeAuditReviewRules.CLEAR) null else line
+    fun shownLine(line: String?, auditSummary: String?): String? {
+        if (line == NONE_WAITING && auditSummary == LifeAuditReviewRules.CLEAR) return null
+        // Found and fixing week 6, A5: emails wait but none asks a reply, and the card under it already counts them
+        // ("… · 7 emails waiting on you"): say only what's new, tied to its number.
+        val n = noReplyCount(line) ?: return line
+        return if (auditSummary != null && waitingPhrase(n) in auditSummary.split(" · ")) noneOf(n) else line
+    }
+
+    /** "7 emails waiting on you" (the life audit's own words for the same emails). */
+    private fun waitingPhrase(n: Int) = (if (n == 1) "1 email" else "$n emails") + " waiting on you"
+
+    private const val NO_REPLY_TAIL = " · none needs a reply"
+
+    /** "7 emails waiting on you · none needs a reply": emails wait on him, but none asks him for a reply. */
+    fun noReplyLine(n: Int): String = waitingPhrase(n) + NO_REPLY_TAIL
+
+    /** Said over the life audit's card that already counts them: "None of the 7 needs a reply". */
+    fun noneOf(n: Int): String = if (n == 1) "The 1 waiting doesn't need a reply" else "None of the $n needs a reply"
+
+    /** The count in a [noReplyLine] or [noneOf] line, else null. */
+    private fun noReplyCount(line: String?): Int? {
+        if (line == null) return null
+        return (1..999).firstOrNull { line == noReplyLine(it) || line == noneOf(it) }
+    }
+
+    /**
+     * Found and fixing week 6, A5: whether the line is calm (grey): the all-clear and the no-reply lines; only a count of
+     * emails that need a reply is lit.
+     */
+    fun calm(line: String): Boolean = line == NONE_WAITING || noReplyCount(line) != null
 
     /** The sort reasons that mean a person wrote (never a list, a shop, a no-reply address or a public body's system). */
     private val PERSON_REASONS = setOf(MailSortReason.PERSON, MailSortReason.KNOWN_PERSON, MailSortReason.AI_NEEDS_YOU)
@@ -147,9 +175,14 @@ object MailAutoDraftRules {
         return if (d == 0) head else "$head · $d drafted"
     }
 
-    /** For Mail and Today: the same line, or [NONE_WAITING] when no email on the card needs a reply. */
-    fun waitingLine(items: List<MailItem>, nowMs: Long): String =
-        replyLine(MailNeedsRules.showingSorted(items, nowMs)) ?: NONE_WAITING
+    /**
+     * For Mail: the same line; when none needs a reply but emails still wait on him (Needs you's Mail to answer),
+     * [noReplyLine] (found and fixing week 6, A5: never the all-clear over 7 waiting); [NONE_WAITING] only when none waits.
+     */
+    fun waitingLine(items: List<MailItem>, nowMs: Long): String {
+        val showing = MailNeedsRules.showingSorted(items, nowMs)
+        return replyLine(showing) ?: if (showing.isEmpty()) NONE_WAITING else noReplyLine(showing.size)
+    }
 
     /**
      * Slice 2: Today's line under the header on both apps, so he can see Navilife has found the emails waiting on him:

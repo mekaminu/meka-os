@@ -106,7 +106,9 @@ class MailAutoDraftTest {
         assertNull(after.rows.first { it.id == "a" }.autoDraft)
         assertNull(after.rows.first { it.id == "a" }.wants)
         assertEquals("1 email needs a reply", after.replyLine)
-        assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.waitingLine(listOf(away, fyi), now))
+        // Found and fixing week 6, A5: two still wait on him, so never the all-clear; it says none asks a reply.
+        assertEquals("2 emails waiting on you · none needs a reply", MailAutoDraftRules.waitingLine(listOf(away, fyi), now))
+        assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.waitingLine(emptyList(), now))
 
         // Once he sends (or the send failed and the card came back), the draft doesn't show.
         val sent = MailNeedsRules.read("a", fieldsOf(drafted) + MailNeedsRules.replyFields("Yes, I can take them.", now))!!
@@ -128,7 +130,8 @@ class MailAutoDraftTest {
         // None waiting: Today stays quiet; Mail says so while an account is connected.
         assertNull(MailAutoDraftRules.todayLine(listOf(fyi), now))
         assertNull(MailAutoDraftRules.todayLine(emptyList(), now))
-        assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.paneLine(listOf(fyi), now, connected = true))
+        assertEquals("1 email waiting on you · none needs a reply", MailAutoDraftRules.paneLine(listOf(fyi), now, connected = true))
+        assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.paneLine(emptyList(), now, connected = true))
         assertEquals("2 emails need a reply · 1 drafted", MailAutoDraftRules.paneLine(listOf(drafted, plain, fyi), now, connected = true))
         assertNull(MailAutoDraftRules.paneLine(listOf(drafted), now, connected = false))
         // Walk-through A16: the all-clear isn't said over the life audit's own all-clear; counts and a lone all-clear stay.
@@ -138,6 +141,19 @@ class MailAutoDraftTest {
         assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.shownLine(MailAutoDraftRules.NONE_WAITING, "3 subscriptions"))
         assertEquals("1 email needs a reply", MailAutoDraftRules.shownLine("1 email needs a reply", LifeAuditReviewRules.CLEAR))
         assertNull(MailAutoDraftRules.shownLine(null, LifeAuditReviewRules.CLEAR))
+        // Found and fixing week 6, A5: over the audit's "7 emails waiting on you", the count isn't said again; with no
+        // card, or a card counting differently, the whole line stays. Only reply counts are lit.
+        val seven = MailAutoDraftRules.noReplyLine(7)
+        assertEquals("7 emails waiting on you · none needs a reply", seven)
+        assertEquals("None of the 7 needs a reply", MailAutoDraftRules.shownLine(seven, LifeAuditReviewRules.summary(3, 7, 2, 0)))
+        assertEquals("The 1 waiting doesn't need a reply", MailAutoDraftRules.shownLine(MailAutoDraftRules.noReplyLine(1), "1 email waiting on you"))
+        assertEquals(seven, MailAutoDraftRules.shownLine(seven, null))
+        assertEquals(seven, MailAutoDraftRules.shownLine(seven, "3 subscriptions"))
+        assertEquals(seven, MailAutoDraftRules.shownLine(seven, "17 emails waiting on you"))
+        assertTrue(MailAutoDraftRules.calm(seven))
+        assertTrue(MailAutoDraftRules.calm("None of the 7 needs a reply"))
+        assertTrue(MailAutoDraftRules.calm(MailAutoDraftRules.NONE_WAITING))
+        assertFalse(MailAutoDraftRules.calm("2 emails need a reply · 1 drafted"))
         // Not needed takes it off the count.
         val away = MailNeedsRules.read("a", fieldsOf(drafted) + MailAutoDraftRules.dismissFields(now))!!
         assertEquals("1 email needs a reply", MailAutoDraftRules.todayLine(listOf(away, plain), now)!!.text)

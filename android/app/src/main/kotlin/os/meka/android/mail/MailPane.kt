@@ -305,7 +305,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 MailAutoDraftRules.shownLine(v.repliesLine, audit?.summary?.takeIf { v.rows.isNotEmpty() })?.let { line ->
                     Crossfade(line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-replies") { t ->
                         Text(LoneWordGlue.kept(t), style = MekaType.itemMeta,
-                            color = if (t == MailAutoDraftRules.NONE_WAITING) Meka.colors.textSecondary else Meka.colors.accent,
+                            color = if (MailAutoDraftRules.calm(t)) Meka.colors.textSecondary else Meka.colors.accent,
                             modifier = Modifier.appear(rememberAppearance(0)))
                     }
                 }

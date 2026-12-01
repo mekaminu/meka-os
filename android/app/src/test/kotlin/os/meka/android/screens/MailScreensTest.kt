@@ -116,6 +116,11 @@ class MailScreensTest {
                 ShotMailToAnswer.serverItems(now).forEach { (id, fields) ->
                     fields.forEach { (f, v) -> ops.append(Op("srv${k++}", "hh", EntityTypes.MAIL_ITEM, id, f, v, clock.now(), emptyList(), "server")) }
                 }
+                // Found and fixing week 6, A5: today's tidy on Personal, the same 14 the Needs you tile counts
+                // ([ShotMailTidied]), so the account doesn't say "nothing tidied today" under a tile of 14.
+                ShotMailTidied.fields(now - 60 * minute, ShotMailTidied.promos(now, newestMinsAgo = 65)).forEach { (f, v) ->
+                    ops.append(Op("srv${k++}", "hh", EntityTypes.MAIL_TIDY, "mt1", f, v, clock.now(), emptyList(), "server"))
+                }
                 // Walk-through week 5, A17: with three accounts, two people he set his own chase wait for, so Chase waits
                 // has rows (each one card row opening its sheet, not a chip row).
                 if (mail.size > 1) waits.forEach { (who, days) ->
@@ -140,7 +145,8 @@ class MailScreensTest {
 
     private val personal = MailAccountFacts(
         MailProviders.GMAIL, "jordan@example.com", "ok", now - 4 * minute, "PERSONAL",
-        sorted = mapOf("NEEDS_YOU" to 3, "FYI" to 8, "NEWSLETTER" to 30, "RECEIPT" to 4, "PROMO" to 12),
+        // Week 6, A5: the inbox's "need you" is Needs you's seven to answer.
+        sorted = mapOf("NEEDS_YOU" to ShotMailToAnswer.size, "FYI" to 8, "NEWSLETTER" to 30, "RECEIPT" to 4, "PROMO" to 12),
         wouldTidy = mapOf("NEWSLETTER" to 30, "RECEIPT" to 4, "ARCHIVE" to 12),
         inboxTotal = 1_240, inboxUnread = 86,
     )
@@ -190,6 +196,7 @@ class MailScreensTest {
     /** Every descriptive line Mail draws through [LoneWordGlue.kept]. */
     private fun lines(v: MailAccountsView): List<String> =
         listOf(MailAccountRules.HEADER) + listOfNotNull(v.emptyLine, v.toConnect, v.repliesLine) +
+            (1..ShotMailToAnswer.size).map { MailAutoDraftRules.noneOf(it) } +
             v.rows.flatMap { listOfNotNull(it.line, it.sortedLine, it.tidyLine) } +
             listOfNotNull(v.autopilot?.title, v.autopilot?.markReadTitle, v.autopilot?.readerReadTitle)
 
@@ -271,6 +278,18 @@ class MailScreensTest {
             if (onYou !in audit.summary) fail("$name: the Life audit reads \"${audit.summary}\" while Needs you lists ${ShotMailToAnswer.size} to answer")
             if (ScreenShots.anyOnScreen(compose, listOf(LifeAuditReviewRules.CLEAR, LoneWordGlue.kept(LifeAuditReviewRules.CLEAR))))
                 fail("$name: \"${LifeAuditReviewRules.CLEAR}\" beside ${ShotMailToAnswer.size} emails to answer")
+        }
+        // Found and fixing week 6, A5: with seven to answer, never "No emails waiting on you ✓" above the audit's 7;
+        // the line says none of them asks a reply, the account counts today's 14 tidied and its 7 that need him.
+        if (fill == Fill.ONE || fill == Fill.MANY) {
+            if (ScreenShots.anyOnScreen(compose, listOf(LoneWordGlue.kept(MailAutoDraftRules.NONE_WAITING), MailAutoDraftRules.NONE_WAITING)))
+                fail("$name: \"${MailAutoDraftRules.NONE_WAITING}\" over ${ShotMailToAnswer.size} emails to answer")
+            val shown = MailAutoDraftRules.shownLine(v.repliesLine, runBlocking { core.lifeAuditReview() }?.summary)
+                ?: fail("$name: no replies line with mail connected")
+            ScreenShots.assertShows(compose, name, LoneWordGlue.kept(shown))
+            val tidy = v.rows.first { it.label == MailLabel.PERSONAL }.tidyLine.orEmpty()
+            if ("nothing tidied today" in tidy || (tidy.startsWith("Autopilot · on") && "tidied ${ShotMailTidied.TOTAL} today" !in tidy))
+                fail("$name: Personal reads \"$tidy\" under a Needs you tile of ${ShotMailTidied.TOTAL} tidied")
         }
         // Found and fixing week 4, A16: the all-clear is said once, not "No emails waiting on you ✓" over the life
         // audit's "Nothing needs you from 60 days of mail ✓".
