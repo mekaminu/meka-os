@@ -323,5 +323,26 @@ class DotBreakTest {
         // With room for three, it is laid at its dot as before.
         assertEquals(DotBreak.laid(line, count, glue), DotBreak.laidWithin(line, count, glue, 3))
     }
-}
 
+    @Test fun anIdeasWhyBreaksAtItsDotNotEarly() {
+        // Walk-through 2026-11-22, A22 (g1-moneyb 10): on the open Fold the lead idea's why read "… £191.75 so far / in
+        // October · 10 days to go." with a quarter of the card spare: its held last words went down whole. Laid at its dot,
+        // the line runs on to "in October" and the days left start the next.
+        val why = MoneyCheck.overWhy("Groceries", "£132", "your 2-month average", 6_000, "£191.75 so far in October · 10 days to go")
+        val glued = laidLines(LoneWordGlue.measured(why), 40).map { it.replace(nbsp, ' ') }
+        assertTrue(glued.any { it.endsWith("so far") }, glued.toString())
+        val got = lines(why, 40)
+        assertTrue(got.any { it.endsWith("£191.75 so far in October") }, got.toString())
+        assertEquals("10 days to go.", got.last())
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals(why, DotBreak.plain(DotBreak.laid(why, { laidLines(it, 40).size })))
+    }
+
+    @Test fun theForecastsNotReadyLineBreaksAtItsDot() {
+        // A22 (g1-moneya 13): Plan read "A forecast needs two whole months / of statements · import a few months…".
+        val got = lines(MoneyForecast.NOT_READY, 48)
+        assertEquals("A forecast needs two whole months of statements", got.first())
+        got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
+        assertEquals(MoneyForecast.NOT_READY, DotBreak.plain(DotBreak.laid(MoneyForecast.NOT_READY, { laidLines(it, 48).size })))
+    }
+}

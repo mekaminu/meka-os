@@ -8445,3 +8445,15 @@ intrinsic width) replaces Needs you's `FlowRow`; each chip is tagged `needs-you-
 `ScrollView`, so a narrow window wraps instead of hiding Mail. Tests: core `ChipRowFitTest`; the Fold's
 `NeedsYouMailScreensTest` fails a chip under 48 dp, a lone last chip, or a wrapped row on the closed Fold; the Mac's
 `FitChipRowTests`. Mac checked nightly.
+
+### Found and fixing, week 5 · slice 216 (2026-12-01)
+A22 (walk-through 2026-11-22, g1-moneya 13 and g1-moneyb 10), the last lines breaking early. On the open Fold the lead
+idea's why ended "… £191.75 so far / in October · 10 days to go." with a quarter of the card spare: its held last words
+("in October · 10 days to go.") went down as one run. Plan's forecast read "A forecast needs two whole months / of
+statements · import a few months…". Each is now drawn by `DotListText` with Money's glue: the lead card's why (tag
+`money-lead-why`), an idea's sheet (`money-idea-why`), the forecast's not-ready line (`money-forecast-not-ready`) and
+payday's (`money-payday-not-ready`); the Mac draws the same four with its `DotListText`. A line that fits reads as before.
+Tests: core `DotBreakTest.anIdeasWhyBreaksAtItsDotNotEarly` (the glued why breaks after "so far", laid it runs on to "in
+October") and `theForecastsNotReadyLineBreaksAtItsDot`; every `MoneyScreensTest` shot fails a not-ready line or idea's why
+that ends or starts a line on "·", or a lead idea whose why isn't laid at its dot; `MoneyPlanLayoutScreensTest` reads the
+why back as its line. Mac checked nightly.

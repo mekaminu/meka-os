@@ -904,7 +904,10 @@ fun MoneyPane(
                         modifier = Modifier.animateItem().padding(top = MekaSpace.m))
                 }
                 f.notReady?.let { n ->
-                    item(key = "forecast-not-ready") { Text(moneyShown(n), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.animateItem()) }
+                    // Walk-through 2026-11-22, A22: "A forecast needs two whole months of statements / import a few months…",
+                    // breaking at its dot, never "… two whole months / of statements".
+                    item(key = "forecast-not-ready") { os.meka.android.designsystem.DotListText(n, style = MekaType.caption,
+                        color = Meka.colors.textSecondary, modifier = Modifier.animateItem().testTag("money-forecast-not-ready"), glue = ::moneyShown) }
                 }
                 // Layout rules on Plan (a), (e): the forecast in one card; the what-ifs behind its What if… row (a sheet).
                 if (f.notReady == null) item(key = "forecast") {
@@ -2465,7 +2468,9 @@ private fun PaydayBlock(p: MoneyPaydayView, modifier: Modifier, withRows: Boolea
     val reduced = Meka.reducedMotion
     var balance by rememberSaveable { mutableStateOf("") }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        p.notReady?.let { n -> Text(moneyShown(n), style = MekaType.caption, color = Meka.colors.textSecondary) }
+        // A22: the not-ready line breaks at its dot where it wraps, as the forecast's does.
+        p.notReady?.let { n -> os.meka.android.designsystem.DotListText(n, style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = Modifier.testTag("money-payday-not-ready"), glue = ::moneyShown) }
         p.payLine?.let { l ->
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-payday") { t ->

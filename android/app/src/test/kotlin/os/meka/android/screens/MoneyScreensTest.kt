@@ -139,6 +139,14 @@ class MoneyScreensTest {
         if (fill == Fill.MANY && tab == MoneyTab.SPENDING && ringLines < 2) fail("$name: the ring's middle drew $ringLines lines")
         val v = core.moneyView.value
         if (v.locked) fail("$name: Money is still locked after opening")
+        // Walk-through 2026-11-22, A22: the forecast's and payday's not-ready lines and every idea's why break at their dot
+        // where they wrap (Plan's "A forecast needs two whole months / of statements", the open Fold's lead idea "… £191.75
+        // so far / in October · 10 days to go."), never ending or starting a line on it.
+        val dotted = listOfNotNull(v.forecast?.notReady, v.payday?.notReady) + v.check?.ideas.orEmpty().map { it.why }
+        ScreenShots.assertNoDotEndingALine(compose, name, dotted)
+        ScreenShots.assertNoDotStartingALine(compose, name, dotted)
+        fun tagged(t: String) = compose.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (tagged("money-check-lead") && !tagged("money-lead-why")) fail("$name: the lead idea's why isn't laid at its dot")
         // Money's top as the mockup: the line under the title only when nothing is in yet ("2 accounts · …" is gone), and
         // the chosen tab's pill really is the chosen one in the shot.
         val summaryShown = compose.onAllNodes(ScreenShots.plainText(v.summary)).fetchSemanticsNodes().isNotEmpty()

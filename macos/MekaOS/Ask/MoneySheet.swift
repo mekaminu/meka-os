@@ -645,7 +645,8 @@ struct MoneySheet: View {
     private func payday(_ p: MoneyPaydayView, withRows: Bool) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let n = p.notReady {
-                Text(n).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+                // A22: the not-ready line breaks at its dot where it wraps.
+                DotListText(text: n, style: .caption).foregroundStyle(palette.textSecondary)
             }
             if let l = p.payLine { Text(l).font(MekaType.body).foregroundStyle(palette.textPrimary).contentTransition(.opacity) }
             if let f = p.fromLine { Text(f).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
@@ -1453,7 +1454,8 @@ struct MoneySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             MoneyLabel(f.head, palette: palette).padding(.top, MekaSpace.xs)
             if let n = f.notReady {
-                Text(n).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+                // A22: "A forecast needs two whole months of statements / import a few months…", breaking at its dot.
+                DotListText(text: n, style: .caption).foregroundStyle(palette.textSecondary)
             } else {
                 // Layout rules on Plan (a), (e): the forecast in one card; the what-ifs behind its What if… row (a popover).
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -1571,7 +1573,8 @@ struct MoneySheet: View {
             .popover(isPresented: Binding(get: { ideaOpenId == id }, set: { if !$0 && ideaOpenId == id { ideaOpenId = nil } }), arrowEdge: .trailing) {
                 ideaDetails(i)
             }
-            Text(LoneWordGlue.shared.measured(line: i.why)).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+            // A22: why breaks at its dot where it wraps ("… so far in October / 10 days to go.").
+            DotListText(text: i.why, style: .caption).foregroundStyle(palette.textSecondary)
             HStack(spacing: MekaSpace.xs) {
                 if let a = i.act {
                     leadPill(a, ink: palette.accent) {
@@ -1629,7 +1632,8 @@ struct MoneySheet: View {
                 Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.accent : palette.textSecondary)
             }
             .accessibilityElement(children: .combine)
-            Text(LoneWordGlue.shared.measured(line: i.why)).font(MekaType.body).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+            // A22: why breaks at its dot where it wraps.
+            DotListText(text: i.why, style: .body).foregroundStyle(palette.textSecondary)
             if !i.behind.isEmpty {
                 Text(MoneyCheck.shared.BEHIND).font(MekaType.caption).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xxs)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {

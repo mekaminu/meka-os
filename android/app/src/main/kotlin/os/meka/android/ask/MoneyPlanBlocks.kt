@@ -172,7 +172,10 @@ private fun MoneyLeadIdeaCard(i: MoneyIdea, onOpen: () -> Unit, onAct: () -> Uni
             Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             Text(i.figure, style = MekaType.itemTitle, color = if (i.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1)
         }
-        Text(moneyShown(i.why), style = MekaType.caption, color = Meka.colors.textSecondary)
+        // Walk-through 2026-11-22, A22: why breaks at its dot where it wraps, so its last sentence never sends "in October ·
+        // 10 days to go." down whole and leaves "£191.75 so far" ending a line three quarters across (the open Fold).
+        os.meka.android.designsystem.DotListText(i.why, style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = Modifier.testTag("money-lead-why"), glue = ::moneyShown)
         // Walk-through A27: on the cover Not for me wraps under the pills; its word starts on the card's text line (it
         // sat 8 dp in, under nothing), and beside a pill it keeps the pills' own 8 dp gap.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -201,7 +204,9 @@ internal fun MoneyIdeaDetails(i: MoneyIdea, onAct: () -> Unit, onRemind: () -> U
             Text(i.figure, style = MekaType.itemTitle, color = if (i.lit) Meka.colors.accent else Meka.colors.textSecondary,
                 modifier = Modifier.testTag("money-idea-figure"))
         }
-        Text(moneyShown(i.why), style = MekaType.body, color = Meka.colors.textSecondary) // A28 slice 5: no lone "year."
+        // A28 slice 5: no lone "year."; A22: why breaks at its dot where it wraps ("… so far in October / 10 days to go.").
+        os.meka.android.designsystem.DotListText(i.why, style = MekaType.body, color = Meka.colors.textSecondary,
+            modifier = Modifier.testTag("money-idea-why"), glue = ::moneyShown)
         if (i.behind.isNotEmpty()) {
             Text(moneyShown(MoneyCheck.BEHIND), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
             // Walk-through A26: the rows sit flush with the heading, so their names start under the title and their amounts

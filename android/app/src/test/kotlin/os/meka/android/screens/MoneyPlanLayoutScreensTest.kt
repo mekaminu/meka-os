@@ -109,6 +109,8 @@ class MoneyPlanLayoutScreensTest {
 
     private fun shows(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun showsText(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    /** A22: a why laid at its dot reads back as its line. */
+    private fun showsLaid(text: String) = compose.onAllNodes(ScreenShots.laidText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun tap(tag: String) {
         compose.onNodeWithTag(tag, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
@@ -155,7 +157,7 @@ class MoneyPlanLayoutScreensTest {
             assertTrue(showsText(c.from), "\"${c.from}\" isn't on the card")
         }
         val lead = v.check?.ideas?.firstOrNull() ?: fail("no lead idea")
-        assertTrue(shows("money-check-lead") && showsText(lead.why), "the lead idea is its own card with its why")
+        assertTrue(shows("money-check-lead") && showsLaid(lead.why), "the lead idea is its own card with its why")
         assertTrue(shows("money-lead-remind") && shows("money-lead-not-for-me"), "the lead card has Remind me and Not for me")
         // Walk-through A27: Not for me's word starts on the card's text line when it wraps under the pills (it sat 8 dp
         // in, under nothing), and keeps the pills' own gap when it fits beside them.
@@ -171,11 +173,11 @@ class MoneyPlanLayoutScreensTest {
                 assertTrue(word.left - remind.right <= gap + 1f, "Not for me sits ${word.left - remind.right} px after Remind me, more than the pills' gap")
             }
         }
-        if (idea.id != lead.id && showsText(idea.why)) fail("a row idea's why sits on the page")
+        if (idea.id != lead.id && showsLaid(idea.why)) fail("a row idea's why sits on the page")
         if (shows("money-idea-behind")) fail("the payments behind an idea sit on the page")
         tap("money-idea-${idea.id}")
         assertTrue(shows("money-idea-sheet"), "an idea's row should open its sheet")
-        assertTrue(showsText(idea.why) && shows("money-idea-behind"), "the idea's sheet says why, with the payments behind it")
+        assertTrue(showsLaid(idea.why) && shows("money-idea-behind"), "the idea's sheet says why, with the payments behind it")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-idea"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-idea")
         // Walk-through A26: the payments sit flush with the heading (names under the title, amounts ending under the
