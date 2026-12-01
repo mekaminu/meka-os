@@ -239,7 +239,8 @@ struct NeedsYouView: View {
     var body: some View {
         let chats = model.triageChats
         let counts = NeedsYouHeaderCounts(decide: decideCount, chats: chats, mail: Int(restMail?.count ?? 0),
-                                          school: Int(schoolMail?.count ?? 0))
+                                          school: Int(schoolMail?.count ?? 0), renewals: model.mailFinds?.rows.count ?? 0,
+                                          scams: Int(model.mailScams?.count ?? 0))
         let f = facts(chats)
         let present = NeedsYouGroupRules.shared.present(facts: f, filter: filter)
         let open = openGroups

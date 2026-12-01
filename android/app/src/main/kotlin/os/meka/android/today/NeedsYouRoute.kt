@@ -1019,7 +1019,7 @@ internal fun NeedsYouColumn(
                 Column(Modifier.onSizeChanged { headerHeight?.value = it.height }.padding(bottom = MekaSpace.m).appear(rememberAppearance(0, play))) {
                     if (boxed) {
                         // On the open Fold the right column carries Open all / Close all at the page's edge (A27).
-                        NeedsYouHeader(NeedsYouGroupRules.subtitle(decideCount, replyCount, fyiChats.size, mailCount, renewalCount, schoolCount),
+                        NeedsYouHeader(NeedsYouGroupRules.subtitle(decideCount, replyCount, fyiChats.size, mailCount, renewalCount, schoolCount, scamCount),
                             presentAll.isNotEmpty() && part != NeedsYouPart.LEFT,
                             onClear = { openGroups = NeedsYouGroupRules.all(openGroups, presentAll) },
                             actionLabel = NeedsYouGroupRules.allLabel(openGroups, presentAll),
@@ -1029,7 +1029,8 @@ internal fun NeedsYouColumn(
                             fyiChats.forEach { moves.onTriageChat(it, ChatFinishTap.DONE) }
                         })
                     }
-                    NeedsYouChips(NeedsYouLayoutRules.chips(decideCount + schoolCount, replyCount, fyiChats.size, mailCount), filter, {
+                    NeedsYouChips(NeedsYouLayoutRules.chips(decideCount + schoolCount, replyCount, fyiChats.size,
+                        os.meka.core.domain.MailScamListRules.mailChip(mailCount, scamCount)), filter, {
                         filter = it
                         if (boxed) openGroups = NeedsYouGroupRules.pick(openGroups, it)
                     }, Modifier.padding(top = MekaSpace.m))

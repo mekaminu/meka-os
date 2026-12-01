@@ -12,25 +12,31 @@ struct NeedsYouHeaderCounts {
     let mail: Int
     /// School emails first, slice 1b: the school's emails, leading the subtitle and counted on the Decide chip.
     let school: Int
+    /// The renewals found in mail and the possible scams to check (walk-through 2026-12-01, A6: the header and the
+    /// Mail chip left the scam out while the foot said it still waited on him), counted as the Fold counts them.
+    let renewals: Int
+    let scams: Int
 
-    init(decide: Int, chats: [TriageChat], mail: Int, school: Int = 0) {
+    init(decide: Int, chats: [TriageChat], mail: Int, school: Int = 0, renewals: Int = 0, scams: Int = 0) {
         self.decide = decide
         self.school = school
+        self.renewals = renewals
+        self.scams = scams
         reply = Int(NeedsYouLayoutRules.shared.replyCount(chats: chats))
         fyi = NeedsYouLayoutRules.shared.fyi(chats: chats).count
         self.mail = mail
     }
 
-    /// "2 to decide · 4 to reply · 4 FYI", or "All clear".
+    /// "2 to decide · 4 to reply · 4 FYI · 3 mail · 1 possible scam", or "All clear" (the Fold's header, from the core).
     var subtitle: String {
-        SchoolNeedsRules.shared.withSchool(
-            subtitle: NeedsYouLayoutRules.shared.subtitle(decide: Int32(decide), reply: Int32(reply), fyi: Int32(fyi)),
-            school: Int32(school))
+        NeedsYouGroupRules.shared.subtitle(decide: Int32(decide), reply: Int32(reply), fyi: Int32(fyi), mail: Int32(mail),
+                                           renewals: Int32(renewals), school: Int32(school), scams: Int32(scams))
     }
 
-    /// All · Decide 2 · Reply 4 · FYI 4 · Mail 14.
+    /// All · Decide 2 · Reply 4 · FYI 4 · Mail 14 (Mail counts the possible scams to check too).
     var chips: [NeedsYouChip] {
-        NeedsYouLayoutRules.shared.chips(decide: Int32(decide + school), reply: Int32(reply), fyi: Int32(fyi), mail: Int32(mail))
+        NeedsYouLayoutRules.shared.chips(decide: Int32(decide + school), reply: Int32(reply), fyi: Int32(fyi),
+                                         mail: MailScamListRules.shared.mailChip(toAnswer: Int32(mail), scams: Int32(scams)))
     }
 
     /// Clear FYI shows only while there is FYI to clear.

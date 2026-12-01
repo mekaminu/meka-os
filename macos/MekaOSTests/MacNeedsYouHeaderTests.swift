@@ -26,7 +26,7 @@ final class MacNeedsYouHeaderTests: XCTestCase {
         let counts = NeedsYouHeaderCounts(decide: 2, chats: chats, mail: 14)
         XCTAssertEqual(counts.reply, 1)
         XCTAssertEqual(counts.fyi, 2)
-        XCTAssertEqual(counts.subtitle, "2 to decide · 1 to reply · 2 FYI")
+        XCTAssertEqual(counts.subtitle, "2 to decide · 1 to reply · 2 FYI · 14 mail")
         XCTAssertTrue(counts.showsClear)
         XCTAssertEqual(counts.chips.map(\.label), ["All", "Decide 2", "Reply 1", "FYI 2", "Mail 14"])
         XCTAssertEqual(NeedsYouLayoutRules.shared.CLEAR_FYI, "Clear FYI")
@@ -55,6 +55,16 @@ final class MacNeedsYouHeaderTests: XCTestCase {
         XCTAssertEqual(counts.subtitle, "All clear")
         XCTAssertFalse(counts.showsClear)
         XCTAssertEqual(counts.chips.map(\.label), ["All", "Decide", "Reply", "FYI", "Mail"])
+    }
+
+    /// Walk-through 2026-12-01, A6: the possible scam is counted where it waits (the header and the Mail chip), as the
+    /// foot names it, and never as tidied mail.
+    @MainActor
+    func testThePossibleScamIsCountedWhereItWaits() {
+        let counts = NeedsYouHeaderCounts(decide: 0, chats: [], mail: 1, scams: 1)
+        XCTAssertEqual(counts.subtitle, "1 mail · 1 possible scam")
+        XCTAssertEqual(counts.chips.map(\.label).last, "Mail 2")
+        XCTAssertEqual(MailScamListRules.shared.tidiedCount(tidiedToday: 0, scams: nil), 0)
     }
 
     @MainActor

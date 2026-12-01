@@ -51,7 +51,7 @@ class MailScamListTest {
     }
 
     @Test
-    fun theScamsCountUnderJunkAndScams() {
+    fun theScamsAreSaidUnderJunkButNeverCountedAsTidied() {
         val tiles = listOf(
             NeedsYouMailTile("84", NeedsYouMailRules.TIDIED, false, TidiedKind.ALL.id),
             NeedsYouMailTile("26", NeedsYouMailRules.NEWSLETTERS, false, TidiedKind.NEWSLETTERS.id),
@@ -60,10 +60,15 @@ class MailScamListTest {
         )
         val scams = MailScamListRules.card(listOf(item("a", warning = scam)), now, cal)
         val out = MailScamListRules.withScams(tiles, scams)
-        assertEquals(listOf("84", "26", "38", "21"), out.map { it.number })
+        // Walk-through 2026-12-01, A6: a scam still to check is never a tidied number.
+        assertEquals(listOf("84", "26", "38", "20"), out.map { it.number })
         assertEquals("20 junk and scam emails tidied today. Opens them. 1 possible scam to check, shown below", out[3].spoken)
         assertEquals(tiles, MailScamListRules.withScams(tiles, null))
-        assertEquals(85, MailScamListRules.tidiedCount(84, scams))
+        assertEquals(84, MailScamListRules.tidiedCount(84, scams))
         assertEquals(84, MailScamListRules.tidiedCount(84, null))
+        assertEquals(0, MailScamListRules.tidiedCount(0, scams))
+        assertEquals(2, MailScamListRules.mailChip(1, 1))
+        assertEquals("1 possible scam", MailScamListRules.short(1))
+        assertEquals("3 possible scams", MailScamListRules.short(3))
     }
 }

@@ -34,7 +34,7 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertEqual(head.peek, "Christmas fair")
         XCTAssertEqual(NeedsYouGroup.school.symbol, "graduationcap")
         let counts = NeedsYouHeaderCounts(decide: 1, chats: [], mail: 3, school: 2)
-        XCTAssertEqual(counts.subtitle, "2 from the school · 1 to decide")
+        XCTAssertEqual(counts.subtitle, "2 from the school · 1 to decide · 3 mail")
         XCTAssertEqual(counts.chips[1].label, "Decide 3")
     }
 

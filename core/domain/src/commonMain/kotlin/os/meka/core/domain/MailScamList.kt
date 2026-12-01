@@ -7,7 +7,8 @@ import os.meka.core.sync.fv
  * A possible scam isn't mail to answer (Meka 2026-11-18 23:34, Needs you screenshot: "Possible scam · CMC Invest" sat
  * under Mail to answer; and 2026-11-19 00:52, the same email had become a task). An email Navilife flags as a possible
  * scam ([MailScamRules.scamLine] on its warning) leaves Mail to answer, the ten-minute inbox and every "n emails need
- * you" count, and waits instead in the Mail tidied today box as **Possible scams to check**, counted with junk & scams.
+ * you" count, and waits instead in the Mail tidied today box as **Possible scams to check**, counted as waiting on him (the header,
+ * the Mail chip, the foot), never as tidied.
  * Tapped, its row opens on **Junk it & block** (Junk, and the sender's later emails to Trash) · **Move to Trash** (just
  * this email, no block; [MailScamTrashRules]) · **Not a scam** · Done.
  * Not a scam puts it back with the mail to answer. Non-AI and pure; nothing here moves or sends anything.
@@ -48,18 +49,30 @@ object MailScamListRules {
         return card.copy(title = TITLE, headline = headline(card.count), replyLine = null, moreLine = null)
     }
 
-    /** The tidied box's count with the possible scams in it: today's tidies plus the scams to check. */
-    fun tidiedCount(tidiedToday: Int, scams: MailNeedsCard?): Int = tidiedToday + (scams?.count ?: 0)
+    /**
+     * The tidied box's count: today's tidies only (walk-through 2026-12-01, A6: the scam sat under "Mail tidied today 1"
+     * with the green done count while the header and the Mail chip left it out and the foot said it still waited on
+     * him). A possible scam isn't tidied yet, so it is never in this number; it is counted where it waits instead: the
+     * header's "1 possible scam" ([NeedsYouGroupRules.subtitle]), the Mail chip ([mailChip]) and the foot's line.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun tidiedCount(tidiedToday: Int, scams: MailNeedsCard?): Int = tidiedToday
 
-    /** Junk & scams' tile with the possible scams waiting added to its number (and said aloud). */
+    /** The Mail chip's number: mail to answer plus the possible scams to check (both shown under that chip). */
+    fun mailChip(toAnswer: Int, scams: Int): Int = toAnswer + scams
+
+    /** "1 possible scam" / "2 possible scams" for the header's summary. */
+    fun short(n: Int): String = if (n == 1) "1 possible scam" else "$n possible scams"
+
+    /**
+     * Junk & scams' tile says the possible scams waiting aloud, but its number stays today's tidied junk (A6: a scam
+     * still to check is never counted as tidied, so the tiles still add up to the "tidied" figure).
+     */
     fun withScams(tiles: List<NeedsYouMailTile>, scams: MailNeedsCard?): List<NeedsYouMailTile> {
         val n = scams?.count ?: 0
         if (n == 0) return tiles
         return tiles.map { t ->
-            if (t.kind != TidiedKind.JUNK.id) t else {
-                val total = (t.number.toIntOrNull() ?: 0) + n
-                t.copy(number = total.toString(), spoken = "${t.spoken}. ${headline(n)}, shown below")
-            }
+            if (t.kind != TidiedKind.JUNK.id) t else t.copy(spoken = "${t.spoken}. ${headline(n)}, shown below")
         }
     }
 }

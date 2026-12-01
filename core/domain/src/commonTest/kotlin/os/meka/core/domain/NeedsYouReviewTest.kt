@@ -50,6 +50,10 @@ class NeedsYouReviewTest {
         assertEquals("1 to decide · 1 renewal", NeedsYouGroupRules.subtitle(1, 0, 0, 0, 1))
         assertEquals("2 mail", NeedsYouGroupRules.subtitle(0, 0, 0, 2))
         assertEquals(NeedsYouLayoutRules.ALL_CLEAR, NeedsYouGroupRules.subtitle(0, 0, 0, 0, 0))
+        // Walk-through 2026-12-01, A6: the possible scam is counted in the header as the foot names it.
+        assertEquals("1 mail · 1 possible scam", NeedsYouGroupRules.subtitle(0, 0, 0, 1, 0, 0, 1))
+        assertEquals("1 to decide · 2 possible scams", NeedsYouGroupRules.subtitle(1, 0, 0, 0, 0, 0, 2))
+        assertEquals("2 mail · 1 renewal · 1 possible scam", NeedsYouGroupRules.subtitle(0, 0, 0, 2, 1, 0, 1))
     }
 
     @Test

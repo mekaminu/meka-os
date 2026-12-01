@@ -170,6 +170,9 @@ class NeedsYouScamScreensTest {
         // never "Approvals, replies and decisions land here" as if nothing were pending.
         reach(name, ScreenShots.plainText(NeedsYouStackRules.STILL_WAITING, substring = true), "the empty state's still-waiting line")
         if (onScreen(NeedsYouStackRules.EMPTY_CAPTION.substringBefore(" land"))) fail("$name: the empty state still says ${NeedsYouStackRules.EMPTY_CAPTION}")
+        // Walk-through 2026-12-01 A6: the scam is counted where it waits (header and Mail chip), never as tidied.
+        if (!onScreen("1 mail · 1 possible scam")) fail("$name: the header leaves the possible scam out")
+        if (!onScreen("Mail 2")) fail("$name: the Mail chip leaves the possible scam out")
         if (!byHand) return
         reach(name, hasTestTag("$NEEDS_YOU_MAIL_ROW_TAG-$scam") and hasClickAction(), "the possible scam's row")[0]
             .performSemanticsAction(SemanticsActions.OnClick)
