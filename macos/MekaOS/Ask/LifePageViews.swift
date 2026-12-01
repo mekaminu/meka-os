@@ -118,7 +118,7 @@ struct LifePageCardView: View {
                                 // Two lines: a long fact or emergency line comes whole from the core (A14). A22: where it
                                 // wraps it breaks at a dot, each part keeping its page's glue ("… Fri 1 Jan / 7 work days").
                                 let line = r.line
-                                DotListText(text: line, style: .caption, glue: { DotBreak.shared.partAsDrawn(line: line, part: $0) })
+                                DotListText(text: line, style: .caption, glue: { DotBreak.shared.partAsDrawn(line: line, part: $0) }, maxLines: 2)
                                     .foregroundStyle(palette.textSecondary).lineLimit(2)
                             }
                         }

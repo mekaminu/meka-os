@@ -8418,3 +8418,8 @@ dot and drops it. Tests: core `DotBreakTest.aLifePageRowsLineBreaksAtADotKeeping
 now also fails any Life page shot whose row line ends or starts a line on "·"; `assertReadable` and the Meals and Kids by-hand
 taps read a laid row line back plain (`ScreenShots.laidText`); the Mac's
 `DotListTextTests.testALifePageRowsLineBreaksAtItsDotKeepingItsGlue`. Mac checked nightly.
+Its first push (ci run 46561864274) cut Car's MOT row: "The Golf · Every year from the date on the last certificate" fits the
+row's two lines whole but takes three laid at its dot. Core `DotBreak.laidWithin` keeps the line whole when laying it at its
+dots would take more than its `maxLines` where the whole fits; both apps' DotListText and DotListLine use it (the Mac's gains
+`maxLines`, 2 on the row line). Test: `DotBreakTest.aDotBreakNeverCutsALineThatFitsWhole`.
+

@@ -299,4 +299,18 @@ class DotBreakTest {
         assertEquals(PhraseGlue.kept("Tue 3 Nov"), DotBreak.partAsDrawn(line, "Tue 3 Nov"))
         assertEquals("", DotBreak.partAsDrawn(line, ""))
     }
+
+    @Test fun aDotBreakNeverCutsALineThatFitsWhole() {
+        // A22, CI run 46561864274: Car's "The Golf · Every year from the date on the last certificate" fits a row's two
+        // lines whole but takes three laid at its dot, so it was cut with "…"; within two lines it stays whole.
+        val line = "The Golf · Every year from the date on the last certificate"
+        val glue: (String) -> String = { DotBreak.partAsDrawn(line, it) }
+        val count: (String) -> Int = { laidLines(it, 32).size }
+        assertTrue(DotBreak.laid(line, count, glue).contains(DotBreak.BREAK))
+        assertEquals(3, count(DotBreak.laid(line, count, glue)))
+        assertEquals(line, DotBreak.laidWithin(line, count, glue, 2))
+        // With room for three, it is laid at its dot as before.
+        assertEquals(DotBreak.laid(line, count, glue), DotBreak.laidWithin(line, count, glue, 3))
+    }
 }
+

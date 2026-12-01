@@ -37,10 +37,13 @@ struct DotListText: View {
     let text: String
     let style: Style
     var glue: (String) -> String = { LoneWordGlue.shared.measured(line: $0) }
+    /// Laid at its dots only while that fits in this many lines where the whole line does (A22: Car's MOT row).
+    var maxLines: Int = Int(Int32.max)
     @State private var width: CGFloat = 0
 
     var body: some View {
-        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(style.baseSize), weight: style.weight, glue: glue)
+        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(style.baseSize), weight: style.weight, glue: glue,
+                                      maxLines: maxLines)
         Text(laid)
             .font(style.font)
             .fixedSize(horizontal: false, vertical: true)
@@ -53,10 +56,11 @@ struct DotListText: View {
 enum DotListLayout {
     /// [text] laid for [width] points of the system font at [size] and [weight]; before the width is known it reads as [glue] makes it.
     static func laid(_ text: String, width: CGFloat, size: CGFloat, weight: NSFont.Weight = .regular,
-                     glue: @escaping (String) -> String) -> String {
+                     glue: @escaping (String) -> String, maxLines: Int = Int(Int32.max)) -> String {
         guard width > 0 else { return glue(text) }
         let font = NSFont.systemFont(ofSize: size, weight: weight)
-        return DotBreak.shared.laid(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width))) }, glue: glue)
+        return DotBreak.shared.laidWithin(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width))) },
+                                          glue: glue, maxLines: Int32(maxLines))
     }
 
     /// How many lines [s] takes at [width] in [font].

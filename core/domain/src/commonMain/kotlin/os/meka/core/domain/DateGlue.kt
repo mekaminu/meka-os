@@ -490,6 +490,18 @@ object DotBreak {
         return drawn(lines)
     }
 
+    /**
+     * [laid], unless laying it at its dots takes more than [maxLines] lines where the whole line fits in them: then the
+     * line as [glue] makes it, so a dot break never cuts what was whole (A22: Car's "The Golf · Every year from the date
+     * on the last certificate" fits two lines whole but three laid, and a row's line keeps two).
+     */
+    fun laidWithin(line: String, lineCount: (String) -> Int, glue: (String) -> String, maxLines: Int): String {
+        val laid = laid(line, lineCount, glue)
+        if (!laid.contains(BREAK) || lineCount(laid) <= maxLines) return laid
+        val whole = glue(line)
+        return if (lineCount(whole) <= maxLines) whole else laid
+    }
+
     /** [laid] read back as one plain line, for search, speech and a screen test that compares it with its line. */
     fun plain(laid: String): String = DateGlue.plain(laid).replace(BREAK, " · ")
 

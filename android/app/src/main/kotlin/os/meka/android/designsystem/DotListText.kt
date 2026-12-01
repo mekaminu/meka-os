@@ -42,9 +42,9 @@ fun DotListText(
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
         val width = constraints.maxWidth
-        val laid = remember(text, width, style) {
+        val laid = remember(text, width, style, maxLines) {
             if (width == Constraints.Infinity) glue(text)
-            else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
+            else DotBreak.laidWithin(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue, maxLines)
         }
         val said = DotBreak.plain(laid)
         Text(laid, style = style, color = color, maxLines = maxLines, textAlign = textAlign, overflow = overflow,
@@ -69,9 +69,9 @@ fun DotListLine(
 ) {
     val measurer = rememberTextMeasurer()
     var width by remember { mutableIntStateOf(0) }
-    val laid = remember(text, width, style) {
+    val laid = remember(text, width, style, maxLines) {
         if (width <= 0) glue(text)
-        else DotBreak.laid(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue)
+        else DotBreak.laidWithin(text, { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }, glue, maxLines)
     }
     val spoken = DotBreak.plain(laid)
     Text(laid, style = style, color = color, maxLines = maxLines, overflow = overflow,
