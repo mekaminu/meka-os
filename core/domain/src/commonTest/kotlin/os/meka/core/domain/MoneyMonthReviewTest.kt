@@ -59,7 +59,9 @@ class MoneyMonthReviewTest {
         val v = assertNotNull(MoneyMonthReview.view(ls, month(2026, 9), day(2026, 10, 17)))
         assertTrue(v.firstLit)
         assertTrue(v.sentences[0].endsWith("so £960 more went out than came in."), v.sentences[0])
-        assertTrue(v.sentences[1].contains("1-month average"), v.sentences[1])
+        // Found and fixing week 6, A8: one month before it is named, never "your 1-month average".
+        assertTrue(v.sentences[1].startsWith("That's ") && v.sentences[1].endsWith(" than in August."), v.sentences[1])
+        assertTrue(v.sentences.none { it.contains("1-month") } && v.lines.none { it.contains("1-month") }, v.lines.toString())
         // No new-place sentence without six months of statements before it.
         assertTrue(v.sentences.none { it.startsWith("New this month") })
     }

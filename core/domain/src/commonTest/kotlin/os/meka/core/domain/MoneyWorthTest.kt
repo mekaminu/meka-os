@@ -51,6 +51,21 @@ class MoneyWorthTest {
     }
 
     @Test
+    fun theWaitingLineNamesTheAccountItWaitsFor() {
+        // Found and fixing week 6, A8: never "once a second month is in your statements" beside months of statements.
+        assertEquals("Savings' statements start in October, so the line starts in November.", MoneyWorth.chartWaitLine("Savings", 2026 * 12 + 9))
+        assertEquals("Joint account's statements start in December, so the line starts in January.", MoneyWorth.chartWaitLine("Joint account", 2026 * 12 + 11))
+        assertEquals(MoneyWorth.CHART_ONE, MoneyWorth.chartWaitLine(" ", 2026 * 12 + 9))
+        val accounts = listOf(
+            MoneyAccount("a-current", "Current account", "csv", 1L, MoneyBalance(100_000, today, typed = false)),
+            MoneyAccount("a-saver", "Savings", "csv", 1L, MoneyBalance(80_000, today, typed = true)),
+        )
+        val lines = listOf(Triple("a-current", d(8, 3), -1_000L), Triple("a-current", d(10, 3), -1_000L), Triple("a-saver", d(10, 12), 5_000L))
+        val v = MoneyWorth.view(accounts, emptyList(), emptyList(), lines, today)
+        assertEquals("Savings' statements start in October, so the line starts in November.", v.chartLine)
+    }
+
+    @Test
     fun theTotalCountsBalancesCardsAndTypedThingsAndSaysWhatIsMissing() {
         val accounts = listOf(
             MoneyAccount("a-current", "Current account", "csv", 1L, MoneyBalance(184_000, d(10, 16), typed = false)),

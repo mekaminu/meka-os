@@ -137,17 +137,23 @@ object MoneyMonthReview {
         val prior = (1..6).map { month - it }.filter { it >= firstMonth && byMonth[it].orEmpty().isNotEmpty() }
         val priorSpend = prior.map { spendOf(byMonth[it].orEmpty()) }
         val avgTotal = if (prior.isEmpty()) null else priorSpend.sumOf { it.values.sum() } / prior.size
-        val span = if (prior.size == 6) "6-month" else "${prior.size}-month"
+        // Found and fixing week 6, A8 (g1a 1): one month before it read "your 1-month average" while Plan said "your
+        // 2-month average" of the same statements; one month is named ("than August"), like Plan's [MoneyRules.averageName].
+        val avg = if (prior.size == 1) "in ${CivilDate.MONTH_LONG[prior.single() % 12]}" else "your ${prior.size}-month average"
         avgTotal?.let { a ->
             short += when {
-                spent - a >= SAME_PENCE -> "${fmt(spent - a)} over your $span average"
-                a - spent >= SAME_PENCE -> "${fmt(a - spent)} under your $span average"
-                else -> "About your $span average"
+                prior.size == 1 && spent - a >= SAME_PENCE -> "${fmt(spent - a)} more than $avg"
+                prior.size == 1 && a - spent >= SAME_PENCE -> "${fmt(a - spent)} less than $avg"
+                prior.size == 1 -> "About the same as $avg"
+                spent - a >= SAME_PENCE -> "${fmt(spent - a)} over $avg"
+                a - spent >= SAME_PENCE -> "${fmt(a - spent)} under $avg"
+                else -> "About $avg"
             }
             out += when {
-                spent - a >= SAME_PENCE -> "That's ${fmt(spent - a)} more than your $span average."
-                a - spent >= SAME_PENCE -> "That's ${fmt(a - spent)} less than your $span average."
-                else -> "That's about your $span average."
+                spent - a >= SAME_PENCE -> "That's ${fmt(spent - a)} more than $avg."
+                a - spent >= SAME_PENCE -> "That's ${fmt(a - spent)} less than $avg."
+                prior.size == 1 -> "That's about the same as $avg."
+                else -> "That's about $avg."
             }
         }
 

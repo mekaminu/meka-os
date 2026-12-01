@@ -73,7 +73,7 @@ data class MoneyWorthView(
 )
 
 /** An account's figures for the history: its id, current balance (signed) and day, and its statement lines (day, pence). */
-data class MoneyWorthAccount(val id: String, val balance: Long, val day: Long, val lines: List<Pair<Long, Long>>)
+data class MoneyWorthAccount(val id: String, val balance: Long, val day: Long, val lines: List<Pair<Long, Long>>, val name: String = "")
 
 object MoneyWorth {
     const val HEAD = "NET WORTH"
@@ -87,6 +87,18 @@ object MoneyWorth {
     const val FOOT_TRADING = "Past months work each account's balance back through its statements; cards, trading and what you type stay at today's figures · trading in pounds at the European Central Bank's rate"
     const val NO_RATE = "Hyperliquid · counted once today's dollar rate is in"
     const val CHART_ONE = "The line starts once a second month is in your statements."
+
+    /**
+     * Found and fixing week 6, A8 (g1a 1): "once a second month is in your statements" sat beside a current account whose
+     * statements cover August to October, so Money seemed unsure how many months it had. The line waits for the account
+     * whose statements start latest; say which one and when the line starts: "Savings' statements start in October, so
+     * the line starts in November." [CHART_ONE] when the account has no name.
+     */
+    fun chartWaitLine(name: String, firstMonth: Int): String {
+        if (name.isBlank()) return CHART_ONE
+        val owner = if (name.endsWith("s")) "$name'" else "$name's"
+        return "$owner statements start in ${CivilDate.MONTH_LONG[firstMonth % 12]}, so the line starts in ${CivilDate.MONTH_LONG[(firstMonth + 1) % 12]}."
+    }
     const val BAD = "Type a name and an amount, e.g. Pension £42,000, Car 8.5k or Car loan £3,200."
     const val NO_NAME = "Say what it is first, e.g. Pension £42,000."
     const val BALANCE_HINT = "Balance now, e.g. £1,240"
@@ -234,7 +246,7 @@ object MoneyWorth {
                 rows += MoneyWorthRow(a.id, a.name, ACCOUNT, "", "No balance yet · type it to count it", owes = false,
                     needsBalance = true, removable = false, spoken = "${a.name}, no balance yet")
             } else {
-                history += MoneyWorthAccount(a.id, b.pence, b.day, byAccount[a.id].orEmpty())
+                history += MoneyWorthAccount(a.id, b.pence, b.day, byAccount[a.id].orEmpty(), a.name)
                 val asOf = if (b.day == today) "today" else CivilDate.shortLabel(b.day)
                 rows += MoneyWorthRow(a.id, a.name, ACCOUNT, signed(b.pence), "Balance · ${if (b.typed) "typed" else "from your statement"} · $asOf",
                     owes = b.pence < 0, needsBalance = false, removable = false, spoken = "${a.name}, balance ${signed(b.pence)}")
@@ -290,7 +302,9 @@ object MoneyWorth {
         val chartLine = when {
             !counted -> null
             points.size >= 2 -> "${points.first().label} – ${points.last().label} · tap a month for its total"
-            history.isNotEmpty() -> CHART_ONE
+            history.isNotEmpty() -> history.filter { it.lines.isNotEmpty() }
+                .maxByOrNull { a -> MoneyRules.monthOf(a.lines.minOf { it.first }) }
+                ?.let { a -> chartWaitLine(a.name, MoneyRules.monthOf(a.lines.minOf { it.first })) } ?: CHART_ONE
             else -> null
         }
         val spoken = if (counted) "Net worth ${signed(total)}. ${split.orEmpty()}. ${change.orEmpty()}" else EMPTY
