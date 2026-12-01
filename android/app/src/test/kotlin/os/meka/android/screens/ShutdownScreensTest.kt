@@ -43,6 +43,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.today.ShutdownPane
 import os.meka.core.domain.AlarmRules
+import os.meka.core.domain.LocalClock
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.EventFields
 import os.meka.core.domain.Feeling
@@ -234,6 +235,10 @@ class ShutdownScreensTest {
         val p = v.tomorrow
         val w = core.wakeView.value
         val h = ShutdownRules.heading(p, titled = false)
+        // Walk-through 2026-12-01 A7: the suggested wake time comes before tomorrow's first thing (06:40 sat over a 07:00 gym).
+        val firstMin = p.first?.time?.takeIf { it.length == 5 && it[2] == ':' }?.let { it.take(2).toInt() * 60 + it.drop(3).toInt() }
+        if (firstMin != null && w.suggestion != null && w.suggestion!!.minute + w.bufferMin > firstMin)
+            fail("$name: the wake alarm suggests ${LocalClock.formatMinute(w.suggestion!!.minute)} with tomorrow starting at ${p.first?.time}")
         val lines = listOfNotNull(
             v.doneCountLine, ShutdownCardChoiceRules.under(v.cardOff, v.onLeave), h.first, p.workLine, h.counts, p.weatherLine,
             p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER,

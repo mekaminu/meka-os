@@ -15314,7 +15314,7 @@ class MekaCore(
         _goals.value = goalsNow
         _workMode.value = workState
         _shutdown.value = shutdownNow
-        _wake.value = alarms.wakeView(dayEvents, hoursOf(workState, todayEpochDay())).let {
+        _wake.value = alarms.wakeView(dayEvents, hoursOf(workState, todayEpochDay()), all).let {
             it.copy(trains = os.meka.core.domain.CommuteDisruptionRules.offer(lineStatus.snapshot(), it, nowMs(), ZoneCalendar(timeZone)))
         }
         // Live trains, slice 5: this morning's wake alarm rings with the train to leave for.

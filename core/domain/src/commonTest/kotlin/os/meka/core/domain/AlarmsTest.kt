@@ -54,6 +54,36 @@ class AlarmsTest {
         assertNull(AlarmRules.suggest(AlarmRules.firstCommitment(sat, emptyList(), work, cal), 60))
     }
 
+    private fun task(title: String, scheduled: Long?, lifecycle: Lifecycle = Lifecycle.ACTIVE, eventId: String? = null) =
+        Task(title, title, null, lifecycle, null, scheduled, null, 0, null, null, 0, null, false, eventId = eventId)
+
+    @Test
+    fun aTaskTimedThatMorningCountsLikeAnEvent() {
+        // Walk-through 2026-12-01 A7: Shutdown said 06:40 from work at 09:00 with "07:00 Gym before work" on its card.
+        val gym = task("Gym before work", ms(fri, 7 * 60))
+        val s = AlarmRules.suggest(AlarmRules.firstCommitment(fri, emptyList(), work, cal, listOf(gym)), 60)!!
+        assertEquals(6 * 60, s.minute)
+        assertEquals("Gym before work at 07:00 · 1 h to get ready", s.line)
+        // With 30 minutes to get ready it is 06:30, never after the gym has started.
+        assertEquals(6 * 60 + 30, AlarmRules.suggest(AlarmRules.firstCommitment(fri, emptyList(), work, cal, listOf(gym)), 30)!!.minute)
+        // A task after he has left for work, one done, one with no time, one on another day, one before 04:00 and a
+        // task that is a calendar event's own (the event already counts) leave work as the first thing.
+        val others = listOf(
+            task("Lunch walk", ms(fri, 12 * 60)),
+            task("Done gym", ms(fri, 6 * 60), Lifecycle.DONE),
+            task("No time", null),
+            task("Thursday's gym", ms(thu, 7 * 60)),
+            task("Night feed", ms(fri, 3 * 60)),
+            task("Event's task", ms(fri, 6 * 60), eventId = "e1"),
+        )
+        val w = AlarmRules.firstCommitment(fri, emptyList(), work, cal, others)!!
+        assertTrue(w.isWork)
+        // The view takes them too: the wake view suggests 06:00.
+        at(thu, 20 * 60)
+        assertEquals("06:00", alarms(fold).wakeView(emptyList(), work, listOf(gym)).timeLabel)
+        assertEquals("Suggested from Gym before work at 07:00 · 1 h to get ready", alarms(fold).wakeView(emptyList(), work, listOf(gym)).line)
+    }
+
     @Test
     fun bankHolidaysAndDaysOffHaveNoWorkStart() {
         val holidays = HolidayCalendar(mapOf(fri to "Bank holiday"))

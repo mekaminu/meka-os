@@ -7,7 +7,7 @@ import os.meka.core.sync.fv
 /**
  * Alarms (build plan M1, Meka 2026-10-07), slice 1: the **smart wake alarm**. Non-AI, pure rules plus a small store.
  *
- * - MEKA suggests a wake time from tomorrow's first commitment (the first timed event from 04:00, or the start of work
+ * - MEKA suggests a wake time from tomorrow's first commitment (the first timed event or task from 04:00, or the start of work
  *   on a work day, whichever comes first) less Meka's get-ready buffer (prep and commute; 60 min until changed),
  *   rounded down to five minutes and never before 04:00. Nothing early tomorrow: no suggestion, he can still set one.
  * - Nothing rings until Meka sets it (in the evening shutdown, or from Ask → More → Alarms): the set time then stays
@@ -182,16 +182,27 @@ object AlarmRules {
      * of bed first. On an office day the shift counts from when he has to leave ([CommuteRules.toWorkOn]): work at
      * 09:00 with a 1 h 20 commute comes before an 08:30 event at home. Events win a tie.
      */
-    fun firstCommitment(epochDay: Long, events: List<CalendarEvent>, work: WorkHours, cal: LocalCalendar): WakeCommitment? {
+    fun firstCommitment(
+        epochDay: Long,
+        events: List<CalendarEvent>,
+        work: WorkHours,
+        cal: LocalCalendar,
+        tasks: List<Task> = emptyList(),
+    ): WakeCommitment? {
         val from = cal.toEpochMs(epochDay, EARLIEST_COMMITMENT_MIN)
         val end = cal.toEpochMs(epochDay + 1, 0)
-        val event = events.filter { !it.allDay && it.startAtMs >= from && it.startAtMs < end }
-            .minWithOrNull(compareBy<CalendarEvent> { it.startAtMs }.thenBy { it.title })
+        // Walk-through 2026-12-01 A7: a task with a time that morning ("07:00 Gym before work") needs him up as an
+        // event does; the suggestion said 06:40 from work at 09:00 with the gym at 07:00 on the same card.
+        val timed = events.filter { !it.allDay && it.startAtMs >= from && it.startAtMs < end }
+            .map { it.startAtMs to it.title.trim().ifEmpty { "First event" } } +
+            tasks.filter { (it.lifecycle == Lifecycle.ACTIVE || it.lifecycle == Lifecycle.INBOX) && it.eventId == null }
+                .mapNotNull { t -> t.scheduledAtMs?.takeIf { it >= from && it < end }?.let { it to t.title.trim().ifEmpty { "First task" } } }
+        val event = timed.minWithOrNull(compareBy<Pair<Long, String>> { it.first }.thenBy { it.second })
         val shift = work.blocks(epochDay, cal).firstOrNull { it.startMs >= from && it.startMs < end }
         val commute = shift?.let { CommuteRules.toWorkOn(work, epochDay) } ?: 0
         return when {
-            event != null && (shift == null || event.startAtMs <= shift.startMs - commute * 60_000L) ->
-                WakeCommitment(cal.minuteOfDay(event.startAtMs), event.title.trim().ifEmpty { "First event" }, isWork = false)
+            event != null && (shift == null || event.first <= shift.startMs - commute * 60_000L) ->
+                WakeCommitment(cal.minuteOfDay(event.first), event.second, isWork = false)
             shift != null -> WakeCommitment(shift.startMinute, WorkHours.TITLE, isWork = true, commuteMin = commute)
             else -> null
         }
@@ -232,8 +243,9 @@ object AlarmRules {
         events: List<CalendarEvent>,
         work: WorkHours,
         bufferMin: Int,
+        tasks: List<Task> = emptyList(),
     ): WakeView {
-        val suggestion = suggest(firstCommitment(wakeDay, events, work, cal), bufferMin)
+        val suggestion = suggest(firstCommitment(wakeDay, events, work, cal, tasks), bufferMin)
         val set = alarm?.takeIf { !it.off && it.dismissedAtMs == null }?.minute
         val minute = set ?: suggestion?.minute ?: DEFAULT_WAKE_MIN
         val earlier = set != null && suggestion != null && suggestion.minute < set
@@ -464,9 +476,10 @@ class Alarms(
     /** The quick alarms and timers still to ring (or ringing), soonest first, for Today. */
     fun quickItems(): List<QuickAlarmItem> = QuickAlarmRules.items(all(), nowMs(), calendar)
 
-    fun wakeView(events: List<CalendarEvent>, work: WorkHours): WakeView {
+    /** [tasks]: his tasks; an open one timed that morning counts as a commitment (A7, the 07:00 gym). */
+    fun wakeView(events: List<CalendarEvent>, work: WorkHours, tasks: List<Task> = emptyList()): WakeView {
         val day = wakeDay()
-        return AlarmRules.view(nowMs(), calendar, day, alarm(AlarmRules.wakeId(day)), events, work, bufferMin())
+        return AlarmRules.view(nowMs(), calendar, day, alarm(AlarmRules.wakeId(day)), events, work, bufferMin(), tasks)
     }
 
     fun next(): AlarmRing? {
