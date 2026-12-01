@@ -546,7 +546,7 @@ private fun DayListRowView(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = MekaSpace.xxs)) {
                         time?.let { Text(it, style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1) }
                         r.area?.let { a ->
-                            if (time != null) Spacer(Modifier.width(MekaSpace.s))
+                            if (time != null) Spacer(Modifier.width(MekaSpace.xs))
                             Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
                             Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
                                 modifier = Modifier.padding(start = MekaSpace.xxs))
