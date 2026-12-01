@@ -47,6 +47,17 @@ class DotBreakTest {
         assertEquals("1 change.", got.last())
     }
 
+    @Test fun todaysScheduleLabelBreaksAtADotInCapitals() {
+        // Walk-through 2026-11-22, A22 (g3b 9): the cover's label read "SCHEDULE · 1 ALL DAY · AT WORK UNTIL / 17:30 · 2 EVENTS".
+        val line = "Schedule · 1 all day · At work until 17:30 · 2 events"
+        val laid = DotBreak.laid(line, { laidLines(it, 30).size }, EveningCardRules::scheduleLabelGlued)
+        val got = laidLines(laid, 30).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("SCHEDULE · 1 ALL DAY", "AT WORK UNTIL 17:30 · 2 EVENTS"), got)
+        assertEquals(line.uppercase(), DotBreak.plain(laid))
+        // A label that fits reads as it always did.
+        assertEquals(LoneWordGlue.kept(line).uppercase(), DotBreak.laid(line, { laidLines(it, 80).size }, EveningCardRules::scheduleLabelGlued))
+    }
+
     @Test fun tomorrowsPeekBreaksAtADot() {
         // Walk-through 2026-11-22, A22: "Tomorrow · Thu 22 Oct · 1 event · / 2 tasks · 1 bill due · first 07:00 Gym".
         val line = "Tomorrow · Thu 22 Oct · 1 event · 2 tasks · 1 bill due · first 07:00 Gym before work"

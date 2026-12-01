@@ -480,7 +480,8 @@ struct TodayView: View {
             // (core ScheduleCardRules), headed SCHEDULE: "All day" in the narrow time column of the first all-day row, the
             // earlier fold, then the rows without the free gaps (the now line still says what's free from now).
             if tl.head != nil {
-                SectionLabel(LoneWordGlue.shared.kept(line: EveningCardRules.shared.scheduleLabel(sectionLabel: tl.sectionLabel)), palette)
+                // A22 (walk-through 2026-11-22, g3b 9): where it wraps it breaks at a dot, as on the Fold.
+                DotSectionLabel(text: EveningCardRules.shared.scheduleLabel(sectionLabel: tl.sectionLabel), palette: palette)
                     .staggeredAppear(step(.timeline), play: play)
                 ScheduleCard(palette: palette) {
                     let shown = AllDayRules.shared.shown(items: tl.allDayItems, open: allDayOpen)
@@ -861,6 +862,28 @@ struct SectionLabel: View {
         Text(text.uppercased())
             .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
             .foregroundStyle(palette.textTertiary)
+            .padding(.bottom, MekaSpace.xxs)
+    }
+}
+
+/// Walk-through 2026-11-22, A22, as the Fold's `SectionLabel(dots = true)`: Today's " · " SCHEDULE label laid at its dots
+/// for its width, each part kept whole as before and in capitals ("SCHEDULE · 1 ALL DAY / AT WORK UNTIL 17:30 · 2 EVENTS").
+struct DotSectionLabel: View {
+    let text: String
+    let palette: MekaPalette
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let laid = DotListLayout.laid(text, width: width, size: MekaTextScale.size(11), weight: .semibold,
+                                      glue: { EveningCardRules.shared.scheduleLabelGlued(part: $0) },
+                                      kern: MekaType.sectionLabelTracking)
+        Text(laid)
+            .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+            .foregroundStyle(palette.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .accessibilityLabel(DotBreak.shared.plain(laid: laid))
             .padding(.bottom, MekaSpace.xxs)
     }
 }

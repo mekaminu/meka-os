@@ -8423,3 +8423,13 @@ row's two lines whole but takes three laid at its dot. Core `DotBreak.laidWithin
 dots would take more than its `maxLines` where the whole fits; both apps' DotListText and DotListLine use it (the Mac's gains
 `maxLines`, 2 on the row line). Test: `DotBreakTest.aDotBreakNeverCutsALineThatFitsWhole`.
 
+### Found and fixing, week 5 · slice 214 (2026-12-01)
+A22 (walk-through 2026-11-22, g3b 9): Today's schedule label read "SCHEDULE · 1 ALL DAY · AT WORK UNTIL / 17:30 · 2 EVENTS"
+on the cover, splitting "until" from its time (the lone-word glue held "17:30 · 2 EVENTS" together, so the break fell inside
+the part before). Core `EveningCardRules.scheduleLabelGlued(part)` is the label's glue for `DotBreak.laid`: each part kept by
+`LoneWordGlue.kept` as the label always was, in capitals. The Fold's `SectionLabel` gains `dots` (Today's three `Headed`
+schedule heads pass it), drawn by `DotListText` (tagged `section-label`); the Mac's `DotSectionLabel` lays it with
+`DotListLayout`, which now measures with the label's tracking (`kern`). Where it wraps it breaks at a dot and drops it
+("SCHEDULE · 1 ALL DAY / AT WORK UNTIL 17:30 · 2 EVENTS"); a label that fits reads exactly as before. Tests: core
+`DotBreakTest.todaysScheduleLabelBreaksAtADotInCapitals`; the Fold's `TodayScreensTest` schedule shots fail a label line
+that ends on "·" or breaks inside a part; the Mac's `DotListTextTests.testTodaysScheduleLabelBreaksAtADot`. Mac checked nightly.

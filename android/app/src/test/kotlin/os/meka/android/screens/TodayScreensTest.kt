@@ -47,6 +47,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import os.meka.core.domain.TodayBesideRules
 import androidx.compose.ui.semantics.SemanticsProperties
+import os.meka.core.domain.DotBreak
 import androidx.compose.ui.semantics.getOrNull
 import os.meka.android.today.TodayRoute
 import os.meka.android.today.DoneFoldLine
@@ -469,6 +470,9 @@ class TodayScreensTest {
         val schedLabel = os.meka.core.domain.LoneWordGlue.kept(EveningCardRules.scheduleLabel(core.today.value.timeline.sectionLabel)).uppercase()
         ScreenShots.assertNoDotEndingALine(compose, name, listOf(schedLabel))
         ScreenShots.assertNoLoneWords(compose, name, listOf(schedLabel))
+        // Walk-through 2026-11-22, A22 (g3b 9): the cover's label read "… AT WORK UNTIL / 17:30 · 2 EVENTS". Where it wraps,
+        // every line ends at one of its dots (dropped), never inside a part.
+        assertScheduleLabelWrapsAtDots(name, schedLabel)
         // The open Fold's right column lays out what fits its screen; the late dinner is under it there.
         if (name.startsWith("cover")) ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[3])
         // Walk-through week 4, A6 (3): on the open Fold the health line and setup card headed the right column and the
@@ -512,6 +516,23 @@ class TodayScreensTest {
                 val target = compose.onAllNodes(m).fetchSemanticsNodes().first().boundsInRoot
                 if (target.top < words.bottom) fail("$name: $link's target reaches over the card's label")
             }
+        }
+    }
+
+    private fun assertScheduleLabelWrapsAtDots(name: String, label: String) {
+        if (compose.onAllNodesWithTag("section-label", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            return fail("$name: the SCHEDULE label isn't laid by its dots")
+        val node = compose.onAllNodes(ScreenShots.laidText(label), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: return fail("$name: no SCHEDULE label")
+        val text = node.config[SemanticsProperties.Text].joinToString("") { it.text }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.firstOrNull() ?: return fail("$name: no layout for the SCHEDULE label")
+        val parts = DotBreak.plain(label).split(" · ")
+        for (line in 0 until r.lineCount - 1) {
+            val words = os.meka.core.domain.DateGlue.plain(text.substring(r.getLineStart(line), r.getLineEnd(line))).trim()
+            if (DotBreak.dotEndsLine(words)) fail("$name: the SCHEDULE label ends a line on a dot (\"$words\")")
+            if (parts.none { words.endsWith(it) }) fail("$name: the SCHEDULE label breaks inside a part (\"$words\")")
         }
     }
 

@@ -116,6 +116,13 @@ object EveningCardRules {
         if (sectionLabel.startsWith(TimelineRules.SECTION)) SCHEDULE + sectionLabel.removePrefix(TimelineRules.SECTION) else sectionLabel
 
     /**
+     * Walk-through 2026-11-22, A22 (g3b 9): one part of the schedule label as it's drawn, kept whole by [LoneWordGlue.kept]
+     * as the label always was and in capitals, for [DotBreak.laid] to lay the label at its dots where it wraps
+     * ("SCHEDULE · 1 ALL DAY / AT WORK UNTIL 17:30 · 2 EVENTS", never "… AT WORK UNTIL / 17:30 · 2 EVENTS").
+     */
+    fun scheduleLabelGlued(part: String): String = LoneWordGlue.kept(part).uppercase()
+
+    /**
      * The inline add line under Today's tasks (it opens the Day list, where Enter adds one after another). Walk-through
      * 2026-11-22 A22: "+ Add for today · Enter for the next" was a keyboard hint on a touch screen; the line says what a
      * tap does, and the Day list's own add bar keeps the Enter prompt where there's a field to type in.

@@ -155,5 +155,18 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(lines, ["Mon 21 Dec – Fri 1 Jan", "7 work days"], laid)
         XCTAssertEqual(DotListLayout.laid(line, width: 600, size: 11, glue: glue), line)
     }
+    /// Walk-through 2026-11-22, A22 (g3b 9): Today's SCHEDULE label breaks at a dot in capitals, never "UNTIL / 17:30".
+    func testTodaysScheduleLabelBreaksAtADot() {
+        let line = "Schedule · 1 all day · At work until 17:30 · 2 events"
+        let glue: (String) -> String = { EveningCardRules.shared.scheduleLabelGlued(part: $0) }
+        let laid = DotListLayout.laid(line, width: 190, size: 11, weight: .semibold, glue: glue, kern: 0.88)
+        XCTAssertTrue(laid.contains("\n"), laid)
+        for l in laid.components(separatedBy: "\n").dropLast() {
+            XCTAssertFalse(DateGlue.shared.plain(line: l).hasSuffix("UNTIL"), laid)
+            XCTAssertFalse(DotBreak.shared.dotEndsLine(laidLine: l), laid)
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line.uppercased())
+        XCTAssertEqual(DotListLayout.laid(line, width: 900, size: 11, weight: .semibold, glue: glue, kern: 0.88), glue(line))
+    }
 }
 

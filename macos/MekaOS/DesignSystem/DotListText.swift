@@ -55,19 +55,20 @@ struct DotListText: View {
 
 enum DotListLayout {
     /// [text] laid for [width] points of the system font at [size] and [weight]; before the width is known it reads as [glue] makes it.
+    /// [kern] is the text's tracking (a section label's), so the measure matches what's drawn.
     static func laid(_ text: String, width: CGFloat, size: CGFloat, weight: NSFont.Weight = .regular,
-                     glue: @escaping (String) -> String, maxLines: Int = Int(Int32.max)) -> String {
+                     glue: @escaping (String) -> String, maxLines: Int = Int(Int32.max), kern: CGFloat = 0) -> String {
         guard width > 0 else { return glue(text) }
         let font = NSFont.systemFont(ofSize: size, weight: weight)
-        return DotBreak.shared.laidWithin(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width))) },
+        return DotBreak.shared.laidWithin(line: text, lineCount: { KotlinInt(int: Int32(lines($0, font: font, width: width, kern: kern))) },
                                           glue: glue, maxLines: Int32(maxLines))
     }
 
-    /// How many lines [s] takes at [width] in [font].
-    static func lines(_ s: String, font: NSFont, width: CGFloat) -> Int {
+    /// How many lines [s] takes at [width] in [font] (with [kern] tracking).
+    static func lines(_ s: String, font: NSFont, width: CGFloat, kern: CGFloat = 0) -> Int {
         let rect = (s as NSString).boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font])
+            options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font, .kern: kern])
         let line = NSLayoutManager().defaultLineHeight(for: font)
         return max(1, Int((rect.height / line).rounded()))
     }

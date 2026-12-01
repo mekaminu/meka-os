@@ -3,6 +3,7 @@ package os.meka.android.today
 import os.meka.android.activity.ActivityPane
 import os.meka.android.ask.TrainQueuePane
 import os.meka.android.ask.WeekAheadPane
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.TickSize
@@ -1421,7 +1422,9 @@ private fun TodayPane(
             // "All day" in the narrow time column of the first all-day row, the earlier fold, then the rows without the
             // free gaps; each row draws its slice of the card, so rows still glide in and out on their own.
             if (head != null) {
-                val scheduleLabel = os.meka.core.domain.LoneWordGlue.kept(EveningCardRules.scheduleLabel(tl.sectionLabel))
+                // A22 (walk-through 2026-11-22, g3b 9): where it wraps it breaks at a dot and drops it, each part glued
+                // as before ("SCHEDULE · 1 ALL DAY / AT WORK UNTIL 17:30 · 2 EVENTS", never "UNTIL / 17:30").
+                val scheduleLabel = EveningCardRules.scheduleLabel(tl.sectionLabel)
                 val allShown = AllDayRules.shown(tl.allDayItems, allDayOpen)
                 val allMore = AllDayRules.moreLabel(tl.allDayItems, allDayOpen)
                 val cardRows = ScheduleCardRules.rows(tl.rows)
@@ -1432,7 +1435,7 @@ private fun TodayPane(
                 val rowsAt = earlierAt + (if (tl.earlierLabel != null) 1 + earlierShown.size else 0)
                 fun edge(i: Int) = ScheduleCardRules.edge(i, cardCount)
                 itemsIndexed(allShown, key = { _, a -> "a-" + a.event.id }) { i, a ->
-                    Headed(scheduleLabel.takeIf { i == 0 }, Modifier.animateItem().appear(rememberAppearance(dayStep, play))) { m ->
+                    Headed(scheduleLabel.takeIf { i == 0 }, dots = true, modifier = Modifier.animateItem().appear(rememberAppearance(dayStep, play))) { m ->
                         InScheduleCard {
                             AllDayRow(a, m.scheduleSegment(edge(i)), openEvent, eventHandlers, timeLabel = ScheduleCardRules.allDayTime(i))
                         }
@@ -1447,7 +1450,7 @@ private fun TodayPane(
                 }
                 tl.earlierLabel?.let { label ->
                     item(key = "earlier") {
-                        Headed(scheduleLabel.takeIf { head == DayHead.EARLIER }, Modifier.animateItem().appear(rememberAppearance(dayStep, play))) { m ->
+                        Headed(scheduleLabel.takeIf { head == DayHead.EARLIER }, dots = true, modifier = Modifier.animateItem().appear(rememberAppearance(dayStep, play))) { m ->
                             InScheduleCard { EarlierToggle(label, earlierOpen, { earlierOpen = !earlierOpen }, m.scheduleSegment(edge(earlierAt))) }
                         }
                     }
@@ -1458,7 +1461,7 @@ private fun TodayPane(
                     }
                 }
                 itemsIndexed(cardRows, key = { _, r -> "r-" + r.id }) { i, r ->
-                    Headed(scheduleLabel.takeIf { i == 0 && head == DayHead.ROW }, Modifier.animateItem().appear(rememberAppearance(rowsStep, play))) { m0 ->
+                    Headed(scheduleLabel.takeIf { i == 0 && head == DayHead.ROW }, dots = true, modifier = Modifier.animateItem().appear(rememberAppearance(rowsStep, play))) { m0 ->
                         val m = m0.scheduleSegment(edge(rowsAt + i))
                         InScheduleCard {
                         when (r.kind) {
@@ -1713,6 +1716,8 @@ internal const val DAY_LIST_EMPTY_LINK = os.meka.core.domain.DayListRules.EMPTY_
 @Composable
 internal fun Headed(
     label: String?, modifier: Modifier = Modifier,
+    /** True to lay a " · " label at its dots where it wraps ([SectionLabel]'s dots; the label comes unglued). */
+    dots: Boolean = false,
     /** A link on the heading's right ("Day list ›"), tapped for [onLink]; null for none. */
     link: String? = null, onLink: () -> Unit = {},
     /** The Today rebuild: the gold done bar under the heading (Today's own tasks); null for none. */
@@ -1721,9 +1726,9 @@ internal fun Headed(
 ) {
     if (label == null) { content(modifier); return }
     Column(modifier) {
-        if (link == null) SectionLabel(label)
+        if (link == null) SectionLabel(label, dots = dots)
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(label, Modifier.weight(1f))
+            SectionLabel(label, Modifier.weight(1f), dots = dots)
             Text(link, style = MekaType.caption, color = Meka.colors.accent,
                 modifier = Modifier.wordsTap(onClickLabel = "Open the Day list") { onLink() })
         }
@@ -1738,8 +1743,14 @@ internal fun Headed(
 private fun InScheduleCard(content: @Composable () -> Unit) = CompositionLocalProvider(LocalScheduleCard provides true, content = content)
 
 @Composable
-internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = modifier.padding(bottom = MekaSpace.xxs))
+internal fun SectionLabel(text: String, modifier: Modifier = Modifier, dots: Boolean = false) {
+    if (!dots) {
+        Text(text.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = modifier.padding(bottom = MekaSpace.xxs))
+        return
+    }
+    // A22: a " · " label (Today's SCHEDULE) laid at its dots for its width, each part kept whole as before, in capitals.
+    DotListText(text, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+        modifier = modifier.padding(bottom = MekaSpace.xxs).testTag("section-label"), glue = EveningCardRules::scheduleLabelGlued)
 }
 
 @Composable
