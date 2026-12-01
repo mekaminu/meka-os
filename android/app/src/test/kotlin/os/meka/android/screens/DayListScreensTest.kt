@@ -126,6 +126,13 @@ class DayListScreensTest {
         if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
     }
 
+    private fun assertWordsWhole(name: String) {
+        ScreenShots.assertNoMidWordBreaks(compose, name)
+        ScreenShots.assertReadable(compose, name, titles = ROW_TITLES, mustShow = false)
+    }
+
+    private val ROW_TITLES = listOf("Complete feedbacks", "Call the school about Friday", "Book the MOT", ShotLife.WINDOW_CLEANER)
+
     private fun run(theme: ThemeChoice, name: String) {
         val core = setUp(theme)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", name))
@@ -140,6 +147,9 @@ class DayListScreensTest {
         assertTrue(!shows("19:10"), "$name: a task sits on top of the swimming lesson (18:30–19:15)")
         assertTrue(shows("Say them"), "$name: Say them is missing")
         assertTouchTargets(name)
+        // Walk-through 2026-12-01 A3 (g4a 3): "Complet / e feed…" and "Call the / schoo…" on the cover: no title breaks
+        // inside a word, and each reads whole (a short one) or at least its first words (a long one).
+        assertWordsWhole(name)
 
         // Rapid add: Enter adds the line with its length and area, and the bar clears for the next.
         compose.onNode(hasSetTextAction()).performTextInput("Pay the nursery 15m #money")
@@ -154,6 +164,7 @@ class DayListScreensTest {
         assertEquals(BoardAreaRules.raw(BoardArea.MONEY), added.task.area)
         assertTrue(shows("2 of 5 done").not() && shows("1 of 5 done"), "$name: the header didn't count the new task")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))
+        assertWordsWhole("$name-added")
 
         // A row's tap opens its sheet; 1h sets the length.
         compose.onAllNodes(hasText("Complete feedbacks", substring = true) and hasClickAction(), useUnmergedTree = false)

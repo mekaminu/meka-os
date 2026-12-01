@@ -538,13 +538,20 @@ private fun DayListRowView(
                     color = if (r.done) Meka.colors.textTertiary else Meka.colors.textPrimary,
                     textDecoration = if (r.done) TextDecoration.LineThrough else null,
                 )
-                if (!timesOn && r.time != null) Text(r.time!!, style = MekaType.micro, color = Meka.colors.textSecondary)
-            }
-            r.area?.let { a ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = MekaSpace.xs)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
-                    Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
-                        modifier = Modifier.padding(start = MekaSpace.xxs).widthIn(max = 72.dp))
+                // Walk-through 2026-12-01 A3 (g4a 3): the area tag beside the title squeezed it to ~53 dp on the cover
+                // ("Complet / e feed…"); the area sits under the title (with the time when times are off), so the
+                // title has the row's width.
+                val time = if (!timesOn) r.time else null
+                if (time != null || r.area != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = MekaSpace.xxs)) {
+                        time?.let { Text(it, style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1) }
+                        r.area?.let { a ->
+                            if (time != null) Spacer(Modifier.width(MekaSpace.s))
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
+                            Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
+                                modifier = Modifier.padding(start = MekaSpace.xxs))
+                        }
+                    }
                 }
             }
             r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
