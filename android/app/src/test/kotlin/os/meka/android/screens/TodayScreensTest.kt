@@ -298,6 +298,13 @@ class TodayScreensTest {
             compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         }
         settle()
+        // Found and fixing week 6, A1: with Wednesday's events the list grows as the schedule card settles (the call on
+        // now), so the first scroll stops a few dp short of the end; scrolled again once settled, it is at its end.
+        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().forEach { _ ->
+            compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        }
+        settle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
         // Found and fixing week 5, A12: on the open Fold each column, scrolled to its end, dissolves what slid under the
@@ -320,7 +327,9 @@ class TodayScreensTest {
         // Today's own column only (on the open Fold Needs you and Coming up sit beside it, with no capture bar under them).
         rows.filter { it.boundsInRoot.bottom > 0f && it.boundsInRoot.center.x in bar.left..bar.right }.forEach { node ->
             if (node.boundsInRoot.bottom > clearBy + 0.5f) {
-                fail("$name: a row ends at ${node.boundsInRoot.bottom / density} dp, under the capture bar's fade (${clearBy / density} dp)")
+                val words = (node.config.getOrNull(SemanticsProperties.Text).orEmpty() +
+                    node.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }).joinToString(" ") { it.text }
+                fail("$name: a row (\"$words\") ends at ${node.boundsInRoot.bottom / density} dp, under the capture bar's fade (${clearBy / density} dp)")
             }
         }
         // The last of Today's tasks is still in the list, reached by scrolling to it.
