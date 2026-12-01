@@ -853,6 +853,14 @@ object MoneyRules {
             leftPence = income - spent,
             txns = sorted.take(MoneySpending.LATEST).mapNotNull { t -> rows.firstOrNull { it.id == t.id }?.let { MoneySpendTxn(it, t.day, t.pence) } },
             allTxns = sorted.size, today = today, dayPence = sorted.map { it.day to it.pence },
+            // Week 6 A4: the middle's pace from each category's own, as its row compares.
+            paceAgainst = if (!partial || prior.isEmpty()) null else MoneySpendNote.paceAgainst(
+                (avg.keys + shownSpend.keys).map { k ->
+                    val ownC = MoneyOwnCategories.idOf(k)?.let { ownById[it] }
+                    MoneySpendNote.PaceCat(MoneyCategory.of(k) ?: MoneyCategory.OTHER, ownC != null, shownSpend[k] ?: 0L, avg[k])
+                },
+                shownDate.day, CivilDate.lengthOfMonth(shownDate.year, shownDate.month),
+            ),
         ).copy(
             // Needs and wants: the same month split in two, for the view chips over the ring.
             needs = MoneyNeeds.view(

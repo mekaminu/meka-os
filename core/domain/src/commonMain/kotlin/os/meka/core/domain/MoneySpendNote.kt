@@ -24,6 +24,37 @@ object MoneySpendNote {
 
     data class Note(val text: String, val tone: MoneyTone)
 
+    private fun lumpy(category: MoneyCategory, own: Boolean) = !own && category in LUMPY
+
+    /**
+     * What a row's [pence] is compared with: the whole usual month [avg] for a finished month, a lump (bills,
+     * subscriptions, fees) and a category already well past its whole usual month (walk-through 2026-11-15 A4: the
+     * figure Plan's idea gives, "£132 over usual" on both); else the usual month's pace by today.
+     */
+    fun against(category: MoneyCategory, own: Boolean, pence: Long, avg: Long, partial: Boolean, dayOfMonth: Int, daysInMonth: Int): Long {
+        val pastWhole = pence - avg >= MoneyRules.OVER_MIN_PENCE && pence > avg * (1 + MoneyRules.OVER_SHARE)
+        return if (partial && !lumpy(category, own) && !pastWhole) avg * dayOfMonth.coerceIn(1, daysInMonth) / daysInMonth.coerceAtLeast(1) else avg
+    }
+
+    /**
+     * Found and fixing week 6, A4 (g1a 2, g1b 1): the ring's middle pro-rated the whole usual month by today, so the
+     * council tax paid whole on the 1st read as overspending ("£424 over usual by the 21st" over rows adding to about
+     * £212; "£179 over usual by the 5th" in an on-track month). This month's middle now compares with the sum of what
+     * each category's row compares with: a lump counts as usual until it is past its usual month (one not yet out isn't
+     * "under", as its row says), a category past its whole month counts against its whole month, the rest at today's
+     * pace. [cats] is each category's key to its pence this month (0 when nothing yet) and usual month (null: none).
+     */
+    fun paceAgainst(cats: List<PaceCat>, dayOfMonth: Int, daysInMonth: Int): Long = cats.sumOf { c ->
+        val avg = c.avg ?: 0L
+        if (avg <= 0L) return@sumOf 0L
+        val pence = c.pence.coerceAtLeast(0)
+        val a = against(c.category, c.own, pence, avg, partial = true, dayOfMonth = dayOfMonth, daysInMonth = daysInMonth)
+        if (lumpy(c.category, c.own)) minOf(pence, a) else a
+    }
+
+    /** A category for [paceAgainst]: its pence this month and its usual month. */
+    data class PaceCat(val category: MoneyCategory, val own: Boolean, val pence: Long, val avg: Long?)
+
     fun of(
         category: MoneyCategory, own: Boolean, pence: Long, payments: Int, avg: Long?, usual: String,
         partial: Boolean, dayOfMonth: Int, daysInMonth: Int,
@@ -35,11 +66,8 @@ object MoneySpendNote {
         val same = if (one) "about the same as $usual" else "as usual"
         if (avg <= 0L) return Note(if (one) "none in $usual" else "new this month", MoneyTone.QUIET)
         if (partial && dayOfMonth < EARLIEST_DAY) return count
-        val lumpy = !own && category in LUMPY
-        // Walk-through 2026-11-15 A4: a category already well past its whole usual month says how far past it, the
-        // figure Plan's idea gives ("£132 over usual" on both); the pace by today only while it isn't.
-        val pastWhole = pence - avg >= MoneyRules.OVER_MIN_PENCE && pence > avg * (1 + MoneyRules.OVER_SHARE)
-        val against = if (partial && !lumpy && !pastWhole) avg * dayOfMonth.coerceIn(1, daysInMonth) / daysInMonth.coerceAtLeast(1) else avg
+        val lumpy = lumpy(category, own)
+        val against = against(category, own, pence, avg, partial, dayOfMonth, daysInMonth)
         val diff = pence - against
         return when {
             diff >= MoneyRules.OVER_MIN_PENCE && pence > against * (1 + MoneyRules.OVER_SHARE) ->

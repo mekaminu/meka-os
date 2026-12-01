@@ -147,6 +147,7 @@ object MoneySpending {
         partial: Boolean, monthName: String, spentPence: Long, incomePence: Long, cats: List<MoneySpendCat>,
         avgTotal: Long?, usual: String, dayOfMonth: Int, daysInMonth: Int, toGoPence: Long?, leftPence: Long?,
         txns: List<MoneySpendTxn>, allTxns: Int, today: Long, dayPence: List<Pair<Long, Long>>? = null,
+        paceAgainst: Long? = null,
     ): MoneySpendingView {
         val spent = spentPence.coerceAtLeast(0)
         val sorted = cats.filter { it.pence > 0 }.sortedWith(compareByDescending<MoneySpendCat> { it.pence }.thenBy { it.order }.thenBy { it.label })
@@ -187,7 +188,7 @@ object MoneySpending {
                 tones.getValue(c.key), c.own?.icon ?: icon(c.key), "${c.label}, ${MoneyRules.fmt(c.pence)}, $pct of spending, ${c.line}",
             )
         }
-        val centre = centre(partial, monthName, spent, avgTotal, usual, dayOfMonth, daysInMonth)
+        val centre = centre(partial, monthName, spent, avgTotal, usual, dayOfMonth, daysInMonth, paceAgainst)
         val tiles = buildList {
             add(MoneyTile("Came in", whole(incomePence.coerceAtLeast(0)), lit = incomePence > 0))
             val toGo = toGoPence?.coerceAtLeast(0)
@@ -246,13 +247,18 @@ object MoneySpending {
 
     /**
      * The middle with nothing picked. This month compares with the usual month's pace by today ("£220 under usual by the
-     * 24th"); a finished month with the usual month ("£140 under usual"). Within [MoneyRules.OVER_MIN_PENCE] is "about usual".
+     * 24th", each category's own pace, [paceAgainst], when given); a finished month with the usual month ("£140 under usual"). Within [MoneyRules.OVER_MIN_PENCE] is "about usual".
      */
-    fun centre(partial: Boolean, monthName: String, spent: Long, avgTotal: Long?, usual: String, dayOfMonth: Int, daysInMonth: Int): MoneyRingCentre {
+    fun centre(
+        partial: Boolean, monthName: String, spent: Long, avgTotal: Long?, usual: String, dayOfMonth: Int, daysInMonth: Int,
+        paceAgainst: Long? = null,
+    ): MoneyRingCentre {
         val top = if (partial) "Spent so far" else "Spent in $monthName"
         val big = whole(spent)
         if (avgTotal == null || avgTotal <= 0) return MoneyRingCentre(top, big, null, MoneyTone.QUIET, "$top, $big")
-        val against = if (partial) avgTotal * dayOfMonth.coerceIn(1, daysInMonth) / daysInMonth.coerceAtLeast(1) else avgTotal
+        // Week 6 A4: this month's pace is the categories' own ([MoneySpendNote.paceAgainst]) when given, so the middle
+        // agrees with the rows under it; a straight pro-rata of the usual month only without them.
+        val against = if (partial) paceAgainst ?: avgTotal * dayOfMonth.coerceIn(1, daysInMonth) / daysInMonth.coerceAtLeast(1) else avgTotal
         val by = if (partial) " by the ${ordinal(dayOfMonth)}" else ""
         val diff = spent - against
         val (sub, tone) = when {

@@ -80,4 +80,28 @@ class MoneySpendNoteTest {
         // None: the note as it was.
         assertEquals(quiet, MoneySpendNote.dueAgain(quiet, emptyList()))
     }
+
+    @Test
+    fun theRingsMiddleAgreesWithTheRowsWhenABillLandsOnTheFirst() {
+        // Week 6 A4: usual £142 council tax, £60 groceries, £20 coffee (£222 a month). By the 21st of 31 the bill is out
+        // whole, groceries are £191.75 and coffee £10. A straight pro-rata of £222 is £150, so "£434 over"; the rows say
+        // Groceries £132 over and the rest as usual.
+        fun c(cat: MoneyCategory, pence: Long, avg: Long?) = MoneySpendNote.PaceCat(cat, own = false, pence = pence, avg = avg)
+        val cats = listOf(c(MoneyCategory.BILLS, 14_200, 14_200), c(MoneyCategory.GROCERIES, 19_175, 6_000), c(MoneyCategory.COFFEE, 1_000, 2_000))
+        val against = MoneySpendNote.paceAgainst(cats, 21, 31)
+        assertEquals(14_200L + 6_000L + 2_000L * 21 / 31, against)
+        val spent = cats.sumOf { it.pence }
+        val ring = MoneySpending.centre(true, "October", spent, 22_200, "usual", 21, 31, against)
+        assertEquals("£128 over usual by the 21st", ring.sub)
+        // On the 5th, with only the bill and a shop out, an on-track month isn't hundreds over.
+        val early = listOf(c(MoneyCategory.BILLS, 14_200, 14_200), c(MoneyCategory.GROCERIES, 1_500, 6_000), c(MoneyCategory.COFFEE, 320, 2_000))
+        val e = MoneySpending.centre(true, "October", early.sumOf { it.pence }, 22_200, "usual", 5, 31, MoneySpendNote.paceAgainst(early, 5, 31))
+        assertEquals("about usual by the 5th", e.sub)
+        // A bill not yet out isn't "under"; one past its usual month counts its over.
+        assertEquals(0L, MoneySpendNote.paceAgainst(listOf(c(MoneyCategory.BILLS, 0, 14_200)), 10, 31))
+        assertEquals(14_200L, MoneySpendNote.paceAgainst(listOf(c(MoneyCategory.BILLS, 20_000, 14_200)), 10, 31))
+        // Nothing usual, nothing to pace; his own category paces like any other.
+        assertEquals(0L, MoneySpendNote.paceAgainst(listOf(c(MoneyCategory.FUN, 5_000, null)), 10, 31))
+        assertEquals(3_100L * 10 / 31, MoneySpendNote.paceAgainst(listOf(MoneySpendNote.PaceCat(MoneyCategory.OTHER, true, 500, 3_100)), 10, 31))
+    }
 }
