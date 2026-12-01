@@ -161,8 +161,9 @@ class WorkHoursTest {
         // 10:48 on a work day, nothing else planned: no bare now line over an empty stretch.
         val t = today(at(thu8, 10, 48), work = fromHome)
         assertEquals(listOf("w-540", "now:Nothing else planned after 17:30"), rows(t))
-        // In the office, nothing after he's home (the commute home still shows).
-        assertEquals(listOf("w-540", "now:Nothing else planned after 18:50", "c-home"), rows(today(at(thu8, 10, 48))))
+        // In the office, nothing after he's home (the commute home still shows). Found and fixing week 6, A1 (g3a 5):
+        // not "… after 18:50" right above "17:30 Commute home"; the commute's row gives the time.
+        assertEquals(listOf("w-540", "now:Nothing else planned once you're home", "c-home"), rows(today(at(thu8, 10, 48))))
         // Something after work: the gap says it, as before.
         val training = ev("Training", at(thu8, 18), at(thu8, 19, 30))
         assertEquals(listOf("w-540", "now", "gap:30 min free after work", "e-Training"), rows(today(at(thu8, 10, 48), listOf(training), work = fromHome)))

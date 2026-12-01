@@ -407,13 +407,16 @@ class TodayScreensTest {
         // whole Wednesday now: ShotLife's events and its six tasks.
         if (fill == Fill.MANY && events) seedWednesday(store)
         if (fill == Fill.SCHEDULE) seedSchedule(store)
-        if (fill != Fill.EMPTY) seedThursday(store)
+        // Found and fixing week 6, A1 (g3a 5): the empty day's Plan tomorrow read "Thu 22 Oct · nothing planned yet" while
+        // every other state, Tomorrow and the bedside give Thursday's 07:00 gym. Today being empty says nothing about
+        // tomorrow: every fill has ShotLife's Thursday.
+        seedThursday(store)
         val core = core(store)
         context.useCoreForScreens(core)
         runBlocking {
             core.tick()
             val today = core.weekBoard.value.todayEpochDay
-            if (fill != Fill.EMPTY) ShotLife.addThursday(core, today + 1)
+            ShotLife.addThursday(core, today + 1)
             when (fill) {
                 Fill.EMPTY -> Unit
                 Fill.ONE -> core.addOnBoardSized("Book the MOT", today, 30)
@@ -678,6 +681,23 @@ class TodayScreensTest {
         // Walk-through 2026-11-15, A15 (g3a 15): "Plan tomorrow · Thu 22 Oct · 1 event · first 1…" was cut on the cover;
         // each step's line wraps whole instead.
         ScreenShots.assertNothingCutUnder(compose, "evening", EVENING_CARD_TAG)
+    }
+
+    /**
+     * Found and fixing week 6, A1 (g3a 5): the empty day said Thursday had nothing planned (every other state: the gym at
+     * 07:00), and its now line read "Nothing else planned after 18:50" right above "17:30 Commute home".
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theEmptyDaysTomorrowIsThursdayToo() {
+        val core = show(Fill.EMPTY)
+        scrollUntilShown(EveningCardRules.PLAN_TOMORROW, 400f)
+        ScreenShots.assertShows(compose, "empty", "first 07:00")
+        if (shownText("nothing planned yet")) fail("empty: Plan tomorrow says Thursday has nothing planned")
+        if (shownText(os.meka.core.domain.TimelineRules.NOTHING_ELSE_AFTER)) fail("empty: the now line names a time above the commute home")
+        val now = core.today.value.timeline.rows.firstOrNull { it.kind == os.meka.core.domain.TimelineKind.NOW }?.detail
+        if (core.today.value.timeline.rows.any { it.id == "c-home" } && now != os.meka.core.domain.TimelineRules.NOTHING_ONCE_HOME) {
+            fail("empty: with only the commute home ahead the now line read \"$now\"")
+        }
     }
 
     /** The Today rebuild, slice 2b: TASKS · NEXT · MAIL under the greeting, with what the core says (no mail counted yet: two). */

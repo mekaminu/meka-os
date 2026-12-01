@@ -316,7 +316,13 @@ object TimelineRules {
                 val until = if (cursor > nowMs && cursor < today.endMs) hhmm(cursor) else null
                 val homeBy = ahead.lastOrNull()?.end
                 val atWork = started.firstOrNull { it.isWork && (it.end == cursor || it.end == ahead.firstOrNull()?.start && homeBy == cursor) }?.row?.title
-                this[nowAt] = this[nowAt].copy(detail = restWords(until, atWork, anytimeLeftLabel(anytimeLeft, upNextAnytime)))
+                val tasksLeft = anytimeLeftLabel(anytimeLeft, upNextAnytime)
+                // Found and fixing week 6, A1 (g3a 5): "Nothing else planned after 18:50" sat right above "17:30 Commute
+                // home", reading as if the commute weren't planned. With only the commute home ahead and no task left,
+                // the line says so in the commute's own terms; its row below gives the time ("Home about 18:50").
+                val homeLast = ahead.lastOrNull()?.let { it.isCommute && it.row.id == "c-home" && it.end == cursor } == true
+                this[nowAt] = this[nowAt].copy(detail = if (tasksLeft == null && homeLast && until != null) NOTHING_ONCE_HOME
+                    else restWords(until, atWork, tasksLeft))
             }
         }
 
@@ -411,6 +417,8 @@ object TimelineRules {
     const val NOTHING_ELSE_TIMED = "Nothing else timed"
     const val NOTHING_ELSE = "Nothing else planned today"
     const val NOTHING_ELSE_AFTER = "Nothing else planned after"
+    /** The now line with only the commute home still ahead and nothing after it (walk-through week 6, A1). */
+    const val NOTHING_ONCE_HOME = "Nothing else planned once you're home"
 
     /** "45 min free" · "2 h free" · "1 h 30 free", rounded down to 5 minutes. */
     fun freeLabel(minutes: Int): String {
