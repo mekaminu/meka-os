@@ -42,6 +42,7 @@ import os.meka.android.ask.MoneyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.core.domain.MoneyOwnCategories
 import os.meka.core.domain.MoneyTab
 import os.meka.core.domain.MoneyTabs
 import os.meka.core.facade.MekaCore
@@ -258,9 +259,12 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-own-sheet"), "the category's sheet didn't open")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category")
-        // Found and fixing week 5, A12: the cap field's hint fades into Cancel · Save while more is below, never cut through.
-        assertTrue("foot" in ScreenShots.assertEdgesSoft(compose, "cover-dark-own-category", "money-own-body"),
-            "the sheet's body has nothing below the foot, so the shot can't show its foot fading")
+        // Found and fixing week 6, A3 (A12 still): with the colour and icon folded into one row, the name and the cap field
+        // are whole between the head and Cancel · Save on the cover, never half a "Treats" or a hint cut by the foot.
+        assertWholeInBody("money-new-name", "cover-dark-own-category")
+        assertWholeInBody("money-own-cap-field", "cover-dark-own-category")
+        assertWholeInBody("money-new-look", "cover-dark-own-category")
+        if (shows("money-new-tone-0")) fail("the colours show before Change, so the sheet is as tall as before")
         // Walk-through A26: Cancel · Save sit at the sheet's foot, below Hide from the ring and the cap (never between the
         // form and them), the form draws no buttons of its own, and the sheet stops short of the screen's top edge.
         if (shows("money-new-create") || shows("money-new-cancel")) fail("the edit form still has its own Cancel / Save mid-sheet")
@@ -355,12 +359,10 @@ class MoneyPaymentSheetScreensTest {
         val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
         assertTrue(head.top >= sheet.top && head.height > 0f, "the category's head isn't whole at the sheet's top: $head in $sheet")
         assertTrue(body.top >= head.bottom - 1f, "the sheet's body scrolls over its head: body $body, head $head")
-        assertTrue(compose.onNodeWithTag("money-own-body").fetchSemanticsNode().config
-            .getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke()?.let { it > 0f } == true,
-            "the shot isn't of a scrolled sheet, so it can't show the head staying put")
-        // Found and fixing week 5, A12: the name field that scrolled under the head fades out, never half a "Treats".
-        assertTrue("top" in ScreenShots.assertEdgesSoft(compose, "cover-dark-own-category-cap", "money-own-body"),
-            "the sheet's body isn't scrolled, so the shot can't show its head's edge")
+        // Found and fixing week 6, A3 (A12 still): after the cap lands, its name field, its bar and its line all read whole:
+        // nothing has scrolled under the head and the bar isn't hidden behind the line with Undo.
+        assertWholeInBody("money-new-name", "cover-dark-own-category-cap")
+        assertWholeInBody("money-own-cap", "cover-dark-own-category-cap")
         // Found and fixing week 5, A12: the cap's line with Undo is a bar above Cancel · Save, not a line mid-sheet.
         val bar = compose.onNodeWithTag("money-own-said-bar").fetchSemanticsNode().boundsInRoot
         val foot = compose.onNodeWithTag("money-own-foot").fetchSemanticsNode().boundsInRoot
@@ -429,5 +431,41 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(needs.first { it.key == "needs" }.note.contains("Groceries"), "Groceries isn't under Needs: $needs")
         assertTrue(needs.none { it.note.contains("Other") && it.key == "needs" }, "uncategorised money is under Needs: $needs")
         tap("money-view-categories")
+    }
+
+    /** [tag] lies wholly inside the Edit category sheet's visible body: not under its head, not under the bar or the foot. */
+    private fun assertWholeInBody(tag: String, shot: String) {
+        val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(node.top >= body.top - 1f && node.bottom <= body.bottom + 1f, "$shot: $tag $node isn't whole in the sheet's body $body")
+    }
+
+    /** Found and fixing week 6, A3: Change on the folded "Colour and icon" row opens the colours and icons; a pick ticks. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theColourAndIconOpenFromTheirRow() {
+        val core = open(ThemeChoice.DARK)
+        val costa = core.moneyView.value.month!!.txns.first { it.merchant == "Costa Coffee" }
+        runBlocking { check(!core.addMoneyCategory("Treats", 3, "CUP", costa.id).refused) }
+        settle()
+        compose.onNodeWithContentDescription(MoneyTabs.spoken(MoneyTab.ACCOUNTS, false)).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val own = core.moneyView.value.ownRows.single()
+        compose.mainClock.autoAdvance = true
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("money-own-card"))
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        settle()
+        tap("money-own-${own.id}")
+        assertEquals(MoneyOwnCategories.lookSpoken(own.tone, own.icon),
+            compose.onNodeWithTag("money-new-look").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString())
+        tap("money-new-look")
+        if (shows("money-new-look")) fail("the row stayed after Change")
+        assertTrue(shows("money-new-tone-0") && shows("money-new-icon-cup"), "Change didn't open the colours and icons")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-look"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category-look")
+        tap("money-new-tone-0")
+        tap("money-own-save")
+        waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.tone == 0 }
+        assertEquals(0, core.moneyView.value.ownRows.single().tone, "the colour picked after Change didn't save")
     }
 }

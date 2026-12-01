@@ -77,6 +77,10 @@ object MoneyOwnCategories {
     const val KEEP = "Keep it"
     const val DONE = "Done"
     const val GONE = "That category has gone"
+    // Found and fixing week 6, A3: on the cover the Edit category sheet keeps its colour and icon folded into one row
+    // ("Colour and icon" · the swatch · the icon · Change) so the name, the cap and Merge read whole without scrolling.
+    const val LOOK_LABEL = "Colour and icon"
+    const val LOOK_CHANGE = "Change"
 
     /** The icons he can pick from (the money set's, drawn on both apps already). */
     val ICONS: List<MoneyIcon> = listOf(
@@ -212,4 +216,10 @@ object MoneyOwnCategories {
     fun toneSpoken(t: MoneyOwnTone, on: Boolean): String = if (on) "${t.name} colour, chosen" else "${t.name} colour"
 
     fun iconSpoken(icon: MoneyIcon, on: Boolean): String = if (on) "${iconName(icon)} icon, chosen" else "${iconName(icon)} icon"
+
+    /** The folded colour-and-icon row, spoken: "Colour and icon: sage, cup. Change". */
+    fun lookSpoken(tone: Int, icon: MoneyIcon): String {
+        val t = TONES.firstOrNull { it.tone == tone }?.name ?: TONES.first().name
+        return "$LOOK_LABEL: $t, ${iconName(icon)}. $LOOK_CHANGE"
+    }
 }

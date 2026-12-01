@@ -263,4 +263,14 @@ class MoneyOwnCategoriesTest {
         assertTrue(m.mergeOwnCategory(vape.id, vape.key).refused)
         assertTrue(m.mergeOwnCategory(vape.id, "income").refused)
     }
+
+    /** Found and fixing week 6, A3: the folded colour-and-icon row names both choices and what a tap does. */
+    @Test
+    fun theFoldedLookRowSaysItsColourAndIcon() {
+        val tone = MoneyOwnCategories.TONES[3]
+        val spoken = MoneyOwnCategories.lookSpoken(tone.tone, MoneyIcon.CUP)
+        assertTrue(spoken.startsWith("Colour and icon: ${tone.name}, "), spoken)
+        assertTrue(spoken.endsWith(". Change"), spoken)
+        assertTrue(MoneyOwnCategories.lookSpoken(99, MoneyIcon.CUP).contains(MoneyOwnCategories.TONES.first().name))
+    }
 }

@@ -167,7 +167,7 @@ internal fun OwnCategorySheet(
                     NewCategoryForm(
                         own = own, onCreate = onSave, onCancel = onClose,
                         title = MoneyOwnCategories.EDIT_TITLE, action = MoneyOwnCategories.SAVE,
-                        startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, buttons = false,
+                        startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, buttons = false, lookFolded = true,
                     )
                     FlowRow(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         TripPill(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide",

@@ -23,6 +23,7 @@ import os.meka.core.domain.MoneyOwnCategory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -228,8 +229,13 @@ internal fun NewCategoryForm(
     // from the ring, the cap and Merge, so the form draws no buttons of its own there.
     draft: CategoryDraft = rememberCategoryDraft(startName, startTone, startIcon),
     buttons: Boolean = true,
+    // Found and fixing week 6, A3: the edit sheet on the cover starts with the colour and icon folded into one row, so the
+    // name, the cap and Merge read whole without the body scrolling under its head or into Cancel · Save.
+    lookFolded: Boolean = false,
 ) {
     val haptics = rememberMekaHaptics()
+    val reduced = Meka.reducedMotion
+    var lookOpen by rememberSaveable { mutableStateOf(!lookFolded) }
     var name by draft.name
     var tone by draft.tone
     var icon by draft.icon
@@ -240,35 +246,45 @@ internal fun NewCategoryForm(
             MoneyOwnCategories.NAME_HINT, value = name, onValue = { name = it.take(MoneyOwnCategories.MAX_NAME) },
             modifier = Modifier.testTag("money-new-name"),
         ) { create() }
-        Text(MoneyOwnCategories.COLOUR_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            for (t in MoneyOwnCategories.TONES) {
-                val on = t.tone == tone
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { tone = t.tone; haptics.tick() }
-                        .semantics { contentDescription = MoneyOwnCategories.toneSpoken(t, on); selected = on }
-                        .testTag("money-new-tone-${t.tone}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(Meka.colors.moneyTone(t.tone))
-                            .then(if (on) Modifier.border(2.dp, Meka.colors.textPrimary, CircleShape) else Modifier),
-                    )
+        if (!lookOpen) LookRow(tone, icon) { lookOpen = true; haptics.tick() }
+        // Change opens the colours and icons in place (the sheet's expand; reduced motion fades).
+        AnimatedVisibility(
+            visible = lookOpen,
+            enter = if (reduced) fadeIn(MekaMotion.expand(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.expand(false)),
+            exit = fadeOut(MekaMotion.expand(reduced)),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                Text(MoneyOwnCategories.COLOUR_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    for (t in MoneyOwnCategories.TONES) {
+                        val on = t.tone == tone
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { tone = t.tone; haptics.tick() }
+                                .semantics { contentDescription = MoneyOwnCategories.toneSpoken(t, on); selected = on }
+                                .testTag("money-new-tone-${t.tone}"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).clip(CircleShape).background(Meka.colors.moneyTone(t.tone))
+                                    .then(if (on) Modifier.border(2.dp, Meka.colors.textPrimary, CircleShape) else Modifier),
+                            )
+                        }
+                    }
                 }
-            }
-        }
-        Text(MoneyOwnCategories.ICON_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            for (i in MoneyOwnCategories.ICONS) {
-                val on = i == icon
-                Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(MekaRadius.s))
-                        .then(if (on) Modifier.border(2.dp, Meka.colors.moneyTone(tone), RoundedCornerShape(MekaRadius.s)) else Modifier)
-                        .clickable(role = Role.RadioButton) { icon = i; haptics.tick() }
-                        .semantics(mergeDescendants = true) { contentDescription = MoneyOwnCategories.iconSpoken(i, on); selected = on }
-                        .testTag("money-new-icon-${i.name.lowercase()}"),
-                    contentAlignment = Alignment.Center,
-                ) { MoneyIconChip(i, tone) }
+                Text(MoneyOwnCategories.ICON_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    for (i in MoneyOwnCategories.ICONS) {
+                        val on = i == icon
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(MekaRadius.s))
+                                .then(if (on) Modifier.border(2.dp, Meka.colors.moneyTone(tone), RoundedCornerShape(MekaRadius.s)) else Modifier)
+                                .clickable(role = Role.RadioButton) { icon = i; haptics.tick() }
+                                .semantics(mergeDescendants = true) { contentDescription = MoneyOwnCategories.iconSpoken(i, on); selected = on }
+                                .testTag("money-new-icon-${i.name.lowercase()}"),
+                            contentAlignment = Alignment.Center,
+                        ) { MoneyIconChip(i, tone) }
+                    }
+                }
             }
         }
         if (buttons) Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -287,6 +303,22 @@ internal fun NewCategoryForm(
                 Text(action, style = MekaType.metaStrong, color = if (ready) Meka.colors.onAccent else Meka.colors.textTertiary)
             }
         }
+    }
+}
+
+/** The folded "Colour and icon" row: its label, the chosen swatch and icon, then Change (48 dp, one tap opens the pickers). */
+@Composable
+private fun LookRow(tone: Int, icon: MoneyIcon, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onOpen)
+            .semantics(mergeDescendants = true) { contentDescription = MoneyOwnCategories.lookSpoken(tone, icon) }
+            .minTouch().padding(vertical = MekaSpace.xs).testTag("money-new-look"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
+    ) {
+        Text(MoneyOwnCategories.LOOK_LABEL, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+        Box(Modifier.size(24.dp).clip(CircleShape).background(Meka.colors.moneyTone(tone)))
+        MoneyIconChip(icon, tone)
+        Text(MoneyOwnCategories.LOOK_CHANGE, style = MekaType.itemMeta, color = Meka.colors.accent)
     }
 }
 
