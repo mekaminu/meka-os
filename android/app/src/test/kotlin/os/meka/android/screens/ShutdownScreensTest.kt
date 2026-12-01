@@ -362,7 +362,11 @@ class ShutdownScreensTest {
                 ScreenShots.assertShows(compose, name, "Fix the gate latch")
             }
             Fill.MANY -> {
-                if (v.done.size != ShutdownRules.DONE_SHOWN || v.doneMore != "+ 1 more") fail("$name: ${v.done.size} done shown with \"${v.doneMore}\" (seven done)")
+                if (v.done.size != 7 || v.doneMore != "See all 7") fail("$name: ${v.done.size} done with \"${v.doneMore}\" (seven done)")
+                // Walk-through 2026-12-01, A3: five rows, then See all as a link; never "+ 1 more".
+                ScreenShots.assertShows(compose, name, "See all 7")
+                if (textNodes("+ 1 more").isNotEmpty()) fail("$name: still says \"+ 1 more\"")
+                if (textNodes(v.done.last().title).isNotEmpty()) fail("$name: the oldest of seven done rows shows before See all")
                 if (v.left.none { it.overdue && it.line == "Overdue" }) fail("$name: the car insurance isn't overdue (${v.left.map { it.line }})")
                 if (v.left.none { it.canSkip }) fail("$name: the recycling repeats, but it can't be skipped")
                 if (v.left.none { it.line == "Planned 14:00" }) fail("$name: the gate latch isn't \"Planned 14:00\" (${v.left.map { it.line }})")
@@ -475,6 +479,16 @@ class ShutdownScreensTest {
         val v = core.shutdownView.value
         if (v.left.isNotEmpty()) fail("$name: the ticked task is still left (${v.left.map { it.task.title }})")
         if (v.done.none { it.title == "Fix the gate latch" }) fail("$name: the ticked task isn't in Done today")
+    }
+
+    /** Walk-through 2026-12-01, A3: Done today lists five, then See all 7 opens the other two and goes. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun doneSeeAllByHand() {
+        val name = "cover-dark-done-all"
+        setUp(ThemeChoice.DARK, Fill.MANY)
+        tap(name, "Done today's See all", hasTestTag(os.meka.android.today.SHUTDOWN_DONE_ALL_TAG))
+        until { textNodes("Order new bins").isNotEmpty() }
+        if (textNodes("See all 7").isNotEmpty()) fail("$name: See all is still there once every row shows")
     }
 
     /** Tired, picked in the feeling row's sheet, is kept as today's feeling and the row says it. */

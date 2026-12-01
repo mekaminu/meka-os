@@ -85,9 +85,12 @@ class InstantTasksTest {
     fun theDoneListKeepsItsLimitAndSaysHowManyMore() {
         val v = view(listOf("a"), done = (1..ShutdownRules.DONE_SHOWN).map { "d$it" })
         val shown = InstantTaskRules.shutdown(v, mapOf("a" to TaskMove.DONE))
-        assertEquals(ShutdownRules.DONE_SHOWN, shown.done.size)
+        assertEquals(ShutdownRules.DONE_SHOWN + 1, shown.done.size)
         assertEquals("a", shown.done.first().id)
-        assertEquals("+ 1 more", shown.doneMore)
+        assertEquals("See all 6", shown.doneMore)
+        assertEquals(ShutdownRules.DONE_SHOWN, ShutdownRules.doneShown(shown.done, open = false).size)
+        assertEquals("a", ShutdownRules.doneShown(shown.done, open = false).first().id)
+        assertEquals(shown.done, ShutdownRules.doneShown(shown.done, open = true))
     }
 
     @Test

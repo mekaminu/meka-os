@@ -114,6 +114,7 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
     val haptics = rememberMekaHaptics()
     var closing by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var doneOpen by remember { mutableStateOf(false) }
     // Ticks reuse Today's complete button, which plays the ring and haptic before calling back.
     val tick: (String) -> Unit = { id -> failed = null; TaskTaps.move(scope, id, TaskMove.DONE, onFail) { core.complete(id) } }
 
@@ -147,8 +148,14 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
             item(key = "done") {
                 ShutCard(Modifier.animateItem().appear(rememberAppearance(1))) {
                     SectionLabel("Done today")
-                    v.done.forEach { r -> key("d-" + r.id) { DoneLine(r, Modifier) } }
-                    v.doneMore?.let { more -> Text(more, style = MekaType.caption, color = Meka.colors.textTertiary) }
+                    // Walk-through 2026-12-01, A3: five rows, then See all (a link, not a grey "+ 1 more"); the rest
+                    // rise in under them as the card glides taller.
+                    ShutdownRules.doneShown(v.done, doneOpen).forEach { r -> key("d-" + r.id) { DoneLine(r, Modifier) } }
+                    v.doneMore?.takeIf { !doneOpen }?.let { more ->
+                        Text(more, style = MekaType.itemMeta, color = Meka.colors.accent,
+                            modifier = Modifier.clickable(role = Role.Button) { haptics.light(); doneOpen = true }
+                                .minTouch().testTag(SHUTDOWN_DONE_ALL_TAG))
+                    }
                 }
             }
         }
@@ -268,6 +275,9 @@ private fun CardSwitch(v: ShutdownView, said: String?, modifier: Modifier, onSet
 /** The tag the screen tests find the evening card's row by. */
 internal const val SHUTDOWN_CARD_ROW_TAG = "shutdown-card-row"
 
+/** Done today's See all, for the screen test. */
+const val SHUTDOWN_DONE_ALL_TAG = "shutdown-done-all"
+
 /** The tag on each of Shut down's cards (Done today, Left from today, Tomorrow, the wake alarm), for the screen test. */
 internal const val SHUTDOWN_SECTION_CARD_TAG = "shutdown-section-card"
 
@@ -377,7 +387,8 @@ private fun DoneLine(r: DoneRow, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
         Text("✓", style = MekaType.captionStrong, color = Meka.colors.accent)
         Spacer(Modifier.width(MekaSpace.xs))
-        Text(r.title, style = MekaType.body, color = Meka.colors.textSecondary, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(r.title, style = MekaType.body, color = Meka.colors.textSecondary,
+            maxLines = ShutdownRules.DONE_TITLE_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(MekaSpace.xs))
         Text(r.time, style = MekaType.caption, color = Meka.colors.textTertiary)
     }

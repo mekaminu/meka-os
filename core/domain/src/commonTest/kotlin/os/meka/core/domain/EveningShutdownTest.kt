@@ -305,11 +305,13 @@ class EveningShutdownTest {
 
         val v = view()
         assertEquals(8, v.doneCount)
-        assertEquals(ShutdownRules.DONE_SHOWN, v.done.size)
-        assertEquals(listOf("Job 8", "Job 7", "Job 6", "Job 5", "Job 4", "Job 3"), v.done.map { it.title })
+        assertEquals(8, v.done.size)
+        assertEquals(listOf("Job 8", "Job 7", "Job 6", "Job 5", "Job 4"), ShutdownRules.doneShown(v.done, open = false).map { it.title })
+        assertEquals(8, ShutdownRules.doneShown(v.done, open = true).size)
         assertEquals("16:00", v.done.first().time)
-        assertEquals("+ 2 more", v.doneMore)
+        assertEquals("See all 8", v.doneMore)
         assertNull(ShutdownRules.doneMore(ShutdownRules.DONE_SHOWN))
+        assertEquals("See all 6", ShutdownRules.doneMore(ShutdownRules.DONE_SHOWN + 1))
     }
 
     @Test

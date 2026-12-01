@@ -12,6 +12,8 @@ struct ShutdownSheet: View {
     let palette: MekaPalette
     @State private var closing = false
     @State private var cardSaid: String?
+    /// Done today's See all was clicked (walk-through 2026-12-01, A3: five rows, then See all).
+    @State private var doneOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -78,9 +80,14 @@ struct ShutdownSheet: View {
     private func doneCard(_ v: ShutdownView) -> some View {
         WeekAheadCard(palette: palette) {
             SectionLabel("Done today", palette)
-            ForEach(v.done, id: \.id) { r in DoneLine(row: r, palette: palette) }
-            if let more = v.doneMore {
-                Text(more).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            ForEach(ShutdownRules.shared.doneShown(rows: v.done, open: doneOpen), id: \.id) { r in
+                DoneLine(row: r, palette: palette)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .top)))
+            }
+            if let more = v.doneMore, !doneOpen {
+                Button(more) { withAnimation(MekaMotion.appear(reduced: reduceMotion)) { doneOpen = true } }
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .padding(.vertical, MekaSpace.xs)
             }
         }
     }
@@ -244,7 +251,8 @@ private struct DoneLine: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
             Text("✓").font(MekaType.captionStrong).foregroundStyle(palette.accent)
-            Text(row.title).font(MekaType.body).foregroundStyle(palette.textSecondary).lineLimit(1)
+            Text(row.title).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                .lineLimit(Int(ShutdownRules.shared.DONE_TITLE_LINES)).truncationMode(.tail)
             Spacer()
             Text(row.time).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.textTertiary)
         }

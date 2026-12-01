@@ -121,9 +121,12 @@ data class ShutdownView(
      * ([TomorrowPreview.glance]) when the shutdown card isn't there to show it: after shutting down, or while still at work.
      */
     val evening: Boolean = false,
-    /** Done for the day: what got done today, newest first, at most [ShutdownRules.DONE_SHOWN]. */
+    /**
+     * Done for the day: everything done today, newest first. The card lists the first [ShutdownRules.DONE_SHOWN]
+     * ([ShutdownRules.doneShown]) until See all is tapped.
+     */
     val done: List<DoneRow> = emptyList(),
-    /** "+ 3 more" when more were done than [done] shows, else null. */
+    /** "See all 7" when more were done than the card lists at first, else null (walk-through 2026-12-01, A3). */
     val doneMore: String? = null,
     /** Tomorrow's first commitment: "Tomorrow starts at 09:00 · Standup"; null when nothing timed is booked. */
     val firstLine: String? = null,
@@ -164,8 +167,11 @@ data class ShutdownView(
 object ShutdownRules {
     /** When the card appears on a day without work hours (Done for the day, Meka 2026-10-09: "from work end or 20:00"). */
     const val DEFAULT_START_MIN = 20 * 60
-    /** Done for the day: how many of today's finished tasks the pane lists before "+ N more". */
-    const val DONE_SHOWN = 6
+    /**
+     * Done for the day: how many of today's finished tasks the card lists before "See all 7" (five, like every card;
+     * walk-through 2026-12-01, A3: six rows and a grey "+ 1 more" you couldn't tap).
+     */
+    const val DONE_SHOWN = 5
     /** Work that ends inside this range starts the evening; outside it (early finish, late or night shift) 18:00 does. */
     val WORK_END_RANGE = 15 * 60..22 * 60
 
@@ -246,8 +252,14 @@ object ShutdownRules {
         .filter { it.lifecycle == Lifecycle.DONE && it.completedAtMs != null && it.completedAtMs in today }
         .sortedWith(compareByDescending<Task> { it.completedAtMs }.thenBy { it.title })
 
-    /** "+ 3 more" past the first [DONE_SHOWN]; null when everything shows. */
-    fun doneMore(total: Int): String? = (total - DONE_SHOWN).takeIf { it > 0 }?.let { "+ $it more" }
+    /** "See all 7" when there are more than [DONE_SHOWN]; null when everything shows. */
+    fun doneMore(total: Int): String? = if (total > DONE_SHOWN) "See all $total" else null
+
+    /** The rows the Done today card lists: the first [DONE_SHOWN], or all of them once See all is tapped ([open]). */
+    fun doneShown(rows: List<DoneRow>, open: Boolean): List<DoneRow> = if (open) rows else rows.take(DONE_SHOWN)
+
+    /** A done row's title: two lines at most, then an ellipsis (A3: "Call the garage about the" stopped with none). */
+    const val DONE_TITLE_LINES = 2
 
     /** Tomorrow's first commitment: "Tomorrow starts at 09:00 · Standup" (title cut like the glance's), or null. */
     fun firstLine(first: TomorrowRow?): String? = first?.let { "Tomorrow starts at ${it.time} · ${shorten(it.title)}" }
@@ -538,7 +550,7 @@ class EveningShutdown(
             tomorrow = preview,
             cardLine = cardLine,
             evening = minute >= start,
-            done = doneTasks.take(ShutdownRules.DONE_SHOWN).map { DoneRow(it.id, it.title, hhmm(it.completedAtMs!!)) },
+            done = doneTasks.map { DoneRow(it.id, it.title, hhmm(it.completedAtMs!!)) },
             doneMore = ShutdownRules.doneMore(doneCount),
             firstLine = ShutdownRules.firstLine(preview.first),
             night = doneToday,

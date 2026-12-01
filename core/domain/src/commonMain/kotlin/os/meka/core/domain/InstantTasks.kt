@@ -52,7 +52,7 @@ object InstantTaskRules {
             cardLine = if (rest.isEmpty()) leftBit else "$leftBit · $rest",
             doneCount = doneCount,
             doneCountLine = if (doneCount == 0) ShutdownRules.NOTHING_DONE else "$doneCount done today",
-            done = (ticked.reversed() + v.done).take(ShutdownRules.DONE_SHOWN),
+            done = ticked.reversed() + v.done,
             doneMore = ShutdownRules.doneMore(doneCount),
         )
     }
