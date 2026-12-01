@@ -323,7 +323,16 @@ class TodayScreensTest {
                 // Found and fixing week 6, A1: the failure names the row, so a cut found on CI can be read without the shot.
                 val words = (node.config.getOrNull(SemanticsProperties.Text).orEmpty() +
                     node.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }).joinToString(" ") { it.text }
-                fail("$name: a row (\"$words\") ends at ${node.boundsInRoot.bottom / density} dp, under the capture bar's fade (${clearBy / density} dp)")
+                // Found and fixing week 6, A1: and where the list stood (its scroll against its end, its foot, the last
+                // things in it), so a cut found on CI says whether the list stopped short or its end is too low.
+                val list = compose.onNodeWithTag(TODAY_LIST_TAG).fetchSemanticsNode()
+                val range = list.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                val tail = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                    .filter { it.boundsInRoot.bottom > clearBy - 160f * density && it.boundsInRoot.top < list.boundsInRoot.bottom }
+                    .joinToString("; ") { n -> "${n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }}@" +
+                        "${(n.boundsInRoot.top / density).toInt()}-${(n.boundsInRoot.bottom / density).toInt()}" }
+                fail("$name: a row (\"$words\") ends at ${node.boundsInRoot.bottom / density} dp, under the capture bar's fade (${clearBy / density} dp); " +
+                    "list foot ${list.boundsInRoot.bottom / density} dp, scroll ${range?.value?.invoke()} of ${range?.maxValue?.invoke()}, tail: $tail")
             }
         }
         // The last of Today's tasks is still in the list, reached by scrolling to it.
@@ -380,11 +389,13 @@ class TodayScreensTest {
     private fun shownText(text: String) =
         compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
+    /** [events] true adds the brief's Wednesday events to the full day (the A1 probe below; the shots stay task-only). */
+    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, events: Boolean = false): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val store = InMemoryReplicaStore()
         if (fill == Fill.MANY) seedComingDays(store)
+        if (fill == Fill.MANY && events) seedWednesday(store)
         if (fill == Fill.SCHEDULE) seedSchedule(store)
         if (fill != Fill.EMPTY) seedThursday(store)
         val core = core(store)
@@ -583,6 +594,42 @@ class TodayScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverManyEnd() = shootEnd("cover-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
+
+    /**
+     * Found and fixing week 6, A1 probe: with the brief's Wednesday events the cover's many-end shot left "Fix the gate
+     * latch" 3 dp under the capture bar's fade (ci runs 46607220868, 46608476674). This writes where the list stands
+     * after each way of reaching its end to the test log, without failing, so the cause can be read from CI.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun coverManyEndWithEventsProbe() {
+        show(Fill.MANY, events = true)
+        val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
+        fun report(step: String) {
+            val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val list = compose.onNodeWithTag(TODAY_LIST_TAG).fetchSemanticsNode()
+            val range = list.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+            val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.bottom > list.boundsInRoot.bottom - 260f * density && it.boundsInRoot.top < list.boundsInRoot.bottom + 400f * density }
+                .sortedBy { it.boundsInRoot.top }
+                .joinToString("; ") { n -> "${n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }.take(40)}@" +
+                    "${(n.boundsInRoot.top / density).toInt()}-${(n.boundsInRoot.bottom / density).toInt()}" }
+            val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+                .joinToString("; ") { "${(it.boundsInRoot.top / density).toInt()}-${(it.boundsInRoot.bottom / density).toInt()}" }
+            System.err.println("A1-PROBE $step: bar top ${bar.top / density}, list ${list.boundsInRoot.top / density}-${list.boundsInRoot.bottom / density}, " +
+                "scroll ${range?.value?.invoke()} of ${range?.maxValue?.invoke()}, rows [$rows], texts [$texts]")
+        }
+        report("at rest")
+        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        report("scrolled, unsettled")
+        settle()
+        report("scrolled, settled")
+        compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        settle()
+        report("scrolled twice")
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        report("five seconds on")
+    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerManyEnd() = shootEnd("inner-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
