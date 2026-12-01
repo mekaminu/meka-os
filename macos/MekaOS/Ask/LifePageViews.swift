@@ -115,8 +115,11 @@ struct LifePageCardView: View {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             Text(r.name).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
                             if !r.line.isEmpty {
-                                // Two lines: a long fact or emergency line comes whole from the core (A14).
-                                Text(r.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
+                                // Two lines: a long fact or emergency line comes whole from the core (A14). A22: where it
+                                // wraps it breaks at a dot, each part keeping its page's glue ("… Fri 1 Jan / 7 work days").
+                                let line = r.line
+                                DotListText(text: line, style: .caption, glue: { DotBreak.shared.partAsDrawn(line: line, part: $0) })
+                                    .foregroundStyle(palette.textSecondary).lineLimit(2)
                             }
                         }
                         Spacer()

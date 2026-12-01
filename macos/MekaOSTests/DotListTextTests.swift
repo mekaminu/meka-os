@@ -144,4 +144,16 @@ final class DotListTextTests: XCTestCase {
         XCTAssertFalse(lines.contains { $0.hasSuffix("·") || $0.hasPrefix("·") }, laid)
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
+
+    /// A22: a Life page row's grey line ("Mon 21 Dec – Fri 1 Jan · 7 work days") breaks at its dot where it wraps,
+    /// each part keeping its page's glue, and reads exactly as the page drew it where it fits.
+    func testALifePageRowsLineBreaksAtItsDotKeepingItsGlue() {
+        let line = PhraseGlue.shared.kept(line: "Mon 21 Dec – Fri 1 Jan · 7 work days")
+        let glue: (String) -> String = { DotBreak.shared.partAsDrawn(line: line, part: $0) }
+        let laid = DotListLayout.laid(line, width: 150, size: 11, glue: glue)
+        let lines = laid.components(separatedBy: "\n").map { DateGlue.shared.plain(line: $0) }
+        XCTAssertEqual(lines, ["Mon 21 Dec – Fri 1 Jan", "7 work days"], laid)
+        XCTAssertEqual(DotListLayout.laid(line, width: 600, size: 11, glue: glue), line)
+    }
 }
+

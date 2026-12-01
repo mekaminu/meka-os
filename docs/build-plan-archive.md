@@ -8405,3 +8405,16 @@ reads as before. Tests: core `DotBreakTest.aBirthdaysCountdownAndATidiedSendersA
 Its first push failed `ArchivedAllPagesScreensTest.fiveAPageWithThePagerAndSelectAllOnThisPage`, which looked for each sender
 line by its plain words; it now reads the laid line back with `DotBreak.plain` (ci run 46553769908 also hit a Robolectric
 download failure on its first android attempt).
+
+### Found and fixing, week 5 · slice 213 (2026-12-01)
+A22 (walk-through 2026-11-22, g6 Life b 2): Leave's Christmas row broke "Mon 21 Dec – Fri 1 Jan · / 7 work days", ending a line
+on its dot; every Life page row's grey line was a plain Text. Core `DotBreak.partAsDrawn(line, part)` is a glue for
+`DotBreak.laid` that hands each " · " part back exactly as its page glued it (glue only swaps spaces for no-break spaces, so a
+part sits at the same place in the line as in its plain words), so a line that fits reads exactly as before and a wrapped one
+keeps each part's dates, counts and lone-word glue. The shared Life page card's row line is drawn by `DotListLine` on the Fold
+(`LifePageParts`, tagged `life-row-line`, two lines with an ellipsis as before) and `DotListText` on the Mac
+(`LifePageViews`, `lineLimit(2)`), so every Life page (Leave, Car, People, Bins, Trips, Kids and the rest) breaks there at a
+dot and drops it. Tests: core `DotBreakTest.aLifePageRowsLineBreaksAtADotKeepingItsPagesGlue`; `ScreenShots.assertLifePageWraps`
+now also fails any Life page shot whose row line ends or starts a line on "·"; `assertReadable` and the Meals and Kids by-hand
+taps read a laid row line back plain (`ScreenShots.laidText`); the Mac's
+`DotListTextTests.testALifePageRowsLineBreaksAtItsDotKeepingItsGlue`. Mac checked nightly.

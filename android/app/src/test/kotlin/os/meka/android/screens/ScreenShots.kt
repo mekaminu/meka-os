@@ -113,7 +113,7 @@ object ScreenShots {
         val laid = laidOut(compose)
         val problems = buildList {
             titles.forEach { t ->
-                val shown = laid.filter { it.text == t || DateGlue.plain(it.text) == t || DotBreak.plain(it.text) == t }
+                val shown = laid.filter { it.text == t || DateGlue.plain(it.text) == t || DotBreak.plain(it.text) == DateGlue.plain(t) }
                 if (shown.isEmpty() && mustShow) add("\"$t\" isn't on screen")
                 shown.filterNot { BoardFitRules.titleReadable(t, it.cut, it.wholeLines) }
                     .forEach { add("\"$t\" is cut after ${it.wholeLines} characters") }
@@ -204,6 +204,12 @@ object ScreenShots {
         // A " · " line drawn by DotListText may break at a dot (DotBreak): it is read back as one plain line.
         if (found.isEmpty() && texts(compose).none { DotBreak.plain(it).contains(DateGlue.plain(text)) }) fail("$name: \"$text\" isn't on screen")
     }
+
+    /** A node whose text, read back as one plain line (a dot-laid line's breaks as its dots), is [text]'s plain words. */
+    fun laidText(text: String): SemanticsMatcher =
+        SemanticsMatcher("laid text \"$text\"") { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { DotBreak.plain(it.text) == DotBreak.plain(text) }
+        }
 
     /** A node whose text, read as plain words (no-break spaces as spaces), is [text] (or holds it, with [substring]). */
     fun plainText(text: String, substring: Boolean = false): SemanticsMatcher =
@@ -635,6 +641,11 @@ object ScreenShots {
         assertNoLoneWords(compose, name, empties)
         assertNoDotEndingALine(compose, name, empties)
         assertNoDotStartingALine(compose, name, empties + page.tiles.map { it.label })
+        // Walk-through 2026-11-22, A22: each row's grey line is laid at its dots, so where it wraps no line ends or
+        // starts on "·" (Leave's "Mon 21 Dec – Fri 1 Jan · / 7 work days").
+        val rowLines = page.cards.flatMap { c -> c.rows.map { it.line } }.filter { it.isNotEmpty() }
+        assertNoDotEndingALine(compose, name, rowLines)
+        assertNoDotStartingALine(compose, name, rowLines)
         assertTilesOneHeight(compose, name)
         assertHeaderWhole(compose, name)
     }

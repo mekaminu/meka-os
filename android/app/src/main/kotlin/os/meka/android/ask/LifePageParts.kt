@@ -67,6 +67,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MotionMath
 import os.meka.core.domain.AddChoice
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.PageCard
 import os.meka.core.domain.PageRow
@@ -191,6 +192,9 @@ internal fun LifePageHeader(
 internal const val LIFE_TILE_TAG = "life-page-tile"
 internal const val LIFE_CARD_HEADER_TAG = "life-card-header"
 
+/** Each row's grey line on a Life page card, laid at its dots (A22). */
+internal const val LIFE_ROW_LINE_TAG = "life-row-line"
+
 /**
  * The three number tiles in a row: the number (brass when lit) over its words. The row is as tall as its tallest
  * tile and every tile fills it, so a one-line label's tile is never shorter than its neighbours (walk-through
@@ -264,7 +268,11 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
                     if (r.line.isNotEmpty()) {
                         // Two lines too: a long fact or emergency line comes whole from the core and is cut by the row's width,
                         // read for a line before any "…" (walk-through 2026-11-15, A14).
-                        Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // Walk-through 2026-11-22, A22: where it wraps it breaks at a dot and drops it, each part keeping its
+                        // page's glue ("Mon 21 Dec – Fri 1 Jan / 7 work days", not "… Fri 1 Jan · / 7 work days").
+                        os.meka.android.designsystem.DotListLine(r.line, style = MekaType.caption, color = Meka.colors.textSecondary,
+                            modifier = Modifier.testTag(LIFE_ROW_LINE_TAG), glue = { DotBreak.partAsDrawn(r.line, it) },
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (r.whenText.isNotEmpty()) {

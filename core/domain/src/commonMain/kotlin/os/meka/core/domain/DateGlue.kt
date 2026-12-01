@@ -493,6 +493,19 @@ object DotBreak {
     /** [laid] read back as one plain line, for search, speech and a screen test that compares it with its line. */
     fun plain(laid: String): String = DateGlue.plain(laid).replace(BREAK, " · ")
 
+    /**
+     * A glue for [laid] that keeps [line]'s own no-break spaces (walk-through 2026-11-22, A22: a Life page row's grey
+     * line comes glued by its page, dates, counts and lone words, so Leave's Christmas row read "Mon 21 Dec – Fri 1 Jan · /
+     * 7 work days"): [part] (plain or kept) comes back exactly as [line] draws it, so a line that fits reads as before and
+     * a wrapped one keeps each part's glue. Glue only swaps a space for a no-break space, so a part sits at the same
+     * place in [line] as in its plain words. A part that isn't in [line] is held by [PhraseGlue].
+     */
+    fun partAsDrawn(line: String, part: String): String {
+        val p = DateGlue.plain(part)
+        val at = if (p.isEmpty()) -1 else DateGlue.plain(line).indexOf(p)
+        return if (at >= 0) line.substring(at, at + p.length) else PhraseGlue.kept(part)
+    }
+
     /** True when a laid-out line (plain or kept) ends on a "·", for a screen test. */
     fun dotEndsLine(laidLine: String): Boolean = laidLine.trimEnd { it.isWhitespace() || it == NBSP }.endsWith("·")
 }

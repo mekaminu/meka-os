@@ -280,4 +280,23 @@ class DotBreakTest {
         }
         assertEquals(tidied, DotBreak.plain(DotBreak.laid(tidied, { laidLines(it, 40).size }, kept)))
     }
+
+    @Test fun aLifePageRowsLineBreaksAtADotKeepingItsPagesGlue() {
+        // Walk-through 2026-11-22, A22 (g6 Life b 2): Leave's Christmas row read "Mon 21 Dec – Fri 1 Jan · / 7 work days".
+        // Every Life page row's grey line is laid at its dots with the glue its page gave it, part by part.
+        val line = PhraseGlue.kept("Mon 21 Dec – Fri 1 Jan · 7 work days")
+        val glue: (String) -> String = { DotBreak.partAsDrawn(line, it) }
+        // A line that fits reads exactly as the page drew it.
+        assertEquals(line, DotBreak.laid(line, { 1 }, glue))
+        val laid = laidLines(DotBreak.laid(line, { laidLines(it, 26).size }, glue), 26).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Mon 21 Dec – Fri 1 Jan", "7 work days"), laid)
+        laid.forEach { assertFalse(DotBreak.dotEndsLine(it), it) }
+        assertEquals(DateGlue.plain(line), DotBreak.plain(DotBreak.laid(line, { laidLines(it, 26).size }, glue)))
+        // Each part keeps its own glue: the date and "7 work days" stay whole.
+        assertEquals(PhraseGlue.kept("Mon 21 Dec – Fri 1 Jan"), DotBreak.partAsDrawn(line, "Mon 21 Dec – Fri 1 Jan"))
+        assertEquals("7${nbsp}work${nbsp}days", DotBreak.partAsDrawn(line, "7 work days"))
+        // A part the line doesn't hold is held as a phrase.
+        assertEquals(PhraseGlue.kept("Tue 3 Nov"), DotBreak.partAsDrawn(line, "Tue 3 Nov"))
+        assertEquals("", DotBreak.partAsDrawn(line, ""))
+    }
 }

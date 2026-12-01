@@ -479,7 +479,7 @@ class LifePlacesScreensTest {
         closeSheet()
         // A favourite's row (found by its ingredients: the week's rows say how many) opens its sheet with Remove.
         val gone = core.mealsView.value.favourites.first { it.title.startsWith("Pasta") }
-        tap(p, name, gone.title, hasText(gone.line) and !sheet)
+        tap(p, name, gone.title, ScreenShots.laidText(gone.line) and !sheet)
         until { shows(hasContentDescription("Remove ${gone.title}")) }
         tap(p, name, "Remove", hasContentDescription("Remove ${gone.title}"))
         // Walk-through 2026-11-22 A6 ("Added Leek soup" with no 5th favourite): Remove says what went and Undo brings

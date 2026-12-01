@@ -521,7 +521,7 @@ class AdminPlacesScreensTest {
         // Sam's chores and pocket money.
         val moneyRow = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.firstOrNull { it.name == "Sam" }
             ?: fail("$name: no chores row for Sam")
-        tap(p, name, "Sam's chores", hasText("Sam") and hasText(moneyRow.line) and !sheet)
+        tap(p, name, "Sam's chores", hasText("Sam") and ScreenShots.laidText(moneyRow.line) and !sheet)
         val chore = kid("Sam").money.chores.firstOrNull() ?: fail("$name: no chore for Sam")
         fun choreNow() = kid("Sam").money.chores.firstOrNull { it.id == chore.id }
         val today = chore.days.firstOrNull { it.today } ?: fail("$name: no today dot on ${chore.title}")
@@ -569,8 +569,8 @@ class AdminPlacesScreensTest {
         val after = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.first { it.name == "Sam" }
         if (m.earnedPence > 0 && !after.line.contains("${KidChoreRules.fmt(m.earnedPence)} for chores"))
             fail("$name: Sam's row says \"${after.line}\" beside \"${after.whenText}\"")
-        until { shows(hasText(after.line) and !sheet) }
-        if (!shows(hasText(after.line) and !sheet)) fail("$name: Sam's row doesn't show \"${after.line}\"")
+        until { shows(ScreenShots.laidText(after.line) and !sheet) }
+        if (!shows(ScreenShots.laidText(after.line) and !sheet)) fail("$name: Sam's row doesn't show \"${after.line}\"")
     }
 
     /**
