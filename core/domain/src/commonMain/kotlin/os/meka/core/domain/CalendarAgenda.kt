@@ -165,7 +165,7 @@ object CalendarTones {
  *
  * - The agenda runs from today for [DAYS] days (the server mirrors 30 days ahead). Today and Tomorrow always show;
  *   later days with nothing on them fold into one "Nothing planned" line per stretch ("Thu 8 – Sat 10 Oct").
- * - A day holds its all-day events (an "All day" group like Today's) and its timed events and open planned tasks in time order (events first
+ * - A day holds its all-day events (an "All day" group like Today's) and its timed events and open planned tasks in time order, then tasks put on that (later) day with no time, "Any time" (events first
  *   at the same minute). An event that runs over midnight shows on each day it touches: "From 22:00", "All day",
  *   "Until 01:00".
  * - Today's events that have ended are listed first (dimmed), then what has started, a now line, and what's ahead.
@@ -198,6 +198,9 @@ object CalendarAgenda {
 
         val planned = tasks.filter {
             (it.lifecycle == Lifecycle.ACTIVE || it.lifecycle == Lifecycle.INBOX) && it.scheduledAtMs != null
+        }
+        val dayOnly = tasks.filter {
+            (it.lifecycle == Lifecycle.ACTIVE || it.lifecycle == Lifecycle.INBOX) && it.scheduledAtMs == null && it.showsFromDay != null
         }
 
         // The same event on several calendars is one row ([DuplicateEvents]); hiding any of them hides the row.
@@ -237,6 +240,13 @@ object CalendarAgenda {
                     val start = t.scheduledAtMs!!
                     val detail = taskDetail(t, d)
                     add(Item(TimelineRow("t-" + t.id, TimelineKind.TASK, hhmm(start), TaskTitleRules.display(t.title), detail, t, null, false, start), start, start, false))
+                }
+                // A task put on a later day with no time is that day's too, after its timed rows, as the Week grid and
+                // the Day list show it (walk-through 2026-12-01, A1, g4a 1: Thursday's "Ring the school…" was on the grid
+                // but not in the agenda). Today's untimed tasks stay on Today.
+                if (d > today) dayOnly.filter { it.showsFromDay == d }.forEach { t ->
+                    val start = w.endMs - 1
+                    add(Item(TimelineRow("t-" + t.id, TimelineKind.TASK, BoardMatchRules.ANY_TIME, TaskTitleRules.display(t.title), taskDetail(t, d), t, null, false, start), start, start, false))
                 }
             }.sortedWith(compareBy<Item> { it.start }.thenBy { !it.isEvent }.thenBy { it.row.title })
 

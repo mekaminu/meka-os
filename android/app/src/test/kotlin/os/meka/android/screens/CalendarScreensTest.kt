@@ -192,6 +192,10 @@ class CalendarScreensTest {
                 ScreenShots.assertShows(compose, name, "Swimming lesson")
                 ScreenShots.assertShows(compose, name, "Call with Priya")
                 if (name.startsWith("cover")) assertEventRowsTouch(name)
+                // Walk-through 2026-12-01, A1 (g4a 1): the Week grid's Thursday has "Ring the school…" (no time); so
+                // does the Agenda's, after its timed rows.
+                val tomorrow = core.calendarView.value.sections[1].rows.map { it.title }
+                if (tomorrow.lastOrNull() != ShotLife.RING_SCHOOL) fail("$name: the Agenda's Thursday is $tomorrow, not ending with \"${ShotLife.RING_SCHOOL}\"")
             }
         }
         return core

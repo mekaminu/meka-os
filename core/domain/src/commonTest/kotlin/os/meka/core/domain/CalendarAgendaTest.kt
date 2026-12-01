@@ -69,6 +69,36 @@ class CalendarAgendaTest {
     }
 
     @Test
+    fun aTaskPutOnALaterDayWithNoTimeIsThatDaysAfterItsTimedRows() {
+        // Walk-through 2026-12-01, A1 (g4a 1): Thursday's grid had "Ring the school about the trip" (dated, no time)
+        // and the agenda's Thursday left it out.
+        val wed = tue6 + 1
+        val thu = tue6 + 2
+        val v = build(
+            tasks = listOf(
+                task("gym", at(wed, 7)),
+                task("ring").copy(deferredToDay = wed),
+                task("later").copy(deferredToDay = thu),
+                task("today-loose"),
+                task("done-ring", lifecycle = Lifecycle.DONE).copy(deferredToDay = wed),
+            ),
+            events = listOf(ev("parents", at(wed, 18), at(wed, 19))),
+        )
+        val tomorrow = v.sections[1]
+        assertEquals("Tomorrow", tomorrow.title)
+        assertEquals(listOf("Gym", "parents", "Ring"), tomorrow.rows.map { it.title })
+        assertEquals(listOf("07:00", "18:00–19:00", BoardMatchRules.ANY_TIME), tomorrow.rows.map { it.time })
+        assertEquals("t-ring", tomorrow.rows.last().id)
+        // Thursday is a day of its own, not folded away as free.
+        val third = v.sections[2]
+        assertEquals(AgendaKind.DAY, third.kind)
+        assertEquals("1 task", third.subtitle)
+        assertEquals(listOf("Later"), third.rows.map { it.title })
+        // An undated task stays on Today, not the agenda's today.
+        assertTrue(v.sections[0].rows.none { it.title.startsWith("Today") })
+    }
+
+    @Test
     fun aDayListsEventsAndPlannedTasksInTimeOrderWithAllDayChips() {
         val thu = tue6 + 2
         val v = build(
