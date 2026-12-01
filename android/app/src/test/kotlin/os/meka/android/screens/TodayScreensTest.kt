@@ -318,7 +318,11 @@ class TodayScreensTest {
         // The Today rebuild, slice 2a: the day's tasks sit under Now and the schedule under them, so the list's end may
         // hold no task row; any that is there clears the bar.
         // Today's own column only (on the open Fold Needs you and Coming up sit beside it, with no capture bar under them).
-        rows.filter { it.boundsInRoot.bottom > 0f && it.boundsInRoot.center.x in bar.left..bar.right }.forEach { node ->
+        // Found and fixing week 6, A1: only rows the list still holds. A row scrolled out stays in the semantics tree,
+        // deactivated in the list's reuse pool at the place it last had (the probe below: "Fix the gate latch" at
+        // 753–801 dp both at rest and with the list at its end, ci run 46612130715), and is never drawn there.
+        rows.filter { it.layoutInfo.isPlaced && !it.layoutInfo.isDeactivated }
+            .filter { it.boundsInRoot.bottom > 0f && it.boundsInRoot.center.x in bar.left..bar.right }.forEach { node ->
             if (node.boundsInRoot.bottom > clearBy + 0.5f) {
                 // Found and fixing week 6, A1: the failure names the row, so a cut found on CI can be read without the shot.
                 val words = (node.config.getOrNull(SemanticsProperties.Text).orEmpty() +
@@ -389,12 +393,18 @@ class TodayScreensTest {
     private fun shownText(text: String) =
         compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    /** [events] true adds the brief's Wednesday events to the full day (the A1 probe below; the shots stay task-only). */
-    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, events: Boolean = false): MekaCore {
+    /**
+     * [events] false keeps the full day's tasks without Wednesday's events, for the one check that counts the now
+     * line's "n more anytime tasks" (with the call on at 17:15 the now line is the call's, not a count).
+     */
+    private fun show(fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, events: Boolean = true): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val store = InMemoryReplicaStore()
         if (fill == Fill.MANY) seedComingDays(store)
+        // Found and fixing week 6, A1 (g3a 1): the full day was task-only, so Today "many" at 17:15 showed only work and
+        // the commute while the brief's Wednesday had six events with the call with Priya on now. It is the brief's
+        // whole Wednesday now: ShotLife's events and its six tasks.
         if (fill == Fill.MANY && events) seedWednesday(store)
         if (fill == Fill.SCHEDULE) seedSchedule(store)
         if (fill != Fill.EMPTY) seedThursday(store)
@@ -602,7 +612,7 @@ class TodayScreensTest {
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverManyEndWithEventsProbe() {
-        show(Fill.MANY, events = true)
+        show(Fill.MANY)
         val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
         fun report(step: String) {
             val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -614,7 +624,8 @@ class TodayScreensTest {
                 .joinToString("; ") { n -> "${n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }.take(40)}@" +
                     "${(n.boundsInRoot.top / density).toInt()}-${(n.boundsInRoot.bottom / density).toInt()}" }
             val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
-                .joinToString("; ") { "${(it.boundsInRoot.top / density).toInt()}-${(it.boundsInRoot.bottom / density).toInt()}" }
+                .joinToString("; ") { "${(it.boundsInRoot.top / density).toInt()}-${(it.boundsInRoot.bottom / density).toInt()}" +
+                    " placed=${it.layoutInfo.isPlaced} attached=${it.layoutInfo.isAttached} deactivated=${it.layoutInfo.isDeactivated}" }
             System.err.println("A1-PROBE $step: bar top ${bar.top / density}, list ${list.boundsInRoot.top / density}-${list.boundsInRoot.bottom / density}, " +
                 "scroll ${range?.value?.invoke()} of ${range?.maxValue?.invoke()}, rows [$rows], texts [$texts]")
         }
@@ -643,7 +654,7 @@ class TodayScreensTest {
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theNowLineCountsWhatAnytimeTodayLists() {
-        val core = show(Fill.MANY)
+        val core = show(Fill.MANY, events = false)
         val today = core.today.value
         val listed = today.timeline.anytime.size
         // The Today rebuild, slice 2a: the head counts what's left ("TODAY · 5 LEFT · 4h"), the now line the same tasks.
@@ -659,13 +670,19 @@ class TodayScreensTest {
      * earlier or still to come) and every task is the full shot's, open or done.
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun theFullDayIsTheBriefsWednesday() {
-        // The Schedule shot is the day's events; the full shot is its tasks (it keeps a task-only day for its counts).
-        val t = show(Fill.SCHEDULE).today.value.timeline
+    fun theFullDayIsTheBriefsWednesday() = briefsWednesdayOn(Fill.SCHEDULE)
+
+    /** Found and fixing week 6, A1 (g3a 1): the full shot ("many") has the brief's events too, the call on now. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theFullShotHasTheBriefsEvents() = briefsWednesdayOn(Fill.MANY)
+
+    private fun briefsWednesdayOn(fill: Fill) {
+        val name = fill.name.lowercase()
+        val t = show(fill).today.value.timeline
         val shown = t.allDay.map { it.title } + t.earlier.map { it.title } + t.rows.map { it.title }
         val missing = ShotLife.WEDNESDAY.map { it.title }.filter { it !in shown }
-        if (missing.isNotEmpty()) fail("schedule: the brief's Wednesday has $missing, Today's timeline doesn't ($shown)")
-        if (shown.any { it == "Training" }) fail("schedule: a Training the brief never mentions")
+        if (missing.isNotEmpty()) fail("$name: the brief's Wednesday has $missing, Today's timeline doesn't ($shown)")
+        if (shown.any { it == "Training" }) fail("$name: a Training the brief never mentions")
     }
 
     /** A2 too: the full shot's tasks are the brief's six ([ShotLife.WEDNESDAY_TASKS]), open or done. */
