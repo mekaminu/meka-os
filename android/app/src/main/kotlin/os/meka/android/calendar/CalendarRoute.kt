@@ -506,7 +506,7 @@ private fun AgendaList(
                         if (e.past) EventRow(e.row, true, tone, m.opensEvent(e.row.event, onEvent))
                         else SwipeableEvent(e.row.event, handlers, m, onOpen = onEvent) { sm -> EventRow(e.row, false, tone, sm) }
                     }
-                    TimelineKind.TASK -> TaskRow(e.row, m)
+                    TimelineKind.TASK -> TaskRow(e.row, m, e.past)
                     TimelineKind.NOW -> NowLine(e.row, m)
                     TimelineKind.GAP -> Unit // the agenda has no gaps; Today shows free time
                     TimelineKind.SESSION -> Unit // booked sessions live on Today (and Goals), not in the agenda
@@ -652,14 +652,18 @@ private fun HiddenRow(event: CalendarEvent, modifier: Modifier, onOpen: () -> Un
     }
 }
 
-/** A planned task in Today's task-row style (`taskTitle`, Calmer Today). Shown only; it's ticked in Today. */
+/**
+ * A planned task in Today's task-row style (`taskTitle`, Calmer Today). Shown only; it's ticked in Today. One whose
+ * time has passed today ([past], "Not done yet") sits among what has ended, dimmed with them (walk-through 2026-12-01,
+ * A2), its title a step quieter but still readable, as it still needs doing.
+ */
 @Composable
-private fun TaskRow(r: TimelineRow, modifier: Modifier) {
+private fun TaskRow(r: TimelineRow, modifier: Modifier, past: Boolean = false) {
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.Top) {
-        TimeColumn(r.time, past = false)
+        TimeColumn(r.time, past = past)
         DotColumn(null)
         Column(Modifier.weight(1f)) {
-            Text(LoneWordGlue.kept(r.title), style = MekaType.taskTitle, color = Meka.colors.textPrimary)
+            Text(LoneWordGlue.kept(r.title), style = MekaType.taskTitle, color = if (past) Meka.colors.textSecondary else Meka.colors.textPrimary)
             r.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         }
     }

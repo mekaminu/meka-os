@@ -51,7 +51,7 @@ data class AgendaSection(
     /** "Tuesday 6 October" under Today and Tomorrow; "2 events · 1 fixture" under other days; "Nothing planned" when free. */
     val subtitle: String?,
     val allDay: List<CalendarEvent>,
-    /** Today only: events that have ended, shown dimmed at the top. */
+    /** Today only: events that have ended and open tasks whose time has passed, in time order, shown dimmed at the top. */
     val ended: List<TimelineRow>,
     /** Events and planned tasks in time order; today's carry a now line after what has started. */
     val rows: List<TimelineRow>,
@@ -168,7 +168,8 @@ object CalendarTones {
  * - A day holds its all-day events (an "All day" group like Today's) and its timed events and open planned tasks in time order, then tasks put on that (later) day with no time, "Any time" (events first
  *   at the same minute). An event that runs over midnight shows on each day it touches: "From 22:00", "All day",
  *   "Until 01:00".
- * - Today's events that have ended are listed first (dimmed), then what has started, a now line, and what's ahead.
+ * - Today's events that have ended and open tasks whose time has passed are listed first in time order (dimmed; a
+ *   task says "Not done yet"), then what has started, a now line, and what's ahead.
  * - Fixtures (the fixtures feed) are marked so they stand out.
  * - Week strips run Monday–Sunday from the week holding today; each day pill has up to 3 busy dots and jumps to its
  *   section. Days before today or past the window are dimmed.
@@ -251,7 +252,11 @@ object CalendarAgenda {
             }.sortedWith(compareBy<Item> { it.start }.thenBy { !it.isEvent }.thenBy { it.row.title })
 
             val isToday = d == today
-            val endedItems = if (isToday) items.filter { it.isEvent && it.end <= nowMs } else emptyList()
+            // What's behind him today sits together in time order, dimmed (walk-through 2026-12-01, A2, g4a 2: the
+            // 12:00 task came after the ended 13:45 Dentist, below them, and wasn't dimmed): events that have ended and
+            // still-open tasks whose time has passed ("Not done yet" under them; they stay open on Today).
+            val endedItems = if (isToday) items.filter { if (it.isEvent) it.end <= nowMs else it.start < nowMs }
+                .map { if (it.isEvent) it else it.copy(row = it.row.copy(detail = pastTaskDetail(it.row.detail))) } else emptyList()
             val endedIds = endedItems.map { it.row.id }.toSet()
             val live = items.filter { it.row.id !in endedIds }
             val rows = if (!isToday) live.map { it.row } else buildList {
@@ -426,6 +431,11 @@ object CalendarAgenda {
             else -> null // Google is the default calendar and needs no label
         },
     ).joinToString(" · ").ifEmpty { null }
+
+    /** A planned task whose time has passed today, still open: "Not done yet", then its own detail. */
+    const val NOT_DONE_YET = "Not done yet"
+
+    private fun pastTaskDetail(detail: String?): String = listOfNotNull(NOT_DONE_YET, detail).joinToString(" · ")
 
     private fun taskDetail(t: Task, epochDay: Long): String? = buildList {
         t.estimateMinutes?.let { add("$it min") }

@@ -423,7 +423,11 @@ private struct AgendaSectionView: View {
                     .padding(.leading, MekaSpace.xs)
                 }
             }
-            ForEach(section.ended, id: \.id) { r in AgendaEventRow(row: r, past: true, tone: tone(r), palette: palette) }
+            // What's behind him today, in time order: ended events and open tasks whose time has passed, dimmed (walk-through
+            // 2026-12-01, A2).
+            ForEach(section.ended, id: \.id) { r in
+                if r.kind == .task { AgendaTaskRow(row: r, palette: palette, past: true) } else { AgendaEventRow(row: r, past: true, tone: tone(r), palette: palette) }
+            }
             ForEach(section.rows, id: \.id) { r in
                 switch r.kind {
                 case .event: AgendaEventRow(row: r, past: false, tone: tone(r), palette: palette).eventActions(r.event, palette: palette).movesEvent(r.event)
@@ -544,14 +548,16 @@ private struct AgendaEventRow: View {
 private struct AgendaTaskRow: View {
     let row: TimelineRow
     let palette: MekaPalette
+    /// Its time has passed today ("Not done yet"): dimmed with what has ended, the title a step quieter.
+    var past: Bool = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(row.time).font(MekaType.itemMeta).monospacedDigit().foregroundStyle(palette.textSecondary)
+            Text(row.time).font(MekaType.itemMeta).monospacedDigit().foregroundStyle(past ? palette.textTertiary : palette.textSecondary)
                 .frame(width: TimelineMetrics.timeColumn, alignment: .leading)
             Spacer().frame(width: dotColumn)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.taskTitle).foregroundStyle(palette.textPrimary)
+                Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.taskTitle).foregroundStyle(past ? palette.textSecondary : palette.textPrimary)
                 if let d = row.detail { Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
             }
             Spacer()

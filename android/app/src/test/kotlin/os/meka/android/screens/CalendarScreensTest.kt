@@ -196,6 +196,13 @@ class CalendarScreensTest {
                 // does the Agenda's, after its timed rows.
                 val tomorrow = core.calendarView.value.sections[1].rows.map { it.title }
                 if (tomorrow.lastOrNull() != ShotLife.RING_SCHOOL) fail("$name: the Agenda's Thursday is $tomorrow, not ending with \"${ShotLife.RING_SCHOOL}\"")
+                // Walk-through 2026-12-01, A2 (g4a 2): the 12:00 window cleaner came after the ended 13:45 Dentist; what's
+                // behind him today runs in time order, the task among it, dimmed and "Not done yet".
+                val behind = today.ended
+                if (behind.none { it.title == ShotLife.WINDOW_CLEANER }) fail("$name: the passed 12:00 task isn't with what has ended: ${behind.map { it.title }}")
+                val starts = behind.map { it.time.take(5) }
+                if (starts != starts.sorted()) fail("$name: what has ended today isn't in time order: $starts")
+                ScreenShots.assertShows(compose, name, os.meka.core.domain.CalendarAgenda.NOT_DONE_YET)
             }
         }
         return core

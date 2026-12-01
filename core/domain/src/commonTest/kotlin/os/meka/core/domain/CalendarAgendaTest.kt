@@ -133,12 +133,39 @@ class CalendarAgendaTest {
             now = at(tue6, 10),
         )
         val today = v.sections.first()
-        assertEquals(listOf("e-standup"), today.ended.map { it.id })
-        // A planned task whose time has passed stays (it still needs doing); the running workshop is marked running.
-        assertEquals(listOf("t-late", "e-workshop", "now", "t-write", "e-call"), today.rows.map { it.id })
+        // A planned task whose time has passed stays (it still needs doing), with what has ended in time order, dimmed
+        // and "Not done yet"; the running workshop is marked running.
+        assertEquals(listOf("e-standup", "t-late"), today.ended.map { it.id })
+        assertEquals("Not done yet", today.ended[1].detail)
+        assertEquals(listOf("e-workshop", "now", "t-write", "e-call"), today.rows.map { it.id })
         assertTrue(today.rows.first { it.id == "e-workshop" }.running)
         assertEquals("10:00", today.rows.first { it.kind == TimelineKind.NOW }.time)
         assertNull(today.emptyLine)
+    }
+
+    @Test
+    fun aPastTaskSitsByItsTimeAmongWhatHasEndedNotAfterIt() {
+        // Walk-through 2026-12-01, A2 (g4a 2): at 17:15 the Agenda read 10:00 planning, 13:45 Dentist, then 12:00 Pay
+        // the window cleaner, and the task wasn't dimmed like the events around it.
+        val v = build(
+            tasks = listOf(task("pay", scheduled = at(tue6, 12), estimate = 10), task("later", scheduled = at(tue6, 19))),
+            events = listOf(
+                ev("planning", at(tue6, 10), at(tue6, 11, 30)),
+                ev("dentist", at(tue6, 13, 45), at(tue6, 14, 15)),
+                ev("priya", at(tue6, 17), at(tue6, 17, 30)),
+            ),
+            now = at(tue6, 17, 15),
+        )
+        val today = v.sections.first()
+        assertEquals(listOf("e-planning", "t-pay", "e-dentist"), today.ended.map { it.id })
+        assertEquals(listOf("10:00–11:30", "12:00", "13:45–14:15"), today.ended.map { it.time })
+        assertEquals("Not done yet · 10 min", today.ended[1].detail)
+        assertEquals(listOf("e-priya", "now", "t-later"), today.rows.map { it.id })
+        // It still counts as the day's task, and a later day's task at the same time is not "Not done yet".
+        assertEquals(TimelineKind.TASK, today.ended[1].kind)
+        val tomorrow = build(tasks = listOf(task("pay", scheduled = at(tue6 + 1, 12))), now = at(tue6, 17, 15)).sections[1]
+        assertEquals(listOf("t-pay"), tomorrow.rows.map { it.id })
+        assertNull(tomorrow.rows.single().detail)
     }
 
     @Test
