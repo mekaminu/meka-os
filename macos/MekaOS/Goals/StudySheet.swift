@@ -367,7 +367,7 @@ struct StudySheet: View {
             planCard(c, p).padding(.top, MekaSpace.m).staggeredAppear(1)
         }
         if !c.week.isEmpty {
-            weekCard(c.week, nudge: tapNudge ?? c.nudge, checkin: tapCheckin ?? c.checkin).padding(.top, MekaSpace.m).staggeredAppear(1)
+            weekCard(c.week, label: c.weekLabel, nudge: tapNudge ?? c.nudge, checkin: tapCheckin ?? c.checkin).padding(.top, MekaSpace.m).staggeredAppear(1)
         }
         SectionLabel("Lessons", palette).padding(.top, MekaSpace.l).staggeredAppear(1)
         // Study beside its mockup: the course's lines stay under LESSONS; the outline field waits behind the dashed
@@ -683,9 +683,10 @@ struct StudySheet: View {
     /// THIS WEEK (slice 2b part 2), like the Fold's: one row a day with its time, lessons, where, and Start → Done →
     /// a quiet green Done. A click shows at once; the fill glides and the lines cross-fade.
     @ViewBuilder
-    private func weekCard(_ rows: [StudyWeekRow], nudge: Bool, checkin: Bool) -> some View {
+    private func weekCard(_ rows: [StudyWeekRow], label: String, nudge: Bool, checkin: Bool) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            SectionLabel(StudyWeekRules.shared.LABEL, palette)
+            // Walk-through 2026-12-01 A15: "Next 7 days" once the rows run into next week.
+            SectionLabel(label, palette)
             ForEach(rows, id: \.key) { row in
                 let state = weekTap[row.key]?.state ?? row.state.name
                 let note: String? = state == "ON" ? (row.note ?? "On now") : nil

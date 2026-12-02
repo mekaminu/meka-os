@@ -36,7 +36,7 @@ object StudyAutoRules {
     private const val TRAIN_PER_WEEK = 3
     /** Slice 2b part 2: when each picked time starts (the mockup's times) and what THIS WEEK calls it. */
     private val SLOT_START = mapOf("train" to 7 * 60 + 45, "thu" to 16 * 60, "sat" to 9 * 60, "eve" to 20 * 60 + 30, "night" to 22 * 60)
-    private val SLOT_LABEL = mapOf(
+    internal val SLOT_LABEL = mapOf(
         "train" to "Train morning", "thu" to "After work", "sat" to "Saturday morning", "eve" to "Evening", "night" to "Night",
     )
 
@@ -248,6 +248,8 @@ data class StudyWeekRow(
     /** Slice 2b rest: when it starts (minute of the day; null for an all-day event) and how long it lasts, for the nudge. */
     val startMin: Int? = null,
     val mins: Int = 0,
+    /** Where it is without the session's length ([place] may add "· 1 h session"), for the nudge's one line. */
+    val where: String = place,
 )
 
 /**
@@ -258,6 +260,11 @@ data class StudyWeekRow(
  */
 object StudyWeekRules {
     const val LABEL = "This week"
+    /**
+     * Walk-through 2026-12-01 A15 (g4b 5): the card runs seven days from today, so from Tuesday on it holds next week's
+     * Monday; it is then called "Next 7 days", never "This week" over a day of next week.
+     */
+    const val NEXT_DAYS = "Next 7 days"
     const val START = "Start"
     const val DONE = "Done"
     const val CATCH_UP = "Catch-up"
@@ -265,6 +272,12 @@ object StudyWeekRules {
     const val DAYS = 7
 
     fun key(courseId: String, day: Long): String = "$courseId:$day"
+
+    /** The card's heading: [LABEL] while every row is in this week (to Sunday), else [NEXT_DAYS]. */
+    fun label(rows: List<StudyWeekRow>, today: Long): String {
+        val sunday = today + (7 - CivilDate.isoDayOfWeek(today))
+        return if (rows.any { it.day > sunday }) NEXT_DAYS else LABEL
+    }
 
     /** The day a [key] names, or null. */
     fun dayOf(key: String): Long? = key.substringAfterLast(':', "").toLongOrNull()
@@ -307,7 +320,16 @@ object StudyWeekRules {
                 else -> "${on.first().title} + ${on.size - 1} more"
             }
             val lessonsLine = "$what · ${StudyRules.minsLabel(mins)}"
-            val place = if (on.isEmpty()) CATCH_UP_LINE else s.mapNotNull { it.label }.distinct().joinToString(" · ").ifEmpty { "Study" }
+            val where = s.mapNotNull { it.label }.distinct().joinToString(" · ").ifEmpty { "Study" }
+            // Walk-through 2026-12-01 A15 (g4b 5): "Each session 1 h" picked, and the row said only "Welcome and setup ·
+            // 30 min" (the next lesson, 45 min, doesn't fit what's left), so it read as if the choice were ignored. A
+            // session from the times he picked that its lessons don't fill says its length: "Evening · 1 h session".
+            val picked = s.all { it.label != null && it.label in StudyAutoRules.SLOT_LABEL.values }
+            val place = when {
+                on.isEmpty() -> CATCH_UP_LINE
+                picked && mins < sessionMins -> "$where · ${StudyRules.minsLabel(sessionMins)} session"
+                else -> where
+            }
             val note = started[k]?.takeIf { state == StudyWeekState.ON }?.let { "Started ${timeOf(it)}" }
             val button = when {
                 on.isEmpty() -> null
@@ -321,6 +343,7 @@ object StudyWeekRules {
             StudyWeekRow(
                 k, day, dayLabel, time, lessonsLine, place, on.filter { !it.done }.map { it.id }, state, button, note,
                 catchUp = on.isEmpty(), spoken = spoken, startMin = startMin, mins = mins,
+                where = if (on.isEmpty()) CATCH_UP_LINE else where,
             )
         }
     }

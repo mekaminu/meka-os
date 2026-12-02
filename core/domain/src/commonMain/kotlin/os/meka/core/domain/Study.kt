@@ -214,6 +214,8 @@ data class StudyCourseView(
     val suggested: String? = null,
     /** Slice 2b part 2: THIS WEEK, the course's sessions from today for a week with Start and Done ([StudyWeekRules.rows]). */
     val week: List<StudyWeekRow> = emptyList(),
+    /** Walk-through 2026-12-01 A15: the card's heading, "This week" or "Next 7 days" ([StudyWeekRules.label]). */
+    val weekLabel: String = StudyWeekRules.LABEL,
     /** Slice 2b rest: "Nudge me 10 minutes before" is on ([StudyNudgeRules]). */
     val nudge: Boolean = true,
     /** Slice 2b rest: "Sunday check-in" is on ([StudyCheckinRules]). */
@@ -574,6 +576,7 @@ object StudyRules {
             deleted = deletedRows(course.id, deleted, nowMs),
             suggested = StudyAutoRules.line(course.id, lessons, fromCalendar, sessions),
             week = week,
+            weekLabel = StudyWeekRules.label(week, today),
             nudge = course.nudge,
             checkin = course.checkin,
         )

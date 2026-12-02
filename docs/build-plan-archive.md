@@ -8580,3 +8580,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `theFirstTaskAfterWorkSaysWorkAndTheJourneyHome`, the busy test's names, `DayListScreensTest` (the added state has only
   the dinner's line, drawn). The gaps are read from the plan's own starts, not the times shown: a time already gone today (the 12:00 window cleaner at 19:10) still reads 12:00 but runs from now in the plan, so the first push named the swimming lesson over a 20-minute "gap" that was the cleaner's slot (CI's DayListScreensTest caught it; `aJumpInTheTimesSaysWhatIsInTheWay` now covers it). Core, Fold + Mac; Mac checked nightly. Gradle can't fetch its wrapper in this container, so
   the Fold tests run on CI; core-verify 5022 tests green. 6562453 (tokens check: a literal 48.dp inset) + e7bfc79 (red: the swimming lesson named) + 1022245; ci run 46979910322 green.
+- **A15 slice 42 (2026-12-02): Study's THIS WEEK says what it holds and the session it keeps (g4b 5).** Confirmed in the
+  code: `StudyWeekRules.rows` runs seven days from today, so from a Wednesday the card held next Monday under "This week";
+  and with "Each session 1 h" and Mon/Wed evenings picked, today's row said only "Welcome and setup · 30 min" (the next
+  lesson, 45 min, doesn't fit the half hour left), reading as if the choice were ignored. `StudyWeekRules.label` calls
+  the card "Next 7 days" once a row is past this Sunday (`StudyCourseView.weekLabel`, drawn by the Fold's `WeekCard` and
+  the Mac's `weekCard`), and a session from the picked times that its lessons don't fill says its length in its place
+  line ("Evening · 1 h session"); a calendar session keeps its own title, and the study nudge's one line keeps the bare
+  place (`StudyWeekRow.where`). Tests: `StudyWeekTest.fromAWednesdayTheSevenDaysAreTheNextSevenNotThisWeek`, the picked
+  times test's Tuesday row, `StudyScreensTest.thisWeeksSessionStartsAndIsDoneInTheNextFrame` ("NEXT 7 DAYS", no "THIS
+  WEEK", "Evening · 1 h session"). Core, Fold + Mac; Mac checked nightly. core-verify 5023 tests green.

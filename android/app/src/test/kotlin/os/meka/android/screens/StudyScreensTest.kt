@@ -470,8 +470,12 @@ class StudyScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", "cover-dark-this-week"))
         ScreenShots.assertSensible(compose, "cover-dark-this-week")
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-this-week")
-        ScreenShots.assertShows(compose, "cover-dark-this-week", "THIS WEEK")
+        // Walk-through 2026-12-01 A15 (g4b 5): seven days from a Wednesday hold next Monday, so the card isn't called
+        // "This week"; and today's 30 min lesson in a 1 h session says the session's length, so the choice shows.
+        ScreenShots.assertShows(compose, "cover-dark-this-week", "NEXT 7 DAYS")
+        compose.onAllNodes(ScreenShots.plainText("THIS WEEK")).assertCountEquals(0)
         ScreenShots.assertShows(compose, "cover-dark-this-week", "Welcome and setup · 30 min")
+        ScreenShots.assertShows(compose, "cover-dark-this-week", "Evening · 1 h session")
         // A15 (g4b 9): each row's lesson and place lines are never cut.
         val week = core.studyView.value.course(id)!!.week
         ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { it.lessons } + week.map { it.place })

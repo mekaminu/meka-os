@@ -58,7 +58,7 @@ object StudyNudgeRules {
             else -> "Study now · ${course.title}"
         }
         val line = listOfNotNull(
-            if (on) row.note ?: row.time else row.time, row.lessons, row.place.takeIf { it.isNotBlank() },
+            if (on) row.note ?: row.time else row.time, row.lessons, row.where.takeIf { it.isNotBlank() },
         ).joinToString(" · ")
         val spoken = listOf(headline, line.replace(" · ", ", ")).joinToString(", ").replace(" · ", ", ")
         return StudyNudge(

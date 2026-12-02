@@ -44,6 +44,10 @@ class StudyWeekTest {
         assertTrue(rows[3].catchUp); assertNull(rows[3].button)
         assertEquals("Catch-up · 1 h", rows[3].lessons)
         assertEquals(StudyWeekRules.CATCH_UP_LINE, rows[3].place)
+        // Walk-through 2026-12-01 A15: a 45 min lesson in a 1 h session from the picked times says the session's length.
+        assertEquals("Train morning · 1 h session", rows[1].place)
+        // From Monday the seven days are this week's.
+        assertEquals(StudyWeekRules.LABEL, StudyWeekRules.label(rows, mon))
         assertEquals("c1:$mon", rows[0].key)
         assertEquals(mon, StudyWeekRules.dayOf(rows[0].key)); assertEquals("c1", StudyWeekRules.courseOf(rows[0].key))
     }
@@ -106,5 +110,23 @@ class StudyWeekTest {
         val back = sFold.lessons().associateBy { it.id }
         assertFalse(back.getValue(ls[0].id).done); assertNull(back.getValue(ls[0].id).plannedDay)
         assertEquals(mon + 4, back.getValue(ls[2].id).plannedDay)
+    }
+
+    @Test
+    fun fromAWednesdayTheSevenDaysAreTheNextSevenNotThisWeek() {
+        // Walk-through 2026-12-01 A15 (g4b 5): Mon and Wed evenings from a Wednesday put next Monday under "This week".
+        val wed = mon + 2
+        val eve = StudyCourse("c1", "Data analytics certificate", 0L, sessionMins = 60, slots = setOf("eve"))
+        val lessons = listOf(lesson("a", 30, 1), lesson("b", 45, 2), lesson("c", 45, 3))
+        val (s, _) = StudyAutoRules.sessions(listOf(eve), lessons, emptyList(), wed, dayOf, { false }, { null })
+        val rows = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, s, wed, dayOf), s, wed, emptyMap(), dayOf, timeOf)
+        assertEquals(listOf("Today", "Mon"), rows.map { it.dayLabel })
+        assertEquals(StudyWeekRules.NEXT_DAYS, StudyWeekRules.label(rows, wed))
+        assertEquals("Lesson a · 30 min", rows[0].lessons)
+        assertEquals("Evening · 1 h session", rows[0].place)
+        // A calendar session keeps its own title, never a length added to it.
+        val (cs, _) = StudyAutoRules.sessions(listOf(eve), lessons, listOf(event("e1", "Study · Data analytics", wed, 19, 0, 60)), wed, dayOf, { false }, { ms -> ((ms.mod(day)) / 60_000L).toInt() })
+        val cal = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, cs, wed, dayOf), cs, wed, emptyMap(), dayOf, timeOf)
+        assertEquals("Study · Data analytics", cal.single().place)
     }
 }

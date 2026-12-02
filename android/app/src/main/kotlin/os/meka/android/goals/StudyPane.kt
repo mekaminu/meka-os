@@ -516,6 +516,7 @@ internal fun StudyPane(
         if (c.week.isNotEmpty()) item(key = "week") {
             WeekCard(
                 c.week, weekTap, sessionDone, Modifier.padding(top = MekaSpace.l).appear(rememberAppearance(1)), onWeek,
+                label = c.weekLabel,
                 nudge = nudgeTap ?: c.nudge,
                 onNudge = {
                     val on = !(nudgeTap ?: c.nudge)
@@ -817,13 +818,15 @@ private fun WeekCard(
     onTap: (StudyWeekRow, StudyWeekState) -> Unit, onUndo: (StudyRemoved) -> Unit,
     nudge: Boolean = true, onNudge: () -> Unit = {},
     checkin: Boolean = true, onCheckin: () -> Unit = {},
+    label: String = StudyWeekRules.LABEL,
 ) {
     val reduced = Meka.reducedMotion
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
             .padding(StudyBesideRules.CARD_PAD_DP.dp).testTag("study-week"),
     ) {
-        SectionLabel(StudyWeekRules.LABEL)
+        // Walk-through 2026-12-01 A15: "Next 7 days" once the rows run into next week.
+        SectionLabel(label)
         rows.forEach { row ->
             val state = taps[row.key]?.first ?: row.state
             val note = if (state == StudyWeekState.ON) row.note ?: "On now" else null
