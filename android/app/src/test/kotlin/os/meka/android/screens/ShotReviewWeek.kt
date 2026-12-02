@@ -1,6 +1,7 @@
 package os.meka.android.screens
 
 import os.meka.core.domain.CivilDate
+import os.meka.core.domain.EndedFast
 import os.meka.core.domain.InterruptionRules
 import os.meka.core.domain.InterruptionWeek
 import os.meka.core.domain.LocalCalendar
@@ -33,6 +34,21 @@ object ShotReviewWeek {
     val today = ws + 5
 
     private fun at17(day: Long) = cal.toEpochMs(day, 17 * 60)
+
+    /**
+     * Fasting's "many" fasts (FastingScreensTest): four evenings from Fri 16 Oct at 20:00, each to the next day. The
+     * walk-through 2026-12-01 A9 (g4c 2): Review said "Fasts 4 · 3 reached the goal", Fasting's rolling seven days; its
+     * Mon–Sun week holds only the two that ended Mon 19 and Tue 20, so the tile and line come from these through the core.
+     */
+    val FAST_MINUTES = listOf(16 * 60 + 40, 9 * 60 + 30, 17 * 60 + 10, 16 * 60 + 5)
+
+    private val fasts: List<EndedFast> = FAST_MINUTES.mapIndexed { i, minutes ->
+        val start = cal.toEpochMs(ws - 3 + i, 20 * 60)
+        EndedFast(start, start + minutes * 60_000L, targetHours = 16)
+    }
+
+    /** The fasts that ended in the review week, as WeeklyReview counts them. */
+    val weekFasts: List<EndedFast> = fasts.filter { it.endedAtMs >= cal.toEpochMs(ws, 0) && it.endedAtMs < cal.toEpochMs(ws + 7, 0) }
 
     /** Counting began a month before; the walk-through's "North Star mostly says nothing" (A18 g4b 13). */
     private val countingSince = ws - 30
@@ -89,7 +105,7 @@ object ShotReviewWeek {
             WeeklyReviewView.EMPTY.copy(
                 weekStart = ws, rangeLabel = ReviewRules.rangeLabel(ws), canGoBack = true,
                 tiles = listOf(ReviewTile("Done", 15, "tasks"), ReviewTile("Habit ticks", 14, "of 18"),
-                    ReviewTile("Fasts", 4, "3 reached the goal"), ReviewTile("Lists", 5, "closed")),
+                    ReviewRules.fastsTile(weekFasts)!!, ReviewTile("Lists", 5, "closed")),
                 comparedLine = ReviewRules.comparedLine(15, 11),
                 done = titles.mapIndexed { i, t -> ReviewDone("d$i", t, days[i % days.size]) },
                 doneMore = 3,
@@ -103,7 +119,7 @@ object ShotReviewWeek {
                     ReviewGoal("g1", "Run 5k without stopping", 60, "60 % · 2 tasks done this week"),
                     ReviewGoal("g2", "Clear the garage", 25, "25 %"),
                 ),
-                fastingLine = "4 fasts · average 16 h 10 · 3 reached the goal",
+                fastingLine = ReviewRules.fastingLine(weekFasts),
                 listsLines = listOf("2 things you were waiting for arrived", "1 promise kept", "1 decision made", "1 renewal or bill dealt with"),
                 stillOpen = listOf(
                     // Walk-through 2026-12-01 A9 (g4b 2): each line is the core's, so a day gone says "Was planned".

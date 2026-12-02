@@ -281,6 +281,14 @@ object ReviewRules {
             else -> ""
         }
 
+    /**
+     * The Fasts tile: the fasts that *ended* in the review's Mon–Sun week, so one from Sunday evening to Monday counts in
+     * Monday's week and a fast still running isn't counted yet (the walk-through 2026-12-01 A9, g4c 2: Review's "Fasts 4 ·
+     * 3 reached the goal" was Fasting's rolling seven days, not the week). Null with none.
+     */
+    fun fastsTile(weekFasts: List<EndedFast>): ReviewTile? =
+        if (weekFasts.isEmpty()) null else ReviewTile("Fasts", weekFasts.size, "${weekFasts.count { it.reachedGoal }} reached the goal")
+
     /** "4 fasts · average 16 h 10 m · 3 reached the goal" */
     fun fastingLine(fasts: List<EndedFast>): String? {
         if (fasts.isEmpty()) return null
@@ -475,7 +483,7 @@ class WeeklyReview(
         val tiles = buildList {
             add(ReviewTile("Done", doneTasks.size, if (doneTasks.size == 1) "task" else "tasks"))
             if (habits.isNotEmpty()) add(ReviewTile("Habit ticks", habits.sumOf { it.done }, "of $habitTarget"))
-            if (weekFasts.isNotEmpty()) add(ReviewTile("Fasts", weekFasts.size, "${weekFasts.count { it.reachedGoal }} reached the goal"))
+            ReviewRules.fastsTile(weekFasts)?.let { add(it) }
             add(ReviewTile("Lists", received + decided + renewed, "closed"))
         }
 

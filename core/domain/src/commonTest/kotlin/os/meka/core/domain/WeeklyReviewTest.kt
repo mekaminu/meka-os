@@ -164,6 +164,27 @@ class WeeklyReviewTest {
     }
 
     @Test
+    fun aFastCountsInTheWeekItEndsAndARunningOneNotYet() {
+        // Walk-through 2026-12-01 A9 (g4c 2): Review's week is Mon–Sun, never Fasting's rolling seven days.
+        world.clock.nowMs = at(monday - 2, 20) // Saturday before: ends Sunday, last week's
+        fa.start(0)
+        world.clock.nowMs = at(monday - 1, 12)
+        fa.end()
+        world.clock.nowMs = at(monday - 1, 20) // Sunday evening → Monday 13:10: this week's
+        fa.start(0)
+        world.clock.nowMs = at(monday, 13) + 10 * 60_000L
+        fa.end()
+        world.clock.nowMs = at(monday + 2, 4) // a fast running since Wednesday 04:00 isn't counted yet
+        fa.start(0)
+        world.clock.nowMs = at(monday + 2, 17)
+        val v = view(offset = 0)
+        assertEquals(ReviewTile("Fasts", 1, "1 reached the goal"), v.tiles.single { it.label == "Fasts" })
+        assertEquals("1 fast · average 17 h 10 · 1 reached the goal", v.fastingLine)
+        assertEquals(ReviewTile("Fasts", 1, "1 reached the goal"), view(offset = -1).tiles.single { it.label == "Fasts" })
+        assertNull(ReviewRules.fastsTile(emptyList()))
+    }
+
+    @Test
     fun listsCountWhatArrivedWhatWasDecidedAndRenewalsDealtWith() {
         val w = la.addWaiting("Passport", "HMPO", 3)
         la.received(w)

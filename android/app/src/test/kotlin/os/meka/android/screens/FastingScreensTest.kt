@@ -94,7 +94,8 @@ class FastingScreensTest {
             core.tick()
             if (fill == Fill.MANY) {
                 // Four evenings this week, 20:00 → the next day: 16 h 40, 9 h 30 (short), 17 h 10, 16 h 05.
-                listOf(16 * 60 + 40, 9 * 60 + 30, 17 * 60 + 10, 16 * 60 + 5).forEachIndexed { i, minutes ->
+                // The same four Review's week counts (ShotReviewWeek.FAST_MINUTES): the two ending Mon and Tue are its "Fasts 2".
+                ShotReviewWeek.FAST_MINUTES.forEachIndexed { i, minutes ->
                     clock = now - (5 - i) * 24 * hourMs + (20 - 17) * hourMs - 15 * 60_000L // that day's 20:00
                     core.startFast(0)
                     clock += minutes * 60_000L
