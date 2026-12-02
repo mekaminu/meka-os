@@ -367,7 +367,9 @@ class WorkingOnScreensTest {
             }
             Fill.REDRAFTED -> {
                 val jobs = compose.onAllNodes(hasTestTag("errand-card"), useUnmergedTree = true).fetchSemanticsNodes().size
-                if (jobs != 1) fail("$name: $jobs errand cards, not 1")
+                // Week 6's walk-through (A13): the fence errand is still at work beside the redrafted boiler.
+                if (jobs != 2) fail("$name: $jobs errand cards, not 2")
+                if (v.summary != "On 2 errands for you · 1 needs you") fail("$name: the summary reads \"${v.summary}\"")
                 if (compose.onAllNodes(hasTestTag("errand-draft"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no new draft")
             }
             Fill.CALL -> {
