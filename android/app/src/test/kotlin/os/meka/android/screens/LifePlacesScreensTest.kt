@@ -98,11 +98,9 @@ class LifePlacesScreensTest {
         if (fill == Fill.EMPTY) return
         when (place) {
             Place.PEOPLE -> {
-                core.addPromise("Send the photos from the party", "Casey", 2)
+                // Week 6 A11 (g6d 2): the same promises and waiting-fors Lists' shots keep.
+                ShotLife.addOwed(core, full = fill == Fill.MANY)
                 if (fill == Fill.MANY) {
-                    core.addPromise("Return the drill", "Casey", null)
-                    core.addWaiting("The quote for the fence", "Casey", 3)
-                    core.addWaiting("Their sign-off on the long weekend rota for the whole of November", "Taylor Whitfield", 0)
                     // Walk-through 2026-11-15 A13: the same birthdays Gifts' full set keeps.
                     ShotLife.BIRTHDAYS.forEach { check(!core.addOccasion(it).refused) }
                 }
@@ -177,6 +175,16 @@ class LifePlacesScreensTest {
                 // The walk-through 2026-11-08 A8: a row due to chase says so in the head's words.
                 val chase = v.rows.sumOf { r -> r.waiting.count { it.due } }
                 if (chase > 0 && v.rows.none { it.owedLine?.contains("to chase") == true }) fail("$name: \"$chase to chase\" in the head but no row says it")
+                // Week 6 A11 (g6d 2): People's "due or to chase" is Lists' over the same promises (none due is owed by
+                // nobody), and every person Lists names for something owed is on People.
+                if (fill != Fill.EMPTY) {
+                    val lists = core.listsView.value
+                    val listsDue = lists.promisesDue + lists.chaseDue
+                    val peopleDue = v.rows.sumOf { r -> r.promised.count { it.due } + r.waiting.count { it.due } }
+                    if (peopleDue != listsDue) fail("$name: People has $peopleDue due or to chase, Lists $listsDue")
+                    val named = ShotLife.OWED.take(if (fill == Fill.MANY) ShotLife.OWED.size else 1).mapNotNull { it.who }.toSet()
+                    named.filter { who -> v.rows.none { it.name == who } }.takeIf { it.isNotEmpty() }?.let { fail("$name: $it owed on Lists but not on People") }
+                }
             }
             Place.ERRANDS -> {
                 val v = core.errandsView.value

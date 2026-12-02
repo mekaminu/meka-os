@@ -82,6 +82,33 @@ object ShotLife {
         "GHIC 14 Feb 2028",
     )
 
+    /** Something he promised ([promised]) or is waiting for, to or from [who], due in [inDays] (null: no day). */
+    data class Owed(val title: String, val who: String?, val inDays: Int?, val promised: Boolean)
+
+    /**
+     * What he promised and waits for, as Lists keeps it and People reads it from Lists (the walk-through 2026-12-01 A11,
+     * g6d 2: Lists' full shot had "Fix the gate latch for Casey" due today and a garden shop and Oakfield Fencing to wait
+     * on, "2 due or to chase", while People's had other promises to Casey, Taylor to chase and no Jo, "1 due or to chase").
+     * Each one owed by a person is someone People lists; the two with nobody named are Lists' only. A one-thing set keeps
+     * the first; a full set all of them, so both pages read "2 due or to chase": Casey's latch today, Taylor's sign-off.
+     */
+    val OWED: List<Owed> = listOf(
+        Owed("Send Jo the photos", sender("Jo"), 2, promised = true),
+        Owed("Fix the gate latch for Casey", sender("Casey"), 0, promised = true),
+        Owed("Return the drill", sender("Casey"), null, promised = true),
+        Owed("Quote for the fence", sender("Casey"), 3, promised = false),
+        Owed("Their sign-off on the long weekend rota for the whole of November", "Taylor Whitfield", 0, promised = false),
+        Owed("Parcel from the garden shop", null, 2, promised = false),
+        Owed("A refund for the cancelled flight to Lisbon in the summer", null, 7, promised = false),
+    )
+
+    /** Adds [OWED] (only its first when not [full]) through the core, as Lists' and People's shots both do. */
+    suspend fun addOwed(core: os.meka.core.facade.MekaCore, full: Boolean) {
+        (if (full) OWED else OWED.take(1)).forEach { o ->
+            if (o.promised) core.addPromise(o.title, o.who, o.inDays) else core.addWaiting(o.title, o.who, o.inDays)
+        }
+    }
+
     /** A full set's Work mode switch: Setup's full shot says the call assistant is on, so Health's full one does too. */
     const val CALL_ASSISTANT_ON_WHEN_FULL = true
 

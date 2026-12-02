@@ -64,8 +64,8 @@ import kotlin.random.Random
 
 /**
  * The quality gate, slice 10 (build plan: "the same shots for every other screen, Lists next"): the Lists screen on the
- * Fold's cover and inner screens. Promises with nothing on, one promise and a full set (two promises, three things
- * waited for, one due to chase today, one with a long title), Dark and Light; then Shopping and Renewals with a full
+ * Fold's cover and inner screens. Promises with nothing on, one promise and a full set ([ShotLife.OWED], the set People's
+ * shots read too: three promises, four things waited for, one due to chase today, one with a long title), Dark and Light; then Shopping and Renewals with a full
  * list. Saved under `lists/` (the `fold-screens` artifact, then the `screens` branch's docs/screens/fold/lists/) and read
  * for nonsense on screen, cut lines, words broken in two, and the five tabs' labels cut at their slots' edges (the
  * cover screen gives each about 61 dp). Invented data only (rule 13).
@@ -99,14 +99,12 @@ class ListsScreensTest {
 
     private fun showing(tab: String) = "Showing ${tab.lowercase()}. Opens the choices"
 
-    private val longWait = "A refund for the cancelled flight to Lisbon in the summer"
-
     private fun titles(tab: ListTab, fill: Fill): List<String> = when {
         fill == Fill.EMPTY -> emptyList()
         tab == ListTab.SHOPPING -> listOf("Milk", "Bread", "Washing-up liquid", "Bananas", "Coffee beans")
         tab == ListTab.RENEWALS -> listOf("Car insurance", "Streaming subscription", "Boiler service")
-        fill == Fill.ONE -> listOf("Send Jo the photos")
-        else -> listOf("Send Jo the photos", "Fix the gate latch for Casey", "Parcel from the garden shop", "Quote for the fence", longWait)
+        fill == Fill.ONE -> listOf(ShotLife.OWED.first().title)
+        else -> ShotLife.OWED.map { it.title }
     }
 
     private fun shoot(name: String, tab: ListTab, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
@@ -116,12 +114,9 @@ class ListsScreensTest {
         context.useCoreForScreens(core)
         runBlocking {
             core.tick()
-            if (fill != Fill.EMPTY) core.addPromise("Send Jo the photos", ShotLife.sender("Jo"), 2)
+            // Week 6 A11 (g6d 2): the same promises and waiting-fors People's shots read.
+            if (fill != Fill.EMPTY) ShotLife.addOwed(core, full = fill == Fill.MANY)
             if (fill == Fill.MANY) {
-                core.addPromise("Fix the gate latch for Casey", "Casey", 0)
-                core.addWaiting("Parcel from the garden shop", "Garden shop", 0)
-                core.addWaiting("Quote for the fence", "Oakfield Fencing", 3)
-                core.addWaiting(longWait, null, 7)
                 core.addSomeday("Weekend in the Lakes", SomedayKind.TRIP)
                 core.recordDecision("Keep the old car one more year", "It passed its MOT", 90)
                 val today = core.todayEpochDay()
