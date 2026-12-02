@@ -5406,6 +5406,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(after.jobs.first?.canAnswer ?? true)
         XCTAssertNil(after.jobs.first?.youSaid)
         XCTAssertEqual(ObiJobRules.shared.ANSWER_GO, "Tell Obi")
+        // Week 6's walk-through (A13): Copy leads only when Obi asks him to send a draft; a stopped errand has none.
+        XCTAssertFalse(after.jobs.first?.copyLeads ?? true)
+        XCTAssertTrue(ObiJobRules.shared.DRAFT_NEED.hasPrefix("Here's a draft"))
     }
 
     func testHabitsScreenOnTheMac() async throws {

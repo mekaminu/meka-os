@@ -8519,3 +8519,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   your way home." One inside work hours is unchanged. Tests: `CommuteTest.anEventBeforeHesHomeClashesWithTheCommute`
   (the call, a morning call, the dentist), `WorkClashTest.theCalendarMarksTheEventOnItsDay` (16:55–17:55 training now
   names the commute), `TodayScreensTest.shootSchedule`. Core, both apps through the shared core; Mac checked nightly. 0621212 + 1828cd7 (ci run 46926332813 failed: the open Fold's schedule shot lost "Dinner with Grandma Rose" under the now two-line clash; the shot scrolls the right column in 60 px steps until it shows); ci run 46928270414 green.
+- **A13 slice 37 (2026-12-02): Working on's redrafted errand (g5c 2, g5c 8).** Confirmed in the code: the redrafted
+  shot's fixture seeded only the boiler, so the fence errand that was at work when he answered vanished ("On 2 errands"
+  → "On 1 errand" with no word); and the card always made Answer the gold button, even when Obi's ask was "Send it to
+  Oakfield Heating when you're ready, or tell me what to change". Now `ObiJobRules.copyLeads` (the last step done wrote
+  the draft, he can answer, it isn't at its step cap, and what Obi needs is `DRAFT_NEED` (moved to core; the server uses
+  it) or a redraft with his answer not ending on a question) gives `ObiJobRow.copyLeads`; the Fold's and the Mac's job
+  card then put a gold Copy first and Answer as the quiet pill after it. The redrafted fixture keeps the fence errand
+  working. Tests: `ObiJobsTest.copyLeadsWhenWhatObiNeedsIsToSendTheDraft`, `WorkingOnScreensTest.coverRedrafted`
+  (fence shown, "On 2 errands", Copy left of Answer), `MekaCoreBridgeTests.testObiErrandsReachTheMac`. Core, Fold + Mac;
+  Mac checked nightly.

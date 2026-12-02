@@ -198,4 +198,38 @@ class ObiJobsTest {
         assertEquals("Could you come on Tuesday morning?", row.draftShown)
         assertTrue(row.canCopy)
     }
+
+    @Test
+    fun copyLeadsWhenWhatObiNeedsIsToSendTheDraft() {
+        // Week 6's walk-through (A13): the redrafted errand asked him to send it, yet Answer was the gold button.
+        val drafted = listOf(
+            ObiStep(ObiStepKind.SEARCH, "Find boiler engineers near home", "Gas Safe boiler service", true),
+            ObiStep(ObiStepKind.DRAFT, "Draft a booking request", done = true),
+        )
+        val asking = ObiJob(
+            id = "j", ask = "Find someone to service the boiler", askedAtMs = 0L, state = ObiJobState.NEEDS_YOU, stopped = false,
+            steps = drafted, notes = emptyList(), found = null, need = "Which morning next week suits you?",
+            draft = "Could you come next week?", didAtMs = null, nextAtMs = null, stepDay = null, daySteps = 0, totalSteps = 2, waiting = null,
+        )
+        // A question with the first draft: Answer leads.
+        assertFalse(ObiJobRules.row(asking, 0L, LocalCalendar.UTC).copyLeads)
+        // The server's own "send it yourself" line: Copy leads.
+        assertTrue(ObiJobRules.row(asking.copy(need = ObiJobRules.DRAFT_NEED), 0L, LocalCalendar.UTC).copyLeads)
+        // Redrafted with his answer and asked to send it: Copy leads.
+        val redrafted = asking.copy(
+            steps = drafted + ObiStep(ObiStepKind.DRAFT, ObiJobRules.REDRAFT_TITLE, done = true),
+            need = "Send it to Oakfield Heating when you're ready, or tell me what to change",
+            draft = "Could you come on Tuesday morning?", answer = "Tuesday morning", answeredAtMs = 5L, answerTakenMs = 8L,
+            heard = listOf(ObiHeard("Which morning next week suits you?", "Tuesday morning")),
+        )
+        val row = ObiJobRules.row(redrafted, 10L, LocalCalendar.UTC)
+        assertTrue(row.copyLeads)
+        assertTrue(row.canAnswer, "he can still tell Obi what to change")
+        // Redrafted but with a new question: Answer leads again.
+        assertFalse(ObiJobRules.row(redrafted.copy(need = "Should I mention the boiler's make?"), 10L, LocalCalendar.UTC).copyLeads)
+        // While his answer is on its way, nothing to copy, so nothing leads with Copy.
+        assertFalse(ObiJobRules.row(redrafted.copy(answeredAtMs = 9L), 10L, LocalCalendar.UTC).copyLeads)
+        // After a search step, not a draft: Answer leads.
+        assertFalse(ObiJobRules.row(asking.copy(need = ObiJobRules.DRAFT_NEED, steps = drafted.reversed()), 0L, LocalCalendar.UTC).copyLeads)
+    }
 }

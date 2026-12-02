@@ -134,6 +134,9 @@ struct WorkingOnSheet: View {
         let canAnswer = j.canAnswer
         let canCarryOn = j.canCarryOn
         let canCopy = j.canCopy
+        // Week 6's walk-through (A13): when what Obi needs is for him to send the draft, Copy is the gold button and
+        // Answer ("or tell me what to change") the quiet one after it.
+        let copyLeads = j.copyLeads && canCopy && draft != nil
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(LoneWordGlue.shared.kept(line: j.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -172,11 +175,16 @@ struct WorkingOnSheet: View {
             }
             // Week 3's walk-through (A19): a card's buttons start under its words, like the call card's Play.
             HStack(spacing: MekaSpace.xs) {
+                if copyLeads, let draft {
+                    pill(ObiJobRules.shared.COPY, ink: palette.onAccent, fill: palette.accent) { copy(draft) }
+                        .accessibilityLabel("\(ObiJobRules.shared.COPY) the draft: \(j.title)")
+                }
                 if canCarryOn {
                     pill(ObiJobRules.shared.CARRY_ON, ink: palette.onAccent, fill: palette.accent) { carryOn(id) }
                         .accessibilityLabel("\(ObiJobRules.shared.CARRY_ON): \(j.title)")
                 } else if canAnswer {
-                    pill(ObiJobRules.shared.ANSWER, ink: palette.onAccent, fill: palette.accent) {
+                    pill(ObiJobRules.shared.ANSWER, ink: copyLeads ? palette.accent : palette.onAccent,
+                         fill: copyLeads ? palette.surface : palette.accent) {
                         said = nil
                         answerText = ""
                         answering = id
@@ -186,7 +194,7 @@ struct WorkingOnSheet: View {
                         answerPanel(id, need: need)
                     }
                 }
-                if let draft, canCopy {
+                if !copyLeads, let draft, canCopy {
                     pill(ObiJobRules.shared.COPY, ink: palette.accent, fill: palette.surface) { copy(draft) }
                         .accessibilityLabel("\(ObiJobRules.shared.COPY) the draft: \(j.title)")
                 }

@@ -384,15 +384,24 @@ internal fun JobCard(
         // Done, not pushed to the right edge.
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).testTag("errand-actions"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically) {
+            // Week 6's walk-through (A13): when what Obi needs is for him to send the draft, Copy is the gold button
+            // and Answer ("or tell me what to change") the quiet one after it.
+            val copyLeads = j.copyLeads && j.draftShown != null
+            if (copyLeads) {
+                TouchPill(ObiJobRules.COPY, Meka.colors.accent, Meka.colors.onAccent, spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
+                    modifier = Modifier.testTag("errand-copy")) { onCopy(j.draftShown!!) }
+            }
             if (j.canCarryOn) {
                 TouchPill(ObiJobRules.CARRY_ON, Meka.colors.accent, Meka.colors.onAccent, spoken = "${ObiJobRules.CARRY_ON}: ${j.title}",
                     modifier = Modifier.testTag("errand-carry-on"), onClick = onCarryOn)
             } else if (j.canAnswer) {
-                TouchPill(ObiJobRules.ANSWER, Meka.colors.accent, Meka.colors.onAccent, spoken = "${ObiJobRules.ANSWER}: ${j.title}",
-                    modifier = Modifier.testTag("errand-answer"), onClick = onAnswer)
+                TouchPill(ObiJobRules.ANSWER,
+                    if (copyLeads) Meka.colors.surface else Meka.colors.accent, if (copyLeads) Meka.colors.accent else Meka.colors.onAccent,
+                    spoken = "${ObiJobRules.ANSWER}: ${j.title}", modifier = Modifier.testTag("errand-answer"), onClick = onAnswer)
             }
-            j.draftShown?.let { draft ->
-                TouchPill(ObiJobRules.COPY, Meka.colors.surface, Meka.colors.accent, spoken = "${ObiJobRules.COPY} the draft: ${j.title}") { onCopy(draft) }
+            if (!copyLeads) j.draftShown?.let { draft ->
+                TouchPill(ObiJobRules.COPY, Meka.colors.surface, Meka.colors.accent, spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
+                    modifier = Modifier.testTag("errand-copy")) { onCopy(draft) }
             }
             if (j.canStop) {
                 TouchPill(ObiJobRules.STOP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${ObiJobRules.STOP}: ${j.title}", onClick = onStop)

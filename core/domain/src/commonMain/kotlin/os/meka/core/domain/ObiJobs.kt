@@ -155,6 +155,11 @@ data class ObiJobRow(
      */
     val draftFoot: String = ObiJobRules.DRAFT_FOOT,
     val canCopy: Boolean = draft != null,
+    /**
+     * Week 6's walk-through (A13): what Obi needs is for him to send the draft ("Send it to Oakfield Heating when
+     * you're ready, or tell me what to change"), so Copy is the gold button and Answer the quiet one beside it.
+     */
+    val copyLeads: Boolean = false,
 ) {
     val needsYou: Boolean get() = need != null
 
@@ -223,6 +228,8 @@ object ObiJobRules {
     const val REDRAFTING = "Obi is writing a new draft with your answer · it shows here once he has"
     /** The step the server adds when his answer should reach a draft and nothing planned would redraft it. */
     const val REDRAFT_TITLE = "Put your answer into the draft"
+    /** What Obi needs when a draft step ends and the model gave no question of its own (the server writes it). */
+    const val DRAFT_NEED = "Here's a draft · send it yourself if it's right, or tell me what to change"
 
     // Part 3 slice 4: the apps' words (Obi is working on on the Fold and the Mac), the same on both.
     /** The row that opens the ask sheet (no open field on the pane, the layout rules). */
@@ -366,6 +373,19 @@ object ObiJobRules {
         return (j.replan && j.nextStep == null) || j.steps.any { !it.done && it.kind == ObiStepKind.DRAFT }
     }
 
+    /**
+     * Week 6's walk-through (A13): the ask is to copy and send the draft, not to answer a question: the last step done
+     * wrote the draft, and what Obi needs is the server's own "send it yourself" line, or a redraft with his answer
+     * that doesn't end on a new question.
+     */
+    fun copyLeads(j: ObiJob): Boolean {
+        if (j.draft == null || redrafting(j) || !canAnswer(j) || j.atCap) return false
+        val last = j.steps.lastOrNull { it.done } ?: return false
+        if (last.kind != ObiStepKind.DRAFT) return false
+        val need = j.need?.trim() ?: return false
+        return need == DRAFT_NEED || (last.title == REDRAFT_TITLE && !need.endsWith("?"))
+    }
+
     /** He can answer it: it waits for him and he hasn't already answered. */
     fun canAnswer(j: ObiJob): Boolean = !j.finished && j.state == ObiJobState.NEEDS_YOU && !j.answerWaiting
 
@@ -420,6 +440,7 @@ object ObiJobRules {
             found = j.found != null,
             canAnswer = canAnswer, canCarryOn = canAnswer && j.atCap, youSaid = youSaid,
             draftFoot = if (redrafting) REDRAFTING else DRAFT_FOOT, canCopy = j.draft != null && !redrafting,
+            copyLeads = copyLeads(j),
         )
     }
 

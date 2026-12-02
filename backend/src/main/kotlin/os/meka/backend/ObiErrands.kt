@@ -244,7 +244,7 @@ class ErrandRunner(
     companion object {
         const val LOOK_MS = 60_000L
         private const val DAY_MS = 86_400_000L
-        const val DRAFT_NEED = "Here's a draft · send it yourself if it's right, or tell me what to change"
+        const val DRAFT_NEED = ObiJobRules.DRAFT_NEED
         /** At most this many more steps after an answer. */
         const val FOLLOW_UP_STEPS = 4
         /** The done steps kept in front of a follow-up plan. */

@@ -238,6 +238,17 @@ class WorkingOnScreensTest {
             ObiJobFields.HEARD to ObiJobRules.encodeHeard(listOf(ObiHeard("Which morning next week suits you for the engineer?", "Tuesday morning"))).fv(),
             ObiJobFields.DID_AT to (now - 600_000L).fv(),
         ))
+        // Week 6's walk-through (A13): the fence errand is still at work, as it was when he answered, so the count
+        // doesn't drop from 2 to 1 with no word.
+        server.commitLocal(EntityTypes.OBI_JOB, "job-fence", mapOf(
+            ObiJobFields.ASK to "Get three quotes for the fence".fv(), ObiJobFields.ASKED_AT to (now - 1_800_000L).fv(),
+            ObiJobFields.STATE to ObiJobState.WORKING.code.fv(),
+            ObiJobFields.STEPS to ObiJobRules.encodeSteps(listOf(
+                ObiStep(ObiStepKind.SEARCH, "Find fencing firms near home", "fence installers", true),
+                ObiStep(ObiStepKind.WORK, "Note what each one charges"),
+            )).fv(),
+            ObiJobFields.DID_AT to (now - 300_000L).fv(),
+        ))
     }
 
     /**
@@ -541,6 +552,13 @@ class WorkingOnScreensTest {
         if (onScreen(ObiJobRules.REDRAFTING)) fail("$name: it still says a new draft is coming")
         if (compose.onAllNodes(hasContentDescription("${ObiJobRules.COPY} the draft: Find someone to service the boiler") and hasClickAction())
                 .fetchSemanticsNodes().isEmpty()) fail("$name: the new draft can't be copied")
+        // Week 6's walk-through (A13): the fence errand is still there, and Copy (what Obi asks for) leads, gold, before Answer.
+        if (!onScreen("Get three quotes for the fence")) fail("$name: the fence errand went with no word")
+        if (!onScreen("On 2 errands")) fail("$name: the errand count changed from the answered state")
+        val copy = compose.onAllNodes(hasTestTag("errand-copy"), useUnmergedTree = true).fetchSemanticsNodes()
+        val answer = compose.onAllNodes(hasTestTag("errand-answer"), useUnmergedTree = true).fetchSemanticsNodes()
+        if (copy.size != 1 || answer.size != 1) fail("$name: Copy ${copy.size}, Answer ${answer.size}")
+        if (copy[0].boundsInRoot.left >= answer[0].boundsInRoot.left) fail("$name: Copy doesn't lead the card's buttons")
     }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverNotBooked() { pane("cover-dark-not-booked", Fill.CALL) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverNotBookedLight() { pane("cover-light-not-booked", Fill.CALL, ThemeChoice.LIGHT) }
