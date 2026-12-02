@@ -274,9 +274,15 @@ class MoneyPlanMoreScreensTest {
         until(core) { showsText(MoneyPlanMore.STOP_COUNTING) }
         assertTrue(showsText(MoneyPlanMore.STOP_COUNTING), "Start counting should switch no-spend days on")
         tap("money-fun-chip-60")
-        until(core) { showsText("of £60") }
-        assertTrue(showsText("of £60"), "£60 should set the week's fun money")
+        // Waits on the tile's own value: "of £60" alone also matched PAYING ABROAD's "about 3% of £60", so the open
+        // Fold's shot was taken while the tile still said "Not set".
+        until(core) { funSet() }
+        assertTrue(funSet(), "£60 should set the week's fun money on its tile")
     }
+
+    private fun funSet(): Boolean =
+        compose.onAllNodes(hasTestTag("money-fun-value") and ScreenShots.plainText("£60"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+            !showsText(MoneyPlanMore.FUN_NOT_SET) && showsText("of £60")
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun challengesAndPayingAbroadOnTheOpenFold() {
