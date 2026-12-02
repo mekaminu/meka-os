@@ -250,6 +250,23 @@ class CommuteTest {
         // After he's home, nothing; during work, work wins.
         assertNull(WorkClashRules.clash(timed("l", "Late", fri, 18 * 60 + 50, 20 * 60), emptyList(), cal, commute = bands))
         assertEquals(ClashWith.WORK, WorkClashRules.clash(timed("o", "Overlap", fri, 17 * 60, 18 * 60), work.blocks(fri, cal), cal, commute = bands)!!.against)
+        // Walk-through 2026-12-01, A13 (g3a 4): a call from 17:00 to 17:45 runs past work's 17:30 into the commute home,
+        // and says so rather than only "Clashes with work until 17:30".
+        val call = WorkClashRules.clash(timed("p", "Call with Priya", fri, 17 * 60, 17 * 60 + 45), work.blocks(fri, cal), cal, commute = bands)!!
+        assertEquals(ClashWith.HOME, call.alsoCommute)
+        assertEquals("Clashes with work and the commute · home about 18:50", call.mark)
+        assertEquals("Call with Priya at 17:00 while you're at work until 17:30 and on your way home — you're home about 18:50", call.line)
+        assertEquals(
+            "Heads up: Call with Priya at 5 o'clock, while you're at work until half past 5 and on your way home.",
+            call.spoken("Call with Priya") { BriefScriptRules.clock(it) },
+        )
+        // A morning one runs from the journey into work; one inside work hours stays work's alone.
+        val early = WorkClashRules.clash(timed("e", "Supplier call", fri, 8 * 60 + 30, 9 * 60 + 30), work.blocks(fri, cal), cal, commute = bands)!!
+        assertEquals("Clashes with work and the commute · you leave about 07:40", early.mark)
+        assertEquals("Supplier call at 08:30 on your way to work and at work — you leave about 07:40", early.line)
+        val inside = WorkClashRules.clash(timed("i", "Dentist", fri, 10 * 60, 10 * 60 + 30), work.blocks(fri, cal), cal, commute = bands)!!
+        assertNull(inside.alsoCommute)
+        assertEquals("Clashes with work until 17:30", inside.mark)
         // Thursday's short day: home about 16:50.
         val thuClash = WorkClashRules.clash(timed("s", "Swimming", thu, 16 * 60, 17 * 60), work.blocks(thu, cal), cal, commute = CommuteRules.bands(work, thu, cal))!!
         assertEquals("Swimming at 16:00 — you're home about 16:50", thuClash.line)

@@ -29,12 +29,18 @@ data class WorkClash(
     val against: ClashWith = ClashWith.WORK,
     /** For a commute clash: when he leaves ([ClashWith.LEAVING]) or gets home ([ClashWith.HOME]), as a local minute. */
     val commuteMinute: Int = 0,
+    /**
+     * A work clash that also runs into the commute either side ([ClashWith.HOME] or [ClashWith.LEAVING]), with
+     * [commuteMinute] when he gets home or leaves (walk-through 2026-12-01, A13, g3a 4: "Call with Priya" 17:00–17:45
+     * ran past work's 17:30 into the 17:30 commute home and only "Clashes with work until 17:30" was said).
+     */
+    val alsoCommute: ClashWith? = null,
 ) {
     private val time: String get() = LocalClock.formatMinute(startMinute)
     private val commuteAt: String get() = LocalClock.formatMinute(commuteMinute)
     /** "you're home about 18:50" · "you leave about 07:40" */
     private val commuteWords: String
-        get() = if (against == ClashWith.HOME) "you're home about $commuteAt" else "you leave about $commuteAt"
+        get() = if ((alsoCommute ?: against) == ClashWith.HOME) "you're home about $commuteAt" else "you leave about $commuteAt"
     private val home: Boolean get() = workTitle == WorkHours.HOME_TITLE
     private val awayDay: Boolean get() = workTitle == WorkHours.AWAY_TITLE
     private val whileAt: String get() = when {
@@ -50,6 +56,9 @@ data class WorkClash(
      */
     val mark: String
         get() {
+            if (against == ClashWith.WORK && alsoCommute != null) {
+                return "Clashes with work and the commute · " + if (needsCover) question else commuteWords.removePrefix("you're ")
+            }
             if (against != ClashWith.WORK) {
                 return if (needsCover) commuteWords.replaceFirstChar { it.uppercase() } + " · $question"
                 else if (against == ClashWith.HOME) "Before you're home · about $commuteAt" else "After you leave · about $commuteAt"
@@ -67,7 +76,12 @@ data class WorkClash(
      * work until 17:30".
      */
     val line: String
-        get() = if (against != ClashWith.WORK) "$title at $time — $commuteWords" + (if (needsCover) " · $question" else "")
+        get() = if (against == ClashWith.WORK && alsoCommute != null) {
+            val span = if (alsoCommute == ClashWith.HOME) "while you're at work until $workUntil and on your way home"
+            else "on your way to work and at work"
+            "$title at $time $span — $commuteWords" + (if (needsCover) " · $question" else "")
+        }
+        else if (against != ClashWith.WORK) "$title at $time — $commuteWords" + (if (needsCover) " · $question" else "")
         else if (needsCover) "$title at $time $whileAt — $question" else "$title at $time $whileAt until $workUntil"
 
     /**
@@ -75,6 +89,11 @@ data class WorkClash(
      * "Heads up: Alex's under-sevens training at 4:55, while you're at work. Who's taking Alex?"
      */
     fun spoken(said: String, clock: (Int) -> String): String {
+        if (against == ClashWith.WORK && alsoCommute != null) {
+            val first = if (alsoCommute == ClashWith.HOME) "Heads up: $said at ${clock(startMinute)}, while you're at work until ${clock(workUntilMinute)} and on your way home"
+            else "Heads up: $said at ${clock(startMinute)}, on your way to work and at work"
+            return if (needsCover) "$first. " + question.replaceFirstChar { it.uppercase() } else "$first."
+        }
         if (against != ClashWith.WORK) {
             val first = if (against == ClashWith.HOME) "Heads up: $said at ${clock(startMinute)}, before you're home at about ${clock(commuteMinute)}"
             else "Heads up: $said at ${clock(startMinute)}, after you've left for work at about ${clock(commuteMinute)}"
@@ -94,7 +113,7 @@ data class WorkClash(
  *
  * The commute counts everywhere, slice 3: with the day's [CommuteBand]s (office days only), an event that doesn't
  * overlap work but starts before he's home (overlaps the commute home) or after he's left (the morning commute) clashes
- * too. Work wins when an event overlaps both.
+ * too. Work wins when an event overlaps both, and the clash says it runs into the commute too ([WorkClash.alsoCommute]).
  */
 object WorkClashRules {
     /** Words that make an event something a child is taken to. */
@@ -107,8 +126,11 @@ object WorkClashRules {
         if (e.allDay || e.isFixture || e.provider == "microsoft") return null
         val end = maxOf(e.endAtMs, e.startAtMs + 1)
         val w = blocks.firstOrNull { it.endMs > it.startMs && e.startAtMs < it.endMs && end > it.startMs }
-        val band = if (w != null) null else commute.firstOrNull { it.endMs > it.startMs && e.startAtMs < it.endMs && end > it.startMs }
+        val overlapping = commute.firstOrNull { it.endMs > it.startMs && e.startAtMs < it.endMs && end > it.startMs }
+        val band = if (w != null) null else overlapping
         if (w == null && band == null) return null
+        // Work wins, but an event running from work into the journey says so (walk-through 2026-12-01, A13, g3a 4).
+        val also = if (w == null) null else overlapping
         val words = e.title.split(Regex("[^A-Za-z0-9]+")).map { it.uppercase() }
         val club = FootballRules.isClubFixture(e)
         val cover = club || words.any { it in COVER_WORDS }
@@ -126,10 +148,11 @@ object WorkClashRules {
             },
             // When he leaves (the morning band's start) or gets home (the evening band's end).
             commuteMinute = when {
-                band == null -> 0
-                band.toWork -> band.startMinute
-                else -> band.endMinute
+                band != null -> if (band.toWork) band.startMinute else band.endMinute
+                also != null -> if (also.toWork) also.startMinute else also.endMinute
+                else -> 0
             },
+            alsoCommute = also?.let { if (it.toWork) ClashWith.LEAVING else ClashWith.HOME },
         )
     }
 

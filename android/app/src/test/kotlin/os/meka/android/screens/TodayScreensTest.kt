@@ -434,10 +434,12 @@ class TodayScreensTest {
                     core.addHabit("Run", 3, HabitTiming.EVENING, 40, null)
                     done?.let { core.complete(it) }
                 }
-                // An office day, 09:00–17:30 Mon–Fri, 50 min each way: Work's one dim line and the commute home.
+                // An office day, 09:00–17:30 Mon–Fri: Work's one dim line and the commute home. Walk-through 2026-12-01,
+                // A13 (g3a 4): this state set 50 min each way ("Home about 18:20", not even one of the commute's
+                // choices) while every other state and the Calendar say "Home about 18:50"; it sets the same 80 min.
                 Fill.SCHEDULE -> {
                     core.setWorkSchedule(listOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30, true)
-                    core.setCommute(50, 50)
+                    core.setCommute(os.meka.core.domain.CommuteRules.DEFAULT_MIN, os.meka.core.domain.CommuteRules.DEFAULT_MIN)
                 }
             }
             core.tick()
@@ -493,6 +495,14 @@ class TodayScreensTest {
             }
         }
         ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[2])
+        // Walk-through 2026-12-01, A13 (g3a 4): the commute home is the same "Home about 18:50" as every other Today
+        // state, and the call running from work into it says both, not only "Clashes with work until 17:30".
+        val rowsNow = core.today.value.timeline.rows
+        val home = rowsNow.firstOrNull { it.kind == os.meka.core.domain.TimelineKind.COMMUTE && it.id == "c-home" }
+        if (home != null && home.detail != "Home about 18:50") fail("$name: the commute home reads \"${home.detail}\", not every other state's \"Home about 18:50\"")
+        // ShotLife's call is 17:00–17:45, past work's 17:30.
+        val call = rowsNow.firstOrNull { it.event?.id == ShotLife.CALL.id }
+        if (call != null && call.clash != null && !call.clash!!.contains("commute")) fail("$name: ${call.title} runs into the commute home but says only \"${call.clash}\"")
         // Walk-through 2026-11-15, A15 part 2: the Schedule's label never ends a line on "·" nor leaves "2 EVENTS" alone.
         val schedLabel = os.meka.core.domain.LoneWordGlue.kept(EveningCardRules.scheduleLabel(core.today.value.timeline.sectionLabel)).uppercase()
         ScreenShots.assertNoDotEndingALine(compose, name, listOf(schedLabel))

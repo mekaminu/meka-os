@@ -96,7 +96,8 @@ class WorkClashTest {
     fun theCalendarMarksTheEventOnItsDay() {
         val v = CalendarAgenda.build(emptyList(), listOf(training), at(wed - 2, 8), cal, work = hours)
         val row = v.sections.first { it.firstDay == wed }.rows.first { it.id == "e-t" }
-        assertEquals("Clashes with work · who's taking?", row.clash)
+        // 16:55–17:55 runs past work's 17:30 into the commute home (walk-through 2026-12-01, A13, g3a 4).
+        assertEquals("Clashes with work and the commute · who's taking?", row.clash)
     }
 
     @Test
