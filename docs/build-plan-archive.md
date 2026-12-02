@@ -8528,4 +8528,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   card then put a gold Copy first and Answer as the quiet pill after it. The redrafted fixture keeps the fence errand
   working. Tests: `ObiJobsTest.copyLeadsWhenWhatObiNeedsIsToSendTheDraft`, `WorkingOnScreensTest.coverRedrafted`
   (fence shown, "On 2 errands", Copy left of Answer), `MekaCoreBridgeTests.testObiErrandsReachTheMac`. Core, Fold + Mac;
-  Mac checked nightly.
+  Mac checked nightly. dc38381 + e0408c6 (ci run 46933543087 failed: the pane's own redrafted check still expected one
+  errand card); ci run 46934219988 green.
