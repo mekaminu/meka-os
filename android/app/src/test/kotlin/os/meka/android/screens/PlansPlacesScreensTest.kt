@@ -38,6 +38,8 @@ import os.meka.android.ask.BINS_LIST_TAG
 import os.meka.android.ask.BINS_ROW_SHEET_TAG
 import os.meka.android.ask.BinsPane
 import os.meka.android.ask.GIFTS_LIST_TAG
+import os.meka.android.ask.GIFTS_OCCASION_SHEET_TAG
+import os.meka.android.ask.LIFE_ADD_SHEET_TAG
 import os.meka.android.ask.GiftsPane
 import os.meka.android.ask.READING_LIST_TAG
 import os.meka.android.ask.READING_ROW_SHEET_TAG
@@ -466,7 +468,8 @@ class PlansPlacesScreensTest {
 
     /**
      * Works by hand, Gifts: a tap on a card's row opens the occasion's sheet; × takes an idea off and the field adds one; To a day… unfolds its
-     * day chips (48 dp) and one makes the task, Undo takes it back; Gift sorted marks it; Remove takes the occasion off.
+     * day chips (48 dp) and one makes the task, Undo takes it back; Gift sorted marks it; + Add → A birthday adds one, and
+     * Remove in its sheet takes off one added by mistake (week 6 A12: never one the page started with).
      */
     private fun giftsByHand(core: MekaCore) {
         val name = "gifts-by-hand"
@@ -505,9 +508,34 @@ class PlansPlacesScreensTest {
         until { cur()?.sorted == true }
         if (cur()?.sorted != true) fail("$name: Gift sorted didn't mark ${row.title}")
         reach(p, name, hasText("Not sorted yet"), "Not sorted yet after Gift sorted")
-        tap(p, name, "Remove", hasContentDescription("Remove ${row.title}"))
-        until { cur() == null }
-        if (cur() != null) fail("$name: Remove left ${row.title}")
+        val occasionSheet = hasAnyAncestor(hasTestTag(GIFTS_OCCASION_SHEET_TAG))
+        tap(p, name, "the sheet's Close", hasText("Close") and occasionSheet)
+        until { !shows(hasTestTag(GIFTS_OCCASION_SHEET_TAG)) }
+        // Week 6 A12: Remove is tried on a birthday the hand added by mistake, not on the one the page started with, and
+        // the hand's last line is a birthday it keeps, so the shot after the hand says "Added …" and gains a row instead
+        // of being the many state minus that birthday.
+        val startedWith = core.giftsView.value.rows.map { it.id }.toSet()
+        fun addByHand(line: String, who: String) {
+            val label = GiftsPageRules.ADD_CHOICES.first { it.key == GiftsPageRules.ADD_BIRTHDAY }.label
+            tap(p, name, "+ Add", hasContentDescription("Add"))
+            until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+            tap(p, name, label, hasText(label) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG)))
+            type(p, name, GiftRules.ADD_DESCRIPTION, line)
+            until { core.giftsView.value.rows.any { it.title.contains(who) } }
+            if (core.giftsView.value.rows.none { it.title.contains(who) }) fail("$name: + Add → $label added nothing for \"$line\"")
+            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        }
+        addByHand("Robin's birthday 25 Oct", "Robin")
+        val mistake = core.giftsView.value.rows.first { it.title.contains("Robin") }
+        tap(p, name, mistake.title, hasText(mistake.title) and !occasionSheet)
+        tap(p, name, "Remove", hasContentDescription("Remove ${mistake.title}") and occasionSheet)
+        until { core.giftsView.value.rows.none { it.id == mistake.id } }
+        if (core.giftsView.value.rows.any { it.id == mistake.id }) fail("$name: Remove left ${mistake.title}")
+        until { !shows(hasTestTag(GIFTS_OCCASION_SHEET_TAG)) }
+        addByHand("Jordan's birthday 12 Nov", "Jordan")
+        val lost = startedWith - core.giftsView.value.rows.map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} occasion(s) the page started with; the shot would read as a swap")
+        reach(p, name, hasText("Jordan", substring = true), "the added birthday on the page")
     }
 
     /**

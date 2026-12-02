@@ -436,9 +436,9 @@ class AdminPlacesScreensTest {
     /**
      * Works by hand, Kids (the page shape, slice 15): every button a 48 dp touch; Alex's row opens his card: All still
      * fit says so, Clear takes a size off and Undo puts it back, a size field keeps what's typed (and slice 16's finding:
-     * each size field's hint fits its pill on one line); a fee's row opens its sheet: Paid moves it on and Undo back,
-     * Remove takes it off; + Add → A club fee adds one ("Alex: …"), and with two children a line that doesn't say whose
-     * is turned away; Sam's chores row opens his chores and pocket money: a day dot ticks (drawn 36 dp, round), Paid
+     * each size field's hint fits its pill on one line); a fee's row opens its sheet: Paid moves it on and Undo back;
+     * + Add → A club fee adds one ("Alex: …"), and with two children a line that doesn't say whose is turned away; Remove
+     * takes off a fee added by mistake (week 6 A12: never one the page started with); Sam's chores row opens his chores and pocket money: a day dot ticks (drawn 36 dp, round), Paid
      * notes the week and Undo takes it back, Remove and Undo, the chore field adds one, the pocket money field keeps a
      * new amount.
      */
@@ -479,11 +479,13 @@ class AdminPlacesScreensTest {
         tap(p, name, "Undo", undo and sheet)
         until { shoesNow() == "13" }
         if (shoesNow() != "13") fail("$name: Undo didn't put Alex's ${shoes.label} back (${shoesNow()})")
-        val empty = kid("Alex").sizes.firstOrNull { it.value == null } ?: fail("$name: no empty size for Alex")
-        fun emptyNow() = kid("Alex").sizes.first { it.size == empty.size }.value
-        type(p, name, "Alex's ${empty.label.lowercase()} size, for example ${empty.hint}", empty.hint)
-        until { emptyNow() != null }
-        if (emptyNow() == null) fail("$name: Done on Alex's ${empty.label} field kept nothing")
+        // Week 6 A12: the field test edits a size Alex already has (his shoes go up to a 1) rather than filling an empty
+        // one, so his row on the page still names the sizes it started with; a third size pushed "Tops 6–7" off its end.
+        val keptBefore = kid("Alex").sizes.count { it.value != null }
+        type(p, name, "Alex's ${shoes.label.lowercase()} size, for example ${shoes.hint}", "1", replace = true)
+        until { shoesNow() == "1" }
+        if (shoesNow() != "1") fail("$name: Done on Alex's ${shoes.label} field kept ${shoesNow()}")
+        if (kid("Alex").sizes.count { it.value != null } != keptBefore) fail("$name: editing a size changed how many Alex has kept")
         closeSheet()
         // A club fee's sheet.
         val fee = kid("Alex").fees.firstOrNull() ?: fail("$name: no fee for Alex")
@@ -497,9 +499,6 @@ class AdminPlacesScreensTest {
         tap(p, name, "Undo", undo and sheet)
         until { feeNow()?.dueDay == fee.dueDay }
         if (feeNow()?.dueDay != fee.dueDay) fail("$name: Undo didn't put ${fee.title} back")
-        tap(p, name, "Remove", hasContentDescription("Remove ${fee.title}") and sheet)
-        until { feeNow() == null }
-        if (feeNow() != null) fail("$name: Remove left ${fee.title}")
         closeSheet()
         // + Add → A club fee: whose it is first; without it, with two children, it's turned away.
         fun fees() = core.kidsView.value.kids.sumOf { it.fees.size }
@@ -518,6 +517,25 @@ class AdminPlacesScreensTest {
         until { fees() > feesBefore }
         if (fees() <= feesBefore) fail("$name: + Add → $label added nothing")
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        // Week 6 A12: Remove is tried on a fee the hand added by mistake, not on Football, so the shot after the hand
+        // has Tennis beside Football ("Club fees 3") instead of in its place.
+        val feesKept = core.kidsView.value.kids.flatMap { k -> k.fees.map { it.id } }.toSet()
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        tap(p, name, label, hasText(label) and addSheet)
+        until { shows(hasContentDescription(KidsPageRules.spokenHint(choice)) and hasSetTextAction()) }
+        type(p, name, KidsPageRules.spokenHint(choice), "Alex: Judo £12 monthly from 12 Nov")
+        until { kid("Alex").fees.any { it.title.contains("Judo") } }
+        val judo = kid("Alex").fees.firstOrNull { it.title.contains("Judo") } ?: fail("$name: + Add → $label added no Judo")
+        until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        tap(p, name, judo.title, hasText(judo.title) and !sheet)
+        until { shows(hasContentDescription("Remove ${judo.title}") and sheet) }
+        tap(p, name, "Remove", hasContentDescription("Remove ${judo.title}") and sheet)
+        until { kid("Alex").fees.none { it.id == judo.id } }
+        if (kid("Alex").fees.any { it.id == judo.id }) fail("$name: Remove left ${judo.title}")
+        closeSheet()
+        val feesLost = feesKept - core.kidsView.value.kids.flatMap { k -> k.fees.map { it.id } }.toSet()
+        if (feesLost.isNotEmpty() || feeNow() == null) fail("$name: the hand took off a fee the page started with; the shot would read as a swap")
         // Sam's chores and pocket money.
         val moneyRow = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.firstOrNull { it.name == "Sam" }
             ?: fail("$name: no chores row for Sam")

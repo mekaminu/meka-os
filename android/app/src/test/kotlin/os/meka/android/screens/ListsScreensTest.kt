@@ -298,28 +298,38 @@ class ListsScreensTest {
     }
 
     /**
-     * Works by hand, Shopping: every button a 48 dp touch; the ring ticks a thing into Got, Clear empties Got, Remove
-     * takes a thing off, and the field adds two things at once.
+     * Works by hand, Shopping: every button a 48 dp touch; the field adds things at once, the ring ticks a thing into
+     * Got, Clear empties Got and Remove takes a thing off. Week 6 A12: the ring, Clear and Remove are tried on things the
+     * hand added by mistake, never on what the list started with, so the shot after the hand reads "7 to buy" with eggs
+     * and butter beside Milk and Bread, not Milk and Bread swapped for them under the same 5.
      */
     private fun shoppingByHand(core: MekaCore) {
         val name = "lists-shopping-by-hand"
         assertTouchTargets(name)
-        tap(name, "Got Milk", hasContentDescription("Got Milk"))
-        until { core.listsView.value.shopping.got.any { it.title == "Milk" } }
-        if (core.listsView.value.shopping.got.none { it.title == "Milk" }) fail("$name: the ring didn't tick Milk")
+        fun toBuy() = core.listsView.value.shopping.toBuy
+        val startedWith = toBuy().map { it.id }.toSet()
+        addChoice(name, ListsPageRules.ADD_SHOPPING)
+        type(name, ShoppingRules.ADD_HINT, "eggs, butter, crisps, foil")
+        until { toBuy().size >= startedWith.size + 4 }
+        val titles = toBuy().map { it.title.lowercase() }
+        if (listOf("eggs", "butter", "crisps", "foil").any { it !in titles }) fail("$name: the field didn't add all four ($titles)")
+        turns(500)
+        val crisps = toBuy().first { it.title.equals("crisps", ignoreCase = true) }
+        tap(name, "Got ${crisps.title}", hasContentDescription("Got ${crisps.title}"))
+        until { core.listsView.value.shopping.got.any { it.id == crisps.id } }
+        if (core.listsView.value.shopping.got.none { it.id == crisps.id }) fail("$name: the ring didn't tick ${crisps.title}")
         tap(name, "Clear", hasText("Clear"))
         until { core.listsView.value.shopping.got.isEmpty() }
         if (core.listsView.value.shopping.got.isNotEmpty()) fail("$name: Clear left ${core.listsView.value.shopping.got.map { it.title }}")
-        tap(name, "Remove Bread", hasContentDescription("Remove Bread"))
-        until { core.listsView.value.shopping.toBuy.none { it.title == "Bread" } }
-        if (core.listsView.value.shopping.toBuy.any { it.title == "Bread" }) fail("$name: Remove left Bread")
-        addChoice(name, ListsPageRules.ADD_SHOPPING)
-        type(name, ShoppingRules.ADD_HINT, "eggs, butter")
-        until { core.listsView.value.shopping.toBuy.size >= 5 }
-        val titles = core.listsView.value.shopping.toBuy.map { it.title.lowercase() }
-        if ("eggs" !in titles || "butter" !in titles) fail("$name: the field didn't add eggs and butter ($titles)")
-        // Walk-through 2026-11-15 A12 ("shopping = shopping-by-hand"): the shot was Shopping's opening screen; it is taken
-        // again with Milk got and cleared, Bread removed, and eggs and butter added.
+        val foil = toBuy().first { it.title.equals("foil", ignoreCase = true) }
+        tap(name, "Remove ${foil.title}", hasContentDescription("Remove ${foil.title}"))
+        until { toBuy().none { it.id == foil.id } }
+        if (toBuy().any { it.id == foil.id }) fail("$name: Remove left ${foil.title}")
+        val lost = startedWith - toBuy().map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} thing(s) the list started with; the shot would read as a swap")
+        if (toBuy().size != startedWith.size + 2) fail("$name: ${toBuy().size} to buy after the hand, not ${startedWith.size + 2}")
+        // Walk-through 2026-11-15 A12 ("shopping = shopping-by-hand"): the shot is taken again after the hand, with eggs
+        // and butter added beside everything the list started with.
         ScreenShots.reshootAfterHand(compose, "lists", "cover-dark-shopping-by-hand")
         tabsByHand(name)
     }
