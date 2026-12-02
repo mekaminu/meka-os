@@ -235,4 +235,29 @@ class BriefScriptTest {
         assertEquals("Up next at 10 o'clock", BriefCardRules.caption("it's up next at 10 o'clock"))
         assertNull(BriefCardRules.caption(null))
     }
+
+    @Test
+    fun aLongerTaskBesideTheFocusIsCountedAsMoreNotSmaller() {
+        // Walk-through 2026-12-01 A13: the 60-min Focus beside a 120-min task said "+ 5 smaller ones".
+        val tasks = listOf(
+            task("1", "Fix the gate latch", due = at(-30)).copy(estimateMinutes = 60),
+            task("2", "Plan Saturday's football run with Alex").copy(estimateMinutes = 120),
+            task("3", "Pay the window cleaner").copy(estimateMinutes = 10),
+        )
+        val (focus, smaller) = BriefScriptRules.focus(tasks, today, at(7), emptyMap(), null, max = 1) { minute(it) }
+        assertEquals(listOf("1"), focus.map { it.taskId })
+        assertTrue(BriefScriptRules.othersLonger(tasks, focus))
+        val story = BriefStory(epochDay = day, focus = focus, smallerCount = smaller, othersLonger = true, length = BriefLength.SHORT)
+        val v = weekday(story)
+        assertEquals("+ 2 more on Today", v.focusMore)
+        assertTrue("Plus 2 more on your list." in BriefScriptRules.script(v), BriefScriptRules.script(v))
+
+        // Every other task no longer than the focus (or with no estimate) stays "smaller".
+        val small = tasks.filter { it.id != "2" } + task("4", "Tidy desk")
+        assertFalse(BriefScriptRules.othersLonger(small, focus))
+        // Nothing to compare with when the focus has no estimate.
+        assertFalse(BriefScriptRules.othersLonger(listOf(task("1", "Fix the gate latch"), tasks[1]), focus))
+        // One more is said as one.
+        assertEquals("+ 1 more on Today", weekday(story.copy(smallerCount = 1)).focusMore)
+    }
 }

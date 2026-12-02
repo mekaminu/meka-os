@@ -521,6 +521,7 @@ class MorningBrief(
             events = events,
             focus = focus,
             smallerCount = smaller,
+            othersLonger = BriefScriptRules.othersLonger(dayTasks, focus),
             habits = BriefScriptRules.habits(goals.habits),
             weekGoals = goals.week.line,
             workClashes = workClashes,

@@ -109,6 +109,11 @@ data class BriefStory(
     val focus: List<BriefFocus> = emptyList(),
     /** Today's other open tasks, only counted ("and 4 smaller ones"). */
     val smallerCount: Int = 0,
+    /**
+     * Walk-through 2026-12-01 A13: one of the counted tasks takes longer than every named focus (a 120-min task beside a
+     * 60-min Focus), so they're counted as "more", not "smaller" ([BriefScriptRules.othersLonger]).
+     */
+    val othersLonger: Boolean = false,
     /** Decisions waiting in Needs you. */
     val needsYou: Int = 0,
     /** Today's habits still to do, by name with the week so far: "gym, 1 of 3 this week". */
@@ -380,6 +385,17 @@ object BriefScriptRules {
         return named to (tasks.size - named.size).coerceAtLeast(0)
     }
 
+    /**
+     * Walk-through 2026-12-01 A13: whether an open task left out of the [focus] has a longer estimate than the longest
+     * named one, so calling the rest "smaller" would be wrong. False when no named task has an estimate (nothing to
+     * compare with) or nothing is named.
+     */
+    fun othersLonger(tasks: List<Task>, focus: List<BriefFocus>): Boolean {
+        val ids = focus.mapNotNull { it.taskId }.toSet()
+        val longest = tasks.filter { it.id in ids }.mapNotNull { it.estimateMinutes }.maxOrNull() ?: return false
+        return tasks.any { it.id !in ids && (it.estimateMinutes ?: 0) > longest }
+    }
+
     /** Urgent voice messages said, at most (the rest are on the pane and in the after-work summary). */
     const val MAX_URGENT = 2
     /** How far back an urgent voice message is still news in the morning. */
@@ -482,7 +498,13 @@ object BriefScriptRules {
                 out += sentence("And " + said(named.last()))
             }
         }
-        if (smaller > 0) out += sentence(if (smaller == 1) "Plus one smaller one" else "Plus $smaller smaller ones")
+        if (smaller > 0) out += sentence(
+            when {
+                s.othersLonger -> if (smaller == 1) "Plus one more on your list" else "Plus $smaller more on your list"
+                smaller == 1 -> "Plus one smaller one"
+                else -> "Plus $smaller smaller ones"
+            },
+        )
         return out
     }
 
@@ -605,11 +627,12 @@ object BriefCardRules {
         )
     }
 
-    /** "+ 4 smaller ones on Today" under the focus; "4 small ones on Today, nothing urgent" with none named; null for none. */
+    /** "+ 4 smaller ones on Today" under the focus ("+ 4 more on Today" when one is longer than it, A13); "4 small ones on Today, nothing urgent" with none named; null for none. */
     fun focusMore(s: BriefStory): String? {
         val named = s.focus.take(s.length.focusFor(s.weekend)).size
         val smaller = s.smallerCount + (s.focus.size - named)
         if (smaller <= 0) return null
+        if (named > 0 && s.othersLonger) return "+ $smaller more on Today"
         val ones = if (smaller == 1) "1 smaller one" else "$smaller smaller ones"
         return if (named == 0) "Nothing urgent · ${ones.replace("smaller", "small")} on Today" else "+ $ones on Today"
     }
