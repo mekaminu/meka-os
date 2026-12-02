@@ -8566,4 +8566,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   follows the Agenda's `markWhileAhead` (week 4's A18 fix, `aClashOverIsNoLongerMarkedAsTheAgendaAndTheKeyNamesTheAmber`).
   Tests: `CalendarWeekTest.aSchoolDayOffOnAnOfficeDayCarriesTheAmberAndAHomeDayOrPastOneDoesNot`,
   `CalendarScreensTest.weekInner` (Friday's INSET chip's description), `MacCalendarWeekTests.testASchoolDayOffReachesSwiftForTheChipsAmber`.
-  Core, Fold + Mac; Mac checked nightly.
+  Core, Fold + Mac; Mac checked nightly. 9c35a0f, ci run 46965935571 green (the first android attempt hit a Maven 429 on Robolectric's jar; rerun green).
