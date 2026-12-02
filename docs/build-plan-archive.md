@@ -8518,4 +8518,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   home — you're home about 18:50" and the brief "Heads up: … at 5 o'clock, while you're at work until half past 5 and on
   your way home." One inside work hours is unchanged. Tests: `CommuteTest.anEventBeforeHesHomeClashesWithTheCommute`
   (the call, a morning call, the dentist), `WorkClashTest.theCalendarMarksTheEventOnItsDay` (16:55–17:55 training now
-  names the commute), `TodayScreensTest.shootSchedule`. Core, both apps through the shared core; Mac checked nightly.
+  names the commute), `TodayScreensTest.shootSchedule`. Core, both apps through the shared core; Mac checked nightly. 0621212 + 1828cd7 (ci run 46926332813 failed: the open Fold's schedule shot lost "Dinner with Grandma Rose" under the now two-line clash; the shot scrolls the right column in 60 px steps until it shows); ci run 46928270414 green.
