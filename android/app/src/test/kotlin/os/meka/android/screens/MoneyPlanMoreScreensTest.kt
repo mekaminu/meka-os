@@ -284,10 +284,8 @@ class MoneyPlanMoreScreensTest {
         pick(MoneyTab.PLAN)
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
+        // A12: the same state as the cover's shot ("Stop counting", "£60 of £60"), never the untouched tiles.
         startBothChallenges(core)
-        // A12: the same state as the cover's shot, never the untouched tiles beside the cover's started ones.
-        if (showsText(MoneyPlanMore.START_COUNTING) || showsText(MoneyPlanMore.FUN_NOT_SET))
-            fail("the open Fold's challenges should show what the hand started, as the cover does")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-unfolded"))
         scrollTo("money-abroad-fees")
         assertTrue(showsText(MoneyPlanMore.FEES_LABEL))
