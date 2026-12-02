@@ -8554,4 +8554,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Tests: `CalendarWeekTest` (new `theGridStretchesToHoldAnEarlyGymAndALateFilmAtTheirTimes`; the strip and A18 tests
   now use 04:00/05:30 for the chips and a 07:00 task on the grid), `CalendarScreensTest.weekInner` (the gym on the grid
   at 07:00, not a chip, "07:00" label shown), `MacCalendarWeekTests.testTheGridStartsEarlierForAnEarlyGym`. Core, Fold
-  + Mac; Mac checked nightly.
+  + Mac; Mac checked nightly. eddcd81, ci run 46953134039 green.
