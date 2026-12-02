@@ -501,7 +501,7 @@ private fun DayListRowView(
     r.breakBefore?.let { b ->
         Text(
             b, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 48.dp, top = MekaSpace.xs, end = MekaSpace.xs).testTag(DAY_LIST_BREAK_TAG),
+            modifier = Modifier.padding(start = MekaSpace.touch, top = MekaSpace.xs, end = MekaSpace.xs).testTag(DAY_LIST_BREAK_TAG),
         )
     }
     Row(
