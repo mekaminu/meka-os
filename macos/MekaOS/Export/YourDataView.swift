@@ -72,7 +72,9 @@ struct YourDataSection: View {
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exporting)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exportSummary?.total)
-        .task { await model.loadExportSummary() }
+        // Walk-through 2026-12-01 A11: read again whenever the Vault's documents change, so a document added above
+        // counts in the export at once.
+        .task(id: model.documents?.summary) { await model.loadExportSummary() }
     }
 }
 

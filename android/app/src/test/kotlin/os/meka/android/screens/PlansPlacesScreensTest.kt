@@ -103,6 +103,10 @@ class PlansPlacesScreensTest {
         if (fill == Fill.EMPTY) return
         when (place) {
             Place.TRIPS -> {
+                // Walk-through 2026-12-01 A11 (g6e 2): the Vault's documents, so Trips' travel documents are the ones
+                // the Vault lists, never "No documents in the Vault" beside a Vault with passports and a GHIC.
+                (if (fill == Fill.MANY) ShotLife.VAULT_DOCUMENTS else ShotLife.VAULT_DOCUMENTS.take(1))
+                    .forEach { check(!core.addDocument(it).refused) }
                 check(!core.addTrip("Barcelona 14–18 Nov").refused)
                 if (fill == Fill.MANY) {
                     check(!core.addTrip("Flight BA478 Sat 14 Nov 07:40 ref ABC123").refused)
@@ -188,8 +192,15 @@ class PlansPlacesScreensTest {
                 if (fill == Fill.EMPTY && v.summary != TripRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with no trips")
                 if (fill == Fill.MANY && v.rows.size != 3) fail("$name: ${v.rows.size} rows for three trips")
                 if (fill == Fill.MANY && v.rows.none { it.name == "Seville" }) fail("$name: Seville, the trip Trip lists packs for, isn't on Trips")
+                val nextDocs = v.rows.firstOrNull()?.documents
+                if (fill != Fill.EMPTY && (nextDocs == null || nextDocs.isEmpty)) {
+                    fail("$name: Trips finds no travel documents while the Vault holds ${core.documentsView.value.rows.size}")
+                }
                 // The page shape (slice 16): the three numbers, and Your trips' first row (or its empty line).
                 val page = core.tripsPage(v)
+                if (fill != Fill.EMPTY && page.tiles.any { "documents in the Vault" in it.label }) {
+                    fail("$name: the tile says there are no documents in the Vault")
+                }
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }

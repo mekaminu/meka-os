@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +89,10 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
     var phase by remember { mutableStateOf<ExportPhase>(ExportPhase.Idle) }
     // The file waiting for the save screen to come back (kept in memory only).
     var pending by remember { mutableStateOf<DataExportFile?>(null) }
-    LaunchedEffect(Unit) { summary = runCatching { core.exportSummary() }.getOrNull() }
+    // Walk-through 2026-12-01 A11 (g6e 1): read again whenever the Vault's documents change, so a document added on
+    // the Vault page above counts here at once ("2 items"), not the "1 item" read when the page opened.
+    val documents by core.documentsView.collectAsState()
+    LaunchedEffect(documents.rows.size, documents.summary) { summary = runCatching { core.exportSummary() }.getOrNull() ?: summary }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         val file = pending

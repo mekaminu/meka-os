@@ -82,14 +82,9 @@ class VaultScreensTest {
 
     private suspend fun fill(core: MekaCore, fill: Fill) {
         if (fill == Fill.EMPTY) return
-        check(!core.addDocument("Passport expires 3 Mar 2029").refused)
-        if (fill == Fill.MANY) {
-            check(!core.addDocument("Alex passport 20 May 2027").refused)
-            check(!core.addDocument("Railcard 05/2027").refused)
-            check(!core.addDocument("Driving licence expires 12 Nov 2026").refused)
-            check(!core.addDocument("Home insurance renews 1 Dec 2026").refused)
-            check(!core.addDocument("GHIC 14 Feb 2028").refused)
-        }
+        // Walk-through 2026-12-01 A11: the same documents Trips reads for the next trip (ShotLife).
+        val docs = if (fill == Fill.MANY) ShotLife.VAULT_DOCUMENTS else ShotLife.VAULT_DOCUMENTS.take(1)
+        docs.forEach { check(!core.addDocument(it).refused) }
     }
 
     private fun shoot(place: Place, name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
@@ -219,6 +214,12 @@ class VaultScreensTest {
         // CI 2026-11-15 (run 43684548487): the core held the Railcard a frame before the list drew it; wait for the row too.
         until { compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, row.title)
+        // Walk-through 2026-12-01 A11 (g6e 1): the export under the list counts the Railcard too ("2 items"), not the
+        // "1 item" it read when the page opened.
+        val after = runBlocking { core.exportSummary() }
+        if (after.total != 2) fail("$name: the export holds ${after.total} items with two documents kept")
+        until { compose.onAllNodes(hasText(after.totalLine), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        ScreenShots.assertShows(compose, name, after.totalLine)
         val rowNode = compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction())
         if (rowNode.fetchSemanticsNodes().isEmpty()) fail("$name: the Railcard row doesn't answer a tap")
         rowNode[0].performSemanticsAction(SemanticsActions.OnClick)

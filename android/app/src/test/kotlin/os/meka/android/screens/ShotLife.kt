@@ -68,6 +68,20 @@ object ShotLife {
     /** The trip after it, as Trips' by-hand shot types it and Trip lists starts from Seville (walk-through 2026-11-15 A13). */
     const val LATER_TRIP = "Rome 20–22 Nov"
 
+    /**
+     * The Vault's documents, as the Vault keeps them and Trips reads them for the next trip's travel documents (the
+     * walk-through 2026-12-01 A11, g6e 2: Trips said "No documents in the Vault" while the Vault listed two passports
+     * and a GHIC). A one-document set keeps the first; a full set all of them.
+     */
+    val VAULT_DOCUMENTS: List<String> = listOf(
+        "Passport expires 3 Mar 2029",
+        "Alex passport 20 May 2027",
+        "Railcard 05/2027",
+        "Driving licence expires 12 Nov 2026",
+        "Home insurance renews 1 Dec 2026",
+        "GHIC 14 Feb 2028",
+    )
+
     /** A full set's Work mode switch: Setup's full shot says the call assistant is on, so Health's full one does too. */
     const val CALL_ASSISTANT_ON_WHEN_FULL = true
 
