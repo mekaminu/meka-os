@@ -362,7 +362,13 @@ jobs:
             | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f') || true
           [ -n "$WANT" ] || { echo "::error title=Phone update::MEKA_FOLD_SIGNING_KEY isn't a debug keystore (password android, alias androiddebugkey)"; exit 1; }
           # The shrunk, arm64-only `fold` build (smaller phone updates; fold-smoke opens it on an emulator first).
-          tools/ci-run.sh ./gradlew :android:app:assembleFold
+          # 2026-12-02: from 2026-12-01 23:43 every publish failed "Could not find kotlin-compose-compiler-plugin-
+          # embeddable-2.4.20.jar" though CI's android job resolves it: this job's restored Gradle cache remembers a
+          # failed download. A second go with --refresh-dependencies asks Maven Central again instead of the cache.
+          if ! tools/ci-run.sh ./gradlew :android:app:assembleFold; then
+            echo "::warning title=Phone update::the build failed once; trying again with --refresh-dependencies"
+            tools/ci-run.sh ./gradlew --refresh-dependencies :android:app:assembleFold
+          fi
           APK=android/app/build/outputs/apk/fold/app-fold.apk
           echo "::notice title=Phone update size::$(stat -c %s "$APK") bytes"
           SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
