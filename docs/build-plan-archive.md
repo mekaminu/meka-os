@@ -8578,5 +8578,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `DayListRowView` (Today's Day list and the Week board's columns) and the Mac's (`DayListSheet`, the Board's spread) draw
   it as one quiet line above the row, lined up with the titles. Tests: `DayListTest.aJumpInTheTimesSaysWhatIsInTheWay`,
   `theFirstTaskAfterWorkSaysWorkAndTheJourneyHome`, the busy test's names, `DayListScreensTest` (the added state has only
-  the dinner's line, drawn). Core, Fold + Mac; Mac checked nightly. Gradle can't fetch its wrapper in this container, so
+  the dinner's line, drawn). The gaps are read from the plan's own starts, not the times shown: a time already gone today (the 12:00 window cleaner at 19:10) still reads 12:00 but runs from now in the plan, so the first push named the swimming lesson over a 20-minute "gap" that was the cleaner's slot (CI's DayListScreensTest caught it; `aJumpInTheTimesSaysWhatIsInTheWay` now covers it). Core, Fold + Mac; Mac checked nightly. Gradle can't fetch its wrapper in this container, so
   the Fold tests run on CI; core-verify 5022 tests green.

@@ -315,7 +315,7 @@ object DayListRules {
         }
         // With times showing, the open rows read as the day runs (stable for ties); done ones stay at the foot.
         val rows = if (!timesOn) built else withBreaks(
-            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy,
+            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy, starts,
         ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)
@@ -342,20 +342,25 @@ object DayListRules {
      * Each open row (in time order, from [from]) whose start comes [GAP_MIN] or more after the row before it ends gets the
      * busy stretches in that gap that hold it back as its [DayListRow.breakBefore] (at most two, then "+ N more").
      */
-    internal fun withBreaks(open: List<DayListRow>, from: Int, busy: List<DayBusy>): List<DayListRow> {
+    internal fun withBreaks(open: List<DayListRow>, from: Int, busy: List<DayBusy>, starts: Map<String, Int?> = emptyMap()): List<DayListRow> {
+        // The plan's own starts: a time already gone today (the 12:00 window cleaner at 19:10) still shows 12:00 but runs
+        // in the plan from now, so it fills that slot rather than leaving a gap the swimming lesson seems to explain.
+        fun at(r: DayListRow): Int? = starts[r.id] ?: minuteOf(r.time)
         var clock = from
-        return open.map { r ->
-            val start = minuteOf(r.time) ?: return@map r
-            val gap = if (start - clock >= GAP_MIN) {
-                busy.filter { it.label != null && it.blocks(r.area) && it.startMinute < start && it.endMinute > clock }
-            } else emptyList()
-            clock = maxOf(clock, start + lengthOf(r.card))
-            if (gap.isEmpty()) r else {
-                val shown = gap.take(2).mapNotNull { it.label }
-                val more = gap.size - shown.size
-                r.copy(breakBefore = (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · "))
+        val breaks = mutableMapOf<String, String>()
+        open.filter { at(it) != null }.sortedBy { at(it) }.forEach { r ->
+            val start = at(r)!!
+            if (start - clock >= GAP_MIN) {
+                val gap = busy.filter { it.label != null && it.blocks(r.area) && it.startMinute < start && it.endMinute > clock }
+                if (gap.isNotEmpty()) {
+                    val shown = gap.take(2).mapNotNull { it.label }
+                    val more = gap.size - shown.size
+                    breaks[r.id] = (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
+                }
             }
+            clock = maxOf(clock, start + lengthOf(r.card))
         }
+        return open.map { r -> breaks[r.id]?.let { r.copy(breakBefore = it) } ?: r }
     }
 
     /**

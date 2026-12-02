@@ -59,6 +59,12 @@ class DayListTest {
         val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = true)
         assertEquals(listOf("19:15", "19:30", "21:30"), v.rows.map { it.time })
         assertEquals(listOf(null, null, "Dinner with Grandma Rose 20:00–21:30"), v.rows.map { it.breakBefore })
+        // A time already gone today (the 12:00 window cleaner at 19:10) runs from now in the plan, so the rows after it
+        // follow on: only the dinner is named, not the swimming lesson (CI's DayListScreensTest caught this).
+        val withPast = DayListRules.view(
+            day(listOf(card(task("c", "Pay the window cleaner", 15), time = "12:00")) + cards, today = true, busy = busy), hm(19, 7), timesOn = true,
+        )
+        assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), withPast.rows.mapNotNull { it.breakBefore })
         // Times off: no times, so no jumps to explain.
         assertTrue(DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = false).rows.all { it.breakBefore == null })
         // A gap nothing busy explains (a task of his own at 22:30) says nothing.
