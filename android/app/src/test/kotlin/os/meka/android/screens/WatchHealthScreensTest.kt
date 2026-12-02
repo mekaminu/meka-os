@@ -186,7 +186,7 @@ class WatchHealthScreensTest {
                 ScreenShots.assertShows(compose, name, row.line)
                 if (row.line != WatchLinkRules.LINK_WAITS) fail("$name: not connected, but the link row says \"${row.line}\"")
                 val tappable = compose.onAllNodes(hasTestTag(WATCH_LINK_ROW_TAG) and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
-                    .filter { n -> n.config.getOrNull(SemanticsProperties.Disabled) == null }
+                    .filter { n -> !n.config.contains(SemanticsProperties.Disabled) }
                 if (tappable.isNotEmpty()) fail("$name: not connected, but \"${row.label}\" can still be tapped")
                 if (compose.onAllNodes(androidx.compose.ui.test.hasText(WatchLinkRules.NOT_CONNECTED, substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: the red \"${WatchLinkRules.NOT_CONNECTED}\" is still under the row")
             }
