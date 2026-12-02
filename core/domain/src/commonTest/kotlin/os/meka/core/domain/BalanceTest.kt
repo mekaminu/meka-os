@@ -104,7 +104,9 @@ class BalanceTest {
         assertTrue(empty.rows.filter { it.area != BalanceArea.WORK }.all { it.barLit })
         // Work outside the hours still shows how the total splits.
         val v = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, emptyMap(), childOf)
-        assertEquals(listOf("Your work hours · 39 h 30", "Client call · Mon · 30 min"), row(v, BalanceArea.WORK).items)
+        // Walk-through 2026-12-01 A9 (g4b 3): the part inside his hours isn't "Your work hours" under "… of your 40 h 30".
+        assertTrue(row(v, BalanceArea.WORK).items.none { it.startsWith("Your work hours") })
+        assertEquals(listOf("Inside your hours · 39 h 30", "Client call · Mon · 30 min"), row(v, BalanceArea.WORK).items)
         // Over his target, the bar is lit with the status.
         val over = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, mapOf(BalanceArea.WORK to 35 * 60), childOf)
         assertTrue(row(over, BalanceArea.WORK).lit)

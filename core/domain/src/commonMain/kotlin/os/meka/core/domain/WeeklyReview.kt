@@ -156,6 +156,17 @@ object ReviewRules {
     /** The finish control once the week is reviewed: the same words with the check, no longer a button. */
     const val DONE_REVIEWING_MARK = "✓ Done reviewing"
 
+    /**
+     * Walk-through 2026-12-01 A9 (g4b 2): a still-open row whose day has gone read "Planned Thu 22 Oct" as if it were
+     * still to come. A day already gone says what it was ("Was planned Thu 22 Oct", "Was due Fri 23 Oct"); today's says
+     * today ("Planned today", "Due today"); a day still to come (a hand-built week) keeps "Planned"/"Due".
+     */
+    fun openLine(day: Long, due: Boolean, today: Long): String = when {
+        day == today -> if (due) "Due today" else "Planned today"
+        day < today -> (if (due) "Was due " else "Was planned ") + CivilDate.shortLabel(day)
+        else -> (if (due) "Due " else "Planned ") + CivilDate.shortLabel(day)
+    }
+
     /** The card (and its heads-up) starts at 18:00 on Sunday by default and stays through Monday. */
     const val CARD_START_MIN = 18 * 60
 
@@ -447,7 +458,7 @@ class WeeklyReview(
         val stillOpen = open.take(ReviewRules.MAX_OPEN).map { t ->
             val due = t.dueAtMs?.takeIf { it >= startMs && it < upTo }
             val at = due ?: t.scheduledAtMs!!
-            ReviewOpen(t.id, t.title, (if (due != null) "Was due " else "Planned ") + CivilDate.shortLabel(calendar.epochDayOf(at)))
+            ReviewOpen(t.id, t.title, ReviewRules.openLine(calendar.epochDayOf(at), due != null, today))
         }
 
         // Ahead: the week after the one reviewed, while it isn't over.

@@ -188,7 +188,18 @@ class WeeklyReviewTest {
         val v = view()
         assertEquals(listOf("Send invoice", "Gym"), v.stillOpen.map { it.title })
         assertEquals("Was due Tue ${CivilDate.fromEpochDay(monday + 1).day}", v.stillOpen[0].detail.substringBeforeLast(" "))
-        assertTrue(v.stillOpen[1].detail.startsWith("Planned Wed"))
+        assertTrue(v.stillOpen[1].detail.startsWith("Was planned Wed"))
+    }
+
+    @Test
+    fun anOpenRowSaysWhetherItsDayHasGone() {
+        // Walk-through 2026-12-01 A9 (g4b 2): "Planned Thu 22 Oct" read as still to come on Sat 24.
+        val sat = CivilDate.toEpochDay(2026, 10, 24)
+        assertEquals("Was planned Thu 22 Oct", ReviewRules.openLine(sat - 2, due = false, today = sat))
+        assertEquals("Was due Fri 23 Oct", ReviewRules.openLine(sat - 1, due = true, today = sat))
+        assertEquals("Planned today", ReviewRules.openLine(sat, due = false, today = sat))
+        assertEquals("Due today", ReviewRules.openLine(sat, due = true, today = sat))
+        assertEquals("Due Sun 25 Oct", ReviewRules.openLine(sat + 1, due = true, today = sat))
     }
 
     @Test

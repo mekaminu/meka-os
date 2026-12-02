@@ -376,9 +376,11 @@ class ReviewBalanceReflectScreensTest {
         assertLines("$name-balance", fill)
         // Walk-through 2026-11-22 A18 (g4b 10): within his hours work's line is said once, and its bar isn't gold.
         val workRow = b.rows.first { it.area == BalanceArea.WORK }
-        if (workRow.items.none { !it.startsWith("Your work hours") } && onScreen("Your work hours")) {
-            fail("$name: \"Your work hours\" repeats work's line \"${workRow.line}\"")
+        if (workRow.items.none { !it.startsWith(BalanceRules.INSIDE_HOURS) } && onScreen(BalanceRules.INSIDE_HOURS)) {
+            fail("$name: \"${BalanceRules.INSIDE_HOURS}\" repeats work's line \"${workRow.line}\"")
         }
+        // Walk-through 2026-12-01 A9 (g4b 3): "Your work hours" is never the split's name under "… of your 40 h 30".
+        if (onScreen("Your work hours")) fail("$name: \"Your work hours\" names the split under \"${workRow.line}\"")
         if (!workRow.lit && workRow.barLit) fail("$name: work's bar is gold within his hours")
         scrollTo("Targets")
         // A11: a part already on screen shoots the same picture as the shot before it, which shows it; no copy is kept.

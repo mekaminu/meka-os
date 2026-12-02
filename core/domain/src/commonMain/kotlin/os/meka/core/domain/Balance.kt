@@ -177,6 +177,12 @@ object BalanceFields {
 }
 
 object BalanceRules {
+    /**
+     * Walk-through 2026-12-01 A9 (g4b 3): "40 h 15 of your 40 h 30" sat over "Your work hours · 39 h 30", the same words
+     * for his target and for the part worked inside it. The split names where the time went, not whose hours they are.
+     */
+    const val INSIDE_HOURS = "Inside your hours"
+
     const val ENTITY_ID = "balance_targets"
     const val TITLE = "Balance"
     const val HABIT_HEALTH_MIN = 45
@@ -390,7 +396,7 @@ object BalanceRules {
         // Walk-through 2026-11-22 A18 (g4b 10): "Your work hours · 40 h 30" under "40 h 30 of your 40 h 30" said it
         // twice; the hours are listed only beside work done outside them, where they show how the total splits.
         if (blockMin > 0 && items.any { it.area == BalanceArea.WORK }) {
-            items += BalanceItem(BalanceArea.WORK, "Your work hours", -1, minutes.getValue(BalanceArea.WORK) - outsideWork.toInt())
+            items += BalanceItem(BalanceArea.WORK, INSIDE_HOURS, -1, minutes.getValue(BalanceArea.WORK) - outsideWork.toInt())
         }
         return minutes to (items to uncounted)
     }
