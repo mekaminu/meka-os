@@ -244,13 +244,13 @@ private struct WeekGridPanel: View {
     }
 
     private var hours: some View {
-        let height = CGFloat(rules.heightDp(hourDp: hourPt))
+        let height = CGFloat(grid.heightDp(hourDp: hourPt))
         return ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 HStack(alignment: .top, spacing: 0) {
                     // One row per hour (laid out, not offset, so the scroll can find each hour).
                     VStack(spacing: 0) {
-                        ForEach(Array(rules.hours.enumerated()), id: \.offset) { i, h in
+                        ForEach(Array(grid.hourLabels.enumerated()), id: \.offset) { i, h in
                             Text(h).font(MekaType.micro).monospacedDigit().foregroundStyle(palette.textTertiary).lineLimit(1)
                                 .padding(.trailing, MekaSpace.xs)
                                 .frame(width: labelWidth, height: CGFloat(hourPt), alignment: .topTrailing)
@@ -271,9 +271,10 @@ private struct WeekGridPanel: View {
                 .padding(.bottom, MekaSpace.xs)
             }
             .onAppear {
-                // Opens at the morning (08:00 at the top), or two hours before now when now is further down.
-                guard let now = grid.days.compactMap({ $0.nowMinute?.int32Value }).first else { return }
-                let hour = Int(now) / 60 - 2 - Int(rules.FIRST_HOUR)
+                // Opens at the grid's first hour, or two hours before now, never past the first timed thing still to
+                // come in view (A14, week 6).
+                guard let open = grid.openMinute?.int32Value else { return }
+                let hour = Int(open) / 60 - Int(grid.firstHour)
                 if hour > 0 { proxy.scrollTo("hour-\(hour)", anchor: .top) }
             }
         }
@@ -311,7 +312,7 @@ private struct WeekDayColumn: View {
             let colW = geo.size.width
             ZStack(alignment: .topLeading) {
                 // Each hour's row: a hairline; a click adds an event on this day.
-                ForEach(0..<Int(rules.END_HOUR - rules.FIRST_HOUR), id: \.self) { i in
+                ForEach(0..<Int(day.hourCount), id: \.self) { i in
                     Rectangle().fill(palette.hairline.opacity(0.5)).frame(width: colW, height: 1)
                         .frame(width: colW, height: CGFloat(hourPt), alignment: .top)
                         .contentShape(Rectangle())
@@ -325,8 +326,8 @@ private struct WeekDayColumn: View {
                 }
                 // Work hours: a plain faint band behind the events.
                 if let s = day.workStartMinute?.int32Value, let e = day.workEndMinute?.int32Value {
-                    let top = CGFloat(rules.minuteDp(minute: s, hourDp: hourPt))
-                    let bottom = CGFloat(rules.minuteDp(minute: e, hourDp: hourPt))
+                    let top = CGFloat(day.minuteDp(minute: s, hourDp: hourPt))
+                    let bottom = CGFloat(day.minuteDp(minute: e, hourDp: hourPt))
                     Rectangle().fill(palette.textPrimary.opacity(0.035))
                         .frame(width: colW, height: max(0, bottom - top))
                         .offset(y: top)
@@ -336,7 +337,7 @@ private struct WeekDayColumn: View {
                 // The gold now line sits under the events and tasks, so it never runs through a title (A18, week 4).
                 if let now = day.nowMinute?.int32Value {
                     Rectangle().fill(palette.accent).frame(width: colW, height: 2)
-                        .offset(y: CGFloat(rules.minuteDp(minute: now, hourDp: hourPt)))
+                        .offset(y: CGFloat(day.minuteDp(minute: now, hourDp: hourPt)))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -367,7 +368,7 @@ private struct WeekDayColumn: View {
                 }
                 // The gold now line's dot, breathing, over everything; it names what the line passes behind.
                 if let now = day.nowMinute?.int32Value {
-                    let y = CGFloat(rules.minuteDp(minute: now, hourDp: hourPt))
+                    let y = CGFloat(day.minuteDp(minute: now, hourDp: hourPt))
                     Circle().fill(palette.accent).frame(width: 10, height: 10)
                         .opacity(reduceMotion ? 1 : (dim ? 0.45 : 1))
                         .offset(x: -5, y: y - 4)

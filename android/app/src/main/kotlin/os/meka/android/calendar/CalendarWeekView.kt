@@ -323,10 +323,11 @@ private fun Grid(
     val labelDp = (if (wide) CalendarWeekRules.LABEL_DP else CalendarWeekRules.FOLDED_LABEL_DP).dp
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    // It opens at the morning (08:00 is the top), or an hour before now when now is further down.
-    LaunchedEffect(grid.startEpochDay) {
-        val now = grid.days.firstNotNullOfOrNull { it.nowMinute } ?: return@LaunchedEffect
-        val px = with(density) { (CalendarWeekRules.minuteDp(now - 120, hourDp)).dp.toPx() }.toInt()
+    // It opens at the grid's first hour, or two hours before now when now is further down, never past the first timed
+    // thing still to come in view (A14, week 6: the 07:00 gym and the 09:00 start of work were scrolled away).
+    LaunchedEffect(grid.startEpochDay, grid.firstHour) {
+        val open = grid.openMinute ?: return@LaunchedEffect
+        val px = with(density) { grid.minuteDp(open, hourDp).dp.toPx() }.toInt()
         scroll.scrollTo(px.coerceAtLeast(0))
     }
     Column(
@@ -364,9 +365,9 @@ private fun Grid(
         Box(Modifier.fillMaxWidth().height(1.dp).background(Meka.colors.hairline))
         // The hours.
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
-            Row(Modifier.fillMaxWidth().height(CalendarWeekRules.heightDp(hourDp).dp + MekaSpace.xs)) {
+            Row(Modifier.fillMaxWidth().height(grid.heightDp(hourDp).dp + MekaSpace.xs)) {
                 Box(Modifier.width(labelDp).fillMaxHeight()) {
-                    (if (wide) CalendarWeekRules.hours else CalendarWeekRules.foldedHours).forEachIndexed { i, h ->
+                    (if (wide) grid.hourLabels else grid.foldedHourLabels).forEachIndexed { i, h ->
                         Text(h, style = HOUR, color = Meka.colors.textTertiary, maxLines = 1,
                             modifier = Modifier.align(Alignment.TopEnd).offset(y = CalendarWeekRules.hourLabelTopDp(i, hourDp).dp)
                                 .padding(end = if (wide) MekaSpace.xs else MekaSpace.xxs))
@@ -394,7 +395,7 @@ private fun DayColumn(
     var dy by remember { mutableFloatStateOf(0f) }
     Box(modifier.zIndex(if (heldKey != null) 1f else 0f).border(width = 0.5.dp, color = Meka.colors.hairline, shape = RectangleShape)) {
         // Each hour's row: a hairline, and a tap adds an event on this day.
-        (CalendarWeekRules.FIRST_HOUR until CalendarWeekRules.END_HOUR).forEachIndexed { i, _ ->
+        repeat(d.hourCount) { i ->
             Box(
                 Modifier.fillMaxWidth().height(hourDp.dp).offset(y = (i * hourDp).dp)
                     .let { m -> if (onAddOn != null) m.clickable(onClickLabel = "Add an event") { onAddOn(d.epochDay) } else m }
@@ -403,13 +404,13 @@ private fun DayColumn(
         }
         // Work hours: a plain faint band behind the events.
         if (d.workStartMinute != null && d.workEndMinute != null) {
-            val top = CalendarWeekRules.minuteDp(d.workStartMinute!!, hourDp)
-            val bottom = CalendarWeekRules.minuteDp(d.workEndMinute!!, hourDp)
+            val top = d.minuteDp(d.workStartMinute!!, hourDp)
+            val bottom = d.minuteDp(d.workEndMinute!!, hourDp)
             Box(Modifier.fillMaxWidth().offset(y = top.dp).height((bottom - top).dp).background(Meka.colors.textPrimary.copy(alpha = 0.035f)).clearAndSetSemantics { })
         }
         // The gold now line sits under the events and tasks, so it never runs through a title (A18, week 4).
         d.nowMinute?.let { now ->
-            val y = CalendarWeekRules.minuteDp(now, hourDp)
+            val y = d.minuteDp(now, hourDp)
             Box(Modifier.fillMaxWidth().offset(y = y.dp).height(2.dp).background(Meka.colors.accent).testTag(WEEK_NOW_LINE_TAG).clearAndSetSemantics { })
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -468,7 +469,7 @@ private fun DayColumn(
         }
         // The gold now line's dot, breathing, over everything; it names what the line passes behind.
         d.nowMinute?.let { now ->
-            val y = CalendarWeekRules.minuteDp(now, hourDp)
+            val y = d.minuteDp(now, hourDp)
             val pulse = if (reduced) 1f else {
                 val t = rememberInfiniteTransition(label = "now-dot")
                 t.animateFloat(1f, 1.35f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "now-dot-scale").value

@@ -39,6 +39,14 @@ final class MacCalendarWeekTests: XCTestCase {
         XCTAssertEqual(rules.hoursLabel(minutes: 348), "5 h 50")
     }
 
+    func testTheGridStartsEarlierForAnEarlyGym() {
+        // Walk-through 2026-12-01, A14: a grid holding a 07:00 gym runs from 07:00, the 09:00 line two hours down.
+        XCTAssertEqual(rules.hourLabels(firstHour: 7, endHour: 21, folded: false).first, "07:00")
+        XCTAssertEqual(rules.hourLabels(firstHour: 7, endHour: 23, folded: true).last, "22")
+        XCTAssertEqual(rules.minuteDp(minute: 9 * 60, hourDp: rules.HOUR_DP, firstHour: 7, endHour: 21), 80)
+        XCTAssertEqual(rules.EARLIEST_HOUR, 6)
+    }
+
     func testHourLabelsSitOnTheirLinesAndShortBlocksAreOneLine() {
         // Centred on the line (7 pt up), the first kept inside the grid; under 33 pt a block is one line (a 45 min call).
         XCTAssertEqual(rules.hourLabelTopDp(index: 0, hourDp: rules.HOUR_DP), 0)

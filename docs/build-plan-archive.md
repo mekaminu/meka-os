@@ -8542,3 +8542,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   test and no Allow), `WatchHealthScreensTest.watchCoverNotConnected` (row not tappable, no red line),
   `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. 151dc12 (ci run 46941336430 failed: the watch
   shot used `getOrNull` without its import) + 9b7dd1e; ci run 46946919093 green.
+- **A14 slice 39 (2026-12-02): timed things on the Week grid at their times (g4a 5).** Confirmed in the code:
+  `CalendarWeekRules.day` put any task before `FIRST_HOUR` (08:00) and any event wholly before 08:00 or after 21:00
+  into the strip, so ShotLife's Thursday "Gym before work" at 07:00 was a strip chip. `WeekGrid.firstHour`/`endHour`
+  now come from what's timed in view (`timedSpans`: events and timed open tasks starting from `EARLIEST_HOUR` 06:00):
+  the grid starts at the earliest such hour if before 08:00 and ends at the latest end if after 21:00 (to
+  `LATEST_HOUR` 24); only things starting before 06:00 stay `OUTSIDE` chips. Blocks, task blocks and days carry the
+  grid's hours (`topDp`/`heightDp`, `WeekGridDay.minuteDp`, `hourCount`); the grid gives `heightDp`, `hourLabels`,
+  `foldedHourLabels` and `openMinute` (two hours before now, never past the first timed thing still to come in view,
+  null for the top), which the Fold's `LaunchedEffect` and the Mac's `ScrollViewReader` use instead of now − 2 h.
+  Tests: `CalendarWeekTest` (new `theGridStretchesToHoldAnEarlyGymAndALateFilmAtTheirTimes`; the strip and A18 tests
+  now use 04:00/05:30 for the chips and a 07:00 task on the grid), `CalendarScreensTest.weekInner` (the gym on the grid
+  at 07:00, not a chip, "07:00" label shown), `MacCalendarWeekTests.testTheGridStartsEarlierForAnEarlyGym`. Core, Fold
+  + Mac; Mac checked nightly.

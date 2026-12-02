@@ -398,6 +398,16 @@ class CalendarScreensTest {
                 hasContentDescription("Task Pay the window cleaner", substring = true))) {
             fail("week-inner-dark-many: the 12:00 task is still in the all-day strip")
         }
+        // Thursday's 07:00 gym sits on the grid at 07:00 too, the grid starting an hour early for it (walk-through
+        // 2026-12-01, A14, g4a 5: it was drawn in Thursday's all-day strip because the grid began at 08:00).
+        val gym = androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_TASK_BLOCK_TAG) and
+            hasContentDescription("Task ${ShotLife.GYM}, 07:00 to ", substring = true)
+        if (!shows(gym)) fail("week-inner-dark-many: the 07:00 gym isn't on the grid")
+        if (shows(androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_CHIP_TAG) and
+                hasContentDescription("Task ${ShotLife.GYM}", substring = true))) {
+            fail("week-inner-dark-many: the 07:00 gym is still in the all-day strip")
+        }
+        ScreenShots.assertShows(compose, "week-inner-dark-many", "07:00")
         // Clash marks follow the Agenda's rule (walk-through 2026-11-15, A18, g4a 11): at 17:15 the call still running
         // is amber, the morning's Dentist and planning, over, are not; the key names the amber.
         val block = androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_BLOCK_TAG)

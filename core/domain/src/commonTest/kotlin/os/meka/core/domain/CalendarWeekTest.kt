@@ -197,21 +197,66 @@ class CalendarWeekTest {
     }
 
     @Test
-    fun theStripHoldsAllDayEventsEarlyOrLateOnesAndOpenTasks() {
+    fun theStripHoldsAllDayEventsVeryEarlyOnesAndOpenTasks() {
         val events = listOf(
             ev("h", "Half term", mon, 0, 24 * 60, allDay = true),
-            ev("f", "Flight", mon, 6 * 60 + 30, 7 * 60 + 30),
-            ev("x", "Late film", mon, 21 * 60 + 15, 23 * 60),
+            ev("f", "Flight", mon, 5 * 60 + 30, 7 * 60),
+            ev("y", "Night ferry", mon, 4 * 60, 5 * 60),
         )
         val t = task("t1", "Cancel a subscription")
         val b = board(mon, BoardCard(t, t.title, null, null, false, false), BoardCard(t.copy(id = "t2"), "Call the garage", "14:30", null, false, false))
-        val d = CalendarWeekRules.build(mon, 5, events, b, null, ms(mon, 0), cal).days[0]
+        val g = CalendarWeekRules.build(mon, 5, events, b, null, ms(mon, 0), cal)
+        val d = g.days[0]
+        // Nothing timed from 06:00 needs more room, so the grid keeps 08:00 to 21:00 and the early ones are chips.
+        assertEquals(8, g.firstHour)
+        assertEquals(21, g.endHour)
         assertTrue(d.blocks.isEmpty())
-        assertEquals(listOf("Half term", "06:30 Flight", "21:15 Late film", "Cancel a subscription", "14:30 Call the garage"), d.chips.map { it.text })
+        assertEquals(listOf("Half term", "04:00 Night ferry", "05:30 Flight", "Cancel a subscription", "14:30 Call the garage"), d.chips.map { it.text })
         assertEquals(listOf(WeekChipKind.ALL_DAY, WeekChipKind.OUTSIDE, WeekChipKind.OUTSIDE, WeekChipKind.TASK, WeekChipKind.TASK), d.chips.map { it.kind })
         assertEquals("Monday 9 November, today, 3 events, 2 tasks", d.spoken)
         val shown = CalendarWeekRules.shownChips(d.chips)
-        assertEquals(listOf("Half term", "06:30 Flight", "+3 more"), shown.map { it.text })
+        assertEquals(listOf("Half term", "04:00 Night ferry", "+3 more"), shown.map { it.text })
+    }
+
+    @Test
+    fun theGridStretchesToHoldAnEarlyGymAndALateFilmAtTheirTimes() {
+        // Walk-through 2026-12-01, A14 (g4a 5): "07:00 Gym before work" sat in Thursday's all-day strip because the grid
+        // started at 08:00, while the Agenda, Tomorrow and Bedside all put it at 07:00.
+        val thu = mon + 3
+        val events = listOf(
+            ev("w", "Stand-up", thu, 9 * 60, 9 * 60 + 15),
+            ev("x", "Late film", mon + 1, 21 * 60 + 15, 23 * 60),
+        )
+        val gym = task("g", "Gym before work").copy(scheduledAtMs = ms(thu, 7 * 60), estimateMinutes = 60)
+        val b = board(thu, BoardCard(gym, gym.title, "07:00", null, false, false))
+        val g = CalendarWeekRules.build(mon, 5, events, b, null, ms(mon + 2, 17 * 60 + 15), cal)
+        assertEquals(7, g.firstHour)
+        assertEquals(23, g.endHour)
+        assertEquals("07:00", g.hourLabels.first())
+        assertEquals("22:00", g.hourLabels.last())
+        assertEquals("07", g.foldedHourLabels.first())
+        assertEquals(16 * 40f, g.heightDp(40f))
+        val d = g.days[3]
+        assertTrue(d.chips.isEmpty())
+        assertEquals(listOf("Gym before work"), d.taskBlocks.map { it.title })
+        assertEquals("07:00–08:00", d.taskBlocks.single().time)
+        assertEquals(0f, d.taskBlocks.single().topDp(40f))
+        assertEquals(38f, d.taskBlocks.single().heightDp(40f))
+        // The stand-up at 09:00 is two hours down; every day shares the grid's hours.
+        assertEquals(80f, d.blocks.single().topDp(40f))
+        assertEquals(80f, d.minuteDp(9 * 60, 40f))
+        assertTrue(g.days.all { it.firstHour == 7 && it.endHour == 23 && it.hourCount == 16 })
+        // The late film is on Tuesday's grid, not in its strip.
+        assertEquals(listOf("Late film"), g.days[1].blocks.map { it.title })
+        assertTrue(g.days[1].chips.isEmpty())
+        // On Wednesday at 17:15 the grid opens at the gym still to come on Thursday, not two hours before now.
+        assertEquals(17 * 60 + 15, g.days[2].nowMinute)
+        assertNull(g.openMinute)
+        // With nothing ahead earlier than that, it opens two hours before now.
+        val later = CalendarWeekRules.build(mon, 5, listOf(ev("w", "Stand-up", mon + 2, 9 * 60, 9 * 60 + 15)), null, null, ms(mon + 2, 17 * 60 + 15), cal)
+        assertEquals(15 * 60 + 15, later.openMinute)
+        // Not in view: the top.
+        assertNull(CalendarWeekRules.build(mon + 7, 5, events, b, null, ms(mon + 2, 17 * 60), cal).openMinute)
     }
 
     @Test
@@ -227,19 +272,21 @@ class CalendarWeekTest {
         val b = board(thu, BoardCard(noon, noon.title, "12:00", null, false, false), BoardCard(early, early.title, "07:00", null, false, false),
             BoardCard(long, long.title, "15:00", null, false, false), BoardCard(loose, loose.title, null, null, false, false))
         val d = CalendarWeekRules.build(mon, 5, events, b, null, ms(mon, 0), cal).days[3]
-        assertEquals(listOf("Pay the window cleaner", "Sort the loft"), d.taskBlocks.map { it.title })
-        assertEquals(listOf("12:00–12:30", "15:00–16:30"), d.taskBlocks.map { it.time })
-        assertEquals("t1", d.taskBlocks[0].taskId)
-        assertEquals("Task Pay the window cleaner, 12:00 to 12:30", d.taskBlocks[0].spoken)
+        // The 07:00 task starts the grid at 07:00 and sits on it too (A14, week 6).
+        assertEquals(listOf("Feed the cat", "Pay the window cleaner", "Sort the loft"), d.taskBlocks.map { it.title })
+        assertEquals(listOf("07:00–07:30", "12:00–12:30", "15:00–16:30"), d.taskBlocks.map { it.time })
+        val noonBlock = d.taskBlocks[1]
+        assertEquals("t1", noonBlock.taskId)
+        assertEquals("Task Pay the window cleaner, 12:00 to 12:30", noonBlock.spoken)
         // It shares the width with the event it overlaps.
-        assertEquals(2, d.taskBlocks[0].columns)
+        assertEquals(2, noonBlock.columns)
         assertEquals(2, d.blocks.single().columns)
-        assertEquals(1, d.taskBlocks[1].columns)
-        // Before 08:00 and with no time it stays a chip.
-        assertEquals(listOf("07:00 Feed the cat", "Call the garage"), d.chips.map { it.text })
+        assertEquals(1, d.taskBlocks[2].columns)
+        // With no time it stays a chip.
+        assertEquals(listOf("Call the garage"), d.chips.map { it.text })
         assertEquals("Thursday 12 November, 1 event, 4 tasks", d.spoken)
         assertEquals(5, d.load)
-        assertEquals(d.taskBlocks[0].topDp(40f), 160f)
+        assertEquals(200f, noonBlock.topDp(40f))
     }
 
     @Test

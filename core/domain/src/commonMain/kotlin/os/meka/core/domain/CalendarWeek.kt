@@ -10,7 +10,8 @@ import kotlin.math.roundToInt
  * over its time; one under [SHORT_MIN] minutes is a single line; the commute stays off the grid; work hours are a plain
  * faint band; an event that clashes with work ([WorkClashRules]) carries a small amber dot after its title and a thin
  * amber outline. The strip above the grid holds the day's all-day events and its open tasks as square chips (tasks
- * with a teal edge), and anything wholly before 08:00 or after 21:00 as a chip with its time. A task with a time inside
+ * with a teal edge), and anything starting before 06:00 as a chip with its time; the grid starts earlier than 08:00
+ * (from 06:00) or ends later than 21:00 (to midnight) when something timed in view needs it (A14, week 6). A task with a time inside
  * the grid's hours sits on the grid at that time as a teal-edged block ([WeekTaskBlock]; walk-through 2026-11-15, A18:
  * "12:00 Pay the window cleaner" sat in Thursday's all-day strip while the Agenda listed it at 12:00). Today's date sits in the
  * gold pill and the gold now line crosses today's column. "Booked this week 5.8 h" counts the week's timed events.
@@ -63,6 +64,9 @@ data class WeekBlock(
     val columns: Int = 1,
     /** What it clashes with when [clash]: work, or the journey there ([ClashWith.LEAVING]) or home ([ClashWith.HOME]). */
     val clashWith: ClashWith? = if (clash) ClashWith.WORK else null,
+    /** The grid's first hour and the hour it ends at ([WeekGrid.firstHour], walk-through 2026-12-01, A14). */
+    val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
+    val endHour: Int = CalendarWeekRules.END_HOUR,
 ) {
     /**
      * Too short for the title over its time at [hourDp] per hour: the title and start time on one line. (Screenshot
@@ -79,11 +83,11 @@ data class WeekBlock(
     }
 
     /** Its top on the grid in dp at [hourDp] per hour (clamped to the grid). */
-    fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp)
+    fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp, firstHour, endHour)
 
     /** Its height in dp, never under [CalendarWeekRules.MIN_BLOCK_DP], less a 2 dp gap below it. */
     fun heightDp(hourDp: Float): Float =
-        maxOf(CalendarWeekRules.MIN_BLOCK_DP, CalendarWeekRules.minuteDp(endMinute, hourDp) - topDp(hourDp) - 2f)
+        maxOf(CalendarWeekRules.MIN_BLOCK_DP, CalendarWeekRules.minuteDp(endMinute, hourDp, firstHour, endHour) - topDp(hourDp) - 2f)
 }
 
 /**
@@ -100,16 +104,18 @@ data class WeekTaskBlock(
     val endMinute: Int,
     val column: Int = 0,
     val columns: Int = 1,
+    val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
+    val endHour: Int = CalendarWeekRules.END_HOUR,
 ) {
     /** "Task Pay the window cleaner, 12:00 to 12:30" */
     val spoken: String get() = "Task $title, " + time.replace("–", " to ")
 
     fun oneLine(hourDp: Float): Boolean = heightDp(hourDp) < CalendarWeekRules.TWO_LINE_DP
 
-    fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp)
+    fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp, firstHour, endHour)
 
     fun heightDp(hourDp: Float): Float =
-        maxOf(CalendarWeekRules.MIN_BLOCK_DP, CalendarWeekRules.minuteDp(endMinute, hourDp) - topDp(hourDp) - 2f)
+        maxOf(CalendarWeekRules.MIN_BLOCK_DP, CalendarWeekRules.minuteDp(endMinute, hourDp, firstHour, endHour) - topDp(hourDp) - 2f)
 }
 
 /** One day's column. */
@@ -129,7 +135,16 @@ data class WeekGridDay(
     val nowMinute: Int?,
     /** Its open tasks with a time inside the grid's hours, on the grid (A18); the rest stay chips. */
     val taskBlocks: List<WeekTaskBlock> = emptyList(),
+    /** The grid's hours, the same for every day in view ([WeekGrid.firstHour]). */
+    val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
+    val endHour: Int = CalendarWeekRules.END_HOUR,
 ) {
+    /** Minute [minute] of the day as a top in dp on this grid at [hourDp] per hour, clamped to it. */
+    fun minuteDp(minute: Int, hourDp: Float): Float = CalendarWeekRules.minuteDp(minute, hourDp, firstHour, endHour)
+
+    /** How many hour rows the column has. */
+    val hourCount: Int get() = endHour - firstHour
+
     /**
      * What the now line passes behind (A18 part 5, week 4): the events and timed tasks running at [nowMinute], in the
      * grid's order. The line is drawn under the blocks so it never crosses a title; the dot says this instead.
@@ -195,7 +210,44 @@ data class WeekGrid(
      * of events, the fifth hour Saturday's, off the five-day grid): "1 h at the weekend", "2 h on other days", or "".
      */
     val outOfView: String = "",
+    /**
+     * The grid's first hour: 08:00 unless something timed in view starts earlier (from 06:00), and the hour it ends at:
+     * 21:00 unless something runs later (to midnight). Walk-through 2026-12-01, A14 (g4a 5): "07:00 Gym before work"
+     * sat in Thursday's all-day strip because the grid started at 08:00, while the Agenda and Tomorrow put it at 07:00.
+     */
+    val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
+    val endHour: Int = CalendarWeekRules.END_HOUR,
 ) {
+    /** The grid's height in dp at [hourDp] per hour. */
+    fun heightDp(hourDp: Float): Float = (endHour - firstHour) * hourDp
+
+    /** Minute [minute] of the day as a top in dp on this grid, clamped to it. */
+    fun minuteDp(minute: Int, hourDp: Float): Float = CalendarWeekRules.minuteDp(minute, hourDp, firstHour, endHour)
+
+    /** The hour labels down the side: "07:00" … "20:00" (open). */
+    val hourLabels: List<String> get() = CalendarWeekRules.hourLabels(firstHour, endHour, folded = false)
+
+    /** The folded column's: "07" … "20". */
+    val foldedHourLabels: List<String> get() = CalendarWeekRules.hourLabels(firstHour, endHour, folded = true)
+
+    /**
+     * Where the grid opens scrolled to, in minutes of the day: two hours before now, but never past the first timed
+     * thing still to come in view (A14, g4a 5: the open Fold opened at 10:00 and hid Thursday's 07:00 gym and the 09:00
+     * start of work); null (the top) when now isn't in view.
+     */
+    val openMinute: Int? get() {
+        val todayIndex = days.indexOfFirst { it.nowMinute != null }
+        if (todayIndex < 0) return null
+        val now = days[todayIndex].nowMinute!!
+        val ahead = days.drop(todayIndex).flatMapIndexed { i, d ->
+            (d.blocks.map { it.startMinute to it.endMinute } + d.taskBlocks.map { it.startMinute to it.endMinute })
+                .filter { (_, end) -> i > 0 || end > now }.map { it.first }
+        }
+        val first = ahead.minOrNull()
+        val minute = if (first == null) now - 120 else minOf(now - 120, first)
+        return minute.coerceIn(firstHour * 60, endHour * 60).takeIf { it > firstHour * 60 }
+    }
+
     /**
      * The key's amber entry beside the calendars' ("● Clashes with work"), when a block in view carries the amber dot and
      * outline (walk-through 2026-11-15, A18, g4a 11: the amber wasn't in the key), else "".
@@ -263,9 +315,20 @@ object CalendarWeekRules {
     /** "5 days" · "7 days" */
     fun daysLabel(n: Int): String = "$n days"
 
+    /** The earliest the grid starts (something timed before 06:00 stays a chip) and the latest it ends (midnight). */
+    const val EARLIEST_HOUR = 6
+    const val LATEST_HOUR = 24
+
     /** Minute [minute] of the day as a top in dp on the grid at [hourDp] per hour, clamped to the grid. */
-    fun minuteDp(minute: Int, hourDp: Float): Float =
-        (minute.coerceIn(FIRST_HOUR * 60, END_HOUR * 60) - FIRST_HOUR * 60) * hourDp / 60f
+    fun minuteDp(minute: Int, hourDp: Float): Float = minuteDp(minute, hourDp, FIRST_HOUR, END_HOUR)
+
+    /** [minuteDp] on a grid from [firstHour] to [endHour] ([WeekGrid.firstHour]). */
+    fun minuteDp(minute: Int, hourDp: Float, firstHour: Int, endHour: Int): Float =
+        (minute.coerceIn(firstHour * 60, endHour * 60) - firstHour * 60) * hourDp / 60f
+
+    /** The hour labels from [firstHour] up to [endHour]: "07:00" open, "07" folded. */
+    fun hourLabels(firstHour: Int, endHour: Int, folded: Boolean): List<String> =
+        (firstHour until endHour).map { if (folded) it.toString().padStart(2, '0') else LocalClock.formatMinute(it * 60) }
 
     /** The grid's height in dp. */
     fun heightDp(hourDp: Float): Float = (END_HOUR - FIRST_HOUR) * hourDp
@@ -312,7 +375,10 @@ object CalendarWeekRules {
         toneOf: (CalendarEvent) -> Int = { 1 },
     ): WeekGrid {
         val today = calendar.epochDayOf(nowMs)
-        val days = (0 until count).map { i -> day(start + i, events, board, work, today, nowMs, calendar, toneOf) }
+        val spans = (0 until count).flatMap { i -> timedSpans(start + i, events, board, calendar) }
+        val firstHour = minOf(FIRST_HOUR, spans.minOfOrNull { it.first }?.let { it / 60 } ?: FIRST_HOUR)
+        val endHour = maxOf(END_HOUR, spans.maxOfOrNull { it.second }?.let { (it + 59) / 60 } ?: END_HOUR).coerceAtMost(LATEST_HOUR)
+        val days = (0 until count).map { i -> day(start + i, events, board, work, today, nowMs, calendar, toneOf, firstHour, endHour) }
         val monday = monday(start)
         val weekMinutes = (monday until monday + 7).sumOf { d -> timedMinutes(d, events, calendar) }
         val shown = (start until start + count).toSet()
@@ -328,8 +394,32 @@ object CalendarWeekRules {
             days = days,
             booked = hoursLabel(weekMinutes),
             outOfView = outOfViewLabel(hiddenMinutes, hidden.all { CivilDate.isoDayOfWeek(it) >= 6 }),
+            firstHour = firstHour,
+            endHour = endHour,
         )
     }
+
+    /**
+     * The minutes (start to end) of day [d]'s timed events and timed open tasks that start from [EARLIEST_HOUR] on that
+     * day: what the grid's hours must hold ([WeekGrid.firstHour]). All-day events and whole-day spans are the strip's.
+     */
+    private fun timedSpans(d: Long, events: List<CalendarEvent>, board: WeekBoard?, calendar: LocalCalendar): List<Pair<Int, Int>> {
+        val w = CalendarAgenda.window(d, calendar)
+        val dayMin = 24 * 60
+        val ev = events.filter { e ->
+            e.overlaps(w) && !e.allDay && !(e.startAtMs <= w.startMs && e.endAtMs >= w.endMs) && e.startAtMs >= w.startMs
+        }.map { e -> calendar.minuteOfDay(e.startAtMs) to (if (e.endAtMs >= w.endMs) dayMin else calendar.minuteOfDay(e.endAtMs)) }
+        val tasks = board?.day(d)?.openCards.orEmpty().mapNotNull { c ->
+            val at = c.task.scheduledAtMs ?: return@mapNotNull null
+            if (calendar.epochDayOf(at) != d) return@mapNotNull null
+            val s = calendar.minuteOfDay(at)
+            s to minOf(dayMin, s + taskMinutes(c))
+        }
+        return (ev + tasks).filter { (s, e) -> e > s && s >= EARLIEST_HOUR * 60 }
+    }
+
+    private fun taskMinutes(c: BoardCard): Int =
+        c.task.estimateMinutes?.takeIf { it > 0 } ?: c.suggestedMinutes?.takeIf { it > 0 } ?: BoardTimelineRules.DEFAULT_TASK_MIN
 
     /** "1 h at the weekend" (only Saturday and Sunday are off the grid) · "2 h on other days" · "" for none. */
     fun outOfViewLabel(minutes: Int, weekendOnly: Boolean): String = when {
@@ -356,7 +446,7 @@ object CalendarWeekRules {
 
     private fun day(
         d: Long, events: List<CalendarEvent>, board: WeekBoard?, work: WorkHours?, today: Long, nowMs: Long,
-        calendar: LocalCalendar, toneOf: (CalendarEvent) -> Int,
+        calendar: LocalCalendar, toneOf: (CalendarEvent) -> Int, firstHour: Int, endHour: Int,
     ): WeekGridDay {
         val w = CalendarAgenda.window(d, calendar)
         val dayMin = 24 * 60
@@ -376,7 +466,7 @@ object CalendarWeekRules {
             val start = if (e.startAtMs <= w.startMs) 0 else calendar.minuteOfDay(e.startAtMs)
             val end = if (e.endAtMs >= w.endMs) dayMin else calendar.minuteOfDay(e.endAtMs)
             if (end <= start) continue
-            if (end <= FIRST_HOUR * 60 || start >= END_HOUR * 60) {
+            if (end <= firstHour * 60 || start >= endHour * 60) {
                 val at = LocalClock.formatMinute(start)
                 outside += start to WeekChip("o:${e.id}", "$at ${e.title}", WeekChipKind.OUTSIDE, tone, event = e, spoken = "${e.title}, at $at")
                 continue
@@ -396,19 +486,18 @@ object CalendarWeekRules {
             val at = c.task.scheduledAtMs ?: continue
             if (calendar.epochDayOf(at) != d) continue
             val start = calendar.minuteOfDay(at)
-            if (start < FIRST_HOUR * 60 || start >= END_HOUR * 60) continue
-            val length = c.task.estimateMinutes?.takeIf { it > 0 } ?: c.suggestedMinutes?.takeIf { it > 0 } ?: BoardTimelineRules.DEFAULT_TASK_MIN
-            val end = minOf(dayMin, start + length)
+            if (start < firstHour * 60 || start >= endHour * 60) continue
+            val end = minOf(dayMin, start + taskMinutes(c))
             gridded += c.id
             raw += DayBlock("t:${c.id}", c.title, start, end, DayBlockKind.TASK, taskId = c.id)
         }
         val laid = BoardTimelineRules.columns(raw)
         val blocks = laid.filter { it.kind == DayBlockKind.EVENT }.map { b ->
             val (e, against) = byKey.getValue(b.key)
-            WeekBlock(b.key, b.title, b.label, b.startMinute, b.endMinute, b.tone, e, against != null, b.column, b.columns, against)
+            WeekBlock(b.key, b.title, b.label, b.startMinute, b.endMinute, b.tone, e, against != null, b.column, b.columns, against, firstHour, endHour)
         }
         val taskBlocks = laid.filter { it.kind == DayBlockKind.TASK }.map { b ->
-            WeekTaskBlock(b.key, b.taskId!!, b.title, b.label, b.startMinute, b.endMinute, b.column, b.columns)
+            WeekTaskBlock(b.key, b.taskId!!, b.title, b.label, b.startMinute, b.endMinute, b.column, b.columns, firstHour, endHour)
         }
         val tasks = open.filter { it.id !in gridded }.map { c ->
             val text = listOfNotNull(c.time, c.title).joinToString(" ")
@@ -417,8 +506,8 @@ object CalendarWeekRules {
         val chips = (allDay + outside.sortedBy { it.first }.map { it.second } + tasks)
         val band = workBlocks.lastOrNull { calendar.epochDayOf(it.startMs) == d }
             ?.let { calendar.minuteOfDay(it.startMs) to (if (it.endMs >= w.endMs) dayMin else calendar.minuteOfDay(it.endMs)) }
-            ?.takeIf { (s, e) -> e > FIRST_HOUR * 60 && s < END_HOUR * 60 && e > s }
-        val now = if (d == today) calendar.minuteOfDay(nowMs).takeIf { it >= FIRST_HOUR * 60 && it < END_HOUR * 60 } else null
+            ?.takeIf { (s, e) -> e > firstHour * 60 && s < endHour * 60 && e > s }
+        val now = if (d == today) calendar.minuteOfDay(nowMs).takeIf { it >= firstHour * 60 && it < endHour * 60 } else null
         return WeekGridDay(
             epochDay = d,
             weekday = LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(d) - 1],
@@ -426,10 +515,12 @@ object CalendarWeekRules {
             isToday = d == today,
             blocks = blocks,
             chips = chips,
-            workStartMinute = band?.first?.coerceAtLeast(FIRST_HOUR * 60),
-            workEndMinute = band?.second?.coerceAtMost(END_HOUR * 60),
+            workStartMinute = band?.first?.coerceAtLeast(firstHour * 60),
+            workEndMinute = band?.second?.coerceAtMost(endHour * 60),
             nowMinute = now,
             taskBlocks = taskBlocks,
+            firstHour = firstHour,
+            endHour = endHour,
         )
     }
 
