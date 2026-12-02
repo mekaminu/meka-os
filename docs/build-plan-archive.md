@@ -8540,4 +8540,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   "Connect this device to your server first." under it. Tests: `NotificationsTest`, `WatchLinkTest`,
   `NotificationsScreensTest` (every state: no Send a test while blocked; new `cover-dark-many-allowed` with Send a
   test and no Allow), `WatchHealthScreensTest.watchCoverNotConnected` (row not tappable, no red line),
-  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly.
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. 151dc12 (ci run 46941336430 failed: the watch
+  shot used `getOrNull` without its import) + 9b7dd1e; ci run 46946919093 green.
