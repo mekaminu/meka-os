@@ -242,6 +242,18 @@ class TrainQueueScreensTest {
         until { core.queueView.value.waiting.size == 2 }
         val top = core.queueView.value.waiting.firstOrNull() ?: fail("$name: the pasted link wasn't saved")
         if (!top.url.contains("strike-2")) fail("$name: the pasted link isn't at the top (${top.url})")
+        // Walk-through week 6, A12: the by-hand shot is the queue the hand just added to: the saved link waits beside
+        // the article it started with, and the header counts both (not the link filed under Done lately, "1 article").
+        val saved = core.queueView.value
+        if (saved.summary != "2 articles for the train") fail("$name: after saving a link the queue reads \"${saved.summary}\"")
+        if (saved.done.isNotEmpty()) fail("$name: something is under Done lately before Done was tapped")
+        if (saved.waiting.none { it.title == "Why the trains run late" }) fail("$name: the article it started with is no longer waiting")
+        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(saved.summary))
+        ScreenShots.assertShows(compose, name, "WAITING")
+        if (compose.onAllNodes(hasText("DONE LATELY"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: Done lately shows before anything was done")
+        }
+        ScreenShots.reshootAfterHand(compose, "train-queue", "cover-dark-by-hand")
 
         fun tap(description: String) {
             val n = compose.onAllNodes(hasContentDescription(description) and hasClickAction())
@@ -254,8 +266,6 @@ class TrainQueueScreensTest {
         until { core.queueView.value.done.any { it.id == top.id } }
         if (core.queueView.value.done.none { it.id == top.id }) fail("$name: Done left \"${top.title}\" waiting")
         ScreenShots.assertShows(compose, name, "DONE LATELY")
-        // Week 5 A11: the by-hand shot shows what the hand did (the pasted link saved, then done), not the one state again.
-        ScreenShots.reshootAfterHand(compose, "train-queue", "cover-dark-by-hand")
 
         tap("Back: ${top.title}")
         until { core.queueView.value.waiting.any { it.id == top.id } }

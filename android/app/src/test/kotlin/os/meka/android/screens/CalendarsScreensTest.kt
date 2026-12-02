@@ -417,6 +417,10 @@ class CalendarsScreensTest {
         if (now().label != "School run") fail("Calendars: Save in Rename didn't keep the name (${now().label})")
         if (nameField().fetchSemanticsNodes().isNotEmpty()) fail("Calendars: Save didn't close Rename's sheet")
         ScreenShots.assertShows(compose, "calendars-by-hand", "School run")
+        // Walk-through week 6, A12: the by-hand shot shows what the hand did (the calendar renamed, back on Today), not
+        // the one state again; every calendar it started with is still listed.
+        if (core.calendarsOnToday.value.none { it.key == first.key && it.onToday }) fail("Calendars: ${first.label} isn't on Today after On")
+        ScreenShots.reshootAfterHand(compose, "calendars", "inner-dark-by-hand")
     }
 
     /**
