@@ -3391,7 +3391,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(empty.on)
         XCTAssertEqual(empty.weekday, 6)
         XCTAssertEqual(NoticeSource.lifeAdmin.label, "Life admin hour")
-        let job = LifeAdminJob(id: "task:a", kind: .task, title: "Call the GP", line: nil, spoken: "Call the GP", overdue: false)
+        let job = LifeAdminJob(id: "task:a", kind: .task, title: "Call the GP", line: nil, spoken: "Call the GP", overdue: false, dueDay: nil, beforeHour: false)
         XCTAssertEqual(job.kind, LifeAdminJobKind.task)
     }
 

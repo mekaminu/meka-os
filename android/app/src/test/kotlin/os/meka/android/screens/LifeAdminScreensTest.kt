@@ -312,6 +312,11 @@ class LifeAdminScreensTest {
         // Week 5 A11: the by-hand shot shows what the hand did (the hour moved to Sunday, this week skipped, the next
         // hour beside it), not the one state again.
         ScreenShots.awaitShows(compose, name, LifeAdminPageRules.SKIPPED_LINE)
+        // Week 6 A11: skipped, the next hour is Sun 1 Nov; car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct)
+        // fall due first, and the page says so on their rows and the next hour's.
+        if (v().dueFirstCount != 2) fail("$name: ${v().dueFirstCount} jobs due before the next hour, not the two insurances")
+        ScreenShots.awaitShows(compose, name, LifeAdminRules.dueFirstLine(2)!!)
+        ScreenShots.awaitShows(compose, name, LifeAdminRules.BEFORE_HOUR)
         ScreenShots.reshootAfterHand(compose, "life-admin", "cover-dark-by-hand")
         tap(name, week.whenLine, hasText(week.whenLine) and !weekSheet)
         until { shows(hasTestTag(LIFE_ADMIN_WEEK_SHEET_TAG)) }

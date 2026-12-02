@@ -94,7 +94,7 @@ class ListsScreensTest {
 
     private enum class Fill { EMPTY, ONE, MANY }
 
-    /** The fixture's renewals as one line: Car insurance (5 days, cancel by 3 before) and £10.99 a month (12 days). */
+    /** The fixture's renewals as one line: Car insurance (3 days, cancel by 1 before) and £10.99 a month (12 days). */
     private val RENEWALS_LINE = "2 in the next 30 days · 1 to cancel · about £552 a year"
 
     private fun showing(tab: String) = "Showing ${tab.lowercase()}. Opens the choices"
@@ -125,7 +125,9 @@ class ListsScreensTest {
                 core.addSomeday("Weekend in the Lakes", SomedayKind.TRIP)
                 core.recordDecision("Keep the old car one more year", "It passed its MOT", 90)
                 val today = core.todayEpochDay()
-                core.addRenewal("Car insurance", ObligationKind.INSURANCE, today + 5, RenewalRepeat.YEARLY, "£420", 3)
+                // Week 6 A11: the same car insurance as Life admin's and Car's shots (Sat 24 Oct, ShotCar), not Mon 26
+                // Oct (Home insurance's day there); cancel by the day before, so still "cancel in 2 days".
+                core.addRenewal(ShotCar.INSURANCE, ObligationKind.INSURANCE, today + ShotCar.INSURANCE_DAYS, RenewalRepeat.YEARLY, "£420", 1)
                 core.addRenewal("Streaming subscription", ObligationKind.SUBSCRIPTION, today + 12, RenewalRepeat.MONTHLY, "£10.99", null)
                 core.addRenewal("Boiler service", ObligationKind.BOILER, today + 40, RenewalRepeat.YEARLY, null, null)
                 core.addShopping("Milk, Bread, Washing-up liquid, Bananas, Coffee beans")

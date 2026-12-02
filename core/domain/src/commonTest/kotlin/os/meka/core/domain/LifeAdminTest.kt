@@ -263,4 +263,47 @@ class LifeAdminTest {
         assertFalse(LifeAdminRules.START_CHOICES.any { LifeAdminRules.startLit(on = false, startMin = m, choice = it) })
         assertEquals(listOf(m), LifeAdminRules.START_CHOICES.filter { LifeAdminRules.startLit(on = true, startMin = m, choice = it) })
     }
+
+    /**
+     * Week 6 A11: skipping the hour left car insurance (due Sat 24 Oct) and home insurance (Mon 26 Oct) waiting for an
+     * hour on Sun 1 Nov with no word. A job due before the next hour that will happen says so on its line and its row,
+     * and the next hour's row counts them; one due on the hour's day or later, or already overdue, doesn't.
+     */
+    @Test
+    fun skippingTheHourSaysWhatFallsDueBeforeTheNextOne() {
+        assertTrue(aFold.set(6, 10 * 60))
+        assertTrue(aFold.skipThisWeek(true))
+        val s = aFold.setting()!!
+        val free = LifeAdminRules.slot(s, mon, cal) { emptyList() }!!
+        val next = LifeAdminRules.slot(s, mon + 7, cal) { emptyList() }!!
+        fun renewal(id: String, title: String, day: Long) =
+            LifeAdminJob("renewal:$id", LifeAdminJobKind.RENEWAL, title, "due ${CivilDate.shortLabel(day)}", "$title, due ${CivilDate.shortLabel(day)}", dueDay = day)
+        val jobs = listOf(
+            renewal("a", "Car insurance", sat),
+            renewal("b", "Home insurance", mon + 7),
+            renewal("c", "MOT", mon + 12), // Sat 24 Oct, the next hour's own day
+            LifeAdminJob("task:t", LifeAdminJobKind.TASK, "Fill in the form", "overdue since Fri 9 Oct", "x", overdue = true, dueDay = mon - 3),
+            LifeAdminJob("task:u", LifeAdminJobKind.TASK, "Call the GP", null, "Call the GP"),
+        )
+        val v = LifeAdminRules.view(s, free, next, jobs, world.clock.nowMs)
+        assertEquals(listOf(true, true, false, false, false), v.allJobs.map { it.beforeHour })
+        assertEquals(2, v.dueFirstCount)
+        assertEquals(1, v.overdueCount)
+        assertEquals("Renewal · due Sat 17 Oct · before the hour", DateGlue.plain(v.allJobs[0].lineShown!!))
+        assertEquals("Car insurance, due Sat 17 Oct, before the hour", v.allJobs[0].spoken)
+        assertEquals("Renewal · due Sat 24 Oct", DateGlue.plain(v.allJobs[2].lineShown!!))
+        val page = LifeAdminPageRules.page(v, mon, cal)
+        val rows = page.cards[0].rows
+        assertTrue(rows[0].lit && rows[1].lit && !rows[2].lit, rows.toString())
+        val nextRow = page.cards[1].rows.first { it.key == LifeAdminPageRules.NEXT_KEY }
+        assertEquals("The next hour · 2 jobs due before it", nextRow.line)
+
+        // Kept, this week's hour (Sat 17 Oct) comes before all three: nothing is flagged.
+        assertTrue(aFold.skipThisWeek(false))
+        val kept = LifeAdminRules.view(aFold.setting(), free, next, jobs, world.clock.nowMs)
+        assertEquals(0, kept.dueFirstCount)
+        assertTrue(kept.allJobs.none { it.beforeHour })
+        assertEquals("1 job due before it", LifeAdminRules.dueFirstLine(1))
+        assertNull(LifeAdminRules.dueFirstLine(0))
+    }
 }

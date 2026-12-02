@@ -79,14 +79,16 @@ object LifeAdminPageRules {
         if (view.overdueCount == 0) LifePageRules.none("overdue") else PageTile("${view.overdueCount}", "overdue", true)
 
     /** A job's row; its name keeps its last words together ([LoneWordGlue.kept]), as the old page's rows did. */
-    fun jobRow(j: LifeAdminJob): PageRow = PageRow(JOB_PREFIX + j.id, LoneWordGlue.kept(j.title), j.lineShown ?: "", "", j.overdue)
+    fun jobRow(j: LifeAdminJob): PageRow = PageRow(JOB_PREFIX + j.id, LoneWordGlue.kept(j.title), j.lineShown ?: "", "", j.overdue || j.beforeHour)
 
     private fun hourRows(view: LifeAdminView, today: Long): List<PageRow> = buildList {
         view.thisWeek?.let { w ->
             add(PageRow(WEEK_KEY, w.whenLine, if (view.skipped) SKIPPED_LINE else BOOKED_LINE, "", false))
         }
         view.next?.takeIf { it != view.thisWeek }?.let { n ->
-            add(PageRow(NEXT_KEY, n.whenLine, NEXT_LINE, LifePageRules.until(n.day, today), false))
+            // Week 6 A11: what falls due before it is said on its row, so skipping a week never hides a renewal.
+            val first = LifeAdminRules.dueFirstLine(view.dueFirstCount)
+            add(PageRow(NEXT_KEY, n.whenLine, listOfNotNull(NEXT_LINE, first).joinToString(" · "), LifePageRules.until(n.day, today), first != null))
         }
         add(PageRow(EVERY_KEY, LifeAdminRules.everyLine(LifeAdminSetting(view.weekday, view.startMin)), EVERY_LINE, CHANGE, false))
     }

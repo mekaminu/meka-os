@@ -38,11 +38,14 @@ enum class LifeAdminJobKind { TASK, RENEWAL }
 
 /**
  * One job gathered into the hour: "Renew passport" · "due Thu 12 Nov", or a task with no line. [overdue]: its day has
- * gone (slice 2: its overdue digest line waits for the hour, which counts it).
+ * gone (slice 2: its overdue digest line waits for the hour, which counts it). [dueDay]: the day it is due, if it has
+ * one. [beforeHour]: it falls due before the next hour that will happen (week 6 A11: skipping the hour left car and
+ * home insurance "waiting" for an hour after both were due, with no word), so its line ends "· before the hour" and
+ * its row is lit like an overdue one.
  */
 data class LifeAdminJob(
     val id: String, val kind: LifeAdminJobKind, val title: String, val line: String?, val spoken: String,
-    val overdue: Boolean = false,
+    val overdue: Boolean = false, val dueDay: Long? = null, val beforeHour: Boolean = false,
 ) {
     /**
      * The row's grey line as drawn ("Renewal · due Thu 12 Nov"), its date, dots and last words held together
@@ -93,6 +96,8 @@ data class LifeAdminView(
     val overdueCount: Int = 0,
     /** Every job gathered, uncut (the page's See all, week 5 A16); [jobs] is the first [LifeAdminRules.SHOWN]. */
     val allJobs: List<LifeAdminJob> = emptyList(),
+    /** Of [jobCount], how many fall due before [next] ([LifeAdminJob.beforeHour]; week 6 A11). */
+    val dueFirstCount: Int = 0,
 ) {
     companion object {
         val EMPTY = LifeAdminView(
@@ -131,6 +136,27 @@ object LifeAdminRules {
     const val SKIP_LABEL = "Skip this week"
     const val KEEP_LABEL = "Keep it"
     const val NO_JOBS = "Nothing waiting yet · tasks like “Call the GP” or “Renew passport” gather here"
+    /** A job's line when it falls due before the next hour (week 6 A11): "due Sat 24 Oct · before the hour". */
+    const val BEFORE_HOUR = "before the hour"
+
+    /** "1 job due before it" / "2 jobs due before it" (the next hour's row, week 6 A11); null for none. */
+    fun dueFirstLine(n: Int): String? = when (n) { 0 -> null; 1 -> "1 job due before it"; else -> "$n jobs due before it" }
+
+    /**
+     * Week 6 A11: marks the jobs (not already overdue) due before [hourDay], the day of the next hour that will happen:
+     * their line gains [BEFORE_HOUR] and [LifeAdminJob.beforeHour] is set. Nothing changes with no hour ahead.
+     */
+    fun markBeforeHour(jobs: List<LifeAdminJob>, hourDay: Long?): List<LifeAdminJob> {
+        if (hourDay == null) return jobs
+        return jobs.map { j ->
+            val due = j.dueDay
+            if (j.overdue || due == null || due >= hourDay) j
+            else j.copy(
+                line = listOfNotNull(j.line, BEFORE_HOUR).joinToString(" · "),
+                spoken = "${j.spoken}, $BEFORE_HOUR", beforeHour = true,
+            )
+        }
+    }
 
     /** First words that make a task admin ("Call the GP", "Renew passport", "Reply to Sam"). */
     val ADMIN_VERBS: Set<String> = setOf(
@@ -190,7 +216,7 @@ object LifeAdminRules {
                 r.state == RenewalState.OVERDUE -> "overdue since ${CivilDate.shortLabel(r.dueDay)}"
                 else -> "due ${dueLabel(r.dueDay, today)}"
             }
-            out += LifeAdminJob("renewal:${r.id}", LifeAdminJobKind.RENEWAL, r.title, line, "${r.title}, $line", r.state == RenewalState.OVERDUE)
+            out += LifeAdminJob("renewal:${r.id}", LifeAdminJobKind.RENEWAL, r.title, line, "${r.title}, $line", r.state == RenewalState.OVERDUE, r.dueDay)
         }
         val open = tasks.filter { t ->
             (t.lifecycle == Lifecycle.INBOX || t.lifecycle == Lifecycle.ACTIVE) && !t.waitsForItsDay(today) && t.eventId == null &&
@@ -205,7 +231,7 @@ object LifeAdminRules {
             val overdue = overdue(t)
             val line = dueDay?.let { if (overdue) "overdue since ${CivilDate.shortLabel(it)}" else "due " + dueLabel(it, today) }
             out += LifeAdminJob(
-                TASK_PREFIX + t.id, LifeAdminJobKind.TASK, t.title, line, listOfNotNull(t.title, line).joinToString(", "), overdue,
+                TASK_PREFIX + t.id, LifeAdminJobKind.TASK, t.title, line, listOfNotNull(t.title, line).joinToString(", "), overdue, dueDay,
             )
         }
         return out
@@ -277,8 +303,10 @@ object LifeAdminRules {
         // Slice 2: while an hour is still to come, the gathered tasks' overdue digest lines wait for it.
         val held = if (next == null) emptySet()
         else jobs.filter { it.kind == LifeAdminJobKind.TASK }.map { it.id.removePrefix(TASK_PREFIX) }.toSet()
+        val marked = markBeforeHour(jobs, next?.day)
         return LifeAdminView(
-            true, s.weekday, s.startMin, summary, current, skipped, next, jobs.take(SHOWN), jobs.size, held, jobs.count { it.overdue }, jobs,
+            true, s.weekday, s.startMin, summary, current, skipped, next, marked.take(SHOWN), marked.size, held, marked.count { it.overdue }, marked,
+            marked.count { it.beforeHour },
         )
     }
 
