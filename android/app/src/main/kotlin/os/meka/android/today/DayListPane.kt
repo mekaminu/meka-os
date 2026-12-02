@@ -492,9 +492,20 @@ private fun DayListRowView(
     // Drag to reorder: the held row lifts onto the raised surface (scale 1.02 on the approve spring), as in Study.
     val lift by animateFloatAsState(if (grip?.lifted == true && !reduced) 1f else 0f, MekaMotion.approve(reduced), label = "day-list-lift")
     val bg by animateColorAsState(if (grip?.lifted == true) Meka.colors.surfaceRaised else Meka.colors.background, MekaMotion.appear(reduced), label = "day-list-held")
-    Row(
+    Column(
         modifier.fillMaxWidth().zIndex(if (grip?.lifted == true) 1f else 0f).onSizeChanged { onMeasured(it.height.toFloat()) }
-            .graphicsLayer { translationY = grip?.dy ?: 0f; scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift }
+            .graphicsLayer { translationY = grip?.dy ?: 0f; scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift },
+    ) {
+    // Found and fixing week 6, A14 (g4a 7): a jump in the times (19:45 to 21:30) says what is in the way, in one quiet
+    // line above the row it holds back, lined up with the titles.
+    r.breakBefore?.let { b ->
+        Text(
+            b, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 48.dp, top = MekaSpace.xs, end = MekaSpace.xs).testTag(DAY_LIST_BREAK_TAG),
+        )
+    }
+    Row(
+        Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(MekaRadius.s)).background(bg).clickable(role = Role.Button, onClickLabel = "Options") { onOpen() }
             .padding(vertical = MekaSpace.xxs).semantics { contentDescription = r.spoken },
         verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically,
@@ -558,7 +569,11 @@ private fun DayListRowView(
             grip?.let { GripHandle(it, "day-list-grip-${r.id}") }
         }
     }
+    }
 }
+
+/** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */
+const val DAY_LIST_BREAK_TAG = "day-list-break"
 
 /** A row's length ("30m"), faint while it's only a guess. */
 @Composable

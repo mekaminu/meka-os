@@ -163,6 +163,13 @@ class DayListScreensTest {
         assertEquals(15, added.task.estimateMinutes)
         assertEquals(BoardAreaRules.raw(BoardArea.MONEY), added.task.area)
         assertTrue(shows("2 of 5 done").not() && shows("1 of 5 done"), "$name: the header didn't count the new task")
+        // Found and fixing week 6, A14 (g4a 7): the times jumped from 19:45 to 21:30 with nothing said; the row after the
+        // jump now names the dinner that is in the way, and only that row does.
+        val view = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!
+        val breaks = view.rows.mapNotNull { it.breakBefore }
+        assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), breaks, "$name: the jump to 21:30 isn't explained")
+        until { shows(breaks.single()) }
+        assertTrue(shows(breaks.single()), "$name: the dinner's line isn't drawn above the row after it")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))
         assertWordsWhole("$name-added")
 

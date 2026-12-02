@@ -24,6 +24,12 @@ data class DayListRow(
     val lengthGuessed: Boolean,
     val done: Boolean,
     val card: BoardCard,
+    /**
+     * Found and fixing week 6, A14 (g4a 7): what keeps the list from running straight on to this row, drawn as a quiet
+     * line above it: "Dinner with Grandma Rose 20:00–21:30" when the tasks jump from 19:45 to 21:30 round the dinner.
+     * Null when the row follows on (a gap under [DayListRules.GAP_MIN]) or nothing busy explains the gap.
+     */
+    val breakBefore: String? = null,
 ) {
     /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done". */
     val spoken: String
@@ -67,8 +73,12 @@ data class DayListView(
  * [startMinute]–[endMinute] past local midnight. [work] marks his working hours, which a Work task may still use;
  * timed events and the commute block every task.
  */
-data class DayBusy(val startMinute: Int, val endMinute: Int, val work: Boolean = false) {
+data class DayBusy(val startMinute: Int, val endMinute: Int, val work: Boolean = false, val title: String? = null) {
     fun blocks(area: BoardArea?): Boolean = !(work && area == BoardArea.WORK)
+
+    /** "Dinner with Grandma Rose 20:00–21:30"; null with no title. */
+    val label: String?
+        get() = title?.let { "$it ${TaskWhenRules.timeLabel(startMinute)}–${TaskWhenRules.timeLabel(endMinute.coerceAtMost(24 * 60 - 1))}" }
 }
 
 /** What the add bar did: the tasks made and the one line said under it ("Added 3 tasks · 1h 15m"). */
@@ -90,6 +100,11 @@ data class DayListFit(val line: String, val before: List<Pair<String, Int?>>, va
 object DayListRules {
     const val DEFAULT_MINUTES = 30
     const val DAY_START = 9 * 60
+    /** A jump between rows shorter than this reads as the list running on, so no line explains it. */
+    const val GAP_MIN = 15
+    const val WORK = "Work"
+    const val TO_WORK = "Journey to work"
+    const val HOME = "Journey home"
     const val MAX_PASTE = 50
     const val HINT = "Type one after another · “30m”, “9:00”, “#work” work in the text · paste a list for many at once"
     const val PLACEHOLDER = "New task"
@@ -215,10 +230,12 @@ object DayListRules {
         fun span(s: Long, e: Long, w: Boolean): DayBusy? =
             if (e <= dayStart || s >= dayEnd || e <= s) null else DayBusy(minute(s, false), minute(e, true), w).takeIf { it.endMinute > it.startMinute }
         return buildList {
-            events.filter { !it.allDay }.forEach { e -> span(e.startAtMs, e.endAtMs, false)?.let(::add) }
+            events.filter { !it.allDay }.forEach { e -> span(e.startAtMs, e.endAtMs, false)?.copy(title = e.title.trim().ifEmpty { null })?.let(::add) }
             work?.let { w ->
-                w.blocks(d, calendar).forEach { b -> span(b.startMs, b.endMs, true)?.let(::add) }
-                CommuteRules.bands(w, d, calendar).forEach { b -> span(b.startMs, b.endMs, false)?.let(::add) }
+                w.blocks(d, calendar).forEach { b -> span(b.startMs, b.endMs, true)?.copy(title = WORK)?.let(::add) }
+                CommuteRules.bands(w, d, calendar).forEach { b ->
+                    span(b.startMs, b.endMs, false)?.copy(title = if (b.toWork) TO_WORK else HOME)?.let(::add)
+                }
             }
         }.sortedBy { it.startMinute }
     }
@@ -297,8 +314,9 @@ object DayListRules {
             )
         }
         // With times showing, the open rows read as the day runs (stable for ties); done ones stay at the foot.
-        val rows = if (!timesOn) built else built.filter { !it.done }
-            .sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE } + built.filter { it.done }
+        val rows = if (!timesOn) built else withBreaks(
+            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy,
+        ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)
         val open = cards.count { !it.done }
@@ -316,6 +334,28 @@ object DayListRules {
             busy = busy,
             fitBase = base,
         )
+    }
+
+    /**
+     * Found and fixing week 6, A14 (g4a 7): after "Pay the nursery" was added the times ran 19:15, 19:30 and then 21:30
+     * with nothing on the list between 19:45 and 21:30: the dinner at 20:00 was in the way, but the Day list didn't say.
+     * Each open row (in time order, from [from]) whose start comes [GAP_MIN] or more after the row before it ends gets the
+     * busy stretches in that gap that hold it back as its [DayListRow.breakBefore] (at most two, then "+ N more").
+     */
+    internal fun withBreaks(open: List<DayListRow>, from: Int, busy: List<DayBusy>): List<DayListRow> {
+        var clock = from
+        return open.map { r ->
+            val start = minuteOf(r.time) ?: return@map r
+            val gap = if (start - clock >= GAP_MIN) {
+                busy.filter { it.label != null && it.blocks(r.area) && it.startMinute < start && it.endMinute > clock }
+            } else emptyList()
+            clock = maxOf(clock, start + lengthOf(r.card))
+            if (gap.isEmpty()) r else {
+                val shown = gap.take(2).mapNotNull { it.label }
+                val more = gap.size - shown.size
+                r.copy(breakBefore = (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · "))
+            }
+        }
     }
 
     /**

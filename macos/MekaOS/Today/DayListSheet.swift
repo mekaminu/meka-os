@@ -281,6 +281,19 @@ struct DayListRowView: View {
     let onOpen: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+            // Found and fixing week 6, A14 (g4a 7): a jump in the times says what is in the way, above the row it holds
+            // back ("Dinner with Grandma Rose 20:00–21:30").
+            if let b = row.breakBefore {
+                Text(b).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(2)
+                    .padding(.leading, 22 + MekaSpace.xs + MekaSpace.xxs)
+                    .padding(.top, MekaSpace.xs)
+            }
+            line
+        }
+    }
+
+    private var line: some View {
         HStack(alignment: stacked ? .top : .center, spacing: MekaSpace.xs) {
             if row.done {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.accent).frame(width: 22, height: 22)

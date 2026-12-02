@@ -8567,3 +8567,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Tests: `CalendarWeekTest.aSchoolDayOffOnAnOfficeDayCarriesTheAmberAndAHomeDayOrPastOneDoesNot`,
   `CalendarScreensTest.weekInner` (Friday's INSET chip's description), `MacCalendarWeekTests.testASchoolDayOffReachesSwiftForTheChipsAmber`.
   Core, Fold + Mac; Mac checked nightly. 9c35a0f, ci run 46965935571 green (the first android attempt hit a Maven 429 on Robolectric's jar; rerun green).
+- **A14 slice 41 (2026-12-02, A14 finished): a jump in the Day list's times says what is in the way (g4a 7).** Confirmed in
+  the code: `DayListRules.flow` steps each task past the day's busy stretches, so after "Pay the nursery" was added the
+  30-minute task that didn't fit 19:45–20:00 went to 21:30, after the 20:00–21:30 dinner, but `DayBusy` carried no name
+  and the Day list drew nothing in the gap. `DayBusy` now carries its title (the event's, "Work", "Journey to work",
+  "Journey home"), and `DayListRules.withBreaks` gives an open row whose time comes 15 minutes or more after the row
+  before it ends the busy stretches in that gap that hold it back (at most two, then "+ N more") as
+  `DayListRow.breakBefore`: "Dinner with Grandma Rose 20:00–21:30"; "Work 09:00–17:30 · Journey home 17:30–18:50" above
+  the first house task on an office day, nothing above a Work task at 09:00 or a gap nothing busy explains. The Fold's
+  `DayListRowView` (Today's Day list and the Week board's columns) and the Mac's (`DayListSheet`, the Board's spread) draw
+  it as one quiet line above the row, lined up with the titles. Tests: `DayListTest.aJumpInTheTimesSaysWhatIsInTheWay`,
+  `theFirstTaskAfterWorkSaysWorkAndTheJourneyHome`, the busy test's names, `DayListScreensTest` (the added state has only
+  the dinner's line, drawn). Core, Fold + Mac; Mac checked nightly. Gradle can't fetch its wrapper in this container, so
+  the Fold tests run on CI; core-verify 5022 tests green.

@@ -43,6 +43,46 @@ class DayListTest {
         assertEquals("Fitted 3 tasks from 19:15 · ends about 22:00", DayListRules.fitLine(v, v.fitFrom, 3))
     }
 
+    /**
+     * Found and fixing week 6, A14 (g4a 7): after "Pay the nursery" was added the times jumped 19:30, 19:45, then 21:30
+     * with nothing said about 19:45–21:30. The row after the jump names the dinner that holds it back; rows that run
+     * straight on (or a 5-minute step past the lesson) say nothing.
+     */
+    @Test
+    fun aJumpInTheTimesSaysWhatIsInTheWay() {
+        val busy = listOf(DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"), DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"))
+        val cards = listOf(
+            card(task("n", "Pay the nursery", 15, area = "money")),
+            card(task("s", "Call the school", 15, area = "family")),
+            card(task("w", "Complete feedbacks", 30, area = "work")),
+        )
+        val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = true)
+        assertEquals(listOf("19:15", "19:30", "21:30"), v.rows.map { it.time })
+        assertEquals(listOf(null, null, "Dinner with Grandma Rose 20:00–21:30"), v.rows.map { it.breakBefore })
+        // Times off: no times, so no jumps to explain.
+        assertTrue(DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = false).rows.all { it.breakBefore == null })
+        // A gap nothing busy explains (a task of his own at 22:30) says nothing.
+        val held = DayListRules.view(day(listOf(card(task("r", "Read", 30), time = "22:30")), today = true), hm(19, 7), timesOn = true)
+        assertNull(held.rows.single().breakBefore)
+    }
+
+    /** A14 (g4a 7): on an office day the first task after work names work and the journey home, and Work tasks don't. */
+    @Test
+    fun theFirstTaskAfterWorkSaysWorkAndTheJourneyHome() {
+        val busy = listOf(
+            DayBusy(hm(8, 10), hm(9), title = DayListRules.TO_WORK),
+            DayBusy(hm(9), hm(17, 30), work = true, title = DayListRules.WORK),
+            DayBusy(hm(17, 30), hm(18, 50), title = DayListRules.HOME),
+        )
+        val v = DayListRules.view(
+            day(listOf(card(task("x", "Slides", 30, area = "work")), card(task("h", "Fix the gate", 60, area = "house"))), busy = busy),
+            hm(7), timesOn = true,
+        )
+        assertEquals(listOf("09:00", "18:50"), v.rows.map { it.time })
+        assertNull(v.rows[0].breakBefore, "a Work task at the start of work says something")
+        assertEquals("Work 09:00–17:30 · Journey home 17:30–18:50", v.rows[1].breakBefore)
+    }
+
     /** A3 (g4a 4): Friday's "Fit times from 09:00" sat inside work, over a task at 21:00. */
     @Test
     fun onAWorkDayFitTimesStartsWhenHesHomeButWorkTasksMayUseWork() {
@@ -67,7 +107,10 @@ class DayListTest {
             id, id, cal.toEpochMs(d, s), cal.toEpochMs(d, e), allDay, null, "google", null, null,
         )
         val busy = DayListRules.busy(d, d, listOf(ev("swim", hm(18, 30), hm(19, 15)), ev("fair", 0, 24 * 60, allDay = true)), cal, WorkHours(WorkSchedule.DEFAULT))
-        assertTrue(DayBusy(hm(18, 30), hm(19, 15)) in busy, "the lesson isn't busy: ${'$'}busy")
+        assertTrue(DayBusy(hm(18, 30), hm(19, 15), title = "swim") in busy, "the lesson isn't busy: ${'$'}busy")
+        // A14 (g4a 7): each stretch carries its name, so a gap round it can say why.
+        assertTrue(busy.filter { it.work }.all { it.title == DayListRules.WORK }, "work has no name: ${'$'}busy")
+        assertTrue(busy.any { it.title == DayListRules.HOME } && busy.any { it.title == DayListRules.TO_WORK }, "the commute has no name: ${'$'}busy")
         assertTrue(busy.none { it.startMinute == 0 && it.endMinute == 24 * 60 }, "an all-day event blocked the whole day")
         assertTrue(busy.any { it.work }, "work isn't busy")
         assertTrue(busy.filter { it.work }.none { it.blocks(BoardArea.WORK) } && busy.all { it.blocks(BoardArea.HOUSE) })
