@@ -8579,4 +8579,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   it as one quiet line above the row, lined up with the titles. Tests: `DayListTest.aJumpInTheTimesSaysWhatIsInTheWay`,
   `theFirstTaskAfterWorkSaysWorkAndTheJourneyHome`, the busy test's names, `DayListScreensTest` (the added state has only
   the dinner's line, drawn). The gaps are read from the plan's own starts, not the times shown: a time already gone today (the 12:00 window cleaner at 19:10) still reads 12:00 but runs from now in the plan, so the first push named the swimming lesson over a 20-minute "gap" that was the cleaner's slot (CI's DayListScreensTest caught it; `aJumpInTheTimesSaysWhatIsInTheWay` now covers it). Core, Fold + Mac; Mac checked nightly. Gradle can't fetch its wrapper in this container, so
-  the Fold tests run on CI; core-verify 5022 tests green.
+  the Fold tests run on CI; core-verify 5022 tests green. 6562453 (tokens check: a literal 48.dp inset) + e7bfc79 (red: the swimming lesson named) + 1022245; ci run 46979910322 green.
