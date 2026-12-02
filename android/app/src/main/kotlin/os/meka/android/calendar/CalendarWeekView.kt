@@ -571,19 +571,29 @@ private fun ClashDot(amber: Color) {
     Box(Modifier.size(6.dp).clip(CircleShape).background(amber))
 }
 
-/** A strip chip: square corners, a 2 dp edge (teal for a task, the calendar's colour for an event). */
+/**
+ * A strip chip: square corners, a 2 dp edge (teal for a task, the calendar's colour for an event); a school day off on an
+ * office day carries the clash's amber dot and outline (walk-through 2026-12-01, A14, g4a 6).
+ */
 @Composable
 private fun Chip(c: WeekChip, onTap: () -> Unit) {
     val edge = if (c.kind == WeekChipKind.TASK) Meka.colors.calendar1 else Meka.colors.calendarTone(c.tone)
+    val amber = Meka.colors.calendar3
     Row(
         Modifier.fillMaxWidth().background(edge.copy(alpha = 0.10f))
+            .let { if (c.clash) it.border(1.dp, amber.copy(alpha = 0.6f), RectangleShape) else it }
             .let { if (c.event != null || c.taskId != null) it.clickable(role = Role.Button, onClickLabel = if (c.event != null) "Open the event" else "Open the task", onClick = onTap) else it }
             .testTag(WEEK_CHIP_TAG)
             .clearAndSetSemantics { contentDescription = c.spoken },
     ) {
         Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).height(18.dp).background(edge))
         Text(c.text, style = TITLE, color = if (c.kind == WeekChipKind.TASK) Meka.colors.calendar1 else Meka.colors.textPrimary, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = MekaSpace.xxs).align(Alignment.CenterVertically))
+            overflow = TextOverflow.Ellipsis,
+            modifier = (if (c.clash) Modifier.weight(1f, fill = false).padding(start = MekaSpace.xxs) else Modifier.padding(horizontal = MekaSpace.xxs))
+                .align(Alignment.CenterVertically))
+        if (c.clash) {
+            Box(Modifier.padding(horizontal = MekaSpace.xxs).align(Alignment.CenterVertically)) { ClashDot(amber) }
+        }
     }
 }
 

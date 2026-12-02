@@ -46,6 +46,11 @@ data class WeekChip(
     val event: CalendarEvent? = null,
     val taskId: String? = null,
     val spoken: String,
+    /**
+     * An all-day school day off on an office day ("Inset day" on Friday while he's in the office): the amber dot, as a
+     * clash with work (walk-through 2026-12-01, A14, g4a 6: Friday's INSET day sat in a full work day with no note).
+     */
+    val clash: Boolean = false,
 )
 
 /** One event block on the grid. */
@@ -254,7 +259,9 @@ data class WeekGrid(
      */
     val clashKey: String get() {
         // Walk-through 2026-11-22, A3 (g4a 3): the key names what the amber in view clashes with, work, the journey or both.
-        val kinds = days.flatMap { d -> d.blocks.filter { it.clash }.map { it.clashWith ?: ClashWith.WORK } }.toSet()
+        val kinds = days.flatMap { d ->
+            d.blocks.filter { it.clash }.map { it.clashWith ?: ClashWith.WORK } + d.chips.filter { it.clash }.map { ClashWith.WORK }
+        }.toSet()
         val work = ClashWith.WORK in kinds
         val journey = kinds.any { it != ClashWith.WORK }
         return when {
@@ -308,6 +315,8 @@ object CalendarWeekRules {
     /** The key when only the journey either side of work is clashed with in view ("Before you're home · about 18:50"). */
     const val CLASH_JOURNEY_KEY = "Clashes with the commute"
     const val CLASH_BOTH_KEY = "Clashes with work or the commute"
+    /** A school day off's chip, said aloud, on an office day. */
+    const val SCHOOL_OFF_SPOKEN = "no school while you're at work"
     const val FOLDED_DAYS = 3
     const val DEFAULT_OPEN_DAYS = 5
     val OPEN_DAYS = listOf(5, 7)
@@ -460,7 +469,12 @@ object CalendarWeekRules {
             if (!e.overlaps(w)) continue
             val tone = toneOf(e)
             if (e.allDay || (e.startAtMs <= w.startMs && e.endAtMs >= w.endMs)) {
-                allDay += WeekChip("a:${e.id}", e.title, WeekChipKind.ALL_DAY, tone, event = e, spoken = "${e.title}, all day")
+                // No school while he's at the office, from today on (A14, g4a 6): someone has to have the children.
+                val off = d >= today && work?.atOffice(d) == true && SchoolMailRules.isSchoolOff(e.title)
+                allDay += WeekChip(
+                    "a:${e.id}", e.title, WeekChipKind.ALL_DAY, tone, event = e, clash = off,
+                    spoken = "${e.title}, all day" + if (off) ", $SCHOOL_OFF_SPOKEN" else "",
+                )
                 continue
             }
             val start = if (e.startAtMs <= w.startMs) 0 else calendar.minuteOfDay(e.startAtMs)

@@ -82,6 +82,12 @@ object SchoolMailRules {
     private val OFF = Regex(
         """\b(inset(?:\s+days?)?|(?:staff\s+)?training\s+days?|school\s+(?:will\s+be\s+|is\s+)?closed|closure|strike\s+action|strike\s+day|no\s+school)\b""", I,
     )
+    /**
+     * The title names a day with no school ("Inset day", "Staff training day", "School closed"): the Calendar's week
+     * marks it on an office day (walk-through 2026-12-01, A14, g4a 6).
+     */
+    fun isSchoolOff(title: String): Boolean = OFF.containsMatchIn(title)
+
     /** Something to pay. */
     private val PAY = Regex("""\b(payments?|pay|paid\s+by|contribution|cost\s+of|deposit|balance\s+due|parentpay|top[\s-]?up)\b""", I)
     private val AMOUNT = Regex("""£\s?(\d{1,4})(?:\.(\d{2}))?(?!\d)""")

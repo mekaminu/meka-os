@@ -47,6 +47,13 @@ final class MacCalendarWeekTests: XCTestCase {
         XCTAssertEqual(rules.EARLIEST_HOUR, 6)
     }
 
+    func testASchoolDayOffReachesSwiftForTheChipsAmber() {
+        // Walk-through 2026-12-01, A14 (g4a 6): an INSET day on an office day carries the amber dot and says why.
+        XCTAssertTrue(SchoolMailRules.shared.isSchoolOff(title: "Inset day"))
+        XCTAssertFalse(SchoolMailRules.shared.isSchoolOff(title: "Book fair"))
+        XCTAssertEqual(rules.SCHOOL_OFF_SPOKEN, "no school while you're at work")
+    }
+
     func testHourLabelsSitOnTheirLinesAndShortBlocksAreOneLine() {
         // Centred on the line (7 pt up), the first kept inside the grid; under 33 pt a block is one line (a 45 min call).
         XCTAssertEqual(rules.hourLabelTopDp(index: 0, hourDp: rules.HOUR_DP), 0)

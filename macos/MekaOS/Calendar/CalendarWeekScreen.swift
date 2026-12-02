@@ -516,7 +516,7 @@ private struct WeekTaskBlockView: View {
 }
 
 /// A strip chip: square corners, a 2 pt edge (teal for a task, the calendar's colour for an event); an event chip opens
-/// the event.
+/// the event; a school day off on an office day carries the clash's amber dot and outline.
 private struct WeekChipView: View {
     let chip: WeekChip
     let palette: MekaPalette
@@ -530,9 +530,12 @@ private struct WeekChipView: View {
             Text(chip.text).font(MekaType.caption).foregroundStyle(task ? palette.calendar1 : palette.textPrimary)
                 .lineLimit(1).truncationMode(.tail)
                 .padding(.horizontal, MekaSpace.xxs)
+            // A school day off on an office day: the clash's amber dot (walk-through 2026-12-01, A14, g4a 6).
+            if chip.clash { Circle().fill(palette.calendar3).frame(width: 6, height: 6) }
             Spacer(minLength: 0)
         }
         .background(Rectangle().fill(edge.opacity(0.10)))
+        .overlay(Rectangle().strokeBorder(chip.clash ? palette.calendar3.opacity(0.6) : Color.clear, lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(chip.spoken)
         .opensEvent(chip.event)

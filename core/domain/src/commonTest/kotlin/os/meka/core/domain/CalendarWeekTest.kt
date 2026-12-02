@@ -131,6 +131,32 @@ class CalendarWeekTest {
     }
 
     @Test
+    fun aSchoolDayOffOnAnOfficeDayCarriesTheAmberAndAHomeDayOrPastOneDoesNot() {
+        // Walk-through 2026-12-01, A14 (g4a 6): Friday's INSET day sat in a full work day with nothing said.
+        val work = WorkHours(WorkSchedule.DEFAULT, homeDays = setOf(mon + 1))
+        val events = listOf(
+            ev("i0", "Inset day", mon, 0, 24 * 60, allDay = true),
+            ev("i1", "INSET day", mon + 1, 0, 24 * 60, allDay = true),
+            ev("i4", "Inset day", mon + 4, 0, 24 * 60, allDay = true),
+            ev("b4", "Book fair", mon + 4, 0, 24 * 60, allDay = true),
+            ev("i5", "School closed", mon + 5, 0, 24 * 60, allDay = true),
+        )
+        // Tuesday at noon: Monday's is over, Tuesday's is a home day, Saturday has no work.
+        val g = CalendarWeekRules.build(mon, 7, events, null, work, ms(mon + 1, 12 * 60), cal)
+        assertEquals(listOf(false, false, false, false, true, false, false), g.days.map { d -> d.chips.any { it.clash } })
+        val fri = g.days[4].chips.associateBy { it.text }
+        assertEquals(true, fri.getValue("Inset day").clash)
+        assertEquals(false, fri.getValue("Book fair").clash)
+        assertEquals("Inset day, all day, no school while you're at work", fri.getValue("Inset day").spoken)
+        assertEquals("Book fair, all day", fri.getValue("Book fair").spoken)
+        assertEquals("Clashes with work", g.clashKey)
+        assertTrue(SchoolMailRules.isSchoolOff("Staff training day"))
+        assertFalse(SchoolMailRules.isSchoolOff("Football training"))
+        // No work hours set: nothing to clash with.
+        assertEquals("", CalendarWeekRules.build(mon, 7, events, null, null, ms(mon + 1, 12 * 60), cal).clashKey)
+    }
+
+    @Test
     fun aJourneyClashIsNamedForTheJourneyNotWork() {
         // Walk-through 2026-11-22, A3 (g4a 3): the 18:30 lesson after work ends at 17:30 clashes with the journey home
         // (the Agenda says "Before you're home"), so the key and the block don't call it a clash with work.

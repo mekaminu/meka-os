@@ -425,6 +425,12 @@ class CalendarScreensTest {
         if (!shows(block and hasContentDescription("Swimming lesson, 18:30 to 19:15, before you're home", substring = true))) {
             fail("week-inner-dark-many: the lesson isn't marked as before he's home")
         }
+        // Friday's INSET day, an office day, carries the amber: no school while he's at work (walk-through 2026-12-01,
+        // A14, g4a 6: it sat in a full work day with nothing said).
+        val chip = androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_CHIP_TAG)
+        if (!shows(chip and hasContentDescription("Inset day, all day, no school while you're at work"))) {
+            fail("week-inner-dark-many: Friday's INSET day isn't marked on an office day")
+        }
         ScreenShots.assertShows(compose, "week-inner-dark-many", "Clashes with work or the commute")
         // The now line passes behind the running call instead of through its title (walk-through 2026-11-15, A18, g4a 13):
         // it is laid down before the blocks, and the dot says what it passes behind.

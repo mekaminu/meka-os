@@ -8555,3 +8555,15 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   now use 04:00/05:30 for the chips and a 07:00 task on the grid), `CalendarScreensTest.weekInner` (the gym on the grid
   at 07:00, not a chip, "07:00" label shown), `MacCalendarWeekTests.testTheGridStartsEarlierForAnEarlyGym`. Core, Fold
   + Mac; Mac checked nightly. eddcd81, ci run 46953134039 green.
+- **A14 slice 40 (2026-12-02): a school day off on an office day is marked (g4a 6; g4a 4 confirmed).** Confirmed in the
+  code: `CalendarWeekRules.day` put every all-day event into the strip as a plain chip, so Friday's "Inset day" (Kids)
+  sat in a full office day with nothing said. `WeekChip.clash` is now set for an all-day event whose title names a day
+  with no school (`SchoolMailRules.isSchoolOff`, the school mail's own `OFF` words: INSET, staff training day, school
+  closed, strike day, no school) on a day from today on that `WorkHours.atOffice`; its spoken adds "no school while
+  you're at work" (`SCHOOL_OFF_SPOKEN`) and `WeekGrid.clashKey` counts it as work. The Fold's `Chip` and the Mac's
+  `WeekChipView` draw the clash's amber dot after the title and the 1 dp amber outline. g4a 4 (Dentist 13:45 and the
+  planning meeting inside work hours unmarked): confirmed as intended, both are over at the shots' 17:15 and Week
+  follows the Agenda's `markWhileAhead` (week 4's A18 fix, `aClashOverIsNoLongerMarkedAsTheAgendaAndTheKeyNamesTheAmber`).
+  Tests: `CalendarWeekTest.aSchoolDayOffOnAnOfficeDayCarriesTheAmberAndAHomeDayOrPastOneDoesNot`,
+  `CalendarScreensTest.weekInner` (Friday's INSET chip's description), `MacCalendarWeekTests.testASchoolDayOffReachesSwiftForTheChipsAmber`.
+  Core, Fold + Mac; Mac checked nightly.
