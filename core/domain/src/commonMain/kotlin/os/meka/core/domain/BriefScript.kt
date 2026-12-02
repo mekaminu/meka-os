@@ -452,7 +452,7 @@ object BriefScriptRules {
      * a daily one with a streak, else the name alone. Done today, or the week already met, are left out.
      */
     fun habits(items: List<HabitItem>): List<String> = items
-        .filter { !it.doneToday && (it.pace == HabitPace.BEHIND || it.pace == HabitPace.DUE) }
+        .filter { !it.doneToday && it.needsRoomToday }
         .sortedBy { if (it.pace == HabitPace.BEHIND) 0 else 1 }
         .map { h ->
             val name = h.title.trim().replaceFirstChar { it.lowercase() }

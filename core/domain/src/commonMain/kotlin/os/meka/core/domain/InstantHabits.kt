@@ -37,6 +37,7 @@ object InstantHabitRules {
     fun apply(h: HabitItem, done: Boolean, today: Long): HabitItem {
         val count = (h.doneThisWeek + if (done) 1 else -1).coerceAtLeast(0)
         val pace = when {
+            h.avoid -> GoalRules.avoidPace(done)
             done -> HabitPace.DONE_TODAY
             count >= h.weekTarget -> HabitPace.WEEK_MET
             !h.weekly -> HabitPace.DUE
@@ -53,14 +54,16 @@ object InstantHabitRules {
         }
         val index = if (today > 0) (today - GoalRules.weekStart(today)).toInt() else -1
         val week = if (index in h.week.indices) h.week.mapIndexed { i, b -> if (i == index) done else b } else h.week
+        // The Habits screen's last dot is today.
+        val recent = if (h.recent.isEmpty()) h.recent else h.recent.dropLast(1) + (if (done) HabitMark.DONE else HabitMark.CLEAR)
         return h.copy(
             doneToday = done,
             doneThisWeek = count,
             pace = pace,
             week = week,
-            // The Habits screen's last dot is today.
-            recent = if (h.recent.isEmpty()) h.recent else h.recent.dropLast(1) + (if (done) HabitMark.DONE else HabitMark.CLEAR),
-            meta = GoalRules.habitMeta(pace, count, h.weekTarget, h.targetPerWeek, today.takeIf { it > 0 }),
+            recent = recent,
+            meta = if (h.avoid) GoalRules.avoidMeta(done, recent)
+            else GoalRules.habitMeta(pace, count, h.weekTarget, h.targetPerWeek, today.takeIf { it > 0 }),
         )
     }
 }

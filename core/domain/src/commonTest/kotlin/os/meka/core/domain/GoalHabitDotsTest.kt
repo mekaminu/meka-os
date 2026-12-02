@@ -3,6 +3,8 @@ package os.meka.core.domain
 import os.meka.core.testing.SyncWorld
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * Walk-through week 5, A18 (g4b 8): Goals and Habits drew the same habit differently. On a Wednesday Goals lit three
@@ -62,5 +64,48 @@ class GoalHabitDotsTest {
         val rows = HabitBoardRules.board(v, 6, HabitBoardRules.ALL).groups.flatMap { it.rows }
         assertEquals(rows.single { it.id == water }.week, w.dots)
         assertEquals(rows.single { it.id == biscuits }.week, b.dots)
+    }
+
+    /** Walk-through week 6, A9 (g4b 4): "No cake · Behind · 0 of 7 this week" with no slip at all. */
+    @Test
+    fun aKeepOffHabitWithNoSlipIsNeverBehind() {
+        val cake = added("No cake").also { g.setHabitAvoid(it, true) }
+        val biscuits = added("No biscuits").also { g.setHabitAvoid(it, true) }
+        val read = added("Read 20 pages")
+        g.setHabitMark(biscuits, today() - 1, HabitMark.MISSED)
+        val v = view()
+        val c = v.habits.single { it.id == cake }
+        val b = v.habits.single { it.id == biscuits }
+        assertEquals(HabitPace.DUE, c.pace)
+        assertEquals("No slips in 7 days", c.meta)
+        assertEquals(HabitPace.DUE, b.pace)
+        // Still today's to mark (Today's tile holds it), but nothing to make room for or to list as one to do.
+        assertTrue(c in NeedsYouMeanwhileRules.habitsToday(v))
+        assertFalse(c.needsRoomToday)
+        assertEquals(listOf("read 20 pages"), BriefScriptRules.habits(v.habits))
+        assertEquals("1 slip in the last 7 days", b.meta)
+        // A habit to do with nothing done since Monday is still behind, and the only one counted.
+        assertEquals(HabitPace.BEHIND, v.habits.single { it.id == read }.pace)
+        assertEquals(1, v.behind)
+        // Kept off today, and a slip today, say so.
+        g.setHabitMark(cake, today(), HabitMark.DONE)
+        g.setHabitMark(biscuits, today(), HabitMark.MISSED)
+        val after = view()
+        assertEquals(HabitPace.DONE_TODAY, after.habits.single { it.id == cake }.pace)
+        assertEquals("Kept off today", after.habits.single { it.id == cake }.meta)
+        assertEquals("Slipped today", after.habits.single { it.id == biscuits }.meta)
+        assertEquals(HabitPace.DUE, after.habits.single { it.id == biscuits }.pace)
+    }
+
+    @Test
+    fun anInstantTickOfAKeepOffHabitKeepsItsOwnLine() {
+        val cake = added("No cake").also { g.setHabitAvoid(it, true) }
+        val v = view()
+        val ticked = InstantHabitRules.shown(v, mapOf(cake to true)).habits.single { it.id == cake }
+        assertEquals(HabitPace.DONE_TODAY, ticked.pace)
+        assertEquals("Kept off today", ticked.meta)
+        val back = InstantHabitRules.apply(ticked, false, v.today)
+        assertEquals(HabitPace.DUE, back.pace)
+        assertEquals("No slips in 7 days", back.meta)
     }
 }

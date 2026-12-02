@@ -99,7 +99,8 @@ data class HabitItem(
 
     /** "Hevy"; null without a link. */
     val appName: String? get() = appLink?.let { SessionRules.appName(it) }
-    val needsRoomToday: Boolean get() = pace == HabitPace.BEHIND || pace == HabitPace.DUE
+    /** Behind or due, and not one he keeps off (nothing to make room for; walk-through week 6, A9). */
+    val needsRoomToday: Boolean get() = !avoid && (pace == HabitPace.BEHIND || pace == HabitPace.DUE)
     /** N a week (not every day): shown as the week's goes, never as a daily strip (Fold review 2026-10-09 13:45). */
     val weekly: Boolean get() = targetPerWeek < 7
     /** Goes filled of [weekTarget] this week (the slots: two rings, one filled). */
@@ -458,6 +459,33 @@ object GoalRules {
         HabitPace.DUE, HabitPace.BEHIND -> leftLine(maxOf(0, weekTarget - done), daysLeft(today))
         HabitPace.ON_TRACK -> "$done of $weekTarget this week"
     }
+
+    /**
+     * Walk-through week 6, A9 (g4b 4): a habit he keeps off ("No cake") is kept until he marks a slip, so a day he
+     * hasn't marked is not a miss. It was paced like a habit to do: "No cake · Behind · 0 of 7 this week" with no slip
+     * at all, counted in "5 habits behind", named in the brief and given room by the planner. It is never Behind: kept
+     * off today once marked, else due (today's to mark, as on a Monday, so Today's tile and chips still hold it), its
+     * line saying its slips in the seven days its dots show. The planner makes no room for it and the brief doesn't
+     * list it as one to do ([HabitItem.needsRoomToday]).
+     */
+    fun avoidPace(keptToday: Boolean): HabitPace = if (keptToday) HabitPace.DONE_TODAY else HabitPace.DUE
+
+    /** "Kept off today", "Slipped today", "No slips in 7 days", "1 slip in the last 7 days" ([recent] = its dots). */
+    fun avoidMeta(keptToday: Boolean, recent: List<HabitMark>): String {
+        val slips = recent.takeLast(HabitBoardRules.DAYS).count { it == HabitMark.MISSED }
+        return when {
+            keptToday -> if (slips == 0) KEPT_OFF_TODAY else "$KEPT_OFF_TODAY · ${slipsLine(slips)}"
+            recent.lastOrNull() == HabitMark.MISSED -> SLIPPED_TODAY
+            slips == 0 -> NO_SLIPS
+            else -> slipsLine(slips)
+        }
+    }
+
+    private fun slipsLine(n: Int) = "$n ${if (n == 1) "slip" else "slips"} in the last ${HabitBoardRules.DAYS} days"
+
+    const val KEPT_OFF_TODAY = "Kept off today"
+    const val SLIPPED_TODAY = "Slipped today"
+    const val NO_SLIPS = "No slips in 7 days"
 
     fun streakLine(streak: Int, unit: String): String? = if (streak < 2) null else "$streak-$unit streak"
 
@@ -1075,7 +1103,18 @@ class Goals(
             val doneWeek = days.count { it in ws..today }
             val doneToday = today in days
             val weekTarget = GoalRules.weekTarget(target, today, createdDay)
-            val pace = GoalRules.pace(target, doneWeek, doneToday, today, createdDay)
+            val avoid = s[HabitFields.KIND].textOrNull == HabitBoardRules.AVOID
+            val recent = (HabitBoardRules.DAYS - 1 downTo 0).map { back ->
+                val d = today - back
+                when {
+                    d in days -> HabitMark.DONE
+                    d in missed[id].orEmpty() -> HabitMark.MISSED
+                    else -> HabitMark.CLEAR
+                }
+            }
+            // Walk-through week 6, A9 (g4b 4): a keep-off habit's unmarked days are not misses, so it is never Behind.
+            val pace = if (avoid) GoalRules.avoidPace(doneToday)
+            else GoalRules.pace(target, doneWeek, doneToday, today, createdDay)
             val unit = if (target >= 7) "day" else "week"
             val streak = GoalRules.streak(target, days, today, createdDay)
             HabitItem(
@@ -1093,22 +1132,15 @@ class Goals(
                 streak = streak,
                 streakUnit = unit,
                 week = (0..6).map { (ws + it) in days },
-                meta = GoalRules.habitMeta(pace, doneWeek, weekTarget, target, today),
+                meta = if (avoid) GoalRules.avoidMeta(doneToday, recent) else GoalRules.habitMeta(pace, doneWeek, weekTarget, target, today),
                 streakLine = GoalRules.streakLine(streak, unit),
                 hasConflict = replica.conflictsFor(EntityTypes.HABIT, id).isNotEmpty(),
                 booked = s[HabitFields.BOOK_SLOTS].boolOrNull == true,
                 rotation = SessionRules.decodeRotation(s[HabitFields.ROTATION].textOrNull),
                 appLink = SessionRules.cleanAppLink(s[HabitFields.APP_LINK].textOrNull),
-                avoid = s[HabitFields.KIND].textOrNull == HabitBoardRules.AVOID,
+                avoid = avoid,
                 list = HabitBoardRules.cleanList(s[HabitFields.LIST].textOrNull),
-                recent = (HabitBoardRules.DAYS - 1 downTo 0).map { back ->
-                    val d = today - back
-                    when {
-                        d in days -> HabitMark.DONE
-                        d in missed[id].orEmpty() -> HabitMark.MISSED
-                        else -> HabitMark.CLEAR
-                    }
-                },
+                recent = recent,
                 createdDay = createdDay,
                 remindAt = s[HabitFields.REMIND_AT].longOrNull?.toInt()?.takeIf { it in 0 until 24 * 60 },
                 history = (HabitBoardRules.HISTORY_DAYS - 1 downTo 0).map { back ->
