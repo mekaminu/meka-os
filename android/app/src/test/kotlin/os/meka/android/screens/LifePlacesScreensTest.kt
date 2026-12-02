@@ -400,8 +400,8 @@ class LifePlacesScreensTest {
 
     /**
      * Works by hand, Errands (the page shape, slice 7): every button a 48 dp touch; a place's row opens its sheet and
-     * Done there ticks an errand off; its row under Done lately opens a sheet whose Back returns it; Remove in the
-     * pharmacy's sheet takes its errand off; + Add → Things to do at a place adds a typed line at its place.
+     * Done there ticks an errand off; its row under Done lately opens a sheet whose Back returns it; + Add → Things to
+     * do at a place adds a typed line at its place; Remove in its place's sheet takes off a line added by mistake.
      */
     private fun errandsByHand(core: MekaCore) {
         val name = "errands-by-hand"
@@ -428,22 +428,32 @@ class LifePlacesScreensTest {
         until { core.errandsView.value.done.none { it.id == first.id } }
         if (core.errandsView.value.done.any { it.id == first.id }) fail("$name: Back left \"${first.shown}\" in Done lately")
         closeSheet()
-        val pharmacy = core.errandsView.value.places.first { g -> g.rows.any { it.title.contains("collect the order") } }
-        val order = pharmacy.rows.first()
-        tap(p, name, pharmacy.place, hasText(pharmacy.place))
-        tap(p, name, "Remove", hasContentDescription("Remove ${order.shown}"))
-        until { core.errandsView.value.places.flatMap { it.rows }.none { it.id == order.id } }
-        if (core.errandsView.value.places.flatMap { it.rows }.any { it.id == order.id }) fail("$name: Remove left \"${order.shown}\"")
-        closeSheet()
-        tap(p, name, "+ Add", hasContentDescription("Add"))
-        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
-        type(p, name, ErrandRules.HINT, "Butcher: sausages for Saturday")
-        until { core.errandsView.value.places.any { g -> g.rows.any { it.title.contains("sausages") } } }
-        if (core.errandsView.value.places.none { g -> g.rows.any { it.title.contains("sausages") } }) fail("$name: Done on the field added nothing")
-        until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val startedWith = core.errandsView.value.places.flatMap { it.rows }.map { it.id }.toSet()
+        fun addByHand(line: String, word: String) {
+            tap(p, name, "+ Add", hasContentDescription("Add"))
+            until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+            type(p, name, ErrandRules.HINT, line)
+            until { core.errandsView.value.places.any { g -> g.rows.any { it.title.contains(word) } } }
+            if (core.errandsView.value.places.none { g -> g.rows.any { it.title.contains(word) } }) fail("$name: Done on the field added nothing")
+            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        }
+        addByHand("Butcher: sausages for Saturday", "sausages")
         reach(p, name, hasText("Butcher"), "the new place on the page")
+        // Week 6 A12: Remove is tried on a line the hand added by mistake, not on the pharmacy's order the page started
+        // with, so the shot after the hand gains the Butcher ("7 errands at 4 places") instead of swapping the
+        // Pharmacy for it under the same "6 errands at 3 places".
+        addByHand("Butcher: lamb chops", "lamb chops")
+        val butcher = core.errandsView.value.places.first { g -> g.rows.any { it.title.contains("lamb chops") } }
+        val chops = butcher.rows.first { it.title.contains("lamb chops") }
+        tap(p, name, butcher.place, hasText(butcher.place))
+        tap(p, name, "Remove", hasContentDescription("Remove ${chops.shown}"))
+        until { core.errandsView.value.places.flatMap { it.rows }.none { it.id == chops.id } }
+        if (core.errandsView.value.places.flatMap { it.rows }.any { it.id == chops.id }) fail("$name: Remove left \"${chops.shown}\"")
+        closeSheet()
+        val lost = startedWith - core.errandsView.value.places.flatMap { it.rows }.map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} errand(s) the page started with; the shot would read as a swap")
         // Walk-through 2026-11-15 A12 ("errands by-hand = many"): the shot was Many's opening screen; now it shows the
-        // page after the hand, the Butcher's new errand on it and the pharmacy's order gone.
+        // page after the hand, the Butcher's new errand on it beside everything the page started with.
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-errands-by-hand")
     }
 

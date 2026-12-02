@@ -52,6 +52,7 @@ import os.meka.android.ask.LeavePane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.core.domain.AddChoice
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DateNightPageRules
@@ -579,8 +580,10 @@ class KeptPlacesScreensTest {
 
     /**
      * Works by hand, Emergency card (the page shape, slice 12): every button a 48 dp touch; a line's row opens its
-     * sheet, its field changes the details and Remove takes it off; + Add → each part adds a line to that part, and a
-     * PIN is turned away with the words kept.
+     * sheet and its field changes the details; + Add → each part adds a line to that part, and a PIN is turned away
+     * with the words kept; a line added by mistake opens its sheet and Remove takes it off.
+     * Week 6 A12: the hand no longer removes a line the card started with, so the shot after it only gains lines
+     * (the school office keeps its place with its new number) instead of swapping the school office for the Dentist.
      */
     private fun emergencyByHand(core: MekaCore) {
         val name = "emergency-by-hand"
@@ -588,20 +591,25 @@ class KeptPlacesScreensTest {
         assertTouchTargets(name)
         fun v() = core.emergencyView.value
         fun rows() = v().groups.flatMap { it.rows }
+        fun count(section: EmergencySection) = v().groups.firstOrNull { it.section == section.key }?.rows?.size ?: 0
         val sheet = hasAnyAncestor(hasTestTag(EMERGENCY_ROW_SHEET_TAG))
+        fun closeSheet() {
+            if (shows(hasText("Close") and sheet)) tap(p, name, "the sheet's Close", hasText("Close") and sheet)
+            until { !shows(sheet) }
+        }
+        val startedWith = rows().map { it.id }.toSet()
         val call = v().groups.first { it.section == EmergencySection.CALL.key }.rows.firstOrNull() ?: fail("$name: no one to call")
         tap(p, name, call.title, hasText(call.title) and !sheet)
         until { shows(hasContentDescription("Remove ${call.title}")) }
         assertTouchTargets(name)
-        type(p, name, EmergencyPageRules.CHANGE_HINT, "Dr Shah, 01632 654321")
-        until { rows().firstOrNull { it.id == call.id }?.detail == "Dr Shah, 01632 654321" }
-        if (rows().firstOrNull { it.id == call.id }?.detail != "Dr Shah, 01632 654321") fail("$name: the sheet's field didn't change ${call.title}")
-        tap(p, name, "Remove", hasContentDescription("Remove ${call.title}"))
-        until { rows().none { it.id == call.id } }
-        if (rows().any { it.id == call.id }) fail("$name: Remove left ${call.title}")
-        until { !shows(sheet) }
-        for ((i, section) in EmergencySection.entries.withIndex()) {
-            val before = v().groups.first { it.section == section.key }.rows.size
+        // A new number for the same office, the kind of change he'd make (not a doctor's details on the school's line).
+        type(p, name, EmergencyPageRules.CHANGE_HINT, "01632 960457")
+        until { rows().firstOrNull { it.id == call.id }?.detail == "01632 960457" }
+        if (rows().firstOrNull { it.id == call.id }?.detail != "01632 960457") fail("$name: the sheet's field didn't change ${call.title}")
+        closeSheet()
+        fun add(i: Int, line: String) {
+            val section = EmergencySection.entries[i]
+            val before = count(section)
             tap(p, name, "+ Add", hasContentDescription("Add"))
             until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
             val choice = EmergencyPageRules.ADD_CHOICES[i]
@@ -611,28 +619,43 @@ class KeptPlacesScreensTest {
                 type(p, name, EmergencyPageRules.spokenHint(choice.key), "Bank PIN: 4821")
                 until { shows(hasText(EmergencyRules.REFUSED_NUMBER)) || shows(hasText(EmergencyRules.REFUSED_SECRET)) }
                 if (!shows(hasText(EmergencyRules.REFUSED_NUMBER)) && !shows(hasText(EmergencyRules.REFUSED_SECRET))) fail("$name: a PIN wasn't turned away")
-                if (v().groups.first { it.section == section.key }.rows.size != before) fail("$name: a PIN went on the card")
+                if (count(section) != before) fail("$name: a PIN went on the card")
                 compose.onAllNodes(hasContentDescription(EmergencyPageRules.spokenHint(choice.key)) and hasSetTextAction())[0].performTextClearance()
                 turns(300)
             }
+            type(p, name, EmergencyPageRules.spokenHint(choice.key), line)
+            until { count(section) > before }
+            if (count(section) <= before) fail("$name: + Add → ${choice.label} added nothing")
+            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        }
+        for ((i, section) in EmergencySection.entries.withIndex()) {
             // Lines he'd type, not test strings (walk-through 2026-11-22 A14: "Test Who to call / by hand" sat in the shot).
-            val line = when (section) {
+            add(i, when (section) {
                 EmergencySection.CALL -> "Dentist: Bright Smile, 01632 960555"
                 // A11 (walk-through 2026-12-01): not "Wills" a second time; the card already has them in the loft.
                 EmergencySection.DOCUMENTS -> "Birth certificates: filing cabinet, green folder"
                 EmergencySection.ACCOUNTS -> "Breakdown cover: Roadside Plus"
-            }
-            type(p, name, EmergencyPageRules.spokenHint(choice.key), line)
-            until { v().groups.first { it.section == section.key }.rows.size > before }
-            if (v().groups.first { it.section == section.key }.rows.size <= before) fail("$name: + Add → ${choice.label} added nothing")
-            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+            })
         }
+        // Remove, on a line the hand added by mistake (the plumber belongs in Contacts, not the emergency card).
+        add(EmergencySection.entries.indexOf(EmergencySection.CALL), "Plumber: Pipe Pros, 01632 960777")
+        val plumber = rows().firstOrNull { it.title.startsWith("Plumber") } ?: fail("$name: the plumber isn't on the card")
+        tap(p, name, plumber.title, hasText(plumber.title) and !sheet)
+        until { shows(hasContentDescription("Remove ${plumber.title}")) }
+        tap(p, name, "Remove", hasContentDescription("Remove ${plumber.title}"))
+        until { rows().none { it.id == plumber.id } }
+        if (rows().any { it.id == plumber.id }) fail("$name: Remove left ${plumber.title}")
+        closeSheet()
+        val lost = startedWith - rows().map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} line(s) the card started with; the shot would read as a swap")
         assertTouchTargets(name)
     }
 
     /**
-     * Works by hand, What Navilife knows: Copy says what it copied; Keep from AI and Let MEKA use it flip a fact;
-     * Remove takes it off; the field adds one.
+     * Works by hand, What Navilife knows: Copy says what it copied; Keep from AI and Let MEKA use it flip a fact; the
+     * sheet's field changes it; the field adds one; Remove takes off a fact the hand added by mistake.
+     * Week 6 A12: the hand no longer removes the car's reg, so the shot after it keeps the Car card and only gains
+     * Spare key and Bin day instead of swapping the Car card for them.
      */
     private fun factsByHand(core: MekaCore) {
         val name = "facts-by-hand"
@@ -640,6 +663,11 @@ class KeptPlacesScreensTest {
         assertTouchTargets(name)
         fun rows() = core.factsView.value.groups.flatMap { it.rows }
         val sheet = hasAnyAncestor(hasTestTag(FACTS_ROW_SHEET_TAG))
+        fun closeSheet() {
+            if (shows(hasText("Close") and sheet)) tap(p, name, "the sheet's Close", hasText("Close") and sheet)
+            until { !shows(sheet) }
+        }
+        val startedWith = rows().map { it.id }.toSet()
         val car = rows().firstOrNull { it.label.startsWith("Car reg") } ?: fail("$name: no car reg")
         fun cur() = rows().firstOrNull { it.id == car.id }
         // The fact's row opens its sheet: Copy, Keep from AI, the field and Remove are all in there.
@@ -660,18 +688,14 @@ class KeptPlacesScreensTest {
         type(p, name, FactsPageRules.CHANGE_HINT, "XY99 ZZZ")
         until { cur()?.value == "XY99 ZZZ" }
         if (cur()?.value != "XY99 ZZZ") fail("$name: the sheet's field didn't change ${car.label}")
-        tap(p, name, "Remove", hasContentDescription("Remove ${car.label}"))
-        until { cur() == null }
-        if (cur() != null) fail("$name: Remove left ${car.label}")
-        until { !shows(sheet) }
-        // + Add: a fact, then one kept from the AI (a card number is turned away first).
-        for (choice in FactsPageRules.ADD_CHOICES) {
+        closeSheet()
+        fun add(choice: AddChoice, line: String, refuseFirst: Boolean) {
             val before = rows().size
             tap(p, name, "+ Add", hasContentDescription("Add"))
             until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
             tap(p, name, choice.label, hasText(choice.label) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG)))
             until { shows(hasContentDescription(FactsPageRules.spokenHint(choice.key)) and hasSetTextAction()) }
-            if (choice.key == FactsPageRules.ADD_FACT) {
+            if (refuseFirst) {
                 type(p, name, FactsPageRules.spokenHint(choice.key), "Savings card: 4929 1234 5678 9012")
                 until { shows(hasText(FactRules.REFUSED_BANK)) }
                 if (!shows(hasText(FactRules.REFUSED_BANK))) fail("$name: a card number wasn't turned away")
@@ -679,17 +703,33 @@ class KeptPlacesScreensTest {
                 compose.onAllNodes(hasContentDescription(FactsPageRules.spokenHint(choice.key)) and hasSetTextAction())[0].performTextClearance()
                 turns(300)
             }
-            // Lines he'd type, not test strings (walk-through A22: "Test kept / by hand" sat in the shot).
-            val kept = FactsPageRules.keepsFromAi(choice.key)
-            val (label, line) = if (kept) "Spare key" to "Spare key: in the shed, under the blue pot" else "Bin day" to "Bin day: Thursday, black and green take turns"
             type(p, name, FactsPageRules.spokenHint(choice.key), line)
             until { rows().size > before }
             if (rows().size <= before) fail("$name: + Add → ${choice.label} added nothing")
+            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        }
+        // + Add: a fact, then one kept from the AI (a card number is turned away first).
+        for (choice in FactsPageRules.ADD_CHOICES) {
+            // Lines he'd type, not test strings (walk-through A22: "Test kept / by hand" sat in the shot).
+            val kept = FactsPageRules.keepsFromAi(choice.key)
+            val (label, line) = if (kept) "Spare key" to "Spare key: in the shed, under the blue pot" else "Bin day" to "Bin day: Thursday, black and green take turns"
+            add(choice, line, refuseFirst = choice.key == FactsPageRules.ADD_FACT)
             if (kept && rows().none { it.label == label && it.keptFromAi }) {
                 fail("$name: + Add → ${choice.label} didn't keep it from the AI")
             }
-            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         }
+        // Remove, on a fact the hand added by mistake.
+        val factChoice = FactsPageRules.ADD_CHOICES.first { it.key == FactsPageRules.ADD_FACT }
+        add(factChoice, "Window cleaner: every other Tuesday", refuseFirst = false)
+        val cleaner = rows().firstOrNull { it.label.startsWith("Window cleaner") } ?: fail("$name: the window cleaner isn't on the page")
+        tap(p, name, cleaner.label, hasText(cleaner.label) and !sheet)
+        until { shows(hasContentDescription("Remove ${cleaner.label}")) }
+        tap(p, name, "Remove", hasContentDescription("Remove ${cleaner.label}"))
+        until { rows().none { it.id == cleaner.id } }
+        if (rows().any { it.id == cleaner.id }) fail("$name: Remove left ${cleaner.label}")
+        closeSheet()
+        val lost = startedWith - rows().map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} fact(s) the page started with; the shot would read as a swap")
         assertTouchTargets(name)
     }
 
