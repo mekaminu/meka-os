@@ -295,6 +295,15 @@ object MoneyAskRules {
             " Regular payments' days are as they've been, so allow a day or two."
     }
 
+    /**
+     * Walk-through 2026-12-01 A13: where to put the pay account's balance, named as the page shows it (Money → Accounts,
+     * the account's row, Add balance), not "under Until payday in Money", which no tab or card is called.
+     */
+    fun needBalance(accountName: String?, what: String): String {
+        val name = accountName ?: "your pay account"
+        return "I'd need $name's balance to say $what. In Money, open Accounts, tap $name and add its balance, then ask again."
+    }
+
     fun answerPayday(d: MoneyAskData): String {
         val p = d.payday ?: return EMPTY
         if (p.payLine == null) return p.notReady ?: MoneyPayday.NOT_READY
@@ -304,7 +313,7 @@ object MoneyAskRules {
     fun answerSafe(d: MoneyAskData): String {
         val p = d.payday ?: return EMPTY
         if (p.payLine == null) return p.notReady ?: MoneyPayday.NOT_READY
-        val safe = p.safe ?: return "${p.balanceLine ?: "Type your pay account's balance under Until payday in Money"}, then ask again."
+        val safe = p.safe ?: return needBalance(p.accountName, "what's safe to spend until payday")
         return "$safe. ${p.payLine}." + d.source.notAdvice
     }
 
@@ -328,7 +337,7 @@ object MoneyAskRules {
         val payday = p.paydayDay
         if (p.payLine == null || payday == null) return (p.notReady ?: MoneyPayday.NOT_READY)
         val left = p.leftPence
-            ?: return "I'd need ${p.accountName ?: "your pay account"}'s balance to say: type it under Until payday in Money, then ask again."
+            ?: return needBalance(p.accountName, "that")
         val day = dayIn(q, d.today)
         val on = day?.let { if (it == d.today) " today" else " on ${CivilDate.DAY_LONG[CivilDate.isoDayOfWeek(it) - 1]}" } ?: ""
         val a = fmt(amount)

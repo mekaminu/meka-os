@@ -89,6 +89,16 @@ class MoneyAskTest {
         )
         assertTrue(MoneyAskRules.answer("can I afford £550 tomorrow", data()).startsWith("Only just: "))
         assertTrue(MoneyAskRules.answer("can I afford £900", data()).startsWith("Not without going short: after the bills before payday you'd have about £600, so £900 would be about £300 more"))
-        assertTrue(MoneyAskRules.answer("can I afford £300 on Saturday?", data(left = null)).startsWith("I'd need Current account's balance"))
+        // Walk-through 2026-12-01 A13: Obi names the place the balance goes as the page shows it, never "under Until payday in Money".
+        assertEquals(
+            "I'd need Current account's balance to say that. In Money, open Accounts, tap Current account and add its balance, then ask again.",
+            MoneyAskRules.answer("can I afford £300 on Saturday?", data(left = null)),
+        )
+        val safe = MoneyAskRules.answerSafe(data(left = null))
+        assertEquals(
+            "I'd need Current account's balance to say what's safe to spend until payday. In Money, open Accounts, tap Current account and add its balance, then ask again.",
+            safe,
+        )
+        listOf(safe, MoneyAskRules.answer("can I afford £300 on Saturday?", data(left = null))).forEach { assertFalse("Until payday in Money" in it, it) }
     }
 }
