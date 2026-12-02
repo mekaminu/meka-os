@@ -440,6 +440,11 @@ class ReviewBalanceReflectScreensTest {
         val counted = balance(Fill.MANY, choir)
         if (counted.unclear.any { it.title == choir.first }) fail("$name: Choir is counted as Self but still listed under not counted")
         if ((counted.uncounted ?: "") == (balance(Fill.MANY).uncounted ?: "")) fail("$name: the not-counted line didn't drop Choir (${counted.uncounted})")
+        // Walk-through 2026-12-01 A9 (g4b 1): Self went 5 h 30 → 7 h, not 7 h 30, when Choir's 2 h joined it.
+        val choirMin = balance(Fill.MANY).unclear.first { it.title == choir.first }.minutes
+        val selfBefore = balance(Fill.MANY).rows.first { it.area == BalanceArea.YOURSELF }.minutes
+        val selfAfter = counted.rows.first { it.area == BalanceArea.YOURSELF }.minutes
+        if (selfAfter != selfBefore + choirMin) fail("$name: Self went $selfBefore → $selfAfter min, not up by Choir's $choirMin")
         scrollTo("Targets")
         // The fixture's Family target is set (10 h), so its row reads "10 h a week".
         val family = counted.rows.first { it.area == BalanceArea.FAMILY }

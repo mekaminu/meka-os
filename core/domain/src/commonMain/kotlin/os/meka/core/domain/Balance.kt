@@ -16,8 +16,9 @@ import os.meka.core.sync.fv
  * - **Family**: a child's club session or fixture ([childOf]), and events naming the family (Week ahead's family words,
  *   About you's names) or a family occasion ("Date night", "Birthday party").
  * - **Health** and **Self**: events whose title says so (gym, run, dentist… / reading, cinema, haircut…), and each day a
- *   habit with such a title was ticked and no event that day already counted: [HABIT_HEALTH_MIN] for a health habit,
- *   [HABIT_SELF_MIN] for a self one.
+ *   habit with such a title was ticked, unless an event in its area that day is the same thing ([BalanceRules.sameThing]:
+ *   a "Gym" tick on a day with "Gym class"): [HABIT_HEALTH_MIN] for a health habit, [HABIT_SELF_MIN] for a self one.
+ *   (Walk-through 2026-12-01 A9: counting Choir as self took a reading tick off Monday, so 5 h 30 + 2 h read "7 h".)
  * In the week in progress only what has happened so far counts. All-day events, the matches he follows and events with
  * no clear area aren't counted (and [BalanceView.uncounted] says how many). Overlapping events in one area count once.
  *
@@ -256,6 +257,22 @@ object BalanceRules {
         return phrases.any { joined.contains(" $it ") }
     }
 
+    /** Words too common to say a habit and an event are the same thing. */
+    private val SAME_STOP = setOf(
+        "the", "and", "for", "with", "ten", "five", "minutes", "mins", "min", "day", "daily", "morning", "night", "evening",
+        "before", "after", "bedtime", "every", "time", "some", "your", "my", "our", "from", "into", "out",
+    )
+
+    /**
+     * Whether a habit ticked and an event the same day are the same thing, so the tick isn't counted on top: they share a
+     * word of three letters or more ("Gym" and "Gym class", "Read 20 pages" and "Reading group", "Run" and "Parkrun").
+     */
+    fun sameThing(habit: String, event: String): Boolean {
+        val hs = words(habit).filter { it.length >= 3 && it !in SAME_STOP }
+        val es = words(event).filter { it.length >= 3 && it !in SAME_STOP }
+        return hs.any { h -> es.any { e -> e.contains(h) || h.contains(e) } }
+    }
+
     /** The area a habit's title names (health or self only), or null. */
     fun habitArea(title: String): BalanceArea? = when {
         has(title, HEALTH, HEALTH_PHRASES) -> BalanceArea.HEALTH
@@ -349,7 +366,8 @@ object BalanceRules {
         if (endMs <= startMs) return BalanceArea.entries.associateWith { 0 } to (emptyList<BalanceItem>() to 0)
         val spans = BalanceArea.entries.associateWith { mutableListOf<Pair<Long, Long>>() }
         val items = mutableListOf<BalanceItem>()
-        val areaDays = BalanceArea.entries.associateWith { mutableSetOf<Long>() }
+        // What each area counted from the calendar on each day, so a habit tick that is the same thing isn't added twice.
+        val areaDays = BalanceArea.entries.associateWith { mutableMapOf<Long, MutableList<String>>() }
         var uncounted = 0
         // Work blocks so far this week.
         val blocks = (0..6).flatMap { i -> work.blocks(weekStart + i, cal) }
@@ -372,7 +390,7 @@ object BalanceRules {
             }
             nonWorkInBlocks += inBlocks
             spans.getValue(area) += span
-            areaDays.getValue(area) += cal.epochDayOf(span.first)
+            areaDays.getValue(area).getOrPut(cal.epochDayOf(span.first)) { mutableListOf() } += e.title
             items += BalanceItem(area, e.title.trim(), cal.epochDayOf(span.first), ((span.second - span.first) / 60_000L).toInt())
         }
         val minutes = mutableMapOf<BalanceArea, Int>()
@@ -380,15 +398,15 @@ object BalanceRules {
         val outsideWork = covered(spans.getValue(BalanceArea.WORK)) - covered(spans.getValue(BalanceArea.WORK).flatMap { s -> blocks.mapNotNull { overlap(it, s) } })
         minutes[BalanceArea.WORK] = (blockMin - covered(nonWorkInBlocks).toInt() + outsideWork.toInt()).coerceAtLeast(0)
         for (a in listOf(BalanceArea.FAMILY, BalanceArea.HEALTH, BalanceArea.YOURSELF)) minutes[a] = covered(spans.getValue(a)).toInt()
-        // Habits ticked on days with no event in their area.
+        // Habits ticked, each on its own, unless that day's events in their area already hold the same thing.
         val today = cal.epochDayOf(nowMs)
         for ((title, days) in habits) {
             val area = habitArea(title) ?: continue
             val each = if (area == BalanceArea.HEALTH) HABIT_HEALTH_MIN else HABIT_SELF_MIN
             days.forEachIndexed { i, on ->
                 val day = weekStart + i
-                if (!on || day > today || day in areaDays.getValue(area)) return@forEachIndexed
-                areaDays.getValue(area) += day
+                if (!on || day > today) return@forEachIndexed
+                if (areaDays.getValue(area)[day].orEmpty().any { sameThing(title, it) }) return@forEachIndexed
                 minutes[area] = minutes.getValue(area) + each
                 items += BalanceItem(area, title.trim(), day, each)
             }

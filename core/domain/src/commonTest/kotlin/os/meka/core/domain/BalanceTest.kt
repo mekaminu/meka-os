@@ -274,6 +274,37 @@ class BalanceTest {
         assertEquals(3, v.unclear.sumOf { u -> Regex("^(\\d+) events").find(u.line)?.groupValues?.get(1)?.toInt() ?: 1 })
     }
 
+    /**
+     * Walk-through 2026-12-01 A9 (g4b 1): Self read "5 h 30 of 2 h", then "7 h" once Choir's 2 h counted as self, because
+     * Monday's reading tick stopped counting when Choir was on the same day. A tick only gives way to the same thing.
+     */
+    @Test
+    fun countingAnEventAddsAllOfItAndKeepsADifferentHabitTick() {
+        val end = at(mon + 7, 9)
+        val withChoir = week + listOf(ev("Choir", mon, 19, 0, 20), ev("Choir", mon + 3, 19, 0, 20))
+        val before = row(BalanceRules.view(mon, end, cal, work, withChoir, habits, emptyMap(), childOf), BalanceArea.YOURSELF)
+        val after = row(
+            BalanceRules.view(mon, end, cal, work, withChoir, habits, emptyMap(), childOf, chosen = BalanceChoices.decode("choir=s")),
+            BalanceArea.YOURSELF,
+        )
+        assertEquals(before.minutes + 2 * 60, after.minutes)
+        assertEquals("5 h 30 of 2 h", after.line)
+        // Monday's and Tuesday's reading ticks still count beside Monday's choir ("and 2 more" under the three biggest).
+        assertEquals(listOf("Cinema · Sun · 2 h 30", "Choir · Mon · 1 h", "Choir · Thu · 1 h"), after.items)
+        assertEquals(2, after.moreItems)
+        // The same thing still counts once: Wednesday's gym tick beside the gym class, a run tick beside Parkrun.
+        assertTrue(BalanceRules.sameThing("Gym", "Gym class"))
+        assertTrue(BalanceRules.sameThing("Morning run", "Parkrun"))
+        assertTrue(BalanceRules.sameThing("Read 20 pages", "Reading group"))
+        assertFalse(BalanceRules.sameThing("Read 20 pages", "Choir"))
+        assertFalse(BalanceRules.sameThing("Walk 10k steps", "Gym"))
+        assertFalse(BalanceRules.sameThing("Stretch for ten minutes", "Yoga before work"))
+        // Two different habits ticked the same day both count.
+        val two = listOf("Walk 10k steps" to listOf(true, false, false, false, false, false, false), "Stretch" to listOf(true, false, false, false, false, false, false))
+        val h = row(BalanceRules.view(mon, end, cal, work, emptyList(), two, emptyMap(), childOf), BalanceArea.HEALTH)
+        assertEquals(2 * BalanceRules.HABIT_HEALTH_MIN, h.minutes)
+    }
+
     @Test
     fun countAsChoosesTheAreaForEventsWithNoClearAreaByTitle() {
         val end = at(mon + 7, 9)
