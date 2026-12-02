@@ -341,7 +341,7 @@ object CountdownRules {
     }
 
     private data class Found(
-        val key: String, val name: String, val day: Long, val span: Long, val icon: CountdownIcon,
+        val key: String, val name: String, val day: Long, val icon: CountdownIcon,
         val source: CountdownSource, val extra: String?,
     )
 
@@ -374,11 +374,21 @@ object CountdownRules {
         return listOfNotNull(n, p.toGo).joinToString(" · ")
     }
 
+    /** The days one full ring stands for: a year, the same for every countdown. */
+    const val RING_DAYS = 365L
+
+    /**
+     * How much of the ring is drawn [n] days before (0..1): one scale for every countdown, so the nearer one is always the
+     * fuller ring. The walk-through 2026-12-01 A10 (g6a 2): each ring was measured from when its countdown was added, so
+     * Half term typed in today at 5 days drew an empty ring while Christmas at 65 days was 82 % gold.
+     */
+    fun ringFill(n: Long): Double = if (n <= 0L) 1.0 else (1.0 - n.toDouble() / RING_DAYS.toDouble()).coerceIn(0.0, 1.0)
+
     private fun row(f: Found, today: Long, sleeps: Boolean): CountdownRow {
         val n = f.day - today
         val number = if (n == 0L) "Today" else n.toString()
         val unit = if (n == 0L) "" else unitWord(n, sleeps)
-        val fill = if (n <= 0L) 1.0 else (1.0 - n.toDouble() / maxOf(f.span, n, 1L).toDouble()).coerceIn(0.0, 1.0)
+        val fill = ringFill(n)
         val dateLine = CivilDate.shortLabel(f.day) + (CivilDate.fromEpochDay(f.day).year.takeIf { it > CivilDate.fromEpochDay(today).year && n > 300 }?.let { " $it" } ?: "")
         val spokenCount = when (n) {
             0L -> "today"
@@ -400,22 +410,20 @@ object CountdownRules {
         nextSchoolHoliday(school, today)?.let { s ->
             val key = schoolKey(s.id)
             if (key !in settings.hidden) {
-                val span = maxOf(1L, s.startDay - (if (s.addedAtMs > 0) s.addedAtMs.floorDiv(CivilDate.DAY_MS) else today), 42L)
-                out += Found(key, s.title, s.startDay, span, iconFor(s.title), CountdownSource.SCHOOL, schoolExtra(s, today))
+                out += Found(key, s.title, s.startDay, iconFor(s.title), CountdownSource.SCHOOL, schoolExtra(s, today))
             }
         }
         for (c in own) {
             val d = next(c, today)
             if (d < today || d - today > MAX_AHEAD_DAYS) continue
-            val span = if (c.yearly) 365L else maxOf(1L, d - (if (c.addedAtMs > 0) c.addedAtMs.floorDiv(CivilDate.DAY_MS) else today))
-            out += Found(ownKey(c.id), c.name, d, span, iconFor(c.name), CountdownSource.OWN, null)
+            out += Found(ownKey(c.id), c.name, d, iconFor(c.name), CountdownSource.OWN, null)
         }
         for (o in occasions) {
             val key = giftKey(o.id)
             if (key in settings.hidden) continue
             val d = GiftRules.next(o, today)
             out += Found(
-                key, GiftRules.title(o), d, 365L,
+                key, GiftRules.title(o), d,
                 if (o.kind == OccasionKind.ANNIVERSARY) CountdownIcon.HEART else CountdownIcon.CAKE,
                 CountdownSource.GIFTS, GiftRules.age(o, d),
             )
@@ -424,12 +432,11 @@ object CountdownRules {
             val key = tripKey(t.id)
             if (key in settings.hidden || t.startDay < today || t.startDay - today > MAX_AHEAD_DAYS) continue
             val nights = t.endDay - t.startDay
-            val span = maxOf(1L, t.startDay - (if (t.addedAtMs > 0) t.addedAtMs.floorDiv(CivilDate.DAY_MS) else today))
-            out += Found(key, t.name, t.startDay, span, CountdownIcon.PLANE, CountdownSource.TRIP,
+            out += Found(key, t.name, t.startDay, CountdownIcon.PLANE, CountdownSource.TRIP,
                 if (nights <= 0) "a day" else if (nights == 1L) "1 night" else "$nights nights")
         }
         if (CHRISTMAS_KEY !in settings.hidden && own.none { it.name.equals("Christmas", ignoreCase = true) || it.name.equals("Christmas day", ignoreCase = true) }) {
-            out += Found(CHRISTMAS_KEY, "Christmas", yearlyNext(12, 25, today), 365L, CountdownIcon.GIFT, CountdownSource.CHRISTMAS, null)
+            out += Found(CHRISTMAS_KEY, "Christmas", yearlyNext(12, 25, today), CountdownIcon.GIFT, CountdownSource.CHRISTMAS, null)
         }
         return out.sortedWith(compareBy<Found> { it.day }.thenBy { it.name.lowercase() }.thenBy { it.key })
     }

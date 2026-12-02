@@ -42,7 +42,7 @@ import kotlin.test.fail
 
 /**
  * Walk-through week 5, A17 (open input boxes on pages): Ask → Life → Countdowns with only Christmas and with two typed
- * ones, on the Fold's cover screen in Dark and Light. No open input box sits on the page in any state; + Add opens the
+ * ones beside the shared life's birthdays, trip and half term (walk-through 2026-12-01 A10), on the Fold's cover screen in Dark and Light. No open input box sits on the page in any state; + Add opens the
  * one-line sheet. By hand: Add is dark until something is typed; a line with no date keeps the sheet open with the reason
  * under the field; one with a date closes it, and the page says what was added. Invented data only (rule 13).
  */
@@ -100,6 +100,11 @@ class CountdownsScreensTest {
                     val r = core.addCountdown(line)
                     if (r.refused) fail("$name: couldn't add \"$line\": ${r.line}")
                 }
+                // Walk-through 2026-12-01 A10 (g6a 1): the page promises birthdays, trips and the next school holiday on
+                // their own, so a full set has the shared life's (Gifts' birthdays, Trips' Seville, School's half term).
+                ShotLife.BIRTHDAYS.forEach { if (core.addOccasion(it).refused) fail("$name: couldn't add \"$it\"") }
+                if (core.addTrip(ShotLife.NEXT_TRIP).refused) fail("$name: couldn't add ${ShotLife.NEXT_TRIP}")
+                if (core.addSchool("Half term 26–30 Oct") == null) fail("$name: couldn't add half term")
             }
             core.tick()
         }
@@ -111,6 +116,16 @@ class CountdownsScreensTest {
         }
         turns()
         compose.waitForIdle()
+        if (fill == Fill.MANY) {
+            // A10: Next up is the soonest of everything (Priya's birthday on Sat 24 Oct), then half term, Seville, … and
+            // the nearer one is always the fuller ring (g6a 2: Christmas at 65 days was gold while half term was empty).
+            val v = core.countdownsView.value
+            val all = listOfNotNull(v.hero) + v.rows
+            if (v.hero?.name != "${ShotLife.PARTNER}'s birthday") fail("$name: Next up is ${v.hero?.name}, not the soonest (${ShotLife.PARTNER}'s birthday)")
+            if (all.map { it.days } != all.map { it.days }.sorted()) fail("$name: not soonest first: ${all.map { it.name }}")
+            listOf("Half term", "Seville", "Christmas").forEach { n -> if (all.none { it.name.startsWith(n) }) fail("$name: no $n in ${all.map { it.name }}") }
+            if (all.map { it.fill } != all.map { it.fill }.sortedDescending()) fail("$name: a further one has the fuller ring: ${all.map { it.name to it.fill }}")
+        }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("countdowns", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertShows(compose, name, CountdownRules.TITLE)
@@ -144,18 +159,22 @@ class CountdownsScreensTest {
             fail("$name: a line with no date said nothing in the sheet")
         }
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("countdowns", "cover-dark-add-refused"))
-        // With a date: added, the sheet closes and the page says what was added.
-        type("Half term 26 Oct")
+        // With a date: added, the sheet closes and the page says what was added. (A10: not half term, which School
+        // already puts here on its own.)
+        type("Holiday 13 Feb")
         compose.onAllNodes(add, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }
         if (sheetOpen()) fail("$name: the add sheet stayed open after a countdown was added")
-        until { core.countdownsView.value.let { v -> (listOfNotNull(v.hero) + v.rows).any { it.name == "Half term" } } }
+        until { core.countdownsView.value.let { v -> (listOfNotNull(v.hero) + v.rows).any { it.name == "Holiday" } } }
         val v = core.countdownsView.value
-        if ((listOfNotNull(v.hero) + v.rows).none { it.name == "Half term" }) fail("$name: Half term wasn't added")
+        if ((listOfNotNull(v.hero) + v.rows).none { it.name == "Holiday" }) fail("$name: Holiday wasn't added")
         if (compose.onAllNodes(hasTestTag(COUNTDOWNS_ADDED_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the page didn't say what was added")
         }
         noOpenBox(name)
+        // A10 (g6a 2): typed in today at 115 days, its ring is a third drawn, not empty.
+        val holiday = (listOfNotNull(v.hero) + v.rows).first { it.name == "Holiday" }
+        if (holiday.fill <= 0.2) fail("$name: Holiday at ${holiday.days} days draws ${holiday.fill} of its ring")
         ScreenShots.reshootAfterHand(compose, "countdowns", "cover-dark-by-hand")
     }
 

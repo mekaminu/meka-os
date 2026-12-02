@@ -88,6 +88,27 @@ class CountdownsTest {
     }
 
     @Test
+    fun theNearerOneIsAlwaysTheFullerRing() {
+        // The walk-through 2026-12-01 A10 (g6a 1-2): half term typed in today at 5 days drew an empty ring while Christmas
+        // at 43 days was nearly full; and Next up must be the soonest of everything, birthdays and trips included.
+        cFold.add("Half term 17 Nov")
+        cFold.add("Holiday 13 Feb")
+        val v = view(
+            occasions = listOf(Occasion("o1", "Sam", OccasionKind.BIRTHDAY, 11, 14, 2017, 3, 0, 0)),
+            trips = listOf(TripItem("t1", "Lisbon", d(11, 20), d(11, 23), 0)),
+        )
+        assertEquals(listOf("Sam's birthday", "Half term", "Lisbon", "Christmas", "Holiday"), (listOfNotNull(v.hero) + v.rows).map { it.name })
+        val fills = (listOfNotNull(v.hero) + v.rows).map { it.fill }
+        assertEquals(fills.sortedDescending(), fills)
+        assertTrue(v.rows.first { it.name == "Half term" }.fill > 0.98)
+        assertEquals(CountdownRules.ringFill(43), v.rows.first { it.name == "Christmas" }.fill)
+        // The same day reads the same ring whether it was typed, a trip or a birthday.
+        assertEquals(CountdownRules.ringFill(5), v.rows.first { it.name == "Half term" }.fill)
+        assertEquals(1.0, CountdownRules.ringFill(0))
+        assertEquals(0.0, CountdownRules.ringFill(CountdownRules.RING_DAYS + 30))
+    }
+
+    @Test
     fun asksTileLeavesTheTripToTheTripsTile() {
         // The walk-through 2026-11-08, A32: Ask's Trips and Countdowns tiles both said "Seville in 7 days".
         val trips = listOf(TripItem("t1", "Seville", d(11, 19), d(11, 22), 0))
