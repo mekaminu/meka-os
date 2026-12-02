@@ -232,6 +232,14 @@ class NotificationsTest {
         assertEquals("Notifications are off for Navilife in Android's settings, so nothing can reach this phone.", NotifyRules.phoneOffLine(false, false))
         assertEquals("This phone is set to Off below, so Navilife posts nothing here.", NotifyRules.phoneOffLine(true, true))
         assertNull(NotifyRules.phoneOffLine(true, false))
+        // Walk-through week 6, A13: blocked by the system, This phone doesn't read as if everything arrives, and Send a
+        // test waits until a test can arrive.
+        assertEquals("Everything once allowed", NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", allowed = false).value)
+        assertEquals("Off", NotifyRules.deviceRow(DeviceAlerts.OFF, "This phone", allowed = false).value)
+        assertEquals("Everything", NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone").value)
+        assertEquals(false, NotifyRules.canSendTest(allowed = false, deviceOff = false))
+        assertEquals(false, NotifyRules.canSendTest(allowed = true, deviceOff = true))
+        assertEquals(true, NotifyRules.canSendTest(allowed = true, deviceOff = false))
     }
 
     @Test

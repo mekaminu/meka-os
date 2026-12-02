@@ -114,9 +114,13 @@ fun WatchPane(core: MekaCore, onClose: () -> Unit) {
             Text(os.meka.core.domain.LoneWordGlue.kept(v?.how ?: WatchLinkRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         // Walk-through week 5, A17: "+ Link a watch" is a card row opening the code's sheet, not an open box on the page.
-        GoalAddRowView(WatchLinkRules.linkRow(v?.rows?.size ?: 0), Modifier.testTag(WATCH_LINK_ROW_TAG).appear(rememberAppearance(2))) { linking = true }
+        // Week 6, A13 (g3b 9): not connected to the server, the row is dimmed, doesn't open and says what to do.
+        GoalAddRowView(
+            WatchLinkRules.linkRow(v?.rows?.size ?: 0, v?.problem), Modifier.testTag(WATCH_LINK_ROW_TAG).appear(rememberAppearance(2)),
+            enabled = WatchLinkRules.canOpenLink(v?.problem),
+        ) { linking = true }
         // A wrong code is said in the sheet, under the code it's about; on the page only the other problems (A11).
-        val problem = WatchLinkRules.problemShown(v?.problem, "")
+        val problem = WatchLinkRules.pageProblem(v?.problem)
         AnimatedVisibility(problem != null, enter = enter, exit = exit) {
             // A refused code is an error, in the critical colour, not the link gold (walk-through A22).
             Text(os.meka.core.domain.LoneWordGlue.kept(problem.orEmpty()), style = MekaType.caption, color = Meka.colors.critical)

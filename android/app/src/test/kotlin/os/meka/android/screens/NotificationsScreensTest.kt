@@ -152,8 +152,10 @@ class NotificationsScreensTest {
         }
     }
 
-    private fun pane(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
+    private fun pane(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, allowed: Boolean = false): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        // Walk-through week 6, A13: one shot with notifications allowed, so Send a test is seen where it can work.
+        if (allowed) org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         ThemeChoice.save(context, theme)
         context.governor.setDevice(DeviceAlerts.ALL)
         val core = core()
@@ -186,9 +188,18 @@ class NotificationsScreensTest {
         lines.forEach { if (!onScreen(it)) fail("$name: \"$it\" isn't on screen") }
         // Found and fixing week 5 (A8): the page agrees with Health and with itself.
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        NotifyRules.phoneOffLine(os.meka.android.work.WorkAlerts.canPost(ctx), false)?.let {
+        val canPost = os.meka.android.work.WorkAlerts.canPost(ctx)
+        if (canPost != allowed) fail("$name: notifications allowed is $canPost, the shot meant $allowed")
+        NotifyRules.phoneOffLine(canPost, false)?.let {
             if (!onScreen(it)) fail("$name: notifications are off for Navilife (Health says nothing can reach you) but the page doesn't say so")
         }
+        // Walk-through week 6, A13 (g5b 1): blocked, Allow is the one gold action and This phone doesn't read as if
+        // everything arrives; allowed, Send a test is there and Allow isn't.
+        val testDrawn = compose.onAllNodes(androidx.compose.ui.test.hasText("Send a test")).fetchSemanticsNodes().isNotEmpty()
+        val allowDrawn = compose.onAllNodes(androidx.compose.ui.test.hasText("Allow notifications")).fetchSemanticsNodes().isNotEmpty()
+        if (!canPost && testDrawn) fail("$name: \"Send a test\" offered while nothing can reach this phone")
+        if (!canPost && !allowDrawn) fail("$name: nothing can reach this phone, but there's no Allow notifications")
+        if (canPost && (!testDrawn || allowDrawn)) fail("$name: allowed, but Send a test is ${if (testDrawn) "there" else "missing"} and Allow ${if (allowDrawn) "is still there" else "is gone"}")
         if (!s.quiet.enabled && p.explainLine.contains("quiet hours")) fail("$name: \"${p.explainLine}\" over No quiet hours")
         if (s.quiet.enabled && p.explainLine.contains("always come at once") && p.explainLine.contains("Decisions and urgent"))
             fail("$name: \"${p.explainLine}\" says decisions always come at once, but quiet hours hold them")
@@ -210,11 +221,11 @@ class NotificationsScreensTest {
         if (switches.isNotEmpty()) fail("$name: ${switches.size} open switches on the page; they belong in a sheet")
         val onOff = listOf(NotifyQuietChoiceRules.quietRow(s.quiet.enabled, s.quiet.summary)) +
             listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).map { NotifyQuietChoiceRules.digestRow(it, s.hasDigest(it)) }
-        (listOf(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone")) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
+        (listOf(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", canPost)) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
             if (compose.onAllNodes(hasContentDescription(r.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
                 fail("$name: no row reading \"${r.title} · ${r.value}\"")
         }
-        if (s.quiet.enabled) ScreenShots.assertSteppersEndOnTheEdge(compose, name, "notify", "Send a test")
+        if (s.quiet.enabled) ScreenShots.assertSteppersEndOnTheEdge(compose, name, "notify", if (canPost) "Send a test" else "Allow notifications")
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         when (fill) {
             Fill.EMPTY -> {
@@ -294,12 +305,13 @@ class NotificationsScreensTest {
 
         // This phone: Digests only from its sheet, then back to Everything.
         val governor = ApplicationProvider.getApplicationContext<ShotApplication>().governor
-        tap(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone").spoken)
+        val canPost = os.meka.android.work.WorkAlerts.canPost(ApplicationProvider.getApplicationContext<ShotApplication>())
+        tap(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", canPost).spoken)
         until { compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty() }
         tap(NotifyRules.deviceSheet(DeviceAlerts.ALL, "This phone").choices.first { it.name == DeviceAlerts.DIGESTS.name }.spoken)
         until { governor.device.value == DeviceAlerts.DIGESTS && compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty() }
         if (governor.device.value != DeviceAlerts.DIGESTS) fail("$name: This phone's sheet left it at ${governor.device.value}")
-        tap(NotifyRules.deviceRow(DeviceAlerts.DIGESTS, "This phone").spoken)
+        tap(NotifyRules.deviceRow(DeviceAlerts.DIGESTS, "This phone", canPost).spoken)
         until { compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty() }
         tap(NotifyRules.deviceSheet(DeviceAlerts.DIGESTS, "This phone").choices.first { it.name == DeviceAlerts.ALL.name }.spoken)
         until { governor.device.value == DeviceAlerts.ALL && compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty() }
@@ -311,6 +323,7 @@ class NotificationsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyAllowed() { pane("cover-dark-many-allowed", Fill.MANY, allowed = true) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }

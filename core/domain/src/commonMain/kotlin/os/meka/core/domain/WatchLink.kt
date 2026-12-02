@@ -92,6 +92,9 @@ object WatchLinkRules {
     fun problemShown(problem: String?, typed: String): String? =
         if (problem == WRONG_CODE && typed.isBlank()) null else problem
 
+    /** The problem said on the page under the link row: not a wrong code (the sheet says it), not "not connected" (the dimmed row says it). */
+    fun pageProblem(problem: String?): String? = problemShown(problem, "")?.takeIf { it != NOT_CONNECTED }
+
     // ---- linking from a sheet (walk-through week 5, A17: no open input boxes on a page) ----
 
     const val LINK_ROW = "+ Link a watch"
@@ -103,10 +106,19 @@ object WatchLinkRules {
      * Watch's card row where the open code field was: "+ Link a watch" (or "+ Link another watch" once one is linked)
      * with what it asks for under it; it opens [linkSheet].
      */
-    fun linkRow(linked: Int): GoalAddRow = GoalAddRow(
+    fun linkRow(linked: Int, problem: String? = null): GoalAddRow = GoalAddRow(
         if (linked > 0) LINK_ANOTHER_ROW else LINK_ROW,
-        "Type the $CODE_DIGITS-digit code the watch shows",
+        if (canOpenLink(problem)) "Type the $CODE_DIGITS-digit code the watch shows" else LINK_WAITS,
     )
+
+    /**
+     * Walk-through week 6, A13 (g3b 9): with this device not connected to the server, no code can be checked, so the
+     * link row is dimmed and not tappable, and says what to do instead of a lit "+ Link a watch" over a red line.
+     */
+    const val LINK_WAITS = "Connect this device to Navilife's server on Today first"
+
+    /** Whether the link row opens its sheet: not while this device isn't connected to the server. */
+    fun canOpenLink(problem: String?): Boolean = problem != NOT_CONNECTED
 
     /**
      * The sheet: the code with an example, where the watch shows it, Close · Link. Unlike an add sheet it stays open

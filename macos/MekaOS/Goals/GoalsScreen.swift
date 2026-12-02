@@ -931,6 +931,7 @@ private struct MetricChartView: View {
 
 /// Walk-through week 5, A17: "+ New habit" / "+ New goal" is one row opening a sheet, not an open box on the page.
 struct GoalAddRowButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let row: GoalAddRow
     let palette: MekaPalette
     let open: () -> Void
@@ -938,7 +939,8 @@ struct GoalAddRowButton: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.label).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                // A row that can't open yet (Watch with no server) is dimmed, not lit gold (walk-through week 6, A13).
+                Text(row.label).font(MekaType.itemTitle).foregroundStyle(isEnabled ? palette.accent : palette.textTertiary)
                 Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

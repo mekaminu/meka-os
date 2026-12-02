@@ -8530,3 +8530,14 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   (fence shown, "On 2 errands", Copy left of Answer), `MekaCoreBridgeTests.testObiErrandsReachTheMac`. Core, Fold + Mac;
   Mac checked nightly. dc38381 + e0408c6 (ci run 46933543087 failed: the pane's own redrafted check still expected one
   errand card); ci run 46934219988 green.
+- **A13 slice 38 (2026-12-02, A13 finished): a page doesn't offer what can't work.** Notifications (g5b 1): while
+  the system blocks Navilife's notifications, `NotifyRules.canSendTest` hides Send a test (and its result lines), so
+  Allow notifications is the one gold action; it also hides with the device set to Off. `NotifyRules.deviceRow(…,
+  allowed)` reads "Everything once allowed" while blocked. The Mac hides Send a test the same way (Turn on is its
+  action). Watch (g3b 9): `WatchLinkRules.linkRow(linked, problem)` says `LINK_WAITS` ("Connect this device to
+  Navilife's server on Today first") and `canOpenLink` keeps the row from opening while not connected; the row's gold
+  dims (`GoalAddRowView(enabled)`, the Mac's `GoalAddRowButton` reads `isEnabled`); `pageProblem` drops the red
+  "Connect this device to your server first." under it. Tests: `NotificationsTest`, `WatchLinkTest`,
+  `NotificationsScreensTest` (every state: no Send a test while blocked; new `cover-dark-many-allowed` with Send a
+  test and no Allow), `WatchHealthScreensTest.watchCoverNotConnected` (row not tappable, no red line),
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly.

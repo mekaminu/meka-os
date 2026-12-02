@@ -122,6 +122,15 @@ class WatchLinkTest {
         // Walk-through week 5, A17: "+ Link a watch" is a card row opening the code's sheet.
         assertEquals(GoalAddRow("+ Link a watch", "Type the 8-digit code the watch shows"), WatchLinkRules.linkRow(0))
         assertEquals("+ Link another watch", WatchLinkRules.linkRow(2).label)
+        // Walk-through week 6, A13: not connected, the row says what to do and doesn't open; the page doesn't say it twice.
+        assertEquals(GoalAddRow("+ Link a watch", WatchLinkRules.LINK_WAITS), WatchLinkRules.linkRow(0, WatchLinkRules.NOT_CONNECTED))
+        assertEquals(false, WatchLinkRules.canOpenLink(WatchLinkRules.NOT_CONNECTED))
+        assertEquals(true, WatchLinkRules.canOpenLink(WatchLinkRules.OFFLINE))
+        assertEquals(true, WatchLinkRules.canOpenLink(null))
+        assertEquals("Type the 8-digit code the watch shows", WatchLinkRules.linkRow(0, WatchLinkRules.TOO_MANY).line)
+        assertNull(WatchLinkRules.pageProblem(WatchLinkRules.NOT_CONNECTED))
+        assertNull(WatchLinkRules.pageProblem(WatchLinkRules.WRONG_CODE))
+        assertEquals(WatchLinkRules.OFFLINE, WatchLinkRules.pageProblem(WatchLinkRules.OFFLINE))
         assertEquals("Link a watch, Type the 8-digit code the watch shows", GoalAddRules.rowSpoken(WatchLinkRules.linkRow(0)))
         val s = WatchLinkRules.linkSheet
         assertEquals("Link a watch", s.title)

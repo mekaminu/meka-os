@@ -164,12 +164,12 @@ class WatchHealthScreensTest {
         // A wrong code's shot is the code's sheet (below), so the page itself isn't shot under its name.
         settle("watch", name, shoot = !wrongCode)
         val v = core.watchLinkView.value ?: fail("$name: Watch never read the server")
-        val row = WatchLinkRules.linkRow(v.rows.size)
+        val row = WatchLinkRules.linkRow(v.rows.size, v.problem)
         ScreenShots.assertShows(compose, name, "Watch")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.summary))
         ScreenShots.assertShows(compose, name, row.label)
         ScreenShots.assertEachOneLine(compose, name, listOf(row.label) + v.rows.map { it.title })
-        val lines = listOf(v.summary, v.how, row.line) + v.rows.map { it.line } + listOfNotNull(v.problem)
+        val lines = listOf(v.summary, v.how, row.line) + v.rows.map { it.line } + listOfNotNull(WatchLinkRules.pageProblem(v.problem))
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
@@ -179,7 +179,17 @@ class WatchHealthScreensTest {
         assertWatchInCards(name, listOf(LoneWordGlue.kept(v.summary), LoneWordGlue.kept(v.how)) + v.rows.map { it.title })
         assertUnlinkTaps(name, v.rows.size)
         when {
-            !connected -> if (v.problem != WatchLinkRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+            !connected -> {
+                if (v.problem != WatchLinkRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+                // Walk-through week 6, A13 (g3b 9): the row says what to do and can't be tapped, not a lit "+ Link a
+                // watch" over a red line; the red line isn't said as well.
+                ScreenShots.assertShows(compose, name, row.line)
+                if (row.line != WatchLinkRules.LINK_WAITS) fail("$name: not connected, but the link row says \"${row.line}\"")
+                val tappable = compose.onAllNodes(hasTestTag(WATCH_LINK_ROW_TAG) and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
+                    .filter { n -> n.config.getOrNull(SemanticsProperties.Disabled) == null }
+                if (tappable.isNotEmpty()) fail("$name: not connected, but \"${row.label}\" can still be tapped")
+                if (compose.onAllNodes(androidx.compose.ui.test.hasText(WatchLinkRules.NOT_CONNECTED, substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: the red \"${WatchLinkRules.NOT_CONNECTED}\" is still under the row")
+            }
             fill == Fill.EMPTY -> if (v.rows.isNotEmpty() || v.problem != null) fail("$name: $v with nothing linked")
             fill == Fill.ONE -> {
                 if (v.rows.size != 1) fail("$name: ${v.rows.size} rows for one watch")

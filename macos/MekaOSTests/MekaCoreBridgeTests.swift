@@ -3054,8 +3054,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through week 5, A17: Watch's "+ Link a watch" row and its code sheet come from the core; Link lights
         // once something is typed and not while the server checks.
         let rules = WatchLinkRules.shared
-        XCTAssertEqual(rules.linkRow(linked: 0).label, rules.LINK_ROW)
-        XCTAssertEqual(rules.linkRow(linked: 1).label, rules.LINK_ANOTHER_ROW)
+        XCTAssertEqual(rules.linkRow(linked: 0, problem: nil).label, rules.LINK_ROW)
+        XCTAssertEqual(rules.linkRow(linked: 1, problem: nil).label, rules.LINK_ANOTHER_ROW)
+        // Walk-through week 6, A13: no server, the row says so and doesn't open.
+        XCTAssertEqual(rules.linkRow(linked: 0, problem: rules.NOT_CONNECTED).line, rules.LINK_WAITS)
+        XCTAssertFalse(rules.canOpenLink(problem: rules.NOT_CONNECTED))
+        XCTAssertNil(rules.pageProblem(problem: rules.NOT_CONNECTED))
+        XCTAssertFalse(NotifyRules.shared.canSendTest(allowed: false, deviceOff: false))
         XCTAssertEqual(rules.linkSheet.spokenHint, rules.CODE_SPOKEN)
         XCTAssertEqual(rules.linkSheet.addLabel, rules.LINK)
         XCTAssertEqual(rules.typedCode(raw: "12-34 5678x"), "1234 5678")

@@ -45,6 +45,10 @@ struct NotificationsSheet: View {
         .font(MekaType.itemMeta)
     }
 
+    private var canTest: Bool {
+        NotifyRules.shared.canSendTest(allowed: model.notificationsAllowed, deviceOff: model.macAlerts == .off)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             Text("Notifications").font(MekaType.upNextTitle).staggeredAppear(0)
@@ -83,17 +87,21 @@ struct NotificationsSheet: View {
             // sheet, not a row of three segments.
             .pickerStyle(.menu).fixedSize()
             .staggeredAppear(1)
-            HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Button("Send a test") { model.sendTestNotification() }
-                    .disabled(model.notifyTest.map { !$0.done } ?? false)
-                if let test = model.notifyTest {
-                    Text(LoneWordGlue.shared.kept(line: test.localLine)).font(MekaType.itemMeta)
-                        .foregroundStyle(test.localOk?.boolValue == false ? palette.critical : palette.textSecondary)
-                        .contentTransition(.opacity)
+            // Walk-through week 6, A13: Send a test only when a test can arrive (not while macOS blocks Navilife, where
+            // Turn on is the one action, nor with this Mac set to Off).
+            if canTest {
+                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
+                    Button("Send a test") { model.sendTestNotification() }
+                        .disabled(model.notifyTest.map { !$0.done } ?? false)
+                    if let test = model.notifyTest {
+                        Text(LoneWordGlue.shared.kept(line: test.localLine)).font(MekaType.itemMeta)
+                            .foregroundStyle(test.localOk?.boolValue == false ? palette.critical : palette.textSecondary)
+                            .contentTransition(.opacity)
+                    }
                 }
+                .staggeredAppear(1)
             }
-            .staggeredAppear(1)
-            if let hint = model.notifyTest?.hint {
+            if canTest, let hint = model.notifyTest?.hint {
                 Text(LoneWordGlue.shared.kept(line: hint)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))

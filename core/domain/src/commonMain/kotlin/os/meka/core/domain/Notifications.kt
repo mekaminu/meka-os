@@ -1242,7 +1242,20 @@ object NotifyRules {
         NotifyChoice(name, label, line, lit, "$label, $line" + if (lit) ", chosen" else "")
 
     /** The device row: [title] is "This phone" on the Fold, "This Mac" on the Mac. */
-    fun deviceRow(device: DeviceAlerts, title: String): NotifyChoiceRow = row(title, device.label)
+    fun deviceRow(device: DeviceAlerts, title: String, allowed: Boolean = true): NotifyChoiceRow =
+        row(title, if (!allowed && device != DeviceAlerts.OFF) "${device.label} $ONCE_ALLOWED" else device.label)
+
+    /**
+     * Walk-through week 6, A13 (g5b 1): while the system blocks Navilife's notifications, "This phone · Everything" read
+     * as if everything arrived; it says "Everything once allowed" until it can.
+     */
+    const val ONCE_ALLOWED = "once allowed"
+
+    /**
+     * Send a test shows only when a test can arrive: not while the system blocks Navilife's notifications (Allow is the
+     * one action then) nor while this device is set to Off.
+     */
+    fun canSendTest(allowed: Boolean, deviceOff: Boolean): Boolean = allowed && !deviceOff
 
     /** The device sheet: Everything · Digests only · Off, each with what it does, the chosen one lit. */
     fun deviceSheet(device: DeviceAlerts, title: String): NotifyChoiceSheet = NotifyChoiceSheet(

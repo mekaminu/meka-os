@@ -29,11 +29,13 @@ struct WatchSheet: View {
                 }
                 .staggeredAppear(1)
                 // Walk-through week 5, A17: "+ Link a watch" is a row opening the code's sheet, not an open box.
-                GoalAddRowButton(row: WatchLinkRules.shared.linkRow(linked: Int32(view.rows.count)), palette: palette) { linking = true }
-                    .disabled(model.watchLinkBusy)
+                // Week 6, A13 (g3b 9): not connected to the server, the row is dimmed, doesn't open and says what to do.
+                GoalAddRowButton(row: WatchLinkRules.shared.linkRow(linked: Int32(view.rows.count), problem: view.problem),
+                                 palette: palette) { linking = true }
+                    .disabled(model.watchLinkBusy || !WatchLinkRules.shared.canOpenLink(problem: view.problem))
                     .staggeredAppear(2)
                 // A wrong code is said in the sheet, under the code it's about; here only the other problems (A11).
-                if let problem = WatchLinkRules.shared.problemShown(problem: view.problem, typed: "") {
+                if let problem = WatchLinkRules.shared.pageProblem(problem: view.problem) {
                     // A refused code is an error: the critical colour, not the link gold (walk-through A22).
                     Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.critical)
                         .fixedSize(horizontal: false, vertical: true)

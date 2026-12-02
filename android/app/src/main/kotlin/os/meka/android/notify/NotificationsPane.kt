@@ -143,7 +143,7 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         Label("This phone", 1)
         // Walk-through week 5, A17: no open chip rows on a page; one row says what's chosen and opens the choices.
         var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
-        NotifyChoiceRowView(NotifyRules.deviceRow(device, DEVICE_TITLE), Modifier.appear(rememberAppearance(1))) { sheetFor = DEVICE_SHEET }
+        NotifyChoiceRowView(NotifyRules.deviceRow(device, DEVICE_TITLE, allowed), Modifier.appear(rememberAppearance(1))) { sheetFor = DEVICE_SHEET }
         if (!allowed && device != DeviceAlerts.OFF) {
             PillButton("Allow notifications") {
                 if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -160,14 +160,17 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         LaunchedEffect(testRun, testView?.done) {
             while (testRun != null && testView?.done == false) { delay(1_000); nowMs = System.currentTimeMillis() }
         }
-        PillButton(if (testRun == null || testView?.done == true) "Send a test" else "Sending a test…") {
+        // Walk-through week 6, A13 (g5b 1): Send a test only when a test can arrive, so Allow is the one gold action while
+        // the system blocks Navilife and nothing is offered under "posts nothing here".
+        val canTest = NotifyRules.canSendTest(allowed, device == DeviceAlerts.OFF)
+        if (canTest) PillButton(if (testRun == null || testView?.done == true) "Send a test" else "Sending a test…") {
             if (testRun == null || testView?.done == true) {
                 haptics.tick(); nowMs = System.currentTimeMillis()
                 NotifyTester.start(context.applicationContext as MekaApplication)
             }
         }
         AnimatedVisibility(
-            testView != null,
+            canTest && testView != null,
             enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
             exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
         ) {

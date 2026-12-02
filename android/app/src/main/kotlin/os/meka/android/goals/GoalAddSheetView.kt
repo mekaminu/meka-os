@@ -79,15 +79,16 @@ const val GOAL_ADD_SHEET_TAG = "goal-add-sheet"
  * the accent with what it adds under it, one tall target opening its sheet.
  */
 @Composable
-internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enabled: Boolean = true, onOpen: () -> Unit) {
     val haptics = rememberMekaHaptics()
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { haptics.light(); onOpen() }
+            .clickable(enabled = enabled, role = Role.Button) { haptics.light(); onOpen() }
             .semantics { contentDescription = GoalAddRules.rowSpoken(row) }
             .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     ) {
-        Text(row.label, style = MekaType.itemTitle, color = Meka.colors.accent)
+        // A row that can't open yet (Watch with no server) is dimmed, not lit gold.
+        Text(row.label, style = MekaType.itemTitle, color = if (enabled) Meka.colors.accent else Meka.colors.textTertiary)
         Text(LoneWordGlue.kept(row.line), style = MekaType.caption, color = Meka.colors.textSecondary)
     }
 }
