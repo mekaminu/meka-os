@@ -42,6 +42,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.BriefPane
 import os.meka.android.today.BRIEF_TOPICS_ROW_TAG
 import os.meka.core.domain.NewsChoiceRules
+import os.meka.core.domain.NewsTopics
 import os.meka.core.domain.AboutField
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.EventFields
@@ -378,18 +379,23 @@ class BriefScreensTest {
 
     /**
      * Walk-through week 5, A17: Topics is one "Topics" · "Barça, AI +2" row, not a Topics/Done toggle over a wall of
-     * chips; it opens a sheet of ticks that stays open while he picks (Barça off, then on again) and Done closes it.
+     * chips; it opens a sheet of ticks that stays open while he picks and Done closes it. Week 6, A11: the shot adds one
+     * topic (UK, then off again) rather than taking Barça away, so the sheet keeps every topic the row names lit and the
+     * row behind it names the one added.
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun topicsOpenPickAndCloseByHand() {
         val name = "cover-dark-topics"
         val core = setUp(ThemeChoice.DARK, Fill.MANY)
-        fun barca() = core.briefView.value.newsTopics.first { it.id == "barca" }.chosen
-        val wasOn = barca()
-        val row = NewsChoiceRules.topicsRow(core.briefView.value.newsTopics)
+        fun topics() = core.briefView.value.newsTopics
+        val before = topics().filter { it.chosen }.map { it.id }
+        val added = topics().first { it.id == "uk" }
+        if (added.chosen) fail("$name: UK chosen before the tick")
+        fun uk() = topics().first { it.id == "uk" }.chosen
+        val row = NewsChoiceRules.topicsRow(topics())
         scrollTo(hasContentDescription(row.spoken))
         // No open chip of a topic left on the page, chosen or not.
-        val unchosen = core.briefView.value.newsTopics.first { !it.chosen }.label
+        val unchosen = topics().first { !it.chosen }.label
         if (compose.onAllNodes(hasText(unchosen) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             fail("$name: the \"$unchosen\" topic is an open chip on the page")
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
@@ -398,14 +404,17 @@ class BriefScreensTest {
         tap(name, "Topics row", hasContentDescription(row.spoken))
         until { sheetOpen() }
         if (!sheetOpen()) fail("$name: the Topics row opened no sheet")
-        tick(core.briefView.value.newsTopics.first { it.id == "barca" }.label)
-        until { barca() != wasOn }
-        if (barca() == wasOn) fail("$name: ticking Barça left it as it was")
+        tick(added.label)
+        until { uk() }
+        if (!uk()) fail("$name: ticking UK didn't choose it")
         if (!sheetOpen()) fail("$name: a tick closed the Topics sheet (several may be picked)")
+        // Every topic chosen before is still chosen, and the row now names one more.
+        val now = topics().filter { it.chosen }.map { it.id }
+        if (now != NewsTopics.ALL.map { it.id }.filter { it in before + "uk" }) fail("$name: the tick changed more than UK: $before → $now")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
-        tick(core.briefView.value.newsTopics.first { it.id == "barca" }.label)
-        until { barca() == wasOn }
-        if (barca() != wasOn) fail("$name: a second tick didn't put Barça back")
+        tick(added.label)
+        until { !uk() }
+        if (uk()) fail("$name: a second tick left UK chosen")
         compose.onAllNodes(hasText("Done") and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))[0]
             .performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }

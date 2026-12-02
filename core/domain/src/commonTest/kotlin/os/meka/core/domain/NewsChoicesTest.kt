@@ -92,4 +92,22 @@ class NewsChoicesTest {
         assertEquals("Sky Sports", rules.sourceNamed(some, "sky sports")?.name)
         assertNull(rules.sourceNamed(some, "Sky Sports"))
     }
+
+    /** Walk-through week 6, A11: the caption names the sources of the chosen topics only, in the sheet's order. */
+    @Test
+    fun theSourcesCaptionNamesOnlyTheChosenTopics() {
+        val c = NewsRules.sourcesCaption(false, listOf("world", "barca", "top", "ai"))
+        assertEquals("Shown here and in the morning brief. Barça: Google News, BBC Sport, Barca Universal and Football España · " +
+            "AI: The Verge, TechCrunch, MIT Technology Review and OpenAI · Top stories and World: BBC News. " +
+            "Refreshed every hour by your server; nothing about you is sent.", c)
+        assertFalse("Tech news" in c)
+        assertFalse("Spain football" in c)
+        assertFalse("the rest" in c)
+        assertTrue("Mundo Deportivo" in NewsRules.sourcesCaption(true, listOf("barca")))
+        assertFalse("Mundo Deportivo" in NewsRules.sourcesCaption(true, listOf("ai")))
+        assertEquals("Shown here and in the morning brief. Tech news: Hacker News (200+ points) · UK: BBC News. " +
+            "Refreshed every hour by your server; nothing about you is sent.", NewsRules.sourcesCaption(false, listOf("uk", "tech")))
+        assertEquals("Shown here and in the morning brief. Refreshed every hour by your server; nothing about you is sent.",
+            NewsRules.sourcesCaption(false, emptyList()))
+    }
 }

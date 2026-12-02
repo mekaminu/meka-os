@@ -355,6 +355,14 @@ class NewsScreensTest {
             if (compose.onAllNodes(hasText(src.label), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: \"${src.label}\" is an open chip on the page")
         }
         check(core, name, lanesInView = false)
+        // Walk-through week 6, A11: the caption names the chosen topics' sources only, never a topic the sheet has unlit.
+        val caption = core.newsPlace.value.sourcesCaption
+        core.newsPlace.value.topics.filter { !it.chosen }.forEach { t ->
+            if (caption.contains(t.label + ":")) fail("$name: the caption names \"${t.label}\", which isn't chosen")
+        }
+        core.newsPlace.value.topics.filter { it.chosen }.forEach { t ->
+            if (!caption.contains(t.label)) fail("$name: the caption doesn't name the chosen \"${t.label}\"")
+        }
 
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
         fun inSheet(line: String) = compose.onAllNodes(

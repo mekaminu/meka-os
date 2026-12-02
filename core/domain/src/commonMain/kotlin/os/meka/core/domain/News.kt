@@ -256,7 +256,7 @@ data class NewsPlace(
 
     /** The switch's line under Topics, and the caption naming every source for what's switched on. */
     val spanishLine: String get() = NewsRules.spanishLine(spanishSources)
-    val sourcesCaption: String get() = NewsRules.sourcesCaption(spanishSources)
+    val sourcesCaption: String get() = NewsRules.sourcesCaption(spanishSources, topics.filter { it.chosen }.map { it.id })
 
     /** Every story in reading order (lane by lane), for Next/Previous. */
     val items: List<NewsItem> get() = lanes.flatMap { it.items }
@@ -480,13 +480,32 @@ object NewsRules {
     /** "Off · English only" / "On · Mundo Deportivo, Sport and Spanish Google News". */
     fun spanishLine(on: Boolean): String = if (on) "On · $SPANISH_SOURCES" else "Off · English only"
 
-    /** What the Topics caption says on both apps: every source, the Spanish ones only while they're on. */
-    fun sourcesCaption(spanish: Boolean): String =
-        "Shown here and in the morning brief. Barça: Google News, BBC Sport, Barca Universal and Football España" +
-            (if (spanish) ", with Mundo Deportivo and Sport" else "") +
-            " · AI: The Verge, TechCrunch, MIT Technology Review and OpenAI · Tech news: Hacker News (200+ points) · " +
-            "Spain football: Google News and Football España · the rest: BBC News. Refreshed every hour by your server; " +
-            "nothing about you is sent."
+    /**
+     * What the Topics caption says on both apps: the sources of the topics he has chosen, and only those (walk-through
+     * week 6, A11: it named Tech news and Spain football beside a sheet where neither was lit), in the sheet's order;
+     * the Spanish ones only while they're on; the BBC's topics named together. With none chosen it names no source.
+     */
+    fun sourcesCaption(spanish: Boolean, chosen: Collection<String>): String {
+        val ids = NewsTopics.ALL.map { it.id }.filter { it in chosen }
+        val parts = mutableListOf<String>()
+        val bbc = mutableListOf<String>()
+        ids.forEach { id ->
+            when (id) {
+                NewsTopics.BARCA.id -> parts += "Barça: Google News, BBC Sport, Barca Universal and Football España" +
+                    (if (spanish) ", with Mundo Deportivo and Sport" else "")
+                NewsTopics.AI.id -> parts += "AI: The Verge, TechCrunch, MIT Technology Review and OpenAI"
+                NewsTopics.TECH.id -> parts += "Tech news: Hacker News (200+ points)"
+                NewsTopics.SPAIN.id -> parts += "Spain football: Google News and Football España"
+                else -> bbc += NewsTopics.byId(id)?.label ?: id
+            }
+        }
+        if (bbc.isNotEmpty()) parts += andList(bbc) + ": BBC News"
+        val from = if (parts.isEmpty()) "" else " " + parts.joinToString(" · ") + "."
+        return "Shown here and in the morning brief.$from Refreshed every hour by your server; nothing about you is sent."
+    }
+
+    private fun andList(xs: List<String>): String =
+        if (xs.size <= 1) xs.joinToString("") else xs.dropLast(1).joinToString(", ") + " and " + xs.last()
 
     /** English only unless Spanish sources are on: a story marked with another language is left out. */
     fun inLanguage(all: List<Headline>, spanish: Boolean): List<Headline> =
