@@ -8589,4 +8589,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   line ("Evening · 1 h session"); a calendar session keeps its own title, and the study nudge's one line keeps the bare
   place (`StudyWeekRow.where`). Tests: `StudyWeekTest.fromAWednesdayTheSevenDaysAreTheNextSevenNotThisWeek`, the picked
   times test's Tuesday row, `StudyScreensTest.thisWeeksSessionStartsAndIsDoneInTheNextFrame` ("NEXT 7 DAYS", no "THIS
-  WEEK", "Evening · 1 h session"). Core, Fold + Mac; Mac checked nightly. core-verify 5023 tests green.
+  WEEK", "Evening · 1 h session"). Core, Fold + Mac; Mac checked nightly. core-verify 5023 tests green. 9a0c0c5, ci run 46995817132 green.
