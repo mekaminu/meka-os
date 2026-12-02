@@ -242,12 +242,7 @@ class MoneyPlanMoreScreensTest {
         }
         if (compose.onAllNodes(hasTestTag("money-nospend-dots") and androidx.compose.ui.test.hasClickAction())
                 .fetchSemanticsNodes().isNotEmpty()) fail("the no-spend dots only show the week; they shouldn't be a target")
-        tap("money-nospend-toggle")
-        until(core) { showsText(MoneyPlanMore.STOP_COUNTING) }
-        assertTrue(showsText(MoneyPlanMore.STOP_COUNTING), "Start counting should switch no-spend days on")
-        tap("money-fun-chip-60")
-        until(core) { showsText("of £60") }
-        assertTrue(showsText("of £60"), "£60 should set the week's fun money")
+        startBothChallenges(core)
         assertTrue(shows("money-cap-row"), "Cap a category for the month should follow the tiles")
         val tv = core.moneyView.value.travel ?: fail("the card's week abroad should make PAYING ABROAD")
         if (MoneyPlanMore.abroadTiles(tv) == null) fail("PAYING ABROAD should have the card's row: ${tv.tip}")
@@ -269,11 +264,30 @@ class MoneyPlanMoreScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-abroad-tiles-cover"))
     }
 
+    /**
+     * The hand starts No-spend days and picks £60 of fun money, the state both the cover and the open Fold shoot
+     * (walk-through 2026-12-01 A12, g1b 4: the cover showed "Stop counting" and "£60 of £60" while the open Fold of the
+     * same state showed "Start counting" and "Not set").
+     */
+    private fun startBothChallenges(core: MekaCore) {
+        tap("money-nospend-toggle")
+        until(core) { showsText(MoneyPlanMore.STOP_COUNTING) }
+        assertTrue(showsText(MoneyPlanMore.STOP_COUNTING), "Start counting should switch no-spend days on")
+        tap("money-fun-chip-60")
+        until(core) { showsText("of £60") }
+        assertTrue(showsText("of £60"), "£60 should set the week's fun money")
+    }
+
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun challengesAndPayingAbroadOnTheOpenFold() {
-        open(card = true)
+        val core = open(card = true)
         pick(MoneyTab.PLAN)
         scrollTo("money-challenge-tiles")
+        assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
+        startBothChallenges(core)
+        // A12: the same state as the cover's shot, never the untouched tiles beside the cover's started ones.
+        if (showsText(MoneyPlanMore.START_COUNTING) || showsText(MoneyPlanMore.FUN_NOT_SET))
+            fail("the open Fold's challenges should show what the hand started, as the cover does")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-unfolded"))
         scrollTo("money-abroad-fees")
         assertTrue(showsText(MoneyPlanMore.FEES_LABEL))
