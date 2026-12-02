@@ -478,6 +478,15 @@ class TodayScreensTest {
                 compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 120f) }
                 settle()
             }
+        } else {
+            // Walk-through 2026-12-01, A13 (g3a 4): the call's clash now also names the commute home and takes two
+            // lines, so the late dinner can sit just under the open Fold's right column; scroll it in, a little at a time.
+            repeat(6) {
+                if (compose.onAllNodes(ScreenShots.plainText(SCHEDULE_TITLES[3], substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                        .any { it.boundsInRoot.bottom <= compose.onRoot().fetchSemanticsNode().boundsInRoot.bottom }) return@repeat
+                compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
+                settle()
+            }
         }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
