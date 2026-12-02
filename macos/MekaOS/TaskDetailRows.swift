@@ -263,7 +263,8 @@ struct DetailActionPills: View {
             HStack(spacing: MekaSpace.xs) {
                 pill("Done", filled: true) { MekaHaptics.light(); model.complete(task.id) } // ⌘↩ lives in the Today menu
                 if task.isRepeating { pill("Skip", filled: false) { MekaHaptics.tick(); model.skip(task.id) } }
-                pill("Tomorrow", filled: false) { MekaHaptics.tick(); model.snooze(task.id) }
+                // Not on a task already on tomorrow or later (walk-through 2026-12-01 A13: it would move a further day).
+                if model.taskWhen(task)?.offersTomorrow ?? true { pill("Tomorrow", filled: false) { MekaHaptics.tick(); model.snooze(task.id) } }
                 if !task.isRepeating { pill("Someday", filled: false) { MekaHaptics.tick(); model.moveToSomeday(task.id) } }
             }
             Button("Delete") { MekaHaptics.tick(); model.delete(task.id) }

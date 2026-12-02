@@ -303,7 +303,8 @@ internal fun DetailActions(task: Task, actions: TodayActions) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             DetailPill("Done", filled = true) { haptics.light(); actions.complete(task.id) }
             if (task.isRepeating) DetailPill("Skip", filled = false) { haptics.tick(); actions.skip(task.id) }
-            DetailPill("Tomorrow", filled = false) { haptics.tick(); actions.snooze(task.id) }
+            // Not on a task already on tomorrow or later (walk-through 2026-12-01 A13: it would move a further day).
+            if (actions.whenOf(task).offersTomorrow) DetailPill("Tomorrow", filled = false) { haptics.tick(); actions.snooze(task.id) }
             if (!task.isRepeating) DetailPill("Someday", filled = false) { haptics.tick(); actions.someday(task.id) }
         }
         Text(

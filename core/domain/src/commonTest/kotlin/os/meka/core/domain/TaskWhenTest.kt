@@ -202,4 +202,25 @@ class TaskWhenTest {
         assertEquals("Today · 16:00", view(id).label)
         assertEquals("Deleted “Book dentist”", TaskWhenRules.deletedLine("Book dentist"))
     }
+
+    @Test
+    fun tomorrowIsOfferedOnlyWhileTheTaskIsOnToday() {
+        // Walk-through 2026-12-01 A13: the Tomorrow sheet's Edit on "Gym before work" (When Tomorrow · 07:00) still
+        // offered a Tomorrow pill, which would have moved it a further day.
+        at(17 * 60 + 15)
+        val id = fold.tasks.create(NewTask("Gym before work"))
+        assertTrue(view(id).offersTomorrow)
+        fold.tasks.setWhen(id, today() + 1, 7 * 60)
+        assertEquals("Tomorrow · 07:00", view(id).label)
+        assertTrue(!view(id).offersTomorrow)
+        fold.tasks.setWhen(id, today() + 3, null)
+        assertTrue(!view(id).offersTomorrow)
+        // Back on today (or once its day comes round), Tomorrow is offered again.
+        fold.tasks.setWhen(id, today(), null)
+        assertTrue(view(id).offersTomorrow)
+        fold.tasks.snoozeOccurrence(id)
+        assertTrue(!view(id).offersTomorrow)
+        world.clock.nowMs += day
+        assertTrue(view(id).offersTomorrow)
+    }
 }

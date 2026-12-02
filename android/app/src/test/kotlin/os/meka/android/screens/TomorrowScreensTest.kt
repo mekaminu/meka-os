@@ -296,13 +296,21 @@ class TomorrowScreensTest {
         compose.onAllNodes(hasText("Edit") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { shows("Close") }
         assertTrue(shows("Close"), "$name: Edit didn't open the task")
+        // Walk-through 2026-12-01 A13: the shot is the gym it was opened on (it showed the rename below, which read as
+        // Edit opening another task), and a task already on tomorrow has no Tomorrow pill beside Done and Someday.
+        assertTrue(shows("Gym before work"), "$name: Edit opened another task")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-edit"))
+        val pillRow = compose.onAllNodes(hasText("Someday") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(pillRow.isNotEmpty(), "$name: no Someday on the detail")
+        val tomorrowPills = compose.onAllNodes(hasText("Tomorrow") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { kotlin.math.abs(it.boundsInRoot.center.y - pillRow[0].boundsInRoot.center.y) < 8f * dp }
+        assertTrue(tomorrowPills.isEmpty(), "$name: the detail offers Tomorrow on a task already on tomorrow")
         runBlocking { core.rename(gym, "Gym, legs day") }
         until { shows("Gym, legs day") }
         assertTrue(shows("Gym, legs day"), "$name: the edit isn't shown")
         // A7: the row behind the detail says the new name too, never the old one beside it.
         until { !shows("Gym before work") }
         assertTrue(!shows("Gym before work"), "$name: the old name is still shown beside the edited detail")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-edit"))
         // Walk-through 2026-11-02 A4: the line under the title is When's own time on the core's clock (it drew 06:40,
         // the phone's zone, while When said 07:40; the gym is at 07:00 since A22), and on the cover screen the Repeat row stands whole above the pills.
         assertTrue(!shows("06:00"), "$name: a time under the title disagrees with When")

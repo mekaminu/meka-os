@@ -15,6 +15,11 @@ data class TaskWhenView(
     val timeLabel: String?,
     val chips: List<WhenChoice>,
     val suggestedMinute: Int,
+    /**
+     * The detail's Tomorrow pill: only while the task is on today. One already on tomorrow (or later) isn't offered
+     * "Tomorrow" again, which would push it a further day (walk-through 2026-12-01 A13).
+     */
+    val offersTomorrow: Boolean = true,
 ) {
     /** For Swift: the time as minutes past midnight, or -1 while there is none. */
     val minuteOrNone: Int get() = minute ?: -1
@@ -67,6 +72,7 @@ object TaskWhenRules {
             timeLabel = minute?.let(::timeLabel),
             chips = chips,
             suggestedMinute = suggestedMinute(day, today, calendar.minuteOfDay(nowMs)),
+            offersTomorrow = day == today,
         )
     }
 
