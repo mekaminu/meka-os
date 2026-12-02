@@ -618,7 +618,8 @@ class KeptPlacesScreensTest {
             // Lines he'd type, not test strings (walk-through 2026-11-22 A14: "Test Who to call / by hand" sat in the shot).
             val line = when (section) {
                 EmergencySection.CALL -> "Dentist: Bright Smile, 01632 960555"
-                EmergencySection.DOCUMENTS -> "Wills: filing cabinet, green folder"
+                // A11 (walk-through 2026-12-01): not "Wills" a second time; the card already has them in the loft.
+                EmergencySection.DOCUMENTS -> "Birth certificates: filing cabinet, green folder"
                 EmergencySection.ACCOUNTS -> "Breakdown cover: Roadside Plus"
             }
             type(p, name, EmergencyPageRules.spokenHint(choice.key), line)

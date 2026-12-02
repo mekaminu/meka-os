@@ -190,6 +190,31 @@ object EmergencyRules {
     /** Two lines are the same thing when their names match ignoring case and spaces, in the same part. */
     fun key(title: String): String = title.trim().replace(Regex("\\s+"), " ").lowercase()
 
+    /** Words that don't name a thing ("Wills and the deeds to the house" names wills, deeds and house). */
+    private val LINKING = setOf("and", "the", "to", "of", "for", "a", "an", "my", "our", "his", "her", "their", "&", "+", "in", "on")
+
+    /** The things a line's name names, plural or not ("Wills" → will). */
+    fun things(title: String): Set<String> = title.lowercase().split(Regex("[^a-z0-9&+']+"))
+        .filter { it.isNotEmpty() && it !in LINKING }
+        .map { w -> if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w }
+        .toSet()
+
+    /**
+     * Two names on "Where things are" are about the same thing when every thing one names is named by the other: "Wills"
+     * and "Wills and the deeds to the house"; not "Car keys" and "House keys".
+     */
+    fun sameThing(a: String, b: String): Boolean {
+        val x = things(a)
+        val y = things(b)
+        if (x.isEmpty() || y.isEmpty()) return false
+        return y.containsAll(x) || x.containsAll(y)
+    }
+
+    /** What adding something already on the card somewhere else says: where the card has it, and how to move it. */
+    fun alreadyElsewhere(old: EmergencyEntry): String =
+        if (old.detail.isEmpty()) "Already on the card as ${old.title}. Remove that line first if it's somewhere new."
+        else "Already on the card: ${old.title}, ${old.detail}. Remove that line first if it's somewhere new."
+
     private fun Map<String, FieldValue>.f(field: String): FieldValue = this[field] ?: FieldValue.Null
 
     /** The lines still on the card (id → fields); a line that would now be refused is left out (her page never shows one). */
@@ -241,6 +266,16 @@ object EmergencyRules {
         if (same != null) {
             if (line.detail.isEmpty() || line.detail == same.detail) return EmergencyAdded("${same.title} is already on the card", false) to emptyList()
             return EmergencyAdded("Updated ${same.title}", false) to listOf(same.id to mapOf(EmergencyFields.DETAIL to line.detail.fv()))
+        }
+        // Walk-through 2026-12-01, A11: "Wills: green folder" beside "Wills and the deeds to the house: the loft" told her
+        // two places. Under "Where things are" a line naming something already there, somewhere else, points to that line.
+        if (section == EmergencySection.DOCUMENTS) {
+            entries.firstOrNull { it.section == section && sameThing(it.title, line.title) }?.let { old ->
+                if (line.detail.isEmpty() || line.detail.equals(old.detail, ignoreCase = true)) {
+                    return EmergencyAdded("${old.title} is already on the card", false) to emptyList()
+                }
+                return EmergencyAdded(alreadyElsewhere(old), true) to emptyList()
+            }
         }
         if (entries.size >= MAX_LINES) return EmergencyAdded(FULL, true) to emptyList()
         return EmergencyAdded("Added ${line.title} to ${section.label}", false) to listOf(newId() to mapOf(

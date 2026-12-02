@@ -135,6 +135,36 @@ class EmergencyCardTest {
     }
 
     @Test
+    fun theCardNeverSaysWhereSomethingIsTwice() {
+        // Walk-through 2026-12-01, A11: the card listed Wills in the green folder and in the loft.
+        cFold.add("documents", "Wills and the deeds to the house: the grey box file in the loft above the landing")
+        world.clock.nowMs += 1_000
+        val elsewhere = cFold.add("documents", "Wills: filing cabinet, green folder")
+        assertTrue(elsewhere.refused)
+        assertEquals(
+            "Already on the card: Wills and the deeds to the house, the grey box file in the loft above the landing. Remove that line first if it's somewhere new.",
+            elsewhere.line,
+        )
+        assertEquals(1, cFold.view().count)
+        // The same place again, or no place, isn't a contradiction and writes nothing.
+        assertEquals(EmergencyAdded("Wills and the deeds to the house is already on the card", false), cFold.add("documents", "Deeds: the grey box file in the loft above the landing"))
+        assertEquals(EmergencyAdded("Wills and the deeds to the house is already on the card", false), cFold.add("documents", "Will"))
+        // Different things that share a word are both kept; other parts aren't checked this way.
+        assertFalse(cFold.add("documents", "Car keys: hook by the door").refused)
+        assertFalse(cFold.add("documents", "House keys: kitchen drawer").refused)
+        assertFalse(cFold.add("documents", "Birth certificates: filing cabinet, green folder").refused)
+        assertFalse(cFold.add("call", "GP: Dr Patel, 01632 123456").refused)
+        assertFalse(cFold.add("call", "GP surgery: 01632 999888").refused)
+        assertEquals(6, cFold.view().count)
+        // Once the old line is removed, the new place goes on.
+        val old = cFold.view().groups[1].rows.first { it.title.startsWith("Wills") }
+        assertTrue(cFold.remove(old.id))
+        assertFalse(cFold.add("documents", "Wills: filing cabinet, green folder").refused)
+        assertTrue(EmergencyRules.sameThing("Passports", "Passport"))
+        assertFalse(EmergencyRules.sameThing("Car keys", "House keys"))
+    }
+
+    @Test
     fun aPartWithLinesShowsASecondExampleNotTheOneItRepeats() {
         // Walk-through 2026-11-02, A14: "GP: Dr Patel, …" sat under his real GP line.
         EmergencySection.entries.forEach { s ->
