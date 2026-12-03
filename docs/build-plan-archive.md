@@ -8675,6 +8675,6 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   page's ink, the chevron grey; Let Navilife screen calls is outlined in gold. Mac: the switch label from the core, Back
   to my hours and Same as usual in ink, the day toggles tinted ink, the day rows' line and chevron as the Fold. Tests:
   `WorkPageGoldTest`; `WorkScreensTest` checks every shot has exactly one filled gold button and the hours line in ink;
-  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5031 tests green. Remains for Work mode: the
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5031 tests green. 66fa9d8, ci run 47035575860 green. Remains for Work mode: the
   lower sections' gold links (spam protection, Recognise callers, Messages, Discord, watch for requests, Remove / Pick
   another entry).
