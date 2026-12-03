@@ -15,6 +15,8 @@ struct WorkSheet: View {
     @State private var end = 17 * 60 + 30
     @State private var enabled = true
     @State private var showMessageDetails = false
+    /// Walk-through 2026-12-01 A18: Spam protection's ⓘ popover (its explanations, off the page).
+    @State private var spamInfoOpen = false
     /// Discord channel watch, slice 2: the person or word being typed under "Alert me straight away".
     @State private var discordAlertText = ""
     @State private var openDay: Int?
@@ -331,25 +333,35 @@ struct WorkSheet: View {
     private var spam: some View {
         let view = model.blockedCallers
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("SPAM PROTECTION").font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xs)
+            // Walk-through 2026-12-01 A18: what spam protection blocks, the scam warning, the web lookup, the phone's own
+            // list and "One app screens calls" are said behind the label's ⓘ (a popover), not on the page.
+            HStack {
+                Text("SPAM PROTECTION").font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                    .foregroundStyle(palette.textTertiary)
+                Spacer()
+                Button { MekaHaptics.tick(); spamInfoOpen = true } label: {
+                    Text(MoneyTabs.shared.INFO).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                }
+                .buttonStyle(MekaPressStyle())
+                .accessibilityLabel(SpamProtectionRules.shared.INFO_SPOKEN)
+                .popover(isPresented: $spamInfoOpen, arrowEdge: .trailing) {
+                    VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        Text(SpamProtectionRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        ForEach(Array(SpamProtectionRules.shared.infoLines(fold: false).enumerated()), id: \.offset) { i, l in
+                            Text(l).font(i == 0 ? MekaType.body : MekaType.caption)
+                                .foregroundStyle(i == 0 ? palette.textPrimary : palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Button(MoneyTabs.shared.INFO_DONE) { spamInfoOpen = false }.keyboardShortcut(.defaultAction)
+                    }
+                    .padding(MekaSpace.m)
+                    .frame(width: 360)
+                }
+            }
+            .padding(.top, MekaSpace.xs)
             Text(view?.line ?? BlockedCallerRules.shared.EMPTY_LINE)
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
-            Text(SpamProtectionRules.shared.HINT)
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            // Scam call fix, slice 2: the Fold warns over the call screen when a stranger rings through.
-            Text(InCallWarningRules.shared.SETTINGS_LINE)
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            // Spam-call lookup (2026-10-17): the Fold asks the server about unknown callers; the Mac says how.
-            Text(NumberLookupRules.shared.HINT)
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(SpamProtectionRules.shared.SYSTEM_LIST_LINE)
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             // Suspected spam (8b c): numbers MEKA's AI flagged from their message, waiting for Block or Not spam.
             if !(view?.suspects ?? []).isEmpty {
                 Text(SuspectedSpamRules.shared.TITLE).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -386,12 +398,6 @@ struct WorkSheet: View {
                         .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-            Text(CallScreeningRules.shared.ONE_SCREENER_TITLE).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                .padding(.top, MekaSpace.xxs)
-            ForEach(CallScreeningRules.shared.ONE_SCREENER_LINES, id: \.self) { line in
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             // Walk-through week 5, A17: "+ Block a number" is a row opening the number's sheet, not an open box.
             GoalAddRowButton(row: BlockedCallerRules.shared.addRow, palette: palette) { blocking = true }

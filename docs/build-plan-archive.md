@@ -8922,3 +8922,21 @@ a blank page shows `LifeEmptyNote` (one raised card, line over how, no button), 
 notes). Tests: `VoiceNotesPageShapeTest` (core), `VoiceNotesScreensTest.assertPageShape` (Close, one hidden ⓘ, no
 + Add, the line and how inside one card, no note open on the page; by hand the ⓘ opens and closes, shot
 `voice-notes/cover-dark-info`), `testVoiceNotesPageShapeReachesSwift`.
+
+### A18 slice 72 (2026-12-03): Work mode's call screening behind an ⓘ
+
+Walk-through g6-life-04 3: below the fold, Work mode's Spam protection ran four grey paragraphs (what's blocked, the
+scam warning, the web lookup, the phone's own list), then "One app screens calls" and its three paragraphs, then a
+three-line gold "Recognise callers · let Navilife check…" sentence used as a link with its own note under it. Core:
+`SpamProtectionRules.INFO_TITLE` / `INFO_SPOKEN`, `infoLines(fold)` (HINT first, then the warning, the lookup, the
+system list, `CallScreeningRules.ONE_SCREENER_LINES` and, on the Fold, `RECOGNISE_INFO`), `recogniseRow()`
+("Recognise callers" · "Allow"). Fold: `WorkInfoSheet.kt` (`WorkSectionHead`, the label with a 48 dp ⓘ;
+`WorkInfoSheet`, a Dialog sheet rising on the appear spring, reduced motion a cross-fade); `SpamProtectionSection`
+keeps the summary, Suspected spam, the block list, + Block a number, Open default apps and Advanced, and Recognise
+callers is a `NotifyChoiceRowView` asking for contacts and the call log. Mac: the label's ⓘ is a popover with
+`infoLines(fold: false)`; the paragraphs and One app screens calls are gone from the sheet. Tests:
+`CallSpamTest.spamProtectionInfoHoldsEveryExplanation`, `WorkScreensTest` (no explanation or "Recognise callers · "
+sentence on any page shot, the ⓘ present; by hand the ⓘ opens a sheet saying what's blocked and how to switch back,
+shot `work/inner-dark-spam-info`, Close puts it away), the bridge test's `infoLines` / `recogniseRow` asserts.
+Still to do in g6e 3: FAMILY's and ALWAYS NOTIFY's one-sentence notes, Watch for requests' three paragraphs and the
+page title's ⓘ.

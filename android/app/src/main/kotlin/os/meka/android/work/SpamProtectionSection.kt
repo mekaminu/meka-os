@@ -49,6 +49,7 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.goals.GoalAddRowView
 import os.meka.android.goals.GoalAddSheetFrame
+import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.BlockedCallerRules
 import os.meka.core.domain.CallScreeningRules
@@ -81,6 +82,7 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
         recognising = CallerLookup.allowed(context)
     }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var info by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var refused by remember { mutableStateOf(false) }
     val enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false))
@@ -97,19 +99,17 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
             } finally { busy = false }
         }
     }
+    if (info) WorkInfoSheet(SpamProtectionRules.INFO_TITLE, SpamProtectionRules.infoLines(fold = true)) { info = false }
     if (adding) BlockAddSheetView(BlockedCallerRules.sheetProblem(refused), busy, onTyped = { refused = false }, onAdd = ::block,
         onClose = { adding = false; refused = false })
 
     Column(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text("SPAM PROTECTION", style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+        // Walk-through 2026-12-01 A18: what spam protection blocks, the scam warning, the web lookup, the phone's own
+        // list, "One app screens calls" and what Recognise callers reads are said behind the label's ⓘ, not on the page.
+        WorkSectionHead("SPAM PROTECTION", SpamProtectionRules.INFO_SPOKEN, SPAM_INFO_TAG) { info = true }
         Crossfade(blocked.line, animationSpec = MekaMotion.appear(reduced), label = "blocked-line") { line ->
             Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
-        Text(SpamProtectionRules.HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text(os.meka.core.domain.NumberLookupRules.HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
-        // Scam call fix, slice 2: the warning over the call screen when a stranger rings through.
-        Text(os.meka.core.domain.InCallWarningRules.SETTINGS_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text(SpamProtectionRules.SYSTEM_LIST_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
         // Suspected spam (8b c): numbers MEKA's AI flagged from their message, waiting for Block or Not spam.
         AnimatedVisibility(blocked.suspects.isNotEmpty(), enter = enter, exit = exit) {
             Text(SuspectedSpamRules.TITLE, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
@@ -162,9 +162,6 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
         }
         // Walk-through week 5, A17: "+ Block a number" is a card row opening the number's sheet, not an open box on the page.
         GoalAddRowView(BlockedCallerRules.addRow, Modifier.testTag(BLOCK_ADD_ROW_TAG)) { refused = false; adding = true }
-        Text(CallScreeningRules.ONE_SCREENER_TITLE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-            modifier = Modifier.padding(top = MekaSpace.xs))
-        CallScreeningRules.ONE_SCREENER_LINES.forEach { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
         Text(CallScreeningRules.OPEN_DEFAULT_APPS, style = MekaType.caption, color = Meka.colors.textPrimary,
             modifier = Modifier.inkAction().clickable(role = Role.Button) {
                 haptics.tick()
@@ -207,20 +204,19 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
                 }
             }
         }
+        // Walk-through 2026-12-01 A18: Recognise callers is one card row ("Recognise callers" · "Allow" ›) asking Android
+        // for contacts and the call log; what it reads is said behind the ⓘ.
         AnimatedVisibility(!recognising, enter = enter, exit = exit) {
-            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                Text("Recognise callers · let Navilife check your contacts and recent calls, name who left a message, and say how an unknown call ended", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                    modifier = Modifier.inkAction().clickable(role = Role.Button) {
-                        haptics.tick(); runCatching { ask.launch(CallerLookup.PERMISSIONS) }
-                    }.minTouch())
-                Text(
-                    "Read on this phone only, never sent. Without it, only family and always-notify are always let through.",
-                    style = MekaType.caption, color = Meka.colors.textTertiary,
-                )
+            NotifyChoiceRowView(SpamProtectionRules.recogniseRow(), Modifier.testTag(RECOGNISE_ROW_TAG)) {
+                haptics.tick(); runCatching { ask.launch(CallerLookup.PERMISSIONS) }
             }
         }
     }
 }
+
+/** The tags the screen tests find Spam protection's ⓘ and Recognise callers' row by. */
+const val SPAM_INFO_TAG = "spam-info"
+const val RECOGNISE_ROW_TAG = "recognise-callers-row"
 
 /** The tag the screen tests find Spam protection's "+ Block a number" row by. */
 const val BLOCK_ADD_ROW_TAG = "block-add-row"

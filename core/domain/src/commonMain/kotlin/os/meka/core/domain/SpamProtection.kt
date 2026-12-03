@@ -34,6 +34,33 @@ object SpamProtectionRules {
     const val OFF_WARNING = "Off · spoofed numbers and repeat unknown callers can ring again. Your block list still works."
     const val OFF_CONFIRM = "Turn spam protection off? Spoofed and repeat unknown callers will ring until you turn it back on."
 
+    /*
+     * Walk-through 2026-12-01 A18 (g6e 3): Work mode's call screening was pages of sentences under SPAM PROTECTION
+     * (what it blocks, the scam warning, the web lookup, the phone's own list, "One app screens calls" and a three-line
+     * gold "Recognise callers" sentence). The page now keeps the numbers and the things you change; every explanation
+     * sits behind an ⓘ by the section's label, and Recognise callers is one card row ("Recognise callers" · "Allow" ›).
+     */
+    /** The ⓘ sheet's title, and what a screen reader hears on the ⓘ. */
+    const val INFO_TITLE = "Spam protection"
+    const val INFO_SPOKEN = "About spam protection"
+    const val RECOGNISE_TITLE = "Recognise callers"
+    const val RECOGNISE_VALUE = "Allow"
+    const val RECOGNISE_INFO = "Recognise callers lets Navilife check your contacts and recent calls, name who left a " +
+        "message, and say how an unknown call ended. They're read on this phone only, never sent. Without them, only " +
+        "family and always-notify are always let through."
+
+    /** Recognise callers' row while the phone hasn't let Navilife read contacts and the call log. */
+    fun recogniseRow(): NotifyChoiceRow = NotifyChoiceRow(RECOGNISE_TITLE, RECOGNISE_VALUE, "$RECOGNISE_TITLE, $RECOGNISE_VALUE")
+
+    /**
+     * What the ⓘ says, in order: what's blocked (the lead), the warning over the call screen, the web lookup, why the
+     * phone's own list doesn't show them, then "One app screens calls" ([CallScreeningRules.ONE_SCREENER_LINES]) and,
+     * on the Fold ([fold]), what Recognise callers reads. The Mac has no calls of its own, so it leaves the last out.
+     */
+    fun infoLines(fold: Boolean): List<String> =
+        listOf(HINT, InCallWarningRules.SETTINGS_LINE, NumberLookupRules.HINT, SYSTEM_LIST_LINE) +
+            CallScreeningRules.ONE_SCREENER_LINES + if (fold) listOf(RECOGNISE_INFO) else emptyList()
+
     /**
      * The Fold's Health row (role lost or switched off), or null when all's well or on the Mac. Health's attention rows
      * feed Today's line, so a lost role shows as "Spam calls · can ring … · Fix" on Today in red.

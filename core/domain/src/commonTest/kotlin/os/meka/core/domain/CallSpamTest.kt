@@ -202,4 +202,20 @@ class CallSpamTest {
         assertEquals(3, CallScreeningRules.ONE_SCREENER_LINES.size)
         assertTrue(CallScreeningRules.ONE_SCREENER_LINES.last().contains("Caller ID & spam app"))
     }
+
+    /** Walk-through 2026-12-01 A18: Spam protection's explanations live behind its ⓘ, the Fold's with Recognise callers. */
+    @Test fun spamProtectionInfoHoldsEveryExplanation() {
+        val fold = SpamProtectionRules.infoLines(fold = true)
+        val mac = SpamProtectionRules.infoLines(fold = false)
+        assertEquals(SpamProtectionRules.HINT, fold.first())
+        assertTrue(fold.containsAll(CallScreeningRules.ONE_SCREENER_LINES))
+        assertTrue(fold.contains(InCallWarningRules.SETTINGS_LINE) && fold.contains(NumberLookupRules.HINT) && fold.contains(SpamProtectionRules.SYSTEM_LIST_LINE))
+        assertEquals(SpamProtectionRules.RECOGNISE_INFO, fold.last())
+        assertEquals(fold.dropLast(1), mac)
+        assertEquals(fold.size, fold.toSet().size)
+        val row = SpamProtectionRules.recogniseRow()
+        assertEquals("Recognise callers", row.title)
+        assertEquals("Allow", row.value)
+        assertEquals("Recognise callers, Allow", row.spoken)
+    }
 }

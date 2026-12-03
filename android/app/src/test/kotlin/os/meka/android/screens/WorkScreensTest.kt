@@ -31,6 +31,8 @@ import os.meka.android.work.AT_WORK_NOTE
 import os.meka.android.work.COMMUTE_TO_WORK_TAG
 import os.meka.android.work.CALL_ASSISTANT_TAG
 import os.meka.android.work.BLOCK_ADD_ROW_TAG
+import os.meka.android.work.SPAM_INFO_TAG
+import os.meka.android.work.WORK_INFO_SHEET_TAG
 import os.meka.android.work.WATCH_ADD_GROUP_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -56,6 +58,7 @@ import os.meka.android.work.WORK_COLUMN_MAX
 import os.meka.android.work.WorkPane
 import os.meka.android.work.callAssistantNote
 import os.meka.core.domain.CallScreeningRules
+import os.meka.core.domain.SpamProtectionRules
 import os.meka.core.domain.CommuteChoiceRules
 import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.WhatsAppCallRules
@@ -236,6 +239,18 @@ class WorkScreensTest {
                 useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: Spam protection still has an open Number to block box")
         if (compose.onAllNodes(hasTestTag(BLOCK_ADD_ROW_TAG) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: no + Block a number row")
+        }
+        // Walk-through 2026-12-01 A18: Spam protection's explanations sit behind its ⓘ, not as paragraphs on the page,
+        // and Recognise callers is a card row, not a three-line gold sentence.
+        if (compose.onAllNodes(hasContentDescription(SpamProtectionRules.INFO_SPOKEN) and hasClickAction() and hasTestTag(SPAM_INFO_TAG),
+                useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: Spam protection has no ⓘ")
+        for (line in SpamProtectionRules.infoLines(fold = true) + CallScreeningRules.ONE_SCREENER_TITLE) {
+            if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) or hasText(line), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: \"${line.take(40)}…\" is still on the page, not behind Spam protection's ⓘ")
+            }
+        }
+        if (compose.onAllNodes(hasText("Recognise callers · ", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: Recognise callers is still a sentence")
         }
         // Walk-through week 5, A17: WhatsApp calls' switch is a card row saying On/Off.
         val waOn = ApplicationProvider.getApplicationContext<ShotApplication>().whatsAppCalls.settings.value.on
@@ -482,6 +497,22 @@ class WorkScreensTest {
         }
         wa.setMessage("")
         turns(500)
+        // Walk-through 2026-12-01 A18: Spam protection's ⓘ opens a sheet saying what it blocks first and how to switch
+        // back to another caller-ID app; Close puts it away.
+        fun infoOpen() = compose.onAllNodes(hasTestTag(WORK_INFO_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (infoOpen()) fail("Work: an ⓘ sheet is open before the ⓘ is tapped")
+        compose.onNodeWithTag(SPAM_INFO_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!infoOpen()) fail("Work: Spam protection's ⓘ opened no sheet")
+        for (line in listOf(SpamProtectionRules.HINT, CallScreeningRules.ONE_SCREENER_LINES.last())) {
+            if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()) fail("Work: Spam protection's ⓘ doesn't say \"${line.take(40)}…\"")
+        }
+        compose.onNodeWithTag(WORK_INFO_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-spam-info"))
+        compose.onAllNodes(hasText("Close") and hasClickAction() and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (infoOpen()) fail("Work: Close left Spam protection's ⓘ sheet open")
         // Walk-through week 5, A17: + Block a number opens its sheet; something that isn't a number keeps it open saying
         // why, under the number, with nothing blocked; a real number and Block put it on the list and close the sheet.
         fun blockSheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

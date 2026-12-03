@@ -2147,6 +2147,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(BlockedCallerRules.shared.macReportHint(number: "01632960691").contains("7726"))
         XCTAssertFalse(BlockedCallersView.companion.EMPTY.has(number: "01632 960691"))
         XCTAssertEqual(CallScreeningRules.shared.ONE_SCREENER_LINES.count, 3)
+        // Walk-through 2026-12-01 A18: the explanations sit behind Spam protection's ⓘ; the Mac's leave out Recognise callers.
+        let macInfo = SpamProtectionRules.shared.infoLines(fold: false)
+        XCTAssertEqual(macInfo.first, SpamProtectionRules.shared.HINT)
+        XCTAssertEqual(SpamProtectionRules.shared.infoLines(fold: true).count, macInfo.count + 1)
+        XCTAssertEqual(SpamProtectionRules.shared.recogniseRow().spoken, "Recognise callers, Allow")
     }
 
     func testSpamProtectionIsAlwaysOnAndReachesSwift() {
