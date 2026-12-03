@@ -115,13 +115,15 @@ class WeekAheadTest {
         val v = view()
         assertEquals(
             listOf(
+                "Tue 13 Oct 18:00 · Parents' evening — who's going?",
                 "Thu 15 Oct · Max and Felix are off and you're in the office — who's covering?",
-                "Tue 13 Oct 18:00 · Parents' evening",
                 "Fri 16 Oct · Date night — sitter and plans sorted?",
                 "Sun 18 Oct 10:00 · OTFC U10 v Hilltop — who's taking them?",
             ),
             v.sync,
         )
+        // Walk-through 2026-12-01, A17: in the week's order, and every line asks something (not the diary again).
+        assertTrue(v.sync.all { it.endsWith("?") })
         // Working from home on the INSET day: nobody needs to cover, and it isn't lit.
         val home = view(i = inputs(homeDays = setOf(mon + 3)))
         assertTrue(home.sync.none { it.contains("who's covering") })

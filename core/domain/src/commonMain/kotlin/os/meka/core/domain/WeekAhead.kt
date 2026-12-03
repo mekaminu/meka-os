@@ -353,39 +353,45 @@ object WeekAheadRules {
         return WeekSyncLine(line.substring(0, at), line.substring(at + 3))
     }
 
-    /** The family sync for the week: things that need both of them. */
+    /** What a family event's sync line asks (walk-through 2026-12-01, A17: a sync line is a question, not the diary again). */
+    const val FAMILY_ASK = "who's going?"
+
+    /**
+     * The family sync for the week: things that need both of them, each a question ("who's covering?", "who's taking
+     * them?", "sitter sorted?", "who's going?"), in the week's order: by day, a day's untimed lines first, then by time
+     * (walk-through 2026-12-01, A17: the boys' days off used to lead whatever their day).
+     */
     fun sync(inputs: WeekAheadInputs, days: List<Long>, window: (Long) -> DayWindow, cal: LocalCalendar): List<String> {
-        val out = mutableListOf<String>()
+        // (day, minute key: -1 for no time, else the start), then the order found.
+        val out = mutableListOf<Triple<Long, Long, String>>()
         // The boys off while Meka is in the office (each stretch once, on its first such day).
         val offSeen = mutableSetOf<String>()
         for (d in days) {
             if (!isOfficeDay(inputs.work, d)) continue
             for (t in SchoolRules.onDay(inputs.school, d, inputs.holidays)) {
                 if (t.kind != SchoolKind.OFF || !offSeen.add(t.id)) continue
-                out += "${CivilDate.shortLabel(d)} · ${SchoolRules.offSubject(t.who)} and you're in the office — who's covering?"
+                out += Triple(d, -1L, "${CivilDate.shortLabel(d)} · ${SchoolRules.offSubject(t.who)} and you're in the office — who's covering?")
             }
         }
         for (d in days) {
             val w = window(d)
             inputs.events.filter { FootballRules.isClubFixture(it) && it.overlaps(w) && (it.allDay || it.startAtMs >= w.startMs) }
-                .sortedBy { it.startAtMs }
                 .forEach { e ->
                     val time = if (e.allDay) "" else " ${hhmm(e.startAtMs, cal)}"
-                    out += "${CivilDate.shortLabel(d)}$time · ${e.title.trim()} — who's taking them?"
+                    out += Triple(d, if (e.allDay) -1L else e.startAtMs, "${CivilDate.shortLabel(d)}$time · ${e.title.trim()} — who's taking them?")
                 }
             if (DateNightRules.kept(inputs.dateNight, d)) {
                 val booked = d in inputs.dateNight!!.booked
-                out += "${CivilDate.shortLabel(d)} · Date night" + if (booked) " — booked; sitter sorted?" else " — sitter and plans sorted?"
+                out += Triple(d, cal.toEpochMs(d, inputs.dateNight!!.startMin), "${CivilDate.shortLabel(d)} · Date night" + if (booked) " — booked; sitter sorted?" else " — sitter and plans sorted?")
             }
             inputs.events.filter { isFamilyEvent(it) && !FootballRules.isClubFixture(it) && it.overlaps(w) }
                 .filter { e -> if (e.allDay) d == maxOf(e.startAtMs.floorDiv(CivilDate.DAY_MS), days.first()) else e.startAtMs >= w.startMs }
-                .sortedBy { it.startAtMs }
                 .forEach { e ->
                     val time = if (e.allDay) "" else " ${hhmm(e.startAtMs, cal)}"
-                    out += "${CivilDate.shortLabel(d)}$time · ${e.title.trim()}"
+                    out += Triple(d, if (e.allDay) -1L else e.startAtMs, "${CivilDate.shortLabel(d)}$time · ${e.title.trim()} — $FAMILY_ASK")
                 }
         }
-        return out.distinct().take(MAX_SYNC)
+        return out.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }.distinct().take(MAX_SYNC)
     }
 
     /** "4 office days · 1 from home · 2 matches · Theo and Finn off Fri · date night Fri"; [QUIET] when there's nothing. */

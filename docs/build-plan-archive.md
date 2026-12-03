@@ -8774,3 +8774,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   a0d1508 + the fix: the first push counted "8-digit code" on the merged tree as typed, but the row draws it with a
   no-break space (LoneWordGlue), so it read 0; the count now reads every line back as plain words.
   ca0a9bb, ci run 47119101448 green.
+
+### Found and fixing, week 6 — A17 slice 61 (2026-12-03): Week ahead's family sync asks, in order
+
+- Walk-through g3b 7: "To sort out with Morgan" listed Fri 23 Oct (the boys off on an office day) first, then Wed 21,
+  Thu 22 and Sat 24, and the family events (swimming, parents' evening, football training) were the day cards' lines
+  again with no question; the one-state's title read "To sort out together".
+- `WeekAheadRules.sync` (core): lines are keyed by (day, untimed first, then start time; date night at its start) and
+  sorted before `distinct().take(MAX_SYNC)`; a family event ends "— who's going?" (`FAMILY_ASK`), so every line asks.
+  Fold `WeekAheadPane` and Mac `WeekAheadSheet` show the core's lines unchanged.
+- Tests: `WeekAheadTest.theFamilySyncListsWhatNeedsThemBoth` (Tue's parents' evening before Thu's INSET, every line
+  ends "?"); `WeekAheadScreensTest` names the partner in the one and many states and checks each shot's sync is in the
+  week's order, every line asks and the title is "To sort out with Morgan". Core, Fold + Mac; Mac checked nightly.
+  core-verify 5039 tests green.

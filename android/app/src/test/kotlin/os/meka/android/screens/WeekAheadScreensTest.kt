@@ -127,12 +127,14 @@ class WeekAheadScreensTest {
             core.tick()
             // Week 4's walk-through (A12): empty is an empty week, work mode off too, not the default office days.
             core.setWorkSchedule(listOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30, fill != Fill.EMPTY)
+            // Walk-through 2026-12-01, A17: his partner is named in every filled state, so the family sync says
+            // "To sort out with Morgan" in one and many alike.
+            if (fill != Fill.EMPTY) core.setAboutYou(AboutField.PARTNER_NAME, "Morgan")
             if (fill == Fill.MANY) {
                 core.setWorkDayHours(4, 9 * 60, 15 * 60 + 30)
                 // Walk-through 2026-11-22 A1 (g3b 1): Thursday as Tomorrow, the bedside and Shut down have it (ShotLife):
                 // the gym and the school call (tasks, which the week ahead doesn't list) and the water bill due.
                 ShotLife.addThursday(core, core.todayEpochDay() + 1)
-                core.setAboutYou(AboutField.PARTNER_NAME, "Morgan")
                 core.addAboutYouChild("Alex, U7, Oakfield School")
                 core.addAboutYouChild("Sam, U10, Oakfield School")
                 check(core.addSchool("INSET 23 Oct") != null)
@@ -283,6 +285,11 @@ class WeekAheadScreensTest {
         val v = core.weekAheadView.value
         if (v.days.map { it.label }.firstOrNull()?.startsWith("Wed") != true) fail("$name: the week starts ${v.days.firstOrNull()?.label}, not today (Wed)")
         check(core, name)
+        // Walk-through 2026-12-01, A17 (g3b 7): the family sync asks, in the week's order, under one title.
+        if (v.sync.any { !it.endsWith("?") }) fail("$name: a family sync line only repeats the diary (${v.sync})")
+        val order = v.sync.map { line -> v.days.indexOfFirst { line.startsWith(it.label.substringBefore(" ·")) } }
+        if (order != order.sorted()) fail("$name: the family sync is out of the week's order (${v.sync})")
+        if (fill != Fill.EMPTY && WeekAheadRules.syncTitle() != "To sort out with Morgan") fail("$name: the sync says \"${WeekAheadRules.syncTitle()}\"")
         // Walk-through 2026-11-02 A9: the heads-up's On and its times are whole targets.
         ScreenShots.assertWholeTargets(compose, name)
         when (fill) {
