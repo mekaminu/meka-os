@@ -8737,3 +8737,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   attached.
 - Tests: `NewsFollowsTest` (no line with none or two followed; the line at the most, and `canFollowMore` false);
   `NewsReadFacadeTest` (the shorter note). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
+  93ffdc1, ci run 47086648726 green.
