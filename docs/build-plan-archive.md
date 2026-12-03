@@ -8654,4 +8654,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   already gold words). Tests: `EveningShutdownTest.shutDownIsThePagesOneGoldButton`; `ShutdownScreensTest.assertOneGold`
   on every shot from `ShutdownGold`/`WakeGold` semantics marks (at most one gold, and it's Shut down; none once shut
   down; Set alarm outlined), and the feeling shot checks Lighten tomorrow is outlined; `MekaCoreBridgeTests`.
-  Core, Fold + Mac; Mac checked nightly. core-verify 5028 tests green.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5028 tests green. b5d85dc, ci run 47028065796 green.
