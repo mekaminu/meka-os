@@ -218,3 +218,20 @@ class VoiceNotesTest {
         assertEquals(VoiceNoteRules.ordered(two), VoiceNoteRules.decode(VoiceNoteRules.encodeList(two)))
     }
 }
+
+/** Walk-through 2026-12-01 A18: Voice notes in the Life page shape: a blank page's line and how in one card, the note behind the ⓘ. */
+class VoiceNotesPageShapeTest {
+    @Test
+    fun theBlankPageSaysItOnceInShortSentences() {
+        assertEquals("No voice notes yet.", VoiceNoteRules.EMPTY_LINE)
+        assertEquals("No voice notes on this Mac yet.", VoiceNoteRules.MAC_EMPTY_LINE)
+        listOf(VoiceNoteRules.EMPTY_HOW, VoiceNoteRules.MAC_EMPTY_HOW).forEach { how ->
+            assertTrue(how.contains("“take a voice note”"), "curly quotes, as on the other pages")
+            assertFalse(how.contains(" · "), "a sentence, not a header run on with a dot")
+            assertTrue(how.endsWith("."))
+            assertFalse(how.contains("No voice notes"), "the line isn't said again under it")
+        }
+        assertFalse("phone" in VoiceNoteRules.MAC_EMPTY_HOW + VoiceNoteRules.MAC_EMPTY_LINE)
+        assertEquals("Close", VoiceNoteRules.CLOSE)
+    }
+}

@@ -3696,6 +3696,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(rules.named(onToday: true, name: CallChoiceRules.shared.ON))
     }
 
+    func testVoiceNotesPageShapeReachesSwift() {
+        // Walk-through 2026-12-01 A18: a blank Voice notes sheet says it once, in one card; the note sits behind the ⓘ.
+        XCTAssertEqual(VoiceNoteRules.shared.MAC_EMPTY_LINE, "No voice notes on this Mac yet.")
+        XCTAssertTrue(VoiceNoteRules.shared.MAC_EMPTY_HOW.contains("take a voice note"))
+        XCTAssertTrue(VoiceNoteRules.shared.MAC_NOTE.contains("this Mac"))
+    }
+
     func testCountdownsInfoReachesSwift() {
         // Walk-through 2026-12-01 A18: Countdowns' help sits behind the title's ⓘ, as on every Life page.
         XCTAssertTrue(CountdownRules.shared.INFO.contains("appear here on their own"))

@@ -96,7 +96,7 @@ internal val LIFE_INFO_SPACE = 6.dp
 internal fun LifePageHeader(
     title: String, info: String, infoOpen: Boolean, titleModifier: Modifier = Modifier,
     quietAdd: Boolean = false,
-    onInfo: () -> Unit, onAdd: () -> Unit,
+    onInfo: () -> Unit, onAdd: (() -> Unit)?,
 ) {
     val reduced = Meka.reducedMotion
     // The title's laid-out lines (BasicText reports them as it measures), so a two-line title's ⓘ can follow its last line
@@ -172,7 +172,8 @@ internal fun LifePageHeader(
                     }
                 }
             }
-            LifeAddButton(quiet = quietAdd, onClick = onAdd)
+            // A page added to from elsewhere (Voice notes, from Capture) has no + Add (walk-through 2026-12-01 A18).
+            if (onAdd != null) LifeAddButton(quiet = quietAdd, onClick = onAdd)
         }
         AnimatedVisibility(
             infoOpen,
@@ -396,6 +397,23 @@ internal fun LifeEmptyCard(line: String, button: String, modifier: Modifier = Mo
                 .clickable(role = Role.Button) { onClick() }.minTouch()
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
         )
+    }
+}
+
+/**
+ * A blank page that is added to from elsewhere (Voice notes, from Capture or Talk): its one line and how to add one,
+ * in one raised card with no button (walk-through 2026-12-01 A18: Voice notes said it in sentences on the bare page).
+ */
+@Composable
+internal fun LifeEmptyNote(line: String, how: String, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(shape).lightCardEdge(shape)
+            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m).testTag(LIFE_EMPTY_TAG),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) {
+        Text(os.meka.core.domain.LoneWordGlue.kept(line), style = MekaType.body, color = Meka.colors.textPrimary)
+        Text(os.meka.core.domain.LoneWordGlue.kept(how), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
     }
 }
 

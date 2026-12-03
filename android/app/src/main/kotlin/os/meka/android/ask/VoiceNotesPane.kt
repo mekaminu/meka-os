@@ -70,14 +70,15 @@ import os.meka.core.facade.MekaCore
  * first — when, how long, the words (three lines; tap for all), ▶ Play / ■ Stop, Keep (past 30 days) or Let it go,
  * Make cards (the words through the AI's tidy-up, when it hasn't answered yet) and Delete with Undo. Everything here
  * stays on the phone; only Make cards sends the words. Slice 2: a tidied note shows the tidy note, "Mentions …", and
- * (opened) his own words under YOUR WORDS.
+ * (opened) his own words under YOUR WORDS. Walk-through 2026-12-01 A18: Close, the title's ⓘ holding what happens to a
+ * recording (no paragraph at the foot), and a blank page's line in one raised card.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; rows stagger in 40 ms apart and leave with
- * the list's item motion; a note's words unfold on the expand spring; Play's label and the lines cross-fade. Reduced
+ * the list's item motion; the ⓘ's words unfold on the expand spring (LifePageParts); a note's words unfold on the expand spring; Play's label and the lines cross-fade. Reduced
  * motion: cross-fades.
  */
 @Composable
-fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Close") {
+fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = VoiceNoteRules.CLOSE) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
@@ -89,6 +90,7 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Cl
     var undo by remember { mutableStateOf<VoiceNote?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var making by remember { mutableStateOf<String?>(null) }
+    var infoOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         VoiceNoteStore.sweep(context, System.currentTimeMillis())
@@ -170,13 +172,25 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Cl
             Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         }
+        // Walk-through 2026-12-01 A18: the Life page header, its ⓘ holding what happens to a recording (it sat open
+        // at the foot); no + Add, a note being made from Capture or Talk.
         item(key = "title") {
-            Text(VoiceNoteRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.VOICE_NOTES)).appear(rememberAppearance(0)))
+            LifePageHeader(
+                VoiceNoteRules.TITLE, VoiceNoteRules.NOTE, infoOpen,
+                titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.VOICE_NOTES)).appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                onAdd = null,
+            )
         }
+        // A blank page says so once, in one raised card; with notes, the count and time recorded.
         item(key = "summary") {
-            Crossfade(if (notes == null) "" else VoiceNoteRules.summary(list), animationSpec = MekaMotion.appear(reduced), label = "voice-notes-summary") { s ->
-                Text(LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
+            Crossfade(if (notes == null) null else list.isEmpty(), animationSpec = MekaMotion.appear(reduced), label = "voice-notes-summary") { empty ->
+                when (empty) {
+                    true -> LifeEmptyNote(VoiceNoteRules.EMPTY_LINE, VoiceNoteRules.EMPTY_HOW, Modifier.appear(rememberAppearance(1)))
+                    false -> Text(LoneWordGlue.kept(VoiceNoteRules.summary(list)), style = MekaType.body, color = Meka.colors.textSecondary,
+                        modifier = Modifier.appear(rememberAppearance(1)))
+                    null -> Unit
+                }
             }
         }
         item(key = "line") {
@@ -212,10 +226,6 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Cl
                 onMakeCards = { makeCards(n) },
                 onDelete = { delete(n) },
             )
-        }
-        item(key = "note") {
-            Text(LoneWordGlue.kept(VoiceNoteRules.NOTE), style = MekaType.caption, color = quietInk(),
-                modifier = Modifier.animateItem().padding(top = MekaSpace.l))
         }
     }
 }

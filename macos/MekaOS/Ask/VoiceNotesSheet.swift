@@ -6,9 +6,11 @@ import SwiftUI
 /// this Mac keeps, newest first — when, how long, the tidy note or the words (three lines; click for all, with YOUR
 /// WORDS under a tidied note), "Mentions …", ▶ Play / ■ Stop, ✦ Make cards (the words through the AI's tidy-up, when it
 /// hasn't answered yet), Keep (past 30 days) or Let it go, and Delete with Undo. Recordings are decrypted in memory
-/// to play and never written out; only Make cards sends the words.
+/// to play and never written out; only Make cards sends the words. Walk-through 2026-12-01 A18: the Life page header
+/// (title and an ⓘ holding what happens to a recording, no + Add), and a blank sheet's line, how to make a note and
+/// New voice note in one raised card.
 ///
-/// Motion: the sheet scale-fades (system); the summary and the line cross-fade; notes stagger in and leave on the
+/// Motion: the sheet scale-fades (system); the ⓘ's words unfold (LifePageHeader); the summary and the line cross-fade; notes stagger in and leave on the
 /// expand spring; a note's words unfold on the expand spring (tick); Play (light haptic) cross-fades to ■ Stop; Keep
 /// blends to the accent; Make cards (light) says "Reading it…" until the AI answers. Reduced motion: cross-fades.
 struct VoiceNotesSheet: View {
@@ -24,6 +26,7 @@ struct VoiceNotesSheet: View {
     @State private var making: String?
     @State private var line: String?
     @State private var undo: VoiceNote?
+    @State private var infoOpen = false
     private let store = MacVoiceNoteStore.shared
 
     var body: some View {
@@ -31,13 +34,24 @@ struct VoiceNotesSheet: View {
         let notes = store.notes ?? []
         let rows = model.voiceNoteRows(notes)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(rules.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
-            Text(store.notes == nil ? "" : LoneWordGlue.shared.kept(line: rules.summary(notes: notes, onMac: true)))
-                .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: notes.count)
-                .staggeredAppear(1)
+            LifePageHeader(title: rules.TITLE, info: rules.MAC_NOTE, palette: palette, infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
+            Group {
+                if store.notes != nil && notes.isEmpty {
+                    LifeEmptyNote(
+                        line: rules.MAC_EMPTY_LINE, how: LoneWordGlue.shared.kept(line: rules.MAC_EMPTY_HOW), palette: palette,
+                        button: "New voice note", onTap: newVoiceNote
+                    )
+                    .transition(.opacity)
+                } else {
+                    Text(store.notes == nil ? "" : LoneWordGlue.shared.kept(line: rules.summary(notes: notes, onMac: true)))
+                        .font(MekaType.body).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                }
+            }
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: notes.count)
+            .staggeredAppear(1)
             if let line {
                 HStack(spacing: MekaSpace.xs) {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -78,17 +92,10 @@ struct VoiceNotesSheet: View {
                 .animation(MekaMotion.expand(reduced: reduceMotion), value: rows.map(\.id))
             }
             .frame(maxHeight: 460)
-            Text(LoneWordGlue.shared.kept(line: rules.MAC_NOTE)).font(MekaType.caption).foregroundStyle(palette.smallInk(dark: scheme == .dark))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, MekaSpace.xs)
             HStack {
-                Button("New voice note") {
-                    dismiss()
-                    // After this sheet has gone, so the recording sheet isn't asked for while one is still up.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(400))
-                        model.startVoiceNote()
-                    }
+                // A blank sheet's card holds New voice note, so it shows here only beside notes.
+                if !notes.isEmpty {
+                    Button("New voice note", action: newVoiceNote)
                 }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -101,6 +108,15 @@ struct VoiceNotesSheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
         .onAppear { store.sweep(recording: VoiceNoteController.shared.recordingId) }
         .onDisappear { stopPlaying() }
+    }
+
+    private func newVoiceNote() {
+        dismiss()
+        // After this sheet has gone, so the recording sheet isn't asked for while one is still up.
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            model.startVoiceNote()
+        }
     }
 
     private func stopPlaying() {

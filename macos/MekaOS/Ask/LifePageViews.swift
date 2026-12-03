@@ -15,6 +15,9 @@ struct LifePageHeader: View {
     /// True while the page is blank: its empty card's button is the one gold action, so + Add is outlined (walk-through
     /// 2026-12-01 A16, `LifePageRules.addIsGold`).
     var quietAdd: Bool = false
+    /// False on a page added to from elsewhere (Voice notes, from the capture field or Talk): no + Add (walk-through
+    /// 2026-12-01 A18).
+    var showsAdd: Bool = true
     let onAdd: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
@@ -36,8 +39,10 @@ struct LifePageHeader: View {
                 .accessibilityLabel(LifePageRules.shared.INFO_LABEL)
                 .accessibilityValue(infoOpen ? "Shown" : "Hidden")
                 Spacer()
-                LifeAddButton(quiet: quietAdd, palette: palette, action: onAdd)
-                    .layoutPriority(1)
+                if showsAdd {
+                    LifeAddButton(quiet: quietAdd, palette: palette, action: onAdd)
+                        .layoutPriority(1)
+                }
             }
             if infoOpen {
                 Text(info).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -184,6 +189,34 @@ struct LifeEmptyCard: View {
             Button(button, action: onTap)
                 .buttonStyle(.borderedProminent)
                 .tint(palette.accent)
+        }
+        .padding(MekaSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+    }
+}
+
+/// A blank page that is added to from elsewhere (Voice notes): its line and how to add one in one raised card, with
+/// its one button when the page has one (walk-through 2026-12-01 A18: Voice notes said it in sentences on the page).
+struct LifeEmptyNote: View {
+    let line: String
+    let how: String
+    let palette: MekaPalette
+    var button: String?
+    var onTap: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+            Text(line).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(how).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let button {
+                Button(button, action: onTap)
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.accent)
+                    .padding(.top, MekaSpace.xs)
+            }
         }
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)

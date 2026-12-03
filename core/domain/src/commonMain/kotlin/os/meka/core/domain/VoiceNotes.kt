@@ -103,6 +103,21 @@ object VoiceNoteRules {
     const val PLAY = "▶ Play"
     const val STOP_PLAYING = "■ Stop"
     const val EMPTY = "No voice notes yet · hold the 🎙 in Capture and talk, or say “take a voice note” to Talk"
+    /**
+     * Walk-through 2026-12-01 A18: a blank Voice notes page said it in sentences on the bare page (a three-line header,
+     * a three-line note under it). It now says it once, in one raised card: [EMPTY_LINE] over [EMPTY_HOW] (the Mac's
+     * [MAC_EMPTY_LINE] over [MAC_EMPTY_HOW]), and what happens to a recording ([NOTE], [MAC_NOTE]) sits behind the
+     * title's ⓘ, as on every Life page.
+     */
+    const val EMPTY_LINE = "No voice notes yet."
+    const val EMPTY_HOW = "Hold the 🎙 in Capture and talk, or say “take a voice note” to Talk."
+    const val MAC_EMPTY_LINE = "No voice notes on this Mac yet."
+    const val MAC_EMPTY_HOW = "Hold the mic by the capture field, or say “take a voice note” to Talk."
+
+    /** The page's way back, as on every Life page. */
+    const val CLOSE = "Close"
+
+    /** What the ⓘ by the title unfolds. */
     const val NOTE = "Recordings stay on this phone, encrypted, and go after 30 days unless you keep them. Only the words go to Navilife's AI, when it pulls out what to add."
     const val PLAY_FAILED = "Couldn't play that recording"
 

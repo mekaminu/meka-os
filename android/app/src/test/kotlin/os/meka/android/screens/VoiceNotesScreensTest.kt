@@ -29,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.LIFE_EMPTY_TAG
 import os.meka.android.ask.VOICE_NOTE_ACTIONS_TAG
 import os.meka.android.ask.VOICE_NOTE_TITLE_TAG
 import os.meka.android.ask.VoiceNotesPane
@@ -38,6 +39,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.VoiceNote
 import os.meka.core.domain.VoiceNoteRules
@@ -192,10 +194,11 @@ class VoiceNotesScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, VoiceNoteRules.TITLE)
-        val summary = VoiceNoteRules.summary(notes)
-        if (!onScreen(summary)) fail("$name: the summary \"$summary\" isn't on screen")
+        val summary = if (notes.isEmpty()) null else VoiceNoteRules.summary(notes)
+        if (summary != null && !onScreen(summary)) fail("$name: the summary \"$summary\" isn't on screen")
+        assertPageShape(name, empty = notes.isEmpty())
         val rows = core.voiceNoteRows(notes, onMac = false)
-        val lines = listOf(summary, VoiceNoteRules.NOTE) + rows.flatMap { listOfNotNull(it.peopleLine, it.cardsLine) }
+        val lines = listOfNotNull(summary, VoiceNoteRules.EMPTY_HOW.takeIf { notes.isEmpty() }) + rows.flatMap { listOfNotNull(it.peopleLine, it.cardsLine) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertEachOneLine(compose, name, listOf("✦ " + VoiceNoteRules.MAKE_CARDS, VoiceNoteRules.KEEP, "Kept", VoiceNoteRules.DELETE))
@@ -224,9 +227,47 @@ class VoiceNotesScreensTest {
         return core
     }
 
+    /**
+     * Walk-through 2026-12-01 A18: in the Life page shape: Close, one ⓘ by the title with what happens to a recording
+     * behind it (not open at the foot); a blank page says so once, in one raised card holding its line and how to
+     * make a note, with no sentence on the bare page.
+     */
+    private fun assertPageShape(name: String, empty: Boolean) {
+        if (compose.onAllNodes(hasText(VoiceNoteRules.CLOSE) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Close")
+        val i = compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL), useUnmergedTree = true).fetchSemanticsNodes()
+        if (i.size != 1) fail("$name: ${i.size} ⓘ by the title")
+        if (i[0].config.getOrNull(SemanticsProperties.StateDescription) != "Hidden") fail("$name: the ⓘ's words are open before it's tapped")
+        if (onScreen("Recordings stay")) fail("$name: what happens to a recording is open on the page")
+        if (compose.onAllNodes(hasText(LifePageRules.ADD), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: + Add on a page added to from Capture")
+        val card = compose.onAllNodes(hasTestTag(LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (!empty) {
+            if (card.isNotEmpty()) fail("$name: the empty card shows beside notes")
+            return
+        }
+        if (card.size != 1) fail("$name: ${card.size} empty cards")
+        val box = card[0].boundsInRoot
+        listOf(VoiceNoteRules.EMPTY_LINE, "take a voice note").forEach { t ->
+            val n = compose.onAllNodes(SemanticsMatcher("shows \"$t\"") { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { DateGlue.plain(it.text).contains(t) }
+            }, useUnmergedTree = true).fetchSemanticsNodes()
+            if (n.isEmpty()) fail("$name: \"$t\" isn't on screen")
+            if (n.none { box.contains(it.boundsInRoot.center) }) fail("$name: \"$t\" sits outside the empty card")
+        }
+        if (onScreen("No voice notes yet ·")) fail("$name: the old one-line header is still on the page")
+    }
+
     /** Works by hand: a row opens to say how long it's kept; Keep keeps it; Delete deletes it with Undo; Undo puts it back. */
     private fun byHand(core: MekaCore) {
         val name = "voice-notes-by-hand"
+        // A18: the ⓘ unfolds what happens to a recording and folds it away again.
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        compose.onAllNodes(info, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { onScreen("Recordings stay") }
+        if (!onScreen("Recordings stay")) fail("$name: the ⓘ didn't open")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("voice-notes", "cover-dark-info"))
+        compose.onAllNodes(info, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { !onScreen("Recordings stay") }
+        if (onScreen("Recordings stay")) fail("$name: the ⓘ didn't close")
         val row = core.voiceNoteRows(VoiceNoteStore.notes.value.orEmpty(), onMac = false).single()
         val open = compose.onAllNodes(hasContentDescription(row.title + ". ", substring = true) and hasClickAction())
         if (open.fetchSemanticsNodes().isEmpty()) fail("$name: the row can't be opened")

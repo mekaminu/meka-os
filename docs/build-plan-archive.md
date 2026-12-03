@@ -8910,3 +8910,15 @@ bottom) holding its state, its line and the TouchPill, the pill on `surface` so 
 its heading above. Mac: `SpeakUpSheet.muteCard` the same (surfaceRaised, `lightCardEdge`). No core change. Tests:
 `SpeakUpAutonomyScreensTest` fails if the mute's state or its button sit outside one Mute card (the One state and by
 hand after Mute for 2 hours).
+
+### A18 slice 71 (2026-12-03): Voice notes in the Life page shape
+
+Walk-through g5-ask-02 9: a blank Voice notes page was all sentences ("No voice notes yet · hold the 🎙 in Capture…" as
+a three-line header and the three-line recording note under it), no card and no ⓘ. Core: `VoiceNoteRules.EMPTY_LINE`
+/ `EMPTY_HOW` (Mac `MAC_EMPTY_LINE` / `MAC_EMPTY_HOW`), `CLOSE`; `NOTE` / `MAC_NOTE` are now what the ⓘ unfolds. Fold:
+`VoiceNotesPane` uses `LifePageHeader` with no + Add (its `onAdd` is now nullable; a note is made from Capture or Talk),
+a blank page shows `LifeEmptyNote` (one raised card, line over how, no button), and the note at the foot is gone. Mac:
+`LifePageHeader(showsAdd: false)`, a blank sheet's `LifeEmptyNote` holds New voice note (the footer's shows only beside
+notes). Tests: `VoiceNotesPageShapeTest` (core), `VoiceNotesScreensTest.assertPageShape` (Close, one hidden ⓘ, no
++ Add, the line and how inside one card, no note open on the page; by hand the ⓘ opens and closes, shot
+`voice-notes/cover-dark-info`), `testVoiceNotesPageShapeReachesSwift`.
