@@ -8665,3 +8665,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `quietMore`, Car's All dates and Stop timer in the page's ink. Tests: `LifePageTest.carHasOneGoldActionPlusAddOrOnABlankPageAddTheCarsDates`,
   the Bluetooth card's rows never lit; `CarScreensTest` checks every non-blank shot has one gold + Add and no gold link;
   `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5029 tests green. 8fa59b6, ci run 47031290769 green.
+- **Slice 50 (2026-12-03, A16 part: Work mode's top half).** Confirmed in the code: Work mode drew the filled gold Stop /
+  Start work now and, beside it, five gold-filled day circles, gold − and + on every time, a gold "own hours" line and gold
+  chevron on each day row, the gold "Using these hours · tap to use the switch only" link, gold Back to my hours and Same
+  as usual, and (when the call assistant was on but Android hadn't let it screen) a second filled gold Let Navilife screen
+  calls (g6e 4). New core `WorkPageGold`: the switch is the page's one filled gold button; picked work days are filled in
+  ink (text colour on the page colour), the steppers' glyphs (`StepGlyph`/`TimeStepper` gained `ink`, Work passes it;
+  Habits and Notifications unchanged), the own-hours line, Back to my hours, Same as usual and the hours link are in the
+  page's ink, the chevron grey; Let Navilife screen calls is outlined in gold. Mac: the switch label from the core, Back
+  to my hours and Same as usual in ink, the day toggles tinted ink, the day rows' line and chevron as the Fold. Tests:
+  `WorkPageGoldTest`; `WorkScreensTest` checks every shot has exactly one filled gold button and the hours line in ink;
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5031 tests green. Remains for Work mode: the
+  lower sections' gold links (spam protection, Recognise callers, Messages, Discord, watch for requests, Remove / Pick
+  another entry).

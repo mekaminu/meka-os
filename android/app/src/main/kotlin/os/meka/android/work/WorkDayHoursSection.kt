@@ -66,7 +66,7 @@ internal fun WorkDayHoursSection(
 @Composable
 private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, onSet: (Int, Int) -> Unit, onClear: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val lineColor by animateColorAsState(if (row.own) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "day-hours-line")
+    val lineColor by animateColorAsState(if (row.own) Meka.colors.textPrimary else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "day-hours-line")
     val chevron by animateFloatAsState(if (open) 90f else 0f, if (reduced) MekaMotion.appear<Float>(true) else MekaMotion.expand<Float>(false), label = "day-hours-chevron")
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -78,7 +78,7 @@ private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, on
             Crossfade(row.line, Modifier.weight(1f), MekaMotion.appear(reduced), label = "day-hours-text") { line ->
                 Text(line, style = MekaType.itemMeta, color = lineColor)
             }
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(chevron))
+            Text("›", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.rotate(chevron))
         }
         AnimatedVisibility(
             open,
@@ -86,10 +86,10 @@ private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, on
             exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
         ) {
             Column(Modifier.fillMaxWidth().padding(start = MekaSpace.m)) {
-                TimeStepper("${row.dayShort} start", row.startMinute, Modifier) { onSet(it, row.endMinute) }
-                TimeStepper("${row.dayShort} end", row.endMinute, Modifier) { onSet(row.startMinute, it) }
+                TimeStepper("${row.dayShort} start", row.startMinute, Modifier, ink = true) { onSet(it, row.endMinute) }
+                TimeStepper("${row.dayShort} end", row.endMinute, Modifier, ink = true) { onSet(row.startMinute, it) }
                 if (row.own) {
-                    Text("Same as usual", style = MekaType.caption, color = Meka.colors.accent,
+                    Text(os.meka.core.domain.WorkPageGold.SAME_AS_USUAL, style = MekaType.caption, color = Meka.colors.textPrimary,
                         modifier = Modifier.clickable(role = Role.Button) { onClear() }.minTouch())
                 }
             }

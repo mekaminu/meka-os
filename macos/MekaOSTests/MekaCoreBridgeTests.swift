@@ -5271,6 +5271,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(CarPageRules.shared.gold(action: LifePageRules.shared.ADD, blank: false))
         XCTAssertFalse(CarPageRules.shared.gold(action: CarPageRules.shared.ALL_DATES, blank: false))
         XCTAssertFalse(CarPageRules.shared.gold(action: ParkingTimerRules.shared.STOP, blank: false))
+        // Walk-through 2026-12-01 A16: Work mode's one gold button is the switch; Back to my hours is in ink.
+        XCTAssertEqual(WorkPageGold.shared.switchLabel(atWork: true), "Stop work now")
+        XCTAssertTrue(WorkPageGold.shared.gold(label: WorkPageGold.shared.START))
+        XCTAssertFalse(WorkPageGold.shared.gold(label: WorkPageGold.shared.BACK))
+        XCTAssertTrue(WorkPageGold.shared.outlined(label: WorkPageGold.shared.SCREEN_CALLS))
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))

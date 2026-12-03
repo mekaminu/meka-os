@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.goldAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -130,8 +131,8 @@ const val SCREEN_UNKNOWN_TAG = "call-row:screen-unknown"
 internal enum class CallSheet { ASSISTANT, UNKNOWN }
 
 /** The hours' own switch line, either way. */
-internal const val HOURS_ON_LINE = "Using these hours · tap to use the switch only"
-internal const val HOURS_OFF_LINE = "Switch only · tap to use these hours"
+internal const val HOURS_ON_LINE = os.meka.core.domain.WorkPageGold.HOURS_ON
+internal const val HOURS_OFF_LINE = os.meka.core.domain.WorkPageGold.HOURS_OFF
 
 /** Under the call assistant's switch. */
 internal fun callAssistantNote() =
@@ -225,12 +226,15 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
         Text(LoneWordGlue.kept(work.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
 
         Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            PillButton(if (work.atWork) "Stop work now" else "Start work now", filled = true) {
+            // Walk-through 2026-12-01 A16: the switch is the page's one gold button (WorkPageGold).
+            val switchLabel = os.meka.core.domain.WorkPageGold.switchLabel(work.atWork)
+            PillButton(switchLabel, filled = os.meka.core.domain.WorkPageGold.gold(switchLabel)) {
                 haptics.tick(); scope.launch { core.setWorkSwitch(!work.atWork) }
             }
             if (work.switchedManually) {
-                Text("Back to my hours", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { scope.launch { core.workBackToSchedule() } }.minTouch())
+                Text(os.meka.core.domain.WorkPageGold.BACK, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                    modifier = Modifier.clickable(role = Role.Button) { scope.launch { core.workBackToSchedule() } }
+                        .semantics { goldAction = false }.minTouch())
             }
         }
 
@@ -244,15 +248,16 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
                 }
             }
         }
-        TimeStepper("Usual start", schedule.startMinute, Modifier.appear(rememberAppearance(2))) { save(schedule.copy(startMinute = it)) }
-        TimeStepper("Usual end", schedule.endMinute, Modifier.appear(rememberAppearance(2))) { save(schedule.copy(endMinute = it)) }
+        TimeStepper("Usual start", schedule.startMinute, Modifier.appear(rememberAppearance(2)), ink = true) { save(schedule.copy(startMinute = it)) }
+        TimeStepper("Usual end", schedule.endMinute, Modifier.appear(rememberAppearance(2)), ink = true) { save(schedule.copy(endMinute = it)) }
         WorkDayHoursSection(schedule, Modifier.appear(rememberAppearance(2)),
             onSet = { d, a, b -> scope.launch { core.setWorkDayHours(d, a, b) } },
             onClear = { d -> scope.launch { core.clearWorkDayHours(d) } })
         Text(
             LoneWordGlue.kept(if (schedule.enabled) HOURS_ON_LINE else HOURS_OFF_LINE),
-            style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { save(schedule.copy(enabled = !schedule.enabled)) }.minTouch(),
+            style = MekaType.caption, color = Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { save(schedule.copy(enabled = !schedule.enabled)) }
+                .semantics { goldAction = false }.minTouch(),
         )
 
         Spacer(Modifier.height(MekaSpace.m))
@@ -341,7 +346,8 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
             enter = if (Meka.reducedMotion) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
             exit = if (Meka.reducedMotion) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
         ) {
-            PillButton("Let Navilife screen calls", filled = true) {
+            PillButton(os.meka.core.domain.WorkPageGold.SCREEN_CALLS, filled = false,
+                outlined = os.meka.core.domain.WorkPageGold.outlined(os.meka.core.domain.WorkPageGold.SCREEN_CALLS)) {
                 MekaCallScreeningService.roleRequest(context)?.let { runCatching { askScreening.launch(it) } }
             }
         }
@@ -721,8 +727,9 @@ private fun Label(text: String, index: Int) {
 @Composable
 private fun DayChip(isoDay: Int, on: Boolean, onToggle: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "day-bg")
-    val fg by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "day-fg")
+    // Walk-through 2026-12-01 A16: a work day is picked in ink (the text colour), not gold, so the switch stays the one gold.
+    val bg by animateColorAsState(if (on) Meka.colors.textPrimary else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "day-bg")
+    val fg by animateColorAsState(if (on) Meka.colors.background else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "day-fg")
     val name = LocalClock.DAY_SHORT[isoDay - 1]
     // A31: an off day is surfaceRaised on Light's page (1.1:1), so in Light it has a 1 dp edge in the track ink.
     val edge = if (on) null else LightInk.pillEdge(Meka.colors, Meka.theme.isDark)
@@ -747,25 +754,30 @@ private fun DayChip(isoDay: Int, on: Boolean, onToggle: () -> Unit) {
 internal val DAY_CHIP_TARGET_WIDTH = 44.dp
 
 @Composable
-internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, onChange: (Int) -> Unit) {
+internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, ink: Boolean = false, onChange: (Int) -> Unit) {
     val day = LocalClock.MINUTES_PER_DAY
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.LESS, "$label 15 minutes earlier", atEnd = false,
-            tag = "work-step-less-$label") { onChange((minute - STEP_MINUTES + day) % day) }
+            tag = "work-step-less-$label", ink = ink) { onChange((minute - STEP_MINUTES + day) % day) }
         Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.MORE, "$label 15 minutes later", atEnd = true,
-            tag = "work-step-more-$label") { onChange((minute + STEP_MINUTES) % day) }
+            tag = "work-step-more-$label", ink = ink) { onChange((minute + STEP_MINUTES) % day) }
     }
 }
 
 @Composable
-private fun PillButton(label: String, filled: Boolean, onClick: () -> Unit) {
+private fun PillButton(label: String, filled: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else Meka.colors.accent,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (filled) Meka.colors.accent else Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        modifier = Modifier.fillMaxWidth().clip(shape)
+            .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
+            // Walk-through 2026-12-01 A16: an offer beside the one gold switch is outlined in gold, not a second fill.
+            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .clickable(role = Role.Button) { onClick() }
+            .semantics { goldAction = filled }
+            .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )
 }
 

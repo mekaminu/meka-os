@@ -189,6 +189,14 @@ class WorkScreensTest {
         ScreenShots.assertWholeTargets(compose, name, narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
         // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
         ScreenShots.assertSteppersEndOnTheEdge(compose, name, "work", if (w.atWork) "Stop work now" else "Start work now")
+        // Walk-through 2026-12-01 A16: the switch is Work mode's one filled gold button; the hours line (and Back to my
+        // hours, Let Navilife screen calls when shown) are not.
+        val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (gold.size != 1) fail("$name: ${gold.size} filled gold buttons on Work mode, not one (the switch)")
+        val quiet = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (quiet.isEmpty()) fail("$name: no hours line in the page's ink")
         // Unfolded, the column keeps to Fasting's 600 dp, centred, so Stop work now and the steppers don't sit at the far edge.
         val pane = compose.onNodeWithTag("work-pane").fetchSemanticsNode().boundsInRoot
         val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot

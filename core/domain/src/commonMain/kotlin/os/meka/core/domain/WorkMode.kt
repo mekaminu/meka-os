@@ -756,3 +756,29 @@ class WorkMode(
         const val ENTITY_ID = "work"
     }
 }
+
+/**
+ * Walk-through 2026-12-01 A16: Work mode had several gold things at once: the filled Stop work now, five gold day
+ * circles, gold − and + on every time, a gold "own hours" line and chevron on each day, the gold "Using these hours"
+ * link, Back to my hours, Same as usual, and a second filled gold Let Navilife screen calls. Now the page's one gold
+ * action is the switch ([START] or [STOP]); every other action keeps its tap but is drawn in the page's ink, the work
+ * days are picked in ink (filled in the text colour, not gold) and Let Navilife screen calls is outlined in gold.
+ */
+object WorkPageGold {
+    const val START = "Start work now"
+    const val STOP = "Stop work now"
+    const val BACK = "Back to my hours"
+    const val SAME_AS_USUAL = "Same as usual"
+    const val SCREEN_CALLS = "Let Navilife screen calls"
+    const val HOURS_ON = "Using these hours · tap to use the switch only"
+    const val HOURS_OFF = "Switch only · tap to use these hours"
+
+    /** The switch's label for [atWork]. */
+    fun switchLabel(atWork: Boolean): String = if (atWork) STOP else START
+
+    /** Whether the action labelled [label] is the page's one filled gold button. */
+    fun gold(label: String): Boolean = label == START || label == STOP
+
+    /** Whether [label] is outlined in gold (an offer that waits on a setup step), not filled and not in ink. */
+    fun outlined(label: String): Boolean = label == SCREEN_CALLS
+}

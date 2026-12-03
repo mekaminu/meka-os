@@ -45,11 +45,12 @@ struct WorkSheet: View {
                 .contentTransition(.opacity)
                 .staggeredAppear(0)
             HStack(spacing: MekaSpace.m) {
-                Button(atWork ? "Stop work now" : "Start work now") { model.setWorkSwitch(!atWork) }
+                // Walk-through 2026-12-01 A16: the switch is Work mode's one gold button (WorkPageGold); the rest is in ink.
+                Button(WorkPageGold.shared.switchLabel(atWork: atWork)) { model.setWorkSwitch(!atWork) }
                     .buttonStyle(.borderedProminent)
                 if model.work?.switchedManually == true {
-                    Button("Back to my hours") { model.workBackToSchedule() }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent)
+                    Button(WorkPageGold.shared.BACK) { model.workBackToSchedule() }
+                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary)
                         .transition(.opacity)
                 }
             }
@@ -70,6 +71,8 @@ struct WorkSheet: View {
                     .toggleStyle(.button)
                 }
             }
+            // A16: the picked work days in ink, not the gold tint, so the switch stays the one gold.
+            .tint(palette.textPrimary)
             .staggeredAppear(2)
             stepper("Usual start", value: $start).staggeredAppear(2)
             stepper("Usual end", value: $end).staggeredAppear(2)
@@ -662,10 +665,10 @@ struct WorkSheet: View {
                 HStack {
                     Text(row.dayShort).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary).frame(width: 44, alignment: .leading)
                     Text(row.line).font(MekaType.itemMeta)
-                        .foregroundStyle(row.own ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(row.own ? palette.textPrimary : palette.textSecondary)
                         .contentTransition(.opacity)
                     Spacer()
-                    Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.accent)
+                    Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .rotationEffect(.degrees(open ? 90 : 0))
                 }
                 .contentShape(Rectangle())
@@ -677,8 +680,8 @@ struct WorkSheet: View {
                     dayStepper("\(row.dayShort) start", value: start) { model.setWorkDayHours(isoDay: day, startMinute: $0, endMinute: end) }
                     dayStepper("\(row.dayShort) end", value: end) { model.setWorkDayHours(isoDay: day, startMinute: start, endMinute: $0) }
                     if row.own {
-                        Button("Same as usual") { model.clearWorkDayHours(isoDay: day) }
-                            .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.caption)
+                        Button(WorkPageGold.shared.SAME_AS_USUAL) { model.clearWorkDayHours(isoDay: day) }
+                            .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary).font(MekaType.caption)
                     }
                 }
                 .padding(.leading, MekaSpace.m)

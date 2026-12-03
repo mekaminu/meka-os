@@ -26,7 +26,7 @@ object StepGlyphSpec {
 }
 
 @Composable
-fun StepGlyph(glyph: String, description: String, atEnd: Boolean, tag: String? = null, onClick: () -> Unit) {
+fun StepGlyph(glyph: String, description: String, atEnd: Boolean, tag: String? = null, ink: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.let { m -> tag?.let { m.testTag(it) } ?: m }
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(MekaRadius.m))
@@ -35,7 +35,8 @@ fun StepGlyph(glyph: String, description: String, atEnd: Boolean, tag: String? =
             .sizeIn(minWidth = MekaSpace.touch, minHeight = MekaSpace.touch),
         contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.Center,
     ) {
-        Text(glyph, style = MekaType.itemTitle, color = Meka.colors.accent, textAlign = TextAlign.Center,
+        // Walk-through 2026-12-01 A16: [ink] draws the glyph in the page's ink where another action is the page's one gold.
+        Text(glyph, style = MekaType.itemTitle, color = if (ink) Meka.colors.textPrimary else Meka.colors.accent, textAlign = TextAlign.Center,
             modifier = Modifier.let { m -> tag?.let { m.testTag("$it-glyph") } ?: m })
     }
 }
