@@ -8664,4 +8664,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `quietMore` (Car passes it; other Life pages unchanged) and a `GoldAction` semantics mark. Mac: `LifePageCardView`'s
   `quietMore`, Car's All dates and Stop timer in the page's ink. Tests: `LifePageTest.carHasOneGoldActionPlusAddOrOnABlankPageAddTheCarsDates`,
   the Bluetooth card's rows never lit; `CarScreensTest` checks every non-blank shot has one gold + Add and no gold link;
-  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5029 tests green.
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5029 tests green. 8fa59b6, ci run 47031290769 green.
