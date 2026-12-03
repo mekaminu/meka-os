@@ -209,6 +209,10 @@ internal fun LifeAddButton(quiet: Boolean, modifier: Modifier = Modifier, onClic
     )
 }
 
+/** Walk-through 2026-12-01 A16: whether a text action is drawn in gold, for the screen tests' one-gold check. */
+internal val GoldActionKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("GoldAction")
+internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.goldAction by GoldActionKey
+
 /** + Add's tag while it is the gold action, and while it has stepped back for an empty card's button. */
 internal const val LIFE_ADD_GOLD_TAG = "life-add-gold"
 internal const val LIFE_ADD_QUIET_TAG = "life-add-quiet"
@@ -252,7 +256,7 @@ internal fun LifeNumberTiles(tiles: List<PageTile>, modifier: Modifier = Modifie
  * most five rows (name, grey line, the day or time on the right), or the card's empty line.
  */
 @Composable
-internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore: () -> Unit, onRow: (PageRow) -> Unit) {
+internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, quietMore: Boolean = false, onMore: () -> Unit, onRow: (PageRow) -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
@@ -268,8 +272,10 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
             )
             Box(Modifier.weight(1f))
             card.more?.let { m ->
-                Text("$m ›", style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
+                // Walk-through 2026-12-01 A16: [quietMore] draws the link in the page's ink where + Add is the one gold action.
+                Text("$m ›", style = MekaType.caption, color = if (quietMore) Meka.colors.textPrimary else Meka.colors.accent, maxLines = 1, softWrap = false,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+                        .semantics { goldAction = !quietMore }
                         .minTouch().padding(horizontal = MekaSpace.xs))
             }
         }

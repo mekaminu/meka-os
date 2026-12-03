@@ -163,6 +163,16 @@ class CarScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("car", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertOneGoldAdd(compose, name)
+        // Walk-through 2026-12-01 A16: Car many had about nine gold things to tap; + Add is now its one gold action, and
+        // All dates, Find my car, See all, Allow and Stop timer are in the page's ink.
+        if (fill != Fill.EMPTY) {
+            val goldAdd = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+            if (goldAdd != 1) fail("$name: $goldAdd gold + Add, not one")
+            val goldLinks = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+            if (goldLinks.isNotEmpty()) fail("$name: ${goldLinks.size} gold links beside + Add")
+            val quietLinks = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).fetchSemanticsNodes()
+            if (quietLinks.isEmpty()) fail("$name: no card link or Stop timer to check")
+        }
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertShows(compose, name, ParkingRules.TITLE)

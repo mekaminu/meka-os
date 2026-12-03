@@ -342,6 +342,8 @@ fun CarPane(
             item(key = "card-${c.key}") {
                 LifePageCard(
                     c, Modifier.animateItem().appear(rememberAppearance(2 + i)),
+                    // Walk-through 2026-12-01 A16: + Add is the page's one gold action; All dates, Find my car, See all and Allow are in its ink.
+                    quietMore = !CarPageRules.gold(c.more.orEmpty(), CarPageRules.blank(cars, rows, timers)),
                     onMore = {
                         haptics.tick()
                         when (c.key) {
@@ -442,8 +444,9 @@ fun CarPane(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Crossfade(fuel.line, animationSpec = MekaMotion.appear(reduced), modifier = Modifier.weight(1f), label = "fuel-line") { l ->
                 // g7 7: drawn through the glue, so "… about 1 km is / sent" goes down whole.
-                Text(LifePageRules.shown(l), style = MekaType.caption,
-                    color = if (fuel.state == FuelRules.OK || fuel.state == FuelRules.LOOKING) Meka.colors.textSecondary else Meka.colors.accent,
+                // Walk-through 2026-12-01 A16: the notice ("Allow location to see …") is read, not tapped, so it's never gold;
+                // Allow or Look again beside it is the sheet's one gold action.
+                Text(LifePageRules.shown(l), style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             val action = when (fuel.state) {
@@ -664,9 +667,11 @@ private fun FuelCarRow(title: String, fuel: FuelKind, open: Boolean, modifier: M
                 modifier = Modifier.weight(1f), label = "fuel-car") { l ->
                 Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
             }
-            Text("Change", style = MekaType.caption, color = Meka.colors.accent,
+            // Walk-through 2026-12-01 A16: in the sheet's ink; Allow or Look again is the Fuel sheet's one gold action.
+            Text(CarBluetoothRules.CHANGE, style = MekaType.caption,
+                color = if (CarPageRules.gold(CarBluetoothRules.CHANGE, blank = false)) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onToggle)
-                    .semantics { contentDescription = "Change fuel for $title" }.minTouch().padding(MekaSpace.xs))
+                    .semantics { contentDescription = "Change fuel for $title"; goldAction = false }.minTouch().padding(MekaSpace.xs))
         }
         AnimatedVisibility(
             open,
@@ -716,12 +721,13 @@ internal fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, on
         ) {
             ParkingTimerRules.EXTEND_MIN.forEach { m -> Chip(ParkingTimerRules.extendLabel(m), false) { onExtend(m) } }
             val end = ParkingTimerRules.endAction(row)
-            // Walk-through 2026-11-15, A21: drawn in link gold like every other bare link (Undo, Show all), so it no
-            // longer reads as switched off in tertiary grey.
-            Text(end, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
+            // Walk-through 2026-11-15, A21: never tertiary grey (it read as switched off). 2026-12-01 A16: in the page's
+            // ink, not gold, as + Add is Car's one gold action.
+            val gold = CarPageRules.gold(end, blank = false)
+            Text(end, style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClick = onEnd)
-                    .semantics { contentDescription = "$end: ${row.title}" }.minTouch().padding(MekaSpace.xs))
+                    .semantics { contentDescription = "$end: ${row.title}"; goldAction = gold }.minTouch().padding(MekaSpace.xs))
         }
     }
 }

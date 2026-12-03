@@ -5267,6 +5267,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-11-22 A15: a blank Car page says it once, with one button, no tiles or cards.
         XCTAssertTrue(CarPageRules.shared.macBlank(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY))
         XCTAssertEqual(CarPageRules.shared.ADD_FIRST, "Add the car's dates")
+        // Walk-through 2026-12-01 A16: + Add is Car's one gold action; All dates and Stop timer are quiet.
+        XCTAssertTrue(CarPageRules.shared.gold(action: LifePageRules.shared.ADD, blank: false))
+        XCTAssertFalse(CarPageRules.shared.gold(action: CarPageRules.shared.ALL_DATES, blank: false))
+        XCTAssertFalse(CarPageRules.shared.gold(action: ParkingTimerRules.shared.STOP, blank: false))
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))

@@ -205,6 +205,18 @@ class LifePageTest {
     }
 
     @Test
+    fun carHasOneGoldActionPlusAddOrOnABlankPageAddTheCarsDates() {
+        assertTrue(CarPageRules.gold(LifePageRules.ADD, blank = false))
+        assertFalse(CarPageRules.gold(LifePageRules.ADD, blank = true))
+        assertTrue(CarPageRules.gold(CarPageRules.ADD_FIRST, blank = true))
+        listOf(CarPageRules.ALL_DATES, ParkingRules.FIND, CarPageRules.FUEL_MORE, CarPageRules.BLUETOOTH_ALLOW, CarBluetoothRules.PICK,
+            ParkingTimerRules.STOP, ParkingTimerRules.CLEAR, CarBluetoothRules.CHANGE).forEach {
+            assertFalse(CarPageRules.gold(it, blank = false), it)
+            assertFalse(CarPageRules.gold(it, blank = true), it)
+        }
+    }
+
+    @Test
     fun theBluetoothCardHasARowACarAndAsksForNearbyDevicesFirst() {
         val cars = CarsView(listOf(car(CarRules.ENTITY_ID, "the Golf"), car("car2", "Car 2")), true)
         val links = mapOf("car2" to CarLink("car2", "AA:BB", "MY VW 1234"))
@@ -212,7 +224,7 @@ class LifePageTest {
         assertEquals("Car Bluetooth", c.title)
         assertEquals(listOf("The Golf", "Car 2"), c.rows.map { it.name })
         assertEquals(listOf("Pick", "Change"), c.rows.map { it.whenText })
-        assertEquals(listOf(true, false), c.rows.map { it.lit })
+        assertEquals(listOf(false, false), c.rows.map { it.lit })
         assertEquals("Bluetooth · MY VW 1234", c.rows[1].line)
         assertEquals("bt:car2", c.rows[1].key)
         assertNull(c.more)

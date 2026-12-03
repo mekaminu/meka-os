@@ -177,6 +177,16 @@ object CarPageRules {
     /** A date is lit (brass) this many days ahead. */
     const val SOON_DAYS = 7
 
+    /**
+     * Walk-through 2026-12-01 A16: Car with two cars had about nine gold things to tap (+ Add, All dates ›, Find my car ›,
+     * See all ›, Allow ›, a gold Pick on a Bluetooth row, Stop timer, and in the Fuel sheet the whole notice line and
+     * Change). Now the page's one gold action is + Add (on a blank page, [ADD_FIRST]); every card link, the timer's
+     * Stop timer and Clear, and the Fuel sheet's Change are drawn in the page's ink, still one tap. Lit dates and a
+     * timer running low stay gold: they say "soon", they aren't buttons. A sheet keeps its own one gold action (Allow or
+     * Look again in the Fuel sheet).
+     */
+    fun gold(action: String, blank: Boolean): Boolean = if (blank) action == ADD_FIRST else action == LifePageRules.ADD
+
     const val ADD_PARKED = "parked"
     const val ADD_TIMER = "timer"
     const val ADD_DATE = "date"
@@ -293,7 +303,7 @@ object CarPageRules {
 
     /**
      * Slice 4: the Car Bluetooth card, one row a car ("bt:<carId>"): the linked device ("Bluetooth · MY VW 1234") or
-     * "Not linked …", and on the right Change or Pick (lit while not linked). Without Nearby devices it asks for it.
+     * "Not linked …", and on the right Change or Pick (never lit, A16). Without Nearby devices it asks for it.
      */
     fun bluetoothCard(cars: CarsView, links: Map<String, CarLink>, allowed: Boolean): PageCard {
         if (!allowed) return LifePageRules.card(BLUETOOTH, BLUETOOTH, emptyList(), more = BLUETOOTH_ALLOW, empty = CarBluetoothRules.NEEDS_PERMISSION)
@@ -301,7 +311,8 @@ object CarPageRules {
             val link = links[c.carId]
             PageRow(
                 "bt:${c.carId}", ParkingRules.heading(c.title), CarBluetoothRules.rowLine(link),
-                if (link != null) CarBluetoothRules.CHANGE else CarBluetoothRules.PICK, link == null,
+                // A16: Pick is an action in the page's ink, not a second gold beside + Add.
+                if (link != null) CarBluetoothRules.CHANGE else CarBluetoothRules.PICK, false,
             )
         }
         return LifePageRules.card(BLUETOOTH, BLUETOOTH, rows, empty = BLUETOOTH_EMPTY)

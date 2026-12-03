@@ -8655,3 +8655,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   on every shot from `ShutdownGold`/`WakeGold` semantics marks (at most one gold, and it's Shut down; none once shut
   down; Set alarm outlined), and the feeling shot checks Lighten tomorrow is outlined; `MekaCoreBridgeTests`.
   Core, Fold + Mac; Mac checked nightly. core-verify 5028 tests green. b5d85dc, ci run 47028065796 green.
+- **Slice 49 (2026-12-03, A16 part: Car with two cars).** Confirmed in the code: Car's page drew + Add filled gold and,
+  in link gold beside it, the Dates card's All dates ›, Parked's Find my car ›, Fuel's See all ›, Bluetooth's Allow ›, a
+  Bluetooth row's lit Pick and the timer's Stop timer; the Fuel sheet's whole notice line was gold while location was
+  off, beside a gold Allow and a gold Change (g6a 3). New `CarPageRules.gold(action, blank)`: + Add is the page's one gold
+  action (a blank page's Add the car's dates); every card link, Pick, Stop timer / Clear and the sheet's Change are in
+  the page's ink, still one tap; lit dates and a timer running low stay gold (they say "soon"). `LifePageCard` gained
+  `quietMore` (Car passes it; other Life pages unchanged) and a `GoldAction` semantics mark. Mac: `LifePageCardView`'s
+  `quietMore`, Car's All dates and Stop timer in the page's ink. Tests: `LifePageTest.carHasOneGoldActionPlusAddOrOnABlankPageAddTheCarsDates`,
+  the Bluetooth card's rows never lit; `CarScreensTest` checks every non-blank shot has one gold + Add and no gold link;
+  `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5029 tests green.

@@ -112,7 +112,11 @@ struct CarSheet: View {
                     }
                 }
                 ForEach(0..<Int(view.cardCount), id: \.self) { i in
-                    LifePageCardView(card: view.cardAt(index: Int32(i)), palette: palette, onMore: openDates, onRow: { _ in openDates() })
+                    // Walk-through 2026-12-01 A16: + Add is Car's one gold action; All dates is in the page's ink.
+                    let card = view.cardAt(index: Int32(i))
+                    LifePageCardView(card: card, palette: palette,
+                                     quietMore: !CarPageRules.shared.gold(action: card.more ?? "", blank: view.tileCount == 0),
+                                     onMore: openDates, onRow: { _ in openDates() })
                         .staggeredAppear(2 + i)
                 }
             }
@@ -167,12 +171,17 @@ struct CarSheet: View {
                     }
                 }
                 // Quality gate slice 22: "Stop timer" while it runs, "Clear" once ended (never "Ended" beside "2 h left").
-                Button(rules.endAction(row: row)) {
+                // Walk-through 2026-12-01 A16: in the sheet's ink, not link gold, as + Add is Car's one gold action.
+                let end = rules.endAction(row: row)
+                Button {
                     model.endParkingTimer(carId) { line in
                         if let line { said = line; refused = false; undoCar = carId }
                     }
+                } label: {
+                    Text(end).font(MekaType.caption)
+                        .foregroundStyle(CarPageRules.shared.gold(action: end, blank: false) ? palette.accent : palette.textPrimary)
                 }
-                .buttonStyle(.link)
+                .buttonStyle(.plain)
                 .accessibilityLabel("\(rules.endAction(row: row)): \(row.title)")
             }
         }

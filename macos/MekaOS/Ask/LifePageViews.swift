@@ -103,6 +103,8 @@ struct LifeNumberTiles: View {
 struct LifePageCardView: View {
     let card: PageCard
     let palette: MekaPalette
+    /// Walk-through 2026-12-01 A16: the link in the page's ink where + Add is the page's one gold action (Car).
+    var quietMore: Bool = false
     let onMore: () -> Void
     let onRow: (PageRow) -> Void
 
@@ -117,7 +119,14 @@ struct LifePageCardView: View {
                 }
                 Spacer()
                 if let more = card.more {
-                    Button("\(more) ›", action: onMore).buttonStyle(.link).font(MekaType.caption)
+                    if quietMore {
+                        Button(action: onMore) {
+                            Text("\(more) ›").font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Button("\(more) ›", action: onMore).buttonStyle(.link).font(MekaType.caption)
+                    }
                 }
             }
             .padding(.vertical, MekaSpace.xs)
