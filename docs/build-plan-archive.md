@@ -8716,4 +8716,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   under the menu (a menu can't hold them). Tests: `NotifyQuietChoicesTest.quietHoursAreSaidOnceOnThePage`,
   `NotificationsTest.previewSaysWhatHappensNext` (quietNow); `NotificationsScreensTest` fails on the line, the heading,
   open steppers or the note on the page, and by hand sets Until inside the sheet (new shot `cover-dark-quiet-sheet`).
-  Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green. 02b1d5d, ci run 47067258057 green.
