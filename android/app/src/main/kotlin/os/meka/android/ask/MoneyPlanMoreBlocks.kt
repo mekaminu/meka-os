@@ -37,6 +37,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -229,6 +231,10 @@ internal fun ColumnScope.MoneyAddGoalFields(onAdd: (String, String) -> Unit) {
     )
 }
 
+/** Walk-through 2026-12-01 A16: whether one of Plan's three buttons is drawn gold (true) or outlined (false), for the shots. */
+internal val MoneyPlanGoldKey = SemanticsPropertyKey<Boolean>("MoneyPlanGold")
+internal var SemanticsPropertyReceiver.moneyPlanGold by MoneyPlanGoldKey
+
 /**
  * Plan's lower half, slice 2: CHALLENGES as two tiles side by side — No-spend days as this week's dots (gold = no
  * spending, dashed = not reached yet) with the count and Start / Stop counting; Fun money as a pot with what's left, a
@@ -237,7 +243,7 @@ internal fun ColumnScope.MoneyAddGoalFields(onAdd: (String, String) -> Unit) {
  */
 @Composable
 internal fun ColumnScope.MoneyChallengeTilesBlock(
-    t: MoneyChallengeTiles, onNoSpend: (Boolean) -> Unit, onFun: (Int, Boolean) -> Unit, onCap: () -> Unit,
+    t: MoneyChallengeTiles, onNoSpend: (Boolean) -> Unit, onFun: (Int, Boolean) -> Unit, onCap: () -> Unit, gold: Boolean = true,
 ) {
     val reduced = Meka.reducedMotion
     Row(Modifier.fillMaxWidth().testTag("money-challenge-tiles"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -278,11 +284,13 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
             }
             Text(
                 t.noSpend.button, style = MekaType.captionStrong, textAlign = TextAlign.Center, maxLines = 1,
-                color = if (t.noSpend.on) Meka.colors.accent else Meka.colors.onAccent,
+                // Walk-through 2026-12-01 A16: Start counting is gold only when nothing above it on Plan leads; else outlined.
+                color = if (t.noSpend.on || !gold) Meka.colors.accent else Meka.colors.onAccent,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-                    .background(if (t.noSpend.on) Meka.colors.surface else Meka.colors.accent)
+                    .background(if (t.noSpend.on || !gold) Meka.colors.surface else Meka.colors.accent)
+                    .then(if (!t.noSpend.on && !gold) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.m)) else Modifier)
                     .clickable(role = Role.Switch) { onNoSpend(!t.noSpend.on) }
-                    .testTag("money-nospend-toggle").minTouch().padding(horizontal = MekaSpace.xxs),
+                    .semantics { moneyPlanGold = gold && !t.noSpend.on }.testTag("money-nospend-toggle").minTouch().padding(horizontal = MekaSpace.xxs),
             )
         }
         Column(

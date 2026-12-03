@@ -8626,3 +8626,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Tests: `NeedsYouGroupsTest.toDecideHasOneGoldButton`, `NeedsYouScreensTest.coverMany`'s `assertOneGold` (one gold
   button, Go through outlined beside the stack's Done →), `MacNeedsYouGroupsTests.testToDecideHasOneGoldButton`.
   Core, Fold + Mac; Mac checked nightly. core-verify 5026 tests green.
+- **Slice 46 (2026-12-03, A16 part: Money's Plan has one gold button).** Confirmed in the code: Plan drew What if I
+  save's Make it a goal (`MoneySaveCard` / `MoneySaveCardView`), Clear my cards' Use this plan (`MoneyClearCard` /
+  `MoneyClearCardView`) and the challenges' Start counting (`MoneyChallengeTilesBlock` / `MoneyChallengeTilesView`) all
+  filled gold, two side by side on the open Fold (g1a 6, g1b 5). New core rule `MoneyPlanLayout.lead(save, clear)`: the
+  first in Plan's order is gold (Make it a goal while that card shows, else Use this plan, else Start counting); the
+  others are outlined in gold (surface fill, 1 dp gold edge, gold words), still one tap. Stop counting keeps its quiet
+  look. Tests: `MoneyPlanLayoutTest.planHasOneGoldButtonTheFirstInItsOrder`; `MoneyPlanMoreScreensTest`'s
+  `assertPlanOneGold` on the cover and open-Fold challenge shots (no more than one gold button on screen, Start
+  counting outlined beside Make it a goal, read from a `MoneyPlanGold` semantics mark);
+  `MekaCoreBridgeTests.testPlanHasOneGoldButton`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green.

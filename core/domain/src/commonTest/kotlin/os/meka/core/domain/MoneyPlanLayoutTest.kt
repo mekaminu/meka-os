@@ -63,4 +63,13 @@ class MoneyPlanLayoutTest {
         assertTrue(info.any { it.startsWith("From Jul to Sep") })
         assertEquals(MoneyRules.FOOT, info.last())
     }
+
+    @Test
+    fun planHasOneGoldButtonTheFirstInItsOrder() {
+        // Walk-through 2026-12-01 A16: Make it a goal leads; Use this plan only without it; Start counting only alone.
+        assertEquals(MoneyPlanLayout.LEAD_SAVE, MoneyPlanLayout.lead(save = true, clear = true))
+        assertEquals(MoneyPlanLayout.LEAD_SAVE, MoneyPlanLayout.lead(save = true, clear = false))
+        assertEquals(MoneyPlanLayout.LEAD_CLEAR, MoneyPlanLayout.lead(save = false, clear = true))
+        assertEquals(MoneyPlanLayout.LEAD_COUNT, MoneyPlanLayout.lead(save = false, clear = false))
+    }
 }

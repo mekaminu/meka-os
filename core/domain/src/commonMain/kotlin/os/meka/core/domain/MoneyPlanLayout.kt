@@ -59,4 +59,20 @@ object MoneyPlanLayout {
     const val SET_CHALLENGE = "Set a challenge"
     const val SET_CHALLENGE_LINE = "Fun money for the week, or a cap on a category"
     const val SET_CHALLENGE_SHEET = "Set a challenge"
+
+    const val LEAD_SAVE = "save"
+    const val LEAD_CLEAR = "clear"
+    const val LEAD_COUNT = "count"
+
+    /**
+     * Plan has one gold button (walk-through 2026-12-01 A16: "Make it a goal", "Use this plan" and "Start counting" were
+     * all filled gold, two of them side by side on the open Fold). The first in Plan's order is gold: What if I save's
+     * Make it a goal while that card shows ([save]), else Clear my cards' Use this plan ([clear]), else the challenges'
+     * Start counting. The others are outlined in gold: still one tap, just not shouting.
+     */
+    fun lead(save: Boolean, clear: Boolean): String = when {
+        save -> LEAD_SAVE
+        clear -> LEAD_CLEAR
+        else -> LEAD_COUNT
+    }
 }

@@ -1,6 +1,7 @@
 package os.meka.android.ask
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.border
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -65,7 +66,7 @@ import os.meka.core.domain.MoneySaveBar
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, onTick: () -> Unit, onGoal: (Long, Int, Int) -> Unit) {
+internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, gold: Boolean = true, onTick: () -> Unit, onGoal: (Long, Int, Int) -> Unit) {
     val reduced = Meka.reducedMotion
     var amount by rememberSaveable { mutableLongStateOf(base.startPence) }
     var months by rememberSaveable { mutableIntStateOf(MoneySave.DEFAULT_MONTHS) }
@@ -132,10 +133,12 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, o
             }
         }
         Text(
-            MoneySave.MAKE_GOAL, style = MekaType.captionStrong, color = Meka.colors.onAccent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+            // Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when another leads (MoneyPlanLayout.lead).
+            MoneySave.MAKE_GOAL, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else Meka.colors.accent,
+            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (gold) Meka.colors.accent else Meka.colors.surface)
+                .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)))
                 .clickable(role = Role.Button) { onGoal(v.amountPence, months, rate) }
-                .semantics { contentDescription = "${MoneySave.MAKE_GOAL}: ${v.goalTitle}" }
+                .semantics { contentDescription = "${MoneySave.MAKE_GOAL}: ${v.goalTitle}"; moneyPlanGold = gold }
                 .testTag("money-save-goal")
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )

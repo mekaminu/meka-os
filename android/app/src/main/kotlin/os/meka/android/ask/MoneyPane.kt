@@ -830,6 +830,8 @@ fun MoneyPane(
                         })
                 }
             }
+            // Walk-through 2026-12-01 A16: Plan's one gold button, the first of Make it a goal · Use this plan · Start counting.
+            val planLead = MoneyPlanLayout.lead(save = v.save != null && has(MoneySection.SAVE), clear = v.clear != null && has(MoneySection.CLEAR))
             // Money redesign, Plan (mockup): What if I save… — worked out on this phone as he slides, Make it a goal.
             v.save?.takeIf { has(MoneySection.SAVE) }?.let { b ->
                 item(key = "save-head") {
@@ -837,7 +839,7 @@ fun MoneyPane(
                         modifier = Modifier.animateItem().padding(top = MekaSpace.m))
                 }
                 item(key = "save") {
-                    MoneySaveCard(b, Modifier.animateItem().appear(rememberAppearance(4)), onTick = { haptics.tick() }) { amount, months, rate ->
+                    MoneySaveCard(b, Modifier.animateItem().appear(rememberAppearance(4)), gold = planLead == MoneyPlanLayout.LEAD_SAVE, onTick = { haptics.tick() }) { amount, months, rate ->
                         haptics.light()
                         scope.launch { runCatching { core.moneySaveGoal(amount, months, rate) }.getOrNull()?.let(say) }
                     }
@@ -850,7 +852,7 @@ fun MoneyPane(
                         modifier = Modifier.animateItem().padding(top = MekaSpace.m))
                 }
                 item(key = "clear") {
-                    MoneyClearCard(b, Modifier.animateItem().appear(rememberAppearance(5)), onTick = { haptics.tick() }) { pay, order ->
+                    MoneyClearCard(b, Modifier.animateItem().appear(rememberAppearance(5)), gold = planLead == MoneyPlanLayout.LEAD_CLEAR, onTick = { haptics.tick() }) { pay, order ->
                         scope.launch { runCatching { core.moneyClearGoal(pay, order) }.getOrNull()?.let(say) }
                     }
                 }
@@ -944,7 +946,8 @@ fun MoneyPane(
                                         .getOrNull()?.let(say)
                                 }
                             },
-                            onCap = { haptics.tick(); said = null; setChallengeOpen = true })
+                            onCap = { haptics.tick(); said = null; setChallengeOpen = true },
+                            gold = planLead == MoneyPlanLayout.LEAD_COUNT)
                         ch.caps.forEach { ChallengeBar(it) { key -> scope.launch { runCatching { core.moneyChallengeRemove(key) }.getOrNull()?.let(say) } } }
                         ch.throughLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                     }

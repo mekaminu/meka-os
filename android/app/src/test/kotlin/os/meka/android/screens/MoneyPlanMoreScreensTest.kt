@@ -224,6 +224,7 @@ class MoneyPlanMoreScreensTest {
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.NO_SPEND) && showsText(MoneyPlanMore.FUN), "the challenges should be two tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
+        assertPlanOneGold(core, "plan-challenges-tiles-cover")
         // Walk-through A28: "Pick a week's fun money" keeps "fun money" together, and the cap row wraps whole.
         ScreenShots.assertNoLoneWords(compose, "plan-challenges-tiles-cover", listOf(MoneyPlanMore.FUN_PICK, MoneyPlanMore.CAP_ROW))
         // Walk-through A32: the week's dots are round 24 dp marks (they were ~17 dp ovals), seven of them inside the
@@ -280,6 +281,19 @@ class MoneyPlanMoreScreensTest {
         assertTrue(funSet(), "£60 should set the week's fun money on its tile")
     }
 
+    /**
+     * Walk-through 2026-12-01 A16 (g1a 6, g1b 5): the open Fold had "Make it a goal" and "Start counting" filled gold side
+     * by side. Plan has one gold button, the first of its order; Start counting is outlined while Make it a goal shows.
+     */
+    private fun assertPlanOneGold(core: MekaCore, name: String) {
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.MoneyPlanGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[os.meka.android.ask.MoneyPlanGoldKey] }
+        if (marked.count { it } > 1) fail("$name: Plan has ${marked.count { it }} gold buttons on screen, not 1")
+        if (core.moneyView.value.save == null) fail("$name: What if I save… should be on Plan to lead")
+        val toggle = compose.onNodeWithTag("money-nospend-toggle", useUnmergedTree = true).fetchSemanticsNode()
+        if (toggle.config.getOrNull(os.meka.android.ask.MoneyPlanGoldKey) != false) fail("$name: Start counting is gold beside Make it a goal")
+    }
+
     private fun funSet(): Boolean =
         compose.onAllNodes(hasTestTag("money-fun-value") and ScreenShots.plainText("£60"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
             !showsText(MoneyPlanMore.FUN_NOT_SET) && showsText("of £60")
@@ -290,6 +304,7 @@ class MoneyPlanMoreScreensTest {
         pick(MoneyTab.PLAN)
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
+        assertPlanOneGold(core, "plan-challenges-tiles-unfolded")
         // A12: the same state as the cover's shot ("Stop counting", "£60 of £60"), never the untouched tiles.
         startBothChallenges(core)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-unfolded"))

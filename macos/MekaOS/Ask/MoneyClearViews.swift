@@ -13,6 +13,8 @@ struct MoneyClearCardView: View {
     let base: MoneyClearBase
     let palette: MekaPalette
     let reduced: Bool
+    /// Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when Make it a goal leads.
+    var gold: Bool = true
     let onPlan: (Int64, String) -> Void
     @State private var pay: Int64? = nil
     @State private var order: String = MoneyClear.shared.BY_RATE
@@ -75,9 +77,10 @@ struct MoneyClearCardView: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.captionStrong)
-            .foregroundStyle(goal != nil ? palette.onAccent : palette.textTertiary)
+            .foregroundStyle(goal == nil ? palette.textTertiary : (gold ? palette.onAccent : palette.accent))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(goal != nil ? palette.accent : palette.surfaceRaised, in: Capsule())
+            .background(goal == nil ? palette.surfaceRaised : (gold ? palette.accent : palette.surface), in: Capsule())
+            .overlay(Capsule().stroke(palette.accent, lineWidth: goal != nil && !gold ? 1 : 0))
             .accessibilityLabel("\(MoneyClear.shared.USE): \(goal ?? MoneyClear.shared.NOT_AT_PACE)")
             // Layout rule (c): how this is worked out is said once, behind Plan's foot ⓘ (MoneyTabs.info).
         }

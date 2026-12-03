@@ -1,6 +1,7 @@
 package os.meka.android.ask
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.border
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,7 +55,7 @@ import os.meka.core.domain.MoneyClearRow
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier, onTick: () -> Unit, onPlan: (Long, String) -> Unit) {
+internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier, gold: Boolean = true, onTick: () -> Unit, onPlan: (Long, String) -> Unit) {
     val reduced = Meka.reducedMotion
     var pay by rememberSaveable { mutableLongStateOf(base.startPence) }
     var order by rememberSaveable { mutableStateOf(MoneyClear.BY_RATE) }
@@ -110,11 +111,13 @@ internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier,
         val goal = v.goalTitle
         Text(
             MoneyClear.USE, style = MekaType.captionStrong,
-            color = if (goal != null) Meka.colors.onAccent else Meka.colors.textTertiary,
+            // Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when Make it a goal leads.
+            color = when { goal == null -> Meka.colors.textTertiary; gold -> Meka.colors.onAccent; else -> Meka.colors.accent },
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-                .background(if (goal != null) Meka.colors.accent else Meka.colors.surfaceRaised)
+                .background(when { goal == null -> Meka.colors.surfaceRaised; gold -> Meka.colors.accent; else -> Meka.colors.surface })
+                .then(if (goal != null && !gold) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
                 .clickable(role = Role.Button) { onPlan(v.payPence, order) }
-                .semantics { contentDescription = "${MoneyClear.USE}: ${goal ?: MoneyClear.NOT_AT_PACE}" }
+                .semantics { contentDescription = "${MoneyClear.USE}: ${goal ?: MoneyClear.NOT_AT_PACE}"; moneyPlanGold = gold && goal != null }
                 .testTag("money-clear-use")
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )

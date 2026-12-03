@@ -13,6 +13,8 @@ struct MoneySaveCardView: View {
     let base: MoneySaveBase
     let palette: MekaPalette
     let reduced: Bool
+    /// Walk-through 2026-12-01 A16: Plan's one gold button (MoneyPlanLayout.lead); outlined in gold otherwise.
+    var gold: Bool = true
     let onGoal: (Int64, Int32, Int32) -> Void
     @State private var amount: Int64? = nil
     @State private var months: Int32 = MoneySave.shared.DEFAULT_MONTHS
@@ -96,9 +98,10 @@ struct MoneySaveCardView: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.captionStrong)
-            .foregroundStyle(palette.onAccent)
+            .foregroundStyle(gold ? palette.onAccent : palette.accent)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(palette.accent, in: Capsule())
+            .background(gold ? palette.accent : palette.surface, in: Capsule())
+            .overlay(Capsule().stroke(palette.accent, lineWidth: gold ? 0 : 1))
             .accessibilityLabel("\(MoneySave.shared.MAKE_GOAL): \(v.goalTitle)")
             // Layout rule (c): how this is worked out is said once, behind Plan's foot ⓘ (MoneyTabs.info).
         }

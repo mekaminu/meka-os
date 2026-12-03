@@ -5508,4 +5508,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MailTidiedAskRules.shared.available(b: b, e: promo, nowMs: now).contains(MailTidiedAction.notJunk))
         XCTAssertEqual(MailTidiedAskRules.shared.notJunkLabel(from: "Prize Desk"), "Not junk · keep Prize Desk")
     }
+
+    /// Walk-through 2026-12-01 A16: Plan has one gold button, the first of Make it a goal · Use this plan · Start counting.
+    func testPlanHasOneGoldButton() {
+        let r = MoneyPlanLayout.shared
+        XCTAssertEqual(r.lead(save: true, clear: true), r.LEAD_SAVE)
+        XCTAssertEqual(r.lead(save: false, clear: true), r.LEAD_CLEAR)
+        XCTAssertEqual(r.lead(save: false, clear: false), r.LEAD_COUNT)
+    }
 }

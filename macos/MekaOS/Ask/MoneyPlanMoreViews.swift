@@ -171,6 +171,8 @@ struct MoneyChallengeTilesView: View {
     let onNoSpend: (Bool) -> Void
     let onFun: (Int32, Bool) -> Void
     let onCap: () -> Void
+    /// Walk-through 2026-12-01 A16: Start counting is gold only when nothing above it on Plan leads; else outlined.
+    var gold: Bool = true
 
     var body: some View {
         let t = tiles
@@ -241,9 +243,10 @@ struct MoneyChallengeTilesView: View {
                 onNoSpend(!ns.on)
             } label: {
                 Text(ns.button).font(MekaType.captionStrong)
-                    .foregroundStyle(ns.on ? palette.accent : palette.onAccent)
+                    .foregroundStyle(ns.on || !gold ? palette.accent : palette.onAccent)
                     .frame(maxWidth: .infinity).padding(.vertical, MekaSpace.xs)
-                    .background(ns.on ? palette.background : palette.accent, in: RoundedRectangle(cornerRadius: MekaRadius.s))
+                    .background(ns.on || !gold ? palette.background : palette.accent, in: RoundedRectangle(cornerRadius: MekaRadius.s))
+                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(palette.accent, lineWidth: !ns.on && !gold ? 1 : 0))
                     .contentShape(Rectangle())
             }
             .buttonStyle(MekaPressStyle())

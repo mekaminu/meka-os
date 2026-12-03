@@ -236,6 +236,10 @@ struct MoneySheet: View {
 
     /// Whether the chosen tab shows section [s] of [v] (MoneyTabs decides, as on the Fold).
     private func has(_ s: MoneySection, _ v: MoneyView) -> Bool { MoneyTabs.shared.shows(tab: tab, s: s, v: v) }
+    /// Walk-through 2026-12-01 A16: Plan's one gold button, the first of Make it a goal · Use this plan · Start counting.
+    private func planLead(_ v: MoneyView) -> String {
+        MoneyPlanLayout.shared.lead(save: v.save != nil && has(.save, v), clear: v.clear != nil && has(.clear, v))
+    }
 
     /// Spending and Bills draw from the month's block (this month's payday, cards and refunds live there).
     private var tabOfMonth: Bool { tab == MoneyTab.spending || tab == MoneyTab.bills || tab == MoneyTab.plan }
@@ -297,7 +301,7 @@ struct MoneySheet: View {
             if let t = v.trading, has(.trading, v) { trading(t, col).staggeredAppear(2) }
             if let m = v.month, tabOfMonth { month(m, v, col).staggeredAppear(2) }
             if let g = v.goals, has(.goals, v), on("goals", col) { moneyGoals(g, v).staggeredAppear(3) }
-            if let ch = v.challenges, has(.challenges, v), on("challenges", col) { challenges(ch).staggeredAppear(3) }
+            if let ch = v.challenges, has(.challenges, v), on("challenges", col) { challenges(ch, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_COUNT).staggeredAppear(3) }
             // Spending plans (slice 1, approved design SpendPlan.dc.html): one row opening its sheet over Money.
             if tab == MoneyTab.plan, !v.locked, !v.skeleton, on("spend-plans", col) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -491,7 +495,7 @@ struct MoneySheet: View {
             // Money redesign, Plan (mockup): What if I save… — worked out on this Mac as he slides, Make it a goal.
             if let b = v.save, has(.save, v), on("save", col) {
                 MoneyLabel(MoneySave.shared.HEAD, palette: palette).padding(.top, MekaSpace.xs).id("money-save")
-                MoneySaveCardView(base: b, palette: palette, reduced: reduceMotion) { amount, months, rate in
+                MoneySaveCardView(base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_SAVE) { amount, months, rate in
                     Task { said = await model.moneySaveGoal(amountPence: amount, months: months, rateBp: rate) }
                 }
                 .transition(.opacity)
@@ -499,7 +503,7 @@ struct MoneySheet: View {
             // Money redesign, Plan (mockup): Clear my cards — one amount a month across his cards, worked out here as he slides.
             if let b = v.clear, has(.clear, v), on("clear", col) {
                 MoneyLabel(MoneyClear.shared.HEAD, palette: palette).padding(.top, MekaSpace.xs).id("money-clear")
-                MoneyClearCardView(base: b, palette: palette, reduced: reduceMotion) { pay, order in
+                MoneyClearCardView(base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_CLEAR) { pay, order in
                     Task { said = await model.moneyClearGoal(payPence: pay, order: order) }
                 }
                 .transition(.opacity)
@@ -808,7 +812,7 @@ struct MoneySheet: View {
     /// Slice 15: CHALLENGES — the No-spend days switch and, when on, the month's days as dots (brass = no spending) with
     /// the count and the streak; fun money for the week and each category cap as a bar (brass from 90%) with what's left
     /// and the run (Remove); fields to set them.
-    private func challenges(_ ch: MoneyChallengesView) -> some View {
+    private func challenges(_ ch: MoneyChallengesView, gold: Bool) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             MoneyLabel(ch.head, palette: palette).padding(.top, MekaSpace.xs)
             // Plan's lower half, slice 2: No-spend days and Fun money as two tiles, then the caps; the Cap a category row
@@ -822,7 +826,8 @@ struct MoneySheet: View {
                         else { said = await model.moneyFunMoney(text: MoneyPlanMore.shared.funText(pounds: pounds)) }
                     }
                 },
-                onCap: { setChallengeOpen = true }
+                onCap: { setChallengeOpen = true },
+                gold: gold
             )
                 .popover(isPresented: $setChallengeOpen, arrowEdge: .trailing) {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
