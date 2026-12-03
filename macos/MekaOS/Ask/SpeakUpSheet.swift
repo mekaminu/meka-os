@@ -8,7 +8,8 @@ import SwiftUI
 /// Walk-through week 5, A17: each moment's switch and How often are a menu under the label saying what's chosen
 /// (`SpeakUpChoiceRules`), as the Fold's row and sheet, not an open Turn on / Turn off or "Up to 3 a day" pill; Mute for
 /// 2 hours / Speak again now stays a button. Week 6, A17: the setting's name sits beside its menu on one row, with no
-/// "YOUR TRAIN" heading over it (`SpeakUpChoiceRules.heading`); Mute keeps its heading.
+/// "YOUR TRAIN" heading over it (`SpeakUpChoiceRules.heading`); Mute keeps its heading. Week 6, A18: Mute sits in one
+/// raised card (`muteCard`).
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; a button presses in with a tick haptic and the status
 /// line blends to the accent while on (`themeBlend`, the words cross-fade). Reduce Motion: cross-fades.
@@ -61,25 +62,12 @@ struct SpeakUpSheet: View {
                                 Spacer(minLength: MekaSpace.xs)
                                 choiceMenu(sheet, s.label)
                             }
+                            ForEach(s.steps, id: \.self) { step in
+                                Text(LoneWordGlue.shared.kept(line: step)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         } else {
-                            Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
-                                .contentTransition(.opacity)
-                                .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
-                        }
-                        ForEach(s.steps, id: \.self) { step in
-                            Text(LoneWordGlue.shared.kept(line: step)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        if let action = s.action, !choices.isChoice(s: s) {
-                            let label = s.label
-                            Button(action) { run(label) }
-                                .buttonStyle(MekaPressStyle())
-                                .font(MekaType.itemMeta)
-                                .foregroundStyle(palette.accent)
-                                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                                .background(palette.surfaceRaised, in: Capsule())
-                                .padding(.top, MekaSpace.xxs)
-                                .accessibilityLabel("\(action): \(s.label)")
+                            muteCard(s)
                         }
                     }
                     .padding(.top, MekaSpace.m)
@@ -101,6 +89,35 @@ struct SpeakUpSheet: View {
     }
 
     private var choices: SpeakUpChoiceRules { SpeakUpChoiceRules.shared }
+
+    /// Walk-through week 6, A18 (as the Fold's): Mute's state, what it means and its one button sit in one raised card
+    /// like the settings above it, not as bare text under its heading. The pill takes the sheet's surface on the card.
+    private func muteCard(_ s: TalkSetupSection) -> some View {
+        let label = s.label
+        return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+            Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
+                .contentTransition(.opacity)
+                .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
+            ForEach(s.steps, id: \.self) { step in
+                Text(LoneWordGlue.shared.kept(line: step)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let action = s.action {
+                Button(action) { run(label) }
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(palette.accent)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(palette.surface, in: Capsule())
+                    .padding(.top, MekaSpace.xxs)
+                    .accessibilityLabel("\(action): \(label)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+    }
 
     /// One choice's menu, saying what's chosen; a pick sends only the section's label and the choice's name (the core
     /// reads them to the setting, so no Kotlin object crosses back).

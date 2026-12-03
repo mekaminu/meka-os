@@ -6,7 +6,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
+import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -58,7 +62,8 @@ import os.meka.core.facade.MekaCore
  * "Up to 3 a day" pill; Mute for 2 hours / Speak again now stays a button (an action for the next two hours).
  *
  * Walk-through week 6, A17: a choice row is the section's only name (no "YOUR TRAIN" header over "Your train" · "On" ›);
- * Mute keeps its heading ([SpeakUpChoiceRules.heading]).
+ * Mute keeps its heading ([SpeakUpChoiceRules.heading]). Week 6, A18: Mute's state, line and button sit in one raised
+ * card like the rows, not as bare page text.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; sections stagger in 40 ms apart; a
  * button presses in with a tick haptic and the status line blends to the accent while on. Reduced motion: cross-fades.
@@ -130,6 +135,9 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
 }
 
 /** Settings → Speaking up's choice rows (walk-through week 5, A17), by section label, for the screen tests. */
+/** Settings → Speaking up's Mute card (walk-through week 6, A18), for the screen tests. */
+const val SPEAK_MUTE_CARD_TAG = "speak-mute-card"
+
 fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
@@ -143,14 +151,25 @@ internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () ->
         val row = SpeakUpChoiceRules.row(s)
         if (row != null) {
             os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)), raised = true, onOpen = onOpen)
+            s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
         } else {
-            // Walk-through week 5, A22: an "On" line is plain words, never link gold.
-            Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
-        }
-        s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
-        // Quality gate slice 55: drawn 32 dp with its 48 dp touch outside, straight under the words (no extra gap).
-        s.action?.takeIf { row == null }?.let { label ->
-            TouchPill(label, Meka.colors.surfaceRaised, Meka.colors.accent, spoken = "$label: ${s.label}", onClick = onAction)
+            // Walk-through week 6, A18: Mute is a card like the rows above it (its state, what it means and its one
+            // button inside), not bare page text under its heading.
+            val shape = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.fillMaxWidth().clip(shape).background(Meka.colors.surfaceRaised).testTag(SPEAK_MUTE_CARD_TAG)
+                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+            ) {
+                // Walk-through week 5, A22: an "On" line is plain words, never link gold.
+                Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
+                s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                // Quality gate slice 55: drawn 32 dp with its 48 dp touch outside, straight under the words (no extra gap);
+                // on the raised card the pill takes the page's surface so it still reads as a button.
+                s.action?.let { label ->
+                    TouchPill(label, Meka.colors.surface, Meka.colors.accent, spoken = "$label: ${s.label}", onClick = onAction)
+                }
+            }
         }
     }
 }

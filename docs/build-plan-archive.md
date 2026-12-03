@@ -8900,3 +8900,13 @@ is in Lists → Renewals" (the steps already live in the AI key's renewal, `OwnK
 month's budget and says "£14.46 of £15.80" when the line over it doesn't say the month; `AskRules.statusView` passes it.
 Fold: the Settings pane's Close and title are `SettingsClose`/`SettingsTitle`, and `AiScreensTest` draws the AI row under
 them and checks Close, the title, no developer words and the cap. Mac reads the same core lines. Tests: `AiSpendTest`.
+
+### A18 slice 70 (2026-12-03): Speaking up's Mute as a card
+
+Walk-through g5-ask-01 4: Speaking up's Mute block ("MUTE / Muted till 19:15 / Nothing is said out loud…" and the Speak
+again now pill) sat as bare page text while every other setting on the page is a raised row. Fold: `SpeakSection` draws
+a non-choice section (only Mute) as one raised card (`SPEAK_MUTE_CARD_TAG`, MekaRadius.m, 16 dp sides, 8 dp top and
+bottom) holding its state, its line and the TouchPill, the pill on `surface` so it reads on the raised card; MUTE keeps
+its heading above. Mac: `SpeakUpSheet.muteCard` the same (surfaceRaised, `lightCardEdge`). No core change. Tests:
+`SpeakUpAutonomyScreensTest` fails if the mute's state or its button sit outside one Mute card (the One state and by
+hand after Mute for 2 hours).

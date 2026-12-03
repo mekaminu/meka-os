@@ -46,6 +46,7 @@ import os.meka.core.domain.SpeakMoment
 import os.meka.core.domain.SpeakOften
 import os.meka.core.domain.SpeakUpChoiceRules
 import os.meka.core.domain.SpeakUpRules
+import os.meka.android.ask.SPEAK_MUTE_CARD_TAG
 import os.meka.android.ask.speakRowTag
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
@@ -235,6 +236,7 @@ class SpeakUpAutonomyScreensTest {
             Fill.ONE -> {
                 if (mute.status != "Muted till 19:15") fail("$name: the mute reads \"${mute.status}\", not till 19:15")
                 ScreenShots.assertShows(compose, name, SpeakUpRules.UNMUTE_ACTION)
+                assertMuteInCard(name, mute.status)
             }
             Fill.MANY -> {
                 val reply = v.sections.first { it.label == SpeakMoment.REPLY.label }
@@ -264,6 +266,23 @@ class SpeakUpAutonomyScreensTest {
         // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn.
         val below = ScreenShots.shootBelow(compose, "speak-up", name, LoneWordGlue.kept(last), settle = { turns(1_000) })
         if (topIsCopy && below) java.io.File(ScreenShots.path("speak-up", name)).delete()
+    }
+
+    /**
+     * Walk-through week 6, A18: Mute's state and its button sit inside one card ([SPEAK_MUTE_CARD_TAG]), like the rows
+     * above it, never as bare page text.
+     */
+    private fun assertMuteInCard(name: String, status: String) {
+        val inCard = hasAnyAncestor(hasTestTag(SPEAK_MUTE_CARD_TAG))
+        if (compose.onAllNodes(hasTestTag(SPEAK_MUTE_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+            fail("$name: Mute isn't one card")
+        }
+        if (compose.onAllNodes(hasText(LoneWordGlue.kept(status), substring = false) and inCard, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: \"$status\" sits outside Mute's card")
+        }
+        if (compose.onAllNodes(hasTestTag("touch-pill") and inCard, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: Mute's button sits outside its card")
+        }
     }
 
     /** Works by hand: Urgent's row → Off turns it off; How often's row → Up to 3 a day; Mute mutes for 2 hours and Speak again now ends it. */
@@ -312,6 +331,7 @@ class SpeakUpAutonomyScreensTest {
         tap("${SpeakUpRules.MUTE_ACTION}: ${SpeakUpRules.MUTE_LABEL}")
         until { onScreen("Muted till 19:15") }
         if (!onScreen("Muted till 19:15")) fail("$name: Mute for 2 hours didn't say till 19:15")
+        assertMuteInCard(name, "Muted till 19:15")
         tap("${SpeakUpRules.UNMUTE_ACTION}: ${SpeakUpRules.MUTE_LABEL}")
         until { onScreen("Not muted") }
         if (!onScreen("Not muted")) fail("$name: Speak again now left it muted")
