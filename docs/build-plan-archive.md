@@ -8818,3 +8818,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `DocumentsTest.theVaultSaysEachThingOnce`, `DocumentAddSheetTest`, `DatabaseProtectionTest.yourDataSaysItInPlainWords`;
   `VaultScreensTest` fails on SQLCipher/Keystore or "in time to renew" twice; Mac `testDocumentsReachSwift`.
   Core, Fold + Mac; Mac checked nightly. core-verify 5042 tests green.
+  9c64511, ci run 47151716078 green.
