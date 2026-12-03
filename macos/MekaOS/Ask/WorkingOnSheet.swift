@@ -704,7 +704,8 @@ struct WorkingOnSheet: View {
             let ok = await model.answerObiErrand(id, text: text)
             let next = await model.workingOnView()
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) {
-                said = ok ? ObiJobRules.shared.ANSWERED_LINE : ObiJobRules.shared.ANSWER_GONE
+                // Week 6 (A17): the card's status says Obi has the answer; only a failure needs a line.
+                said = ok ? nil : ObiJobRules.shared.ANSWER_GONE
                 answering = nil
                 answerText = ""
                 if let next { view = next }
@@ -717,7 +718,7 @@ struct WorkingOnSheet: View {
             let ok = await model.carryOnObiErrand(id)
             let next = await model.workingOnView()
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) {
-                said = ok ? ObiJobRules.shared.CARRY_ON_LINE : ObiJobRules.shared.ANSWER_GONE
+                said = ok ? nil : ObiJobRules.shared.ANSWER_GONE
                 if let next { view = next }
             }
         }

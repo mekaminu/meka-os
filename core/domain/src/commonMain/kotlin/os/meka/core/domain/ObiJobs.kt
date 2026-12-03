@@ -219,13 +219,14 @@ object ObiJobRules {
     const val ANSWER_HINT = "Your answer, or what to change"
     const val ANSWER_GO = "Tell Obi"
     const val YOU_SAID = "You said"
-    /** A29: the card's status already says "Obi has your answer", so the line under the ask row doesn't say it again. */
-    const val ANSWERED_LINE = "Thanks · Obi will carry on in a minute or so"
-    const val CARRY_ON_LINE = "Obi will carry on in a minute or so"
     const val ANSWER_GONE = "That errand isn't waiting for you any more"
+    /**
+     * The one line that says Obi has his answer (or his Carry on). Week 6's walk-through (A17): nothing on the page
+     * says it again, so no "Thanks · Obi will carry on" line under the ask row and the draft's foot doesn't repeat it.
+     */
     const val ANSWER_STATUS = "Working · Obi has your answer"
-    /** Week 3's walk-through (A24): under a draft his answer hasn't reached yet. */
-    const val REDRAFTING = "Obi is writing a new draft with your answer · it shows here once he has"
+    /** Week 3's walk-through (A24): under a draft his answer hasn't reached yet (the status above says he has it). */
+    const val REDRAFTING = "The new draft shows here once it's written"
     /** The step the server adds when his answer should reach a draft and nothing planned would redraft it. */
     const val REDRAFT_TITLE = "Put your answer into the draft"
     /** What Obi needs when a draft step ends and the model gave no question of its own (the server writes it). */

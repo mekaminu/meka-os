@@ -8717,3 +8717,12 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `NotificationsTest.previewSaysWhatHappensNext` (quietNow); `NotificationsScreensTest` fails on the line, the heading,
   open steppers or the note on the page, and by hand sets Until inside the sheet (new shot `cover-dark-quiet-sheet`).
   Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green. 02b1d5d, ci run 47067258057 green.
+- **Slice 56 (2026-12-03, A17: Working on says once that Obi has the answer, g5c 4).** Confirmed in the code: after
+  Tell Obi (or Carry on) the pane set its line under the ask row to `ObiJobRules.ANSWERED_LINE` ("Thanks · Obi will
+  carry on in a minute or so") / `CARRY_ON_LINE`, while the card's status said "Working · Obi has your answer" and the
+  draft's foot `REDRAFTING` "Obi is writing a new draft with your answer · it shows here once he has": three lines, one
+  outside the card. Now the card's status is the one line: both page lines are gone (only "That errand isn't waiting for
+  you any more" shows, when it fails) and `REDRAFTING` reads "The new draft shows here once it's written". Tests:
+  `ObiJobsTest.anOldDraftIsNotCopiedWhileHisAnswerIsOnItsWay` (status and foot say "answer" once);
+  `WorkingOnScreensTest` fails on any line under the ask row after answering, on "carry on in a minute", or if "your
+  answer" shows other than once. Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.

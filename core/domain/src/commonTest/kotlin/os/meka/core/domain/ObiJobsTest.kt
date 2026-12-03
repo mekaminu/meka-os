@@ -183,6 +183,9 @@ class ObiJobsTest {
         var row = ObiJobRules.row(answered, 10L, LocalCalendar.UTC)
         assertFalse(row.canCopy)
         assertEquals(ObiJobRules.REDRAFTING, row.draftFoot)
+        // Week 6 (A17): the status is the one line saying Obi has the answer; the draft's foot doesn't say it again.
+        assertEquals(ObiJobRules.ANSWER_STATUS, row.status)
+        assertEquals(1, listOf(row.status, row.draftFoot).count { it.contains("answer") })
         assertEquals("Tuesday morning", row.youSaid)
         // Week 5 (A10): the old words aren't shown under his answer, only the line saying a new draft is coming.
         assertNull(row.draftShown)

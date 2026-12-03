@@ -534,11 +534,14 @@ class WorkingOnScreensTest {
         if (onScreen("ideally a morning")) fail("$name: the old draft is still shown under his answer")
         if (compose.onAllNodes(hasContentDescription("${ObiJobRules.COPY} the draft: Find someone to service the boiler") and hasClickAction())
                 .fetchSemanticsNodes().isNotEmpty()) fail("$name: the old draft can still be copied")
-        // Walk-through 2026-11-08 A29: the card says Obi has the answer; the line under the ask row doesn't say it again.
-        until { onScreen(ObiJobRules.ANSWERED_LINE) }
-        if (!onScreen(ObiJobRules.ANSWERED_LINE)) fail("$name: no line saying Obi will carry on")
-        val has = timesOnScreen("Obi has your answer")
-        if (has != 1) fail("$name: \"Obi has your answer\" is said $has times")
+        // Week 6's walk-through (A17): the card's status is the one line saying Obi has the answer: no "Thanks · Obi
+        // will carry on" under the ask row, and the draft's foot doesn't say "with your answer" again.
+        turns(500)
+        if (compose.onAllNodes(hasTestTag("errand-said"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: a line under the ask row says again that Obi has the answer")
+        if (onScreen("carry on in a minute")) fail("$name: \"carry on in a minute\" is still said")
+        val has = timesOnScreen("your answer")
+        if (has != 1) fail("$name: \"your answer\" is said $has times")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-answered"))
     }
 

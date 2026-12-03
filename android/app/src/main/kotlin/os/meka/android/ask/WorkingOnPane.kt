@@ -165,7 +165,8 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                         haptics.tick()
                         scope.launch {
                             val ok = runCatching { core.carryOnObiErrand(j.id) }.getOrDefault(false)
-                            said = if (ok) ObiJobRules.CARRY_ON_LINE else ObiJobRules.ANSWER_GONE
+                            // Week 6 (A17): the card's status says Obi has it; only a failure needs a line here.
+                            said = if (ok) null else ObiJobRules.ANSWER_GONE
                             view = runCatching { core.workingOnView() }.getOrNull() ?: view
                         }
                     },
@@ -301,7 +302,8 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                 haptics.tick()
                 scope.launch {
                     val ok = runCatching { core.answerObiErrand(j.id, text) }.getOrDefault(false)
-                    said = if (ok) ObiJobRules.ANSWERED_LINE else ObiJobRules.ANSWER_GONE
+                    // Week 6 (A17): the card's status says Obi has the answer; only a failure needs a line here.
+                    said = if (ok) null else ObiJobRules.ANSWER_GONE
                     answering = null
                     view = runCatching { core.workingOnView() }.getOrNull() ?: view
                 }
