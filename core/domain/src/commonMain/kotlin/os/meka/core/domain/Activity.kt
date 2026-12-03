@@ -541,12 +541,33 @@ object ActivityRules {
             week.count { it.kind == ActivityKind.CALENDAR }.takeIf { it > 0 }?.let { plural(it, "calendar edit") },
             week.count { it.kind == ActivityKind.SCREENED }.takeIf { it > 0 }?.let { plural(it, "call stopped", "calls stopped") },
         )
-        val weekLine = if (parts.isEmpty()) "Nothing this week" else "This week: " + parts.joinToString(" · ")
+        val weekLine = if (parts.isEmpty()) "Nothing this week" else WEEK_PREFIX + parts.joinToString(" · ")
         return ActivityView(if (shown.isEmpty()) "" else weekLine, days, EMPTY_LINE)
     }
 
     /** Activity's line under its title: the empty line, or "What Navilife did and why. This week: …." (A28: drawn held). */
     fun introLine(view: ActivityView): String = if (view.isEmpty) view.emptyLine else "What Navilife did and why. ${view.weekLine}."
+
+    /**
+     * Walk-through week 6, A17: with Blocked calls on the page ([stoppedBelow]), each number's card says how many of
+     * its calls were stopped, so the line under the title no longer counts them as well ("2 calls stopped." over
+     * "1 number · 2 calls stopped in the last 30 days" over "2 calls stopped · last today 17:16" said it three ways).
+     */
+    fun introLine(view: ActivityView, stoppedBelow: Boolean): String {
+        if (view.isEmpty || !stoppedBelow) return introLine(view)
+        val week = weekLineWithoutStopped(view.weekLine)
+        return if (week.isEmpty()) "What Navilife did and why." else "What Navilife did and why. $week."
+    }
+
+    /** [ActivityView.weekLine] without its calls-stopped part (always the last); "" when that was all it said. */
+    fun weekLineWithoutStopped(weekLine: String): String {
+        val cut = weekLine.lastIndexOf(" · ")
+        val tail = if (cut >= 0) weekLine.substring(cut + 3) else weekLine.removePrefix(WEEK_PREFIX)
+        if (!(tail.endsWith(" call stopped") || tail.endsWith(" calls stopped"))) return weekLine
+        return if (cut >= 0) weekLine.substring(0, cut) else ""
+    }
+
+    private const val WEEK_PREFIX = "This week: "
 
     // ---- Filtering (slice 3) ----
 

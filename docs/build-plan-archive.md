@@ -8746,3 +8746,14 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `CallsSettingsTest` (the cap row's value); `ObiCallsScreensTest.capSaidOnce` (no "cap £" text, "£20" drawn
   once; by hand, the row reads £30 after the pick). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
   cefed9a, ci run 47096356766 green.
+
+### Found and fixing, week 6 — A17 slice 59 (2026-12-03): Activity counts blocked calls once
+- Review g5b 11: the header said "2 calls stopped." (this week), Blocked calls' line "1 number · 2 calls stopped in
+  the last 30 days", and the card "2 calls stopped · last today 17:16": the same 2 three ways, over two windows.
+- `ActivityRules.introLine(view, stoppedBelow)` leaves the calls-stopped part out of the week line while Blocked calls
+  has numbers (`weekLineWithoutStopped`; "What Navilife did and why." alone when that was all); `StoppedCallRules.summary`
+  counts numbers only ("1 number in the last 30 days"). Fold `ActivityPane`, Mac `ActivitySheet` pass whether Blocked
+  calls has rows. The days below still list each stopped call.
+- Tests: `SpamProtectionTest` (the summary; the title line with and without Blocked calls); `CallSpamFacadeTest`;
+  `TalkActivityScreensTest` ("calls stopped" drawn once, on the card; "1 number in the last 30 days" shown). Core,
+  Fold + Mac; Mac checked nightly. core-verify 5039 tests green.

@@ -127,10 +127,24 @@ class SpamProtectionTest {
         assertEquals("3 calls stopped · last yesterday 09:00", StoppedCallRules.line(3, t, t + 86_400_000L, LocalCalendar.UTC))
         assertNull(StoppedCallRules.summary(emptyList()))
         val row = StoppedCallerRow("tel:+441632960691", "01632 960691", "", "", true, t, 1)
-        assertEquals("1 number · 1 call stopped in the last 30 days", StoppedCallRules.summary(listOf(row)))
+        // Walk-through week 6, A17: the section counts numbers only; each card counts its calls.
+        assertEquals("1 number in the last 30 days", StoppedCallRules.summary(listOf(row)))
         assertEquals(
-            "2 numbers · 4 calls stopped in the last 30 days",
+            "2 numbers in the last 30 days",
             StoppedCallRules.summary(listOf(row, row.copy(key = "tel:+447700900555", count = 3))),
         )
+    }
+
+    @Test
+    fun activitysTitleLineLeavesTheStoppedCallsToBlockedCalls() {
+        val day = listOf(ActivityDay(0, "Today", emptyList()))
+        fun intro(week: String, below: Boolean) = ActivityRules.introLine(ActivityView(week, day, ActivityRules.EMPTY_LINE), below)
+        val week = "This week: 1 reminder (1 digest) · 3 changes · 2 calls stopped"
+        assertEquals("What Navilife did and why. This week: 1 reminder (1 digest) · 3 changes.", intro(week, true))
+        assertEquals("What Navilife did and why. $week.", intro(week, false))
+        assertEquals("What Navilife did and why.", intro("This week: 1 call stopped", true))
+        assertEquals("What Navilife did and why. This week: 2 changes.", intro("This week: 2 changes", true))
+        assertEquals("What Navilife did and why. Nothing this week.", intro("Nothing this week", true))
+        assertEquals(ActivityRules.EMPTY_LINE, ActivityRules.introLine(ActivityView("", emptyList(), ActivityRules.EMPTY_LINE), true))
     }
 }

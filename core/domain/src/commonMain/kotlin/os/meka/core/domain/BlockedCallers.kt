@@ -82,7 +82,7 @@ data class BlockedCallersView(
     /** Activity → Blocked calls: numbers whose calls were stopped lately, newest call first. */
     val stopped: List<StoppedCallerRow> = emptyList(),
 ) {
-    /** "2 numbers · 5 calls stopped in the last 30 days"; null when there are none. */
+    /** "2 numbers in the last 30 days"; null when there are none. */
     val stoppedLine: String? get() = StoppedCallRules.summary(stopped)
 
     val keys: Set<String> get() = rows.map { it.key }.toSet()
@@ -404,13 +404,15 @@ object StoppedCallRules {
         return if (count <= 1) "1 call stopped · $day $time" else "$count calls stopped · last $day $time"
     }
 
-    /** "1 number · 3 calls stopped in the last 30 days"; null when nothing was stopped. */
+    /**
+     * "2 numbers in the last 30 days"; null when nothing was stopped. Walk-through week 6, A17: how many calls is each
+     * number's card's to say ("3 calls stopped · last today 14:02"), so the section only says how many numbers and
+     * over what time, never a third count of the same calls.
+     */
     fun summary(rows: List<StoppedCallerRow>): String? {
         if (rows.isEmpty()) return null
-        val calls = rows.sumOf { it.count }
         val numbers = if (rows.size == 1) "1 number" else "${rows.size} numbers"
-        val stopped = if (calls == 1L) "1 call stopped" else "$calls calls stopped"
-        return "$numbers · $stopped in the last $WINDOW_DAYS days"
+        return "$numbers in the last $WINDOW_DAYS days"
     }
 }
 

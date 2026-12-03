@@ -355,7 +355,7 @@ class CallSpamFacadeTest {
         assertEquals("2 calls stopped · last today 10:01", police.line)
         assertEquals("Blocked today · Scam call claiming to be the police", police.why)
         assertTrue(police.blocked)
-        assertEquals("2 numbers · 3 calls stopped in the last 30 days", view.stoppedLine)
+        assertEquals("2 numbers in the last 30 days", view.stoppedLine)
 
         // Unblock from Activity: the row stays, saying so, with Block again.
         assertTrue(c.unblockCaller(police.key))

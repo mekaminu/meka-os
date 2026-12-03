@@ -34,6 +34,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.ask.talkRowTag
+import os.meka.core.domain.DateGlue
 import os.meka.core.domain.TalkChoiceRules
 import os.meka.android.ask.TalkAutoListen
 import os.meka.android.ask.TalkPane
@@ -242,7 +243,12 @@ class TalkActivityScreensTest {
                 if (rows.none { it.summary.contains("“Book the boiler service”") && it.summary.contains("Fri") }) {
                     fail("$name: the boiler service isn't Friday's task: ${rows.map { it.summary }}")
                 }
-                ScreenShots.assertShows(compose, name, v.weekLine)
+                // Walk-through week 6, A17: the two calls are counted once, on the number's card; the line under the
+                // title leaves them to Blocked calls, and its line counts the number only.
+                ScreenShots.assertShows(compose, name, ActivityRules.weekLineWithoutStopped(v.weekLine))
+                val counted = ScreenShots.texts(compose).count { DateGlue.plain(it).contains("calls stopped") }
+                if (counted != 1) fail("$name: the stopped calls are counted $counted times, not once on the card")
+                ScreenShots.assertShows(compose, name, "1 number in the last 30 days")
                 // Walk-through 2026-11-15 A20: Undo and Unblock were bare text links about 24 dp tall to hit.
                 ScreenShots.assertTallTarget(compose, name, hasText("Undo") and hasClickAction())
                 ScreenShots.assertTallTarget(compose, name, hasText(StoppedCallRules.UNBLOCK_LABEL) and hasClickAction())
@@ -265,7 +271,7 @@ class TalkActivityScreensTest {
         // Walk-through A28: the line under the title ("1 / reminder"), the stopped calls' line ("stopped.") and the kept
         // line (a lone "log.") wrap whole, and none starts with a dot.
         val lines = listOfNotNull(
-            ActivityRules.introLine(v),
+            ActivityRules.introLine(v, core.blockedCallers.value.stopped.isNotEmpty()),
             core.blockedCallers.value.stoppedLine?.let { StoppedCallRules.sectionLine(it) },
             runBlocking { runCatching { core.activityKeptLine() }.getOrNull() },
         )

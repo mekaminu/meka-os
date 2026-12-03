@@ -74,6 +74,7 @@ import os.meka.android.designsystem.sharedTitleInPane
 @Composable
 fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Close") {
     val view by core.activityView.collectAsState()
+    val blocked by core.blockedCallers.collectAsState()
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     // What the last undo did, when it wasn't simply "Undone" (that shows on the row itself).
@@ -128,7 +129,8 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
         DotListText(
             // Walk-through A28: "1 / reminder", "stopped." and a lone "log." ended lines; Activity's lines wrap whole.
             // A22: and where the week's parts wrap, the line breaks at a dot and drops it ("(1 digest) ·" ended a line).
-            ActivityRules.introLine(view),
+            // Week 6, A17: with Blocked calls below, its cards count the calls stopped; the line here doesn't too.
+            ActivityRules.introLine(view, blocked.stopped.isNotEmpty()),
             style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)),
         )
         AnimatedContent(
@@ -187,7 +189,6 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
         if (showOpen) ActivityRules.showSheet(view, filter)?.let { sheet ->
             ActivityShowSheetView(sheet, onChoose = { f -> filterName = f.name }, onClose = { showOpen = false })
         }
-        val blocked by core.blockedCallers.collectAsState()
         AnimatedContent(
             targetState = filter,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },

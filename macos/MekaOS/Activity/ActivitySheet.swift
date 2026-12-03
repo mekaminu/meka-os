@@ -57,7 +57,8 @@ struct ActivitySheet: View {
             }
             if let view = model.activity, !view.isEmpty {
                 // Walk-through A22: where the week's parts wrap, the line breaks at a dot and drops it.
-                DotListText(text: ActivityRules.shared.introLine(view: view), style: .itemMeta)
+                // Week 6, A17: with Blocked calls below, its cards count the calls stopped; the line here doesn't too.
+                DotListText(text: ActivityRules.shared.introLine(view: view, stoppedBelow: !(model.blockedCallers?.stopped.isEmpty ?? true)), style: .itemMeta)
                     .foregroundStyle(palette.textSecondary)
                     .staggeredAppear(0)
                 if let note = model.activityNote {
