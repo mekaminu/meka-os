@@ -32,7 +32,11 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.FamilyPane
-import os.meka.android.ask.schoolLeadRowTag
+import os.meka.android.ask.FAMILY_TURN_OFF_TAG
+import os.meka.android.ask.LIFE_TILE_TAG
+import os.meka.android.ask.familyCardTag
+import os.meka.core.domain.FamilyPageRules
+import os.meka.core.domain.LifePageRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isEnabled
@@ -41,7 +45,6 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.AboutField
-import os.meka.core.domain.FamilyRow
 import os.meka.core.domain.FamilyRules
 import os.meka.core.domain.Household
 import os.meka.core.domain.HouseholdNames
@@ -215,13 +218,12 @@ class FamilyRecoveryScreensTest {
         settle("family", name)
         val v = core.familyView.value ?: fail("$name: Family never read the server")
         ScreenShots.assertShows(compose, name, "Family")
-        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.summary))
-        ScreenShots.assertEachOneLine(compose, name, v.rows.map { it.title } + listOfNotNull(v.inviteLabel.takeIf { v.canInvite }))
-        val lines = listOf(v.summary, v.shared, FamilyRules.NOTE) + v.rows.map { it.line } + listOfNotNull(v.problem)
+        ScreenShots.assertEachOneLine(compose, name, v.rows.map { it.title })
+        val lines = v.rows.map { it.line } + listOfNotNull(v.problem)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
-        if (name.startsWith("cover")) turnOffUnderWords(name, v.rows)
+        pageShape(name, v)
         when {
             !connected -> if (v.problem != FamilyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
             fill == Fill.EMPTY -> {
@@ -242,51 +244,49 @@ class FamilyRecoveryScreensTest {
     }
 
     /**
-     * Quality gate slice 40: on the cover screen a link's Turn off sits under its words, never squeezing them: each row's
-     * line reads on one line and the button starts below it.
+     * Walk-through 2026-12-01 A18: Family is in the Life page shape: the ⓘ and + Add, three tiles, Shared with and School
+     * emails as cards; the sharing note isn't a paragraph on the page, no summary repeats the rows, and no button on the
+     * page makes a link or turns one off (+ Add's sheet and each link's sheet do).
      */
-    private fun turnOffUnderWords(name: String, rows: List<FamilyRow>) {
-        ScreenShots.assertEachOneLine(compose, name, rows.map { LoneWordGlue.kept(it.line) })
-        rows.filter { it.canTurnOff }.forEach { r ->
-            val line = compose.onAllNodes(hasText(LoneWordGlue.kept(r.line)), useUnmergedTree = true).fetchSemanticsNodes()
-                .firstOrNull() ?: return@forEach // below the fold
-            val off = compose.onAllNodes(hasText("Turn off"), useUnmergedTree = true).fetchSemanticsNodes()
-                .firstOrNull { it.boundsInRoot.top >= line.boundsInRoot.top - 1f } ?: fail("$name: no Turn off for ${r.title}")
-            if (off.boundsInRoot.top < line.boundsInRoot.bottom - 1f) fail("$name: ${r.title}'s Turn off sits beside its words")
-            // Quality gate slice 41: Turn off follows its line closely (about 20 dp of air sat between them), the card ends
-            // just under it, and its touch is 48 dp tall.
-            val gapDp = (off.boundsInRoot.top - line.boundsInRoot.bottom) / compose.density.density
-            if (gapDp > TURN_OFF_GAP_DP) fail("$name: ${gapDp.toInt()} dp between ${r.title}'s line and its Turn off (at most ${TURN_OFF_GAP_DP.toInt()})")
-            val touch = compose.onAllNodes(hasText("Turn off") and hasClickAction()).fetchSemanticsNodes()
-                .firstOrNull { it.boundsInRoot.top <= off.boundsInRoot.top && it.boundsInRoot.bottom >= off.boundsInRoot.bottom }
-                ?: fail("$name: ${r.title}'s Turn off can't be tapped")
-            val touchDp = touch.boundsInRoot.height / compose.density.density
-            if (touchDp < 47.5f) fail("$name: ${r.title}'s Turn off is ${touchDp.toInt()} dp tall to tap (at least 48)")
-            val card = compose.onAllNodes(hasTestTag("family-row:${r.title}"), useUnmergedTree = true).fetchSemanticsNodes()
-                .firstOrNull()?.boundsInRoot ?: fail("$name: no card for ${r.title}")
-            val underDp = (card.bottom - touch.boundsInRoot.bottom) / compose.density.density
-            if (underDp > 8f) fail("$name: ${r.title}'s card has ${underDp.toInt()} dp of empty space under Turn off (at most 8)")
+    private fun pageShape(name: String, v: os.meka.core.domain.FamilyView) {
+        if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ")
+        if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
+        val tiles = compose.onAllNodes(hasTestTag(LIFE_TILE_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (tiles != 3) fail("$name: $tiles tiles, not 3")
+        listOf(FamilyPageRules.LINKS_KEY, FamilyPageRules.SCHOOL_KEY).forEach { k ->
+            if (compose.onAllNodes(hasTestTag(familyCardTag(k)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no $k card")
+        }
+        listOf(FamilyRules.SHARED, v.summary, SchoolLeadRules.ON_LINE, "Turn off", "Make a link").forEach { t ->
+            if (compose.onAllNodes(hasText(t.take(24), substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: \"${t.take(40)}\" is on the page")
+            }
         }
     }
 
-    /** The most air between a link's line and its Turn off's words: the touch room above the pill plus its padding. */
-    private val TURN_OFF_GAP_DP = 18f
-
-    /** Works by hand: with Morgan named and no link yet, Make a link shows "Link made for Morgan"; Turn off turns it off. */
+    /**
+     * Works by hand: with Morgan named and no link yet, + Add → "A link for Morgan" shows "Link made for Morgan"; Morgan's
+     * row opens its sheet, whose Turn off turns it off.
+     */
     private fun familyByHand() {
         val server = Server()
         val core = setUp(ThemeChoice.DARK, server, "Morgan")
         show { FamilyPane(core, onClose = {}) }
         until("Family by hand: the screen never read the server") { core.familyView.value != null }
-        val make = compose.onAllNodes(hasText("Make a link for Morgan") and hasClickAction())
-        if (make.fetchSemanticsNodes().isEmpty()) fail("Family: no Make a link for Morgan with Morgan named")
+        compose.onAllNodes(hasContentDescription("Add") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns()
+        val make = compose.onAllNodes(hasText("A link for Morgan", substring = true) and hasClickAction())
+        if (make.fetchSemanticsNodes().isEmpty()) fail("Family: + Add offers no link for Morgan with Morgan named")
         make[0].performSemanticsAction(SemanticsActions.OnClick)
         until("Family: Make a link made no link (${server.invites})") { server.invites.isNotEmpty() }
         untilShows("family-by-hand", "Link made for Morgan")
         ScreenShots.assertShows(compose, "family-by-hand", LoneWordGlue.kept("Waiting · link made today"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("family", "inner-dark-made"))
-        val off = compose.onAllNodes(hasText("Turn off") and hasClickAction())
-        if (off.fetchSemanticsNodes().isEmpty()) fail("Family: no Turn off on the new link")
+        val morgan = compose.onAllNodes(hasText("Morgan") and hasClickAction() and hasAnyAncestor(hasTestTag(familyCardTag(FamilyPageRules.LINKS_KEY))))
+        if (morgan.fetchSemanticsNodes().isEmpty()) fail("Family: no row for Morgan's new link")
+        morgan[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns()
+        val off = compose.onAllNodes(hasTestTag(FAMILY_TURN_OFF_TAG) and hasClickAction())
+        if (off.fetchSemanticsNodes().isEmpty()) fail("Family: the new link's sheet has no Turn off")
         off[0].performSemanticsAction(SemanticsActions.OnClick)
         until("Family: Turn off left the link on (${server.invites})") { server.invites.first().state == "revoked" }
         untilShows("family-by-hand", "Turned off")
@@ -303,11 +303,12 @@ class FamilyRecoveryScreensTest {
         turns()
         val name = "family-school-lead-by-hand"
         val lead = core.schoolLeadView.value
-        lead.rows.map(SchoolLeadChoiceRules::row).forEach { r ->
-            if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no \"${r.title}\" row saying ${r.value}")
+        fun rowOf(title: String) = compose.onAllNodes(hasText(title) and hasClickAction() and hasAnyAncestor(hasTestTag(familyCardTag(FamilyPageRules.SCHOOL_KEY))))
+        lead.rows.forEach { r ->
+            if (rowOf(r.title).fetchSemanticsNodes().isEmpty()) fail("$name: no \"${r.title}\" row on the School emails card")
         }
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
-        val row = compose.onAllNodes(hasTestTag(schoolLeadRowTag(SchoolLeadRules.DAY_TASK)) and hasClickAction())
+        val row = rowOf("Task on the day")
         if (row.fetchSemanticsNodes().isEmpty()) fail("$name: no Task on the day row")
         row[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
@@ -317,10 +318,11 @@ class FamilyRecoveryScreensTest {
         until("$name: Off didn't turn Task on the day off") { core.schoolLeadView.value.rows.first { it.key == SchoolLeadRules.DAY_TASK }.on.not() }
         if (sheetOpen()) fail("$name: choosing Off didn't close the sheet")
         val early = core.schoolLeadView.value.rows.first { it.key == SchoolLeadRules.EARLY }
-        untilShows(name, LoneWordGlue.kept(SchoolLeadChoiceRules.reason(early) ?: fail("$name: the reminder can still be chosen with its task off")))
-        if (compose.onAllNodes(hasTestTag(schoolLeadRowTag(SchoolLeadRules.EARLY)) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty()) {
-            fail("$name: the reminder whose task is off still opens a sheet")
-        }
+        if (SchoolLeadChoiceRules.reason(early) == null) fail("$name: the reminder can still be chosen with its task off")
+        untilShows(name, "Needs")
+        rowOf(early.title)[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns()
+        if (sheetOpen()) fail("$name: the reminder whose task is off still opens a sheet")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("family", "inner-dark-school-lead-off"))
     }
 

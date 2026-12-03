@@ -263,7 +263,7 @@ internal object HelpIndex {
             title = "Family sharing",
             keywords = listOf("family sharing", "share the shopping list", "shared shopping", "invite link", "family page"),
             what = "a private web page your partner can use without Navilife, for the shared shopping list.",
-            how = "Make a link there and send it to her; it works on one phone only, and Turn off revokes it.",
+            how = "Tap + Add there and pick the link for her, then send it; it works on one phone only. Tap her row and Turn off revokes it.",
             tips = listOf("A browser that clears its storage needs a new link."),
             fold = HelpPlace.FAMILY,
             foldWhere = "Ask → Settings → Family",

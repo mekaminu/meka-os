@@ -4,184 +4,215 @@ import SwiftUI
 
 /// Ask → More → Family on the Mac (family sharing with his wife, slice 4), like the Fold's FamilyPane: make his wife's
 /// private link to the shopping list and send it (the system share menu, or Copy link), see whether she has opened it
-/// ("Joined Sat 10 Oct · seen today") and turn it off in one click. The rows are the core's `FamilyRules`; the link just
-/// made is held only while the sheet is open (it carries the link's secret), never saved.
+/// ("Joined Sat 10 Oct · seen today") and turn it off. The link just made is held only while the sheet is open (it carries
+/// the link's secret), never saved.
 ///
-/// Motion: the sheet scale-fades (system); a shimmer until the server answers; rows stagger in; the summary and each
-/// line cross-fade, a waiting link's line lit in the accent; Make a link presses in with a light haptic and "Link made"
-/// unfolds on the expand spring; Turn off gives a tick haptic. Reduce Motion: cross-fades.
+/// Walk-through 2026-12-01 A18: in the shared Life page shape (`FamilyPageRules`): the title with its ⓘ (what is shared,
+/// that nothing else leaves Navilife, what School emails does), one gold + Add whose chooser offers "A link for
+/// <partner>" or says in one line why it can't, three tiles, Shared with (a link's row opens in place with ‹ Family back
+/// and Turn off) and School emails as one card whose rows open in place with their On · Off menu. No sharing paragraph,
+/// summary or "what changed" line on the page. Only Strings cross to the core.
+///
+/// Motion: the sheet scale-fades (system); a shimmer until the server answers; sections stagger in; the ⓘ, the chooser
+/// and "Link made" unfold on the expand spring; a row opens and closes with a cross-fade and slide from the trailing
+/// edge; a link's line cross-fades; Make a link gives a light haptic, Turn off a tick. Reduce Motion: cross-fades.
 struct FamilySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
-    /// The link just made: its name, address and share text (Strings only), while the sheet is open.
-    @State private var made: (name: String, url: String, shareText: String, note: String)?
+    /// The link just made: its id, name, address and share text (Strings only), while the sheet is open.
+    @State private var made: (id: String, name: String, url: String, shareText: String, note: String)?
     @State private var copied = false
-    /// Slice 4d: what the last School emails switch changed.
-    @State private var leadSaid: String?
+    @State private var infoOpen = false
+    @State private var adding = false
+    /// The row that's open in place (a link's or a School emails switch's row key), if any.
+    @State private var open: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Family").font(MekaType.upNextTitle).staggeredAppear(0)
-            if let view = model.family {
-                Text(LoneWordGlue.shared.kept(line: view.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: view.summary)
-                    .staggeredAppear(1)
-                Text(LoneWordGlue.shared.kept(line: view.shared)).font(MekaType.caption).foregroundStyle(palette.textTertiary).staggeredAppear(1)
-                if let problem = view.problem {
-                    Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.accent)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+        let rules = FamilyPageRules.shared
+        let page = rules.page(v: model.family, lead: model.schoolLead)
+        VStack(alignment: .leading, spacing: MekaSpace.m) {
+            if let key = open {
+                Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil } }
+                    .buttonStyle(.link).font(MekaType.caption)
+                detail(key)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
+            } else {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle() }
                 }
-                VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    ForEach(Array(view.rows.enumerated()), id: \.element.id) { i, row in
-                        FamilyRowView(row: row, palette: palette, busy: model.familyBusy) {
-                            MekaHaptics.tick()
-                            let id = row.id
-                            Task {
-                                await model.turnOffFamily(id)
-                                if made != nil, model.family?.canInvite == true { made = nil }
-                            }
-                        }
-                        .staggeredAppear(i + 2)
-                    }
+                .staggeredAppear(0)
+                if adding { chooser(page).transition(.opacity) }
+                if let problem = model.family?.problem {
+                    // Grey, not gold: nothing on this page fixes it.
+                    Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
                 }
-                if view.canInvite && view.inviteName != nil && made == nil {
-                    Button(view.inviteLabel) {
-                        MekaHaptics.light()
-                        Task {
-                            if let link = await model.inviteFamily() {
-                                withAnimation(MekaMotion.expand(reduced: reduceMotion)) {
-                                    made = (link.name, link.url, link.shareText, link.note)
+                if let made { madeCard(made).transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top))) }
+                if model.family == nil {
+                    SkeletonRows(count: 2, palette: palette)
+                } else {
+                    LifeNumberTiles(page: page, palette: palette).staggeredAppear(1)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: MekaSpace.m) {
+                            ForEach(0..<Int(page.cardCount), id: \.self) { i in
+                                let card = page.cardAt(index: Int32(i))
+                                LifePageCardView(card: card, palette: palette, onMore: {
+                                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = rules.LINKS_KEY }
+                                }, onRow: { r in
+                                    let key = r.key
+                                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key }
+                                })
+                                .staggeredAppear(2 + i)
+                                if card.key == rules.SCHOOL_KEY, let note = rules.schoolNote(lead: model.schoolLead) {
+                                    Text(LoneWordGlue.shared.kept(line: note)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.surfaceRaised, in: Capsule())
-                    .disabled(model.familyBusy)
-                    .staggeredAppear(view.rows.count + 2)
-                }
-            } else {
-                Text("Checking…").font(MekaType.body).foregroundStyle(palette.textSecondary)
-                SkeletonRows(count: 2, palette: palette)
-            }
-            if let made {
-                VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    Text("Link made for \(made.name)").font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    Text(LoneWordGlue.shared.kept(line: made.note)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: MekaSpace.xs) {
-                        ShareLink(item: made.shareText) { Text("Share…") }
-                            .buttonStyle(MekaPressStyle())
-                            .simultaneousGesture(TapGesture().onEnded { MekaHaptics.light() })
-                        Button(copied ? "Copied" : "Copy link") {
-                            MekaHaptics.light()
-                            let board = NSPasteboard.general
-                            board.clearContents()
-                            board.setString(made.shareText, forType: .string)
-                            copied = true
-                        }
-                        .buttonStyle(MekaPressStyle())
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: copied)
-                    }
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
-                }
-                .padding(.horizontal, MekaSpace.m)
-                .padding(.vertical, MekaSpace.xs)
-                .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-            // School emails first, slice 4d: what each school event added for him makes, each a switch (synced with the Fold).
-            if let lead = model.schoolLead {
-                Text(lead.title).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    .padding(.top, MekaSpace.m).staggeredAppear(8)
-                Text(LoneWordGlue.shared.kept(line: lead.line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true).staggeredAppear(8)
-                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    ForEach(lead.rows, id: \.key) { row in
-                        SchoolLeadSwitch(row: row, palette: palette) { name in
-                            let key = row.key
-                            guard let on = SchoolLeadChoiceRules.shared.named(on: row.on, name: name)?.boolValue else { return }
-                            MekaHaptics.tick()
-                            Task {
-                                let said = await model.setSchoolLead(key, on: on)
-                                withAnimation(MekaMotion.appear(reduced: reduceMotion)) { leadSaid = said }
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, MekaSpace.m)
-                .padding(.vertical, MekaSpace.xs)
-                .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
-                .staggeredAppear(9)
-                if let leadSaid {
-                    Text(LoneWordGlue.shared.kept(line: leadSaid)).font(MekaType.caption).foregroundStyle(palette.accent)
-                        .contentTransition(.opacity)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    .frame(maxHeight: 420)
                 }
             }
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
-            .padding(.top, MekaSpace.m)
         }
         .padding(MekaSpace.l)
-        .frame(width: 460)
+        .frame(width: 480)
         .background(palette.surface)
         .animation(MekaMotion.expand(reduced: reduceMotion), value: model.family?.problem)
+        .animation(MekaMotion.expand(reduced: reduceMotion), value: open)
         .task { await model.refreshFamily() }
     }
-}
 
-private struct FamilyRowView: View {
-    let row: FamilyRow
-    let palette: MekaPalette
-    let busy: Bool
-    let onTurnOff: () -> Void
-    @Environment(\.mekaReduceMotion) private var reduceMotion
-
-    private var dot: Color {
-        switch row.state {
-        case .joined: palette.success
-        case .waiting: palette.accent
-        case .off: palette.textTertiary
+    /// + Add: the partner's link, or one line saying why it can't be made now.
+    @ViewBuilder
+    private func chooser(_ page: LifePageView) -> some View {
+        let rules = FamilyPageRules.shared
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(page.addTitle).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
+            if let note = rules.addNote(v: model.family) {
+                Text(LoneWordGlue.shared.kept(line: note)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(0..<Int(page.addChoiceCount), id: \.self) { i in
+                let c = page.addChoiceAt(index: Int32(i))
+                Button {
+                    MekaHaptics.light()
+                    Task {
+                        if let link = await model.inviteFamily() {
+                            withAnimation(MekaMotion.expand(reduced: reduceMotion)) {
+                                made = (link.id, link.name, link.url, link.shareText, link.note)
+                                adding = false
+                            }
+                        }
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                        Text(c.label).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        Text(LifePageRules.shared.shown(text: c.hint)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                }
+                .buttonStyle(MekaPressStyle())
+                .disabled(model.familyBusy)
+            }
         }
     }
 
-    var body: some View {
-        HStack(spacing: MekaSpace.xs) {
-            Circle().fill(dot).frame(width: 9, height: 9)
-                .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: row.line)
-            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.caption).foregroundStyle(row.lit ? palette.accent : palette.textSecondary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
-            }
-            Spacer()
-            if row.canTurnOff {
-                Button("Turn off", action: onTurnOff)
+    /// The link just made: shown once, with Share… and Copy link (in the page's ink: + Add is the one gold action).
+    private func madeCard(_ made: (id: String, name: String, url: String, shareText: String, note: String)) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text("Link made for \(made.name)").font(MekaType.body).foregroundStyle(palette.textPrimary)
+            Text(LoneWordGlue.shared.kept(line: made.note)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MekaSpace.xs) {
+                ShareLink(item: made.shareText) { Text("Share…") }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.critical)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.surfaceRaised, in: Capsule())
-                    .disabled(busy)
+                    .simultaneousGesture(TapGesture().onEnded { MekaHaptics.light() })
+                Button(copied ? "Copied" : "Copy link") {
+                    MekaHaptics.light()
+                    let board = NSPasteboard.general
+                    board.clearContents()
+                    board.setString(made.shareText, forType: .string)
+                    copied = true
+                }
+                .buttonStyle(MekaPressStyle())
+                .contentTransition(.opacity)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: copied)
             }
+            .font(MekaType.itemMeta)
+            .foregroundStyle(palette.textPrimary)
         }
         .padding(.horizontal, MekaSpace.m)
         .padding(.vertical, MekaSpace.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(row.title). \(row.line)")
+    }
+
+    /// A row opened in place: every link (See all), one link with Turn off, or one School emails switch with its menu.
+    @ViewBuilder
+    private func detail(_ key: String) -> some View {
+        let rules = FamilyPageRules.shared
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            if key == rules.LINKS_KEY {
+                Text(rules.LINKS_TITLE).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                ForEach(model.family?.rows ?? [], id: \.id) { r in
+                    let rowKey = rules.rowKey(id: r.id)
+                    Button {
+                        withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = rowKey }
+                    } label: {
+                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                            Text(r.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                            Text(LoneWordGlue.shared.kept(line: r.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(MekaPressStyle())
+                }
+            } else if let switchKey = rules.leadOf(rowKey: key) {
+                if let row = model.schoolLead?.rows.first(where: { $0.key == switchKey }) {
+                    SchoolLeadSwitch(row: row, palette: palette) { name in
+                        guard let on = SchoolLeadChoiceRules.shared.named(on: row.on, name: name)?.boolValue else { return }
+                        MekaHaptics.tick()
+                        Task { _ = await model.setSchoolLead(switchKey, on: on) }
+                    }
+                }
+            } else if let row = rules.link(v: model.family, rowKey: key) {
+                let id = row.id
+                Text(row.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    .contentTransition(.opacity)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
+                if let made, made.id == id { madeCard(made) }
+                if row.canTurnOff {
+                    Button(rules.TURN_OFF) {
+                        MekaHaptics.tick()
+                        Task {
+                            await model.turnOffFamily(id)
+                            if made?.id == id { made = nil }
+                        }
+                    }
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(palette.critical)
+                    .disabled(model.familyBusy)
+                    .accessibilityLabel("Turn off \(row.title)'s link")
+                }
+            } else {
+                Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            }
+        }
+        .padding(MekaSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
     }
 }
 

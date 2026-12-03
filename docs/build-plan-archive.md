@@ -8854,3 +8854,24 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   the water bill says "due" under its mark or its spoken line doesn't. Core, Fold + Mac; Mac checked nightly.
   core-verify 5044 tests green. d3cc5da; ci run 47174372604 green (the android job's
   WorkScreensTest.byHand "To work row didn't open its sheet" flaked once, unrelated, and passed on a rerun).
+
+### Found and fixing, week 6 — A18 slice 67 (2026-12-03): Family in the Life page shape
+- The walk-through (g6b 3–5, 13–14): Family had no ⓘ, no + Add and no tiles; the sharing note was a grey paragraph on
+  the page; the summary repeated the rows ("Waiting for Morgan to open the link" over "Waiting · link made today"); not
+  connected showed a gold problem over a live "Make a link"; School emails was a bare heading, a paragraph and four pills
+  with a gold "what changed" line away from its row; Turn off pills about 33 dp.
+- Core `FamilyPageRules` (new `FamilyPage.kt`): `page(view, lead)` gives the title, the ⓘ's words (what is shared, that
+  nothing else leaves Navilife, what School emails does), three tiles (None/N joined · None/N waiting, lit while any wait
+  · "4 of 4" school steps on, or "Off" for school emails), the Shared with card (one row per link) and School emails as a
+  settings card (each switch "Task on the day" · its line or why it can't be chosen · On/Off); + Add's one choice "A link
+  for <partner>" only when it can work, else `addNote` says why; `link`, `leadOf`, `schoolNote`. "joined" reads with None.
+- Fold (`FamilyPane`): LifePageHeader, LifeNumberTiles, LifePageCard; a link's row opens a LifeSheet with its line, Share
+  the link again (the one just made) and Turn off (critical, 48 dp); a switch's row opens its On · Off sheet, a dimmed one
+  nothing; the problem is grey; the "Link made" card and its pill are in the page's ink.
+- Mac (`FamilySheet`): the same page; rows open in place with ‹ Family back (a link with Turn off, a switch with its menu),
+  + Add unfolds a chooser.
+- Help: family.md says + Add and the row's Turn off.
+- Tests: `FamilyPageTest` (blank, school card, many links, not connected), `FamilyRecoveryScreensTest` (every shot checks
+  the ⓘ, + Add, three tiles, both cards and that no paragraph, summary, Turn off or Make a link is on the page; by hand:
+  + Add → A link for Morgan → Link made → Morgan's row → Turn off; School emails rows open sheets, a dimmed one doesn't),
+  `testFamilyReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5048 tests green.

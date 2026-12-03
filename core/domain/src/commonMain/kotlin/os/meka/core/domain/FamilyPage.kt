@@ -1,0 +1,112 @@
+package os.meka.core.domain
+
+/**
+ * Family in the shared Life page shape (walk-through 2026-12-01, A18: Family had no ⓘ, no + Add and no tiles, the sharing
+ * note sat on the page as a paragraph, and School emails was a bare heading over separate pill cards). Now, like every
+ * page under Ask ([LifePageRules]):
+ *
+ * - the title with an ⓘ that says what is shared (and that nothing else leaves Navilife) and what the School emails
+ *   switches do, so neither is a paragraph on the page;
+ * - one gold **+ Add** whose sheet offers "A link for <partner>" (About you's partner) when one can be made, and
+ *   otherwise one line saying why not (no partner yet, their link is already on, or this device isn't connected), so
+ *   the page never shows a button that can't work;
+ * - three tiles: how many joined, how many links wait to be opened, how many school steps are on;
+ * - **Shared with**: one row per link (on first, then up to three turned off), each opening a sheet with Turn off;
+ * - **School emails**: one card of the four switches ("Task on the day · On"), each opening its On · Off sheet.
+ *
+ * Nothing is said twice: no summary line repeats the rows (the tiles count them). Pure; both apps draw [page].
+ */
+object FamilyPageRules {
+    const val TITLE = "Family"
+    const val INFO = "Who you share the shopping list, the week's dinners and the emergency card (read only) with. " +
+        "Nothing else of yours leaves Navilife. School emails: what Navilife makes for each school event it adds for " +
+        "you; a change applies to the next ones."
+    const val LINKS_KEY = "family:links"
+    const val LINKS_TITLE = "Shared with"
+    const val SCHOOL_KEY = "family:school"
+    const val ADD_TITLE = "Add to Family"
+    const val ADD_LINK = "add:link"
+    const val TURN_OFF = "Turn off"
+    const val SHARE_AGAIN = "Share the link again"
+    const val GONE = "This link isn't on the list any more."
+
+    private const val ROW = "link:"
+    private const val LEAD = "lead:"
+
+    /** The key of a link's row. */
+    fun rowKey(id: String): String = ROW + id
+
+    /** The key of a School emails switch's row. */
+    fun leadKey(key: String): String = LEAD + key
+
+    /** The School emails switch a row key names, or null for another row. */
+    fun leadOf(rowKey: String): String? = rowKey.takeIf { it.startsWith(LEAD) }?.removePrefix(LEAD)
+
+    /** The link a row key names, from [v]; null when it's gone or the key isn't a link's. */
+    fun link(v: FamilyView?, rowKey: String): FamilyRow? {
+        if (v == null || !rowKey.startsWith(ROW)) return null
+        val id = rowKey.removePrefix(ROW)
+        return v.rows.firstOrNull { it.id == id }
+    }
+
+    /** True when + Add's one choice can make a link now: a partner in About you, none on for them, and the server read. */
+    fun canAdd(v: FamilyView?): Boolean = v != null && v.problem == null && v.canInvite && v.inviteName != null
+
+    /** + Add's choices: the partner's link while it can be made, else none (the sheet says why, [addNote]). */
+    fun addChoices(v: FamilyView?): List<AddChoice> {
+        if (!canAdd(v)) return emptyList()
+        val name = v!!.inviteName!!
+        return listOf(AddChoice(ADD_LINK, "A link for $name", "To the shopping list, the dinners and the emergency card. ${FamilyRules.NOTE}"))
+    }
+
+    /** Why + Add's sheet has no choice, in one line; null while it has one. */
+    fun addNote(v: FamilyView?): String? = when {
+        v == null -> "Checking…"
+        v.problem != null -> v.problem
+        v.inviteName == null -> "Add your partner in About you first; their link is made here."
+        !v.canInvite -> "${v.inviteName}'s link is already on. Turn it off on their row to make a new one."
+        else -> null
+    }
+
+    /** What Shared with says with no links. */
+    fun linksEmpty(v: FamilyView?): String = when (val name = v?.inviteName) {
+        null -> "Not shared yet · add your partner in About you, then + Add makes their link"
+        else -> "No one yet · + Add makes $name's link to the shopping list"
+    }
+
+    /** The line under School emails while school events are off altogether (it says why every switch is dimmed); else null. */
+    fun schoolNote(lead: SchoolLeadView?): String? = lead?.line?.takeIf { it == SchoolLeadRules.OFF_LINE }
+
+    fun tiles(v: FamilyView?, lead: SchoolLeadView?): List<PageTile> {
+        val rows = v?.rows.orEmpty()
+        val joined = rows.count { it.state == FamilyState.JOINED }
+        val waiting = rows.count { it.state == FamilyState.WAITING }
+        val school = lead?.rows.orEmpty()
+        val autoOn = lead != null && schoolNote(lead) == null
+        val schoolTile = if (!autoOn) PageTile("Off", "for school emails", false)
+        else PageTile("${school.count { it.on }} of ${school.size}", "school steps on", false)
+        return listOf(
+            if (joined == 0) LifePageRules.none("joined") else PageTile("$joined", "joined", false),
+            if (waiting == 0) LifePageRules.none("waiting") else PageTile("$waiting", "waiting", true),
+            schoolTile,
+        )
+    }
+
+    /** One School emails switch as a card row: its name, what it makes (or why it can't be chosen), On or Off. */
+    fun leadRow(r: SchoolLeadRow): PageRow = PageRow(
+        key = leadKey(r.key),
+        name = r.title,
+        line = SchoolLeadChoiceRules.reason(r) ?: r.line.substringAfter(" · ", ""),
+        whenText = if (r.on) SchoolLeadChoiceRules.ON_LABEL else SchoolLeadChoiceRules.OFF_LABEL,
+        lit = false,
+    )
+
+    fun page(v: FamilyView?, lead: SchoolLeadView?): LifePageView {
+        val links = v?.rows.orEmpty().map { PageRow(rowKey(it.id), it.title, it.line, "", false) }
+        val cards = buildList {
+            add(LifePageRules.card(LINKS_KEY, LINKS_TITLE, links, empty = linksEmpty(v)))
+            if (lead != null) add(LifePageRules.settings(SCHOOL_KEY, lead.title, lead.rows.map(::leadRow)))
+        }
+        return LifePageView(TITLE, INFO, tiles(v, lead), cards, ADD_TITLE, addChoices(v))
+    }
+}

@@ -1,0 +1,91 @@
+package os.meka.core.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Walk-through 2026-12-01 A18: Family in the shared Life page shape. */
+class FamilyPageTest {
+    private val hour = 3_600_000L
+    private val cal = LocalCalendar.fixedOffset(hour)
+    private val sat = CivilDate.toEpochDay(2026, 10, 10)
+    private fun at(day: Long, h: Int) = cal.toEpochMs(day, h * 60)
+    private val now = at(sat, 10)
+
+    private fun member(id: String, name: String, state: FamilyState, made: Long) =
+        FamilyMember(id, name, state, made, claimedAtMs = if (state == FamilyState.JOINED) made else null)
+
+    private val lead = SchoolLeadRules.view(SchoolLead(), autoOn = true)
+
+    @Test
+    fun aBlankFamilyHasTheShapeAndNoParagraphsOnThePage() {
+        val v = FamilyRules.view(emptyList(), now, cal, partner = "Jordan")
+        val p = FamilyPageRules.page(v, lead)
+        assertEquals("Family", p.title)
+        // The sharing note is behind the ⓘ, not on the page.
+        assertTrue("Nothing else of yours leaves Navilife" in p.info)
+        assertEquals(listOf("None", "None", "4 of 4"), p.tiles.map { it.number })
+        assertTrue(p.tiles.all(LifePageRules::readsWhole))
+        assertEquals(listOf("Shared with", "School emails"), p.cards.map { it.title })
+        assertEquals("No one yet · + Add makes Jordan's link to the shopping list", p.cards[0].empty)
+        // + Add offers the partner's link, and its sheet needs no note.
+        assertEquals(listOf("A link for Jordan"), p.addChoices.map { it.label })
+        assertNull(FamilyPageRules.addNote(v))
+    }
+
+    @Test
+    fun schoolEmailsIsOneCardOfRowsSayingOnOrOff() {
+        val off = SchoolLeadRules.view(SchoolLead(dayTask = false), autoOn = true)
+        val card = FamilyPageRules.page(FamilyRules.view(emptyList(), now, cal, partner = null), off).cards[1]
+        assertEquals(4, card.rows.size)
+        assertFalse(card.showsCount)
+        val first = card.rows[0]
+        assertEquals("Task on the day", first.name)
+        assertEquals("Off", first.whenText)
+        assertEquals("at the event's time, in that day's list", first.line)
+        // A reminder riding on a task that's off says why it can't be chosen.
+        assertTrue(card.rows[1].line.startsWith("Needs the task on the day"))
+        assertEquals(SchoolLeadRules.DAY_TASK, FamilyPageRules.leadOf(first.key))
+        // The reminder riding on the task that's off is off too.
+        assertEquals("2 of 4", FamilyPageRules.tiles(null, off)[2].number)
+        assertNull(FamilyPageRules.schoolNote(off))
+        val allOff = SchoolLeadRules.view(SchoolLead(), autoOn = false)
+        assertNotNull(FamilyPageRules.schoolNote(allOff))
+        assertEquals("Off", FamilyPageRules.tiles(null, allOff)[2].number)
+    }
+
+    @Test
+    fun manyLinksAreCountedNotRepeatedAndEachRowOpensItsLink() {
+        val v = FamilyRules.view(
+            listOf(
+                member("a", "riley", FamilyState.WAITING, at(sat - 1, 9)),
+                member("b", "jordan", FamilyState.JOINED, at(sat - 3, 9)),
+                member("c", "sam", FamilyState.OFF, at(sat - 5, 9)),
+            ),
+            now, cal, partner = "Jordan",
+        )
+        val p = FamilyPageRules.page(v, lead)
+        assertEquals(listOf("1", "1"), p.tiles.take(2).map { it.number })
+        assertTrue(p.tiles[1].lit)
+        val links = p.cards[0]
+        assertEquals(listOf("Riley", "Jordan", "Sam"), links.rows.map { it.name })
+        assertEquals("Jordan", FamilyPageRules.link(v, links.rows[1].key)?.title)
+        assertNull(FamilyPageRules.link(v, FamilyPageRules.leadKey(SchoolLeadRules.EARLY)))
+        // Jordan's link is on, so + Add has no choice and says why.
+        assertTrue(p.addChoices.isEmpty())
+        assertEquals("Jordan's link is already on. Turn it off on their row to make a new one.", FamilyPageRules.addNote(v))
+    }
+
+    @Test
+    fun aDeviceThatCantReachTheServerOffersNoLink() {
+        val v = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.NOT_CONNECTED, partner = "Jordan")
+        assertFalse(FamilyPageRules.canAdd(v))
+        assertTrue(FamilyPageRules.page(v, lead).addChoices.isEmpty())
+        assertEquals(FamilyRules.NOT_CONNECTED, FamilyPageRules.addNote(v))
+        val nobody = FamilyRules.view(emptyList(), now, cal, partner = null)
+        assertEquals("Add your partner in About you first; their link is made here.", FamilyPageRules.addNote(nobody))
+    }
+}

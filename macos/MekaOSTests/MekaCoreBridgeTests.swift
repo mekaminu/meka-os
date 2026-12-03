@@ -3024,6 +3024,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(link.name, "Jordan")
         XCTAssertTrue(link.shareText.hasSuffix("https://meka.example/family#ab"))
         XCTAssertEqual(link.note, rules.NOTE)
+        // Walk-through 2026-12-01 A18: Family in the Life page shape on the Mac too.
+        let page = FamilyPageRules.shared.page(v: nil, lead: SchoolLeadRules.shared.view(s: SchoolLead(dayTask: true, early: true, prepTask: true, dayBefore: true), autoOn: true))
+        XCTAssertEqual(page.title, "Family")
+        XCTAssertEqual(page.tileCount, 3)
+        XCTAssertEqual(page.cardCount, 2)
+        XCTAssertEqual(page.addChoiceCount, 0)
+        XCTAssertEqual(FamilyPageRules.shared.addNote(v: nil), "Checking…")
+        XCTAssertEqual(FamilyPageRules.shared.leadOf(rowKey: FamilyPageRules.shared.leadKey(key: "leadEarly")), "leadEarly")
     }
 
     func testWorkWinsReachSwift() {
