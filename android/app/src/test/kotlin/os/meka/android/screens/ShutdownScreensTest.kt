@@ -1,5 +1,9 @@
 package os.meka.android.screens
 
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import os.meka.android.today.ShutdownGoldKey
+import os.meka.android.today.WakeGoldKey
+import os.meka.core.domain.FeelingRules
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -253,6 +257,7 @@ class ShutdownScreensTest {
         assertChipsFollowTheirTask(name, if (atTop) v.left.size else 0)
         assertTomorrowTimesClose(name, p.rows.filter { it.time != null }.map { it.title })
         assertShutDownButton(name)
+        assertOneGold(name, v.doneToday)
         assertInCards(name, v)
         if (compose.onAllNodes(hasText(OnThisDayRules.OFFER), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
             ScreenShots.assertOneLine(compose, name, OnThisDayRules.OFFER)
@@ -336,6 +341,22 @@ class ShutdownScreensTest {
     }
 
     /** Shut down's label is centred in its button, which follows the section above without a tall empty band. */
+    /**
+     * Walk-through 2026-12-01 A16: Shut down the day showed four gold buttons. Now Shut down is the one filled gold
+     * button (none once the day is shut down); Set alarm, Lighten tomorrow and Move the rest are outlined.
+     */
+    private fun assertOneGold(name: String, doneToday: Boolean) {
+        fun gold(key: SemanticsPropertyKey<Boolean>) =
+            compose.onAllNodes(SemanticsMatcher.expectValue(key, true), useUnmergedTree = true).fetchSemanticsNodes()
+        val filled = gold(ShutdownGoldKey) + gold(WakeGoldKey)
+        val labels = filled.map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } }
+        if (filled.size > 1) fail("$name: ${filled.size} gold buttons on Shut down ($labels)")
+        if (labels.any { it != ShutdownRules.SHUT_DOWN }) fail("$name: the gold button is $labels, not Shut down")
+        if (doneToday && filled.isNotEmpty()) fail("$name: the day is shut down, but $labels is still gold")
+        val outlined = compose.onAllNodes(SemanticsMatcher.expectValue(WakeGoldKey, false) and hasText("Set alarm"), useUnmergedTree = true).fetchSemanticsNodes()
+        if (textNodes("Set alarm").isNotEmpty() && outlined.isEmpty()) fail("$name: Set alarm isn't outlined")
+    }
+
     private fun assertShutDownButton(name: String) {
         val button = textNodes("Shut down").firstOrNull() ?: return
         val l = layout(button) ?: return
@@ -527,6 +548,12 @@ class ShutdownScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("shutdown", name))
         if (compose.onAllNodes(hasContentDescription(FeelingChoiceRules.row(Feeling.TIRED).spoken)).fetchSemanticsNodes().isEmpty())
             fail("$name: the row doesn't say Tired")
+        // Walk-through 2026-12-01 A16: Lighten tomorrow is outlined in gold, never a second gold fill beside Shut down.
+        val offered = runBlocking { core.feelingOffer(Feeling.TIRED) }.lightenLabel != null
+        if (offered) until { textNodes(FeelingRules.LIGHTEN).isNotEmpty() }
+        if (offered && compose.onAllNodes(hasText(FeelingRules.LIGHTEN) and SemanticsMatcher.expectValue(ShutdownGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: Lighten tomorrow isn't outlined")
+        assertOneGold(name, core.shutdownView.value.doneToday)
     }
 
     /**

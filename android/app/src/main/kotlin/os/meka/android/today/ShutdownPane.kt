@@ -3,7 +3,6 @@ package os.meka.android.today
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
@@ -13,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +52,8 @@ import os.meka.android.designsystem.wordsTap
 import os.meka.android.designsystem.DotListText
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -183,7 +185,7 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                     }
                 }
                 if (v.left.size > 1) {
-                    ShutdownButton("Move the rest to tomorrow", filled = false, Modifier.padding(top = MekaSpace.xs)) {
+                    ShutdownButton("Move the rest to tomorrow", filled = false, Modifier.padding(top = MekaSpace.xs), outlined = true) {
                         haptics.tick(); failed = null; TaskTaps.carryAll(scope, v, onFail) { core.carryAllToTomorrow() }
                     }
                 }
@@ -219,7 +221,7 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                 // Only under the check: before it shows, the button follows the section above (slice 48: no empty band).
                 if (closing || v.doneToday) Spacer(Modifier.height(MekaSpace.m))
                 if (!v.doneToday && !closing) {
-                    ShutdownButton("Shut down", filled = true) {
+                    ShutdownButton(ShutdownRules.SHUT_DOWN, filled = ShutdownRules.gold(ShutdownRules.SHUT_DOWN, v.doneToday)) {
                         closing = true
                         haptics.light()
                         scope.launch {
@@ -425,14 +427,38 @@ private fun ShutdownChip(label: String, onClick: () -> Unit) {
     )
 }
 
+/** Walk-through 2026-12-01 A16: whether a Shut down button is drawn filled gold, for the screen tests. */
+internal val ShutdownGoldKey = SemanticsPropertyKey<Boolean>("ShutdownGold")
+internal var SemanticsPropertyReceiver.shutdownGold by ShutdownGoldKey
+
+/**
+ * Walk-through 2026-12-01 A16: filled gold only for the page's one gold button ([ShutdownRules.gold], Shut down);
+ * Move the rest to tomorrow is outlined in gold, and Done after the day is shut down is gold words on the raised fill.
+ */
 @Composable
-private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = Modifier, outlined: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else Meka.colors.accent,
         textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (filled) Meka.colors.accent else Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        modifier = modifier.fillMaxWidth().clip(shape)
+            .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
+            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .clickable(role = Role.Button) { onClick() }.semantics { shutdownGold = filled }
+            .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+    )
+}
+
+/** Walk-through 2026-12-01 A16: an offer on Shut down (Lighten tomorrow) outlined in gold, not a second gold fill. */
+@Composable
+private fun OutlinedGoldChip(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
+    Text(
+        label, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1,
+        modifier = Modifier.clip(shape).clickable(role = Role.Button) { onClick() }.minTouch()
+            .clip(shape).background(Meka.colors.surface).border(1.dp, Meka.colors.accent, shape)
+            .semantics { shutdownGold = false }
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
 
@@ -572,7 +598,7 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     o.lightenLabel?.let { label ->
-                        FeelingChip(label, selected = true) {
+                        OutlinedGoldChip(label) {
                             haptics.light()
                             scope.launch {
                                 val line = runCatching { core.lightenTomorrow(o.feeling) }.getOrNull() ?: return@launch
@@ -650,18 +676,4 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
             }
         }
     }
-}
-
-/** A Good · Tired · Stretched chip: the picked one filled in the accent (its fill cross-fades). */
-@Composable
-private fun FeelingChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (selected) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "feeling-fill")
-    val ink by animateColorAsState(if (selected) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "feeling-ink")
-    Text(
-        label, style = MekaType.caption, color = ink, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
-            .clickable(role = Role.Button) { onClick() }.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
-            .semantics { contentDescription = if (selected) "$label, selected" else label },
-    )
 }

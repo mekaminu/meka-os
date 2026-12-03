@@ -225,6 +225,17 @@ class EveningShutdownTest {
         assertEquals(ShutdownRules.NOTHING_DONE, v.doneCountLine)
     }
 
+    /** Walk-through 2026-12-01 A16: one gold button on Shut down the day, Shut down itself; none once it's shut down. */
+    @Test
+    fun shutDownIsThePagesOneGoldButton() {
+        assertTrue(ShutdownRules.gold("Shut down", doneToday = false))
+        assertFalse(ShutdownRules.gold("Shut down", doneToday = true))
+        listOf("Set alarm", FeelingRules.LIGHTEN, "Move the rest to tomorrow", "Done").forEach { l ->
+            assertFalse(ShutdownRules.gold(l, doneToday = false), "$l is gold beside Shut down")
+            assertFalse(ShutdownRules.gold(l, doneToday = true), "$l is gold once the day is shut down")
+        }
+    }
+
     @Test
     fun laterPutsTheCardOffAnHourOnBothDevicesNeverPast23() {
         assertEquals(19 * 60 + 30, ShutdownRules.laterMinute(18 * 60 + 30))

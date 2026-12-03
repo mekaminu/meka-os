@@ -8644,3 +8644,14 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `MailAccountsTest` (empty: gold, outlined; connected: both outlined); `MailScreensTest` checks every shot from a
   `MailConnectGold` semantics mark (never two gold; empty Gmail gold, Outlook outlined; none gold once connected);
   `MekaCoreBridgeTests.testMailAccountsReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green. bc6245a, ci run 47022664563 green.
+- **Slice 48 (2026-12-03, A16 part: Shut down the day).** Confirmed in the code: the Fold's Shut down drew Move the rest
+  to tomorrow as gold words on a raised pill, Set alarm as a filled gold pill (`WakeSection.WakePill`), Lighten tomorrow
+  as a filled gold chip (`FeelingChip(selected = true)`) and Shut down filled gold: up to four gold actions (g3b 5); the
+  Mac's Lighten tomorrow chip was filled gold beside the default Shut down button. New `ShutdownRules.SHUT_DOWN` and
+  `ShutdownRules.gold(label, doneToday)`: Shut down is the page's one filled gold button until the day is shut down, then
+  none. Move the rest, Set alarm (in Shut down) and Lighten tomorrow are outlined in gold (surface fill, 1 dp gold edge,
+  gold words), still one tap; the unused `FeelingChip` went. Mac: Lighten tomorrow is an outlined chip (Set alarm was
+  already gold words). Tests: `EveningShutdownTest.shutDownIsThePagesOneGoldButton`; `ShutdownScreensTest.assertOneGold`
+  on every shot from `ShutdownGold`/`WakeGold` semantics marks (at most one gold, and it's Shut down; none once shut
+  down; Set alarm outlined), and the feeling shot checks Lighten tomorrow is outlined; `MekaCoreBridgeTests`.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5028 tests green.

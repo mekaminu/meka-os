@@ -68,7 +68,8 @@ struct ShutdownSheet: View {
                     Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
                 } else {
                     Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
-                    Button("Shut down") { shutDown() }.keyboardShortcut(.defaultAction)
+                    // Walk-through 2026-12-01 A16: the sheet's one gold (default) button.
+                    Button(ShutdownRules.shared.SHUT_DOWN) { shutDown() }.keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -404,7 +405,8 @@ struct FeelingSection: View {
                     Text(LoneWordGlue.shared.kept(line: FeelingRules.shared.pickedLine(f: o.feeling))).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     HStack(spacing: MekaSpace.xs) {
                         if let label = o.lightenLabel, let name = picked {
-                            chip(label, selected: true) { model.lightenTomorrow(name); close() }
+                            // Walk-through 2026-12-01 A16: outlined in gold; Shut down is the sheet's one gold button.
+                            outlinedChip(label) { model.lightenTomorrow(name); close() }
                         }
                         if let drop = o.drop, let label = o.dropLabel {
                             let id = drop.taskId
@@ -473,6 +475,19 @@ struct FeelingSection: View {
             .accessibilityLabel(row.spoken)
         }
         .frame(maxWidth: 360)
+    }
+
+    /// Walk-through 2026-12-01 A16: an offer outlined in gold (Lighten tomorrow), never a second gold fill beside Shut down.
+    private func outlinedChip(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(MekaType.caption)
+                .foregroundStyle(palette.accent)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(Capsule().fill(palette.surface))
+                .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel(label)
     }
 
     private func chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {

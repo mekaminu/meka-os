@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,8 +35,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import kotlinx.coroutines.launch
 import os.meka.android.MekaApplication
 import os.meka.android.designsystem.Meka
@@ -112,7 +116,8 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
             if (w.isSet) {
                 WakePill("Turn off", filled = false) { haptics.tick(); draft = null; act { core.wakeOff() } }
             } else {
-                WakePill("Set alarm", filled = true) { haptics.light(); act { core.setWake(minute) } }
+                // Walk-through 2026-12-01 A16: in Shut down, Shut down is the page's one gold button; Set alarm is outlined in gold.
+                WakePill("Set alarm", filled = !carded, outlined = carded) { haptics.light(); act { core.setWake(minute) } }
             }
         }
         AnimatedContent(
@@ -185,14 +190,22 @@ private fun WakeStep(glyph: String, description: String, onClick: () -> Unit) {
     )
 }
 
+/** Walk-through 2026-12-01 A16: whether the wake alarm's pill is drawn filled gold, for the screen tests. */
+internal val WakeGoldKey = SemanticsPropertyKey<Boolean>("WakeGold")
+internal var SemanticsPropertyReceiver.wakeGold by WakeGoldKey
+
 @Composable
-private fun WakePill(label: String, filled: Boolean, onClick: () -> Unit) {
+private fun WakePill(label: String, filled: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemMeta, color = if (filled) Meka.colors.onAccent else Meka.colors.textPrimary,
+        label, style = MekaType.itemMeta,
+        color = if (filled) Meka.colors.onAccent else if (outlined) Meka.colors.accent else Meka.colors.textPrimary,
         // Quality gate slice 47: a 48 dp touch; the pill itself stays its drawn size.
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onClick() }.minTouch()
-            .clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (filled) Meka.colors.accent else Meka.colors.surfaceRaised)
+        modifier = Modifier.clip(shape).clickable(role = Role.Button) { onClick() }.minTouch()
+            .clip(shape)
+            .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
+            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .semantics { wakeGold = filled }
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }

@@ -175,6 +175,16 @@ object ShutdownRules {
     /** Work that ends inside this range starts the evening; outside it (early finish, late or night shift) 18:00 does. */
     val WORK_END_RANGE = 15 * 60..22 * 60
 
+    /**
+     * Walk-through 2026-12-01 A16: Shut down the day had four gold buttons (Move the rest to tomorrow, Set alarm,
+     * Lighten tomorrow, Shut down). Now the page has one, [SHUT_DOWN] itself, until the day is shut down; Move the rest,
+     * Set alarm and Lighten tomorrow are outlined in gold (still one tap), and once it's shut down nothing is filled.
+     */
+    const val SHUT_DOWN = "Shut down"
+
+    /** Whether the button labelled [label] is the page's one filled gold button. */
+    fun gold(label: String, doneToday: Boolean): Boolean = !doneToday && label == SHUT_DOWN
+
     /** Done for the day, completeness: how long "Later" puts the card off, and the latest it comes back. */
     const val LATER_MIN = 60
     const val LATER_LATEST_MIN = 23 * 60

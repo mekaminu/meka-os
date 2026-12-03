@@ -1370,6 +1370,9 @@ final class MekaCoreBridgeTests: XCTestCase {
 
     /// The Tomorrow peek and sheet (Meka 2026-10-26): when the peek shows, a row's task, and a move's rows leave at once.
     func testTomorrowPeekAndSheetReachSwift() {
+        // Walk-through 2026-12-01 A16: Shut down is the sheet's one gold button; Lighten tomorrow is outlined.
+        XCTAssertTrue(ShutdownRules.shared.gold(label: ShutdownRules.shared.SHUT_DOWN, doneToday: false))
+        XCTAssertFalse(ShutdownRules.shared.gold(label: FeelingRules.shared.LIGHTEN, doneToday: false))
         XCTAssertTrue(ShutdownRules.shared.peekShown(minute: 17 * 60, startMinute: 17 * 60 + 30, doneToday: false))
         XCTAssertFalse(ShutdownRules.shared.peekShown(minute: 16 * 60 + 59, startMinute: 17 * 60 + 30, doneToday: false))
         let task = TomorrowRow(id: "t-gym", time: "07:40", title: "Gym", isEvent: false, detail: nil)
