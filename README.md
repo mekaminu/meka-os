@@ -407,6 +407,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/notifications/cover-dark-many-allowed.png](docs/screens/fold/notifications/cover-dark-many-allowed.png)
 - [fold/notifications/cover-dark-many.png](docs/screens/fold/notifications/cover-dark-many.png)
 - [fold/notifications/cover-dark-one.png](docs/screens/fold/notifications/cover-dark-one.png)
+- [fold/notifications/cover-dark-quiet-sheet.png](docs/screens/fold/notifications/cover-dark-quiet-sheet.png)
 - [fold/notifications/cover-light-many.png](docs/screens/fold/notifications/cover-light-many.png)
 - [fold/notifications/inner-dark-empty.png](docs/screens/fold/notifications/inner-dark-empty.png)
 - [fold/notifications/inner-dark-many.png](docs/screens/fold/notifications/inner-dark-many.png)
