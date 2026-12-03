@@ -8833,3 +8833,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `TripsPageTest.aTileAndTheEmptyCardUnderItSayNoneOnce`; `PlansPlacesScreensTest` fails on "Nothing booked
   yet", "None in the Vault" or "No trips yet" on a filled Trips page. Core, Fold + Mac; Mac checked nightly.
   core-verify 5043 tests green. 7284e2a + b92f043 (the shot check first caught All set's tile too); ci run 47158295868 green.
+
+### Found and fixing, week 6 — A17 slice 65 (2026-12-03): Shut down names tomorrow's first thing once
+- g3b 11: Shut down's tomorrow card said "Starts at 07:00 · Gym before work" in its facts and then listed the row
+  "07:00 Gym before work" right under them. `ShutdownRules.shutdownFacts` is `facts` without the first-thing line when
+  that first thing is one of the rows the card lists; work, the train, weather, school, bills and study stay. The Tomorrow
+  sheet keeps the line (its rows are a separate list of things to tick or move).
+- Fold (`ShutdownPane.TomorrowHeader`) and Mac (`ShutdownSheet.tomorrowCard`) draw `shutdownFacts`.
+- Tests: `EveningShutdownTest.shutDownsFactsLeaveOutTheFirstThingItsRowsList`; `ShutdownScreensTest.tomorrowBlockIsOneCardOfFacts`
+  fails if the card says "Starts at" above its own row or the gym is drawn other than once. Core, Fold + Mac; Mac checked
+  nightly. core-verify 5044 tests green.

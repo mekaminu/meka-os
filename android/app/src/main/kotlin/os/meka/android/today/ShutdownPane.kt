@@ -364,7 +364,7 @@ internal fun TomorrowHeader(v: ShutdownView, modifier: Modifier, titled: Boolean
                 label = "tomorrow-summary",
             ) { s -> if (s != null) Text(LoneWordGlue.kept(s), style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 1) }
         }
-        TomorrowFactsCard(ShutdownRules.facts(p))
+        TomorrowFactsCard(ShutdownRules.shutdownFacts(p))
     }
 }
 

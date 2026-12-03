@@ -439,8 +439,13 @@ class ShutdownScreensTest {
         val name = "cover-dark-many-tomorrow"
         val core = setUp(ThemeChoice.DARK, Fill.MANY)
         val p = core.shutdownView.value.tomorrow
-        val want = ShutdownRules.facts(p).map { it.text }
-        if (want.size < 3) fail("$name: the full evening's Thursday has only ${want.size} facts ($want)")
+        val want = ShutdownRules.shutdownFacts(p).map { it.text }
+        if (want.size < 2) fail("$name: the full evening's Thursday has only ${want.size} facts ($want)")
+        // Walk-through 2026-12-01 A17 (g3b 11): the first thing is one of the rows listed under the card, so the card
+        // doesn't also say "Starts at 07:00 · Gym before work".
+        val first = p.first ?: fail("$name: the full evening's Thursday has no first thing")
+        if (want.any { it.startsWith("Starts at") }) fail("$name: the card says the first thing above its own row ($want)")
+        if (textNodes(first.title).size != 1) fail("$name: \"${first.title}\" is shown ${textNodes(first.title).size} times")
         scrollTo(hasTestTag("tomorrow-facts"))
         val card = compose.onAllNodes(hasTestTag("tomorrow-facts"), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
             ?: fail("$name: no one card of tomorrow's facts")

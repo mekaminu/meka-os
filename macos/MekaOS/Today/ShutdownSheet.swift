@@ -127,7 +127,7 @@ struct ShutdownSheet: View {
                         .lineLimit(1).contentTransition(.opacity)
                 }
             }
-            TomorrowFactsCard(facts: ShutdownRules.shared.facts(p: v.tomorrow), palette: palette)
+            TomorrowFactsCard(facts: ShutdownRules.shared.shutdownFacts(p: v.tomorrow), palette: palette)
                 .padding(.bottom, MekaSpace.xs)
             ForEach(v.tomorrow.rows, id: \.id) { r in
                 TomorrowLine(row: r, palette: palette)

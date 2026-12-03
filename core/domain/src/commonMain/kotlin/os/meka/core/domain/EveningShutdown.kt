@@ -321,6 +321,19 @@ object ShutdownRules {
         p.study?.let { add(TomorrowFact(it.text, lit = it.lit, spoken = it.spoken)) }
     }
 
+    /**
+     * Walk-through 2026-12-01 A17 (g3b 11): Shut down's tomorrow card lists tomorrow's rows under its facts, so "Starts at
+     * 07:00 · Gym before work" sat right above the row "07:00 Gym before work". Shut down's facts leave the first thing out
+     * when it is one of the rows the card lists; the rest (work, the train, weather, school, bills, study) are as [facts].
+     * The Tomorrow sheet keeps it: there the rows are a separate list of things to tick or move.
+     */
+    fun shutdownFacts(p: TomorrowPreview): List<TomorrowFact> {
+        val all = facts(p)
+        val first = p.first ?: return all
+        if (p.rows.none { it.id == first.id }) return all
+        return all.drop(1)
+    }
+
     /** Shut down's counts when tomorrow has facts (work, a bill, school) but no events or tasks. */
     const val NO_EVENTS_OR_TASKS = "No events or tasks yet"
 

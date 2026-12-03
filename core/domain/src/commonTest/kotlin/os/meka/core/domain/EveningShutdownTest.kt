@@ -361,6 +361,26 @@ class EveningShutdownTest {
     }
 
     @Test
+    fun shutDownsFactsLeaveOutTheFirstThingItsRowsList() {
+        // Walk-through 2026-12-01 A17 (g3b 11): "Starts at 07:00 · Gym before work" sat right above the row
+        // "07:00 Gym before work" in Shut down's tomorrow card.
+        val day = today()
+        ta.create(NewTask("Gym before work", scheduledAtMs = at(day + 1, 7)))
+        ta.create(NewTask("Ring the school", scheduledAtMs = at(day + 1, 11)))
+        val p = view().tomorrow.copy(workLine = "Work 09:00–15:30 · leave 07:40 · home about 16:50")
+        assertTrue(p.rows.any { it.id == p.first?.id }, "the gym is one of tomorrow's rows")
+        assertEquals(listOf("Work 09:00–15:30 · leave 07:40 · home about 16:50"), ShutdownRules.shutdownFacts(p).map { it.text })
+        // The Tomorrow sheet keeps it, its rows being a separate list to tick or move.
+        assertEquals("Starts at 07:00 · Gym before work", ShutdownRules.facts(p).first().text)
+        // A first thing that isn't listed (no rows) is still said.
+        val unlisted = p.copy(rows = emptyList())
+        assertEquals(ShutdownRules.facts(unlisted), ShutdownRules.shutdownFacts(unlisted))
+        // Nothing first: the same facts.
+        val none = p.copy(first = null)
+        assertEquals(ShutdownRules.facts(none), ShutdownRules.shutdownFacts(none))
+    }
+
+    @Test
     fun tomorrowsSheetIsOneCardOfFactsThatNeverSayTomorrow() {
         // Walk-through 2026-11-22 A15: four sentence lines in four styles, and "Due tomorrow" under the "Tomorrow" title.
         val day = today()
