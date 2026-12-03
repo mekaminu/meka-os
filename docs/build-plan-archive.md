@@ -8635,4 +8635,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   look. Tests: `MoneyPlanLayoutTest.planHasOneGoldButtonTheFirstInItsOrder`; `MoneyPlanMoreScreensTest`'s
   `assertPlanOneGold` on the cover and open-Fold challenge shots (no more than one gold button on screen, Start
   counting outlined beside Make it a goal, read from a `MoneyPlanGold` semantics mark);
-  `MekaCoreBridgeTests.testPlanHasOneGoldButton`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green.
+  `MekaCoreBridgeTests.testPlanHasOneGoldButton`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green. 3706f23, ci run 47020222233 green.
