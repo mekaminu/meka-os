@@ -781,4 +781,22 @@ object WorkPageGold {
 
     /** Whether [label] is outlined in gold (an offer that waits on a setup step), not filled and not in ink. */
     fun outlined(label: String): Boolean = label == SCREEN_CALLS
+
+    // A16's rest (Work mode's lower sections): every link below the hours is in the page's ink too, and a lit
+    // person pill ("Straight away", "Handle for me") or a changed day's commute line is filled or written in ink.
+    const val UNBLOCK = "Unblock"
+    const val SPAM_ON = "Turn spam protection on"
+    const val KEEP_ON = "Keep it on"
+    const val WHATSAPP_SETTINGS = "WhatsApp settings"
+    const val OPEN_WHATSAPP = "Open WhatsApp's notification settings"
+    const val KEEP_FROM_AI = "Keep someone else from the AI"
+    const val OPEN_DISCORD = "Open Discord's notification settings"
+    const val PICK_ANOTHER = "Pick another entry"
+    const val REMOVE = "Remove"
+
+    /** The lower sections' links, each drawn in the page's ink (none is [gold] or [outlined]). */
+    val LOWER_LINKS: List<String> = listOf(
+        UNBLOCK, CallScreeningRules.OPEN_DEFAULT_APPS, SPAM_ON, KEEP_ON, WHATSAPP_SETTINGS, OPEN_WHATSAPP,
+        KEEP_FROM_AI, OPEN_DISCORD, PICK_ANOTHER, REMOVE,
+    )
 }

@@ -23,4 +23,14 @@ class WorkPageGoldTest {
         assertFalse(WorkPageGold.outlined(WorkPageGold.STOP))
         assertFalse(WorkPageGold.outlined(WorkPageGold.BACK))
     }
+
+    @Test
+    fun theLowerSectionsLinksAreInInk() {
+        assertEquals(10, WorkPageGold.LOWER_LINKS.toSet().size)
+        assertTrue("Open default apps" in WorkPageGold.LOWER_LINKS)
+        WorkPageGold.LOWER_LINKS.forEach {
+            assertFalse(WorkPageGold.gold(it), it)
+            assertFalse(WorkPageGold.outlined(it), it)
+        }
+    }
 }

@@ -5276,6 +5276,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(WorkPageGold.shared.gold(label: WorkPageGold.shared.START))
         XCTAssertFalse(WorkPageGold.shared.gold(label: WorkPageGold.shared.BACK))
         XCTAssertTrue(WorkPageGold.shared.outlined(label: WorkPageGold.shared.SCREEN_CALLS))
+        // A16's rest: the lower sections' links (Unblock, Open default apps, …) are in ink, never gold.
+        XCTAssertFalse(WorkPageGold.shared.LOWER_LINKS.contains { WorkPageGold.shared.gold(label: $0) })
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))

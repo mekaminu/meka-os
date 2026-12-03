@@ -151,8 +151,8 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
                         }
                         Text(BlockedCallerRules.REPORT_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); reportScamCall(context, row.number) }.minTouch().padding(horizontal = MekaSpace.xs))
-                        Text("Unblock", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clickable(role = Role.Button) {
+                        Text(os.meka.core.domain.WorkPageGold.UNBLOCK, style = MekaType.caption, color = Meka.colors.textPrimary,
+                            modifier = Modifier.inkAction().clickable(role = Role.Button) {
                                 haptics.tick(); shown = false
                                 scope.launch { core.unblockCaller(row.key) }
                             }.minTouch().padding(horizontal = MekaSpace.xs))
@@ -165,8 +165,8 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
         Text(CallScreeningRules.ONE_SCREENER_TITLE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
             modifier = Modifier.padding(top = MekaSpace.xs))
         CallScreeningRules.ONE_SCREENER_LINES.forEach { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
-        Text(CallScreeningRules.OPEN_DEFAULT_APPS, style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) {
+        Text(CallScreeningRules.OPEN_DEFAULT_APPS, style = MekaType.caption, color = Meka.colors.textPrimary,
+            modifier = Modifier.inkAction().clickable(role = Role.Button) {
                 haptics.tick()
                 runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }.minTouch())
@@ -185,15 +185,15 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
                 }
                 Crossfade(confirming to work.spamProtection, animationSpec = MekaMotion.appear(reduced), label = "spam-confirm") { (asking, on) ->
                     when {
-                        !on -> Text("Turn spam protection on", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clickable(role = Role.Button) {
+                        !on -> Text(os.meka.core.domain.WorkPageGold.SPAM_ON, style = MekaType.caption, color = Meka.colors.textPrimary,
+                            modifier = Modifier.inkAction().clickable(role = Role.Button) {
                                 haptics.light(); scope.launch { core.setSpamProtection(true) }
                             }.minTouch())
                         asking -> Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                             Text(SpamProtectionRules.OFF_CONFIRM, style = MekaType.caption, color = Meka.colors.textSecondary)
                             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                                Text("Keep it on", style = MekaType.caption, color = Meka.colors.accent,
-                                    modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); confirming = false }.minTouch())
+                                Text(os.meka.core.domain.WorkPageGold.KEEP_ON, style = MekaType.caption, color = Meka.colors.textPrimary,
+                                    modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); confirming = false }.minTouch())
                                 Text("Turn off", style = MekaType.caption, color = Meka.colors.critical,
                                     modifier = Modifier.clickable(role = Role.Button) {
                                         haptics.tick(); confirming = false
@@ -209,8 +209,8 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
         }
         AnimatedVisibility(!recognising, enter = enter, exit = exit) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                Text("Recognise callers · let Navilife check your contacts and recent calls, name who left a message, and say how an unknown call ended", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) {
+                Text("Recognise callers · let Navilife check your contacts and recent calls, name who left a message, and say how an unknown call ended", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                    modifier = Modifier.inkAction().clickable(role = Role.Button) {
                         haptics.tick(); runCatching { ask.launch(CallerLookup.PERMISSIONS) }
                     }.minTouch())
                 Text(

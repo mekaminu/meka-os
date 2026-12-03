@@ -102,7 +102,7 @@ internal fun MessagesSetupSection(core: MekaCore, store: CaptureStore, listening
     Column(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(MessagesSetupRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
         val lit = MessagesSetupRules.statusLit(listening, aiOn)
-        val lineColor by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "msg-line-colour")
+        val lineColor by animateColorAsState(if (lit) Meka.colors.textPrimary else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "msg-line-colour")
         Crossfade(MessagesSetupRules.statusLine(listening, aiOn), animationSpec = MekaMotion.appear(reduced), label = "msg-line") { line ->
             Text(line, style = MekaType.itemMeta, color = lineColor)
         }
@@ -115,16 +115,16 @@ internal fun MessagesSetupSection(core: MekaCore, store: CaptureStore, listening
                 .minTouch(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("WhatsApp settings", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.weight(1f))
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(chevron))
+            Text(os.meka.core.domain.WorkPageGold.WHATSAPP_SETTINGS, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).inkAction())
+            Text("›", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.rotate(chevron))
         }
         AnimatedVisibility(showSteps, enter = unfold, exit = fold) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 MessagesSetupRules.WHATSAPP_STEPS.forEachIndexed { i, step ->
                     Text("${i + 1}. $step", style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                Text("Open WhatsApp's notification settings", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); openWhatsAppNotifications(context) }
+                Text(os.meka.core.domain.WorkPageGold.OPEN_WHATSAPP, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                    modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); openWhatsAppNotifications(context) }
                         .minTouch())
             }
         }
@@ -137,8 +137,8 @@ internal fun MessagesSetupSection(core: MekaCore, store: CaptureStore, listening
         if (list.isEmpty) Text(MessagesSetupRules.EMPTY, style = MekaType.caption, color = Meka.colors.textTertiary)
         list.people.forEach { row -> SetupRow(row, onOpen = { sheet = it }) }
         list.groups.forEach { row -> SetupRow(row, onOpen = { sheet = it }) }
-        Text("Keep someone else from the AI", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) {
+        Text(os.meka.core.domain.WorkPageGold.KEEP_FROM_AI, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+            modifier = Modifier.inkAction().clickable(role = Role.Button) {
                 runCatching { pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }
             }.minTouch())
 

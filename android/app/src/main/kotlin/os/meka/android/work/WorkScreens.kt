@@ -413,6 +413,9 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
+/** Walk-through 2026-12-01 A16: an action drawn in the page's ink, beside Work mode's one gold switch (WorkPageGold). */
+internal fun Modifier.inkAction(): Modifier = semantics { goldAction = false }
+
 /** Work mode's widest column, unfolded (Fasting's cap): the rest of the inner screen stays background. */
 internal val WORK_COLUMN_MAX = 600.dp
 
@@ -707,12 +710,12 @@ private fun PeopleSection(kind: ListKind, lists: PeopleLists, set: (PeopleLists)
                 if (!lists.hasNumber(name)) {
                     // Call assistant polish 7: a contact with no number can't be recognised when they call.
                     Text(ContactNumbers.NO_NUMBER, style = MekaType.caption, color = Meka.colors.critical)
-                    Text("Pick another entry", style = MekaType.caption, color = Meka.colors.accent,
-                        modifier = Modifier.clickable(role = Role.Button) { onAdd() }.minTouch())
+                    Text(os.meka.core.domain.WorkPageGold.PICK_ANOTHER, style = MekaType.caption, color = Meka.colors.textPrimary,
+                        modifier = Modifier.inkAction().clickable(role = Role.Button) { onAdd() }.minTouch())
                 }
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { set(kind.remove(lists, name)) }.minTouch().padding(horizontal = MekaSpace.xs))
+            Text(os.meka.core.domain.WorkPageGold.REMOVE, style = MekaType.caption, color = Meka.colors.textPrimary,
+                modifier = Modifier.inkAction().clickable(role = Role.Button) { set(kind.remove(lists, name)) }.minTouch().padding(horizontal = MekaSpace.xs))
         }
     }
     // Walk-through week 5, A17: a card row, not a bare link.

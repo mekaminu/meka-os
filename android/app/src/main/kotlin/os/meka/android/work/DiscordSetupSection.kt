@@ -82,11 +82,11 @@ internal fun DiscordSetupSection(core: MekaCore, index: Int) {
     Column(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(DiscordRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
         Crossfade(said ?: view.statusLine, animationSpec = MekaMotion.appear(reduced), label = "discord-line") { line ->
-            Text(line, style = MekaType.itemMeta, color = if (view.rows.any { it.watched }) Meka.colors.accent else Meka.colors.textSecondary)
+            Text(line, style = MekaType.itemMeta, color = if (view.rows.any { it.watched }) Meka.colors.textPrimary else Meka.colors.textSecondary)
         }
         Text(DiscordRules.SETUP_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text("Open Discord's notification settings", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) {
+        Text(os.meka.core.domain.WorkPageGold.OPEN_DISCORD, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+            modifier = Modifier.inkAction().clickable(role = Role.Button) {
                 haptics.tick()
                 runCatching {
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -162,7 +162,7 @@ private fun DiscordAlertsBlock(core: MekaCore, view: DiscordWatchView, onSaid: (
     Column(Modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text("Alert me straight away", style = MekaType.itemMeta, color = Meka.colors.textPrimary)
         Crossfade(view.alertLine, animationSpec = MekaMotion.appear(reduced), label = "discord-alerts") { line ->
-            Text(line, style = MekaType.itemMeta, color = if (line == DiscordRules.NO_ALERTS) Meka.colors.textSecondary else Meka.colors.accent)
+            Text(line, style = MekaType.itemMeta, color = if (line == DiscordRules.NO_ALERTS) Meka.colors.textSecondary else Meka.colors.textPrimary)
         }
         Text(DiscordRules.ALERTS_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
         view.people.forEach { p -> AlertRow(p, person = true, alerting = true, onOpen = onOpen) }
@@ -185,11 +185,11 @@ private fun DiscordAlertsBlock(core: MekaCore, view: DiscordWatchView, onSaid: (
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
-            Text(if (adding == true) "Cancel" else "Add a person", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); adding = if (adding == true) null else true }
+            Text(if (adding == true) "Cancel" else "Add a person", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); adding = if (adding == true) null else true }
                     .minTouch())
-            Text(if (adding == false) "Cancel" else "Add a word", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); adding = if (adding == false) null else false }
+            Text(if (adding == false) "Cancel" else "Add a word", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); adding = if (adding == false) null else false }
                     .minTouch())
         }
     }

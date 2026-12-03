@@ -109,11 +109,11 @@ fun LeavingNowSection(
                                     Box(
                                         // Works by hand (quality gate): the slim pill drawn inside its 48 dp touch.
                                         Modifier.padding(start = MekaSpace.m).clip(RoundedCornerShape(MekaRadius.pill))
-                                            .clickable(role = Role.Button) { haptics.tick(); onAreaAction() }
+                                            .clickable(role = Role.Button) { haptics.tick(); onAreaAction() }.inkAction()
                                             .minTouch()
                                             .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
                                             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-                                    ) { Text(action, style = MekaType.itemMeta, color = Meka.colors.accent) }
+                                    ) { Text(action, style = MekaType.itemMeta, color = Meka.colors.textPrimary) }
                                 }
                             }
                             Text(LeavingRules.AREA_PRIVACY, style = MekaType.caption, color = Meka.colors.textTertiary)

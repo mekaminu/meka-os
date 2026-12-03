@@ -153,8 +153,8 @@ private fun WatchRow(
         }
         if (notify != null) NotifyNowPill(name, notify)
         if (action != null) {
-            Text(action, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onAction() }
+            Text(action, style = MekaType.caption, color = Meka.colors.textPrimary,
+                modifier = Modifier.inkAction().clickable(role = Role.Button) { onAction() }
                     .semantics { contentDescription = "$action $name" }.minTouch().padding(horizontal = MekaSpace.xs))
         }
     }
@@ -175,13 +175,14 @@ private fun NotifyNowPill(name: String, state: NotifyNowState) =
 @Composable
 private fun StatePill(label: String, spoken: String, state: NotifyNowState) {
     val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (state.on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "now-bg")
-    val fg by animateColorAsState(if (state.on) Meka.colors.onAccent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "now-fg")
+    val bg by animateColorAsState(if (state.on) Meka.colors.textPrimary else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "now-bg")
+    val fg by animateColorAsState(if (state.on) Meka.colors.background else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "now-fg")
     Text(
         label, style = MekaType.caption, color = fg,
         // Walk-through A32: the slim pill is drawn inside a whole 48 dp tall target.
         modifier = Modifier.padding(end = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Switch) { state.set(!state.on) }
+            .inkAction()
             .semantics {
                 contentDescription = spoken
                 stateDescription = label

@@ -109,7 +109,7 @@ private fun OneDay(days: List<CommuteDayRow>, onSetDay: (Long, Int, Int) -> Unit
         val r = row ?: shown ?: return@AnimatedVisibility
         Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "commute-day-line") { line ->
-                Text(line, style = MekaType.itemMeta, color = if (r.changed) Meka.colors.accent else Meka.colors.textSecondary)
+                Text(line, style = MekaType.itemMeta, color = if (r.changed) Meka.colors.textPrimary else Meka.colors.textSecondary)
             }
             NotifyChoiceRowView(CommuteChoiceRules.oneDayRow(r, true), Modifier.testTag(COMMUTE_DAY_TO_WORK_TAG)) { sheet = CommuteSheet.DAY_TO_WORK }
             NotifyChoiceRowView(CommuteChoiceRules.oneDayRow(r, false), Modifier.testTag(COMMUTE_DAY_HOME_TAG)) { sheet = CommuteSheet.DAY_HOME }

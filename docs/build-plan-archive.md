@@ -8678,3 +8678,15 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `MekaCoreBridgeTests`. Core, Fold + Mac; Mac checked nightly. core-verify 5031 tests green. 66fa9d8, ci run 47035575860 green. Remains for Work mode: the
   lower sections' gold links (spam protection, Recognise callers, Messages, Discord, watch for requests, Remove / Pick
   another entry).
+- **Slice 51 (2026-12-03, A16 part: Work mode's lower sections).** Confirmed in the code: below the hours Work mode still
+  drew gold text links (Unblock, Open default apps, Turn spam protection on, Keep it on, Recognise callers, WhatsApp
+  settings and its chevron, Open WhatsApp's / Discord's notification settings, Keep someone else from the AI, Add a person
+  / word, Pick another entry, Remove, a watched person's Remove, Leaving now's area action), gold status lines (a changed
+  day's commute, Messages' lit line, Discord's watched and alert lines) and gold-filled person pills (Straight away,
+  Handle for me). All are now in the page's ink (the pills filled in the text colour on the page colour), each link marked
+  `goldAction = false` through a new `Modifier.inkAction()`; the chevron is grey. `WorkPageGold` gained the labels and
+  `LOWER_LINKS`. Mac: the commute day line, Unblock, Turn spam protection on, Keep it on, Privacy, cost and limits,
+  Discord's lines and Add person / word in ink. The shared `SettingChip` is unchanged (no chip is lit on Work mode).
+  Tests: `WorkPageGoldTest.theLowerSectionsLinksAreInInk`; `WorkScreensTest` checks Open default apps and Keep someone
+  else from the AI are in ink on every shot, with the one gold switch; `MekaCoreBridgeTests`. Core, Fold + Mac; Mac
+  checked nightly. core-verify 5032 tests green.

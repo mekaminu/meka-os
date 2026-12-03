@@ -197,6 +197,14 @@ class WorkScreensTest {
         val quiet = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true)
             .fetchSemanticsNodes()
         if (quiet.isEmpty()) fail("$name: no hours line in the page's ink")
+        // A16's rest: the lower sections' links are in the page's ink too (Open default apps, Keep someone else from the AI).
+        for (link in listOf(CallScreeningRules.OPEN_DEFAULT_APPS, os.meka.core.domain.WorkPageGold.KEEP_FROM_AI)) {
+            val inInk = compose.onAllNodes(
+                androidx.compose.ui.test.hasText(link) and androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes()
+            if (inInk.isEmpty()) fail("$name: \"$link\" isn't drawn in the page's ink")
+        }
         // Unfolded, the column keeps to Fasting's 600 dp, centred, so Stop work now and the steppers don't sit at the far edge.
         val pane = compose.onNodeWithTag("work-pane").fetchSemanticsNode().boundsInRoot
         val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot

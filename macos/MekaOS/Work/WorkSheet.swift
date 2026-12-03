@@ -222,9 +222,10 @@ struct WorkSheet: View {
                 if let row {
                     let day = row.epochDay
                     let toWork = Int(row.toWorkMin), home = Int(row.homeMin)
+                    // Walk-through 2026-12-01 A16 (the lower sections): a changed day and every link below the hours are in the page's ink.
                     Text(row.line)
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(row.changed ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(row.changed ? palette.textPrimary : palette.textSecondary)
                         .contentTransition(.opacity)
                     HStack(spacing: MekaSpace.xs) {
                         Picker("To work", selection: Binding(get: { toWork }, set: { model.setCommuteDay(epochDay: day, toWorkMin: $0, homeMin: home) })) {
@@ -381,8 +382,8 @@ struct WorkSheet: View {
                         Text(row.line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
                     Spacer()
-                    Button("Unblock") { model.unblockCaller(row.key) }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent)
+                    Button(WorkPageGold.shared.UNBLOCK) { model.unblockCaller(row.key) }
+                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
@@ -467,15 +468,15 @@ struct WorkSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                 if !on {
-                    Button("Turn spam protection on") { model.setSpamProtection(true) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Button(WorkPageGold.shared.SPAM_ON) { model.setSpamProtection(true) }
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                 } else if spamConfirming {
                     Text(SpamProtectionRules.shared.OFF_CONFIRM)
                         .font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MekaSpace.m) {
-                        Button("Keep it on") { spamConfirming = false }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        Button(WorkPageGold.shared.KEEP_ON) { spamConfirming = false }
+                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                         Button("Turn off") { spamConfirming = false; model.setSpamProtection(false) }
                             .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.critical)
                     }
@@ -510,7 +511,7 @@ struct WorkSheet: View {
                 }
                 .padding(.top, MekaSpace.xxs)
             } label: {
-                Text("Privacy, cost and limits").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                Text("Privacy, cost and limits").font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
             }
         }
         .padding(.top, MekaSpace.m)
@@ -528,7 +529,7 @@ struct WorkSheet: View {
                 .foregroundStyle(palette.textTertiary)
             Text(view?.statusLine ?? " ")
                 .font(MekaType.itemMeta)
-                .foregroundStyle((view?.rows.contains { $0.watched } ?? false) ? palette.accent : palette.textSecondary)
+                .foregroundStyle((view?.rows.contains { $0.watched } ?? false) ? palette.textPrimary : palette.textSecondary)
                 .contentTransition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
             Text(rules.SETUP_LINE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -574,7 +575,7 @@ struct WorkSheet: View {
             Text("Alert me straight away").font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
             Text(view?.alertLine ?? rules.NO_ALERTS)
                 .font(MekaType.itemMeta)
-                .foregroundStyle((view?.alertLine ?? rules.NO_ALERTS) == rules.NO_ALERTS ? palette.textSecondary : palette.accent)
+                .foregroundStyle((view?.alertLine ?? rules.NO_ALERTS) == rules.NO_ALERTS ? palette.textSecondary : palette.textPrimary)
                 .contentTransition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
             Text(rules.ALERTS_HINT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -593,10 +594,10 @@ struct WorkSheet: View {
                     .font(MekaType.body)
                     .frame(maxWidth: 280)
                 Button("Add person") { addDiscordAlert(person: true) }
-                    .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.itemMeta)
+                    .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary).font(MekaType.itemMeta)
                     .disabled(discordAlertText.trimmingCharacters(in: .whitespaces).isEmpty)
                 Button("Add word") { addDiscordAlert(person: false) }
-                    .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.itemMeta)
+                    .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary).font(MekaType.itemMeta)
                     .disabled(discordAlertText.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
