@@ -8773,3 +8773,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Core, Fold + Mac; Mac checked nightly. core-verify 5039 tests green.
   a0d1508 + the fix: the first push counted "8-digit code" on the merged tree as typed, but the row draws it with a
   no-break space (LoneWordGlue), so it read 0; the count now reads every line back as plain words.
+  ca0a9bb, ci run 47119101448 green.
