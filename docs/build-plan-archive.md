@@ -8725,4 +8725,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   you any more" shows, when it fails) and `REDRAFTING` reads "The new draft shows here once it's written". Tests:
   `ObiJobsTest.anOldDraftIsNotCopiedWhileHisAnswerIsOnItsWay` (status and foot say "answer" once);
   `WorkingOnScreensTest` fails on any line under the ask row after answering, on "carry on in a minute", or if "your
-  answer" shows other than once. Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
+  answer" shows other than once. Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green. 35268ee, ci run 47076447184 green.
