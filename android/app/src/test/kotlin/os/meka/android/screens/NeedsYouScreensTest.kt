@@ -183,6 +183,21 @@ class NeedsYouScreensTest {
      * list's gap between them. Open, the box is one surface: a point in the gap under the head (in its left inset, clear
      * of any words) is the head's own colour, not the screen's, and the box's rounded foot is under it, as wide as the head.
      */
+    /**
+     * Walk-through 2026-12-01 A16 (g2a 5, g2b 4): To decide showed "Go through" and "Done →" both filled gold. It has one
+     * gold button: the stack's Done →, the first answer; From your lists' Go through is outlined in gold beside it.
+     */
+    private fun assertOneGold(name: String) {
+        val gold = compose.onAllNodes(hasTestTag(os.meka.android.today.DECIDE_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (gold != 1) fail("$name: To decide has $gold gold buttons, not 1")
+        val lead = compose.onAllNodes(hasTestTag(os.meka.android.today.NEEDS_YOU_LISTS_LEAD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (lead.isEmpty()) fail("$name: no From your lists row to check")
+        val outlined = compose.onAllNodes(hasTestTag(os.meka.android.today.DECIDE_OUTLINED_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (outlined.none { o -> lead.any { l -> l.boundsInRoot.contains(o.boundsInRoot.center) } })
+            fail("$name: Go through isn't outlined while the stack's Done → waits")
+        if (compose.onAllNodes(hasText("Done →"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Done → on the stack")
+    }
+
     private fun assertDecideOneBox(name: String) = assertOneBox(name, NeedsYouGroup.DECIDE, "decide-box-end")
 
     /**
@@ -346,6 +361,7 @@ class NeedsYouScreensTest {
     fun coverMany() {
         shoot("cover-dark-many", Fill.MANY)
         assertDecideOneBox("cover-dark-many")
+        assertOneGold("cover-dark-many")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

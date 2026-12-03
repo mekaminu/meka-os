@@ -2,6 +2,7 @@ package os.meka.android.today
 
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -69,7 +71,7 @@ internal fun RequestCardView(card: RequestCard, onChoice: (RequestChoice) -> Uni
             }
         }
         Row(Modifier.padding(top = MekaSpace.m), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            RequestPill(card.addLabel, filled = true, spoken = "${card.addLabel}: ${card.action}") { haptics.light(); onChoice(RequestChoice.ADD) }
+            RequestPill(card.addLabel, filled = true, outlined = !LocalDecideGold.current, spoken = "${card.addLabel}: ${card.action}") { haptics.light(); onChoice(RequestChoice.ADD) }
             card.changeLabel?.let { label ->
                 RequestPill(label, filled = false, spoken = "$label ${card.action}") { haptics.light(); onChoice(RequestChoice.CHANGE) }
             }
@@ -79,15 +81,18 @@ internal fun RequestCardView(card: RequestCard, onChoice: (RequestChoice) -> Uni
 }
 
 @Composable
-private fun RequestPill(label: String, filled: Boolean, spoken: String, quiet: Boolean = false, onClick: () -> Unit) {
+private fun RequestPill(label: String, filled: Boolean, spoken: String, quiet: Boolean = false, outlined: Boolean = false, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A16: an Add after To decide's first answer is outlined in gold, not filled.
+    val gold = filled && !outlined
     Text(
         label, style = MekaType.itemMeta,
-        color = when { filled -> Meka.colors.onAccent; quiet -> Meka.colors.textSecondary; else -> Meka.colors.accent },
+        color = when { gold -> Meka.colors.onAccent; quiet -> Meka.colors.textSecondary; else -> Meka.colors.accent },
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
             // Walk-through 2026-11-22 A21: the pill is drawn as before, its tap a whole 48 dp in place.
-            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(if (filled) Meka.colors.accent else Meka.colors.surface)
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(if (gold) Meka.colors.accent else Meka.colors.surface)
+            .then(if (filled && outlined) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }

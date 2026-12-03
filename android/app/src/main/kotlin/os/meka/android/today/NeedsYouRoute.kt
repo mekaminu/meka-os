@@ -1055,20 +1055,33 @@ internal fun NeedsYouColumn(
             }
         }
         groupHead(boxed && NeedsYouGroup.DECIDE in present, NeedsYouGroup.DECIDE, ::headOf, toggleGroup, play)
+        // Walk-through 2026-12-01 A16: To decide has one gold button. Its answers are counted in the box's order (approvals,
+        // school days off, date night, appointments, requests, the stack's top card); only the first is gold, and Go through
+        // is gold only while there is nothing to answer.
+        val stackShown = cards.isNotEmpty() && stackCards.isNotEmpty()
+        val coversAt = approvals.size
+        val nudgeAt = coversAt + covers.size
+        val dueAt = nudgeAt + (if (nudge != null) 1 else 0)
+        val requestsAt = dueAt + due.size
+        val stackAt = requestsAt + looseRequests.size
+        val decisions = stackAt + (if (stackShown) 1 else 0)
         if (inG(NeedsYouGroup.DECIDE)) {
         // Slice 2: From your lists is one row at the top of To decide; Go through opens Lists as the card's did.
         listsCard?.let { lc ->
             item(key = "lists-lead") {
                 NeedsYouGroupLead(NeedsYouGroupRules.listsLead(lc.why), lc.yesLabel, { moves.onMove(lc, DecisionMove.YES) },
-                    Modifier.animateItem().then(inBoxLead).testTag(NEEDS_YOU_LISTS_LEAD_TAG).padding(bottom = MekaSpace.xs))
+                    Modifier.animateItem().then(inBoxLead).testTag(NEEDS_YOU_LISTS_LEAD_TAG).padding(bottom = MekaSpace.xs),
+                    gold = NeedsYouGroupRules.listsLeadGold(decisions))
             }
         }
         // The approvals inbox (V1, slice 1) first: time-limited, and nothing happens until Meka answers.
         approvals.forEachIndexed { i, card ->
             item(key = "approval-${card.id}") {
-                ApprovalCardView(card, core, { line -> moves.undoLine(line, null) },
-                    Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(1 + i, play)),
-                    noted = NeedsYouDecideRules.lockNoted(i, approvals.size))
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(i)) {
+                    ApprovalCardView(card, core, { line -> moves.undoLine(line, null) },
+                        Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(1 + i, play)),
+                        noted = NeedsYouDecideRules.lockNoted(i, approvals.size))
+                }
             }
         }
         }
@@ -1077,12 +1090,15 @@ internal fun NeedsYouColumn(
         // The approved look (slice 4): school, date night and appointments are compact cards like the requests.
         covers.forEachIndexed { i, card ->
             item(key = "school-cover-${card.id}") {
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(coversAt + i)) {
                 SchoolCoverDecideView(card, { home -> moves.onSchoolCover(card, home) },
                     Modifier.animateItem().then(inBox).padding(bottom = MekaSpace.xs).appear(rememberAppearance(2 + triage.size + i, play)))
+                }
             }
         }
         nudge?.let { card ->
             item(key = "date-night-${card.day}") {
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(nudgeAt)) {
                 DateNightDecideView(card, onBooked = {
                     scope.launch {
                         runCatching { core.bookDateNight(card.day, true) }.getOrNull()
@@ -1094,10 +1110,12 @@ internal fun NeedsYouColumn(
                             ?.let { line -> moves.undoLine(line) { core.skipDateNight(card.day, false) } }
                     }
                 }, Modifier.animateItem().then(inBox).padding(bottom = MekaSpace.xs).appear(rememberAppearance(2 + triage.size + covers.size, play)))
+                }
             }
         }
         due.forEachIndexed { i, card ->
             item(key = "appointment-${card.id}") {
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(dueAt + i)) {
                 AppointmentDecideView(card, remember(card.title) { core.appointmentBookSheet(card.title) }, bookRefused?.takeIf { it.first == card.id }?.second, onBooked = { typed ->
                     bookRefused = null // a second refusal of the same words opens the sheet again
                     scope.launch {
@@ -1130,6 +1148,7 @@ internal fun NeedsYouColumn(
                     }
                 }, modifier = Modifier.animateItem().then(inBox).padding(bottom = MekaSpace.xs)
                     .appear(rememberAppearance(2 + triage.size + covers.size + (if (nudge != null) 1 else 0) + i, play)))
+                }
             }
         }
         // Requests from people Meka watches, oldest first, above the stack (V1, requests slice 4): each staggers in
@@ -1139,10 +1158,12 @@ internal fun NeedsYouColumn(
         looseRequests.forEachIndexed { i, card ->
             item(key = "request-${card.id}") {
                 val m = Modifier.animateItem().then(inBox).padding(bottom = MekaSpace.xs).appear(rememberAppearance(2 + triage.size + asks + i, play))
-                if (NeedsYouDecideRules.compact(card)) {
-                    NeedsYouDecideCardView(remember(card) { NeedsYouDecideRules.card(card) }, { moves.onRequest(card, it) }, m)
-                } else {
-                    RequestCardView(card, { moves.onRequest(card, it) }, m)
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(requestsAt + i)) {
+                    if (NeedsYouDecideRules.compact(card)) {
+                        NeedsYouDecideCardView(remember(card) { NeedsYouDecideRules.card(card) }, { moves.onRequest(card, it) }, m)
+                    } else {
+                        RequestCardView(card, { moves.onRequest(card, it) }, m)
+                    }
                 }
             }
         }
@@ -1150,8 +1171,10 @@ internal fun NeedsYouColumn(
         if (inG(NeedsYouGroup.DECIDE)) {
         if (cards.isNotEmpty()) {
             if (stackCards.isNotEmpty()) item(key = "stack") {
-                DecisionStackView(stackCards, moves.onMove, Modifier.animateItem().then(inBox).appear(rememberAppearance(1, play)),
-                    toDays = { core.needsYouFeedDays() }, onToDay = moves.onToDay)
+                CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(stackAt)) {
+                    DecisionStackView(stackCards, moves.onMove, Modifier.animateItem().then(inBox).appear(rememberAppearance(1, play)),
+                        toDays = { core.needsYouFeedDays() }, onToDay = moves.onToDay)
+                }
             }
             workingItems(stack.working, play, index = 2, open = openMail, wrap = inBoxLine)
             // Under the stack, the next reminders (the gate's Needs you re-shot: the page below the stack was blank).

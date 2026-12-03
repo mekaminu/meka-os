@@ -8,6 +8,8 @@ import SwiftUI
 struct NeedsYouStackView: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
+    /// False when another of To decide's answers is above the stack (`NeedsYouGroupRules.decisionGold`).
+    @Environment(\.decideGold) private var gold
     let palette: MekaPalette
     /// The Needs you tab takes the keyboard on appear; the command centre beside Today doesn't (click a card first).
     var autofocus: Bool = true
@@ -64,10 +66,19 @@ struct NeedsYouStackView: View {
                     Button("↑ \(top.openLabel)") { perform(top, .open) }
                         .help("Up arrow or Return")
                     Spacer()
-                    Button("\(top.yesLabel) →") { perform(top, .yes) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(palette.accent)
-                        .help("Right arrow")
+                    // Walk-through 2026-12-01 A16: under another of To decide's answers, Done → steps back from the
+                    // filled gold to a gold-tinted bordered button, so the page keeps one gold action.
+                    if gold {
+                        Button("\(top.yesLabel) →") { perform(top, .yes) }
+                            .buttonStyle(.borderedProminent)
+                            .tint(palette.accent)
+                            .help("Right arrow")
+                    } else {
+                        Button("\(top.yesLabel) →") { perform(top, .yes) }
+                            .buttonStyle(.bordered)
+                            .tint(palette.accent)
+                            .help("Right arrow")
+                    }
                 }
                 .controlSize(.large)
 

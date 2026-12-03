@@ -6,6 +6,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -371,15 +373,20 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
 
 @Composable
 private fun StackButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A16: under another of To decide's answers the stack's Done → is outlined in gold, not filled.
+    val outlined = primary && !LocalDecideGold.current
+    val gold = primary && !outlined
     Text(
         label,
         style = MekaType.itemMeta,
-        color = if (primary) Meka.colors.onAccent else Meka.colors.textPrimary,
+        color = when { gold -> Meka.colors.onAccent; outlined -> Meka.colors.accent; else -> Meka.colors.textPrimary },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = modifier.clip(RoundedCornerShape(MekaRadius.m))
-            .background(if (primary) Meka.colors.accent else Meka.colors.surfaceRaised)
+            .background(when { gold -> Meka.colors.accent; outlined -> Color.Transparent; else -> Meka.colors.surfaceRaised })
+            .then(if (outlined) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.m)) else Modifier)
+            .then(if (gold) Modifier.testTag(DECIDE_GOLD_TAG) else if (outlined) Modifier.testTag(DECIDE_OUTLINED_TAG) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .minTouch().padding(horizontal = MekaSpace.xs),
     )

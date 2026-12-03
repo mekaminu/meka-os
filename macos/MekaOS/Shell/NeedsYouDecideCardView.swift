@@ -9,6 +9,9 @@ import SwiftUI
 /// Mac slice 3: an appointment's quieter second row (Call to book · Copy email, `card.more`) and its When? field
 /// (`below`, shown inside the card under the one line); an approval's yes carries the Touch ID mark (`yesSymbol`).
 struct NeedsYouDecideCardView: View {
+    /// False for every To decide answer after the first (walk-through 2026-12-01 A16, `NeedsYouGroupRules.decisionGold`):
+    /// the yes pill is then outlined in gold, not filled.
+    @Environment(\.decideGold) private var gold
     let card: NeedsYouDecideCard
     let palette: MekaPalette
     let onYes: () -> Void
@@ -51,7 +54,7 @@ struct NeedsYouDecideCardView: View {
             .accessibilityLabel(card.spoken)
             if let below { below.padding(.leading, 34 + MekaSpace.xs) }
             HStack(spacing: MekaSpace.xs) {
-                pill(card.yesLabel, tone: .filled, symbol: yesSymbol, spokenSuffix: yesSpokenSuffix, action: onYes)
+                pill(card.yesLabel, tone: gold ? .filled : .outlined, symbol: yesSymbol, spokenSuffix: yesSpokenSuffix, action: onYes)
                 if let change = card.changeLabel { pill(change, tone: .plain, action: onChange) }
                 pill(card.noLabel, tone: .quiet, action: onNo)
             }
@@ -73,7 +76,7 @@ struct NeedsYouDecideCardView: View {
         .mekaHoverLift()
     }
 
-    enum Tone { case filled, plain, quiet }
+    enum Tone { case filled, outlined, plain, quiet }
 
     private func pill(_ label: String, tone: Tone, symbol: String? = nil, spokenSuffix: String = "",
                       action: @escaping () -> Void) -> some View {
@@ -81,11 +84,22 @@ struct NeedsYouDecideCardView: View {
             if let symbol { Label(label, systemImage: symbol) } else { Text(label) }
         }
             .buttonStyle(MekaPressStyle())
-            .font(tone == .filled ? MekaType.captionStrong : MekaType.caption)
-            .foregroundStyle(tone == .filled ? palette.onAccent : (tone == .plain ? palette.textPrimary : palette.textSecondary))
+            .font(tone == .filled || tone == .outlined ? MekaType.captionStrong : MekaType.caption)
+            .foregroundStyle(Self.ink(tone, palette))
             .padding(.horizontal, tone == .quiet ? MekaSpace.xs : MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(tone == .filled ? palette.accent : (tone == .plain ? palette.surfaceRaised : Color.clear), in: Capsule())
+            .overlay(Capsule().stroke(tone == .outlined ? palette.accent : Color.clear, lineWidth: 1))
             .accessibilityLabel("\(label): \(card.what)\(spokenSuffix)")
+    }
+
+    /// A pill's words: dark on the gold fill, gold on the outline, then primary and secondary text.
+    static func ink(_ tone: Tone, _ palette: MekaPalette) -> Color {
+        switch tone {
+        case .filled: palette.onAccent
+        case .outlined: palette.accent
+        case .plain: palette.textPrimary
+        case .quiet: palette.textSecondary
+        }
     }
 
     /// The nearest system symbol for each of the mockup's stroke icons (the Fold draws the core's paths).
@@ -119,4 +133,10 @@ struct NeedsYouDecideCardView: View {
         default: return palette.textSecondary
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether this To decide answer is the one gold button (walk-through 2026-12-01 A16): Needs you sets false on every
+    /// decision after the first, so its yes is outlined in gold; anywhere else it stays gold.
+    @Entry var decideGold: Bool = true
 }

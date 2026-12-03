@@ -95,4 +95,18 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertNil(NeedsYouGroupRules.shared.mailLead(momentDue: false, running: false))
         XCTAssertEqual(NeedsYouGroupRules.shared.MAIL_START, "Start")
     }
+
+    /// Walk-through 2026-12-01 A16: To decide has one gold button. Go through steps back while anything waits for an
+    /// answer, and only the first answer is gold; the outlined pill still draws its yes in the gold.
+    @MainActor
+    func testToDecideHasOneGoldButton() {
+        XCTAssertTrue(NeedsYouGroupRules.shared.listsLeadGold(decisions: 0))
+        XCTAssertFalse(NeedsYouGroupRules.shared.listsLeadGold(decisions: 2))
+        XCTAssertTrue(NeedsYouGroupRules.shared.decisionGold(before: 0))
+        XCTAssertFalse(NeedsYouGroupRules.shared.decisionGold(before: 1))
+        let palette = MekaPalette.dark
+        XCTAssertEqual(NeedsYouDecideCardView.ink(.outlined, palette), palette.accent)
+        XCTAssertEqual(NeedsYouDecideCardView.ink(.filled, palette), palette.onAccent)
+    }
 }
+

@@ -112,6 +112,8 @@ struct NeedsYouGroupLeadView: View {
     let action: () -> Void
     var second: String? = nil
     var onSecond: () -> Void = {}
+    /// False while To decide holds an answer to give (`NeedsYouGroupRules.listsLeadGold`): the pill is outlined in gold.
+    var gold: Bool = true
 
     var body: some View {
         HStack(spacing: MekaSpace.xs) {
@@ -133,9 +135,10 @@ struct NeedsYouGroupLeadView: View {
                 MekaHaptics.light()
                 action()
             } label: {
-                Text(button).font(MekaType.captionStrong).foregroundStyle(palette.onAccent)
+                Text(button).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : palette.accent)
                     .padding(.horizontal, MekaSpace.m).frame(minHeight: 28)
-                    .background(palette.accent, in: Capsule())
+                    .background(gold ? palette.accent : Color.clear, in: Capsule())
+                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(MekaPressStyle())

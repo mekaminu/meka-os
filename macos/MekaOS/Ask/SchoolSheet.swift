@@ -453,6 +453,10 @@ struct SchoolCoversView: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     var firstIndex: Int = 2
+    /// How many of To decide's answers sit above these (only the first answer is gold, `NeedsYouGroupRules.decisionGold`).
+    var goldBefore: Int = 0
+
+    private func gold(_ at: Int) -> Bool { NeedsYouGroupRules.shared.decisionGold(before: Int32(goldBefore + at)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
@@ -461,6 +465,7 @@ struct SchoolCoversView: View {
                 NeedsYouDecideCardView(card: NeedsYouDecideRules.shared.school(card: card), palette: palette,
                                        onYes: { model.answerSchoolCover(card.id, home: true) },
                                        onNo: { model.answerSchoolCover(card.id, home: false) })
+                    .environment(\.decideGold, gold(i))
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     .staggeredAppear(firstIndex + i)
             }
@@ -468,6 +473,7 @@ struct SchoolCoversView: View {
                 NeedsYouDecideCardView(card: NeedsYouDecideRules.shared.dateNight(card: card), palette: palette,
                                        onYes: { model.answerDateNight(day: card.day, booked: true) },
                                        onNo: { model.answerDateNight(day: card.day, booked: false) })
+                    .environment(\.decideGold, gold(model.schoolCovers.count))
                     .id("date-night-\(card.day)")
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     .staggeredAppear(firstIndex + model.schoolCovers.count)
@@ -475,6 +481,7 @@ struct SchoolCoversView: View {
             // Appointments that have come due (appointment nudges, slice 1), after date night's card.
             ForEach(Array(model.appointmentNudges.enumerated()), id: \.element.id) { i, card in
                 AppointmentNudgeRow(card: card, palette: palette)
+                    .environment(\.decideGold, gold(model.schoolCovers.count + (model.dateNightNudge == nil ? 0 : 1) + i))
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     .staggeredAppear(firstIndex + model.schoolCovers.count + (model.dateNightNudge == nil ? 0 : 1) + i)
             }

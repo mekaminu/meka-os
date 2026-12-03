@@ -14,6 +14,8 @@ struct RequestCardsView: View {
     let palette: MekaPalette
     /// The stagger index of the first card.
     var firstIndex: Int = 2
+    /// How many of To decide's answers sit above these (only the first answer is gold, `NeedsYouGroupRules.decisionGold`).
+    var goldBefore: Int = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
@@ -29,6 +31,7 @@ struct RequestCardsView: View {
                         RequestCardRow(card: card, palette: palette) { model.answerRequest(card, $0) }
                     }
                 }
+                    .environment(\.decideGold, NeedsYouGroupRules.shared.decisionGold(before: Int32(goldBefore + i)))
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     .staggeredAppear(firstIndex + i)
             }
@@ -38,6 +41,7 @@ struct RequestCardsView: View {
 }
 
 struct RequestCardRow: View {
+    @Environment(\.decideGold) private var gold
     let card: RequestCard
     let palette: MekaPalette
     let answer: (RequestAnswer) -> Void
@@ -60,7 +64,7 @@ struct RequestCardRow: View {
                     .padding(.top, MekaSpace.xxs)
             }
             HStack(spacing: MekaSpace.xs) {
-                pill(card.addLabel, filled: true, spoken: "\(card.addLabel): \(card.action)") { answer(.add) }
+                pill(card.addLabel, filled: gold, outlined: !gold, spoken: "\(card.addLabel): \(card.action)") { answer(.add) }
                 if let change = card.changeLabel {
                     pill(change, filled: false, spoken: "\(change) \(card.action)") { answer(.change) }
                 }
@@ -76,13 +80,16 @@ struct RequestCardRow: View {
         .mekaHoverLift()
     }
 
-    private func pill(_ label: String, filled: Bool, quiet: Bool = false, spoken: String, action: @escaping () -> Void) -> some View {
+    private func pill(_ label: String, filled: Bool, outlined: Bool = false, quiet: Bool = false, spoken: String,
+                      action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
             .foregroundStyle(filled ? palette.onAccent : (quiet ? palette.textSecondary : palette.accent))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(filled ? palette.accent : palette.surface, in: Capsule())
+            // Walk-through 2026-12-01 A16: an Add after To decide's first answer is outlined in gold, not filled.
+            .overlay(Capsule().stroke(outlined ? palette.accent : Color.clear, lineWidth: 1))
             .accessibilityLabel(spoken)
     }
 }

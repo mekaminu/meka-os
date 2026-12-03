@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -204,6 +205,8 @@ internal fun NeedsYouGroupLead(
     line: String, button: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     /** A quiet second answer before the gold one (the ten-minute inbox's Not today), or null. */
     second: String? = null, onSecond: () -> Unit = {},
+    /** False while To decide holds an answer to give (`NeedsYouGroupRules.listsLeadGold`): the pill is outlined in gold. */
+    gold: Boolean = true,
 ) {
     val haptics = rememberMekaHaptics()
     Row(
@@ -228,11 +231,13 @@ internal fun NeedsYouGroupLead(
                 .clickable(role = Role.Button) { haptics.light(); onClick() }.minTouch(),
             contentAlignment = Alignment.Center,
         ) {
+            val pill = RoundedCornerShape(MekaRadius.pill)
             Box(
-                Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                Modifier.heightIn(min = 32.dp).clip(pill).background(if (gold) Meka.colors.accent else Color.Transparent)
+                    .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, pill).testTag(DECIDE_OUTLINED_TAG))
                     .padding(horizontal = MekaSpace.m),
                 contentAlignment = Alignment.Center,
-            ) { Text(button, style = MekaType.captionStrong, color = Meka.colors.onAccent, maxLines = 1) }
+            ) { Text(button, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else Meka.colors.accent, maxLines = 1) }
         }
     }
 }

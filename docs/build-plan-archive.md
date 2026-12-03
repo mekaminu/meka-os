@@ -8613,3 +8613,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `LifePageTest.addIsTheGoldActionUnlessTheEmptyCardsButtonIs`; `ScreenShots.assertOneGoldAdd` runs on every shot of
   the Life places, Car, Life admin and Habits screen tests (fails on a gold + Add beside an empty card, or an outlined
   one with no empty card). Core, Fold + Mac; Mac checked nightly. core-verify 5025 tests green.
+- **Slice 45 (2026-12-03, A16 part: To decide has one gold button).** Confirmed in the code: Needs you's To decide drew
+  From your lists' Go through as a filled gold pill (`NeedsYouGroupLead`) above the stack's filled gold Done →
+  (`StackButton`), and every approval, school day off, date night, appointment and request card drew its yes filled
+  gold (`NeedsYouDecideShell`, `RequestCardView`), so two approvals or two requests meant two gold Approves or Adds.
+  New core rules `NeedsYouGroupRules.listsLeadGold(decisions)` (Go through is gold only while nothing waits for an
+  answer; decisions before doorways) and `decisionGold(before)` (only the first answer in the box's order is gold:
+  approvals, school days off, date night, appointments, requests, then the stack's top card). The Fold's route
+  provides `LocalDecideGold` per item; the Mac's `ShellView.decideSection` passes `goldBefore` to the approval,
+  school/date-night/appointment and request views and sets the `decideGold` environment value, and the stack's
+  Done → becomes a gold-tinted bordered button. The rest are outlined in gold: still the yes, still one tap.
+  Tests: `NeedsYouGroupsTest.toDecideHasOneGoldButton`, `NeedsYouScreensTest.coverMany`'s `assertOneGold` (one gold
+  button, Go through outlined beside the stack's Done →), `MacNeedsYouGroupsTests.testToDecideHasOneGoldButton`.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5026 tests green.

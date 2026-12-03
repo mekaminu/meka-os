@@ -3,6 +3,7 @@ package os.meka.android.today
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,17 @@ import os.meka.core.domain.NeedsYouDecideCard
 import os.meka.core.domain.NeedsYouDecideIcon
 
 internal const val NEEDS_YOU_DECIDE_TAG = "needs-you-decide"
+
+/**
+ * Whether this To decide answer is the one gold button (walk-through 2026-12-01 A16, `NeedsYouGroupRules.decisionGold`):
+ * Needs you's route provides false for every decision after the first, so its yes (a card's Add or Approve, a request's
+ * Add, the stack's Done →) is outlined in gold instead of filled. Anywhere else it stays gold.
+ */
+internal val LocalDecideGold = androidx.compose.runtime.compositionLocalOf { true }
+
+/** A yes pill's tag while it is the gold one, and while it is outlined (the screen tests count them). */
+internal const val DECIDE_GOLD_TAG = "decide-gold"
+internal const val DECIDE_OUTLINED_TAG = "decide-outlined"
 
 /**
  * A TO DECIDE card in the approved look (`docs/design/needs-you/needs-you.dc.html`): a 34 dp icon tile, what it is
@@ -105,7 +117,8 @@ internal fun NeedsYouDecideShell(
         }
         middle()
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            DecidePill(card.yesLabel, DecideTone.FILLED, "${card.yesLabel}: ${card.what}") { haptics.light(); onYes() }
+            DecidePill(card.yesLabel, if (LocalDecideGold.current) DecideTone.FILLED else DecideTone.OUTLINED,
+                "${card.yesLabel}: ${card.what}") { haptics.light(); onYes() }
             card.changeLabel?.let { label ->
                 DecidePill(label, DecideTone.PLAIN, "$label ${card.what}") { haptics.light(); onChange() }
             }
@@ -122,19 +135,22 @@ internal fun NeedsYouDecideShell(
     }
 }
 
-private enum class DecideTone { FILLED, PLAIN, QUIET }
+private enum class DecideTone { FILLED, OUTLINED, PLAIN, QUIET }
 
 @Composable
 private fun DecidePill(label: String, tone: DecideTone, spoken: String, onClick: () -> Unit) {
-    val bg = when (tone) { DecideTone.FILLED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.surfaceRaised; DecideTone.QUIET -> Color.Transparent }
-    val fg = when (tone) { DecideTone.FILLED -> Meka.colors.onAccent; DecideTone.PLAIN -> Meka.colors.textPrimary; DecideTone.QUIET -> Meka.colors.textSecondary }
+    val bg = when (tone) { DecideTone.FILLED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.surfaceRaised; DecideTone.OUTLINED, DecideTone.QUIET -> Color.Transparent }
+    val fg = when (tone) { DecideTone.FILLED -> Meka.colors.onAccent; DecideTone.OUTLINED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.textPrimary; DecideTone.QUIET -> Meka.colors.textSecondary }
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Box(
-        Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+        Modifier.heightIn(min = 36.dp).clip(shape).background(bg)
+            .then(if (tone == DecideTone.OUTLINED) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .then(when (tone) { DecideTone.FILLED -> Modifier.testTag(DECIDE_GOLD_TAG); DecideTone.OUTLINED -> Modifier.testTag(DECIDE_OUTLINED_TAG); else -> Modifier })
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
             .padding(horizontal = if (tone == DecideTone.QUIET) MekaSpace.xs else MekaSpace.m),
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = if (tone == DecideTone.FILLED) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1) }
+    ) { Text(label, style = if (tone == DecideTone.FILLED || tone == DecideTone.OUTLINED) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1) }
 }
 
 @Composable

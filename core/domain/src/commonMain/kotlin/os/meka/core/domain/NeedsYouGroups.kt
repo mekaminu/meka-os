@@ -225,6 +225,21 @@ object NeedsYouGroupRules {
     /** "2 to chase from your lists" (the peek); "From your lists" when the line says nothing. */
     fun listsPeek(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} from your lists"
 
+    /**
+     * To decide has one gold button (walk-through 2026-12-01 A16: "Go through" and "Done →" were both filled gold, and
+     * two approvals or two requests each had a gold yes). Decisions come before doorways: Go through on the lists row is
+     * gold only while nothing else in To decide waits for an answer ([decisions] = approvals, school days off, date
+     * night, appointments, requests and the stack's top card), else it is outlined in gold beside them.
+     */
+    fun listsLeadGold(decisions: Int): Boolean = decisions == 0
+
+    /**
+     * Of To decide's decisions, in the box's order (approvals, school days off, date night, appointments, requests,
+     * then the stack's top card), only the first one's yes is gold; [before] counts the decisions above this one. The
+     * rest are outlined in gold: still the yes, still one tap, just not shouting.
+     */
+    fun decisionGold(before: Int): Boolean = before == 0
+
     /** "2 to chase · from your lists": the one row inside To decide that takes the big lists card's place. */
     fun listsLead(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} · from your lists"
 

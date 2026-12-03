@@ -15,6 +15,8 @@ struct ApprovalCardsView: View {
     let palette: MekaPalette
     /// The stagger index of the first card.
     var firstIndex: Int = 1
+    /// How many of To decide's answers sit above these (only the first answer is gold, `NeedsYouGroupRules.decisionGold`).
+    var goldBefore: Int = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
@@ -26,6 +28,7 @@ struct ApprovalCardsView: View {
                                        palette: palette,
                                        onYes: { model.approve(card) }, onNo: { model.declineApproval(card) },
                                        yesSymbol: "touchid", yesSpokenSuffix: ", with Touch ID")
+                    .environment(\.decideGold, NeedsYouGroupRules.shared.decisionGold(before: Int32(goldBefore + i)))
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     .staggeredAppear(firstIndex + i)
             }

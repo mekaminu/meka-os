@@ -379,19 +379,28 @@ struct NeedsYouView: View {
     /// Meka answers), school days off on office days, date night and appointments, requests from people he watches, the
     /// rest of the stack, then the after-work foot line.
     @ViewBuilder private var decideSection: some View {
+        // Walk-through 2026-12-01 A16: To decide has one gold button. Its answers count in the box's order (approvals,
+        // school days off, date night, appointments, requests, the stack's top card); only the first is gold, and Go
+        // through is gold only while there is nothing to answer.
+        let coversAt = model.approvals.count
+        let requestsAt = coversAt + model.schoolCovers.count + (model.dateNightNudge == nil ? 0 : 1) + model.appointmentNudges.count
+        let stackAt = requestsAt + model.looseRequests.count
+        let stackShown = model.needsYouCards.contains(where: { $0.id != listsCard?.id })
         if let lists = listsCard {
             NeedsYouGroupLeadView(line: NeedsYouGroupRules.shared.listsLead(why: lists.why), button: lists.yesLabel,
-                                  palette: palette) { model.decide(lists, .yes, reduced: reduceMotion) }
+                                  palette: palette, action: { model.decide(lists, .yes, reduced: reduceMotion) },
+                                  gold: NeedsYouGroupRules.shared.listsLeadGold(decisions: Int32(stackAt + (stackShown ? 1 : 0))))
         }
         // (b) the Mac's gaps (Meka 2026-11-18 23:34): an empty list is left out rather than drawn as an empty stack, which
         // would still take the box's spacing and leave a gap under its last card.
         if !model.approvals.isEmpty { ApprovalCardsView(palette: palette, firstIndex: 0) }
         if !model.schoolCovers.isEmpty || model.dateNightNudge != nil || !model.appointmentNudges.isEmpty {
-            SchoolCoversView(palette: palette, firstIndex: 0)
+            SchoolCoversView(palette: palette, firstIndex: 0, goldBefore: coversAt)
         }
-        if !model.looseRequests.isEmpty { RequestCardsView(palette: palette, firstIndex: 0) }
-        if model.needsYouCards.contains(where: { $0.id != listsCard?.id }) {
+        if !model.looseRequests.isEmpty { RequestCardsView(palette: palette, firstIndex: 0, goldBefore: requestsAt) }
+        if stackShown {
             NeedsYouStackView(palette: palette, leaveOut: listsCard?.id)
+                .environment(\.decideGold, NeedsYouGroupRules.shared.decisionGold(before: Int32(stackAt)))
             MailWorkingView(palette: palette)
             // Under the stack, the next reminders (the gate's Needs you re-shot).
             NeedsYouMeanwhileView(palette: palette, underStack: true)

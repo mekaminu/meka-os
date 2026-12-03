@@ -252,4 +252,14 @@ class NeedsYouGroupsTest {
         assertEquals("Five-a-side", R.chatsPeek(listOf("Five-a-side"), null))
         assertEquals("", R.chatsPeek(emptyList(), " "))
     }
+
+    @Test
+    fun toDecideHasOneGoldButton() {
+        // Walk-through 2026-12-01 A16: Go through steps back while anything waits for an answer; only the first answer is gold.
+        assertTrue(R.listsLeadGold(decisions = 0))
+        assertFalse(R.listsLeadGold(decisions = 1))
+        assertTrue(R.decisionGold(before = 0))
+        assertFalse(R.decisionGold(before = 1))
+        assertFalse(R.decisionGold(before = 4))
+    }
 }
