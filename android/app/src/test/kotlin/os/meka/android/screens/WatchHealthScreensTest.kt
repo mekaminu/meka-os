@@ -169,14 +169,19 @@ class WatchHealthScreensTest {
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.summary))
         ScreenShots.assertShows(compose, name, row.label)
         ScreenShots.assertEachOneLine(compose, name, listOf(row.label) + v.rows.map { it.title })
-        val lines = listOf(v.summary, v.how, row.line) + v.rows.map { it.line } + listOfNotNull(WatchLinkRules.pageProblem(v.problem))
+        val lines = listOf(v.summary, row.line) + v.rows.map { it.line } + listOfNotNull(WatchLinkRules.pageProblem(v.problem))
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         // Walk-through week 5, A17: the code is typed in a sheet opened from "+ Link a watch", not an open box.
         if (codeBoxes().isNotEmpty()) fail("$name: an open \"${WatchLinkRules.CODE_SPOKEN}\" box on the page")
         // Walk-through 2026-11-22 g3b 10 and 9: what Watch says sits in a card, and each Unlink is a whole 48 dp tap.
-        assertWatchInCards(name, listOf(LoneWordGlue.kept(v.summary), LoneWordGlue.kept(v.how)) + v.rows.map { it.title })
+        assertWatchInCards(name, listOf(LoneWordGlue.kept(v.summary)) + v.rows.map { it.title })
+        // Walk-through week 6, A17 (g3b 8): where the code comes from is said once on the page, by the link row.
+        if (row.line == WatchLinkRules.LINK_LINE) {
+            val said = compose.onAllNodes(androidx.compose.ui.test.hasText("8-digit code", substring = true)).fetchSemanticsNodes().size
+            if (said != 1) fail("$name: where the code comes from is said $said times on the page")
+        }
         assertUnlinkTaps(name, v.rows.size)
         when {
             !connected -> {

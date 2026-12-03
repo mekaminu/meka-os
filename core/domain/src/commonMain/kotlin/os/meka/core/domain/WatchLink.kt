@@ -16,12 +16,12 @@ data class LinkedWatch(val id: String, val name: String, val linkedAtMs: Long)
 data class LinkedWatchRow(val id: String, val title: String, val line: String)
 
 /**
- * The Watch screen. [summary] says what is linked; [how] says what to do on the watch; [rows] are the linked watches,
- * newest first; [problem] says why the last step didn't work (the rows are the last ones read).
+ * The Watch screen. [summary] says what is linked; [rows] are the linked watches, newest first; [problem] says why the
+ * last step didn't work (the rows are the last ones read). What to do on the watch is said once, by the link row
+ * ([WatchLinkRules.linkRow]); walk-through week 6, A17 (g3b 8): the card no longer says it again over it.
  */
 data class WatchLinkView(
     val summary: String,
-    val how: String,
     val rows: List<LinkedWatchRow>,
     val problem: String? = null,
 )
@@ -38,7 +38,6 @@ object WatchLinkRules {
     const val CODE_MINUTES = 10
     const val CODE_MS = CODE_MINUTES * 60_000L
 
-    const val HOW = "Open Navilife on the watch: it shows an 8-digit code. Tap + Link a watch and type it within 10 minutes."
     const val NOT_CONNECTED = "Connect this device to your server first."
     const val NO_KEY = "This device's key isn't registered with Navilife's server yet · try again in a minute"
     const val NO_ROUTE = "Navilife's server can't link watches yet · it arrives with the next deploy"
@@ -79,7 +78,6 @@ object WatchLinkRules {
         }
         return WatchLinkView(
             summary = summary,
-            how = HOW,
             rows = newest.map { LinkedWatchRow(it.id, it.name, line(it, nowMs, cal)) },
             problem = problem,
         )
@@ -103,12 +101,19 @@ object WatchLinkRules {
     const val LINK = "Link"
 
     /**
+     * Where the code comes from, said once on the page: under the link row (walk-through week 6, A17, g3b 8: the card's
+     * help line said it over the row as well, naming "+ Link a watch" when the row read "+ Link another watch", and the
+     * sheet said it a third time).
+     */
+    const val LINK_LINE = "Open Navilife on the watch for its $CODE_DIGITS-digit code"
+
+    /**
      * Watch's card row where the open code field was: "+ Link a watch" (or "+ Link another watch" once one is linked)
-     * with what it asks for under it; it opens [linkSheet].
+     * with where the code comes from under it; it opens [linkSheet].
      */
     fun linkRow(linked: Int, problem: String? = null): GoalAddRow = GoalAddRow(
         if (linked > 0) LINK_ANOTHER_ROW else LINK_ROW,
-        if (canOpenLink(problem)) "Type the $CODE_DIGITS-digit code the watch shows" else LINK_WAITS,
+        if (canOpenLink(problem)) LINK_LINE else LINK_WAITS,
     )
 
     /**
@@ -128,7 +133,8 @@ object WatchLinkRules {
         title = "Link a watch",
         hint = "1234 5678",
         spokenHint = CODE_SPOKEN,
-        note = "Open Navilife on the watch to see its code. A code lasts $CODE_MINUTES minutes; the watch shows a new one when it runs out.",
+        // Only what the row didn't say: how long a code lasts (A17, g3b 8: not where to find it a third time).
+        note = "A code lasts $CODE_MINUTES minutes; the watch shows a new one when it runs out.",
         addLabel = LINK,
     )
 

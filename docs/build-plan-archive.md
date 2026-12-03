@@ -8758,3 +8758,16 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `TalkActivityScreensTest` ("calls stopped" drawn once, on the card; "1 number in the last 30 days" shown). Core,
   Fold + Mac; Mac checked nightly. core-verify 5039 tests green.
   65492c7, ci run 47106778469 green.
+
+### Found and fixing, week 6 — A17 slice 60 (2026-12-03): Watch says where the code comes from once
+
+- Walk-through g3b 8: every Watch state said "Open Navilife on the watch: it shows an 8-digit code. Tap + Link a watch
+  and type it within 10 minutes." in the card, even with watches linked and the row reading "+ Link another watch"; the
+  row's line said "Type the 8-digit code the watch shows" and the code's sheet said "Open Navilife on the watch to see
+  its code…" again.
+- `WatchLinkRules` (core): `WatchLinkView.how` and `HOW` are gone; the link row's line is `LINK_LINE`, "Open Navilife on
+  the watch for its 8-digit code" (still `LINK_WAITS` when not connected); the sheet's note is only "A code lasts 10
+  minutes; the watch shows a new one when it runs out." Fold `WatchPane` and Mac `WatchSheet` drop the card's help line.
+- Tests: `WatchLinkTest` (row line, spoken row, sheet note without "Open Navilife"); `WatchHealthScreensTest` ("8-digit
+  code" drawn once on the page in every linkable state); `MekaCoreBridgeTests.testWatchLinkReachesSwift` (LINK_LINE).
+  Core, Fold + Mac; Mac checked nightly. core-verify 5039 tests green.

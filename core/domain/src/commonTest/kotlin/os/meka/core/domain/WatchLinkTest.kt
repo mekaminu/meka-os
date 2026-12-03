@@ -43,7 +43,6 @@ class WatchLinkTest {
     fun theScreenSaysWhatIsLinkedNewestFirst() {
         val none = WatchLinkRules.view(emptyList(), now, cal)
         assertEquals("No watch linked yet", none.summary)
-        assertEquals(WatchLinkRules.HOW, none.how)
         assertTrue(none.rows.isEmpty())
 
         val one = WatchLinkRules.view(listOf(LinkedWatch("watch-a", "Galaxy Watch", at(sat, 9))), now, cal, problem = "x")
@@ -120,24 +119,27 @@ class WatchLinkTest {
     @Test
     fun theCodeIsTypedInASheetOpenedFromARowNotAnOpenField() {
         // Walk-through week 5, A17: "+ Link a watch" is a card row opening the code's sheet.
-        assertEquals(GoalAddRow("+ Link a watch", "Type the 8-digit code the watch shows"), WatchLinkRules.linkRow(0))
+        assertEquals(GoalAddRow("+ Link a watch", "Open Navilife on the watch for its 8-digit code"), WatchLinkRules.linkRow(0))
         assertEquals("+ Link another watch", WatchLinkRules.linkRow(2).label)
         // Walk-through week 6, A13: not connected, the row says what to do and doesn't open; the page doesn't say it twice.
         assertEquals(GoalAddRow("+ Link a watch", WatchLinkRules.LINK_WAITS), WatchLinkRules.linkRow(0, WatchLinkRules.NOT_CONNECTED))
         assertEquals(false, WatchLinkRules.canOpenLink(WatchLinkRules.NOT_CONNECTED))
         assertEquals(true, WatchLinkRules.canOpenLink(WatchLinkRules.OFFLINE))
         assertEquals(true, WatchLinkRules.canOpenLink(null))
-        assertEquals("Type the 8-digit code the watch shows", WatchLinkRules.linkRow(0, WatchLinkRules.TOO_MANY).line)
+        assertEquals("Open Navilife on the watch for its 8-digit code", WatchLinkRules.linkRow(0, WatchLinkRules.TOO_MANY).line)
         assertNull(WatchLinkRules.pageProblem(WatchLinkRules.NOT_CONNECTED))
         assertNull(WatchLinkRules.pageProblem(WatchLinkRules.WRONG_CODE))
         assertEquals(WatchLinkRules.OFFLINE, WatchLinkRules.pageProblem(WatchLinkRules.OFFLINE))
-        assertEquals("Link a watch, Type the 8-digit code the watch shows", GoalAddRules.rowSpoken(WatchLinkRules.linkRow(0)))
+        assertEquals("Link a watch, Open Navilife on the watch for its 8-digit code", GoalAddRules.rowSpoken(WatchLinkRules.linkRow(0)))
         val s = WatchLinkRules.linkSheet
         assertEquals("Link a watch", s.title)
         assertEquals("Code from the watch", s.spokenHint)
         assertEquals("Link", s.addLabel)
         assertEquals(WatchLinkRules.showCode("12345678"), s.hint)
         assertTrue(s.note.contains("10 minutes"))
+        // Walk-through week 6, A17 (g3b 8): where the code comes from is said once, by the row, not again in the sheet.
+        assertFalse(s.note.contains("Open Navilife"))
+        assertEquals("A code lasts 10 minutes; the watch shows a new one when it runs out.", s.note)
         assertEquals("1234 5678", WatchLinkRules.typedCode("1234 5678 9"))
         assertEquals("12345678", WatchLinkRules.typedCode("12-34-5678"))
         assertEquals("", WatchLinkRules.typedCode("abc"))

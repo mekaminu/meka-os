@@ -111,7 +111,7 @@ fun WatchPane(core: MekaCore, onClose: () -> Unit) {
             Crossfade(v?.summary ?: "Checking…", animationSpec = MekaMotion.appear(reduced), label = "watch-summary") { s ->
                 Text(os.meka.core.domain.LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary)
             }
-            Text(os.meka.core.domain.LoneWordGlue.kept(v?.how ?: WatchLinkRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary)
+            // Week 6, A17 (g3b 8): no help line here; where the code comes from is the link row's line, said once.
         }
         // Walk-through week 5, A17: "+ Link a watch" is a card row opening the code's sheet, not an open box on the page.
         // Week 6, A13 (g3b 9): not connected to the server, the row is dimmed, doesn't open and says what to do.

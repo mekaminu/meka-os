@@ -24,8 +24,7 @@ struct WatchSheet: View {
                     Text(LoneWordGlue.shared.kept(line: view.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: view.summary)
-                    Text(LoneWordGlue.shared.kept(line: view.how)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // Week 6, A17 (g3b 8): no help line here; where the code comes from is the link row's line, said once.
                 }
                 .staggeredAppear(1)
                 // Walk-through week 5, A17: "+ Link a watch" is a row opening the code's sheet, not an open box.

@@ -4532,7 +4532,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rules.showCode(code: "12345678"), "1234 5678")
         XCTAssertEqual(rules.refusal(reason: "wait"), rules.TOO_MANY)
         XCTAssertEqual(rules.linkedSummary(name: "Galaxy Watch"), "Linked Galaxy Watch")
-        XCTAssertTrue(rules.HOW.contains("8-digit code"))
+        // Week 6, A17: where the code comes from is the link row's line, said once.
+        XCTAssertEqual(rules.linkRow(linked: 1, problem: nil).line, rules.LINK_LINE)
+        XCTAssertTrue(rules.LINK_LINE.contains("8-digit code"))
     }
 
     func testKeepCallersRecordingsReachesSwift() {
