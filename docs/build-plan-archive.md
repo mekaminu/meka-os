@@ -8690,3 +8690,11 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Tests: `WorkPageGoldTest.theLowerSectionsLinksAreInInk`; `WorkScreensTest` checks Open default apps and Keep someone
   else from the AI are in ink on every shot, with the one gold switch; `MekaCoreBridgeTests`. Core, Fold + Mac; Mac
   checked nightly. core-verify 5032 tests green. 7ca6cec, ci run 47043248660 green.
+- **Slice 52 (2026-12-03, A16 part: Trip lists).** Confirmed in the code: Trip lists drew three gold fills on one screen
+  (the add field's Add, Obi's Add all and the picked Everyone filter) plus gold "Add who's going and when you leave",
+  "Start from …" and gold suggestion chips. Now the add field's Add is the page's one gold button; Add all is outlined in
+  gold (an offer); the picked whose filter is filled in the page's ink (text colour on the page colour); the set-up and
+  start-from lines and Obi's chips are in the page's ink. A lit countdown stays gold (it says "soon"), as does a
+  short-lived Undo. New `TripPageGold` (gold, outlined, INK) in core. Tests: `TripBesideTest.tripListsHasOneGoldButton…`;
+  `TripListsScreensTest` checks one gold action on every shot, Add gold, Everyone and Add all not; `MekaCoreBridgeTests`.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5033 tests green.

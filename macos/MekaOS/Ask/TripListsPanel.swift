@@ -120,7 +120,8 @@ struct TripListsPanel: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(from.line).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                // Walk-through 2026-12-01 A16: in the page's ink; the add field's Add is Trip lists' one gold button.
+                Text(from.line).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 Text(from.sub).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +222,8 @@ struct TripListsPanel: View {
                 Text(v.countdown).font(MekaType.captionStrong).foregroundStyle(v.countdownLit ? palette.accent : palette.textSecondary)
                     .contentTransition(.opacity)
                 if v.needsSetUp {
-                    Text(TripListRules.shared.SET_UP).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    // Walk-through 2026-12-01 A16: in the page's ink, not a second gold beside Add.
+                    Text(TripListRules.shared.SET_UP).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,11 +413,12 @@ struct TripListsPanel: View {
                         MekaHaptics.tick()
                         who = w
                     } label: {
+                        // Walk-through 2026-12-01 A16: the picked filter is filled in the page's ink, not gold.
                         Text(w.label).font(MekaType.caption)
-                            .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
+                            .foregroundStyle(on ? palette.background : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
-                            .background(on ? palette.accent : palette.background, in: Capsule())
+                            .background(on ? palette.textPrimary : palette.background, in: Capsule())
                             // Walk-through 2026-11-22, A22 (finding 13): an unpicked chip is white on Light's page.
                             .overlay { if !on { Capsule().fill(Color.clear).lightCardEdge(palette, radius: MekaRadius.pill) } }
                     }
@@ -512,7 +515,7 @@ struct TripListsPanel: View {
                     ForEach(chips, id: \.key) { c in
                         let key = c.key
                         Button { addSuggestions(list, [key]) } label: {
-                            Text(c.label).font(MekaType.caption).foregroundStyle(palette.accent).lineLimit(1)
+                            Text(c.label).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1)
                                 .padding(.horizontal, MekaSpace.m)
                                 .padding(.vertical, MekaSpace.xxs)
                                 .background(palette.surfaceRaised, in: Capsule())
@@ -524,10 +527,14 @@ struct TripListsPanel: View {
                 }
                 HStack(spacing: MekaSpace.xs) {
                     Button { addSuggestions(list, keys) } label: {
-                        Text(TripSuggestRules.shared.ADD_ALL).font(MekaType.captionStrong).foregroundStyle(palette.onAccent)
+                        // Walk-through 2026-12-01 A16: Obi's offer is outlined in gold; Add is the page's one gold fill.
+                        let outlined = TripPageGold.shared.outlined(label: TripSuggestRules.shared.ADD_ALL)
+                        Text(TripSuggestRules.shared.ADD_ALL).font(MekaType.captionStrong)
+                            .foregroundStyle(outlined ? palette.accent : palette.onAccent)
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
-                            .background(palette.accent, in: Capsule())
+                            .background(outlined ? palette.surface : palette.accent, in: Capsule())
+                            .overlay(Capsule().strokeBorder(palette.accent, lineWidth: 1))
                     }
                     .buttonStyle(MekaPressStyle())
                     Button {

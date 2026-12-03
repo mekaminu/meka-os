@@ -111,6 +111,7 @@ import os.meka.core.domain.TripListRemoved
 import os.meka.core.domain.TripListRow
 import os.meka.core.domain.TripListRules
 import os.meka.core.domain.TripProgress
+import os.meka.core.domain.TripPageGold
 import os.meka.core.domain.TripRules
 import os.meka.core.domain.TripSuggestAdded
 import os.meka.core.domain.TripSuggestRules
@@ -290,7 +291,9 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                         Text(it, style = MekaType.captionStrong, color = if (v.countdownLit) Meka.colors.accent else Meka.colors.textSecondary)
                     }
                     if (v.needsSetUp) {
-                        Text(TripListRules.SET_UP, style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.minTouch().testTag("trip-set-up"))
+                        // Walk-through 2026-12-01 A16: in the page's ink; the add field's Add is Trip lists' one gold button.
+                        Text(TripListRules.SET_UP, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                            modifier = Modifier.semantics { goldAction = false }.minTouch().testTag("trip-set-up"))
                     }
                 }
                 Text("›", style = MekaType.body, color = Meka.colors.textTertiary, modifier = Modifier.padding(start = MekaSpace.xs))
@@ -455,7 +458,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                                 .minTouch().padding(MekaSpace.m).testTag(if (tpl == null) "trip-start-from" else "trip-start-template"),
                             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
                         ) {
-                            Text(from.line, style = MekaType.itemMeta, color = Meka.colors.accent)
+                            // Walk-through 2026-12-01 A16: "Start from …" in the page's ink, not a second gold beside Add.
+                            Text(from.line, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                             Text(from.sub, style = MekaType.caption, color = Meka.colors.textSecondary)
                         }
                     }
@@ -509,12 +513,13 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 Row(Modifier.animateItem(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     for (w in v.whoFilters) {
                         val on = w == whoShown
+                        // Walk-through 2026-12-01 A16: the picked filter is filled in the page's ink, not gold.
                         Text(
-                            w.label, style = MekaType.caption, color = if (on) Meka.colors.onAccent else Meka.colors.textPrimary,
+                            w.label, style = MekaType.caption, color = if (on) Meka.colors.background else Meka.colors.textPrimary,
                             modifier = Modifier
                                 .clickable(role = Role.Tab) { haptics.tick(); who = w }
-                                .semantics { if (on) stateDescription = "Selected" }
-                                .slimPill(if (on) Meka.colors.accent else Meka.colors.surface, edge = !on)
+                                .semantics { if (on) stateDescription = "Selected"; goldAction = false }
+                                .slimPill(if (on) Meka.colors.textPrimary else Meka.colors.surface, edge = !on)
                                 .testTag("trip-who-${w.name}"),
                         )
                     }
@@ -828,7 +833,8 @@ private fun SuggestCard(card: TripSuggestion, keys: Set<String>, onAdd: (Set<Str
             for (c in card.chips) {
                 if (c.key !in keys) continue
                 Text(
-                    c.label, style = MekaType.caption, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    // Walk-through 2026-12-01 A16: Obi's chips in the page's ink.
+                    c.label, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClickLabel = "Add") { onAdd(setOf(c.key)) }
                         .semantics { contentDescription = "Add ${c.spoken}" }
@@ -837,9 +843,12 @@ private fun SuggestCard(card: TripSuggestion, keys: Set<String>, onAdd: (Set<Str
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            Text(TripSuggestRules.ADD_ALL, style = MekaType.captionStrong, color = Meka.colors.onAccent,
+            // Walk-through 2026-12-01 A16: Obi's offer is outlined in gold; the add field's Add is the page's one gold fill.
+            val outlined = TripPageGold.outlined(TripSuggestRules.ADD_ALL)
+            Text(TripSuggestRules.ADD_ALL, style = MekaType.captionStrong, color = if (outlined) accent else Meka.colors.onAccent,
                 modifier = Modifier.clickable(role = Role.Button) { onAdd(keys) }
-                    .testTag("trip-suggest-add-all").slimPill(accent))
+                    .semantics { goldAction = !outlined }
+                    .testTag("trip-suggest-add-all").outlinedPill(accent, filled = !outlined))
             Text(TripSuggestRules.NOT_NOW, style = MekaType.captionStrong, color = Meka.colors.textPrimary,
                 modifier = Modifier.clickable(role = Role.Button) { onNotNow(keys) }
                     .testTag("trip-suggest-not-now").slimPill(Meka.colors.surfaceRaised))
@@ -1012,6 +1021,13 @@ internal fun Modifier.slimPill(color: Color, edge: Boolean = false): Modifier = 
         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
 }
 
+/** Walk-through 2026-12-01 A16: a slim pill outlined in [color] (or filled with it when [filled]). */
+private fun Modifier.outlinedPill(color: Color, filled: Boolean): Modifier = composed {
+    val shape = RoundedCornerShape(MekaRadius.pill)
+    minTouch().clip(shape).background(if (filled) color else Meka.colors.surface).border(1.dp, color, shape)
+        .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+}
+
 /** Beside its mockup: the add field as one pill ending on a gold Add (Done on the keyboard adds too). */
 @Composable
 private fun TripAddField(hint: String, description: String, onDone: (String) -> Unit) {
@@ -1039,7 +1055,7 @@ private fun TripAddField(hint: String, description: String, onDone: (String) -> 
         Text(
             TripBesideRules.ADD, style = MekaType.captionStrong, color = Meka.colors.onAccent,
             modifier = Modifier.clickable(role = Role.Button) { submit() }
-                .semantics { contentDescription = TripBesideRules.ADD_DESCRIPTION }
+                .semantics { contentDescription = TripBesideRules.ADD_DESCRIPTION; goldAction = TripPageGold.gold(TripBesideRules.ADD) }
                 .testTag("trip-add").slimPill(Meka.colors.accent),
         )
     }

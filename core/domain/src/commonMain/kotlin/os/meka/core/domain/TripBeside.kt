@@ -75,3 +75,22 @@ object TripBesideRules {
         return if (at < 0) Piece.ONLY else piece(at, pieces.size)
     }
 }
+
+/**
+ * Walk-through 2026-12-01 A16 (g6 5): Trip lists had three gold fills on one screen (the add field's Add, Obi's Add all
+ * and the picked Everyone filter) plus gold links ("Add who's going and when you leave", "Start from …") and gold
+ * suggestion chips. Now the page's one gold button is the add field's [TripBesideRules.ADD]; Obi's Add all is outlined
+ * in gold (an offer, still one tap); the picked whose filter is filled in the page's ink; the set-up and start-from
+ * links and Obi's chips are written in the page's ink. A lit countdown stays gold: it says "soon", it isn't a button.
+ * Undo after a change stays a gold link: it shows only for a few seconds after a tap. Shared by the Fold and the Mac.
+ */
+object TripPageGold {
+    /** Whether the action labelled [label] is the page's one filled gold button. */
+    fun gold(label: String): Boolean = label == TripBesideRules.ADD
+
+    /** Whether [label] is outlined in gold (Obi's offer beside the one gold button), not filled and not in ink. */
+    fun outlined(label: String): Boolean = label == TripSuggestRules.ADD_ALL
+
+    /** The links and pills written or filled in the page's ink: none is [gold] or [outlined]. */
+    val INK: List<String> = listOf(TripListRules.SET_UP, TripSuggestRules.NOT_NOW) + TripWho.entries.map { it.label }
+}

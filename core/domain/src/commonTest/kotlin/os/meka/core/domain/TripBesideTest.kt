@@ -50,4 +50,17 @@ class TripBesideTest {
         assertTrue(TripBesideRules.PILL_DP < 48)
         assertEquals(0, TripBesideRules.CARD_PAD_DP % 8)
     }
+
+    @Test
+    fun tripListsHasOneGoldButtonTheAddFieldsAddAndAddAllIsOutlined() {
+        assertTrue(TripPageGold.gold(TripBesideRules.ADD))
+        assertFalse(TripPageGold.outlined(TripBesideRules.ADD))
+        assertTrue(TripPageGold.outlined(TripSuggestRules.ADD_ALL))
+        assertFalse(TripPageGold.gold(TripSuggestRules.ADD_ALL))
+        assertTrue("Everyone" in TripPageGold.INK && TripListRules.SET_UP in TripPageGold.INK)
+        TripPageGold.INK.forEach {
+            assertFalse(TripPageGold.gold(it), it)
+            assertFalse(TripPageGold.outlined(it), it)
+        }
+    }
 }

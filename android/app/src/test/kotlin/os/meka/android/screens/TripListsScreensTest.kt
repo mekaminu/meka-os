@@ -132,6 +132,15 @@ class TripListsScreensTest {
         ScreenShots.assertWholeTargets(compose, name)
         // Walk-through 2026-11-08 A13: the groups' fold marks and every ⋯ are drawn, not bare glyphs.
         assertTrue(ScreenShots.assertDrawnMarks(compose, name) > 0, "$name: no drawn fold marks or ⋯ buttons")
+        // Walk-through 2026-12-01 A16: the add field's Add is Trip lists' one gold button; Obi's Add all is outlined and
+        // the picked whose filter is filled in ink.
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(1, gold.size, "$name: ${gold.size} gold buttons, not one")
+        compose.onNode(hasTestTag("trip-add") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasTestTag("trip-who-EVERYONE") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
+        if (compose.onAllNodesWithTag("trip-suggest-add-all", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNode(hasTestTag("trip-suggest-add-all") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
+        }
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun packCoverDark() = shoot("cover-dark-pack")

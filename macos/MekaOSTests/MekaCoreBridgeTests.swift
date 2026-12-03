@@ -5374,6 +5374,10 @@ final class MekaCoreBridgeTests: XCTestCase {
     func testTripListsBesideOnTheMac() {
         // Trip lists beside its mockup (2026-10-30): the field's Add, and a group's card rounds its head and its last row.
         XCTAssertEqual(TripBesideRules.shared.ADD, "Add")
+        // Walk-through 2026-12-01 A16: Add is Trip lists' one gold button; Obi's Add all is outlined in gold.
+        XCTAssertTrue(TripPageGold.shared.gold(label: TripBesideRules.shared.ADD))
+        XCTAssertTrue(TripPageGold.shared.outlined(label: TripSuggestRules.shared.ADD_ALL))
+        XCTAssertFalse(TripPageGold.shared.gold(label: TripListRules.shared.SET_UP))
         let pieces = TripBesideRules.shared.pieces(open: true, rowIds: ["a", "b"], menuOpen: false, sheetFor: nil)
         XCTAssertEqual(pieces, [TripBesideRules.shared.HEAD, "a", "b"])
         XCTAssertTrue(TripBesideRules.shared.pieceOf(key: TripBesideRules.shared.HEAD, pieces: pieces).roundTop)
