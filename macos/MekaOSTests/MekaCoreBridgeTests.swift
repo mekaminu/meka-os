@@ -4615,6 +4615,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.toConnect, "Still to connect: Outlook")
         XCTAssertEqual(rules.LABELS.map(\.label), ["Personal", "Business", "Outlook"])
         XCTAssertEqual(v.connects.map(\.label), ["Connect Gmail", "Connect Outlook"])
+        // Walk-through 2026-12-01 A16: with accounts connected neither Connect is filled gold; with none, only Gmail.
+        XCTAssertEqual(v.connects.map(\.gold), [false, false])
+        XCTAssertEqual(rules.view(accounts: [], nowMs: 0).connects.map(\.gold), [true, false])
         let core = MacCoreFactory.shared.create(
             householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,
             databaseKeyHex: nil, encrypted: false,

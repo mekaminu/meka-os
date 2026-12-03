@@ -51,6 +51,8 @@ class MailAccountsTest {
         assertNull(v.emptyLine)
         assertNull(v.toConnect)
         assertEquals(listOf("Connect Gmail", "Connect Outlook"), v.connects.map { it.label })
+        // Walk-through 2026-12-01 A16: with accounts connected neither Connect is the page's gold button.
+        assertEquals(listOf(false, false), v.connects.map { it.gold })
         assertTrue(v.connects[0].note.contains("sends only when you tap Send"))
     }
 
@@ -58,6 +60,8 @@ class MailAccountsTest {
     fun emptyAndPartlyConnected() {
         val empty = MailAccountRules.view(emptyList(), now)
         assertEquals(MailAccountRules.EMPTY, empty.emptyLine)
+        // Walk-through 2026-12-01 A16: one gold button, Connect Gmail; Connect Outlook is outlined.
+        assertEquals(listOf(true, false), empty.connects.map { it.gold })
         assertNull(empty.toConnect)
         // Found and fixing week 5, A13: the empty line names the buttons it sits with, never three accounts over two.
         empty.connects.forEach { assertTrue(MailAccountRules.EMPTY.contains(it.label), "the empty line doesn't name ${it.label}") }

@@ -144,13 +144,10 @@ struct MailSheet: View {
                 }
                 if view.emptyLine == nil { HStack(spacing: MekaSpace.xs) {
                     ForEach(view.connects, id: \.provider) { c in
-                        Button(c.label) {
+                        MailConnectButton(connect: c, palette: palette) {
                             let provider = c.provider, note = c.note
                             Task { await model.connectMail(provider, note: note) }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
                     }
                 }
                 .padding(.top, MekaSpace.xs) }
@@ -208,6 +205,24 @@ struct MailSheet: View {
 /// Life audit, slice 2: the closed card says what the mail turned up in one line with Review; open, what was read, then
 /// one line per finding (each saying where it lives) staggering in on the expand spring, clear lines quieter, and the
 /// foot. Read-only: nothing here acts. Reduce Motion: cross-fades.
+/// Walk-through 2026-12-01 A16: one Connect button is filled gold (the first, with nothing connected, `MailConnect.gold`);
+/// the others are outlined in gold, so Mail never shows two gold buttons side by side.
+private struct MailConnectButton: View {
+    let connect: MailConnect
+    let palette: MekaPalette
+    let action: () -> Void
+
+    var body: some View {
+        Button(connect.label, action: action)
+            .buttonStyle(MekaPressStyle())
+            .font(MekaType.itemMeta)
+            .foregroundStyle(connect.gold ? palette.onAccent : palette.accent)
+            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+            .background(connect.gold ? palette.accent : palette.surface, in: Capsule())
+            .overlay(Capsule().stroke(palette.accent, lineWidth: connect.gold ? 0 : 1))
+    }
+}
+
 /// Nothing connected: the empty line and Connect Gmail · Connect Outlook in one raised card.
 private struct EmptyMailPanelView: View {
     let line: String
@@ -221,10 +236,7 @@ private struct EmptyMailPanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MekaSpace.xs) {
                 ForEach(connects, id: \.provider) { c in
-                    Button(c.label) { onConnect(c.provider, c.note) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                    MailConnectButton(connect: c, palette: palette) { onConnect(c.provider, c.note) }
                 }
             }
         }

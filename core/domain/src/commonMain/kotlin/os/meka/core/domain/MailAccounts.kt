@@ -91,8 +91,11 @@ data class MailAccountRow(
     val key: String = "",
 )
 
-/** One "Connect …" button. */
-data class MailConnect(val provider: String, val label: String, val note: String)
+/**
+ * One "Connect …" button. [gold]: drawn filled gold (walk-through 2026-12-01 A16: every Mail state showed Connect Gmail
+ * and Connect Outlook as two gold bars). Only the first, and only while nothing is connected; otherwise outlined in gold.
+ */
+data class MailConnect(val provider: String, val label: String, val note: String, val gold: Boolean = false)
 
 /** The Mail pane (Fold) and sheet (Mac). */
 data class MailAccountsView(
@@ -231,7 +234,7 @@ object MailAccountRules {
             header = HEADER,
             rows = rows,
             emptyLine = if (rows.isEmpty()) EMPTY else null,
-            connects = MailProviders.ALL.map { MailConnect(it, connectLabel(it), connectNote(it)) },
+            connects = MailProviders.ALL.mapIndexed { i, p -> MailConnect(p, connectLabel(p), connectNote(p), gold = rows.isEmpty() && i == 0) },
             toConnect = toConnect(rows),
         )
     }

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -366,7 +369,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 RulesCard(v, Modifier.appear(rememberAppearance(v.rows.size + 1))) { id, sets -> setRule(id, sets) }
                 v.toConnect?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 Spacer(Modifier.height(MekaSpace.l))
-                if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label) { connect(c.provider, c.note) } }
+                if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label, c.gold) { connect(c.provider, c.note) } }
             }
         }
         Crossfade(note, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-note") { n ->
@@ -754,15 +757,23 @@ private fun EmptyMailCard(line: String, connects: List<MailConnect>, modifier: M
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        connects.forEach { c -> ConnectButton(c.label) { onConnect(c) } }
+        connects.forEach { c -> ConnectButton(c.label, c.gold) { onConnect(c) } }
     }
 }
 
+/** Walk-through 2026-12-01 A16: whether a Connect button is drawn filled gold (true) or outlined (false), for the shots. */
+internal val MailConnectGoldKey = SemanticsPropertyKey<Boolean>("MailConnectGold")
+internal var SemanticsPropertyReceiver.mailConnectGold by MailConnectGoldKey
+
+/** Filled gold when [gold] (the first, with nothing connected), otherwise outlined in gold: still one tap, not shouting. */
 @Composable
-private fun ConnectButton(label: String, onClick: () -> Unit) {
+private fun ConnectButton(label: String, gold: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = Meka.colors.onAccent,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        label, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.accent,
+        modifier = Modifier.fillMaxWidth().clip(shape).background(if (gold) Meka.colors.accent else Meka.colors.surface)
+            .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, shape))
+            .clickable(role = Role.Button) { onClick() }.semantics { mailConnectGold = gold }
+            .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )
 }

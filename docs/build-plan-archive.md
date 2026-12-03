@@ -8636,3 +8636,11 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `assertPlanOneGold` on the cover and open-Fold challenge shots (no more than one gold button on screen, Start
   counting outlined beside Make it a goal, read from a `MoneyPlanGold` semantics mark);
   `MekaCoreBridgeTests.testPlanHasOneGoldButton`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green. 3706f23, ci run 47020222233 green.
+- **Slice 47 (2026-12-03, A16 part: Mail's two Connects).** Confirmed in the code: on the Fold every Mail state with an
+  account to add drew Connect Gmail and Connect Outlook as two full-width filled gold bars (`MailPane.ConnectButton`,
+  g2 4); the Mac drew both as bare gold words. New `MailConnect.gold` from the core: only the first Connect, and only
+  while nothing is connected, is filled gold; every other Connect is outlined in gold (surface fill, 1 dp gold edge,
+  gold words), still one tap. Both apps draw it (Fold `ConnectButton`, Mac `MailConnectButton`). Tests:
+  `MailAccountsTest` (empty: gold, outlined; connected: both outlined); `MailScreensTest` checks every shot from a
+  `MailConnectGold` semantics mark (never two gold; empty Gmail gold, Outlook outlined; none gold once connected);
+  `MekaCoreBridgeTests.testMailAccountsReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green.

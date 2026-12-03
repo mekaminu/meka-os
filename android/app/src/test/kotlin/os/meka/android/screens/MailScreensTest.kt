@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -296,6 +297,13 @@ class MailScreensTest {
         if (ScreenShots.anyOnScreen(compose, listOf(LifeAuditReviewRules.CLEAR)) &&
             ScreenShots.anyOnScreen(compose, listOf(LoneWordGlue.kept(MailAutoDraftRules.NONE_WAITING), MailAutoDraftRules.NONE_WAITING))
         ) fail("$name: says nothing waits on him twice")
+        // Walk-through 2026-12-01 A16: never two filled gold Connect bars. Nothing connected: Connect Gmail is gold and
+        // Connect Outlook outlined; with an account connected, both are outlined.
+        val connectGold = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.mail.MailConnectGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[os.meka.android.mail.MailConnectGoldKey] }
+        if (connectGold.count { it } > 1) fail("$name: ${connectGold.count { it }} gold Connect buttons")
+        if (fill == Fill.EMPTY && connectGold != listOf(true, false)) fail("$name: the Connects read $connectGold, not Gmail gold and Outlook outlined")
+        if (fill != Fill.EMPTY && connectGold.any { it }) fail("$name: a Connect is gold with an account connected")
         when (fill) {
             Fill.EMPTY -> {
                 if (v.rows.isNotEmpty() || v.autopilot != null) fail("$name: $v with nothing connected")
