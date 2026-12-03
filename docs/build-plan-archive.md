@@ -8643,4 +8643,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   gold words), still one tap. Both apps draw it (Fold `ConnectButton`, Mac `MailConnectButton`). Tests:
   `MailAccountsTest` (empty: gold, outlined; connected: both outlined); `MailScreensTest` checks every shot from a
   `MailConnectGold` semantics mark (never two gold; empty Gmail gold, Outlook outlined; none gold once connected);
-  `MekaCoreBridgeTests.testMailAccountsReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green.
+  `MekaCoreBridgeTests.testMailAccountsReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5027 tests green. bc6245a, ci run 47022664563 green.
