@@ -8697,4 +8697,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   start-from lines and Obi's chips are in the page's ink. A lit countdown stays gold (it says "soon"), as does a
   short-lived Undo. New `TripPageGold` (gold, outlined, INK) in core. Tests: `TripBesideTest.tripListsHasOneGoldButton…`;
   `TripListsScreensTest` checks one gold action on every shot, Add gold, Everyone and Add all not; `MekaCoreBridgeTests`.
-  Core, Fold + Mac; Mac checked nightly. core-verify 5033 tests green.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5033 tests green. 083c32f, ci run 47046865999 green.
