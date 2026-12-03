@@ -109,6 +109,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/countdowns/cover-dark-add-refused.png](docs/screens/fold/countdowns/cover-dark-add-refused.png)
 - [fold/countdowns/cover-dark-by-hand.png](docs/screens/fold/countdowns/cover-dark-by-hand.png)
 - [fold/countdowns/cover-dark-christmas.png](docs/screens/fold/countdowns/cover-dark-christmas.png)
+- [fold/countdowns/cover-dark-info.png](docs/screens/fold/countdowns/cover-dark-info.png)
 - [fold/countdowns/cover-dark-many.png](docs/screens/fold/countdowns/cover-dark-many.png)
 - [fold/countdowns/cover-light-many.png](docs/screens/fold/countdowns/cover-light-many.png)
 - [fold/date-night/cover-dark-date-night-by-hand.png](docs/screens/fold/date-night/cover-dark-date-night-by-hand.png)
