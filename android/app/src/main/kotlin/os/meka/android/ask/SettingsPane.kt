@@ -59,18 +59,29 @@ fun SettingsPane(
         contentPadding = PaddingValues(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        item(key = "close") {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        }
-        item(key = "title") {
-            Text(MoreItem.SETTINGS.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.padding(bottom = MekaSpace.xs).sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETTINGS))
-                    .appear(rememberAppearance(0)))
-        }
+        item(key = "close") { SettingsClose(onClose) }
+        item(key = "title") { SettingsTitle() }
         // The Ask hub's four boxes, all open here (this pane is every setting at once).
         settingsBoxes(connected, boxes, { boxes = AskHubRules.toggle(boxes, it) }, firstStep = 1) { item ->
             SettingRow(item, core, ai, pane, appearanceOpen, toggleAppearance, openTopics = openTopics, playOpening = playOpening, open = open)
         }
     }
+}
+
+/**
+ * The Settings page's way back and title, shared with the screen tests (found and fixing week 6, A18, g5a 2: Navilife's
+ * AI was shot as a bare Obi box with no title or Close, so it read as a page without a way back; it is shot under
+ * these, as the page draws it).
+ */
+@Composable
+internal fun SettingsClose(onClose: () -> Unit) {
+    Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
+        modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+}
+
+@Composable
+internal fun SettingsTitle() {
+    Text(MoreItem.SETTINGS.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
+        modifier = Modifier.padding(bottom = MekaSpace.xs).sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETTINGS))
+            .appear(rememberAppearance(0)))
 }

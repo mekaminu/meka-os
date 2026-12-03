@@ -83,8 +83,13 @@ data class AiSpendLine(val label: String, val detail: String, val share: Float)
  * "Talk · 120 calls · $1.20"). Non-AI, pure; nothing is stored on the device.
  */
 object AiSpendRules {
-    /** Health and Settings when Anthropic refuses the key itself (revoked, expired or not allowed to use the API). */
-    const val REFUSED_LINE = "Key refused by Anthropic · make a new key in Anthropic's Console and paste it into Secrets Manager"
+    /**
+     * Health and Settings when Anthropic refuses the key itself (revoked, expired or not allowed to use the API). Found
+     * and fixing week 6, A18 (g5a 2): it read "make a new key in Anthropic's Console and paste it into Secrets
+     * Manager", an instruction for the developer on the page; it now says what happened in plain words and where the
+     * steps already are (the "Renew Navilife's AI key" renewal in Lists, [OwnKeys.AI]).
+     */
+    const val REFUSED_LINE = "Not answering · its key stopped working · how to renew it is in Lists → Renewals"
 
     /** The last row when the month's whole spend is more than its features add up to (walk-through A5, 2026-10-30). */
     const val UNSPLIT = "Not split by feature"
@@ -136,9 +141,20 @@ object AiSpendRules {
      */
     fun heading(lines: List<AiSpendLine>, spentCents: Long?, said: Boolean = false): String? = heading(lines, spentCents, said, null)
 
-    fun heading(lines: List<AiSpendLine>, spentCents: Long?, said: Boolean, gbpPerUsdMicros: Long?): String? {
+    fun heading(lines: List<AiSpendLine>, spentCents: Long?, said: Boolean, gbpPerUsdMicros: Long?): String? =
+        heading(lines, spentCents, said, gbpPerUsdMicros, null)
+
+    /**
+     * Found and fixing week 6, A18 (g5a 2): when the line over it doesn't say the month (a refused key), the heading
+     * keeps the month's cap with it, "This month by feature · £14.46 of £15.80", not "£14.46 in all" with no cap.
+     */
+    fun heading(lines: List<AiSpendLine>, spentCents: Long?, said: Boolean, gbpPerUsdMicros: Long?, budgetCents: Long?): String? {
         if (lines.isEmpty()) return null
-        return listOfNotNull("This month by feature", spentCents?.takeIf { !said }?.let { "${cost(it, gbpPerUsdMicros)} in all" }).joinToString(" · ")
+        val total = spentCents?.takeIf { !said }?.let { spent ->
+            if (budgetCents != null && budgetCents > 0) "${AiMoney.of(spent, gbpPerUsdMicros)} of ${AiMoney.of(budgetCents, gbpPerUsdMicros)}"
+            else "${cost(spent, gbpPerUsdMicros)} in all"
+        }
+        return listOfNotNull("This month by feature", total).joinToString(" · ")
     }
 }
 

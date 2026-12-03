@@ -279,8 +279,8 @@ struct AskScreen: View {
     }
 }
 
-/// Settings → Navilife's AI (AI layer completeness slice 2): the status line as before, or "Key refused by Anthropic · …"
-/// in the accent; once the server has metered something this month a click unfolds "This month by feature" with a row
+/// Settings → Navilife's AI (AI layer completeness slice 2): the status line as before, or "Not answering · its key
+/// stopped working · …" in the accent (week 6, A18: plain words, the steps in Lists → Renewals, from the core); once the server has metered something this month a click unfolds "This month by feature" with a row
 /// per kind of use ("Talk · 40 calls · $1.20") and a thin accent bar for its share. Rows stagger in, bars grow from the
 /// left, the chevron turns. Reduce Motion: they appear at once, bars full. While the AI can't answer (slice 3) a list
 /// under the line says what each AI feature does instead ("While it's off · Morning brief · read from your day…").

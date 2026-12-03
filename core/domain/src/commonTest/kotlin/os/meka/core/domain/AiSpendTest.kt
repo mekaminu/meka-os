@@ -73,8 +73,14 @@ class AiSpendTest {
         val view = AskRules.statusView("on", null, 1830, 2000, "ok", month)
         assertEquals("This month by feature", view.spendHeading)
         assertEquals("This month by feature · $18.30 in all", AiSpendRules.heading(view.spend, 1830))
-        // A refused key's line doesn't say the spend, so its heading does.
-        assertEquals("This month by feature · $18.30 in all", AskRules.statusView("failing", "x", 1830, 2000, "ok", month, keyRefused = true).spendHeading)
+        // A refused key's line doesn't say the spend, so its heading does, with the month's cap (week 6, A18).
+        val refused = AskRules.statusView("failing", "x", 1830, 2000, "ok", month, keyRefused = true)
+        assertEquals("This month by feature · $18.30 of $20", refused.spendHeading)
+        assertEquals(AiSpendRules.REFUSED_LINE, refused.line)
+        assertEquals("This month by feature · £14.46 of £15.80", AskRules.statusView("on", null, 1830, 2000, "ok", month, true, 790_000L).spendHeading)
+        // Plain words, no developer steps on the page: the steps live in the AI key's renewal in Lists.
+        listOf("Secrets Manager", "Console", "Anthropic").forEach { assertFalse(it in AiSpendRules.REFUSED_LINE, it) }
+        assertTrue("Renewals" in AiSpendRules.REFUSED_LINE)
         assertEquals(listOf("Talk", "Mail", AiSpendRules.UNSPLIT), view.spend.map { it.label })
         assertEquals("$15.48", view.spend.last().detail)
         assertEquals(1548f / 1830f, view.spend.last().share)

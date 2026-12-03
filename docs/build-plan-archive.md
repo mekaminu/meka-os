@@ -8891,3 +8891,12 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `CountdownsPageShapeTest` (the ⓘ's words say each thing once, curly quotes), `CountdownsScreensTest` (every
   shot: Close, no "‹ Ask", one ⓘ, hidden, no help on the page; by hand: the ⓘ opens, a new `cover-dark-info` shot, and
   closes), `testCountdownsInfoReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5049 tests green. f229827; ci run 47196880985 green.
+
+### Found and fixing, week 6 · A18 slice 69 (2026-12-03): the AI page
+Walk-through g5a 2: the AI shots opened on a bare Obi box (no title, no Close), a refused key showed developer steps
+("make a new key in Anthropic's Console and paste it into Secrets Manager") and Many's heading dropped the cap
+("£14.46 in all"). Core `AiSpendRules.REFUSED_LINE` now says "Not answering · its key stopped working · how to renew it
+is in Lists → Renewals" (the steps already live in the AI key's renewal, `OwnKeys.AI`); `AiSpendRules.heading` takes the
+month's budget and says "£14.46 of £15.80" when the line over it doesn't say the month; `AskRules.statusView` passes it.
+Fold: the Settings pane's Close and title are `SettingsClose`/`SettingsTitle`, and `AiScreensTest` draws the AI row under
+them and checks Close, the title, no developer words and the cap. Mac reads the same core lines. Tests: `AiSpendTest`.

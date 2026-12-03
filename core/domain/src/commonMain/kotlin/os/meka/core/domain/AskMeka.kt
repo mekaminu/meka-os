@@ -651,7 +651,7 @@ object AskRules {
         val base = statusLine(state, reason, spentCents, budgetCents, level, gbpPerUsdMicros)
         val lines = AiSpendRules.lines(month, spentCents, gbpPerUsdMicros)
         val said = !keyRefused && spentCents != null && AiMoney.of(spentCents, gbpPerUsdMicros) in base.line
-        val heading = AiSpendRules.heading(lines, spentCents, said, gbpPerUsdMicros)
+        val heading = AiSpendRules.heading(lines, spentCents, said, gbpPerUsdMicros, budgetCents)
         val view = when {
             keyRefused && state != "off" -> AiStatusView(AiSpendRules.REFUSED_LINE, lit = true, canAsk = true, refused = true, spend = lines, spendHeading = heading)
             else -> base.copy(spend = lines, spendHeading = heading)

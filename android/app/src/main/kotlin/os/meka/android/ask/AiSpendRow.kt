@@ -50,7 +50,7 @@ import os.meka.core.domain.LoneWordGlue
 
 /**
  * Settings → Navilife's AI (AI layer completeness slice 2): the status line as before ("On · $2.05 of $20 this month",
- * or "Key refused by Anthropic · …" in the accent), and once the server has metered something this month a tap unfolds
+ * or "Not answering · its key stopped working · …" in the accent), and once the server has metered something this month a tap unfolds
  * "This month by feature" with a row per kind of use ("Talk · 40 calls · $1.20") and a thin accent bar for its share.
  * The rows stagger in under the heading and each bar grows from the left; the drawn chevron turns up as it opens. Reduced motion: the rows
  * appear at once and the bars are drawn full. Its grey lines keep their last words and dots together ([LoneWordGlue],

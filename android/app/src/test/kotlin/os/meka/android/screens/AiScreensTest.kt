@@ -28,6 +28,9 @@ import os.meka.android.ask.AiSpendRow
 import os.meka.android.ask.AI_ROW_TAG
 import os.meka.android.ask.AI_SPEND_TAG
 import os.meka.android.ask.SettingsBoxCard
+import os.meka.android.ask.SettingsClose
+import os.meka.android.ask.SettingsTitle
+import androidx.compose.foundation.layout.Arrangement
 import os.meka.android.shell.MoreItem
 import os.meka.core.domain.SettingsBox
 import androidx.compose.ui.test.hasAnyAncestor
@@ -127,7 +130,12 @@ class AiScreensTest {
                     // Walk-through A15: the row scrolls as it does in Settings, so Many's last rows can be shot.
                     // Found and fixing week 5, A19 (g5a 9): drawn alone, the row read as a page with no title or Close.
                     // It is a row in Settings' Obi box, so it is shot there, under the box's title, as Ask draws it.
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(MekaSpace.gutter)) {
+                    // Found and fixing week 6, A18 (g5a 2): under the Settings page's own Close and title, as the
+                    // page draws them, so the shot isn't a bare Obi box with no title or way back.
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
+                        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                        SettingsClose {}
+                        SettingsTitle()
                         SettingsBoxCard(SettingsBox.OBI, listOf(MoreItem.AI), open = true, onToggle = {}) {
                             AiSpendRow(ai, inBox = true)
                         }
@@ -150,6 +158,9 @@ class AiScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         if (!onScreen("Navilife's AI")) fail("$name: the row has no title")
         if (!onScreen(SettingsBox.OBI.title)) fail("$name: the row isn't shown in its Settings box")
+        // Week 6, A18 (g5a 2): the page's way back and title are on screen, and no developer steps.
+        if (!onScreen("Close") || !onScreen(MoreItem.SETTINGS.label)) fail("$name: no Close or Settings title over the row")
+        listOf("Secrets Manager", "Console").forEach { if (onScreen(it)) fail("$name: developer text \"$it\" on the page") }
         if (!onScreen(ai.line)) fail("$name: its line \"${ai.line}\" isn't on screen")
         // Walk-through A19 (g5a 5): one currency for the AI, pounds, as Obi's voice Live says its month.
         if (ScreenShots.texts(compose).any { '$' in it }) fail("$name: an amount is still in dollars")
@@ -182,7 +193,9 @@ class AiScreensTest {
                 if (onScreen("While it's off")) fail("$name: fallbacks listed while the AI answers")
             }
             Fill.MANY -> {
-                if (!onScreen("Key refused by Anthropic")) fail("$name: the refused key isn't said")
+                if (!onScreen("its key stopped working")) fail("$name: the refused key isn't said")
+                // Week 6, A18 (g5a 2): the month keeps its cap when the line over it doesn't say it.
+                if (!onScreen("£14.46 of £15.80")) fail("$name: the month's spend lost its cap")
                 if (!onScreen("Until it answers again")) fail("$name: what still works isn't headed")
                 AiSpendRules.lines(monthMany, 1_830, RATE).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
                 if (!onScreen("412 clips")) fail("$name: Voice isn't counted in clips")
