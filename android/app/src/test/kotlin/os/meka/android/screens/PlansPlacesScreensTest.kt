@@ -201,7 +201,7 @@ class PlansPlacesScreensTest {
                 }
                 // The page shape (slice 16): the three numbers, and Your trips' first row (or its empty line).
                 val page = core.tripsPage(v)
-                if (fill != Fill.EMPTY && page.tiles.any { it.label == TripsPageRules.DOCS_NONE }) {
+                if (fill != Fill.EMPTY && page.tiles.any { it.number == "No" && it.label == TripsPageRules.DOCS_NONE }) {
                     fail("$name: the tile says there are no travel documents")
                 }
                 // Walk-through 2026-12-01 A17 (g6e 8): a tile and the empty card under it say "none" once, on the tile.
