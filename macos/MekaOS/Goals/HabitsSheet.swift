@@ -62,12 +62,8 @@ struct HabitsSheet: View {
                 Text("Habits").font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("+ Add") { adding = adding == false ? nil : false }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.metaStrong)
-                    .foregroundStyle(palette.onAccent)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.accent, in: Capsule())
+                // Walk-through 2026-12-01 A16: on a blank board the empty card's "Add a habit" is the one gold action.
+                LifeAddButton(quiet: HabitBoardRules.shared.blank(board: b), palette: palette) { adding = adding == false ? nil : false }
                     .accessibilityLabel("Add a habit")
             }
             .staggeredAppear(0)

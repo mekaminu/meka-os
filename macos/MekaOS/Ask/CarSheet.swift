@@ -33,7 +33,7 @@ struct CarSheet: View {
         let forCar = chosen ?? cars.first?.carId ?? CarRules.shared.ENTITY_ID
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let view = model.carPage() {
-                LifePageHeader(title: view.title, info: view.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: view.title, info: view.info, palette: palette, infoOpen: $infoOpen, quietAdd: view.tileCount == 0) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil }
                 }
                 .staggeredAppear(0)

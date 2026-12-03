@@ -133,6 +133,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.KIDS)).appear(rememberAppearance(0)),
+                    quietAdd = v.empty != null,
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addSaid = null; addOpen = true },
                 )

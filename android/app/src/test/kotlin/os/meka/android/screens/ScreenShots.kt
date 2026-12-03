@@ -63,6 +63,19 @@ object ScreenShots {
         return out
     }
 
+    /**
+     * Walk-through 2026-12-01 A16, one gold action per screen: while a page's empty card (with its one gold button) is
+     * shown, + Add is outlined, never a second gold pill; and + Add is outlined only then.
+     */
+    fun assertOneGoldAdd(compose: ComposeContentTestRule, name: String) {
+        fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
+        val empty = count(os.meka.android.ask.LIFE_EMPTY_TAG) + count(os.meka.android.ask.KIDS_EMPTY_TAG) > 0
+        val gold = count(os.meka.android.ask.LIFE_ADD_GOLD_TAG)
+        val quiet = count(os.meka.android.ask.LIFE_ADD_QUIET_TAG)
+        if (empty && gold > 0) fail("$name: a gold + Add beside the empty card's gold button")
+        if (!empty && quiet > 0) fail("$name: + Add is outlined though no empty card holds the gold action")
+    }
+
     /** Fails the test, naming each one, when the screen shows something a person would read as broken. */
     fun assertSensible(compose: ComposeContentTestRule, name: String) {
         val problems = ScreenSenseRules.problems(texts(compose))

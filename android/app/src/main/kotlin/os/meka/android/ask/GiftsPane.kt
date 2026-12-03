@@ -103,6 +103,7 @@ fun GiftsPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, "${page.info}\n\n${GiftRules.NOTE}", infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.GIFTS)).appear(rememberAppearance(0)),
+                    quietAdd = GiftsPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = null; said = null; addOpen = true },
                 )

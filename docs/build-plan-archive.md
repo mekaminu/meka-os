@@ -8603,3 +8603,13 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `StudyScreensTest.theSessionThatFitsEveryLessonIsOneTapAndTheWeekIsNeverCut` (every week row shown whole with no mid-word break, the tap shows 1 h
   in the next frame, the action and the over line gone after), the this-week shot's not-cut check now reads the drawn
   lines, `MekaCoreBridgeTests.testStudyPlanChoicesReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5024 tests green.
+- **Slice 44 (2026-12-03, A16 part: one gold action on a blank page).** Confirmed in the code: every Life page drew its
+  header's + Add as a filled gold pill (`LifePageHeader`) while a blank page's `LifeEmptyCard` drew its own filled gold
+  "Add your first …" button, so Gifts, Kids, Life admin, Trips, Car, Appointments, Bins, Meals, Facts, Errands, Date
+  night and Habits each showed two gold buttons for one action. New core rule `LifePageRules.addIsGold(blank)`; the
+  Fold's `LifeAddButton` and the Mac's `LifeAddButton` draw + Add outlined in gold (text gold, no fill) while the page
+  is blank, still there and still opening the same sheet, the fill blending on the appear timing (a cross-fade in
+  reduced motion). Kids counts as blank while it has no children (its card's Open About you is the gold one). Tests:
+  `LifePageTest.addIsTheGoldActionUnlessTheEmptyCardsButtonIs`; `ScreenShots.assertOneGoldAdd` runs on every shot of
+  the Life places, Car, Life admin and Habits screen tests (fails on a gold + Add beside an empty card, or an outlined
+  one with no empty card). Core, Fold + Mac; Mac checked nightly. core-verify 5025 tests green.

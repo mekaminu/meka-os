@@ -205,6 +205,7 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TRIPS)).appear(rememberAppearance(0)),
+                    quietAdd = TripsPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); said = null; addOpen = true },
                 )

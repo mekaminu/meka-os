@@ -62,7 +62,7 @@ struct GiftsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.giftsPage() {
-                LifePageHeader(title: page.title, info: "\(page.info)\n\n\(GiftRules.shared.NOTE)", palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: "\(page.info)\n\n\(GiftRules.shared.NOTE)", palette: palette, infoOpen: $infoOpen, quietAdd: model.gifts.map { rules.blank(view: $0) } ?? false) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil; said = nil }
                 }
                 .staggeredAppear(0)

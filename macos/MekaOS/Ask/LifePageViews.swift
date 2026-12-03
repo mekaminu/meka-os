@@ -12,6 +12,9 @@ struct LifePageHeader: View {
     let info: String
     let palette: MekaPalette
     @Binding var infoOpen: Bool
+    /// True while the page is blank: its empty card's button is the one gold action, so + Add is outlined (walk-through
+    /// 2026-12-01 A16, `LifePageRules.addIsGold`).
+    var quietAdd: Bool = false
     let onAdd: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
@@ -33,15 +36,8 @@ struct LifePageHeader: View {
                 .accessibilityLabel(LifePageRules.shared.INFO_LABEL)
                 .accessibilityValue(infoOpen ? "Shown" : "Hidden")
                 Spacer()
-                Button(action: onAdd) {
-                    Text(LifePageRules.shared.ADD).font(MekaType.captionStrong).foregroundStyle(palette.onAccent)
-                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                        .background(Capsule().fill(palette.accent))
-                        .fixedSize()
-                }
-                .buttonStyle(MekaPressStyle())
-                .layoutPriority(1)
-                .accessibilityLabel("Add")
+                LifeAddButton(quiet: quietAdd, palette: palette, action: onAdd)
+                    .layoutPriority(1)
             }
             if infoOpen {
                 Text(info).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -52,6 +48,29 @@ struct LifePageHeader: View {
                     .transition(.opacity)
             }
         }
+    }
+}
+
+/// A page's + Add pill: gold, or outlined in gold when `quiet` (walk-through 2026-12-01 A16: a blank page's empty card
+/// already holds the one gold button). The fill and text blend between the two (a cross-fade under Reduce Motion).
+struct LifeAddButton: View {
+    let quiet: Bool
+    let palette: MekaPalette
+    let action: () -> Void
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let gold = LifePageRules.shared.addIsGold(blank: quiet)
+        Button(action: action) {
+            Text(LifePageRules.shared.ADD).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : palette.accent)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(Capsule().fill(gold ? palette.accent : Color.clear))
+                .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                .fixedSize()
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: gold)
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel("Add")
     }
 }
 

@@ -181,6 +181,7 @@ class PlansPlacesScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(place.area, name))
         ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertOneGoldAdd(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertShows(compose, name, place.title)

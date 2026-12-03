@@ -5,6 +5,7 @@ import os.meka.android.designsystem.lightCardEdge
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,6 +40,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
@@ -86,10 +88,14 @@ const val LIFE_ADD_SHEET_TAG = "life-add-sheet"
 /** The room between a Life page title's last letter and its ⓘ circle (walk-through 2026-11-22 A22). */
 internal val LIFE_INFO_SPACE = 6.dp
 
-/** The title row: the page's title (with [titleModifier]'s shared motion), the ⓘ and + Add; the ⓘ's words under it. */
+/**
+ * The title row: the page's title (with [titleModifier]'s shared motion), the ⓘ and + Add; the ⓘ's words under it.
+ * [quietAdd] while the page is blank: its empty card's button is then the one gold action, so + Add is outlined.
+ */
 @Composable
 internal fun LifePageHeader(
     title: String, info: String, infoOpen: Boolean, titleModifier: Modifier = Modifier,
+    quietAdd: Boolean = false,
     onInfo: () -> Unit, onAdd: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
@@ -166,13 +172,7 @@ internal fun LifePageHeader(
                     }
                 }
             }
-            Text(
-                LifePageRules.ADD, style = MekaType.metaStrong, color = Meka.colors.onAccent, maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onAdd)
-                    .semantics { contentDescription = "Add" }
-                    .minTouch().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-            )
+            LifeAddButton(quiet = quietAdd, onClick = onAdd)
         }
         AnimatedVisibility(
             infoOpen,
@@ -187,6 +187,31 @@ internal fun LifePageHeader(
         }
     }
 }
+
+/**
+ * A page's + Add pill: gold, or outlined in gold when [quiet] (walk-through 2026-12-01 A16: a blank page's empty card
+ * already holds the one gold button, so + Add steps back; [LifePageRules.addIsGold]). The fill and text blend between
+ * the two on the appear timing (a cross-fade in reduced motion, the same spec).
+ */
+@Composable
+internal fun LifeAddButton(quiet: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val reduced = Meka.reducedMotion
+    val gold = LifePageRules.addIsGold(blank = quiet)
+    val fill by animateColorAsState(if (gold) Meka.colors.accent else Color.Transparent, MekaMotion.appear(reduced), label = "life-add-fill")
+    val ink by animateColorAsState(if (gold) Meka.colors.onAccent else Meka.colors.accent, MekaMotion.appear(reduced), label = "life-add-ink")
+    val shape = RoundedCornerShape(MekaRadius.pill)
+    Text(
+        LifePageRules.ADD, style = MekaType.metaStrong, color = ink, maxLines = 1, softWrap = false,
+        modifier = modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Add" }
+            .minTouch().clip(shape).background(fill).border(1.dp, Meka.colors.accent, shape)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(if (gold) LIFE_ADD_GOLD_TAG else LIFE_ADD_QUIET_TAG),
+    )
+}
+
+/** + Add's tag while it is the gold action, and while it has stepped back for an empty card's button. */
+internal const val LIFE_ADD_GOLD_TAG = "life-add-gold"
+internal const val LIFE_ADD_QUIET_TAG = "life-add-quiet"
 
 /** Each number tile's tag (the screen tests check the three share one height). */
 internal const val LIFE_TILE_TAG = "life-page-tile"

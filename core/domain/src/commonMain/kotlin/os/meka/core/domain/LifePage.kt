@@ -81,6 +81,13 @@ object LifePageRules {
     /** The ⓘ's spoken name. */
     const val INFO_LABEL = "What this page does"
 
+    /**
+     * One gold action per screen (walk-through 2026-12-01 A16): + Add is gold unless the page is [blank], when its empty
+     * card's one button ("Add your first …") is the gold action and + Add is outlined beside it (still there, still opens
+     * the same sheet).
+     */
+    fun addIsGold(blank: Boolean): Boolean = !blank
+
     /** The first words "None" reads with as a sentence ("None to book", "None booked yet"); before a noun it's "No". */
     private val NONE_READS_WITH = setOf("to", "booked", "done", "on", "up", "kept", "promised", "for", "due", "needed", "yet", "weekly", "coming", "placed", "finished", "waiting", "overdue")
 

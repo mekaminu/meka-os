@@ -65,7 +65,7 @@ struct FactsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.factsPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil }
                 }
                 .staggeredAppear(0)

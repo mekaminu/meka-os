@@ -118,6 +118,7 @@ class HabitsScreensTest {
         show(core)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("habits", name))
         ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertOneGoldAdd(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "Habits")
         ScreenShots.assertShows(compose, name, "+ Add")

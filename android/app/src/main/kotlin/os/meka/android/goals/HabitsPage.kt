@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import os.meka.android.ask.LifeAddButton
 import os.meka.android.ask.LifeEmptyCard
 import os.meka.android.ask.MoneyChip
 import os.meka.android.notify.NotifyChoiceRowView
@@ -151,10 +152,10 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
                     Text("Habits", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
-                    Text("+ Add", style = MekaType.metaStrong, color = Meka.colors.onAccent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                            .clickable(role = Role.Button) { haptics.light(); adding = HabitAdd(false, defaultList(list)) }.minTouch()
-                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("habits-add"))
+                    // Walk-through 2026-12-01 A16: on a blank board the empty card's "Add a habit" is the one gold action.
+                    Box(Modifier.testTag("habits-add")) {
+                        LifeAddButton(quiet = HabitBoardRules.blank(b)) { haptics.light(); adding = HabitAdd(false, defaultList(list)) }
+                    }
                 }
             }
             // Walk-through 2026-11-22 A15: a blank board says it once, in one raised card whose button opens the new

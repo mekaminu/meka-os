@@ -203,6 +203,7 @@ class LifeAdminScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("life-admin", name))
         ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertOneGoldAdd(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertClocksWhole(compose, name)

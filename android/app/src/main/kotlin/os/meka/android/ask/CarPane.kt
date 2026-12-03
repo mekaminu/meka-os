@@ -301,6 +301,7 @@ fun CarPane(
             LifePageHeader(
                 page.title, "${page.info}\n\n${ParkingRules.PRIVACY}", infoOpen,
                 titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CAR)).appear(rememberAppearance(0)),
+                quietAdd = CarPageRules.blank(cars, rows, timers),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.tick(); addChosen = null; addOpen = true },
             )

@@ -82,7 +82,7 @@ struct KidsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.kidsPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: v.empty != nil) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addSaid = nil }
                 }
                 .staggeredAppear(0)

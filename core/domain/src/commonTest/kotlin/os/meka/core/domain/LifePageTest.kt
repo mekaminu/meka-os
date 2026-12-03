@@ -253,4 +253,11 @@ class LifePageTest {
         val empty = LifePageRules.shown(CarPageRules.DATES_EMPTY)
         assertTrue(empty.endsWith("service${nb}here"))
     }
+
+    @Test
+    fun addIsTheGoldActionUnlessTheEmptyCardsButtonIs() {
+        // Walk-through 2026-12-01 A16: a blank page's empty card has the one gold button, so + Add steps back.
+        assertTrue(LifePageRules.addIsGold(blank = false))
+        assertFalse(LifePageRules.addIsGold(blank = true))
+    }
 }
