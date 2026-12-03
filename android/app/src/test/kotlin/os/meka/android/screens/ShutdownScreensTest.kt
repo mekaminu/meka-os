@@ -445,13 +445,18 @@ class ShutdownScreensTest {
         // doesn't also say "Starts at 07:00 · Gym before work".
         val first = p.first ?: fail("$name: the full evening's Thursday has no first thing")
         if (want.any { it.startsWith("Starts at") }) fail("$name: the card says the first thing above its own row ($want)")
-        if (textNodes(first.title).size != 1) fail("$name: \"${first.title}\" is shown ${textNodes(first.title).size} times")
         scrollTo(hasTestTag("tomorrow-facts"))
         val card = compose.onAllNodes(hasTestTag("tomorrow-facts"), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
             ?: fail("$name: no one card of tomorrow's facts")
         val drawn = compose.onAllNodes(hasTestTag("tomorrow-fact"), useUnmergedTree = true).fetchSemanticsNodes()
         val texts = drawn.map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty().replace('\u00A0', ' ') }
         if (texts != want) fail("$name: the card reads $texts, the core's facts are $want")
+        // The card says the first thing once, as its row (the wake alarm below may name it as what the alarm is for).
+        val firstSaid = compose.onAllNodes(SemanticsMatcher("says \"${first.title}\"") { n ->
+            val t = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.replace('\u00A0', ' ')
+            t == first.title || (t != null && t.startsWith("Starts at") && t.contains(first.title))
+        }, useUnmergedTree = true).fetchSemanticsNodes().size
+        if (firstSaid != 1) fail("$name: \"${first.title}\" is shown $firstSaid times in the tomorrow card")
         drawn.forEach { n ->
             val r = n.boundsInRoot
             if (r.top < card.boundsInRoot.top || r.bottom > card.boundsInRoot.bottom) fail("$name: a fact sits outside the card")
