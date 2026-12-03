@@ -8705,4 +8705,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Mac's `SpeakUpSheet` draw a heading only when it gives one, and the Mac puts the name beside its menu on one row.
   Tests: `SpeakUpChoicesTest.aChoiceIsNamedOnceByItsRowMuteKeepsItsHeading`; `SpeakUpAutonomyScreensTest` fails if a
   choice's capitals heading is drawn and waits on the first row; `MekaCoreBridgeTests.testSpeakUpChoicesReachSwift`.
-  Core, Fold + Mac; Mac checked nightly. core-verify 5037 tests green.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5037 tests green. 0d09202, ci run 47058656950 green on a rerun (ArchivedAllBulkScreensTest flaked once: "the bar said null").
