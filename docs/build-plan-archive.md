@@ -8874,4 +8874,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `FamilyPageTest` (blank, school card, many links, not connected), `FamilyRecoveryScreensTest` (every shot checks
   the ⓘ, + Add, three tiles, both cards and that no paragraph, summary, Turn off or Make a link is on the page; by hand:
   + Add → A link for Morgan → Link made → Morgan's row → Turn off; School emails rows open sheets, a dimmed one doesn't),
-  `testFamilyReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5048 tests green.
+  `testFamilyReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5048 tests green. b14f668; ci run 47186357603 green.
