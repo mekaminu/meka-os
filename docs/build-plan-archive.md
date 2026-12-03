@@ -8787,3 +8787,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   ends "?"); `WeekAheadScreensTest` names the partner in the one and many states and checks each shot's sync is in the
   week's order, every line asks and the title is "To sort out with Morgan". Core, Fold + Mac; Mac checked nightly.
   core-verify 5039 tests green.
+  56d9df9, ci run 47127093478 green (on a rerun of the unrelated ArchivedAllBulkScreensTest flake).
