@@ -106,15 +106,24 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.EMERGENCY)).appear(rememberAppearance(0)),
+                    quietAdd = EmergencyPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); said = null; addOpen = true },
                 )
             }
             item(key = "summary") {
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "emergency-summary") { s ->
-                        // g7 7: "… on their family / page" goes down whole.
-                        Text(LifePageRules.shown(s), style = MekaType.caption, color = Meka.colors.textSecondary)
+                    if (EmergencyPageRules.blank(v)) {
+                        // Walk-through 2026-12-01 A17: a blank card says how to start once, in one raised card with its
+                        // one button, like Facts and Errands.
+                        LifeEmptyCard(EmergencyPageRules.EMPTY_LINE, EmergencyPageRules.ADD_FIRST) {
+                            haptics.tick(); addChosen = EmergencyPageRules.ADD_FIRST_CHOICE; said = null; addOpen = true
+                        }
+                    } else {
+                        Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "emergency-summary") { s ->
+                            // g7 7: "… on their family / page" goes down whole.
+                            Text(LifePageRules.shown(s), style = MekaType.caption, color = Meka.colors.textSecondary)
+                        }
                     }
                     // What the last add or change said, while no sheet is open.
                     val line = if (addOpen || rowKey != null) null else said?.line
@@ -123,7 +132,9 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
             }
-            item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            if (EmergencyPageRules.showsTiles(v)) {
+                item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            }
             page.cards.forEachIndexed { i, c ->
                 item(key = "card-${c.key}") {
                     LifePageCard(
@@ -133,9 +144,11 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            item(key = "shared") {
-                Text(EmergencyRules.SHARED, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.l))
+            if (EmergencyPageRules.showsNote(v)) {
+                item(key = "shared") {
+                    Text(EmergencyRules.SHARED, style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
+                }
             }
         }
         // + Add: which part, then one typed line.

@@ -34,6 +34,32 @@ object EmergencyPageRules {
 
     fun lineKey(id: String): String = "line:$id"
 
+    /**
+     * Walk-through 2026-12-01 A17: a blank card said how to start four times (the summary "Empty. Add who to call…",
+     * three "None … yet" tiles and three cards each naming "+ Add"), unlike its sibling pages. Now, like Facts and
+     * Errands, it says it once in one raised card with [ADD_FIRST] under it, and no tiles, cards or shared note follow
+     * until a line is added. The ⓘ still says who sees the card and what is turned away.
+     */
+    const val EMPTY_LINE = "Nothing here yet. Add who to call, where important things are and key accounts by name, for example GP: Dr Patel, 01632 123456."
+
+    /** The blank card's one button under [EMPTY_LINE]; it opens + Add on Someone to call. */
+    const val ADD_FIRST = "Add someone to call"
+
+    /** The + Add choice [ADD_FIRST] opens on. */
+    val ADD_FIRST_CHOICE: String get() = EmergencySection.CALL.key
+
+    /** Whether the card is blank: no lines at all, so only the one line and button show. */
+    fun blank(view: EmergencyView): Boolean = view.groups.all { it.rows.isEmpty() }
+
+    /** Whether the three numbers show: not on a blank card. */
+    fun showsTiles(view: EmergencyView): Boolean = !blank(view)
+
+    /** Whether the shared note sits under the cards: not on a blank card. */
+    fun showsNote(view: EmergencyView): Boolean = !blank(view)
+
+    /** The line under the header: [EMPTY_LINE] on a blank card, else the view's summary. */
+    fun summary(view: EmergencyView): String = if (blank(view)) EMPTY_LINE else view.summary
+
     internal fun empty(section: EmergencySection): String = when (section) {
         EmergencySection.CALL -> "No one yet. Tap + Add and pick “Someone to call”."
         EmergencySection.DOCUMENTS -> "Nothing yet. Tap + Add and pick “Where something is”."
@@ -75,6 +101,7 @@ object EmergencyPageRules {
         if (n == 0) PageTile("None", none, false) else PageTile("$n", if (n == 1) one else many, false)
 
     fun page(view: EmergencyView): LifePageView {
+        if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val tiles = listOf(
             tile(count(view, EmergencySection.CALL), "to call", "to call", "to call yet"),
             tile(count(view, EmergencySection.DOCUMENTS), "thing placed", "things placed", "placed yet"),

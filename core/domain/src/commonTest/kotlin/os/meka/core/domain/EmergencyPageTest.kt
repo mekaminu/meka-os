@@ -31,10 +31,32 @@ class EmergencyPageTest {
     }
 
     @Test
-    fun anEmptyCardSaysHowToStartInWordsNeverADash() {
-        val p = EmergencyPageRules.page(EmergencyView.EMPTY)
-        assertEquals(listOf("None", "None", "None"), p.tiles.map { it.number })
-        assertTrue(p.cards.all { it.rows.isEmpty() && it.empty!!.contains("+ Add") })
+    fun aBlankCardSaysHowToStartOnceWithOneButton() {
+        // Walk-through 2026-12-01 A17: no "Empty." summary, no three "None" tiles, no three cards each naming "+ Add".
+        val v = EmergencyView.EMPTY
+        assertTrue(EmergencyPageRules.blank(v))
+        val p = EmergencyPageRules.page(v)
+        assertTrue(p.tiles.isEmpty())
+        assertTrue(p.cards.isEmpty())
+        assertFalse(EmergencyPageRules.showsTiles(v))
+        assertFalse(EmergencyPageRules.showsNote(v))
+        assertEquals(EmergencyPageRules.EMPTY_LINE, EmergencyPageRules.summary(v))
+        assertFalse("+ Add" in EmergencyPageRules.EMPTY_LINE)
+        assertEquals("Add someone to call", EmergencyPageRules.ADD_FIRST)
+        assertEquals("call", EmergencyPageRules.ADD_FIRST_CHOICE)
+        // + Add still offers its three parts on a blank card.
+        assertEquals(3, p.addChoices.size)
+    }
+
+    @Test
+    fun oneLineBringsBackTheNumbersAndEveryPartInWordsNeverADash() {
+        val one = EmergencyRules.view(listOf(entry(EmergencySection.CALL, "GP", "Dr Patel, 01632 123456")))
+        assertFalse(EmergencyPageRules.blank(one))
+        assertEquals(one.summary, EmergencyPageRules.summary(one))
+        val p = EmergencyPageRules.page(one)
+        assertEquals(listOf("1", "None", "None"), p.tiles.map { it.number })
+        assertEquals(3, p.cards.size)
+        assertTrue(p.cards.drop(1).all { it.rows.isEmpty() && it.empty!!.contains("+ Add") })
         assertTrue(p.tiles.none { it.number == "—" || it.number == "-" })
     }
 

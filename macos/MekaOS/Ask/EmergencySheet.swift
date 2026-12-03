@@ -64,17 +64,13 @@ struct EmergencySheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.emergencyPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil }
                 }
                 .staggeredAppear(0)
                 if adding { addForm(page) }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    // g7 7: "… on their family / page" goes down whole.
-                    Text(LifePageRules.shared.shown(text: v.summary)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                    summaryLine(v)
                     if !adding, let said {
                         Text(said.line).font(MekaType.caption)
                             .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
@@ -84,7 +80,9 @@ struct EmergencySheet: View {
                     }
                 }
                 .staggeredAppear(1)
-                LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                if page.tileCount > 0 {
+                    LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.m) {
                         ForEach(0..<Int(page.cardCount), id: \.self) { i in
@@ -98,8 +96,10 @@ struct EmergencySheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        Text(EmergencyRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if page.tileCount > 0 {
+                            Text(EmergencyRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxHeight: 420)
@@ -167,6 +167,27 @@ struct EmergencySheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+    }
+
+    /// Under the header: the view's line, or on a blank card (walk-through 2026-12-01 A17) its one line and button in
+    /// one raised card, which opens + Add on Someone to call.
+    @ViewBuilder
+    private func summaryLine(_ v: EmergencyView) -> some View {
+        let rules = EmergencyPageRules.shared
+        if rules.blank(view: v) {
+            if !adding {
+                LifeEmptyCard(line: rules.EMPTY_LINE, button: rules.ADD_FIRST, palette: palette) {
+                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; addChoice = rules.ADD_FIRST_CHOICE; said = nil }
+                }
+                .transition(.opacity)
+            }
+        } else {
+            // g7 7: "… on their family / page" goes down whole.
+            Text(LifePageRules.shared.shown(text: v.summary)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+        }
     }
 
     @ViewBuilder

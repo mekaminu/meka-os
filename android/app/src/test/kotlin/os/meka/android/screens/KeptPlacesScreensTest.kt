@@ -305,15 +305,31 @@ class KeptPlacesScreensTest {
             }
             Place.EMERGENCY -> {
                 val v = core.emergencyView.value
-                ScreenShots.assertShows(compose, name, v.summary)
-                // The page shape (slice 12): the three numbers, and Who to call's first row (or its empty line).
+                ScreenShots.assertShows(compose, name, LifePageRules.shown(EmergencyPageRules.summary(v)))
+                // The page shape (slice 12): the three numbers, and Who to call's first row.
                 val page = core.emergencyPage(v)
-                if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
+                if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
-                page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
-                if (fill == Fill.EMPTY) page.cards.first().empty?.let { ScreenShots.assertShows(compose, name, LifePageRules.shown(it)) }
+                if (fill == Fill.EMPTY) {
+                    // Walk-through 2026-12-01 A17: said once, with one button; no "Empty." summary, no "None" tiles, no
+                    // three cards naming "+ Add", no shared note.
+                    ScreenShots.assertShows(compose, name, EmergencyPageRules.ADD_FIRST)
+                    val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
+                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "accounts yet", "Who to call", "Key accounts", EmergencyRules.SHARED.take(24)).forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank emergency card, beside \"${EmergencyPageRules.EMPTY_LINE}\"")
+                    }
+                    val said = drawn.count { it.contains("Nothing here yet") }
+                    if (said != 1) fail("$name: \"Nothing here yet\" said $said times")
+                    if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_TILE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                        fail("$name: number tiles on a blank emergency card")
+                    }
+                    if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+                        fail("$name: the blank emergency line isn't in its one raised card")
+                    }
+                }
                 if (fill == Fill.EMPTY && v.summary != EmergencyRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing on the card")
                 if (fill == Fill.MANY && v.count != 7) fail("$name: ${v.count} lines for seven")
                 // A part's example never names a line it already holds (walk-through 2026-11-02, A14).

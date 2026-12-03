@@ -8788,3 +8788,17 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   week's order, every line asks and the title is "To sort out with Morgan". Core, Fold + Mac; Mac checked nightly.
   core-verify 5039 tests green.
   56d9df9, ci run 47127093478 green (on a rerun of the unrelated ArchivedAllBulkScreensTest flake).
+
+### Found and fixing, week 6 — A17 slice 62 (2026-12-03): a blank Emergency card says how to start once
+
+- Walk-through g6b 6: Emergency's empty state still used the old shape: "Empty. Add who to call…", three "None … yet"
+  tiles and three cards each saying "Tap + Add and pick …", so the instruction appeared four times, unlike its sibling
+  pages' single empty card.
+- `EmergencyPageRules` (core): `EMPTY_LINE`, `ADD_FIRST` ("Add someone to call"), `ADD_FIRST_CHOICE`, `blank`,
+  `showsTiles`, `showsNote`, `summary`; `page()` returns no tiles or cards on a blank card. Fold `EmergencyPane` and
+  Mac `EmergencySheet` show `LifeEmptyCard` (its button opens + Add on Someone to call), + Add outlined (`quietAdd`),
+  and hide the tiles and the shared note until a line is added.
+- Tests: `EmergencyPageTest.aBlankCardSaysHowToStartOnceWithOneButton`,
+  `oneLineBringsBackTheNumbersAndEveryPartInWordsNeverADash`; `KeptPlacesScreensTest`'s Emergency empty shots check
+  the line is said once in one raised card with the button, and no tiles, "None … yet", part cards or shared note.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5040 tests green.
