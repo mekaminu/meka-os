@@ -67,6 +67,29 @@ class TripsPageTest {
     }
 
     @Test
+    fun aTileAndTheEmptyCardUnderItSayNoneOnce() {
+        // Walk-through 2026-12-01 A17 (g6e 8): "None booked for Seville" sat over "Booked for Seville · Nothing booked
+        // yet", and "No documents in the Vault" over "Travel documents · None in the Vault". The tile says there's none;
+        // the card says only what to tap.
+        val p = page(listOf(rome.copy(startDay = d(11, 20), endDay = d(11, 22))), withDocs = emptyList())
+        assertEquals(PageTile("None", "booked for Rome", false), p.tileAt(1))
+        assertEquals(PageTile("No", "travel documents", false), p.tileAt(2))
+        val booked = p.cards.first { it.key == TripsPageRules.BOOKED }
+        assertEquals(0, booked.rows.size)
+        assertEquals("Tap + Add and pick “A booking”.", booked.empty)
+        val docsCard = p.cards.firstOrNull { it.key == TripsPageRules.DOCS }
+        if (docsCard != null) assertEquals("Add passports and travel cards in Settings → Vault.", docsCard.empty)
+        val said = listOf("none", "nothing", "no ")
+        for (empty in listOfNotNull(booked.empty, docsCard?.empty, TripsPageRules.TRIPS_EMPTY)) {
+            for (w in said) assertFalse(empty.lowercase().startsWith(w), "\"$empty\" says none again under its tile")
+        }
+        // Only past trips: the tile says "No trips coming up"; Your trips' line says what to tap, not "No trips yet".
+        val past = page(listOf(rome))
+        assertEquals(PageTile("No trips", "coming up", false), past.tileAt(0))
+        assertEquals("Tap + Add and pick “A trip” with its dates.", past.cardAt(0).empty)
+    }
+
+    @Test
     fun aTripToComeShowsHowSoonItsBookingsAndDocuments() {
         val p = page(listOf(bcn))
         assertEquals("5 days", p.tileAt(0).number)

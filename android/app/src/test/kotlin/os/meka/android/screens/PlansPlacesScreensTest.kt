@@ -201,8 +201,15 @@ class PlansPlacesScreensTest {
                 }
                 // The page shape (slice 16): the three numbers, and Your trips' first row (or its empty line).
                 val page = core.tripsPage(v)
-                if (fill != Fill.EMPTY && page.tiles.any { "documents in the Vault" in it.label }) {
-                    fail("$name: the tile says there are no documents in the Vault")
+                if (fill != Fill.EMPTY && page.tiles.any { it.label == TripsPageRules.DOCS_NONE }) {
+                    fail("$name: the tile says there are no travel documents")
+                }
+                // Walk-through 2026-12-01 A17 (g6e 8): a tile and the empty card under it say "none" once, on the tile.
+                if (fill != Fill.EMPTY) {
+                    val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+                    listOf("Nothing booked yet", "None in the Vault", "No trips yet").forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" under a tile that says it already")
+                    }
                 }
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)

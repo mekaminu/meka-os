@@ -51,9 +51,16 @@ object TripsPageRules {
     /** Whether the typed-times note sits under the cards: not on a blank page, where the card's one line says it. */
     fun showsNote(view: TripsView): Boolean = !blank(view)
 
-    const val TRIPS_EMPTY = "No trips yet. Tap + Add and pick “A trip” with its dates."
-    const val BOOKED_EMPTY = "Nothing booked yet. Tap + Add and pick “A booking”."
-    const val DOCS_EMPTY = "None in the Vault · add passports in Settings → Vault"
+    /*
+     * An empty card says only what to tap: the tile over it already says there's none ("No trips coming up", "None
+     * booked for Seville", "No travel documents"), so the card doesn't say it again (walk-through 2026-12-01 A17, g6e 8:
+     * "None booked for Seville" sat over "Nothing booked yet", "No documents in the Vault" over "None in the Vault").
+     */
+    const val TRIPS_EMPTY = "Tap + Add and pick “A trip” with its dates."
+    const val BOOKED_EMPTY = "Tap + Add and pick “A booking”."
+    const val DOCS_EMPTY = "Add passports and travel cards in Settings → Vault."
+    /** The third tile's label with no documents for the next trip: short, so "No" never stands alone over a wrap. */
+    const val DOCS_NONE = "travel documents"
     /** A document's row on the right when it doesn't last the trip. */
     const val CHECK = "Check"
     /** A trip a week or less away is lit on its row and the first number. */
@@ -151,7 +158,7 @@ object TripsPageRules {
 
     private fun docsTile(next: TripRow?): PageTile {
         val docs = next?.documents
-        if (docs == null || docs.isEmpty) return LifePageRules.none("documents in the Vault")
+        if (docs == null || docs.isEmpty) return LifePageRules.none(DOCS_NONE)
         val check = docs.rows.count { it.lit }
         return if (check > 0) PageTile("$check", if (check == 1) "document to check" else "documents to check", true)
         else PageTile("All set", "travel documents", false)

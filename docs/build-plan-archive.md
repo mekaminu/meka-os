@@ -8819,3 +8819,17 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `VaultScreensTest` fails on SQLCipher/Keystore or "in time to renew" twice; Mac `testDocumentsReachSwift`.
   Core, Fold + Mac; Mac checked nightly. core-verify 5042 tests green.
   9c64511, ci run 47151716078 green.
+
+### Found and fixing, week 6 — A17 slice 64 (2026-12-03): Trips says "none" once, on its tile
+
+- The walk-through (g6e 8): the tile "None booked for Seville" sat over the card "Booked for Seville · Nothing booked
+  yet", and "No documents in the Vault" over "Travel documents · None in the Vault"; the tile also wrapped "No" alone over
+  "documents in / the Vault".
+- Core `TripsPageRules`: the empty cards say only what to tap: `BOOKED_EMPTY` "Tap + Add and pick “A booking”.",
+  `DOCS_EMPTY` "Add passports and travel cards in Settings → Vault.", `TRIPS_EMPTY` (Your trips when only past trips
+  remain, under the "No trips · coming up" tile) "Tap + Add and pick “A trip” with its dates."; the third tile with no
+  documents reads "No · travel documents" (`DOCS_NONE`). Both apps draw the page from the core, so the Fold and the Mac
+  change alike. The blank page's two gold buttons were already one (quietAdd, week 5 A15).
+- Tests: `TripsPageTest.aTileAndTheEmptyCardUnderItSayNoneOnce`; `PlansPlacesScreensTest` fails on "Nothing booked
+  yet", "None in the Vault" or "No trips yet" on a filled Trips page. Core, Fold + Mac; Mac checked nightly.
+  core-verify 5043 tests green.
