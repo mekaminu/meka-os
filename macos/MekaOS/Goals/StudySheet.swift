@@ -714,8 +714,8 @@ struct StudySheet: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // Walk-through A9: the lesson's name wraps, not cut; 2026-12-01 A15 (g4b 6): two lines cut "+ 2
                         // more ·…", so the row grows, its count and length held whole.
-                        Text(LoneWordGlue.shared.measured(line: row.lessons)).font(MekaType.body)
-                            .fixedSize(horizontal: false, vertical: true)
+                        // A long name breaks at its dot, never inside a word ("Charts that say something / 40 min").
+                        DotListText(text: row.lessons, style: .body)
                             .foregroundStyle(row.catchUp ? palette.textTertiary : palette.textPrimary)
                         Text(note ?? row.place).font(MekaType.caption).lineLimit(1)
                             .foregroundStyle(note != nil ? palette.accent : palette.textSecondary)

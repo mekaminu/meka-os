@@ -8597,8 +8597,9 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   too). `StudyAutoRules.fitsAll` gives the length the line names (null from his calendar, when no choice is long enough or
   every lesson fits), `StudyCourseView.fitsAll` carries it, and the plan card shows a quiet accent "Use 1 h sessions"
   (`useLabel`; 48 dp target; no second gold button) that writes the session through the same optimistic tap as the sheet;
-  it folds away once the plan's sessions are that long. The week row's lessons are drawn through `LoneWordGlue.measured`
-  with no line cap on both apps. Tests: `StudyAutoTest.theLengthThatFitsEveryLessonIsOneTapAway`,
-  `StudyScreensTest.theSessionThatFitsEveryLessonIsOneTapAndTheWeekIsNeverCut` (no week row ellipsized, the tap shows 1 h
+  it folds away once the plan's sessions are that long. The week row's lessons are a `DotListText` with no line cap on both
+  apps, breaking at the dot ("Charts that say something / 40 min"; the first push drew them glued and the narrow column
+  broke "40 mi / n", ci run 47004087593). Tests: `StudyAutoTest.theLengthThatFitsEveryLessonIsOneTapAway`,
+  `StudyScreensTest.theSessionThatFitsEveryLessonIsOneTapAndTheWeekIsNeverCut` (every week row shown whole with no mid-word break, the tap shows 1 h
   in the next frame, the action and the over line gone after), the this-week shot's not-cut check now reads the drawn
   lines, `MekaCoreBridgeTests.testStudyPlanChoicesReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5024 tests green.

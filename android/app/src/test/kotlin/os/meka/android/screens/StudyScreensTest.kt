@@ -218,10 +218,11 @@ class StudyScreensTest {
         val name = "cover-dark-plan-fit"
         val c = core.studyView.value.course(id)!!
         assertEquals(60, c.fitsAll, "${c.suggested}")
-        // Every row of the week, its lessons and length whole: no "…" on any.
+        // Every row of the week, its lessons and length whole (no "…"), and no word broken where a row wraps.
         scrollTo(hasTestTag("study-week"))
-        val drawn = c.week.map { os.meka.core.domain.LoneWordGlue.measured(it.lessons) }
-        assertTrue(ScreenShots.assertNotEllipsized(compose, name, drawn) > 0, "$name: no week row checked")
+        assertTrue(c.week.isNotEmpty(), "$name: no week rows")
+        c.week.forEach { ScreenShots.assertShows(compose, name, it.lessons) }
+        ScreenShots.assertNoMidWordBreaks(compose, name)
         scrollTo(hasTestTag("study-fit-all"))
         ScreenShots.assertShows(compose, name, "Use 1 h sessions")
         ScreenShots.assertTallTarget(compose, name, hasTestTag("study-fit-all"))

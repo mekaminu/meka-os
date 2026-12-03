@@ -848,14 +848,15 @@ private fun WeekCard(
                     row.time?.let { Text(it, style = MekaType.captionStrong, color = Meka.colors.textPrimary) }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    DotListText(
                         // Walk-through 2026-11-08 A9: "Welcome and se…" cut the lesson's name; it wraps to a second line.
                         // A15 (g4b 9): held whole, "and setup · 30 min" is wider than this narrow column and broke
                         // mid-word (CI run 44027724729), so the lesson's name wraps as it is.
                         // Walk-through 2026-12-01 A15 (g4b 6): two lines cut "Welcome and setup + 2 more ·…"; the row
-                        // grows instead, its length and count held whole (a lesson's name is at most 80 characters).
-                        studyShown(row.lessons), style = MekaType.body,
+                        // grows instead and breaks at its dot ("Charts that say something / 40 min"), never mid-word.
+                        row.lessons, style = MekaType.body,
                         color = if (row.catchUp) Meka.colors.textTertiary else Meka.colors.textPrimary,
+                        spoken = false,
                     )
                     Crossfade(note ?: row.place, animationSpec = MekaMotion.appear(reduced), label = "study-week-where") { line ->
                         Text(line, style = MekaType.caption, color = if (note != null) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
