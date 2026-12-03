@@ -72,16 +72,23 @@ struct NewsSheet: View {
         if place.canFollowMore {
             GoalAddRowButton(row: NewsChoiceRules.shared.followRow, palette: palette) { followAdding = true }
         }
-        HStack {
-            Text(LoneWordGlue.shared.kept(line: followNote ?? place.followsLine)).font(MekaType.caption)
-                .foregroundStyle(followNote != nil ? palette.accent : palette.textTertiary)
-                .contentTransition(.opacity)
-            Spacer()
-            if let name = unfollowed, followNote != nil {
-                Button("Undo") {
-                    Task { _ = await model.newsFollow(name); unfollowed = nil; followNote = nil }
+        // Walk-through week 6, A17: no line saying what following does again; only what just changed, or why the card went.
+        // The VStack is always there so the Follow sheet and the note's timer stay attached with no line showing.
+        VStack(alignment: .leading, spacing: 0) {
+            if let line = followNote ?? place.followsLine {
+                HStack {
+                    Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption)
+                        .foregroundStyle(followNote != nil ? palette.accent : palette.textTertiary)
+                        .contentTransition(.opacity)
+                    Spacer()
+                    if let name = unfollowed, followNote != nil {
+                        Button("Undo") {
+                            Task { _ = await model.newsFollow(name); unfollowed = nil; followNote = nil }
+                        }
+                        .buttonStyle(.borderless).foregroundStyle(palette.accent)
+                    }
                 }
-                .buttonStyle(.borderless).foregroundStyle(palette.accent)
+                .transition(.opacity)
             }
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: followNote)

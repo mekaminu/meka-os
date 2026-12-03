@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -52,11 +53,16 @@ class NewsFollowsTest {
         assertEquals("BBC News · 20 min ago · Arsenal", place.lanes.first().items.first().meta)
         assertEquals(listOf("a1"), place.lanes[1].items.map { it.id })
         assertEquals(listOf("Arsenal · 2", "Bitcoin · none yet"), place.follows.map { it.label })
-        assertEquals("Following 2 · stories naming them lead News, the ticker and the brief", place.followsLine)
-        // Nothing followed: as before, and the line says what following does.
+        // Walk-through week 6, A17: the Follow card says what following does and the Following row names them, so no line.
+        assertNull(place.followsLine)
+        // Nothing followed: as before, and still no line (the card says it once).
         val none = NewsRules.place(all, topics, now)
         assertEquals(listOf("ai"), none.lanes.map { it.topicId })
-        assertTrue(none.followsLine.startsWith("Follow a team"))
+        assertNull(none.followsLine)
+        // At the most, the card goes and the line says why.
+        val full = NewsRules.place(all, topics, now, follows = (1..NewsRules.MAX_FOLLOWS).map { "Word$it" })
+        assertEquals("Following ${NewsRules.MAX_FOLLOWS}, the most · stop one under Following to add another", full.followsLine)
+        assertFalse(full.canFollowMore)
         // No topics chosen but a follow: its lane alone.
         val onlyFollow = NewsRules.place(all, topics.map { it.copy(chosen = false) }, now, follows = listOf("Arsenal"))
         assertEquals(listOf("following"), onlyFollow.lanes.map { it.topicId })

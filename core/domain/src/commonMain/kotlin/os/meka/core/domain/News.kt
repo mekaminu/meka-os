@@ -249,8 +249,11 @@ data class NewsPlace(
 ) {
     /** "12 sources with stories just now · 2 off · …" under the source switches; null with none. */
     val sourcesLine: String? get() = NewsRules.sourceSwitchesLine(sources)
-    /** The line under Follow: what following does, or how many he follows and what a tap does. */
-    val followsLine: String get() = NewsRules.followsLine(follows)
+    /**
+     * The line under Follow, only once he follows the most: why the Follow card has gone. Walk-through week 6, A17: what
+     * following does is said once, on the "+ Follow a name or word" card, and who he follows by the Following row.
+     */
+    val followsLine: String? get() = NewsRules.followsLine(follows)
     /** Whether another word can be followed ([NewsRules.MAX_FOLLOWS]). */
     val canFollowMore: Boolean get() = follows.size < NewsRules.MAX_FOLLOWS
 
@@ -352,12 +355,12 @@ object NewsRules {
         return follows.firstOrNull { f -> followKey(f).let { k -> k.isNotEmpty() && text.contains(" $k ") } }
     }
 
-    /** "Follow a team, …" with none; "Following 2 · stories naming them lead News, the ticker and the brief". */
-    fun followsLine(follows: List<NewsFollowChoice>): String = when {
-        follows.isEmpty() -> "Follow a team, a person, a company or a word: stories naming it lead News, the ticker and the brief, whatever their topic"
-        follows.size >= MAX_FOLLOWS -> "Following $MAX_FOLLOWS, the most · stop one under Following to add another"
-        else -> "Following ${follows.size} · stories naming them lead News, the ticker and the brief"
-    }
+    /**
+     * "Following 10, the most · stop one under Following to add another" once the Follow card has gone; null otherwise
+     * (walk-through week 6, A17: the card says what following does and the Following row names them, so no third line).
+     */
+    fun followsLine(follows: List<NewsFollowChoice>): String? =
+        if (follows.size >= MAX_FOLLOWS) "Following $MAX_FOLLOWS, the most · stop one under Following to add another" else null
 
     /** A source's key: its name as [storyKey] makes it ("BBC  Sport" and "bbc sport" are one source). */
     fun sourceKey(name: String): String = storyKey(name)

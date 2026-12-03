@@ -8726,3 +8726,14 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `ObiJobsTest.anOldDraftIsNotCopiedWhileHisAnswerIsOnItsWay` (status and foot say "answer" once);
   `WorkingOnScreensTest` fails on any line under the ask row after answering, on "carry on in a minute", or if "your
   answer" shows other than once. Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green. 35268ee, ci run 47076447184 green.
+
+### Found and fixing, week 6 — A17 slice 57 (2026-12-03): News' Follow said once
+- Review g5c 5: Topics showed the "+ Follow a name or word" card's line, then the same help again as bare text, and a
+  third time in the note after following ("Following Arsenal · stories naming it lead News").
+- `NewsRules.followsLine` / `NewsPlace.followsLine` are now `String?`: null unless he follows the most
+  (`MAX_FOLLOWS`), where the card goes and the line says why. `MekaCore.newsFollow` returns "Following Arsenal" (and
+  "Following A and B") without the help tail. Fold `NewsPane` shows the line only when there is one; the Mac's
+  `NewsSheet.followRow` wraps the line in an always-present VStack so the Follow sheet and the note's timer stay
+  attached.
+- Tests: `NewsFollowsTest` (no line with none or two followed; the line at the most, and `canFollowMore` false);
+  `NewsReadFacadeTest` (the shorter note). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.

@@ -244,7 +244,10 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask",
                         }
                         AnimatedContent(followNote, label = "follow-note") { note ->
                             if (note == null) {
-                                Text(LoneWordGlue.kept(place.followsLine), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xxs))
+                                // Walk-through week 6, A17: only at the most (the card above says what following does).
+                                place.followsLine?.let { line ->
+                                    Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xxs))
+                                }
                             } else {
                                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
                                     Text(LoneWordGlue.kept(note), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.weight(1f))
