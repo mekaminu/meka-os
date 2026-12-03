@@ -8890,4 +8890,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Life sheets.
 - Tests: `CountdownsPageShapeTest` (the ⓘ's words say each thing once, curly quotes), `CountdownsScreensTest` (every
   shot: Close, no "‹ Ask", one ⓘ, hidden, no help on the page; by hand: the ⓘ opens, a new `cover-dark-info` shot, and
-  closes), `testCountdownsInfoReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5049 tests green.
+  closes), `testCountdownsInfoReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5049 tests green. f229827; ci run 47196880985 green.
