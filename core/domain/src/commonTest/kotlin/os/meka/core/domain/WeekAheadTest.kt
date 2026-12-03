@@ -91,8 +91,10 @@ class WeekAheadTest {
         // Tuesday: PE (no time) before the evening, which starts before he's home from the office (commute slice 3).
         assertEquals(listOf("Max: PE", "Parents' evening · Before you're home · about 18:50"), v.days[1].lines.map { it.text })
         assertTrue(v.days[1].lines[1].lit)
-        // Wednesday: Netflix due with its price.
-        assertEquals("Netflix due · £10.99", v.days[2].lines.single().text)
+        // Wednesday: Netflix with its price under the "Due" mark (walk-through 2026-12-01, A17: "due" once); the spoken
+        // line, which has no mark, still says it's due.
+        assertEquals("Netflix · £10.99", v.days[2].lines.single().text)
+        assertEquals("Netflix due · £10.99", v.days[2].lines.single().spoken)
         // Thursday: half term (all day, until Friday) first, then the INSET day lit (an office day), Gym's cancel-by lit.
         val thu = v.days[3].lines
         assertEquals("Half term · until Fri 16 Oct", thu[0].text)

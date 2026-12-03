@@ -50,6 +50,7 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.LocalClock
 import os.meka.core.domain.WeekAheadChoiceRules
 import os.meka.core.domain.WeekAheadRules
+import os.meka.core.domain.WeekAheadKind
 import os.meka.core.domain.MekaSchema
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.HlcClock
@@ -315,6 +316,12 @@ class WeekAheadScreensTest {
                 // A13: Thursday has the parents' evening at 18:00, as Tomorrow and the bedside have it.
                 val thu = v.days.first { it.label.startsWith("Thu") }.lines
                 if (thu.none { it.time == "18:00" && it.text.startsWith("Parents' evening") }) fail("$name: Thursday has no parents' evening at 18:00 ($thu)")
+                // Walk-through 2026-12-01, A17: "Due · Water bill due · £32.50" said it twice; the line under the "Due"
+                // mark reads "Water bill · £32.50", and the row's spoken line still says it's due.
+                val bill = thu.firstOrNull { it.kind == WeekAheadKind.DUE && it.text.startsWith("Water bill") }
+                    ?: fail("$name: Thursday has no water bill ($thu)")
+                if (Regex("\\bdue\\b", RegexOption.IGNORE_CASE).containsMatchIn(bill.text)) fail("$name: the bill says \"due\" under its Due mark (\"${bill.text}\")")
+                if (!bill.spoken.startsWith("Water bill due")) fail("$name: the bill's spoken line is \"${bill.spoken}\"")
                 assertPlanningLaidAtItsDot(name, v)
             }
         }

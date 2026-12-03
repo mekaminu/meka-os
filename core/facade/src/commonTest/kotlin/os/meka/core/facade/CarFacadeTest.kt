@@ -109,7 +109,7 @@ class CarFacadeTest {
         // Saturday: next week's week ahead shows the MOT on Monday.
         now += 5 * 24 * 3_600_000L
         mac.tick()
-        assertTrue(mac.weekAheadView.value.days.flatMap { it.lines }.any { it.kind == WeekAheadKind.DUE && it.text.startsWith("MOT due") })
+        assertTrue(mac.weekAheadView.value.days.flatMap { it.lines }.any { it.kind == WeekAheadKind.DUE && it.text.startsWith("MOT") && it.spoken.startsWith("MOT due") })
     }
 
     @Test

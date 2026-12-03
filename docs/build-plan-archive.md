@@ -8844,3 +8844,12 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   fails if the card says "Starts at" above its own row or the gym is drawn other than once. Core, Fold + Mac; Mac checked
   nightly. core-verify 5044 tests green. 999db38 + fd4831c (the first push's shot counted the gym before the card was
   scrolled into view); ci run 47166361214 green.
+
+### Found and fixing, week 6 — A17 slice 66 (2026-12-03): Week ahead says a bill is due once (A17 finished)
+- g3b 11: Week ahead read "Due · Water bill due · £32.50", the "Due" mark and the line both saying it.
+  `WeekAheadRules` now gives a renewal or bill line the text "Water bill · £32.50" under its "Due" mark; its spoken line,
+  which has no mark, keeps "Water bill due · £32.50". A cancel-by line is unchanged ("… · last day to cancel").
+- Fold (`WeekAheadPane`) and Mac (`WeekAheadSheet`) draw the core's line beside the same mark, so both change.
+- Tests: `WeekAheadTest` (text and spoken), `CarFacadeTest` (the MOT line), `WeekAheadScreensTest` many-fill shots fail if
+  the water bill says "due" under its mark or its spoken line doesn't. Core, Fold + Mac; Mac checked nightly.
+  core-verify 5044 tests green.

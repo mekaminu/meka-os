@@ -335,9 +335,12 @@ object WeekAheadRules {
         for (r in inputs.renewals) {
             val cancel = r.cancelByDay == day
             if (r.dueDay != day && !cancel) continue
-            val text = if (cancel) "${r.title} · last day to cancel" else "${r.title} due" +
-                (r.costPence?.let { " · " + RenewalRules.formatPence(it) } ?: "")
-            out += Keyed(window.startMs - 1, WeekAheadLine("r-${r.id}-${if (cancel) "c" else "d"}", WeekAheadKind.DUE, null, text, cancel, text))
+            // Walk-through 2026-12-01, A17: the line sits under the "Due" mark, so "Due · Water bill due · £32.50" said
+            // it twice; the text is "Water bill · £32.50" and the spoken line, which has no mark, keeps "due".
+            val cost = r.costPence?.let { " · " + RenewalRules.formatPence(it) } ?: ""
+            val text = if (cancel) "${r.title} · last day to cancel" else r.title + cost
+            val spoken = if (cancel) text else "${r.title} due$cost"
+            out += Keyed(window.startMs - 1, WeekAheadLine("r-${r.id}-${if (cancel) "c" else "d"}", WeekAheadKind.DUE, null, text, cancel, spoken))
         }
         return out.sortedWith(compareBy<Keyed> { it.key }.thenBy { it.line.text }).map { it.line }
     }
