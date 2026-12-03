@@ -4,14 +4,26 @@ package os.meka.core.domain
  * Settings → Notifications without open switches (walk-through week 5, A17). Quiet hours and the two digests were
  * switch rows with an On/Off pill; each is now one card row saying what's in force ("Quiet hours" · "22:00–07:00" ›,
  * "Midday · 12:30" · "Off" ›) opening Notifications' choice sheet of On · Off, the one in force lit, each saying what it
- * does; a choice writes what the switch wrote and closes the sheet. Quiet hours' From and Until steppers stay under
- * the row while it's on. Reuses [NotifyChoiceRow], [NotifyChoice], [NotifyChoiceSheet]. Pure; nothing new stored.
+ * does; a choice writes what the switch wrote and closes the sheet. Reuses [NotifyChoiceRow], [NotifyChoice],
+ * [NotifyChoiceSheet]. Pure; nothing new stored.
+ *
+ * Walk-through week 6, A17 (g5b 5): the page said the quiet hours three times: "Quiet hours 21:30–06:45" under the
+ * title, the row, and the open From / Until steppers under it. The row is now the one place: the top says quiet hours
+ * only while they hold ("Quiet until 06:45", [pageLine]), the section heading that repeated the row's title is gone, and
+ * on the Fold From and Until sit in the row's sheet, which stays open when On is chosen so the times can be set there
+ * ([keepsSheetOpen]); what On holds back is said once, by the sheet's On line, not again under the row.
  */
 object NotifyQuietChoiceRules {
     const val QUIET_TITLE = "Quiet hours"
-    const val QUIET_NOTE = "Syncs with your other devices. With it on, set From and Until under the row."
+    const val QUIET_NOTE = "Syncs with your other devices. While it's on, set when it starts and ends."
     const val QUIET_OFF_LINE = "Notifications come at any hour, as they happen"
     const val DIGEST_SHEET_NOTE = "Syncs with your other devices. Critical things never wait for a digest."
+
+    /** The quiet line at the top of Notifications: "Quiet until 06:45" while quiet hours hold, else null (the row says it). */
+    fun pageLine(preview: NotificationPreview): String? = if (preview.quietNow) preview.quietLine else null
+
+    /** Quiet hours' sheet stays open after On, so From and Until can be set in it; Off closes it. */
+    fun keepsSheetOpen(name: String): Boolean = name == CallChoiceRules.ON
 
     /** Quiet hours' row: "Quiet hours" · "22:00–07:00" while on ([summary] is the times), else "Off". */
     fun quietRow(enabled: Boolean, summary: String): NotifyChoiceRow =

@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -183,9 +185,15 @@ class NotificationsScreensTest {
         ScreenShots.assertShows(compose, name, "Notifications")
         val p = core.notificationPreview.value
         val s = core.notificationSettings.value
-        val lines = listOfNotNull(p.quietLine, p.digestLine, p.explainLine.ifEmpty { null }, NotifyRules.DIGEST_NOTE, NotifyRules.TIER_NOTE) +
-            (if (s.quiet.enabled) listOf(NotifyRules.quietNote(s.digestsOn)) else emptyList())
+        val lines = listOfNotNull(NotifyQuietChoiceRules.pageLine(p), p.digestLine, p.explainLine.ifEmpty { null }, NotifyRules.DIGEST_NOTE, NotifyRules.TIER_NOTE)
         lines.forEach { if (!onScreen(it)) fail("$name: \"$it\" isn't on screen") }
+        // Walk-through week 6, A17 (g5b 5): the quiet hours are said once, by their row: not under the title (only while
+        // they hold, "Quiet until …"), not by a heading over the row, not by open From / Until steppers under it.
+        if (!p.quietNow && onScreen(p.quietLine)) fail("$name: \"${p.quietLine}\" under the title repeats the quiet hours' row")
+        if (onScreen("QUIET HOURS")) fail("$name: a QUIET HOURS heading repeats the row's title")
+        if (compose.onAllNodes(hasContentDescription("Until 15 minutes later")).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: quiet hours' From / Until are open on the page; they belong in the row's sheet")
+        if (onScreen(NotifyRules.quietNote(s.digestsOn))) fail("$name: what quiet hours hold back is said under the row as well as in the sheet")
         // Found and fixing week 5 (A8): the page agrees with Health and with itself.
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val canPost = os.meka.android.work.WorkAlerts.canPost(ctx)
@@ -225,16 +233,14 @@ class NotificationsScreensTest {
             if (compose.onAllNodes(hasContentDescription(r.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
                 fail("$name: no row reading \"${r.title} · ${r.value}\"")
         }
-        if (s.quiet.enabled) ScreenShots.assertSteppersEndOnTheEdge(compose, name, "notify", if (canPost) "Send a test" else "Allow notifications")
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         when (fill) {
             Fill.EMPTY -> {
                 if (s.quiet.enabled || s.digestMinutes.isNotEmpty()) fail("$name: something is set ($s)")
-                ScreenShots.assertShows(compose, name, NotifyRules.QUIET_OFF)
                 if (!onScreen("No digests")) fail("$name: doesn't say there are no digests")
             }
             Fill.ONE -> {
-                if (!onScreen("Quiet hours 22:00–07:00")) fail("$name: the quiet hours line reads \"${p.quietLine}\"")
+                if (!onScreen("22:00–07:00")) fail("$name: the quiet hours' row doesn't say 22:00–07:00")
                 if (!onScreen("Next digest 18:00 · 1 thing so far")) fail("$name: the digest line reads \"${p.digestLine}\"")
             }
             Fill.MANY -> {
@@ -257,20 +263,28 @@ class NotificationsScreensTest {
         }
         // The page's text is read only once a sheet has closed (an open sheet is a second root).
         fun sheetClosed() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty()
-        // Walk-through week 5, A17: quiet hours' row opens On · Off; On saves it and closes the sheet.
+        // Walk-through week 5, A17: quiet hours' row opens On · Off. Week 6, A17 (g5b 5): On saves it and the sheet stays
+        // open with From and Until in it; Until 15 minutes later there, then Close, and the row says the new times.
         val q = core.notificationSettings.value.quiet
         tap(NotifyQuietChoiceRules.quietRow(q.enabled, q.summary).spoken)
         until { compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty() }
         if (compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty()) fail("$name: quiet hours' row didn't open its sheet")
         tap(NotifyQuietChoiceRules.quietSheet(q.enabled, core.notificationSettings.value.digestsOn).choices.first { it.name == CallChoiceRules.ON }.spoken)
-        until { sheetClosed() && core.notificationSettings.value.quiet.enabled && onScreen("22:00–07:00") }
+        until { core.notificationSettings.value.quiet.enabled && compose.onAllNodesWithTag("notify-quiet-times").fetchSemanticsNodes().isNotEmpty() }
         if (!core.notificationSettings.value.quiet.enabled) fail("$name: On left quiet hours off")
-        if (!onScreen(NotifyRules.quietNote(core.notificationSettings.value.digestsOn))) fail("$name: quiet hours on didn't unfold the times")
+        if (sheetClosed()) fail("$name: On closed quiet hours' sheet before From and Until could be set")
+        val inSheet = hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG))
+        if (compose.onAllNodes(hasContentDescription("Until 15 minutes later") and inSheet).fetchSemanticsNodes().isEmpty())
+            fail("$name: quiet hours on didn't unfold From and Until in the sheet")
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("notifications", "cover-dark-quiet-sheet"))
 
         tap("Until 15 minutes later")
-        until { core.notificationSettings.value.quiet.endMinute == 7 * 60 + 15 && onScreen("22:00–07:15") }
+        until { core.notificationSettings.value.quiet.endMinute == 7 * 60 + 15 }
         if (core.notificationSettings.value.quiet.endMinute != 7 * 60 + 15) fail("$name: + left Until at ${core.notificationSettings.value.quiet.endMinute}")
-        if (!onScreen("22:00–07:15")) fail("$name: the switch row doesn't say the new time")
+        compose.onAllNodes(hasText("Close") and hasClickAction() and inSheet)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { sheetClosed() && onScreen("22:00–07:15") }
+        if (!sheetClosed()) fail("$name: Close left quiet hours' sheet open")
+        if (!onScreen("22:00–07:15")) fail("$name: the quiet hours' row doesn't say the new time")
 
         // Digests are off in this fill: turn the midday one on, then off again.
         fun midday(on: Boolean) {

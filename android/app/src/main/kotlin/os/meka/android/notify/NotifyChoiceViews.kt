@@ -100,12 +100,16 @@ internal fun NotifyChoiceRowView(
  * stays open; its button reads Done. With [chooseLit] (the commute's lit guess, which a pick keeps as his own) a tap on
  * the lit choice is passed on too; the caller's rules decide whether it changes anything.
  *
+ * With [keepOpen] true for a choice (quiet hours' On, walk-through week 6 A17) a tap saves it and the sheet stays open;
+ * [extra] draws under the choices (quiet hours' From and Until), so what the choice unfolds is set in the sheet.
+ *
  * Motion: rises over a fading scrim (reduced motion: a cross-fade); the lit dot blends its colour; a choice gives a
  * tick haptic.
  */
 @Composable
 internal fun NotifyChoiceSheetView(
     sheet: NotifyChoiceSheet, onChoose: (String) -> Unit, onClose: () -> Unit, several: Boolean = false, chooseLit: Boolean = false,
+    keepOpen: (String) -> Boolean = { false }, extra: @Composable () -> Unit = {},
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -145,10 +149,11 @@ internal fun NotifyChoiceSheetView(
                         if (several) { haptics.tick(); onChoose(c.name) }
                         else {
                             if (!c.lit || chooseLit) { haptics.tick(); onChoose(c.name) }
-                            close()
+                            if (!keepOpen(c.name)) close()
                         }
                     }
                 }
+                extra()
                 Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))

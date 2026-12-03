@@ -8706,3 +8706,14 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Tests: `SpeakUpChoicesTest.aChoiceIsNamedOnceByItsRowMuteKeepsItsHeading`; `SpeakUpAutonomyScreensTest` fails if a
   choice's capitals heading is drawn and waits on the first row; `MekaCoreBridgeTests.testSpeakUpChoicesReachSwift`.
   Core, Fold + Mac; Mac checked nightly. core-verify 5037 tests green. 0d09202, ci run 47058656950 green on a rerun (ArchivedAllBulkScreensTest flaked once: "the bar said null").
+- **Slice 55 (2026-12-03, A17: Notifications says the quiet hours once).** Confirmed in the code: the page's top drew
+  `NotificationPreview.quietLine` ("Quiet hours 21:30–06:45") over a QUIET HOURS heading, the row "Quiet hours ·
+  21:30–06:45 ›", and open From / Until steppers with `NotifyRules.quietNote` under them (g5b 5). New
+  `NotificationPreview.quietNow`, `NotifyQuietChoiceRules.pageLine` (the top's line only while quiet hours hold, "Quiet
+  until 06:45") and `keepsSheetOpen` (On keeps the sheet open). Fold: no heading; `NotifyChoiceSheetView` takes
+  `keepOpen` and an `extra` slot, so quiet hours' sheet unfolds From and Until under On; the note under the row is gone
+  (the sheet's On line says what waits). Mac: the top's line by `pageLine`, no QUIET HOURS heading; its steppers stay
+  under the menu (a menu can't hold them). Tests: `NotifyQuietChoicesTest.quietHoursAreSaidOnceOnThePage`,
+  `NotificationsTest.previewSaysWhatHappensNext` (quietNow); `NotificationsScreensTest` fails on the line, the heading,
+  open steppers or the note on the page, and by hand sets Until inside the sheet (new shot `cover-dark-quiet-sheet`).
+  Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.

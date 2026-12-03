@@ -544,6 +544,8 @@ data class NotificationPreview(
      * 18:00, so quiet in between is normal. Decisions and urgent things come at once." · digests off: heads-ups as they come.
      */
     val explainLine: String = "",
+    /** True while quiet hours hold now ([quietLine] reads "Quiet until 07:00"), the only time the page's top says it. */
+    val quietNow: Boolean = false,
 )
 
 object Governor {
@@ -666,7 +668,7 @@ object Governor {
             val whenText = (if (day > 0) "tomorrow " else "") + LocalClock.formatMinute(cal.minuteOfDay(next))
             "Next digest $whenText" + if (pending > 0) " · ${plural(pending, "thing")} so far" else " · nothing yet"
         }
-        return NotificationPreview(quietLine, digestLine, explainLine(settings))
+        return NotificationPreview(quietLine, digestLine, explainLine(settings), quietNow = q.enabled && q.isQuietAt(nowMs, cal))
     }
 
     /**

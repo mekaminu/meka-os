@@ -80,7 +80,8 @@ private const val STEP_MINUTES = 15
  * of notice uses. Quiet hours, digests and tiers sync with the Mac; "This phone" is this phone's own.
  *
  * Motion: sections stagger in; "This phone" and each kind of notice are a row whose sheet rises over a scrim, its lit
- * dot blending across (walk-through week 5, A17: they were open chip rows); the quiet-hour times unfold when turned on; the
+ * dot blending across (walk-through week 5, A17: they were open chip rows); the quiet-hour times unfold in quiet hours'
+ * sheet when On is chosen there (week 6, A17: they were open on the page under a heading repeating the row); the
  * "what happens next" lines cross-fade as settings change. Reduced motion: cross-fades only.
  *
  * Quality gate slice 57: the chips wrap onto new lines instead of scrolling off the cover screen's edge; every chip,
@@ -114,8 +115,14 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         Text("Notifications", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NOTIFICATIONS)).appear(rememberAppearance(0)))
         Column(Modifier.appear(rememberAppearance(0))) {
-            Crossfade(preview.quietLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "quiet-line") {
-                Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+            // Walk-through week 6, A17 (g5b 5): the quiet hours' row says their times; up here only "Quiet until 06:45".
+            val quietLine = NotifyQuietChoiceRules.pageLine(preview)
+            AnimatedVisibility(
+                quietLine != null,
+                enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
+                exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
+            ) {
+                Text(LoneWordGlue.kept(quietLine ?: preview.quietLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             }
             Crossfade(preview.digestLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "digest-line") {
                 Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
@@ -188,20 +195,9 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         }
 
         Spacer(Modifier.height(MekaSpace.m))
-        Label("Quiet hours", 2)
         // Walk-through week 5, A17: the switch is a card row ("Quiet hours" · "22:00–07:00" ›) opening On · Off.
+        // Week 6, A17 (g5b 5): no heading repeating the row's title, and From / Until live in the row's sheet.
         NotifyChoiceRowView(NotifyQuietChoiceRules.quietRow(quiet.enabled, quiet.summary), Modifier.appear(rememberAppearance(2))) { sheetFor = QUIET_SHEET }
-        AnimatedVisibility(
-            quiet.enabled,
-            enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
-            exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
-        ) {
-            Column {
-                TimeStepper("From", quiet.startMinute) { saveQuiet(start = it) }
-                TimeStepper("Until", quiet.endMinute) { saveQuiet(end = it) }
-                Text(LoneWordGlue.kept(NotifyRules.quietNote(settings.digestsOn)), style = MekaType.caption, color = Meka.colors.textTertiary)
-            }
-        }
 
         Spacer(Modifier.height(MekaSpace.m))
         Label("Digests", 3)
@@ -229,7 +225,20 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
                 NotifyQuietChoiceRules.quietSheet(quiet.enabled, settings.digestsOn),
                 onChoose = { name -> NotifyQuietChoiceRules.named(quiet.enabled, name)?.let { on -> saveQuiet(enabled = on) } },
                 onClose = { sheetFor = null },
-            )
+                keepOpen = NotifyQuietChoiceRules::keepsSheetOpen,
+            ) {
+                // From and Until unfold under On once it's chosen, in the sheet (they were open on the page).
+                AnimatedVisibility(
+                    quiet.enabled,
+                    enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
+                    exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
+                ) {
+                    Column(Modifier.testTag("notify-quiet-times")) {
+                        TimeStepper("From", quiet.startMinute) { saveQuiet(start = it) }
+                        TimeStepper("Until", quiet.endMinute) { saveQuiet(end = it) }
+                    }
+                }
+            }
             DIGEST_SHEET + NotificationSettings.MIDDAY, DIGEST_SHEET + NotificationSettings.EVENING -> {
                 val minute = open.removePrefix(DIGEST_SHEET).toInt()
                 val on = settings.hasDigest(minute)

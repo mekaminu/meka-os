@@ -23,6 +23,17 @@ class NotifyQuietChoicesTest {
         assertEquals(listOf("On"), rules.quietSheet(enabled = true, digestsOn = true).lit())
     }
 
+    /** Walk-through week 6, A17 (g5b 5): the row is the one place the quiet hours are said; the top only while they hold. */
+    @Test
+    fun quietHoursAreSaidOnceOnThePage() {
+        assertNull(rules.pageLine(NotificationPreview("Quiet hours 21:30–06:45", "No digests")))
+        assertNull(rules.pageLine(NotificationPreview("No quiet hours", "No digests")))
+        assertEquals("Quiet until 06:45", rules.pageLine(NotificationPreview("Quiet until 06:45", "No digests", quietNow = true)))
+        assertTrue(rules.keepsSheetOpen(CallChoiceRules.ON))
+        assertTrue(!rules.keepsSheetOpen(CallChoiceRules.OFF))
+        assertTrue("under the row" !in rules.QUIET_NOTE, rules.QUIET_NOTE)
+    }
+
     @Test
     fun quietHoursNeverPromisesADigestWhenBothAreOff() {
         val on = rules.quietSheet(enabled = true, digestsOn = false).choices[0].line

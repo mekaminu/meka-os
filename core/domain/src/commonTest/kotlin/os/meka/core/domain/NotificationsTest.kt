@@ -190,7 +190,9 @@ class NotificationsTest {
         val p = Governor.preview(listOf(digestItem("x"), heads("s", at(17))), settings, at(9), cal)
         assertEquals("Quiet hours 22:00–07:00", p.quietLine)
         assertEquals("Next digest 12:30 · 1 thing so far", p.digestLine)
+        assertEquals(false, p.quietNow)
         assertEquals("Quiet until 07:00", Governor.preview(emptyList(), settings, at(23), cal).quietLine)
+        assertEquals(true, Governor.preview(emptyList(), settings, at(23), cal).quietNow)
         assertEquals("Next digest tomorrow 12:30 · nothing yet", Governor.preview(emptyList(), settings, at(19), cal).digestLine)
         assertEquals("No digests", Governor.preview(emptyList(), settings.copy(digestMinutes = emptyList()), at(9), cal).digestLine)
     }

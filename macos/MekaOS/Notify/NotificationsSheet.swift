@@ -53,7 +53,10 @@ struct NotificationsSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             Text("Notifications").font(MekaType.upNextTitle).staggeredAppear(0)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(model.notifyPreview.map { LoneWordGlue.shared.kept(line: $0.quietLine) } ?? " ").contentTransition(.opacity)
+                // Walk-through week 6, A17 (g5b 5): the quiet hours' row says their times; up here only "Quiet until 06:45".
+                if let quiet = model.notifyPreview.flatMap({ quietChoices.pageLine(preview: $0) }) {
+                    Text(LoneWordGlue.shared.kept(line: quiet)).contentTransition(.opacity)
+                }
                 Text(model.notifyPreview.map { LoneWordGlue.shared.kept(line: $0.digestLine) } ?? " ").contentTransition(.opacity)
             }
             .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -107,14 +110,16 @@ struct NotificationsSheet: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
 
-            section("QUIET HOURS", 2)
             // Walk-through week 5, A17: quiet hours' switch is a menu saying what's in force, as the Fold's row and sheet.
+            // Week 6, A17: no QUIET HOURS heading over a row whose title says it. The Mac keeps From and Until under the
+            // menu (a menu can't hold steppers); the Fold has them in the row's sheet.
             choiceRow(quietChoices.quietRow(enabled: quietOn, summary: quietSummary),
                       quietChoices.quietSheet(enabled: quietOn, digestsOn: model.notifySettings?.digestsOn ?? true)) { name in
                 if let on = quietChoices.named(on: quietOn, name: name)?.boolValue {
                     model.setQuietHours(enabled: on, start: quietStart, end: quietEnd)
                 }
             }
+            .padding(.top, MekaSpace.m)
             .staggeredAppear(2)
             if quietOn {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
