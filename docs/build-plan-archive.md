@@ -8842,4 +8842,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Fold (`ShutdownPane.TomorrowHeader`) and Mac (`ShutdownSheet.tomorrowCard`) draw `shutdownFacts`.
 - Tests: `EveningShutdownTest.shutDownsFactsLeaveOutTheFirstThingItsRowsList`; `ShutdownScreensTest.tomorrowBlockIsOneCardOfFacts`
   fails if the card says "Starts at" above its own row or the gym is drawn other than once. Core, Fold + Mac; Mac checked
-  nightly. core-verify 5044 tests green.
+  nightly. core-verify 5044 tests green. 999db38 + fd4831c (the first push's shot counted the gym before the card was
+  scrolled into view); ci run 47166361214 green.
