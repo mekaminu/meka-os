@@ -8738,3 +8738,10 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `NewsFollowsTest` (no line with none or two followed; the line at the most, and `canFollowMore` false);
   `NewsReadFacadeTest` (the shorter note). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
   93ffdc1, ci run 47086648726 green.
+
+### Found and fixing, week 6 — A17 slice 58 (2026-12-03): Obi on calls says the cap once
+- Review g5b 7: THIS MONTH's header said "cap £20" directly above the "Monthly cap · £20 ›" row.
+- `CallsSettingsView.capLine` is gone; the card's header is "THIS MONTH" alone on the Fold (`ObiCallsPane.MonthCard`)
+  and the Mac (`ObiCallsSheet.month`), and the cap is said by its row (its sheet's note still says what the cap does).
+- Tests: `CallsSettingsTest` (the cap row's value); `ObiCallsScreensTest.capSaidOnce` (no "cap £" text, "£20" drawn
+  once; by hand, the row reads £30 after the pick). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.

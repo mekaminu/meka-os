@@ -92,7 +92,7 @@ class ObiCallsScreensTest {
         }
         turns()
         // The page reads the core on its own thread: wait in real time until it has drawn, then let it settle.
-        ScreenShots.awaitShows(compose, name, "cap £20")
+        ScreenShots.awaitShows(compose, name, CallsChoiceRules.CAP_TITLE)
         turns()
         compose.waitForIdle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("obi-calls", name))
@@ -102,7 +102,7 @@ class ObiCallsScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertWholeTargets(compose, name)
         ScreenShots.assertShows(compose, name, CallsSettingsRules.TITLE)
-        ScreenShots.assertShows(compose, name, "cap £20")
+        capSaidOnce(name, 20)
         ScreenShots.assertShows(compose, name, CallsSettingsRules.SLOTS_TITLE)
         ScreenShots.assertShows(compose, name, "Businesses only")
         ScreenShots.assertShows(compose, name, CallsSettingsRules.FOOTER)
@@ -144,6 +144,17 @@ class ObiCallsScreensTest {
         }
     }
 
+    /**
+     * A17 (week 6): the cap is said once on the page, by the Monthly cap row ("£[gbp]"); THIS MONTH's header no longer
+     * says "cap £20" right above it.
+     */
+    private fun capSaidOnce(name: String, gbp: Int) {
+        if (compose.onAllNodes(hasText("cap £", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: THIS MONTH still says the cap; the Monthly cap row says it")
+        val n = compose.onAllNodes(hasText("£$gbp"), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (n != 1) fail("$name: the cap £$gbp is drawn $n times; the Monthly cap row says it once")
+    }
+
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() { page("cover-dark") }
@@ -167,9 +178,12 @@ class ObiCallsScreensTest {
         tap("Don't keep, ${CallsChoiceRules.keepLine(0)}")
         waitFor("Don't keep didn't save and close the sheet") { core.workMode.value.recordingDays == 0 && !sheetOpen() }
         turns()
-        ScreenShots.awaitShows(compose, "obi-calls-by-hand", "cap £30")
+        waitFor("the Monthly cap row doesn't say £30") {
+            compose.onAllNodes(hasContentDescription("${CallsChoiceRules.CAP_TITLE}, £30. Opens the choices")).fetchSemanticsNodes().isNotEmpty()
+        }
+        capSaidOnce("obi-calls-by-hand", 30)
         // The page reads the core again on its own thread: wait until the row says Don't keep. (No performScrollTo: on
-        // this scrolling column with the clock paused its scroll never ends; the shot's top already differs, cap £30.)
+        // this scrolling column with the clock paused its scroll never ends; the shot's top already differs, £30.)
         val kept = "${CallsChoiceRules.KEEP_TITLE}, Don't keep. Opens the choices"
         waitFor("the Keep recordings row doesn't say Don't keep") { compose.onAllNodes(hasContentDescription(kept)).fetchSemanticsNodes().isNotEmpty() }
         turns()

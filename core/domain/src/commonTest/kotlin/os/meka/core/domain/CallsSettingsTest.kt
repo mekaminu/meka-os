@@ -32,7 +32,9 @@ class CallsSettingsTest {
             card("d", BookingCallState.BOOKED, nov7, cancelled = true),
         )
         val v = CallsSettingsRules.view(work, calls, nov7)
-        assertEquals("cap £20", v.capLine)
+        assertEquals(20, v.capGbp)
+        // A17 (week 6): the cap is said once, by its row, not again in THIS MONTH's header.
+        assertEquals("£20", CallsChoiceRules.capRow(v).value)
         assertEquals(listOf("£3.40", "14", "1"), v.tiles.map { it.value })
         assertEquals(0.17f, v.fraction)
         assertFalse(v.atCap)

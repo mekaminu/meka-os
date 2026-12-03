@@ -193,12 +193,8 @@ private fun MonthCard(v: CallsSettingsView, modifier: Modifier) {
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(CallsSettingsRules.THIS_MONTH.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-            Crossfade(v.capLine, animationSpec = MekaMotion.appear(reduced), label = "obi-calls-cap") { l ->
-                Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
-            }
-        }
+        // A17 (week 6): the header is the section name alone; the cap is said once, by the Monthly cap row below the card.
+        Text(CallsSettingsRules.THIS_MONTH.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             v.tiles.forEach { t -> LimitTile(t.label, t.value, Modifier.weight(1f), raised = true) }
         }

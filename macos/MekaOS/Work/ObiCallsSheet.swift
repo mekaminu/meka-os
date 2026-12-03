@@ -94,12 +94,9 @@ struct ObiCallsSheet: View {
 
     private func month(_ v: CallsSettingsView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            HStack {
-                Text(CallsSettingsRules.shared.THIS_MONTH.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                    .foregroundStyle(palette.textTertiary)
-                Spacer()
-                Text(v.capLine).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
-            }
+            // A17 (week 6): the header is the section name alone; the cap is said once, by the Monthly cap row below.
+            Text(CallsSettingsRules.shared.THIS_MONTH.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                .foregroundStyle(palette.textTertiary)
             HStack(spacing: MekaSpace.xs) {
                 ForEach(Array(v.tiles.enumerated()), id: \.offset) { _, t in tile(t.label, t.value) }
             }

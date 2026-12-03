@@ -79,7 +79,6 @@ object CallsSettingsRules {
         val bookingLine = if (!work.callBooking) "Off · call cards wait and nothing rings" else null
         return CallsSettingsView(
             capGbp = work.callLiveCapGbp,
-            capLine = "cap £${work.callLiveCapGbp}",
             tiles = listOf(
                 CallsTile(SPENT, LiveModeRules.money(spent)),
                 CallsTile(CALLS, (meter?.calls ?: 0L).toString()),
@@ -123,9 +122,11 @@ data class CallsTile(val label: String, val value: String)
 
 /** The "Obi on calls" page as it reads ([CallsSettingsRules.view]). */
 data class CallsSettingsView(
+    /**
+     * The monthly cap in pounds. Said once on the page, by the "Monthly cap · £20" row under THIS MONTH (walk-through
+     * week 6, A17: the card's header also said "cap £20" right above it); the header is the section name alone.
+     */
     val capGbp: Int,
-    /** "cap £20" */
-    val capLine: String,
     val tiles: List<CallsTile>,
     /** Spent against the cap, 0..1 (full at the cap). */
     val fraction: Float,
