@@ -8745,3 +8745,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   and the Mac (`ObiCallsSheet.month`), and the cap is said by its row (its sheet's note still says what the cap does).
 - Tests: `CallsSettingsTest` (the cap row's value); `ObiCallsScreensTest.capSaidOnce` (no "cap £" text, "£20" drawn
   once; by hand, the row reads £30 after the pick). Core, Fold + Mac; Mac checked nightly. core-verify 5038 tests green.
+  cefed9a, ci run 47096356766 green.
