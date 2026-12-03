@@ -6,7 +6,8 @@ import SwiftUI
 /// anniversary or Christmas. The one on Today (else the soonest) sits large with a ring; the rest are two-column cards.
 /// + Add opens the one-line sheet ("Holiday 13 Feb", "… every year"; A17: no open box on the page); birthdays in Gifts, trips, the next school holiday and Christmas appear by
 /// themselves. Click one to show it big (name, a huge number, twinkling dots) with Show on Today, Remove or Hide, and
-/// Done. Only Strings and Bools cross to the core.
+/// Done. Walk-through 2026-12-01 A18: the Life page header (title, ⓘ holding the help, + Add), as on every Life
+/// page. Only Strings and Bools cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); the hero, switch and cards stagger in; the ring sweeps from the top to its
 /// fill on the replan spring; numbers cross-fade when Days · Sleeps flips; the add sheet slides in (system); the
@@ -18,6 +19,7 @@ struct CountdownsSheet: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     @State private var adding = false
+    @State private var infoOpen = false
     @State private var said: CoreModel.GiftSaid?
     /// The countdown shown big, if any.
     @State private var big: String?
@@ -29,20 +31,12 @@ struct CountdownsSheet: View {
         let all = (hero.map { [$0] } ?? []) + rows
         ZStack {
             VStack(alignment: .leading, spacing: MekaSpace.m) {
-                HStack {
-                    Text(CountdownRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
-                    Spacer()
-                    Button("+ Add") {
-                        adding = true
-                        said = nil
-                    }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.metaStrong)
-                    .foregroundStyle(palette.onAccent)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.accent, in: Capsule())
-                    .accessibilityLabel(CountdownAddRules.shared.TITLE)
+                // Walk-through 2026-12-01 A18: the shared Life page header, its ⓘ holding the help that sat open at the foot.
+                LifePageHeader(title: CountdownRules.shared.TITLE, info: CountdownRules.shared.INFO, palette: palette, infoOpen: $infoOpen) {
+                    adding = true
+                    said = nil
                 }
+                .staggeredAppear(0)
                 // What the add sheet just added; a refusal stays in the sheet, under its field.
                 if let said, !said.refused {
                     Text(said.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -75,8 +69,6 @@ struct CountdownsSheet: View {
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: all.map(\.key))
                 }
                 .frame(maxHeight: 420)
-                Text(CountdownRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)

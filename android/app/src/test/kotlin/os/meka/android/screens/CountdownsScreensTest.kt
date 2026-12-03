@@ -8,10 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
@@ -27,7 +30,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.COUNTDOWNS_ADDED_TAG
-import os.meka.android.ask.COUNTDOWNS_ADD_TAG
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
 import os.meka.android.ask.CountdownsPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -35,6 +38,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.core.domain.CountdownAddRules
 import os.meka.core.domain.CountdownRules
+import os.meka.core.domain.LifePageRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
 import kotlin.random.Random
@@ -130,7 +134,16 @@ class CountdownsScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertShows(compose, name, CountdownRules.TITLE)
         noOpenBox(name)
-        if (compose.onAllNodes(hasTestTag(COUNTDOWNS_ADD_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
+        if (compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
+        // Walk-through 2026-12-01 A18: in the Life page shape: Close (not "‹ Ask"), an ⓘ by the title, its help hidden
+        // behind it rather than a paragraph at the foot.
+        if (compose.onAllNodes(hasText(CountdownRules.CLOSE) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Close")
+        if (compose.onAllNodes(hasText("‹ Ask"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: still goes back with ‹ Ask")
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val i = compose.onAllNodes(info, useUnmergedTree = true).fetchSemanticsNodes()
+        if (i.size != 1) fail("$name: ${i.size} ⓘ by the title")
+        if (i[0].config.getOrNull(SemanticsProperties.StateDescription) != "Hidden") fail("$name: the ⓘ's words are open before it's tapped")
+        if (compose.onAllNodes(hasText("on their own", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the help is open on the page")
         return core
     }
 
@@ -144,8 +157,17 @@ class CountdownsScreensTest {
             compose.onAllNodes(box, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
             turns(500)
         }
+        // A18: the ⓘ unfolds the help and folds it away again.
+        compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL), useUnmergedTree = true).fetchSemanticsNodes()[0].config.getOrNull(SemanticsProperties.StateDescription) != "Shown") {
+            fail("$name: the ⓘ didn't open")
+        }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("countdowns", "cover-dark-info"))
+        compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
         if (sheetOpen()) fail("$name: the add sheet is open before + Add is tapped")
-        compose.onNodeWithTag(COUNTDOWNS_ADD_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag(LIFE_ADD_GOLD_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
         if (!sheetOpen()) fail("$name: + Add opened no sheet")
         if (!addDark()) fail("$name: Add is lit with nothing typed")

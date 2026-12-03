@@ -82,21 +82,19 @@ import os.meka.core.facade.MekaCore
 /** The pane's own list, for the hand tests' bounded scrolls. */
 const val COUNTDOWNS_LIST_TAG = "countdowns-list"
 
-/** + Add, which opens the add sheet. */
-const val COUNTDOWNS_ADD_TAG = "countdowns-add"
-
 /** The line under the title saying what the sheet added. */
 const val COUNTDOWNS_ADDED_TAG = "countdowns-added"
 
 /**
- * Ask → Life → Countdowns (Countdowns, slice 1; the approved design `docs/design/countdowns/Countdowns.dc.html`): the
+ * Ask → Life → Countdowns (Countdowns, slice 1; walk-through 2026-12-01 A18: Close, and the title's ⓘ holds the help
+ * that sat open as a paragraph at the foot, as on every Life page; the approved design `docs/design/countdowns/Countdowns.dc.html`): the
  * days, or sleeps for the boys, to a holiday, a birthday, an anniversary or Christmas. The one on Today (else the
  * soonest) sits large with a ring and its number; the rest are two-column cards, soonest first. + Add opens the one-line
  * sheet ("Holiday 13 Feb", "… every year"; walk-through week 5, A17: no open box on the page); birthdays in Gifts, trips, the next school holiday and Christmas appear by themselves. A tap shows one full
  * screen (its name, a huge number, twinkling dots) with Show on Today, Remove (or Hide for an automatic one) and Done.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the hero, switch and cards stagger in 40 ms
- * apart (cards two to a row); the ring sweeps from the top to its fill on the replan spring, and the numbers cross-fade
+ * apart (cards two to a row); the ⓘ's words unfold on the expand spring (LifePageParts); the ring sweeps from the top to its fill on the replan spring, and the numbers cross-fade
  * when Days · Sleeps flips (the lit half blends across); the add sheet rises over a fading scrim; the full-screen view
  * scale-fades in and its dots twinkle (2.4 s, staggered); Add, Show on Today and the switch give a light haptic (a tick
  * when refused), Remove and Hide a tick. Reduced motion: cross-fades, the ring shown filled, the dots still.
@@ -108,6 +106,7 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
     val reduced = Meka.reducedMotion
     val v by core.countdownsView.collectAsState()
     var adding by remember { mutableStateOf(false) }
+    var infoOpen by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<CountdownAdded?>(null) }
     var big by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
@@ -122,22 +121,17 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             item(key = "close") {
-                Text("‹ Ask", style = MekaType.itemMeta, color = Meka.colors.accent,
+                Text(CountdownRules.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
                     modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
             }
+            // Walk-through 2026-12-01 A18: the shared Life page header, its ⓘ holding the help that sat open at the foot.
             item(key = "title") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(CountdownRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                        modifier = Modifier.weight(1f).sharedTitleInPane(SharedMotion.paneKey(MoreItem.COUNTDOWNS)).appear(rememberAppearance(0)))
-                    Text(
-                        "+ Add", style = MekaType.metaStrong, color = Meka.colors.onAccent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                            .clickable(role = Role.Button) { haptics.light(); adding = true; said = null }
-                            .semantics { contentDescription = CountdownAddRules.TITLE }
-                            .testTag(COUNTDOWNS_ADD_TAG)
-                            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-                    )
-                }
+                LifePageHeader(
+                    CountdownRules.TITLE, CountdownRules.INFO, infoOpen,
+                    titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.COUNTDOWNS)).appear(rememberAppearance(0)),
+                    onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                    onAdd = { haptics.light(); adding = true; said = null },
+                )
             }
             // What the sheet just added ("Added Holiday · Sat 13 Feb · 77 days to go"); a refusal stays in the sheet.
             item(key = "added") {
@@ -171,10 +165,6 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
                             .minTouch().padding(vertical = MekaSpace.xs),
                     )
                 }
-            }
-            item(key = "note") {
-                Text(CountdownRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.xs))
             }
         }
 

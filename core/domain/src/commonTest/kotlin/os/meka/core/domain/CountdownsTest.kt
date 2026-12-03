@@ -422,3 +422,17 @@ class CountdownAddSheetTest {
         assertTrue(CountdownAddRules.canAdd("Holiday 13 Feb"))
     }
 }
+
+/** Walk-through 2026-12-01 A18: Countdowns in the Life page shape, its help behind the ⓘ, Close as the way back. */
+class CountdownsPageShapeTest {
+    @Test
+    fun theHelpIsTheInfoAndSaysEachThingOnce() {
+        val i = CountdownRules.INFO
+        assertTrue(i.contains("appear here on their own"))
+        assertTrue(i.contains("“every year”"), "curly quotes, as on the other pages")
+        assertFalse(i.contains('"'))
+        assertEquals(1, Regex("every year").findAll(i).count())
+        assertTrue(i.split(". ").size <= 4, "a few short sentences, not a paragraph")
+        assertEquals("Close", CountdownRules.CLOSE)
+    }
+}

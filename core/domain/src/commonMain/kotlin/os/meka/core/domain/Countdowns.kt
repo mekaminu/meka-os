@@ -141,7 +141,16 @@ object CountdownRules {
     const val NO_NAME = "Give it a name as well, like \"Holiday 13 Feb\"."
     const val PASSED = "That date has already passed."
     const val TOO_MANY = "That's as many countdowns as Navilife keeps. Remove one first."
-    const val NOTE = "Tap one to show it big for the kids. Birthdays and anniversaries in Gifts, trips, the next school holiday and Christmas appear here on their own. Type \"every year\" for one that comes round each year."
+    /**
+     * What the title's ⓘ unfolds (walk-through 2026-12-01 A18: Countdowns sat outside the Life page shape, with "‹ Ask"
+     * for Close and this help open on the page as a four-line paragraph). Said once, behind the ⓘ, as on every Life page.
+     */
+    const val INFO = "Days, or sleeps, to what's coming. Birthdays and anniversaries in Gifts, trips, the next school " +
+        "holiday and Christmas appear here on their own; + Add puts in your own, with “every year” for one that comes " +
+        "round each year. Tap one to show it big."
+
+    /** The page's way back, as on every Life page. */
+    const val CLOSE = "Close"
 
     private val YEARLY_WORDS = setOf("every", "yearly", "annually", "annual", "each")
     private val FILLER = setOf(

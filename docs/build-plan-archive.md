@@ -8875,3 +8875,19 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   the ⓘ, + Add, three tiles, both cards and that no paragraph, summary, Turn off or Make a link is on the page; by hand:
   + Add → A link for Morgan → Link made → Morgan's row → Turn off; School emails rows open sheets, a dimmed one doesn't),
   `testFamilyReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5048 tests green. b14f668; ci run 47186357603 green.
+
+### Found and fixing, week 6 — A18 slice 68 (2026-12-03): Countdowns in the Life page shape
+- The walk-through (g6a 4): Countdowns had no ⓘ by its title while every sibling has one, went back with "‹ Ask" where
+  the siblings say Close, and its help sat open at the foot as a four-line paragraph ("Tap one to show it big for the
+  kids… Type "every year" for one that comes round each year.", straight quotes).
+- Core: `CountdownRules.NOTE` gives way to `INFO` (three short sentences behind the ⓘ: days or sleeps to what's coming;
+  birthdays in Gifts, trips, the next school holiday and Christmas appear on their own, + Add puts in your own with
+  “every year”; tap one to show it big) and `CLOSE`.
+- Fold (`CountdownsPane`): Close, then the shared `LifePageHeader` (title with its shared motion, the ⓘ, the gold
+  + Add opening the same one-line sheet); the paragraph at the foot is gone. The hero, Days · Sleeps and the two-column
+  cards stay as the approved Countdowns design draws them (no tiles: the hero is its number).
+- Mac (`CountdownsSheet`): the same header with the ⓘ; the footer paragraph is gone; Done stays, as on the Mac's other
+  Life sheets.
+- Tests: `CountdownsPageShapeTest` (the ⓘ's words say each thing once, curly quotes), `CountdownsScreensTest` (every
+  shot: Close, no "‹ Ask", one ⓘ, hidden, no help on the page; by hand: the ⓘ opens, a new `cover-dark-info` shot, and
+  closes), `testCountdownsInfoReachesSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5049 tests green.

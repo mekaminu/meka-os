@@ -3696,6 +3696,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(rules.named(onToday: true, name: CallChoiceRules.shared.ON))
     }
 
+    func testCountdownsInfoReachesSwift() {
+        // Walk-through 2026-12-01 A18: Countdowns' help sits behind the title's ⓘ, as on every Life page.
+        XCTAssertTrue(CountdownRules.shared.INFO.contains("appear here on their own"))
+        XCTAssertEqual(CountdownRules.shared.CLOSE, "Close")
+    }
+
     func testCountdownAddSheetReachesSwift() {
         // Walk-through week 5, A17: Countdowns' + Add opens a one-line sheet, Add lit once something is typed.
         let rules = CountdownAddRules.shared
