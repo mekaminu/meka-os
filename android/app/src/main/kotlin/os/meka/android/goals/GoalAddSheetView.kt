@@ -266,7 +266,7 @@ internal fun GoalAddSheetFrame(
                 Text(sheet.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 SheetField(sheet.hint, sheet.spokenHint, title, { onTitle(it.take(maxLength)) }, keyboard, singleLine) { save() }
                 choices()
-                Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
+                if (sheet.note.isNotBlank()) Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                     verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))

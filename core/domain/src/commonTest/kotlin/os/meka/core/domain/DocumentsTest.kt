@@ -174,4 +174,16 @@ class DocumentsTest {
         val renew = DocumentRules.VAULT_LINE.substringAfter(";").trim()
         assertFalse(renew in DocumentRules.EMPTY_LINE, "the empty line doesn't say what the Vault's line says")
     }
+
+    @Test
+    fun theVaultSaysEachThingOnce() {
+        // Walk-through week 6, A17: the add sheet repeats neither the Vault's line nor the page's note, and the blank
+        // Vault's line doesn't say how to add one over "+ Add a document · Its name and the day it runs out".
+        val sheet = DocumentRules.addSheet(DocumentRules.ADD_HINT)
+        assertTrue(sheet.note.isBlank(), "the sheet's note: \"${sheet.note}\"")
+        assertEquals("No documents yet.", DocumentRules.EMPTY_LINE)
+        val row = DocumentRules.addRow(0)
+        assertFalse("runs out" in DocumentRules.EMPTY_LINE && "runs out" in row.line, "how to add said twice")
+        assertFalse("number" in DocumentRules.VAULT_LINE, "names and dates only is the page's note, not its line")
+    }
 }

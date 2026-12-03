@@ -151,6 +151,9 @@ class VaultScreensTest {
             val tail = DocumentRules.VAULT_LINE.substringAfter(";", "").trim()
             if (tail.isNotEmpty() && tail in v.pageLine) fail("$name: the Vault's line and its summary both say \"$tail\"")
             if (fill == Fill.EMPTY && v.pageLine != DocumentRules.EMPTY_LINE) fail("$name: \"${v.pageLine}\" with no documents")
+            // Week 6, A17: the page says things in plain words, each once.
+            if (shown.any { "SQLCipher" in it || "Keystore" in it }) fail("$name: developer words on the Vault")
+            if (shown.count { "in time to renew" in it } > 1) fail("$name: \"in time to renew\" said twice")
             if (fill == Fill.MANY && v.rows.size != 6) fail("$name: ${v.rows.size} rows for six documents")
             if (fill == Fill.MANY && v.rows.none { it.statusLit }) fail("$name: the licence running out next month isn't lit")
         }

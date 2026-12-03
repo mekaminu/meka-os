@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DatabaseProtectionTest {
@@ -47,9 +48,18 @@ class DatabaseProtectionTest {
 
     @Test
     fun yourDataSaysHowTheDatabaseIsProtected() {
-        assertTrue(DatabaseProtectionRules.macLine(DatabaseProtection.ENCRYPTED).contains("encrypted (SQLCipher, AES-256)"))
+        assertTrue(DatabaseProtectionRules.macLine(DatabaseProtection.ENCRYPTED).contains("is encrypted"))
         assertTrue(DatabaseProtectionRules.macLine(DatabaseProtection.NO_ENCLAVE).contains("FileVault"))
         assertTrue(DatabaseProtectionRules.macLine(DatabaseProtection.NOT_YET).contains("tries again next launch"))
-        assertTrue(DatabaseProtectionRules.PHONE_LINE.contains("Keystore"))
+        assertTrue(DatabaseProtectionRules.PHONE_LINE.contains("is encrypted"))
+    }
+
+    @Test
+    fun yourDataSaysItInPlainWords() {
+        // Walk-through week 6, A17/A18: no engine, cipher or key-store names on screen.
+        val lines = DatabaseProtection.entries.map(DatabaseProtectionRules::macLine) + DatabaseProtectionRules.PHONE_LINE
+        for (line in lines) for (word in listOf("SQLCipher", "AES", "Keystore", "Secure Enclave", "database", "unseal")) {
+            assertFalse(word in line, "\"$word\" in \"$line\"")
+        }
     }
 }

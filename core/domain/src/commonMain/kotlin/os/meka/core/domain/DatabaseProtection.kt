@@ -78,16 +78,19 @@ object DatabaseProtectionRules {
     /** Your data's line about the database on this Mac. */
     fun macLine(protection: DatabaseProtection): String = when (protection) {
         DatabaseProtection.ENCRYPTED ->
-            "Navilife's database on this Mac is encrypted (SQLCipher, AES-256) with a key only this Mac's Secure Enclave can unseal."
+            "Everything Navilife keeps on this Mac is encrypted, with a key only this Mac can unlock."
         DatabaseProtection.NO_ENCLAVE ->
-            "Navilife's database on this Mac isn't encrypted by Navilife: this Mac has no Secure Enclave key for it. FileVault protects it while the Mac is off."
+            "What Navilife keeps on this Mac isn't encrypted by Navilife: this Mac can't hold the key. FileVault protects it while the Mac is off."
         DatabaseProtection.NOT_YET ->
-            "Navilife's database on this Mac isn't encrypted yet: it didn't finish this time and Navilife tries again next launch. FileVault protects it meanwhile."
+            "What Navilife keeps on this Mac isn't encrypted yet: it didn't finish this time and Navilife tries again next launch. FileVault protects it meanwhile."
     }
 
-    /** Your data's line about the database on the phone (always encrypted, ADR-002). */
+    /**
+     * Your data's line about the database on the phone (always encrypted, ADR-002). Walk-through week 6, A17/A18: in
+     * plain words, no "SQLCipher, AES-256" or "Keystore" on screen (the engine and key store are in ADR-002).
+     */
     const val PHONE_LINE: String =
-        "Navilife's database on this phone is encrypted (SQLCipher, AES-256) with a key Android's Keystore holds."
+        "Everything Navilife keeps on this phone is encrypted, with a key that never leaves the phone."
 
     /** The one-time note after a file was set aside. */
     fun setAsideLine(asideName: String): String =

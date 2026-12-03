@@ -21,7 +21,9 @@ class DocumentAddSheetTest {
         assertEquals("Driving licence 12 Nov 2031", sheet.hint)
         assertEquals(DocumentRules.ADD_SPOKEN, sheet.spokenHint)
         assertEquals("Add", sheet.addLabel)
-        assertTrue("no document numbers" in sheet.note)
+        // Week 6, A17: "no document numbers" is the page's note, said once there, not again in the sheet.
+        assertTrue(sheet.note.isEmpty())
+        assertTrue("no document numbers" in DocumentRules.NOTE)
     }
 
     @Test

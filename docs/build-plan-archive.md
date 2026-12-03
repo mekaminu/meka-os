@@ -8803,3 +8803,18 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   the line is said once in one raised card with the button, and no tiles, "None … yet", part cards or shared note.
   Core, Fold + Mac; Mac checked nightly. core-verify 5040 tests green.
   f63bf87, ci run 47139255481 green.
+
+### Found and fixing, week 6 — A17 slice 63 (2026-12-03): the Vault says each thing once
+
+- Walk-through g6e 6: the add sheet's note repeated the line under the Vault's title ("Navilife reminds you in time to
+  renew") and the page's note ("Names and dates only"); the blank Vault said "Type each one with the date it runs out"
+  right over "+ Add a document · Its name and the day it runs out"; Your data showed developer wording ("SQLCipher,
+  AES-256 … Android's Keystore holds", leaving "holds." alone on the cover). The missing back link is already fixed
+  ("‹ Ask" via `BehindAsk`).
+- `DocumentRules.EMPTY_LINE` is "No documents yet."; `addSheet` has a blank note, and both sheet views (Fold
+  `GoalAddSheetFrame`, Mac `DocumentAddSheet`) draw no note when it is blank. `DatabaseProtectionRules.PHONE_LINE` and
+  `macLine` speak plainly ("Everything Navilife keeps on this phone is encrypted, with a key that never leaves the
+  phone.").
+- Tests: `DocumentsTest.theVaultSaysEachThingOnce`, `DocumentAddSheetTest`, `DatabaseProtectionTest.yourDataSaysItInPlainWords`;
+  `VaultScreensTest` fails on SQLCipher/Keystore or "in time to renew" twice; Mac `testDocumentsReachSwift`.
+  Core, Fold + Mac; Mac checked nightly. core-verify 5042 tests green.

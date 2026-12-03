@@ -4332,6 +4332,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         let rules = DocumentRules.shared
         XCTAssertEqual(rules.kindOf(text: "Theo passport"), .passport)
         XCTAssertEqual(DocumentsView.companion.EMPTY.summary, rules.EMPTY_LINE)
+        // Week 6, A17: the add sheet draws no note (the page says it), and Your data says it in plain words.
+        XCTAssertTrue(rules.addSheet(hint: rules.ADD_HINT).note.isEmpty)
+        XCTAssertFalse(DatabaseProtectionRules.shared.macLine(protection: .encrypted).contains("SQLCipher"))
         XCTAssertEqual(NoticeTarget.vault.name, "VAULT")
         let core = MacCoreFactory.shared.create(
             householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,

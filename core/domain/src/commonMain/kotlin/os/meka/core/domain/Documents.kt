@@ -137,7 +137,9 @@ object DocumentRules {
     const val ADD_SPOKEN = "Add a document with the day it runs out, like Passport expires 3 Mar 2029, Driving licence 12 Nov 2031 or Railcard 05/2027"
     /** Under the Vault's title on both apps (quality gate slice 42: the renewal half no longer repeats in [EMPTY_LINE]). */
     const val VAULT_LINE = "Your documents and when they run out; Navilife reminds you in time to renew."
-    const val EMPTY_LINE = "No documents yet. Type each one with the date it runs out."
+    // Walk-through week 6, A17: how to add one is said once, by "+ Add a document" right under it ("Its name and the day
+    // it runs out"), so the blank Vault's line is the fact alone.
+    const val EMPTY_LINE = "No documents yet."
     const val NOT_READ = "Navilife couldn't read that. Try \"Passport expires 3 Mar 2029\" or \"Railcard 05/2027\"."
     const val BAD_DATE = "Navilife couldn't read that date. Try \"3 Mar 2029\" or \"05/2029\"."
     const val NOTE = "Names and dates only: Navilife keeps no document numbers. Open a document to add a copy (a photo or PDF), encrypted on this device first."
@@ -160,7 +162,9 @@ object DocumentRules {
         title = "Add a document",
         hint = hint,
         spokenHint = ADD_SPOKEN,
-        note = "Navilife reminds you in time to renew. Names and dates only: no document numbers.",
+        // Week 6, A17: the Vault's line under its title says it reminds you, and the page's note says names and dates
+        // only, so the sheet adds no third copy: a blank note draws nothing.
+        note = "",
         addLabel = ADD,
     )
 
