@@ -8852,4 +8852,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Fold (`WeekAheadPane`) and Mac (`WeekAheadSheet`) draw the core's line beside the same mark, so both change.
 - Tests: `WeekAheadTest` (text and spoken), `CarFacadeTest` (the MOT line), `WeekAheadScreensTest` many-fill shots fail if
   the water bill says "due" under its mark or its spoken line doesn't. Core, Fold + Mac; Mac checked nightly.
-  core-verify 5044 tests green.
+  core-verify 5044 tests green. d3cc5da; ci run 47174372604 green (the android job's
+  WorkScreensTest.byHand "To work row didn't open its sheet" flaked once, unrelated, and passed on a rerun).
