@@ -8689,4 +8689,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   Discord's lines and Add person / word in ink. The shared `SettingChip` is unchanged (no chip is lit on Work mode).
   Tests: `WorkPageGoldTest.theLowerSectionsLinksAreInInk`; `WorkScreensTest` checks Open default apps and Keep someone
   else from the AI are in ink on every shot, with the one gold switch; `MekaCoreBridgeTests`. Core, Fold + Mac; Mac
-  checked nightly. core-verify 5032 tests green.
+  checked nightly. core-verify 5032 tests green. 7ca6cec, ci run 47043248660 green.
