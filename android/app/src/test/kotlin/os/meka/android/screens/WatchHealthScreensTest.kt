@@ -179,7 +179,8 @@ class WatchHealthScreensTest {
         assertWatchInCards(name, listOf(LoneWordGlue.kept(v.summary)) + v.rows.map { it.title })
         // Walk-through week 6, A17 (g3b 8): where the code comes from is said once on the page, by the link row.
         if (row.line == WatchLinkRules.LINK_LINE) {
-            val said = compose.onAllNodes(androidx.compose.ui.test.hasText("8-digit code", substring = true)).fetchSemanticsNodes().size
+            // Read back as plain words: the row's line is drawn with no-break spaces (LoneWordGlue).
+            val said = ScreenShots.texts(compose).count { os.meka.core.domain.DateGlue.plain(it).contains("8-digit code") }
             if (said != 1) fail("$name: where the code comes from is said $said times on the page")
         }
         assertUnlinkTaps(name, v.rows.size)

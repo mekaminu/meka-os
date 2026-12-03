@@ -8771,3 +8771,5 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `WatchLinkTest` (row line, spoken row, sheet note without "Open Navilife"); `WatchHealthScreensTest` ("8-digit
   code" drawn once on the page in every linkable state); `MekaCoreBridgeTests.testWatchLinkReachesSwift` (LINK_LINE).
   Core, Fold + Mac; Mac checked nightly. core-verify 5039 tests green.
+  a0d1508 + the fix: the first push counted "8-digit code" on the merged tree as typed, but the row draws it with a
+  no-break space (LoneWordGlue), so it read 0; the count now reads every line back as plain words.
