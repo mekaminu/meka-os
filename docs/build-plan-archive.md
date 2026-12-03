@@ -8802,3 +8802,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   `oneLineBringsBackTheNumbersAndEveryPartInWordsNeverADash`; `KeptPlacesScreensTest`'s Emergency empty shots check
   the line is said once in one raised card with the button, and no tiles, "None … yet", part cards or shared note.
   Core, Fold + Mac; Mac checked nightly. core-verify 5040 tests green.
+  f63bf87, ci run 47139255481 green.
