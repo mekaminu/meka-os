@@ -600,3 +600,30 @@ class WeeklyReview(
         const val ENTITY_ID = "review"
     }
 }
+
+/**
+ * Walk-through 2026-12-01 A16 (g4): Review had two or three gold fills at once: the reflection's Save, its lit "Also
+ * keep in Wins" chip (and each added suggestion, lit gold), and "Done reviewing" at the foot, with gold links between
+ * them. Now the page has one gold button: while the reflection's form is open, its [SAVE] is gold and "Done reviewing"
+ * is outlined in gold (still one tap); otherwise "Done reviewing" is the gold one. "Also keep in Wins" and an added
+ * suggestion are filled in the page's ink when lit; the week's ‹ ›, Reflect now, Edit, Skip this week, the journal,
+ * Targets and Forget are written in the page's ink. A lit title or line stays gold: it says "now", it isn't a button.
+ * Undo stays a gold link: it shows only for a few seconds after a tap. Shared by the Fold and the Mac.
+ */
+object ReviewPageGold {
+    const val SAVE = "Save"
+    const val KEEP_WINS = "Also keep in Wins"
+
+    /** Whether the action labelled [label] is the page's one filled gold button, given whether the reflection's form shows. */
+    fun gold(label: String, reflecting: Boolean): Boolean = when (label) {
+        SAVE -> reflecting
+        ReviewRules.DONE_REVIEWING -> !reflecting
+        else -> false
+    }
+
+    /** Whether [label] is outlined in gold: "Done reviewing" while the reflection's Save is the gold one. */
+    fun outlined(label: String, reflecting: Boolean): Boolean = label == ReviewRules.DONE_REVIEWING && reflecting
+
+    /** The links and lit pills written or filled in the page's ink: never [gold] or [outlined]. */
+    val INK: List<String> = listOf(KEEP_WINS, "Reflect now", "Edit", "Skip this week", ReflectionRules.JOURNAL, "Targets", "Forget")
+}

@@ -416,6 +416,12 @@ class ReviewBalanceReflectScreensTest {
                 scrollTo("Save")
                 shoot("$name-reflect-form")
                 assertLines("$name-reflect-form", fill)
+                // Walk-through 2026-12-01 A16: with the form open, Save is Review's one gold button; Also keep in Wins
+                // is filled in ink and Done reviewing (if composed) is an outline.
+                val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+                if (gold.size != 1) fail("$name: ${gold.size} gold buttons with the reflection open, not one")
+                compose.onNode(hasTestTag("reflect-save") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).assertExists()
+                compose.onNode(hasTestTag("reflect-keep-wins") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
                 scrollTo(r.journalTitle)
                 shoot("$name-journal")
                 assertLines("$name-journal", fill)

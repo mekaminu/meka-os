@@ -15,6 +15,8 @@ struct ReviewScreen: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     private var palette: MekaPalette { scheme == .dark ? .dark : .light }
     @State private var direction = 0
+    /// Walk-through 2026-12-01 A16: whether the reflection's form shows (its Save is then the one gold button).
+    @State private var reflecting = false
 
     var body: some View {
         ScrollView {
@@ -71,6 +73,8 @@ struct ReviewScreen: View {
                     .help("Next week")
             }
             .buttonStyle(.borderless)
+            // Walk-through 2026-12-01 A16: the week's ‹ › in the page's ink, not gold.
+            .foregroundStyle(palette.textPrimary)
             .padding(.bottom, MekaSpace.m)
             .staggeredAppear(0)
 
@@ -88,7 +92,7 @@ struct ReviewScreen: View {
             }
 
             if let r = model.reflection, r.weekStart == v.weekStart {
-                ReflectionSection(reflection: r, palette: palette).staggeredAppear(4)
+                ReflectionSection(reflection: r, palette: palette, onFormShown: { reflecting = $0 }).staggeredAppear(4)
             }
 
             if let wins = model.wins {
@@ -167,6 +171,12 @@ struct ReviewScreen: View {
                         .foregroundStyle(palette.accent)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
+                } else if ReviewPageGold.shared.outlined(label: ReviewRules.shared.DONE_REVIEWING, reflecting: reflecting) {
+                    // Walk-through 2026-12-01 A16: while the reflection's form shows, its Save is the one gold button.
+                    Button(ReviewRules.shared.DONE_REVIEWING) { model.reviewDone() }
+                        .buttonStyle(.bordered)
+                        .tint(palette.accent)
+                        .controlSize(.large)
                 } else {
                     Button(ReviewRules.shared.DONE_REVIEWING) { model.reviewDone() }
                         .buttonStyle(.borderedProminent)

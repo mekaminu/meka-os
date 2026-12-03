@@ -142,8 +142,8 @@ private fun WinsQuarter(wins: WinsView, modifier: Modifier, onToggle: () -> Unit
                 .minTouch().padding(vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(wins.quarterTitle, style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.weight(1f))
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(turn))
+            Text(wins.quarterTitle, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text("›", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.rotate(turn))
         }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {

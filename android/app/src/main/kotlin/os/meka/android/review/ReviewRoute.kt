@@ -32,6 +32,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.border
+import androidx.compose.ui.platform.testTag
+import os.meka.android.ask.goldAction
+import os.meka.core.domain.ReviewPageGold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -216,6 +220,12 @@ internal fun Week(
     removeWin: (WinRow) -> Unit,
     toggleQuarter: () -> Unit,
 ) {
+    // Walk-through 2026-12-01 A16: while the reflection's form shows, its Save is the page's one gold button and
+    // "Done reviewing" steps back to a gold outline.
+    var reflecting by remember(v.weekStart) { mutableStateOf(false) }
+    val reflectAct = remember(act) {
+        ReflectionActions(act.save, act.skip, act.remove, act.undoRemove, act.tick, act.setTime) { reflecting = it; act.formShown(it) }
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
@@ -254,7 +264,7 @@ internal fun Week(
         balance?.let { balanceItems(it, balanceSaid, 4, setTarget, toggleTargets, countSaid, countAs, undoCount) }
 
         // Reflect (weekly reflection): what went well, what to drop, the one thing; the journal under it.
-        reflection?.let { reflectionItems(it, reflectSaid, removedEntry, 4, act) }
+        reflection?.let { reflectionItems(it, reflectSaid, removedEntry, 4, reflectAct) }
 
         // Wins (work wins log): the week's, a field, and this quarter's.
         winsItems(wins, said, 4, addWin, removeWin, toggleQuarter)
@@ -333,9 +343,14 @@ internal fun Week(
                 if (v.reviewed && line != null) {
                     Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 } else {
+                    val outlined = ReviewPageGold.outlined(ReviewRules.DONE_REVIEWING, reflecting)
+                    val shape = RoundedCornerShape(MekaRadius.pill)
                     Text(
-                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = Meka.colors.onAccent,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = if (outlined) Meka.colors.accent else Meka.colors.onAccent,
+                        modifier = Modifier.fillMaxWidth()
+                            .semantics { goldAction = ReviewPageGold.gold(ReviewRules.DONE_REVIEWING, reflecting) }
+                            .testTag("review-done").clip(shape)
+                            .background(if (outlined) Meka.colors.background else Meka.colors.accent).border(1.dp, Meka.colors.accent, shape)
                             .clickable(role = Role.Button) { reviewDone() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
                     )
                 }
@@ -352,7 +367,8 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MekaType.upNextTitle, color = if (enabled) Meka.colors.accent else Meka.colors.hairline)
+        // Walk-through 2026-12-01 A16: the week's ‹ › in the page's ink, not gold.
+        Text(label, style = MekaType.upNextTitle, color = if (enabled) Meka.colors.textPrimary else Meka.colors.hairline)
     }
 }
 

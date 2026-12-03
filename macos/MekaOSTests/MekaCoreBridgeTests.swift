@@ -5371,6 +5371,17 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(StudyBesideRules.shared.endChipLabel(label: "Mon 23 Nov · 4 wks", narrow: true), "23 Nov · 4 wks")
     }
 
+    func testReviewHasOneGoldButtonOnTheMac() {
+        // Walk-through 2026-12-01 A16: Save while the reflection's form shows, else Done reviewing; the other is outlined.
+        let done = ReviewRules.shared.DONE_REVIEWING
+        let save = ReviewPageGold.shared.SAVE
+        XCTAssertTrue(ReviewPageGold.shared.gold(label: save, reflecting: true))
+        XCTAssertTrue(ReviewPageGold.shared.outlined(label: done, reflecting: true))
+        XCTAssertTrue(ReviewPageGold.shared.gold(label: done, reflecting: false))
+        XCTAssertFalse(ReviewPageGold.shared.gold(label: save, reflecting: false))
+        XCTAssertFalse(ReviewPageGold.shared.gold(label: ReviewPageGold.shared.KEEP_WINS, reflecting: true))
+    }
+
     func testTripListsBesideOnTheMac() {
         // Trip lists beside its mockup (2026-10-30): the field's Add, and a group's card rounds its head and its last row.
         XCTAssertEqual(TripBesideRules.shared.ADD, "Add")

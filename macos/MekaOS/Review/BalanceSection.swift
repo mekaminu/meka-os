@@ -113,8 +113,9 @@ struct BalanceSection: View {
                     HStack {
                         Text("\(c.title) · \(c.label)").font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                         Spacer()
+                        // Walk-through 2026-12-01 A16: in the page's ink; Review's one gold button is Save or Done reviewing.
                         Button("Forget") { count(c.title, "CLEAR") }
-                            .buttonStyle(.plain).font(MekaType.caption).foregroundStyle(palette.accent)
+                            .buttonStyle(.plain).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                             .accessibilityLabel("Forget how \(c.title) counts")
                     }
                 }
@@ -129,10 +130,10 @@ struct BalanceSection: View {
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
         } label: {
             HStack {
-                Text("Targets").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                Text("Targets").font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
                     .rotationEffect(.degrees(open ? 90 : 0))
             }
             .contentShape(Rectangle())

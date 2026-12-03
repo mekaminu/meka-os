@@ -63,10 +63,11 @@ struct WinsSection: View {
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { quarterOpen.toggle() }
         } label: {
             HStack {
-                Text(wins.quarterTitle).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                // Walk-through 2026-12-01 A16: in the page's ink.
+                Text(wins.quarterTitle).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
                     .rotationEffect(.degrees(quarterOpen ? 90 : 0))
             }
             .contentShape(Rectangle())

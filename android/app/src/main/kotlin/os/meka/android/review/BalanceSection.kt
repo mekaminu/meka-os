@@ -259,8 +259,9 @@ private fun Targets(
                 .minTouch().padding(vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Targets", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.weight(1f))
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(turn))
+            // Walk-through 2026-12-01 A16: in the page's ink; Review's one gold button is Save or Done reviewing.
+            Text("Targets", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text("›", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.rotate(turn))
         }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
@@ -283,7 +284,7 @@ private fun Targets(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${c.title} · ${c.label}", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                                 Text(
-                                    "Forget", style = MekaType.caption, color = Meka.colors.accent,
+                                    "Forget", style = MekaType.caption, color = Meka.colors.textPrimary,
                                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                                         .clickable(role = Role.Button, onClickLabel = "Forget how ${c.title} counts") { onCountAs(c.title, "CLEAR") }
                                         .minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs),

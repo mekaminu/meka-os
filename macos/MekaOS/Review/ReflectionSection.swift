@@ -15,6 +15,8 @@ struct ReflectionSection: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let reflection: ReflectionView
     let palette: MekaPalette
+    /// Walk-through 2026-12-01 A16: whether the form shows, so "Done reviewing" steps back to an outline while it does.
+    var onFormShown: (Bool) -> Void = { _ in }
     @State private var open = false
     @State private var editing = false
     @State private var wentWell = ""
@@ -53,7 +55,7 @@ struct ReflectionSection: View {
                 }
                 if r.skipped {
                     Button("Reflect now") { model.skipReflection(false); open = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 }
                 if r.saved && !editing {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -65,7 +67,7 @@ struct ReflectionSection: View {
                             wentWell = r.wentWell; drop = r.drop; matters = r.matters
                             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { editing = true }
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                     }
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
@@ -89,6 +91,7 @@ struct ReflectionSection: View {
         .animation(MekaMotion.expand(reduced: reduceMotion), value: formShown)
         .animation(MekaMotion.expand(reduced: reduceMotion), value: r.saved)
         .onChange(of: r.weekStart) { reset() }
+        .onChange(of: formShown, initial: true) { _, shown in onFormShown(shown) }
     }
 
     /// Slice 3, as a row since walk-through week 5 (A17): "Comes on Sundays" · a menu of the times (the core's choice
@@ -141,7 +144,7 @@ struct ReflectionSection: View {
                 HStack {
                     Text(r.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(palette.accent)
+                    Image(systemName: "chevron.right").foregroundStyle(palette.textPrimary)
                         .rotationEffect(.degrees(open ? 90 : 0))
                 }
                 .contentShape(Rectangle())
@@ -167,18 +170,19 @@ struct ReflectionSection: View {
                 matters = ReflectionRules.shared.withHint(field: matters, hint: h.text)
                 goalId = h.goalId
             }
+            // Walk-through 2026-12-01 A16: a checkbox in the page's ink; Save is Review's one gold button while the form shows.
             Toggle("Also keep what went well in Wins", isOn: $keepWins)
                 .toggleStyle(.checkbox)
                 .font(MekaType.itemMeta)
                 .foregroundStyle(palette.textSecondary)
             HStack(spacing: MekaSpace.m) {
-                Button("Save") { save() }
+                Button(ReviewPageGold.shared.SAVE) { save() }
                     .buttonStyle(.borderedProminent)
                     .tint(palette.accent)
                     .keyboardShortcut(.return, modifiers: .command)
                 if !r.saved {
                     Button("Skip this week") { model.skipReflection(true) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 }
             }
         }
@@ -216,9 +220,10 @@ struct ReflectionSection: View {
                         } label: {
                             Text((added ? "✓ " : "+ ") + h.text)
                                 .font(MekaType.caption).lineLimit(1)
-                                .foregroundStyle(added ? palette.onAccent : palette.textPrimary)
+                                // Walk-through 2026-12-01 A16: an added suggestion is filled in the page's ink, not gold.
+                                .foregroundStyle(added ? palette.background : palette.textPrimary)
                                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                                .background(added ? palette.accent : palette.surfaceRaised, in: Capsule())
+                                .background(added ? palette.textPrimary : palette.surfaceRaised, in: Capsule())
                         }
                         .buttonStyle(MekaPressStyle())
                         .disabled(added)
@@ -248,9 +253,9 @@ struct ReflectionSection: View {
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { journalOpen.toggle() }
         } label: {
             HStack {
-                Text(r.journalTitle).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                Text(r.journalTitle).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(palette.accent)
+                Image(systemName: "chevron.right").foregroundStyle(palette.textPrimary)
                     .rotationEffect(.degrees(journalOpen ? -90 : 0))
             }
             .contentShape(Rectangle())

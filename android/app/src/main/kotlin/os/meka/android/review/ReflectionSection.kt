@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +46,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
+import os.meka.android.ask.goldAction
 import os.meka.android.goals.fold
 import os.meka.android.goals.unfold
 import os.meka.android.today.SectionLabel
@@ -57,6 +59,7 @@ import os.meka.core.domain.ReflectionHint
 import os.meka.core.domain.ReflectionRules
 import os.meka.core.domain.ReflectionSaved
 import os.meka.core.domain.ReflectionView
+import os.meka.core.domain.ReviewPageGold
 
 /** What the reflection section can do; the route turns each into a core call with its haptic. */
 internal class ReflectionActions(
@@ -67,6 +70,8 @@ internal class ReflectionActions(
     val tick: () -> Unit,
     /** Slice 3: when on Sunday the review and reflection come (minutes after midnight). */
     val setTime: (Int) -> Unit = {},
+    /** Walk-through 2026-12-01 A16: whether the form shows, so "Done reviewing" steps back to an outline while it does. */
+    val formShown: (Boolean) -> Unit = {},
 )
 
 /**
@@ -102,6 +107,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
     var open by rememberSaveable(r.weekStart) { mutableStateOf(r.asking) }
     var editing by rememberSaveable(r.weekStart) { mutableStateOf(false) }
     val formShown = (open || r.asking) && (!r.saved || editing) && !r.skipped
+    LaunchedEffect(formShown) { act.formShown(formShown) }
     val titleColor by animateColorAsState(if (r.asking) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "reflect-title")
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.l).clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
@@ -120,7 +126,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
             Text(r.title, style = MekaType.itemTitle, color = titleColor, modifier = Modifier.weight(1f))
             if (!r.saved && !r.skipped && !r.asking) {
                 val turn by animateFloatAsState(if (open) 90f else 0f, if (reduced) MekaMotion.appear<Float>(true) else MekaMotion.expand<Float>(false), label = "reflect-chevron")
-                Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(turn))
+                Text("›", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.rotate(turn))
             }
         }
         Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "reflect-line") { l ->
@@ -192,13 +198,15 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
             act.tick(); matters = ReflectionRules.withHint(matters, h.text); goalId = h.goalId
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            ReflectChip("Also keep in Wins", keepWins) { act.tick(); keepWins = !keepWins }
+            ReflectChip(ReviewPageGold.KEEP_WINS, keepWins, Modifier.testTag("reflect-keep-wins")) { act.tick(); keepWins = !keepWins }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Save", style = MekaType.itemTitle, color = Meka.colors.onAccent,
-                // Quality gate slice 62: a 48 dp touch around the same pill.
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+                ReviewPageGold.SAVE, style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                // Quality gate slice 62: a 48 dp touch around the same pill. Walk-through 2026-12-01 A16: Review's one
+                // gold button while the form shows.
+                modifier = Modifier.semantics { goldAction = ReviewPageGold.gold(ReviewPageGold.SAVE, reflecting = true) }
+                    .testTag("reflect-save").clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.Button) {
                         act.save(wentWell, drop, matters, goalId, keepWins)
                         if (wentWell.isNotBlank() || drop.isNotBlank() || matters.isNotBlank()) onSaved()
@@ -256,8 +264,9 @@ private fun Answer(label: String, text: String) {
 
 @Composable
 private fun TextAction(label: String, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A16: Reflect now, Edit and Skip this week in the page's ink; Undo stays a gold link.
     Text(
-        label, style = MekaType.itemMeta, color = Meka.colors.accent,
+        label, style = MekaType.itemMeta, color = if (label in ReviewPageGold.INK) Meka.colors.textPrimary else Meka.colors.accent,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClick)
             .minTouch().padding(vertical = MekaSpace.xs),
     )
@@ -277,8 +286,8 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
                 .minTouch().padding(vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(r.journalTitle, style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.weight(1f))
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.rotate(turn))
+            Text(r.journalTitle, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text("›", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.rotate(turn))
         }
         removed?.let { e ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -321,13 +330,14 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
 /**
  * A choice chip in the reflection (the suggestions, Also keep in Wins, the times): the pill drawn as Lists' chips,
  * answering a 48 dp touch (quality gate slice 62; Lists' Chip is ~32 dp to tap); a long suggestion takes two lines.
+ * Walk-through 2026-12-01 A16: lit, it is filled in the page's ink, not gold (Save is the one gold button).
  */
 @Composable
 private fun ReflectChip(label: String, lit: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "reflect-chip")
+    val bg by animateColorAsState(if (lit) Meka.colors.textPrimary else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "reflect-chip")
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 2,
-        modifier = modifier.semantics { selected = lit }.clip(RoundedCornerShape(MekaRadius.pill))
+        label, style = MekaType.caption, color = if (lit) Meka.colors.background else Meka.colors.textPrimary, maxLines = 2,
+        modifier = modifier.semantics { selected = lit; goldAction = false }.clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }.minTouch()
             .clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
