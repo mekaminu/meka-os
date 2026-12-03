@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Walk-through week 5, A17: each moment's switch and How often are a menu under the label saying what's chosen
 /// (`SpeakUpChoiceRules`), as the Fold's row and sheet, not an open Turn on / Turn off or "Up to 3 a day" pill; Mute for
-/// 2 hours / Speak again now stays a button.
+/// 2 hours / Speak again now stays a button. Week 6, A17: the setting's name sits beside its menu on one row, with no
+/// "YOUR TRAIN" heading over it (`SpeakUpChoiceRules.heading`); Mute keeps its heading.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; a button presses in with a tick haptic and the status
 /// line blends to the accent while on (`themeBlend`, the words cross-fade). Reduce Motion: cross-fades.
@@ -48,11 +49,18 @@ struct SpeakUpSheet: View {
                 .staggeredAppear(0)
                 ForEach(Array(v.sections.enumerated()), id: \.offset) { i, s in
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(s.label.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                            .foregroundStyle(palette.textTertiary)
-                            .accessibilityAddTraits(.isHeader)
+                        // Walk-through week 6, A17: a choice's row names it (as the Fold's), so only Mute has a heading.
+                        if let heading = choices.heading(s: s) {
+                            Text(heading.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                                .foregroundStyle(palette.textTertiary)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         if let sheet = choices.sheet(s: s) {
-                            choiceMenu(sheet, s.label)
+                            HStack(spacing: MekaSpace.xs) {
+                                Text(LoneWordGlue.shared.kept(line: s.label)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                                Spacer(minLength: MekaSpace.xs)
+                                choiceMenu(sheet, s.label)
+                            }
                         } else {
                             Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
                                 .contentTransition(.opacity)

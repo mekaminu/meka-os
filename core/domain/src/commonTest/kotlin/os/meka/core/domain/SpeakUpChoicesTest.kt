@@ -56,4 +56,16 @@ class SpeakUpChoicesTest {
         assertNull(SpeakUpChoiceRules.namedOften(often, SpeakOften.LESS.name))
         assertNull(SpeakUpChoiceRules.namedOn(often, SpeakUpChoiceRules.ON))
     }
+
+    @Test
+    fun aChoiceIsNamedOnceByItsRowMuteKeepsItsHeading() {
+        val v = view()
+        v.sections.filter { SpeakUpChoiceRules.isChoice(it) }.forEach { s ->
+            assertNull(SpeakUpChoiceRules.heading(s), "${s.label} has a heading over a row that names it")
+            assertEquals(s.label, SpeakUpChoiceRules.row(s)!!.title)
+        }
+        val mute = v.sections.single { it.label == SpeakUpRules.MUTE_LABEL }
+        assertEquals(SpeakUpRules.MUTE_LABEL, SpeakUpChoiceRules.heading(mute))
+        assertEquals(1, v.sections.count { SpeakUpChoiceRules.heading(it) != null })
+    }
 }

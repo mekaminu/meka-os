@@ -29,6 +29,12 @@ object SpeakUpChoiceRules {
     /** Whether [s] is a choice shown as a row (a moment's switch or How often), not a button. */
     fun isChoice(s: TalkSetupSection): Boolean = moment(s) != null || s.label == SpeakUpRules.OFTEN_LABEL
 
+    /**
+     * The heading over a section, or null for a choice: its row already names it ("Your train" · "On" ›), so a header
+     * saying "YOUR TRAIN" over it said every setting's name twice (walk-through week 6, A17). Mute keeps its heading.
+     */
+    fun heading(s: TalkSetupSection): String? = s.label.takeUnless { isChoice(s) }
+
     /** The row for a choice section ("Your train" · "On"), or null for Mute. */
     fun row(s: TalkSetupSection): NotifyChoiceRow? {
         if (!isChoice(s)) return null

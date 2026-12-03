@@ -57,6 +57,9 @@ import os.meka.core.facade.MekaCore
  * ("Your train" · "On" ›) opening a sheet of its choices ([SpeakUpChoiceRules]), not an open Turn on / Turn off or
  * "Up to 3 a day" pill; Mute for 2 hours / Speak again now stays a button (an action for the next two hours).
  *
+ * Walk-through week 6, A17: a choice row is the section's only name (no "YOUR TRAIN" header over "Your train" · "On" ›);
+ * Mute keeps its heading ([SpeakUpChoiceRules.heading]).
+ *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; sections stagger in 40 ms apart; a
  * button presses in with a tick haptic and the status line blends to the accent while on. Reduced motion: cross-fades.
  * Quality gate slice 55: the intro said short with How it works opening the rest, and Turn off / Mute drawn as 32 dp pills
@@ -132,7 +135,10 @@ fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLett
 @Composable
 internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, onAction: () -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Text(s.label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
+        // Walk-through week 6, A17: a choice's row names it, so only Mute has a heading (never "YOUR TRAIN" over "Your train").
+        SpeakUpChoiceRules.heading(s)?.let { h ->
+            Text(h.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
+        }
         // A choice is a row saying what's chosen, opening its sheet (walk-through week 5, A17).
         val row = SpeakUpChoiceRules.row(s)
         if (row != null) {

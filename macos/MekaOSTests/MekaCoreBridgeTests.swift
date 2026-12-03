@@ -3804,6 +3804,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         let mute = TalkSetupSection(label: SpeakUpRules.shared.MUTE_LABEL, status: "Not muted", lit: false, steps: [], action: SpeakUpRules.shared.MUTE_ACTION)
         XCTAssertFalse(rules.isChoice(s: mute))
         XCTAssertNil(rules.sheet(s: mute))
+        // Week 6, A17: a choice's row names it, so only Mute has a heading.
+        XCTAssertNil(rules.heading(s: urgent))
+        XCTAssertNil(rules.heading(s: often))
+        XCTAssertEqual(rules.heading(s: mute), SpeakUpRules.shared.MUTE_LABEL)
     }
 
     func testWeekAheadChoicesReachSwift() {

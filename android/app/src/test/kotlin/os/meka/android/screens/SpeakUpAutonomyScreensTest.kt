@@ -198,7 +198,8 @@ class SpeakUpAutonomyScreensTest {
             }
         }
         val v = runBlocking { core.speakUpView() }
-        until { onScreen(SpeakMoment.URGENT.label.uppercase()) }
+        val firstRow = SpeakUpChoiceRules.row(v.sections.first())!!.spoken
+        until { compose.onAllNodes(hasContentDescription(firstRow)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         val lines = listOf(v.introShort, v.footer) + v.sections.flatMap { it.steps + it.status }
         checks(name, "speak-up", SpeakUpRules.TITLE, lines)
@@ -220,6 +221,10 @@ class SpeakUpAutonomyScreensTest {
             if (compose.onAllNodes(hasTestTag("touch-pill") and hasText(word, substring = false), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                 fail("$name: \"$word\" is still an open pill on the page")
             }
+        }
+        // Walk-through week 6, A17: each setting's name is said once, by its row, with no "YOUR TRAIN" header over it.
+        v.sections.filter { SpeakUpChoiceRules.isChoice(it) }.forEach { s ->
+            if (ScreenShots.texts(compose).any { DateGlue.plain(it) == s.label.uppercase() }) fail("$name: \"${s.label.uppercase()}\" heads the row that names it")
         }
         val mute = v.sections.last()
         when (fill) {
@@ -253,7 +258,7 @@ class SpeakUpAutonomyScreensTest {
         val (last, differs) = when (fill) {
             Fill.EMPTY -> return
             Fill.ONE -> "Muted till 19:15" to listOf("Muted till 19:15", SpeakUpRules.UNMUTE_ACTION)
-            Fill.MANY -> "Said today: 0 of 3" to listOf("Said today: 0 of 3", "Muted till 19:15", SpeakMoment.REPLY.label.uppercase(), SpeakMoment.PRESSURE.label.uppercase())
+            Fill.MANY -> "Said today: 0 of 3" to listOf("Said today: 0 of 3", "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
         }
         val topIsCopy = theme == ThemeChoice.DARK && !ScreenShots.anyOnScreen(compose, differs)
         // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn.
