@@ -8757,3 +8757,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
 - Tests: `SpamProtectionTest` (the summary; the title line with and without Blocked calls); `CallSpamFacadeTest`;
   `TalkActivityScreensTest` ("calls stopped" drawn once, on the card; "1 number in the last 30 days" shown). Core,
   Fold + Mac; Mac checked nightly. core-verify 5039 tests green.
+  65492c7, ci run 47106778469 green.
