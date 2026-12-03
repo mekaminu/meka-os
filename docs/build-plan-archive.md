@@ -8832,4 +8832,4 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   change alike. The blank page's two gold buttons were already one (quietAdd, week 5 A15).
 - Tests: `TripsPageTest.aTileAndTheEmptyCardUnderItSayNoneOnce`; `PlansPlacesScreensTest` fails on "Nothing booked
   yet", "None in the Vault" or "No trips yet" on a filled Trips page. Core, Fold + Mac; Mac checked nightly.
-  core-verify 5043 tests green.
+  core-verify 5043 tests green. 7284e2a + b92f043 (the shot check first caught All set's tile too); ci run 47158295868 green.
