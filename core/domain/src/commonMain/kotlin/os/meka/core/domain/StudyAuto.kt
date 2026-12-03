@@ -195,7 +195,24 @@ object StudyAutoRules {
      * longer than a 45 min session, so they run over." From his calendar: "… longer than its session in your calendar,
      * so it runs over." Null when every suggested lesson fits its day's session (or [sessions] are unknown).
      */
-    fun over(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): String? {
+    fun over(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): String? =
+        overParts(courseId, lessons, fromCalendar, sessions)?.first
+
+    /**
+     * Walk-through 2026-12-01 A15 (g4b 6): the line said "1 h sessions fit every lesson" with no way to take it there.
+     * The session length [over] names as fitting every lesson, for the card's quiet "Use 1 h sessions"; null when the
+     * line names none (every lesson fits, the sessions are his calendar's, or no choice is long enough).
+     */
+    fun fitsAll(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): Int? =
+        overParts(courseId, lessons, fromCalendar, sessions)?.second
+
+    /** "Use 1 h sessions": the card's action taking the plan to [mins]-minute sessions. */
+    fun useLabel(mins: Int): String = "Use ${StudyRules.minsLabel(mins)} sessions"
+
+    /** What a tap on [useLabel] did: "Each session is 1 h now". */
+    fun usedLine(mins: Int): String = "Each session is ${StudyRules.minsLabel(mins)} now"
+
+    private fun overParts(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): Pair<String, Int?>? {
         val mine = sessions.filter { it.courseId == courseId }
         if (mine.isEmpty()) return null
         val room = mine.groupBy { it.day }.mapValues { (_, s) -> s.sumOf { it.mins } }
@@ -213,11 +230,11 @@ object StudyAutoRules {
             else -> "${long[0].title} and ${long.size - 1} more are"
         }
         val runs = if (long.size == 1) "it runs over" else "they run over"
-        if (fromCalendar) return "$who longer than ${if (long.size == 1) "its session" else "their sessions"} in your calendar, so $runs."
+        if (fromCalendar) return "$who longer than ${if (long.size == 1) "its session" else "their sessions"} in your calendar, so $runs." to null
         val longest = course.filter { !it.done }.maxOf { len(it) }
         val fitsAll = StudyRules.SESSION_CHOICES.firstOrNull { it > sessionMins && it >= longest }
         val head = "$who longer than a ${StudyRules.minsLabel(sessionMins)} session"
-        return if (fitsAll != null) "$head: ${StudyRules.minsLabel(fitsAll)} sessions fit every lesson." else "$head, so $runs."
+        return if (fitsAll != null) "$head: ${StudyRules.minsLabel(fitsAll)} sessions fit every lesson." to fitsAll else "$head, so $runs." to null
     }
 }
 

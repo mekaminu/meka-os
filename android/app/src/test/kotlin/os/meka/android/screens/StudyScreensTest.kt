@@ -204,6 +204,42 @@ class StudyScreensTest {
 
     @Test
     @Config(qualifiers = ScreenShots.COVER)
+    fun theSessionThatFitsEveryLessonIsOneTapAndTheWeekIsNeverCut() {
+        // Walk-through 2026-12-01 A15 (g4b 6): the plan said "1 h sessions fit every lesson" with no way to take it
+        // there, and THIS WEEK cut "Welcome and setup + 2 more ·…".
+        val (core, id) = filled(ThemeChoice.DARK)
+        runBlocking {
+            core.setStudyFinish(id, fourWeeks)
+            core.setStudySlot(id, "train", true)
+            core.setStudySlot(id, "sat", true)
+            core.tick()
+        }
+        show(core, id)
+        val name = "cover-dark-plan-fit"
+        val c = core.studyView.value.course(id)!!
+        assertEquals(60, c.fitsAll, "${c.suggested}")
+        // Every row of the week, its lessons and length whole: no "…" on any.
+        scrollTo(hasTestTag("study-week"))
+        val drawn = c.week.map { os.meka.core.domain.LoneWordGlue.measured(it.lessons) }
+        assertTrue(ScreenShots.assertNotEllipsized(compose, name, drawn) > 0, "$name: no week row checked")
+        scrollTo(hasTestTag("study-fit-all"))
+        ScreenShots.assertShows(compose, name, "Use 1 h sessions")
+        ScreenShots.assertTallTarget(compose, name, hasTestTag("study-fit-all"))
+        compose.onNodeWithTag("study-fit-all").performClick()
+        // The plan's row says 1 h in the next frame; the action folds away.
+        compose.mainClock.advanceTimeBy(16L)
+        ScreenShots.assertShows(compose, name, StudyPlanChoiceRules.sessionRow(c.planInput.withSession(60)).spoken)
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(5_000L) { core.studyView.value.course(id)!!.planInput.sessionMins == 60 }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("study-fit-all").assertCountEquals(0)
+        val after = core.studyView.value.course(id)!!
+        assertEquals(null, after.fitsAll)
+        assertTrue(after.suggested?.contains("fit every lesson") != true, "$name: ${after.suggested}")
+    }
+
+    @Test
+    @Config(qualifiers = ScreenShots.COVER)
     fun besideItsMockupThePlanIsRowsAndTheFieldWaitsBehindTheDashedRow() {
         // Walk-through week 5, A17: the plan's choices are card rows saying what's chosen, never open chip rows (the finish
         // dates sat two to a row as chips); and a course with lessons shows "+ Add lessons" at the foot instead of an open
@@ -478,7 +514,7 @@ class StudyScreensTest {
         ScreenShots.assertShows(compose, "cover-dark-this-week", "Evening · 1 h session")
         // A15 (g4b 9): each row's lesson and place lines are never cut.
         val week = core.studyView.value.course(id)!!.week
-        ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { it.lessons } + week.map { it.place })
+        ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { os.meka.core.domain.LoneWordGlue.measured(it.lessons) } + week.map { it.place })
         compose.onNodeWithTag("study-week-button-$today").performClick()
         compose.mainClock.advanceTimeBy(16L)
         compose.onNode(hasContentDescription("Done, tick 1 lessons"), useUnmergedTree = true).assertExists()

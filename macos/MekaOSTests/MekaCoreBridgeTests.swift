@@ -3543,6 +3543,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(choices.sessionSheet(i: i).choices.map { $0.label }, ["30 min", "45 min", "1 h"])
         XCTAssertEqual(choices.sessionNamed(name: "60")?.int32Value, 60)
         XCTAssertNil(choices.sessionNamed(name: "x"))
+        // Walk-through 2026-12-01 A15 (g4b 6): the length that fits every lesson is offered as one action.
+        XCTAssertEqual(StudyAutoRules.shared.useLabel(mins: 60), "Use 1 h sessions")
         XCTAssertEqual(choices.slotsRow(i: i).value, "Train mornings")
         XCTAssertEqual(choices.slotsSheet(i: i).choices.filter { $0.lit }.map { $0.name }, ["train"])
         // Walk-through 2026-11-22 g4b 6: each time says which days it is, so Evenings never reads as every evening.

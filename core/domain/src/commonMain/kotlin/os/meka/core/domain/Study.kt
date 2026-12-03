@@ -212,6 +212,11 @@ data class StudyCourseView(
      * ([StudyAutoRules.line]); null when nothing is suggested.
      */
     val suggested: String? = null,
+    /**
+     * Walk-through 2026-12-01 A15 (g4b 6): the session length [suggested] says fits every lesson, which the card offers
+     * as "Use 1 h sessions" ([StudyAutoRules.fitsAll]); null when the line names none.
+     */
+    val fitsAll: Int? = null,
     /** Slice 2b part 2: THIS WEEK, the course's sessions from today for a week with Start and Done ([StudyWeekRules.rows]). */
     val week: List<StudyWeekRow> = emptyList(),
     /** Walk-through 2026-12-01 A15: the card's heading, "This week" or "Next 7 days" ([StudyWeekRules.label]). */
@@ -575,6 +580,7 @@ object StudyRules {
             plan = plan(input), planInput = input,
             deleted = deletedRows(course.id, deleted, nowMs),
             suggested = StudyAutoRules.line(course.id, lessons, fromCalendar, sessions),
+            fitsAll = StudyAutoRules.line(course.id, lessons, fromCalendar, sessions)?.let { StudyAutoRules.fitsAll(course.id, lessons, fromCalendar, sessions) },
             week = week,
             weekLabel = StudyWeekRules.label(week, today),
             nudge = course.nudge,

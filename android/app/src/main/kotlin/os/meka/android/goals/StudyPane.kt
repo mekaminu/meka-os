@@ -112,6 +112,7 @@ import os.meka.android.lists.Field
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.ChecklistRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.StudyAutoRules
 import os.meka.core.domain.StudyAdded
 import os.meka.core.domain.StudyChip
 import os.meka.core.domain.StudyPlanInput
@@ -507,10 +508,15 @@ internal fun StudyPane(
         }
         if (total > 0 && !c.allDone) item(key = "plan") {
             // Walk-through week 5, A17: the plan's choices are rows opening sheets, not open chip rows.
+            val input = if (planTap.isEmpty) c.planInput else planTap.applyTo(c.planInput)
             PlanCard(
-                plan, if (planTap.isEmpty) c.planInput else planTap.applyTo(c.planInput), c.suggested,
+                plan, input, c.suggested,
                 Modifier.padding(top = MekaSpace.l).appear(rememberAppearance(1)),
                 onOpen = { planSheet = it },
+                // Walk-through 2026-12-01 A15 (g4b 6): the length the line says fits every lesson is one tap away; it
+                // goes the moment the plan is taken there (the tap shows at once, the write after).
+                fitsAll = c.fitsAll?.takeIf { it > input.sessionMins },
+                onFit = { mins -> choose(planTap.copy(session = mins)) { core.setStudySession(courseId, mins) } },
             )
         }
         if (c.week.isNotEmpty()) item(key = "week") {
@@ -846,7 +852,9 @@ private fun WeekCard(
                         // Walk-through 2026-11-08 A9: "Welcome and se…" cut the lesson's name; it wraps to a second line.
                         // A15 (g4b 9): held whole, "and setup · 30 min" is wider than this narrow column and broke
                         // mid-word (CI run 44027724729), so the lesson's name wraps as it is.
-                        row.lessons, style = MekaType.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        // Walk-through 2026-12-01 A15 (g4b 6): two lines cut "Welcome and setup + 2 more ·…"; the row
+                        // grows instead, its length and count held whole (a lesson's name is at most 80 characters).
+                        studyShown(row.lessons), style = MekaType.body,
                         color = if (row.catchUp) Meka.colors.textTertiary else Meka.colors.textPrimary,
                     )
                     Crossfade(note ?: row.place, animationSpec = MekaMotion.appear(reduced), label = "study-week-where") { line ->
@@ -953,7 +961,10 @@ internal data class PlanTap(val finish: Long? = null, val session: Int? = null, 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanCard(plan: StudyPlanView, input: StudyPlanInput, suggested: String?, modifier: Modifier, onOpen: (PlanSheet) -> Unit) {
+private fun PlanCard(
+    plan: StudyPlanView, input: StudyPlanInput, suggested: String?, modifier: Modifier, onOpen: (PlanSheet) -> Unit,
+    fitsAll: Int? = null, onFit: (Int) -> Unit = {},
+) {
     val reduced = Meka.reducedMotion
     Column(modifier.fillMaxWidth().testTag("study-plan"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(
@@ -983,6 +994,19 @@ private fun PlanCard(plan: StudyPlanView, input: StudyPlanInput, suggested: Stri
                 Crossfade(suggested.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "study-suggested") { line ->
                     Text(studyShown(line), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("study-suggested"))
                 }
+            }
+            // Walk-through 2026-12-01 A15 (g4b 6): "1 h sessions fit every lesson" now takes him there: a quiet accent
+            // action (the card keeps no gold button), gone once the plan's sessions are that long.
+            AnimatedVisibility(fitsAll != null, enter = unfold(), exit = fold()) {
+                // While it folds away the plan is already at that length, so the label holds still.
+                val last = fitsAll ?: input.sessionMins
+                val label = StudyAutoRules.useLabel(last)
+                Text(
+                    label, style = MekaType.captionStrong, color = Meka.colors.accent,
+                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onFit(last) }
+                        .semantics { contentDescription = "$label, so every lesson fits its session" }.minTouch()
+                        .padding(vertical = MekaSpace.xxs).testTag("study-fit-all"),
+                )
             }
         }
         AnimatedVisibility(plan.obi != null, enter = unfold(), exit = fold()) {

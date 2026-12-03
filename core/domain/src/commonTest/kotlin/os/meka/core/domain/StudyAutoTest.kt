@@ -141,6 +141,27 @@ class StudyAutoTest {
     }
 
     @Test
+    fun theLengthThatFitsEveryLessonIsOneTapAway() {
+        // Walk-through 2026-12-01 A15 (g4b 6): "1 h sessions fit every lesson" with no way to take the plan there.
+        val c = course.copy(sessionMins = 45, slots = setOf("train", "sat"))
+        val left = listOf(lesson("Pivot", 60, 1), lesson("Charts", 40, 2), lesson("Lookups", 50, 3))
+        val sessions = (0L..2L).map { StudySession(mon + it, 45, "c1") }
+        val out = StudyAutoRules.suggest(listOf(c), left, sessions, mon, dayOf)
+        assertEquals(60, StudyAutoRules.fitsAll("c1", out, false, sessions))
+        assertEquals(60, StudyRules.view(c, out, mon, sessions = sessions).fitsAll)
+        assertEquals("Use 1 h sessions", StudyAutoRules.useLabel(60))
+        assertEquals("Each session is 1 h now", StudyAutoRules.usedLine(60))
+        // From his calendar, too long for any choice, or once taken there: nothing to offer.
+        assertNull(StudyAutoRules.fitsAll("c1", out, true, sessions))
+        val long = StudyAutoRules.suggest(listOf(c), listOf(lesson("Big", 90, 1)), sessions, mon, dayOf)
+        assertNull(StudyAutoRules.fitsAll("c1", long, false, sessions))
+        val hour = (0L..2L).map { StudySession(mon + it, 60, "c1") }
+        val taken = StudyAutoRules.suggest(listOf(c.copy(sessionMins = 60)), left, hour, mon, dayOf)
+        assertNull(StudyAutoRules.fitsAll("c1", taken, false, hour))
+        assertNull(StudyRules.view(c.copy(sessionMins = 60), taken, mon, sessions = hour).fitsAll)
+    }
+
+    @Test
     fun theCourseShowsSuggestionsQuietlyWithTheirLine() {
         val lessons = StudyAutoRules.suggest(
             listOf(course), listOf(lesson("a", 30, 1), lesson("b", 30, 2), lesson("c", 30, 3), lesson("d", 30, 4)),

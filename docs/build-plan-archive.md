@@ -8590,3 +8590,15 @@ Walk-through 2026-12-01: 583 changed shots read by seventeen fresh reviewers; ra
   place (`StudyWeekRow.where`). Tests: `StudyWeekTest.fromAWednesdayTheSevenDaysAreTheNextSevenNotThisWeek`, the picked
   times test's Tuesday row, `StudyScreensTest.thisWeeksSessionStartsAndIsDoneInTheNextFrame` ("NEXT 7 DAYS", no "THIS
   WEEK", "Evening · 1 h session"). Core, Fold + Mac; Mac checked nightly. core-verify 5023 tests green. 9a0c0c5, ci run 46995817132 green.
+- **A15 slice 43 (2026-12-03, A15 finished): the session that fits every lesson is one tap, and THIS WEEK is never cut (g4b 6).**
+  Confirmed in the code: `StudyAutoRules.over` named "1 h sessions fit every lesson" but nothing on the card acted on it
+  (the length is chosen behind the Each session row's sheet), and the Fold's week row held `row.lessons` to two lines with
+  an ellipsis, so "Welcome and setup + 2 more · 1 h 45" was cut to "+ 2 more ·…" on the closed Fold (the Mac's to two lines
+  too). `StudyAutoRules.fitsAll` gives the length the line names (null from his calendar, when no choice is long enough or
+  every lesson fits), `StudyCourseView.fitsAll` carries it, and the plan card shows a quiet accent "Use 1 h sessions"
+  (`useLabel`; 48 dp target; no second gold button) that writes the session through the same optimistic tap as the sheet;
+  it folds away once the plan's sessions are that long. The week row's lessons are drawn through `LoneWordGlue.measured`
+  with no line cap on both apps. Tests: `StudyAutoTest.theLengthThatFitsEveryLessonIsOneTapAway`,
+  `StudyScreensTest.theSessionThatFitsEveryLessonIsOneTapAndTheWeekIsNeverCut` (no week row ellipsized, the tap shows 1 h
+  in the next frame, the action and the over line gone after), the this-week shot's not-cut check now reads the drawn
+  lines, `MekaCoreBridgeTests.testStudyPlanChoicesReachSwift`. Core, Fold + Mac; Mac checked nightly. core-verify 5024 tests green.

@@ -663,6 +663,21 @@ struct StudySheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
+            // Walk-through 2026-12-01 A15 (g4b 6): "1 h sessions fit every lesson" takes him there in one click, a quiet
+            // accent action like the Fold's, gone once the plan's sessions are that long.
+            if let fits = c.fitsAll?.int32Value, fits > input(c).sessionMins {
+                let label = StudyAutoRules.shared.useLabel(mins: fits)
+                Button(label) {
+                    let before = tapSession
+                    tapSession = fits
+                    Task { if !(await model.setStudySession(id, mins: fits)) { tapSession = before } }
+                }
+                .buttonStyle(MekaPressStyle())
+                .font(MekaType.captionStrong)
+                .foregroundStyle(palette.accent)
+                .accessibilityLabel("\(label), so every lesson fits its session")
+                .transition(.opacity)
+            }
             if let obi = p.obi {
                 HStack(alignment: .top, spacing: MekaSpace.xs) {
                     Circle().fill(RadialGradient(colors: [palette.accent.opacity(0.9), palette.accent.opacity(0.45)], center: .center, startRadius: 0, endRadius: 8))
@@ -697,7 +712,10 @@ struct StudySheet: View {
                     }
                     .frame(width: 52, alignment: .leading)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(row.lessons).font(MekaType.body).lineLimit(1...2) // walk-through A9: the lesson's name wraps, not cut
+                        // Walk-through A9: the lesson's name wraps, not cut; 2026-12-01 A15 (g4b 6): two lines cut "+ 2
+                        // more ·…", so the row grows, its count and length held whole.
+                        Text(LoneWordGlue.shared.measured(line: row.lessons)).font(MekaType.body)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(row.catchUp ? palette.textTertiary : palette.textPrimary)
                         Text(note ?? row.place).font(MekaType.caption).lineLimit(1)
                             .foregroundStyle(note != nil ? palette.accent : palette.textSecondary)
