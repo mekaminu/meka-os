@@ -3553,6 +3553,18 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(WeekAheadView.companion.EMPTY.protectedLine)
     }
 
+    func testReflectAnswersReachSwift() {
+        // Walk-through 2026-12-01 A19: the reflection's questions are rows opening sheets; an idea goes in as a line.
+        let rules = ReflectAnswerRules.shared
+        XCTAssertEqual(rules.row(prompt: "What went well?", text: "", ideas: 4).value, "Not written · 4 ideas")
+        XCTAssertEqual(rules.value(text: "Ran the retro\nThree runs", ideas: 0), "2 lines")
+        XCTAssertEqual(rules.sheet(prompt: "What to drop?").addLabel, rules.DONE)
+        let typed = ReflectionRules.shared.withHint(field: "", hint: "Three runs")
+        XCTAssertTrue(rules.added(text: typed, idea: "Three runs"))
+        XCTAssertEqual(rules.ideaLabel(text: typed, idea: "Three runs"), "✓ Three runs")
+        XCTAssertTrue(rules.canDone(typed: ""))
+    }
+
     func testStudyLessonChoicesReachSwift() {
         // Walk-through 2026-12-01 A19: a lesson's Plan for menu and the selection bar's are the core's sheets; a pick
         // sends back only the choice's name (an epoch day, pick, none or several).

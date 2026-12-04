@@ -7,7 +7,7 @@ import SwiftUI
 /// one thing's goal one of next week's goals. Open and lit from Sunday 18:00 through Monday; otherwise folded behind
 /// "Reflect now". Earlier weeks are in "Your reflections". Only Strings and Bools cross to the core.
 ///
-/// Motion: the form unfolds/folds on the expand spring (the chevron turns); a suggestion lights as it is added; the
+/// Motion: the form unfolds/folds on the expand spring (the chevron turns); a question's sheet slides in; an added idea dims; the
 /// lines cross-fade; Save folds the form into the saved answers; the journal unfolds its weeks, staggered.
 /// Reduce Motion: cross-fades.
 struct ReflectionSection: View {
@@ -27,6 +27,7 @@ struct ReflectionSection: View {
     @State private var said: (week: Int64, said: CoreModel.ReflectionSaid)?
     @State private var journalOpen = false
     @State private var removed: (week: Int64, label: String)?
+    @State private var asking: ReflectAsk?
 
     private var r: ReflectionView { reflection }
     private var folds: Bool { !r.saved && !r.skipped && !r.asking }
@@ -131,7 +132,7 @@ struct ReflectionSection: View {
     }
 
     private func reset() {
-        open = false; editing = false; wentWell = ""; drop = ""; matters = ""; goalId = nil; keepWins = true
+        open = false; editing = false; wentWell = ""; drop = ""; matters = ""; goalId = nil; keepWins = true; asking = nil
     }
 
     @ViewBuilder
@@ -158,23 +159,19 @@ struct ReflectionSection: View {
         }
     }
 
+    /// Walk-through 2026-12-01 A19: one row per question (what is written on the right, a sheet to write it), not three
+    /// open boxes with chip rows under them; Also keep in Wins stays a checkbox in the page's ink.
     private var form: some View {
-        VStack(alignment: .leading, spacing: MekaSpace.m) {
-            prompt(r.wentWellPrompt, $wentWell, r.wentWellHints) { h in
-                wentWell = ReflectionRules.shared.withHint(field: wentWell, hint: h.text)
-            }
-            prompt(r.dropPrompt, $drop, r.dropHints) { h in
-                drop = ReflectionRules.shared.withHint(field: drop, hint: h.text)
-            }
-            prompt(r.mattersPrompt, $matters, r.mattersHints) { h in
-                matters = ReflectionRules.shared.withHint(field: matters, hint: h.text)
-                goalId = h.goalId
-            }
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            answerRow(r.wentWellPrompt, wentWell, r.wentWellHints.count, .wentWell)
+            answerRow(r.dropPrompt, drop, r.dropHints.count, .drop)
+            answerRow(r.mattersPrompt, matters, r.mattersHints.count, .matters)
             // Walk-through 2026-12-01 A16: a checkbox in the page's ink; Save is Review's one gold button while the form shows.
             Toggle("Also keep what went well in Wins", isOn: $keepWins)
                 .toggleStyle(.checkbox)
                 .font(MekaType.itemMeta)
                 .foregroundStyle(palette.textSecondary)
+                .padding(.top, MekaSpace.xs)
             HStack(spacing: MekaSpace.m) {
                 Button(ReviewPageGold.shared.SAVE) { save() }
                     .buttonStyle(.borderedProminent)
@@ -186,10 +183,47 @@ struct ReflectionSection: View {
                 }
             }
         }
+        .sheet(item: $asking) { ask in answerSheet(ask) }
         .onAppear {
             if r.saved && wentWell.isEmpty && drop.isEmpty && matters.isEmpty {
                 wentWell = r.wentWell; drop = r.drop; matters = r.matters
             }
+        }
+    }
+
+    private func answerRow(_ prompt: String, _ text: String, _ ideas: Int, _ ask: ReflectAsk) -> some View {
+        let row = ReflectAnswerRules.shared.row(prompt: prompt, text: text, ideas: Int32(ideas))
+        return Button {
+            MekaHaptics.tick()
+            asking = ask
+        } label: {
+            HStack(spacing: MekaSpace.xs) {
+                Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                Spacer(minLength: MekaSpace.xs)
+                Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1)
+                Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            }
+            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel(row.spoken)
+    }
+
+    @ViewBuilder
+    private func answerSheet(_ ask: ReflectAsk) -> some View {
+        switch ask {
+        case .wentWell:
+            ReflectAnswerSheet(prompt: r.wentWellPrompt, initial: wentWell, hints: r.wentWellHints, palette: palette,
+                               close: { asking = nil }) { t, _ in wentWell = t }
+        case .drop:
+            ReflectAnswerSheet(prompt: r.dropPrompt, initial: drop, hints: r.dropHints, palette: palette,
+                               close: { asking = nil }) { t, _ in drop = t }
+        case .matters:
+            ReflectAnswerSheet(prompt: r.mattersPrompt, initial: matters, hints: r.mattersHints, palette: palette,
+                               close: { asking = nil }) { t, g in matters = t; if let g { goalId = g } }
         }
     }
 
@@ -200,37 +234,6 @@ struct ReflectionSection: View {
             guard let s = await model.saveReflection(wentWell: w, drop: d, matters: m, goalId: g, keepWins: k) else { return }
             said = (week, s)
             if !s.refused { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { editing = false; open = false } }
-        }
-    }
-
-    private func prompt(_ label: String, _ text: Binding<String>, _ hints: [ReflectionHint], add: @escaping (ReflectionHint) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(label).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-            TextField("A line or two…", text: text, axis: .vertical)
-                .lineLimit(2...6)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(label)
-            if !hints.isEmpty {
-                HStack(spacing: MekaSpace.xs) {
-                    ForEach(hints, id: \.text) { h in
-                        let added = text.wrappedValue.split(separator: "\n").contains { WinRules.shared.key(text: String($0)) == WinRules.shared.key(text: h.text) }
-                        Button {
-                            MekaHaptics.tick()
-                            add(h)
-                        } label: {
-                            Text((added ? "✓ " : "+ ") + h.text)
-                                .font(MekaType.caption).lineLimit(1)
-                                // Walk-through 2026-12-01 A16: an added suggestion is filled in the page's ink, not gold.
-                                .foregroundStyle(added ? palette.background : palette.textPrimary)
-                                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                                .background(added ? palette.textPrimary : palette.surfaceRaised, in: Capsule())
-                        }
-                        .buttonStyle(MekaPressStyle())
-                        .disabled(added)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: added)
-                    }
-                }
-            }
         }
     }
 
@@ -300,5 +303,80 @@ struct ReflectionSection: View {
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
         }
+    }
+}
+
+/// Which question's sheet is open on the reflection's form (walk-through 2026-12-01 A19).
+private enum ReflectAsk: String, Identifiable {
+    case wentWell, drop, matters
+    var id: String { rawValue }
+}
+
+/// A question's sheet, the Mac twin of the Fold's `AnswerSheet` (walk-through 2026-12-01 A19): the question, a few lines
+/// to write, IDEAS FROM YOUR WEEK one a row (a click puts it in as its own line, then it reads "✓" and is dimmed), the
+/// note, Close · Done. Done hands the words (and, for the one thing, the picked idea's goal) back; Save keeps them. Only
+/// Strings cross to the core. Motion: an added idea's colour animates (Reduce Motion: at once).
+private struct ReflectAnswerSheet: View {
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+    let prompt: String
+    let initial: String
+    let hints: [ReflectionHint]
+    let palette: MekaPalette
+    let close: () -> Void
+    let done: (String, String?) -> Void
+    @State private var typed = ""
+    @State private var goal: String?
+
+    var body: some View {
+        let rules = ReflectAnswerRules.shared
+        let sheet = rules.sheet(prompt: prompt)
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(sheet.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
+            TextField(sheet.hint, text: $typed, axis: .vertical)
+                .lineLimit(3...8)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(sheet.spokenHint)
+            if !hints.isEmpty {
+                Text(rules.IDEAS).font(MekaType.sectionLabel).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xs)
+                ForEach(hints, id: \.text) { h in
+                    let added = rules.added(text: typed, idea: h.text)
+                    Button {
+                        MekaHaptics.tick()
+                        typed = ReflectionRules.shared.withHint(field: typed, hint: h.text)
+                        if let g = h.goalId { goal = g }
+                    } label: {
+                        Text(rules.ideaLabel(text: typed, idea: h.text))
+                            .font(MekaType.body)
+                            .foregroundStyle(added ? palette.textTertiary : palette.textPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                            .padding(.horizontal, MekaSpace.m)
+                            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MekaPressStyle())
+                    .disabled(added)
+                    .accessibilityLabel(rules.ideaSpoken(text: typed, idea: h.text))
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: added)
+                }
+            }
+            Text(LoneWordGlue.shared.kept(line: sheet.note)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(GoalAddRules.shared.CLOSE, action: close).keyboardShortcut(.cancelAction)
+                Button(sheet.addLabel) {
+                    let t = typed, g = goal
+                    MekaHaptics.light()
+                    done(t, g)
+                    close()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!rules.canDone(typed: typed))
+            }
+        }
+        .padding(MekaSpace.l)
+        .frame(width: 460)
+        .background(palette.surface)
+        .onAppear { typed = initial }
     }
 }

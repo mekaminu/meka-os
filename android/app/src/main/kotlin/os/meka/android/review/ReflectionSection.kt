@@ -7,18 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,14 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -47,12 +38,14 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.ask.goldAction
+import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.goals.fold
 import os.meka.android.goals.unfold
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.LoneWordGlue
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
+import os.meka.core.domain.ReflectAnswerRules
 import os.meka.core.domain.ReflectionChoiceRules
 import os.meka.core.domain.ReflectionEntry
 import os.meka.core.domain.ReflectionHint
@@ -76,13 +69,13 @@ internal class ReflectionActions(
 
 /**
  * Weekly reflection in the review (V1, slice 1): "Reflect on your week" — what went well, what to drop, one thing
- * that matters next week — each a multi-line field (the keyboard's mic dictates) with suggestions from the week's
- * facts a tap adds; Save keeps it as the week's dated entry, can keep the went-well lines in Wins and make the one
- * thing's goal one of next week's goals. Open and lit from Sunday 18:00 through Monday; otherwise folded behind
+ * that matters next week — each a row opening a sheet with a few lines to write (the keyboard's mic dictates) and ideas
+ * from the week's facts a tap adds (walk-through 2026-12-01 A19: not open boxes and chip rows); Save keeps it as the
+ * week's dated entry, can keep the went-well lines in Wins and make the one thing's goal one of next week's goals. Open and lit from Sunday 18:00 through Monday; otherwise folded behind
  * "Reflect now". Saved weeks show their three answers with Edit; earlier weeks are in "Your reflections".
  *
  * Motion: the section staggers in with the review's others; the form unfolds/folds on the expand spring (the chevron
- * turns, tick haptic); a suggestion chip lights as it is added; the lines cross-fade; Save gives a light haptic and
+ * turns, tick haptic); a question's sheet rises over a fading scrim; the lines cross-fade; Save gives a light haptic and
  * the form folds into the saved answers; the journal unfolds its weeks in place, staggered. Reduced motion: cross-fades.
  */
 internal fun LazyListScope.reflectionItems(
@@ -180,6 +173,14 @@ private fun WhenRow(r: ReflectionView, act: ReflectionActions) {
     }
 }
 
+/** Which question's sheet is open on the form (walk-through 2026-12-01 A19). */
+private enum class ReflectAsk { NONE, WENT_WELL, DROP, MATTERS }
+
+/**
+ * The form (walk-through 2026-12-01 A19: no open boxes or chip rows on the page): one row per question, each saying what
+ * is written ("Not written · 4 ideas", the first words, "2 lines") and opening [AnswerSheet]; Also keep in Wins as a row
+ * (On / Off, a tap turns it over); then Save, Review's one gold button, and Skip this week.
+ */
 @Composable
 private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit) {
     var wentWell by rememberSaveable(r.weekStart) { mutableStateOf(r.wentWell) }
@@ -187,20 +188,30 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
     var matters by rememberSaveable(r.weekStart) { mutableStateOf(r.matters) }
     var goalId by rememberSaveable(r.weekStart) { mutableStateOf<String?>(null) }
     var keepWins by rememberSaveable(r.weekStart) { mutableStateOf(true) }
-    Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-        Prompt(r.wentWellPrompt, wentWell, { wentWell = it }, r.wentWellHints) { h ->
-            act.tick(); wentWell = ReflectionRules.withHint(wentWell, h.text)
+    var asking by rememberSaveable(r.weekStart) { mutableStateOf(ReflectAsk.NONE) }
+    when (asking) {
+        ReflectAsk.WENT_WELL -> AnswerSheet(r.wentWellPrompt, wentWell, r.wentWellHints, act, { t, _ -> wentWell = t }) { asking = ReflectAsk.NONE }
+        ReflectAsk.DROP -> AnswerSheet(r.dropPrompt, drop, r.dropHints, act, { t, _ -> drop = t }) { asking = ReflectAsk.NONE }
+        ReflectAsk.MATTERS -> AnswerSheet(r.mattersPrompt, matters, r.mattersHints, act, { t, g -> matters = t; if (g != null) goalId = g }) { asking = ReflectAsk.NONE }
+        ReflectAsk.NONE -> Unit
+    }
+    Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.wentWellPrompt, wentWell, r.wentWellHints.size), Modifier.testTag("reflect-went-well"), raised = true) {
+            act.tick(); asking = ReflectAsk.WENT_WELL
         }
-        Prompt(r.dropPrompt, drop, { drop = it }, r.dropHints) { h ->
-            act.tick(); drop = ReflectionRules.withHint(drop, h.text)
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.dropPrompt, drop, r.dropHints.size), Modifier.testTag("reflect-drop"), raised = true) {
+            act.tick(); asking = ReflectAsk.DROP
         }
-        Prompt(r.mattersPrompt, matters, { matters = it }, r.mattersHints) { h ->
-            act.tick(); matters = ReflectionRules.withHint(matters, h.text); goalId = h.goalId
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.mattersPrompt, matters, r.mattersHints.size), Modifier.testTag("reflect-matters"), raised = true) {
+            act.tick(); asking = ReflectAsk.MATTERS
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            ReflectChip(ReviewPageGold.KEEP_WINS, keepWins, Modifier.testTag("reflect-keep-wins")) { act.tick(); keepWins = !keepWins }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
+        // Walk-through 2026-12-01 A16/A19: in the page's ink, a row like the others, never a second gold button.
+        NotifyChoiceRowView(
+            ReflectAnswerRules.keepWinsRow(keepWins),
+            Modifier.testTag("reflect-keep-wins").semantics { goldAction = false; selected = keepWins },
+            raised = true,
+        ) { act.tick(); keepWins = !keepWins }
+        Row(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 ReviewPageGold.SAVE, style = MekaType.itemTitle, color = Meka.colors.onAccent,
                 // Quality gate slice 62: a 48 dp touch around the same pill. Walk-through 2026-12-01 A16: Review's one
@@ -220,36 +231,47 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * A question's sheet (walk-through 2026-12-01 A19): the question, a few lines to write (the keyboard's mic dictates),
+ * IDEAS FROM YOUR WEEK one a row (a tap puts it in as its own line, then it reads "✓" and is dimmed), the note, Close ·
+ * Done. Done carries the words (and, for the one thing, the picked idea's goal) back to the form; Save keeps them.
+ * Motion: rises over a fading scrim (reduced motion: a cross-fade); an added idea cross-fades its colour, tick haptic.
+ */
 @Composable
-private fun Prompt(label: String, value: String, onValue: (String) -> Unit, hints: List<ReflectionHint>, onHint: (ReflectionHint) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
-                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-        ) {
-            if (value.isEmpty()) Text("A line or two…", style = MekaType.body, color = Meka.colors.textTertiary)
-            BasicTextField(
-                value = value,
-                onValueChange = { if (it.length <= ReflectionRules.MAX_FIELD) onValue(it) },
-                textStyle = MekaType.body.copy(color = Meka.colors.textPrimary),
-                cursorBrush = SolidColor(Meka.colors.accent),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { contentDescription = label },
-            )
-        }
+private fun AnswerSheet(
+    prompt: String, text: String, hints: List<ReflectionHint>, act: ReflectionActions,
+    onDone: (String, String?) -> Unit, onClose: () -> Unit,
+) {
+    var typed by rememberSaveable(prompt) { mutableStateOf(text) }
+    var goal by rememberSaveable(prompt) { mutableStateOf<String?>(null) }
+    GoalAddSheetFrame(
+        ReflectAnswerRules.sheet(prompt), typed, { typed = it },
+        add = { onDone(typed, goal) },
+        onClose = onClose,
+        canAdd = ReflectAnswerRules.canDone(typed),
+        maxLength = ReflectionRules.MAX_FIELD,
+        singleLine = false,
+    ) {
         if (hints.isNotEmpty()) {
-            // Quality gate slice 64: the suggestions' rows touch (each chip's 48 dp touch already leaves ~16 dp between
-            // the pills), so a long list no longer adds 8 dp more per line on the cover screen.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.Top) {
-                hints.forEach { h ->
-                    val added = value.lines().any { os.meka.core.domain.WinRules.key(it) == os.meka.core.domain.WinRules.key(h.text) }
-                    ReflectChip((if (added) "✓ " else "+ ") + h.text, added, Modifier.testTag("reflect-hint")) { if (!added) onHint(h) }
-                }
-            }
+            Text(ReflectAnswerRules.IDEAS, style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
+            hints.forEach { h -> IdeaRow(typed, h) { act.tick(); typed = ReflectionRules.withHint(typed, h.text); if (h.goalId != null) goal = h.goalId } }
         }
     }
+}
+
+@Composable
+private fun IdeaRow(typed: String, h: ReflectionHint, onAdd: () -> Unit) {
+    val added = ReflectAnswerRules.added(typed, h.text)
+    val ink by animateColorAsState(if (added) Meka.colors.textTertiary else Meka.colors.textPrimary, MekaMotion.appear(Meka.reducedMotion), label = "reflect-idea")
+    Text(
+        ReflectAnswerRules.ideaLabel(typed, h.text), style = MekaType.body, color = ink,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
+            .clickable(enabled = !added, role = Role.Button, onClick = onAdd)
+            .semantics { contentDescription = ReflectAnswerRules.ideaSpoken(typed, h.text); selected = added }
+            .minTouch().background(Meka.colors.surfaceRaised)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+            .testTag("reflect-hint"),
+    )
 }
 
 @Composable
@@ -325,21 +347,4 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
             }
         }
     }
-}
-
-/**
- * A choice chip in the reflection (the suggestions, Also keep in Wins, the times): the pill drawn as Lists' chips,
- * answering a 48 dp touch (quality gate slice 62; Lists' Chip is ~32 dp to tap); a long suggestion takes two lines.
- * Walk-through 2026-12-01 A16: lit, it is filled in the page's ink, not gold (Save is the one gold button).
- */
-@Composable
-private fun ReflectChip(label: String, lit: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.textPrimary else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "reflect-chip")
-    Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.background else Meka.colors.textPrimary, maxLines = 2,
-        modifier = modifier.semantics { selected = lit; goldAction = false }.clip(RoundedCornerShape(MekaRadius.pill))
-            .clickable(role = Role.Button) { onClick() }.minTouch()
-            .clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
-            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-    )
 }

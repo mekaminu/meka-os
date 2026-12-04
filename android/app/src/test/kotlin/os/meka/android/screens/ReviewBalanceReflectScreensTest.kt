@@ -39,6 +39,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.review.ReflectionActions
 import os.meka.android.review.Week
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.review.BALANCE_COUNT_ROW_TAG
 import os.meka.android.review.BALANCE_TARGET_ROW_TAG
 import os.meka.core.domain.BalanceArea
@@ -47,6 +48,7 @@ import os.meka.core.domain.BalanceChoices
 import os.meka.core.domain.BalanceRules
 import os.meka.core.domain.BalanceTargetChoiceRules
 import os.meka.core.domain.BalanceView
+import os.meka.core.domain.ReflectAnswerRules
 import os.meka.core.domain.ReflectionChoiceRules
 import os.meka.core.domain.CalendarEvent
 import os.meka.android.screens.ShotReviewWeek.Fill
@@ -222,15 +224,17 @@ class ReviewBalanceReflectScreensTest {
     }
 
     /** The sheet is its own window (a second root), so its words are read from its nodes, not the screen's root. */
-    private fun inSheet(text: String): Boolean {
+    private fun inSheet(text: String, tag: String = NOTIFY_CHOICE_SHEET_TAG): Boolean {
         val shows = SemanticsMatcher("shows \"$text\"") { node ->
             node.config.getOrNull(SemanticsProperties.Text)?.any { DateGlue.plain(it.text).contains(text) } == true
         }
-        return compose.onAllNodes(shows and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)), useUnmergedTree = true)
+        return compose.onAllNodes(shows and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
             .fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
+
+    private fun answerOpen() = compose.onAllNodesWithTag(GOAL_ADD_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
 
     /** A sheet's window comes and goes through the main looper, so the clock alone doesn't raise or drop it. */
     private fun until(done: () -> Boolean) {
@@ -331,17 +335,6 @@ class ReviewBalanceReflectScreensTest {
         if (slivers.isNotEmpty()) fail("$name: a trend bar under 2 dp tall (${slivers.map { it.size.height / d }})")
     }
 
-    /** Quality gate slice 64: the suggestions' rows touch (each chip's 48 dp touch is the gap), no spacing added. */
-    private fun assertHintRowsTight(name: String) {
-        val d = compose.density.density
-        // Only chips wholly on screen: one scrolled half off the top is clipped there (its top at the screen's edge), and
-        // measuring it made a gap that isn't drawn (slice 14's longer still-open list put one across the edge).
-        val rows = compose.onAllNodesWithTag("reflect-hint", useUnmergedTree = true).fetchSemanticsNodes()
-            .map { it.boundsInRoot }.filter { it.height / d >= 47.5f }.groupBy { it.top }.toSortedMap().values.map { r -> r.first().top / d to r.maxOf { it.bottom } / d }
-        val gaps = rows.zipWithNext { a, b -> b.first - a.second }.filter { it > 0.5f && it < 60f }
-        if (gaps.isNotEmpty()) fail("$name: ${gaps.map { it.toInt() }} dp added between suggestion rows (their 48 dp touch is enough)")
-    }
-
     private fun assertLines(name: String, fill: Fill) {
         val b = balance(fill)
         val r = reflection(fill)
@@ -359,7 +352,6 @@ class ReviewBalanceReflectScreensTest {
         ScreenShots.assertEachOneLine(compose, name, b.unclear.map { it.line } + b.rows.mapNotNull { it.status })
         assertTouchTargets(name)
         assertTrendBars(name)
-        assertHintRowsTight(name)
     }
 
     private fun shoot(name: String) = compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("review", name))
@@ -412,7 +404,10 @@ class ReviewBalanceReflectScreensTest {
                 if (onScreen(r.wentWellPrompt)) fail("$name: the questions show before Reflect now is tapped")
                 clickNode(hasText(r.title), "$name: Reflect now")
                 if (!onScreen(r.wentWellPrompt)) fail("$name: Reflect now didn't open the questions")
-                if (!onScreen("+ Shipped the release notes a day early")) fail("$name: went well's suggestions aren't shown")
+                // Walk-through 2026-12-01 A19: each question is a row saying how many ideas wait, no open box or chips.
+                if (!onScreen(ReflectAnswerRules.value("", r.wentWellHints.size))) fail("$name: went well's row doesn't say its ideas wait")
+                if (onScreen(ReflectAnswerRules.HINT)) fail("$name: an open \"${ReflectAnswerRules.HINT}\" box is on the page")
+                if (compose.onAllNodesWithTag("reflect-hint", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: suggestion chips are open on the page")
                 scrollTo("Save")
                 shoot("$name-reflect-form")
                 assertLines("$name-reflect-form", fill)
@@ -497,13 +492,27 @@ class ReviewBalanceReflectScreensTest {
         clickNode(hasText("Undo"), "$name: Undo")
         if (taps.undone != 1) fail("$name: Undo did nothing")
 
-        scrollTo("+ Shipped the release notes a day early")
-        clickNode(hasText("+ Shipped the release notes a day early"), "$name: a went-well suggestion")
-        if (!onScreen("✓ Shipped the release notes a day early")) fail("$name: the suggestion didn't go into its field")
+        // Walk-through 2026-12-01 A19: a question's row opens its sheet; an idea goes in as a line; Done carries it back.
+        scrollTo(ReflectionRules.WENT_WELL)
+        compose.onNodeWithTag("reflect-went-well").performSemanticsAction(SemanticsActions.OnClick)
+        until { answerOpen() }
+        if (!answerOpen()) fail("$name: What went well's row didn't open its sheet")
+        if (!inSheet(ReflectAnswerRules.IDEAS, GOAL_ADD_SHEET_TAG)) fail("$name: the sheet doesn't offer the week's ideas")
+        clickNode(hasText("+ Shipped the release notes a day early") and hasAnyAncestor(hasTestTag(GOAL_ADD_SHEET_TAG)), "$name: a went-well idea")
+        turns()
+        if (!inSheet("✓ Shipped the release notes a day early", GOAL_ADD_SHEET_TAG)) fail("$name: the idea didn't go into the answer")
+        clickNode(hasText(ReflectAnswerRules.DONE) and hasAnyAncestor(hasTestTag(GOAL_ADD_SHEET_TAG)), "$name: Done")
+        until { !answerOpen() }
+        if (answerOpen()) fail("$name: Done didn't close the sheet")
+        if (!onScreen(ReflectAnswerRules.value("Shipped the release notes a day early", 0))) fail("$name: the row doesn't show what went well")
+        compose.onNodeWithTag("reflect-drop").performSemanticsAction(SemanticsActions.OnClick)
+        until { answerOpen() }
         compose.mainClock.autoAdvance = true
         compose.onNode(hasContentDescription(ReflectionRules.DROP_PROMPT) and hasSetTextAction()).performTextInput("Late-night emails")
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
+        clickNode(hasText(ReflectAnswerRules.DONE) and hasAnyAncestor(hasTestTag(GOAL_ADD_SHEET_TAG)), "$name: Done")
+        until { !answerOpen() }
         turns()
         scrollTo("Save")
         clickNode(hasText("Save"), "$name: Save")

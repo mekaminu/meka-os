@@ -9021,3 +9021,17 @@ and folds any open habit. The Mac's chips became the same row with a menu of the
 `HabitsScreensTest` (no + New list on the page; Showing's sheet says Before bed, Night time shows only its box, + New
 list opens the add sheet; shots `cover-dark-showing-sheet`, `cover-dark-showing-night`), the Swift bridge test. No
 server or migration change. Mac checked nightly.
+
+### Found and fixing, week 6 · A19 slice 79 (2026-12-04): Review's Reflect form is rows opening sheets
+
+The walk-through (g4c 9) found the reflection's form still had three open "A line or two…" boxes, each with a row of
+suggestion chips under it (4, 4 and 2), and Also keep in Wins as a chip. Each question is now one raised row inside the
+Reflect card, saying what is written on its right ("Not written · 4 ideas", the first words "Shipped the relea…", or
+"2 lines"), opening a sheet with the question as its title, a few lines to write, IDEAS FROM YOUR WEEK one a row (a
+tap puts it in as its own line, then it reads "✓" and dims), the note "Kept when you tap Save on the reflection", and
+Close · Done. Done carries the words (and, for the one thing, the picked idea's goal) back to the form; Save is still
+Review's one gold button and keeps them. Also keep in Wins is a row (On / Off, a tap turns it over). The Mac's boxes
+became the same rows opening a sheet (the checkbox stays). Core: `ReflectAnswerRules`. Tests: `ReflectAnswersTest`,
+`ReviewBalanceReflectScreensTest` (no open box or idea chips on the page; the row opens its sheet, an idea goes in and
+reads ✓, Done closes it and the row shows the words, What to drop typed in its sheet, Save keeps both), the Swift bridge
+test `testReflectAnswersReachSwift`. No server or migration change. Mac checked nightly.
