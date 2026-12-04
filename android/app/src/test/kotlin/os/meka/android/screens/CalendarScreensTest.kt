@@ -173,7 +173,12 @@ class CalendarScreensTest {
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
         // Walk-through 2026-12-01 A21: every pill, row, link and glyph on the Agenda takes a whole 48 dp tap.
-        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
+        // The week strip's eight day cells sit edge to edge across the cover (about 37 wide, 59 tall): together they fill
+        // the strip, so a thumb anywhere on it lands on a day. They are the one narrow-but-tall target allowed here.
+        val days = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
+            .filter { d -> WEEKDAYS.any { d.startsWith("$it ") } }.toSet()
+        ScreenShots.assertWholeTargets(compose, name, narrowOk = days, everyTap = true)
         // Walk-through 2026-11-15, A15 (g4a 14): the Agenda's "Quarterly planning with the / design and engineering / leads".
         ScreenShots.assertNoLoneWords(compose, name, titles(fill))
         // Walk-through 2026-12-01, A20 (g4a 13): "… with / the design / and engineering leads" broke early.
@@ -490,3 +495,5 @@ class CalendarScreensTest {
         if (!shows(agenda)) fail("$name: Agenda didn't open")
     }
 }
+
+private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

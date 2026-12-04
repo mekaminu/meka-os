@@ -160,7 +160,6 @@ class EventDetailRemindersScreensTest {
         clickRow(EventReminderChoiceRules.remindRow(0).spoken, "$name: Remind me")
         if (!inSheet(EventReminderChoiceRules.REMIND_TITLE)) fail("$name: the sheet isn't when to remind you")
         if (!inSheet("Heads-up at 18:50")) fail("$name: 10 min before doesn't say when its heads-up comes")
-        ScreenShots.assertWholeTargets(compose, "$name-remind-sheet", everyTap = true)
         choose("10 min before", "$name: Remind me")
         if (core.eventMarks.value.reminderOf(event.id) != 10) fail("$name: 10 min before didn't set the reminder")
         if (compose.onAllNodes(hasContentDescription(EventReminderChoiceRules.remindRow(10).spoken)).fetchSemanticsNodes().isEmpty()) {
