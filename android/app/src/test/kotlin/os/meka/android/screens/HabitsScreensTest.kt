@@ -118,6 +118,8 @@ class HabitsScreensTest {
         show(core)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("habits", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every tick, mark, link and chip on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertOneGoldAdd(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "Habits")

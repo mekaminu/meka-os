@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquareInPlace
 import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -510,12 +511,14 @@ private fun AppLinkRow(h: HabitItem, save: (String, (Boolean) -> Unit) -> Unit) 
 /** The tick: the ring sweeps round, fills and draws the check, and the circle pops ([TickRing]; Off: at once). */
 @Composable
 private fun TickCircle(done: Boolean, title: String, onClick: () -> Unit) {
-    TickRing(
-        done,
-        Modifier.size(28.dp).clip(CircleShape)
+    // Walk-through 2026-12-01 A21: the 28 dp ring is drawn inside a whole 48 × 48 tap that bleeds evenly round it, so
+    // the row keeps its layout.
+    Box(
+        Modifier.size(28.dp).minTouchSquareInPlace().clip(CircleShape)
             .semantics { contentDescription = (if (done) "Untick " else "Tick ") + title + " for today" }
             .clickable(role = Role.Checkbox) { onClick() },
-    )
+        contentAlignment = Alignment.Center,
+    ) { TickRing(done, Modifier.size(28.dp)) }
 }
 
 /** Monday to Sunday: a filled dot where ticked. */
@@ -763,12 +766,13 @@ private fun Milestones(g: GoalItem, details: GoalDetails) {
         Text(if (g.milestones.isEmpty()) "Milestones" else "Milestones · ${g.milestonesDone} of ${g.milestones.size}", style = MekaType.caption, color = Meka.colors.textTertiary)
         g.milestones.forEach { m ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TickRing(
-                    m.done,
-                    Modifier.size(24.dp).clip(CircleShape)
+                // Walk-through 2026-12-01 A21: the 24 dp ring inside a whole 48 × 48 tap, laid out as before.
+                Box(
+                    Modifier.size(24.dp).minTouchSquareInPlace().clip(CircleShape)
                         .semantics { contentDescription = (if (m.done) "Untick " else "Tick ") + m.title }
                         .clickable(role = Role.Checkbox) { details.tickMilestone(m.id, !m.done) },
-                )
+                    contentAlignment = Alignment.Center,
+                ) { TickRing(m.done, Modifier.size(24.dp)) }
                 Spacer(Modifier.width(MekaSpace.m))
                 Text(m.title, style = MekaType.body, color = if (m.done) Meka.colors.textSecondary else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                 Action("Remove") { details.removeMilestone(m.id) { t -> removed = t } }

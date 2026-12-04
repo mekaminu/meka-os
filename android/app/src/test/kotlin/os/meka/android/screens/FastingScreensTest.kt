@@ -209,6 +209,8 @@ class FastingScreensTest {
         ScreenShots.assertReadable(compose, name, FastingScreenRules.STAGES.map { it.name }, mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
         assertRowsAsTheMockup(name)
+        // Walk-through 2026-12-01 A21: the ✎ pencils, Remove, Edit and every link take a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

@@ -322,6 +322,9 @@ class ReviewBalanceReflectScreensTest {
                 "\"$label\" ${(node.size.width / compose.density.density).toInt()}×${(node.size.height / compose.density.density).toInt()} dp"
             }
         if (small.isNotEmpty()) fail("$name: controls under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
+
+        // Walk-through 2026-12-01 A21: every link, pencil, arrow and chip on screen takes a whole 48 dp tap, a text link too.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
     }
 
     /** Quality gate slice 64: the trend's bars are slim 18 dp bars, and a week with any time shows at least a sliver. */

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,9 +31,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
+import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.TickRing
+import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.GoalBreakdown
 import os.meka.core.domain.GoalBreakdownRules
@@ -134,7 +138,9 @@ private fun Set<String>.toggle(k: String) = if (k in this) this - k else this + 
 @Composable
 private fun Proposal(text: String, on: Boolean, toggle: () -> Unit) {
     Row(
-        Modifier.clickable(role = Role.Checkbox) { toggle() }.semantics { contentDescription = (if (on) "Don't keep " else "Keep ") + text },
+        // Walk-through 2026-12-01 A21: the whole row is the tap, at least 48 dp tall (a one-line proposal was 24).
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Checkbox) { toggle() }
+            .semantics { contentDescription = (if (on) "Don't keep " else "Keep ") + text }.minTouch(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TickRing(on, Modifier.size(24.dp).clip(CircleShape))

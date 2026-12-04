@@ -78,6 +78,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.lists.Field
@@ -522,8 +523,9 @@ private fun MarkCircle(mark: HabitMark, label: String, reduced: Boolean, onClick
         MekaMotion.appear(reduced), label = "habit-mark-fill",
     )
     Box(
+        // Walk-through 2026-12-01 A21: the 44 dp circle sits in a whole 48 × 48 tap (it was 44 wide).
         modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }.minTouch(),
+            .semantics { contentDescription = label }.minTouchSquare(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
