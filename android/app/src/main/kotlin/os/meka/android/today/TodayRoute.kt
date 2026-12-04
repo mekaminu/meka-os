@@ -546,23 +546,23 @@ private fun TodayRouteContent(
             MekaPane(visible = newsOpen != null) {
                 // A fresh pane each time it opens, so it starts on the story that was tapped.
                 newsShown?.let { start ->
-                    key(start) { NewsPane(core, onClose = { newsOpen = null }, backLabel = "‹ Today", startStoryId = start.ifEmpty { null }) }
+                    key(start) { NewsPane(core, onClose = { newsOpen = null }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE, startStoryId = start.ifEmpty { null }) }
                 }
             }
             BackHandler(enabled = showFasting) { showFasting = false }
             MekaPane(visible = studyOpen != null) {
                 studyShown?.let { id -> os.meka.android.goals.StudyPane(core, id, onClose = { studyOpen = null }, onRemoved = { studyOpen = null }) }
             }
-            MekaPane(visible = showFasting) { os.meka.android.goals.FastingPane(core, onClose = { showFasting = false }, backLabel = "‹ Today") }
-            MekaPane(visible = showQueue) { TrainQueuePane(core, onClose = { showQueue = false }, closeLabel = "‹ Today") }
-            MekaPane(visible = showWeekAhead) { WeekAheadPane(core, onClose = { showWeekAhead = false }, closeLabel = "‹ Today") }
+            MekaPane(visible = showFasting) { os.meka.android.goals.FastingPane(core, onClose = { showFasting = false }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
+            MekaPane(visible = showQueue) { TrainQueuePane(core, onClose = { showQueue = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
+            MekaPane(visible = showWeekAhead) { WeekAheadPane(core, onClose = { showWeekAhead = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             BackHandler(enabled = showTomorrow) { showTomorrow = false }
             MekaPane(visible = showTomorrow) { TomorrowPane(core, onClose = { showTomorrow = false }) }
             BackHandler(enabled = showDayList) { showDayList = false; dayListReady = false }
             MekaPane(visible = showDayList) {
                 DayListPane(core, onClose = { showDayList = false; dayListReady = false }, readyToType = dayListReady)
             }
-            MekaPane(visible = showActivity) { ActivityPane(core, onClose = { showActivity = false }, closeLabel = "‹ Today") }
+            MekaPane(visible = showActivity) { ActivityPane(core, onClose = { showActivity = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             MekaPane(visible = showAfterWork) { AfterWorkHost(onClose = { showAfterWork = false }) }
             MekaPane(visible = showSearch) {
                 SearchPane(core, onClose = { showSearch = false }, openItem = { item -> showSearch = false; openItem(item) })

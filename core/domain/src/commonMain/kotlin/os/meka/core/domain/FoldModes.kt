@@ -72,10 +72,28 @@ enum class BedsideOpens { BRIEF, SHUTDOWN }
 object BedsideBackRules {
     const val OVER_CLOCK = "‹ Clock"
     const val LEAVE_CLOCK = "‹ Back"
-    const val OVER_APP = "Close"
+    const val OVER_APP = BackLabelRules.CLOSE
 
     /** The back line of a page opened over the clock ([overClock]) or over the app. */
     fun label(overClock: Boolean): String = if (overClock) OVER_CLOCK else OVER_APP
+}
+
+/**
+ * The app's back lines (walk-through 2026-12-01 A20, "back labels Close / ‹ Back / ‹ Clock / ‹ Today"): a page laid
+ * over a tab goes back with [CLOSE], whichever tab it covers (the brief, Tomorrow, Fasting, the train queue, Week
+ * ahead, Activity, the day list and News over Today said "‹ Today" while the brief beside them said "Close"); a page
+ * opened inside another page names the page it returns to ([inside], "‹ Trips", "‹ Money"); a page over the bedside
+ * clock says [BedsideBackRules.OVER_CLOCK]; the clock itself, which is a mode and not a page, leaves with
+ * [BedsideBackRules.LEAVE_CLOCK].
+ */
+object BackLabelRules {
+    const val CLOSE = "Close"
+
+    /** The back line of a page opened inside [page]: "‹ Trips". */
+    fun inside(page: String): String = "‹ $page"
+
+    /** The back line of a page laid over a tab: always [CLOSE], never the tab's name. */
+    fun overTab(): String = CLOSE
 }
 
 object FoldModeRules {

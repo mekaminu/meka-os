@@ -123,7 +123,7 @@ import os.meka.core.domain.TalkProblem
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DayListPane(
-    core: MekaCore, onClose: () -> Unit, closeLabel: String? = "‹ Today", forDay: Long? = null,
+    core: MekaCore, onClose: () -> Unit, closeLabel: String? = os.meka.core.domain.BackLabelRules.CLOSE, forDay: Long? = null,
     /**
      * Inside the folded Week board (`BoardFolded.dc.html`): the day's line ("Mon 9 November · today") in place of the
      * big date, the total as a pill, no Times switch; the add bar's prompt ("Add to Mon · Enter for the next") and the

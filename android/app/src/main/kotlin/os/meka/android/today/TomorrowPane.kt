@@ -111,7 +111,7 @@ const val TOMORROW_UNDO_TAG = "tomorrow-undo"
  * cross-fades only.
  */
 @Composable
-fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "‹ Today") {
+fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.meka.core.domain.BackLabelRules.CLOSE) {
     val v by core.shutdownView.collectAsState()
     val conflicts by core.conflicts.collectAsState()
     // Tomorrow on Today, slice 3: the task open for editing (its full detail over the sheet), while it's still tomorrow's.

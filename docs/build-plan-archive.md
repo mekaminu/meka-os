@@ -9093,3 +9093,18 @@ or balance line ends on a dot (with the parts-whole and in-card checks matching 
 `DotListTextTests.testWeekAheadsSummaryKeepsItsPartsAndDropsTheDot`. No server or migration change. Mac checked nightly.
 Left in A20: the back labels, the overdue card's ghost stack, the Agenda/Brief title broken early, Shutdown's other lone
 words (g3b 12).
+
+### Found and fixing, week 6 — A20 slice 85 (2026-12-04): one back line for a page over a tab
+
+The walk-through (g3a 17, g3b 14, g4a 15) found four back lines on pages that do the same thing: the brief over Today
+said "Close" while Tomorrow, Fasting, the train queue, Week ahead, Activity, the Day list and News opened from Today
+said "‹ Today" (the Day list's "‹ Today" sat right above its own title "Today"). New core `BackLabelRules` (in
+FoldModes.kt): a page laid over a tab closes with `CLOSE` ("Close"), a page opened inside another names it
+(`inside("Trips")` = "‹ Trips"), a page over the bedside clock keeps "‹ Clock", and the clock itself, a mode rather than
+a page, keeps "‹ Back"; `BedsideBackRules.OVER_APP` is now `BackLabelRules.CLOSE`. The Fold's TomorrowPane and
+DayListPane default to it and TodayRoute passes it for News, Fasting, the train queue, Week ahead and Activity. The Mac
+had no "‹ Today" (its pages are sheets). Tests: core `BedsideBackTest.aPageOverAnyTabClosesAndAPageInsideAPageNamesIt`;
+`TomorrowScreensTest` (the sheet has Close at its top and no "‹ Today"), `TodayScreensTest.fastingCardOpensTheScreen…`
+(Fasting over Today says Close, not "‹ Today", and Close shuts it). Motion catalogue's Week ahead and Train queue rows
+say "Close". Fold only, no server or migration change.
+Left in A20: the Agenda/Brief title broken early, Shutdown's other lone words (g3b 12).

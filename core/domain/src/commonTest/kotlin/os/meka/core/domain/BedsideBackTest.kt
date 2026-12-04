@@ -20,4 +20,13 @@ class BedsideBackTest {
         assertEquals("‹ Back", BedsideBackRules.LEAVE_CLOCK)
         assertNotEquals(BedsideBackRules.LEAVE_CLOCK, BedsideBackRules.OVER_CLOCK)
     }
+
+    @Test
+    fun aPageOverAnyTabClosesAndAPageInsideAPageNamesIt() {
+        // A20 (2026-12-01): Tomorrow, Fasting and the rest over Today say what the brief over Today says.
+        assertEquals("Close", BackLabelRules.overTab())
+        assertEquals(BackLabelRules.overTab(), BedsideBackRules.label(overClock = false))
+        assertEquals("‹ Trips", BackLabelRules.inside("Trips"))
+        assertNotEquals(BackLabelRules.overTab(), BedsideBackRules.OVER_CLOCK)
+    }
 }

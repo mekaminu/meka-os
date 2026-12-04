@@ -795,11 +795,13 @@ class TodayScreensTest {
         val core = show(Fill.FASTING)
         compose.onNodeWithTag(FASTING_TODAY_TAG).performClick()
         settle()
-        ScreenShots.assertShows(compose, "card", "‹ Today")
+        // A20 (2026-12-01): a page over Today closes with "Close", like the brief, never "‹ Today".
+        ScreenShots.assertShows(compose, "card", os.meka.core.domain.BackLabelRules.CLOSE)
+        if (shownText("‹ Today")) fail("the Fasting screen still says ‹ Today")
         ScreenShots.assertShows(compose, "card", "End fast")
-        compose.onAllNodes(hasText("‹ Today"), useUnmergedTree = false)[0].performClick()
+        compose.onAllNodes(hasText(os.meka.core.domain.BackLabelRules.CLOSE) and hasClickAction(), useUnmergedTree = false)[0].performClick()
         settle()
-        if (shownText("‹ Today")) fail("the Fasting screen didn't close")
+        if (shownText("End fast")) fail("the Fasting screen didn't close")
         compose.onNodeWithTag("$FASTING_TODAY_TAG-end").performClick()
         awaitCore("End") { core.fastingView.value.current == null }
         if (compose.onAllNodesWithTag(FASTING_TODAY_TAG).fetchSemanticsNodes().isNotEmpty()) fail("the card stayed after End")

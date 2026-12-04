@@ -241,14 +241,16 @@ class TomorrowScreensTest {
         assertTrue((card.left - screen.left) / dp >= 15.5f && (screen.right - card.right) / dp >= 15.5f,
             "$name: the peek runs into the side edges")
 
-        // The sheet on its own, as it covers Today: its header is said once and "‹ Today" sits at its top.
+        // The sheet on its own, as it covers Today: its header is said once and "Close" sits at its top
+        // (A20, 2026-12-01: every page over Today closes with the brief's word, never "‹ Today").
         page(sheet = true)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", name))
         assertTrue(!showsLine(peek.line), "$name: the peek's line is drawn over the sheet")
-        val close = compose.onAllNodes(hasText("‹ Today") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
-        assertTrue(close.isNotEmpty(), "$name: no ‹ Today on the sheet")
-        val gap = (close.first().boundsInRoot.top - screen.top) / dp
-        assertTrue(gap <= 40f, "$name: ‹ Today sits $gap dp under the top edge (a gap above it)")
+        assertTrue(!shows("‹ Today"), "$name: the sheet still says ‹ Today")
+        val close = compose.onAllNodes(hasText(os.meka.core.domain.BackLabelRules.CLOSE) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(close.isNotEmpty(), "$name: no Close on the sheet")
+        val gap = (close.minOf { it.boundsInRoot.top } - screen.top) / dp
+        assertTrue(gap <= 40f, "$name: Close sits $gap dp under the top edge (a gap above it)")
         assertTrue(shows("Gym before work") && shows("Ring the school about the trip"), "$name: tomorrow's tasks aren't listed")
         // A13: Thursday's parents' evening is in the evening, as the bedside and Week ahead show it, after the gym.
         val rows = core.shutdownView.value.tomorrow.rows
