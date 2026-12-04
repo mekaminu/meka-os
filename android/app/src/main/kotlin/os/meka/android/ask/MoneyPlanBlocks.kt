@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.core.domain.MoneyCheck
 import os.meka.core.domain.MoneyCheckWords
 import os.meka.core.domain.MoneyCheckView
@@ -165,8 +167,11 @@ private fun MoneyLeadIdeaCard(i: MoneyIdea, onOpen: () -> Unit, onAct: () -> Uni
         Row(
             // Walk-through 2026-11-15 A4: no rounded clip on the row itself; its corners cut the figure's last letter at
             // the top right and a second line's first letter at the bottom left.
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)
-                .semantics(mergeDescendants = true) { contentDescription = i.spoken }.testTag("money-idea-${i.id}"),
+            // Walk-through 2026-12-01 A21: a one-line title took taps on its own line (about 24 dp); the row now takes a
+            // whole 48 dp tap in place, bleeding into the card's gaps, so nothing under it moves.
+            Modifier.fillMaxWidth().minTouchInPlace().clickable(role = Role.Button, onClick = onOpen)
+                .semantics(mergeDescendants = true) { contentDescription = i.spoken }.testTag("money-idea-${i.id}")
+                .wrapContentHeight(),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))

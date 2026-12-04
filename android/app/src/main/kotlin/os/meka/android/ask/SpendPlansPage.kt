@@ -59,6 +59,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SlideSwitch
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.capture.PictureReader
@@ -452,11 +453,17 @@ private fun GoldPill(label: String, tag: String, onClick: () -> Unit) {
 
 @Composable
 private fun StepButton(label: String, description: String, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A21: the drawn 36 dp circle sits in a whole 48 × 48 target (its fixed size held the tap
+    // to 36 × 36, as `minTouch()` can't grow a node already sized).
     Box(
-        Modifier.size(36.dp).clip(CircleShape).background(Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description }.minTouch(),
+        Modifier.size(MekaSpace.touch).clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = MekaType.body, color = Meka.colors.accent) }
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
+            Text(label, style = MekaType.body, color = Meka.colors.accent)
+        }
+    }
 }
 
 @Composable
@@ -539,7 +546,7 @@ private fun ThingRow(r: SpendRow, photo: Boolean, onTick: () -> Unit, onOpen: ()
     ) {
         Box(
             Modifier.clip(CircleShape).clickable(role = Role.Checkbox, onClick = onTick)
-                .semantics { contentDescription = if (r.done) "Done, tap to untick" else "Tick when done" }.testTag("spend-tick-${r.id}").minTouch(),
+                .semantics { contentDescription = if (r.done) "Done, tap to untick" else "Tick when done" }.testTag("spend-tick-${r.id}").minTouchSquare(),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(24.dp).clip(CircleShape).border(1.5.dp, if (r.done) Meka.colors.success else Meka.colors.textTertiary, CircleShape).background(fill),
@@ -551,12 +558,15 @@ private fun ThingRow(r: SpendRow, photo: Boolean, onTick: () -> Unit, onOpen: ()
         if (photo) {
             val tile by animateColorAsState(if (r.hasPhoto) Meka.colors.accent.copy(alpha = 0.28f) else Meka.colors.surfaceRaised,
                 MekaMotion.appear(reduced), label = "spend-photo")
+            // Walk-through 2026-12-01 A21: the 36 dp tile is drawn inside a whole 48 × 48 target (it took taps on 36).
             Box(
-                Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(tile).clickable(role = Role.Button, onClick = onPhoto)
+                Modifier.size(MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPhoto)
                     .semantics { contentDescription = r.photoLabel }.testTag("spend-photo-${r.id}"),
                 contentAlignment = Alignment.Center,
             ) {
-                CameraGlyph(if (r.hasPhoto) Meka.colors.textPrimary else Meka.colors.accent)
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(tile), contentAlignment = Alignment.Center) {
+                    CameraGlyph(if (r.hasPhoto) Meka.colors.textPrimary else Meka.colors.accent)
+                }
             }
         }
         Column(Modifier.weight(1f)) {

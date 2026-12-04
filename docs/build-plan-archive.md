@@ -9135,3 +9135,17 @@ hold lets go when it would cost the title a whole line. Done today's titles keep
 `ShutdownScreensTest` and `TomorrowScreensTest` run `assertNoLoneWords` and `assertNoEarlyBreaks` on the titles; the
 Tomorrow tests find rows by their plain words (`ScreenShots.plainText`). Fold and Mac; Mac checked nightly; no core,
 server or migration change; 15824c1, ci run 47316299748 green.
+
+### Found and fixing, week 6 — A21 slice 89 (2026-12-04): Money's and Spending plans' targets checked, the real misses made whole
+
+The walk-through measured drawn shapes: the card sheet's pills (32 dp), Plan's chips (31 dp) and the colour swatches
+(34 dp) are drawn small inside whole 48 dp targets already (`CardSheetPill`, `MoneyChip`, the swatch's 48 dp circle),
+so they stay. The code read found five real misses, now whole: the lead idea's title row took taps on its one line
+(about 24 dp; now `minTouchInPlace()` before `clickable`, `wrapContentHeight()` after, so nothing below moves); the
+month arrows ‹ › were the glyph plus its sides (about 40 dp wide; now `minTouchSquare()`); Trading's range chips
+("1W", "All") took taps on the pill's width (about 34 dp; now 48 × 48); Spending plans' − + and ‹ › steps were fixed at
+36 × 36 (`size(36)` before `minTouch()` held them; now a 48 dp target round the drawn 36 dp circle); a thing's photo
+tile was 36 × 36 and its tick 24 dp wide (now 48 × 48, drawn as before). Tests: `MoneyScreensTest` runs
+`ScreenShots.assertWholeTargets` on every shot (tabs and range chips included through its new `alsoRoles`), and
+`SpendPlansScreensTest` runs it on the gifts plan. Fold only (touch targets; the Mac is clicked with a pointer); no
+core, server or migration change.

@@ -85,6 +85,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
@@ -1675,7 +1676,8 @@ private fun TradingEquityCardBlock(c: TradingEquityCard, chosen: String, onRange
                 val ink by animateColorAsState(if (ch.on) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trading-range-ink-${ch.key}")
                 Box(Modifier.testTag("money-trading-range-${ch.key}").clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.RadioButton) { if (!ch.on) onRange(ch.key) }
-                    .clearAndSetSemantics { contentDescription = ch.spoken; selected = ch.on; role = Role.RadioButton }.minTouch(),
+                    // Walk-through 2026-12-01 A21: "1W" took taps on its pill's width (about 34 dp); now a whole 48 × 48.
+                    .clearAndSetSemantics { contentDescription = ch.spoken; selected = ch.on; role = Role.RadioButton }.minTouchSquare(),
                     contentAlignment = Alignment.Center) {
                     Text(ch.label, style = MekaType.captionStrong, color = ink,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
@@ -2002,7 +2004,8 @@ private fun ReviewBlock(r: TradingReviewView) {
 private fun Arrow(glyph: String, spoken: String, enabled: Boolean, onClick: () -> Unit) {
     Text(glyph, style = MekaType.itemTitle, color = if (enabled) Meka.colors.accent else Meka.colors.textTertiary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = spoken }.minTouch().padding(horizontal = MekaSpace.m))
+            // Walk-through 2026-12-01 A21: a whole 48 × 48 target, never only the glyph and its sides (about 40 dp wide).
+            .semantics { contentDescription = spoken }.minTouchSquare().padding(horizontal = MekaSpace.m))
 }
 
 @Composable

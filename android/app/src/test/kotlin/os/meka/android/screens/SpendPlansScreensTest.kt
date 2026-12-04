@@ -120,6 +120,8 @@ class SpendPlansScreensTest {
     fun thePlansAreAShowingRowOpeningTheirSheetByHand() {
         open()
         if (!has(SHOWING_GIFTS)) fail("no \"$SHOWING_GIFTS\" row")
+        // Walk-through 2026-12-01 A21: the plan's ‹ › and − + steps and each thing's photo tile take a whole 48 × 48 tap.
+        ScreenShots.assertWholeTargets(compose, "spend-plans-gifts")
         // No open chip of another plan on the page.
         listOf("Weekend away", "Birthday party").forEach { name ->
             if (ScreenShots.texts(compose).any { it == name }) fail("an open \"$name\" chip is still on the page")

@@ -884,12 +884,14 @@ object ScreenShots {
     /**
      * Walk-through 2026-11-02 A9: every button, switch and checkbox on screen is at least 48 dp tall, a glyph's button
      * ("⋯") 48 × 48 (not as wide as its glyph), and every drawn On/Off pill and setting chip is at least 30 dp tall.
-     * Only what is laid out inside the screen counts (a row scrolled half off isn't measured).
+     * Only what is laid out inside the screen counts (a row scrolled half off isn't measured). [alsoRoles] adds roles
+     * the page's chips use (walk-through 2026-12-01 A21: Money's tabs and range chips are Tab and RadioButton).
      */
-    fun assertWholeTargets(compose: ComposeContentTestRule, name: String, narrowOk: Set<String> = emptySet()) {
+    fun assertWholeTargets(compose: ComposeContentTestRule, name: String, narrowOk: Set<String> = emptySet(),
+        alsoRoles: Set<androidx.compose.ui.semantics.Role> = emptySet()) {
         val d = compose.density.density
         val roles = setOf(androidx.compose.ui.semantics.Role.Button, androidx.compose.ui.semantics.Role.Switch,
-            androidx.compose.ui.semantics.Role.Checkbox)
+            androidx.compose.ui.semantics.Role.Checkbox) + alsoRoles
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
         fun inside(n: SemanticsNode) = n.boundsInRoot.let { it.top >= screen.top && it.bottom <= screen.bottom }
         val small = compose.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()

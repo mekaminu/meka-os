@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -133,6 +134,8 @@ class MoneyScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, chip, tab and link on each tab takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, alsoRoles = setOf(Role.Tab, Role.RadioButton))
         ScreenShots.assertShows(compose, name, MoneyRules.TITLE)
         // Walk-through 2026-11-22 A12: the ring's middle stays inside its hole (it checks something on a full Spending).
         val ringLines = ScreenShots.assertInsideRing(compose, name)
