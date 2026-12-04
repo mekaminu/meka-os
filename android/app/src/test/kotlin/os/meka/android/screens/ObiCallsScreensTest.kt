@@ -100,7 +100,8 @@ class ObiCallsScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertClocksWhole(compose, name)
-        ScreenShots.assertWholeTargets(compose, name)
+        // Walk-through 2026-12-01 A21: every row, pill, link and glyph on Obi on calls takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, CallsSettingsRules.TITLE)
         capSaidOnce(name, 20)
         ScreenShots.assertShows(compose, name, CallsSettingsRules.SLOTS_TITLE)

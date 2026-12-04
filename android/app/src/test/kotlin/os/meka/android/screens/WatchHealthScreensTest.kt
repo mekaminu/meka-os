@@ -184,6 +184,8 @@ class WatchHealthScreensTest {
             if (said != 1) fail("$name: where the code comes from is said $said times on the page")
         }
         assertUnlinkTaps(name, v.rows.size)
+        // Walk-through 2026-12-01 A21: every tap on the Watch page is a whole 48 dp target.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         when {
             !connected -> {
                 if (v.problem != WatchLinkRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
@@ -402,7 +404,8 @@ class WatchHealthScreensTest {
         }
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         // Walk-through A32: a row's Reconnect / Fix pill and every tappable line are whole 48 dp tall targets.
-        ScreenShots.assertWholeTargets(compose, name)
+        // Walk-through 2026-12-01 A21: every tap on Health, worded or not, is a whole 48 dp target.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // The walk-through's A7: a row he switched off never wears the working green.
         v.rows.filter { it.line.startsWith("Off ·") && it.state == os.meka.core.domain.HealthState.OK }
             .forEach { fail("$name: ${it.title} is off but drawn as working") }

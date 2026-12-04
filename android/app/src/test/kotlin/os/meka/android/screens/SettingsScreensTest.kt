@@ -215,6 +215,8 @@ class SettingsScreensTest {
         if (server != null) until { server.asked.get() > askedBefore }
         settle("settings", name)
         ScreenShots.assertShows(compose, name, MoreItem.SETTINGS.label)
+        // Walk-through 2026-12-01 A21: every row, pill, link and glyph on Settings takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val rows = ShellNav.settings(connected)
         if (rows.isEmpty()) fail("$name: Settings has no rows")
         // The first rows are on screen on both sizes; every row's name and line reads whole where it's drawn.
@@ -295,7 +297,8 @@ class SettingsScreensTest {
         // A field's line sits with its field, clear of the next label (slice 25's shots: they ran together).
         assertFieldsApart(name, v.rows.map { it.label })
         // Walk-through 2026-11-02 A9: Watch for requests' On pill drawn 32 dp, every target whole.
-        ScreenShots.assertWholeTargets(compose, name)
+        // Walk-through 2026-12-01 A21: every row, pill, link and glyph on About you takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertReadable(compose, name, v.rows.flatMap { listOfNotNull(it.label, it.line) } +
             v.children.flatMap { listOf(it.name, it.line) }, mustShow = false)
         when (fill) {
