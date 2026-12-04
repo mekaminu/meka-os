@@ -155,6 +155,8 @@ class SpeakUpAutonomyScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, title)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)

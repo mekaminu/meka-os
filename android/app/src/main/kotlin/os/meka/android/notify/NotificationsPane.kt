@@ -299,6 +299,6 @@ private fun PillButton(label: String, onClick: () -> Unit) {
     Text(
         label, style = MekaType.itemTitle, color = Meka.colors.accent,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+            .clickable(role = Role.Button) { onClick() }.minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )
 }

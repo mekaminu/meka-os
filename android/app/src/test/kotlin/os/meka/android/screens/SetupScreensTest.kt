@@ -185,6 +185,8 @@ class SetupScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "Setup")
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         if (!onScreen(v.summary)) fail("$name: the summary \"${v.summary}\" isn't on screen")
         // The first sections are in view without scrolling; the rest of the page is checked by its lines laid out.
         val lines = listOf(v.summary) + v.steps.map { it.line }

@@ -183,6 +183,8 @@ class NotificationsScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "Notifications")
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val p = core.notificationPreview.value
         val s = core.notificationSettings.value
         val lines = listOfNotNull(NotifyQuietChoiceRules.pageLine(p), p.digestLine, p.explainLine.ifEmpty { null }, NotifyRules.DIGEST_NOTE, NotifyRules.TIER_NOTE)

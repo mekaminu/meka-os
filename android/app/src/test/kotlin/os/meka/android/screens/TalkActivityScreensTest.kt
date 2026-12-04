@@ -227,6 +227,8 @@ class TalkActivityScreensTest {
         settle("activity", name)
         val v = core.activityView.value
         ScreenShots.assertShows(compose, name, "Activity")
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val rows = v.days.flatMap { it.rows }
         when (fill) {
             Fill.EMPTY -> {
