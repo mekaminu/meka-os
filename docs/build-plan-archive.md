@@ -9163,3 +9163,18 @@ Tests: `ScreenShots.assertWholeTargets` gains `everyTap`, measuring every clicka
 included; `NeedsYouScreensTest`, `NeedsYouMailScreensTest`, `NeedsYouMailBoxScreensTest` (closed and with a row open) and
 `MailScreensTest` run it on every shot. Fold only (touch targets; the Mac is clicked with a pointer); no core, server or
 migration change; 962c548, ci run 47326140503 green.
+
+### Found and fixing, week 6 — A21 slice 91 (2026-12-04): Today's and Tomorrow's targets checked, the real misses made whole
+
+`TodayScreensTest` (every shot: cover and open, dark and light, end and schedule) and `TomorrowScreensTest` (the sheet
+and the task detail over it) now run `ScreenShots.assertWholeTargets(everyTap = true)`. The first CI run (47334253581)
+listed what was still under 48 dp once the code-read fixes were in: the watch face (40 × 40), the capture bar's field
+(19 dp tall) and its mic (36), a task's tick (44, `TickSize.TOUCH`) and the detail's title field (30). Fixed in place
+with `minTouchInPlace()` / the new `minTouchSquareInPlace()` (the target bleeds evenly round what is drawn, the layout
+reports the old size): the date line, the Anytime heading's Day list ›, the empty day's Day list link, Open Calendar ›,
+Open News ›, the news, match and coming-up rows, "3 earlier ›", "+2 more", the habit chips (the ~30 dp chip drawn
+inside the 48 dp tap), the stacking-up tile's fixes, the study rows, the detail's Delete, the watch face, and the two
+text fields (their words centred by a decoration box, so they sit where they did). The mic is a `minTouchSquare()`,
+taking 12 dp more of the bar's width. `TickSize.TOUCH` is 48 (bleed 13 dp), so the drawn circle keeps its line and the
+text sits 2 dp further on. The target check now skips nodes with no size (rows folding away). Fold only (touch); no
+core, server or migration change; ci run 47336621728 green.
