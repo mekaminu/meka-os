@@ -269,6 +269,8 @@ class BedsideScreensTest {
             val touchDp = back.boundsInRoot.height / compose.density.density
             if (touchDp < 47.5f) fail("$name: ‹ Back is ${touchDp.toInt()} dp tall to tap (at least 48)")
         } ?: fail("$name: no ‹ Back")
+        // Walk-through 2026-12-01 A21: every link, card and glyph on the clock takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // Walk-through 2026-11-22 g3b 10: the heading and its lines sit in one card, words 16 dp in, not bare on black;
         // when the section opens something, the card itself is the tap.
         assertInCard(name, listOf(v.heading.uppercase()) + v.lines.map { LoneWordGlue.kept(it) }, opens = v.opens != null)
