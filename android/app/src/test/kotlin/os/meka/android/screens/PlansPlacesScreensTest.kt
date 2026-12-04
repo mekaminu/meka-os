@@ -185,6 +185,8 @@ class PlansPlacesScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertShows(compose, name, place.title)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // Slice 20: each add field's hint is one example on one line, and a trip's time difference stays whole.
         ScreenShots.assertEachOneLine(compose, name, listOf(TripRules.ADD_HINT, TripRules.BOOKING_HINT, GiftRules.ADD_HINT, BinRules.ADD_HINT))
         ScreenShots.assertClocksWhole(compose, name)

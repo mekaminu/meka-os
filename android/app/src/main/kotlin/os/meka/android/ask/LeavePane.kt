@@ -39,6 +39,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
@@ -244,12 +245,13 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
 }
 
 @Composable
+// Walk-through 2026-12-01 A21: − and + are glyph buttons, so each takes a whole 48 × 48 tap, not only 48 tall.
 private fun Stepper(label: String, value: String, less: () -> Unit, more: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         Text("−", style = MekaType.itemTitle, color = Meka.colors.accent,
             modifier = Modifier.clickable(role = Role.Button, onClick = less)
-                .semantics { contentDescription = "$label: fewer" }.minTouch().padding(horizontal = MekaSpace.m))
+                .semantics { contentDescription = "$label: fewer" }.minTouchSquare().padding(horizontal = MekaSpace.m))
         // A19: the value sits centred in the widest value's width, so − and + line up on both steppers.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.testTag("leave-stepper-value")) {
             Text(LeavePageRules.STEPPER_WIDEST, style = MekaType.itemTitle, color = Color.Transparent,
@@ -260,6 +262,6 @@ private fun Stepper(label: String, value: String, less: () -> Unit, more: () -> 
         }
         Text("+", style = MekaType.itemTitle, color = Meka.colors.accent,
             modifier = Modifier.clickable(role = Role.Button, onClick = more)
-                .semantics { contentDescription = "$label: more" }.minTouch().padding(horizontal = MekaSpace.m))
+                .semantics { contentDescription = "$label: more" }.minTouchSquare().padding(horizontal = MekaSpace.m))
     }
 }
