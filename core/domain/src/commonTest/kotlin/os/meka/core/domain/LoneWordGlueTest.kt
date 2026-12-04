@@ -280,6 +280,31 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot() {
+        // Walk-through 2026-12-01, A20 (g3b 12): "3 office days · Alex and Sam off Fri ·" over "8 events · 1 due".
+        val line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"
+        // A measure that fits 36 characters a line (the cover's width in body type, near enough).
+        val count = { s: String -> s.split(DotBreak.BREAK).sumOf { l -> (DateGlue.plain(l).length + 35) / 36 } }
+        val laid = DotBreak.laid(line, count, LoneWordGlue::partHeld)
+        val lines = laid.split(DotBreak.BREAK).map { DateGlue.plain(it) }
+        assertEquals(listOf("3 office days · Alex and Sam off Fri", "8 events · 1 due"), lines)
+        assertFalse(lines.any { DotBreak.dotEndsLine(it) || it.trimStart().startsWith("·") }, laid)
+        assertEquals(line, DotBreak.plain(laid))
+        // Each part is held whole on its line, and the ranges a screen test checks read the break as a dot.
+        assertTrue(laid.contains("Alex${nb}and${nb}Sam${nb}off${nb}Fri"), laid)
+        assertEquals(listOf(0..12, 16..35, 37..44, 48..52), LoneWordGlue.partRanges(laid))
+        // A part on its own is held whole; a long one reads as measured; a whole line reads as listed.
+        assertEquals("8${nb}events", LoneWordGlue.partHeld("8 events"))
+        val long = "Quarterly planning with the design and engineering leads"
+        assertEquals(LoneWordGlue.measured(long), LoneWordGlue.partHeld(long))
+        assertEquals(LoneWordGlue.listed(line), LoneWordGlue.partHeld(line))
+        // The balance line breaks between its shares, not after a dot.
+        val balance = "Balance with what's planned · family 2 h 45 of 8 h · health 30 min of 3 h · self 0 h of 2 h"
+        val b = DotBreak.laid(balance, count, LoneWordGlue::partHeld).split(DotBreak.BREAK).map { DateGlue.plain(it) }
+        assertTrue(b.size > 1 && b.none { DotBreak.dotEndsLine(it) }, b.toString())
+    }
+
+    @Test
     fun aSummaryWrapsOnlyBetweenItsParts() {
         // Walk-through 2026-11-22, A13: "3 office days · Alex and Sam off / Fri · 8 events" read as 8 events on Friday.
         val s = LoneWordGlue.listed("3 office days · Alex and Sam off Fri · 8 events")

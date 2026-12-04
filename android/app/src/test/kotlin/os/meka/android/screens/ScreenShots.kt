@@ -405,9 +405,10 @@ object ScreenShots {
      * no longer than [LoneWordGlue.PART_MAX] (Week ahead's "Alex and Sam off / Fri · 8 events" read as 8 events on Friday).
      */
     fun assertPartsWhole(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
-        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        // A line laid at its dots (DotListText) is read back as one plain line; its breaks stand for its dots.
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
         if (wanted.isEmpty()) return
-        assertPhrasesWhole(compose, name, "a part of its line") { t -> if (DateGlue.plain(t) in wanted) LoneWordGlue.partRanges(t) else emptyList() }
+        assertPhrasesWhole(compose, name, "a part of its line") { t -> if (DotBreak.plain(t) in wanted) LoneWordGlue.partRanges(t) else emptyList() }
     }
 
     private fun assertPhrasesWhole(compose: ComposeContentTestRule, name: String, what: String, ranges: (String) -> List<IntRange>) {

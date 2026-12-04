@@ -9079,3 +9079,17 @@ Money shots' unsorted payee "Zebra Plover" is now "Hillside Crafts" (`MoneyShotM
 server or migration change. Mac checked nightly. Left in A20: the back labels, the overdue card's ghost stack, the
 Agenda/Brief title broken early ("with / the design / and engineering leads"), the Week ahead's and Shutdown's other
 lone words (g3b 12).
+
+### Found and fixing, week 6 — A20 slice 83 (2026-12-04): Week ahead's summary and balance break at a dot, not after it
+
+The walk-through (g3b 12) found Week ahead's summary reading "3 office days · Alex and Sam off Fri ·" over "8 events · 1
+due", and the balance "Balance with what's planned ·" over its shares: `LoneWordGlue.listed` held each part whole but
+let the line wrap after its dot. Both lines are now drawn with DotListText (Fold) / DotListText (Mac), laid at their dots
+by `DotBreak.laid` with the new core glue `LoneWordGlue.partHeld` (the whole line as `listed`; a part alone held whole
+while it is no longer than PART_MAX), so a break drops the dot and no part splits. `LoneWordGlue.partRanges` now reads a
+laid line's breaks as its dots, so the screen test's parts-whole check still holds on the laid text. Tests: core
+`LoneWordGlueTest.aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot`; `WeekAheadScreensTest` now checks no summary
+or balance line ends on a dot (with the parts-whole and in-card checks matching the laid text); Mac
+`DotListTextTests.testWeekAheadsSummaryKeepsItsPartsAndDropsTheDot`. No server or migration change. Mac checked nightly.
+Left in A20: the back labels, the overdue card's ghost stack, the Agenda/Brief title broken early, Shutdown's other lone
+words (g3b 12).

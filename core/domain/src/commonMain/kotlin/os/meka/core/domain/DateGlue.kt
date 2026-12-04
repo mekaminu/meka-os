@@ -214,18 +214,36 @@ object LoneWordGlue {
         }.joinToString(" ")
     }
 
-    /** The ranges in [line] (plain or [listed]) of each part [listed] holds whole, for a screen test that checks none wraps. */
+    /**
+     * The glue for a summary line laid by [DotBreak.laid] (walk-through 2026-12-01, A20 (g3b 12): [listed] kept each part
+     * whole but let the line wrap after its dot, so Week ahead read "3 office days · Alex and Sam off Fri ·" over "8 events
+     * · 1 due"): the whole line reads as [listed]; a part on its own (no dot) is held whole while it is no longer than
+     * [PART_MAX], so laid at its dots each line holds whole parts and a break drops the dot.
+     */
+    fun partHeld(line: String): String {
+        val p = DateGlue.plain(line).trimEnd()
+        if (p.contains(" · ")) return listed(line)
+        return if (p.length <= PART_MAX) p.replace(' ', NBSP) else measured(line)
+    }
+
+    /**
+     * The ranges in [line] (plain, [listed], or laid by [DotBreak] with [partHeld]) of each part held whole, for a screen
+     * test that checks none wraps. A laid line's breaks stand for its dots.
+     */
     fun partRanges(line: String): List<IntRange> {
         val p = DateGlue.plain(line)
-        if (!p.contains(" · ")) return emptyList()
+        if (!p.contains(" · ") && !p.contains(DotBreak.BREAK)) return emptyList()
         val out = mutableListOf<IntRange>()
         var at = 0
-        for (part in p.split(" · ")) {
-            if (part.length in 1..PART_MAX) out += at until at + part.length
-            at += part.length + 3
+        for (m in PART_SEP.findAll(p) + sequenceOf(null)) {
+            val end = m?.range?.first ?: p.length
+            if (end - at in 1..PART_MAX) out += at until end
+            at = (m?.range?.last ?: p.length) + 1
         }
         return out
     }
+
+    private val PART_SEP = Regex(" · |\n")
 
     /** "0% ends", "10% higher": a percentage and the word after it never part ("10% · a drop" stays free). */
     private val PERCENT = Regex("(?<=\\d%) (?=[A-Za-z])")

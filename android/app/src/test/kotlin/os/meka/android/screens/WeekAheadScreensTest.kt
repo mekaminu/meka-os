@@ -212,10 +212,10 @@ class WeekAheadScreensTest {
             v.goals.goals.flatMap { listOf(it.title, it.meta) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
-        // Walk-through 2026-11-22, A13: the summary and the balance wrap only between their parts, so there a line may end
-        // on its dot; no part ("Alex and Sam off Fri", "family 2 h 45 of 8 h") is ever split.
+        // Walk-through 2026-11-22, A13: the summary and the balance wrap only between their parts, no part ("Alex and Sam
+        // off Fri", "family 2 h 45 of 8 h") ever split; 2026-12-01, A20 (g3b 12): laid at their dots, no line ends on one.
         val listed = listOfNotNull(v.summary, v.balance)
-        ScreenShots.assertNoDotEndingALine(compose, name, lines - listed.toSet())
+        ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertPartsWhole(compose, name, listed)
         ScreenShots.assertReadable(compose, name, v.days.flatMap { d -> d.lines.map { it.text } }, mustShow = false)
         // The range under the title reads on one line ("This week · Wed 21 – Sun 25 Oct").
@@ -240,14 +240,16 @@ class WeekAheadScreensTest {
         val px = compose.density.density
         val words = v.days.map { it.label.uppercase() } +
             listOfNotNull(v.car, v.mail, v.calls, v.protectedLine).map(LoneWordGlue::measured) +
-            listOfNotNull(v.balance).map(LoneWordGlue::listed) +
+            listOfNotNull(v.balance) +
             (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map { LoneWordGlue.measured(WeekAheadRules.syncParts(it).what) }) +
             (if (v.goals.goals.isEmpty()) emptyList() else listOf("GOALS FOR THE WEEK") + v.goals.goals.map { it.title })
         // Only words wholly on screen: a card scrolled half off the top is clipped there, its heading above it.
         val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
         var seen = 0
         words.forEach { text ->
-            val word = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+            // The balance is laid at its dots (A20): matched as it reads back, its breaks as its dots.
+            val match = if (text == v.balance) ScreenShots.laidText(text) else hasText(text)
+            val word = compose.onAllNodes(match, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
                 .firstOrNull { it.height > 0f && it.top >= screen.top && it.bottom <= screen.bottom } ?: return@forEach
             seen++
             val card = cards.firstOrNull { it.left <= word.left && it.right >= word.right && it.top <= word.top && it.bottom >= word.bottom }
@@ -298,9 +300,9 @@ class WeekAheadScreensTest {
                 // Nothing on, not even work: the summary says it's a quiet week and no day has an office line.
                 if (v.summary != WeekAheadRules.QUIET) fail("$name: nothing on, but \"${v.summary}\"")
                 v.days.firstOrNull { it.dayLine?.startsWith("Office") == true }?.let { fail("$name: nothing on, but ${it.label} says ${it.dayLine}") }
-                ScreenShots.assertShows(compose, name, LoneWordGlue.listed(v.summary))
-                // The balance still says what the plan leaves short ("family 0 h of 8 h …"), kept whole at its dots.
-                v.balance?.let { ScreenShots.assertShows(compose, name, LoneWordGlue.listed(it)) }
+                ScreenShots.assertShows(compose, name, v.summary)
+                // The balance still says what the plan leaves short ("family 0 h of 8 h …"), laid at its dots.
+                v.balance?.let { ScreenShots.assertShows(compose, name, it) }
                 if (v.sync.isNotEmpty() || v.goals.goals.isNotEmpty()) fail("$name: nothing on, but a family sync or goals")
             }
             Fill.ONE -> {

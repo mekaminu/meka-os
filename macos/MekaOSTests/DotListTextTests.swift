@@ -29,6 +29,22 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
 
+    /// Walk-through 2026-12-01, A20 (g3b 12): Week ahead's summary ended a line on "·" ("… off Fri · / 8 events");
+    /// laid with partHeld its parts stay whole and no line ends or starts on a dot.
+    func testWeekAheadsSummaryKeepsItsPartsAndDropsTheDot() {
+        let line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"
+        let laid = DotListLayout.laid(line, width: 200, size: 13, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+        let lines = laid.components(separatedBy: "\n")
+        XCTAssertGreaterThan(lines.count, 1)
+        for l in lines {
+            let t = l.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "\u{00A0}")))
+            XCTAssertFalse(t.hasSuffix("·"), l)
+            XCTAssertFalse(t.hasPrefix("·"), l)
+        }
+        XCTAssertTrue(laid.contains("Alex\u{00A0}and\u{00A0}Sam\u{00A0}off\u{00A0}Fri"), laid)
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+    }
+
     func testAWideHeadIsLeftOnOneLine() {
         let laid = DotListLayout.laid(head, width: 900, size: 13, glue: { LoneWordGlue.shared.measured(line: $0) })
         XCTAssertFalse(laid.contains("\n"))

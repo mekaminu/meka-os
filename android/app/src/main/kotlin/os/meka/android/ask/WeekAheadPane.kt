@@ -140,8 +140,10 @@ fun WeekAheadPane(
         }
         item(key = "summary") {
             Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-summary") { s ->
-                // Walk-through 2026-11-22, A13: wraps only between its parts ("Alex and Sam off Fri" never splits before "Fri").
-                Text(LoneWordGlue.listed(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
+                // Walk-through 2026-11-22, A13: wraps only between its parts ("Alex and Sam off Fri" never splits before "Fri");
+                // 2026-12-01, A20 (g3b 12): laid at its dots, so where it wraps the dot goes with the break, not at a line's end.
+                DotListText(s, style = MekaType.body, color = Meka.colors.textSecondary, glue = LoneWordGlue::partHeld,
+                    modifier = Modifier.appear(rememberAppearance(1)))
             }
         }
         // Walk-through 2026-11-22, A17 (g3b 10): the week's status lines (car, mail, calls, protected time, balance) sit in
@@ -152,7 +154,7 @@ fun WeekAheadPane(
             v.calls?.let { StatusLine("calls", LoneWordGlue.measured(it)) },
             v.protectedLine?.let { StatusLine("protected", LoneWordGlue.measured(it)) },
             // Found and fixing A10: "6 h of 8 h" kept whole; A13: "family 2 h 45 of 8 h" goes down whole with its label.
-            v.balance?.let { StatusLine("balance", LoneWordGlue.listed(it)) },
+            v.balance?.let { StatusLine("balance", it, laid = true) },
         )
         if (status.isNotEmpty()) {
             item(key = "status") {
@@ -160,7 +162,10 @@ fun WeekAheadPane(
                     status.forEach { line ->
                         key(line.key) {
                             Crossfade(line.text, animationSpec = MekaMotion.appear(reduced), label = "week-ahead-${line.key}") { t ->
-                                Text(t, style = MekaType.caption, color = if (line.critical) Meka.colors.critical else Meka.colors.textSecondary)
+                                val c = if (line.critical) Meka.colors.critical else Meka.colors.textSecondary
+                                // A20 (g3b 12): the balance is laid at its dots, its shares whole, no line ending on "·".
+                                if (line.laid) DotListText(t, style = MekaType.caption, color = c, glue = LoneWordGlue::partHeld)
+                                else Text(t, style = MekaType.caption, color = c)
                             }
                         }
                     }
@@ -218,7 +223,7 @@ internal const val WEEK_AHEAD_DAY_META_TAG = "week-ahead-day-meta"
 /** Words inside a Week ahead card start this far in from its edge, as Lists' row cards. */
 internal val WEEK_CARD_INSET = MekaSpace.m
 
-private data class StatusLine(val key: String, val text: String, val critical: Boolean = false)
+private data class StatusLine(val key: String, val text: String, val critical: Boolean = false, val laid: Boolean = false)
 
 /**
  * Walk-through 2026-11-22, A17 (g3b 10): a Week ahead card, as Lists' rows are: the surface, the large radius, the

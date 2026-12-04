@@ -43,8 +43,10 @@ struct WeekAheadSheet: View {
                 .accessibilityLabel(speaker.speaking ? "Stop reading the week" : "Read the week aloud")
                 .staggeredAppear(0)
             }
-            Text(LoneWordGlue.shared.listed(line: v.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Walk-through 2026-12-01, A20 (g3b 12): laid at its dots, its parts whole, so a wrap drops the dot rather
+            // than ending the line on it ("3 office days · Alex and Sam off Fri" / "8 events · 1 due").
+            DotListText(text: v.summary, style: .body, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                .foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                 .staggeredAppear(1)
@@ -54,9 +56,8 @@ struct WeekAheadSheet: View {
             if !status.isEmpty {
                 WeekAheadCard(palette: palette) {
                     ForEach(status, id: \.key) { line in
-                        Text(line.text).font(MekaType.caption)
+                        statusText(line)
                             .foregroundStyle(line.critical ? palette.critical : palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: line.text)
                     }
@@ -124,8 +125,17 @@ struct WeekAheadSheet: View {
         if let mail = v.mail { out.append(WeekStatusLine(key: "mail", text: LoneWordGlue.shared.kept(line: mail))) }
         if let calls = v.calls { out.append(WeekStatusLine(key: "calls", text: LoneWordGlue.shared.kept(line: calls))) }
         if let p = v.protectedLine { out.append(WeekStatusLine(key: "protected", text: LoneWordGlue.shared.kept(line: p))) }
-        if let b = v.balance { out.append(WeekStatusLine(key: "balance", text: LoneWordGlue.shared.listed(line: b))) }
+        if let b = v.balance { out.append(WeekStatusLine(key: "balance", text: b, laid: true)) }
         return out
+    }
+
+    /// A status line: the balance laid at its dots with its shares whole (A20), the others as glued.
+    @ViewBuilder private func statusText(_ line: WeekStatusLine) -> some View {
+        if line.laid {
+            DotListText(text: line.text, style: .caption, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+        } else {
+            Text(line.text).font(MekaType.caption).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// Listen on Sunday's heads-up: reads once the week is in, once.
@@ -214,6 +224,7 @@ private struct WeekStatusLine {
     let key: String
     let text: String
     var critical = false
+    var laid = false
 }
 
 /// Walk-through 2026-11-22, A17 (g3b 10): one of Week ahead's cards (the status lines, every day, Family sync, the
