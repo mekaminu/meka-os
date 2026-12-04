@@ -324,16 +324,17 @@ class DotBreakTest {
         assertEquals(DotBreak.laid(line, count, glue), DotBreak.laidWithin(line, count, glue, 3))
     }
 
-    @Test fun anIdeasWhyBreaksAtItsDotNotEarly() {
+    @Test fun anIdeasWhyBreaksAtItsCommaNotEarly() {
         // Walk-through 2026-11-22, A22 (g1-moneyb 10): on the open Fold the lead idea's why read "… £191.75 so far / in
-        // October · 10 days to go." with a quarter of the card spare: its held last words went down whole. Laid at its dot,
-        // the line runs on to "in October" and the days left start the next.
+        // October · 10 days to go." with a quarter of the card spare. Found and fixing week 6, A20 (g1 8): laid at its dot,
+        // the dot went with the break and "£191.75 so far in October / 10 days to go." read as one sentence; the why is
+        // prose, so it has a comma there, and the days left still go down whole.
         val why = MoneyCheck.overWhy("Groceries", "£132", "your 2-month average", 6_000, "£191.75 so far in October · 10 days to go")
-        val glued = laidLines(LoneWordGlue.measured(why), 40).map { it.replace(nbsp, ' ') }
-        assertTrue(glued.any { it.endsWith("so far") }, glued.toString())
+        assertFalse(why.contains(" · "), why)
+        assertTrue(why.endsWith("£191.75 so far in October, 10 days to go."), why)
         val got = lines(why, 40)
-        assertTrue(got.any { it.endsWith("£191.75 so far in October") }, got.toString())
-        assertEquals("10 days to go.", got.last())
+        assertEquals("10 days to go.", got.last(), got.toString())
+        assertTrue(got.any { it.endsWith("in October,") }, got.toString())
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
         assertEquals(why, DotBreak.plain(DotBreak.laid(why, { laidLines(it, 40).size })))
     }

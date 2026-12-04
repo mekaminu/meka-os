@@ -301,6 +301,12 @@ object ShutdownRules {
     }
 
     /**
+     * Found and fixing week 6, A20 (g3b 4): tomorrow's label held whole ("Tomorrow · Thu 22 Oct" never splits as
+     * "TOMORROW · THU 22 / OCT"); the screen puts the counts under it when both don't fit on the row.
+     */
+    fun labelHeld(label: String): String = label.trim().replace(' ', LifeTileRules.GLUE[0])
+
+    /**
      * Walk-through 2026-11-22 A15: the Tomorrow sheet's header was four sentence lines in four sizes and greys with no card
      * ("Starts at 07:00 · Gym before work / Work 09:00–15:30 · … / Due tomorrow · Water bill £32.50 / 1 event · 2 tasks"),
      * and said "Tomorrow" under the page's own "Tomorrow" title. Now the date and the counts share the one label row

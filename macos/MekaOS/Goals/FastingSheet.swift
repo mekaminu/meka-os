@@ -251,7 +251,8 @@ struct FastingSheet: View {
             HStack(spacing: MekaSpace.xs) {
                 EvidenceBadge(evidence: n.stage.evidence, tone: n.tone, palette: palette)
                 if let next = n.next {
-                    Text(next).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.textTertiary)
+                    // Found and fixing week 6, A20 (g6 10): "in 2 h 30" is held whole (it read "… in 2 h / 30").
+                    Text(LoneWordGlue.shared.measured(line: next)).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.textTertiary)
                 }
             }
         }

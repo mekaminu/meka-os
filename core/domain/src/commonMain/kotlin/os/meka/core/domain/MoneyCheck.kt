@@ -179,11 +179,16 @@ object MoneyCheck {
     /** "Groceries over usual" (the card's one line; "this month" is in why). */
     fun overTitle(label: String): String = "$label over usual"
 
-    /** "Groceries £132 over usual this month. Usual is your 2-month average, about £60 a month. £191.75 so far in October · 10 days to go." */
+    /**
+     * "Groceries £132 over usual this month. Usual is your 2-month average, about £60 a month. £191.75 so far in October,
+     * 10 days to go." Found and fixing week 6, A20 (g1 8): the why is prose, so [line]'s " · " is a comma here; laid at
+     * its dot, the dot went with the break and the two lines read as one sentence ("£191.75 so far in October / 10 days
+     * to go.").
+     */
     fun overWhy(label: String, by: String, avgName: String, avg: Long, line: String): String {
         val usual = if (avgName.startsWith("your ")) "Usual is $avgName, about ${MoneySpending.whole(avg)} a month"
             else "Usual is $avgName's ${MoneySpending.whole(avg)}"
-        return "$label $by over usual this month. $usual. $line."
+        return "$label $by over usual this month. $usual. ${line.replace(" · ", ", ")}."
     }
 
     /** His own categories bought often (wants only, as [habits]): "Vape 12× in 30 days", what halving saves a year. */

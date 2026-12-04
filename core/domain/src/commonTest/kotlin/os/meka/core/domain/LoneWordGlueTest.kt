@@ -320,4 +320,19 @@ class LoneWordGlueTest {
         val long = "Say “please move my dentist appointment to next week” to Obi"
         assertTrue(LoneWordGlue.kept(long).contains("“please move"), LoneWordGlue.kept(long))
     }
+
+    @Test
+    fun weekSixsLastLoneWordsAreHeld() {
+        // Found and fixing week 6, A20 (g6 10): Fasting's next stage read "Next: ketones rising in 2 h / 30".
+        assertTrue(LoneWordGlue.measured("Next: ketones rising in 2 h 30").contains("2${nb}h${nb}30"))
+        // (g3b 4): the shutdown's "TOMORROW · THU 22 / OCT" split its date; the label is held whole.
+        val label = ShutdownRules.labelHeld("Tomorrow · Thu 22 Oct")
+        assertFalse(label.contains(' '), label)
+        assertEquals("Tomorrow · Thu 22 Oct", DateGlue.plain(label))
+        // (g1 8, 11): "Your 4 accounts aren't in it yet / add their balances" read as one sentence; now two, and the
+        // second goes down whole.
+        val missing = MoneyWorth.noneCountedLine(4)!!
+        assertFalse(missing.contains("·"), missing)
+        assertTrue(LoneWordGlue.measured(missing).contains("Add${nb}their${nb}balances"), LoneWordGlue.measured(missing))
+    }
 }

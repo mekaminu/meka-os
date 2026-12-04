@@ -142,7 +142,7 @@ class MoneyCheckTest {
         val o = MoneyCheck.over(ls, oct21).single()
         assertEquals("Groceries over usual", o.title)
         assertEquals("£132 over", o.figure)
-        assertEquals("Groceries £132 over usual this month. Usual is your 2-month average, about £60 a month. £191.75 so far in October · 10 days to go.", o.why)
+        assertEquals("Groceries £132 over usual this month. Usual is your 2-month average, about £60 a month. £191.75 so far in October, 10 days to go.", o.why)
         // Spending's note on the same figures says the same.
         assertEquals("£132 over usual", MoneySpendNote.of(MoneyCategory.GROCERIES, false, 19_175, 3, 6_025, "usual", true, 21, 31).text)
     }

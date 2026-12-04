@@ -9062,3 +9062,20 @@ own shot (`groups-*-fyi-page-2`). Tests: `NeedsYouGroupsTest` (open heads empty,
 `NeedsYouGroupsScreensTest` (the page line once on each page, the old lead gone), `NeedsYouMailBoxScreensTest` (the
 page line once), `MacNeedsYouGroupsTests`. No server or migration change. Mac checked nightly. Left in A20: lines
 ending on a lone word, the fixture payee "Zebra Plover", the back labels, the overdue card's ghost stack.
+
+### Found and fixing, week 6 — A20 slice 82 (2026-12-04): the last run-on and lone-word lines, and a real-sounding payee
+
+Lines the reviewers flagged as run-on after a dropped "·" or ending on a lone word: (1) Money's over-usual idea's why is
+prose, so its "£191.75 so far in October · 10 days to go" is now "…so far in October, 10 days to go." (core
+`MoneyCheck.overWhy`; laid at its dot, the dot went with the break and the two lines read as one sentence); (2) the
+total's "Your 4 accounts aren't in it yet · add their balances" is two sentences, "…aren't in it yet. Add their
+balances", the second held whole (core `MoneyWorth.noneCountedLine`); (3) Fasting's "Next: ketones rising in 2 h 30" is
+drawn through `LoneWordGlue.measured` on the Fold and the Mac, so "2 h 30" never splits; (4) the shutdown's tomorrow row
+holds its label whole (core `ShutdownRules.labelHeld`) and is a FlowRow on the Fold: the counts sit a 12 dp gap from the
+label and go under it when both don't fit ("TOMORROW · THU 22 / OCT" with "No events or tasks yet" against "22"). The
+Money shots' unsorted payee "Zebra Plover" is now "Hillside Crafts" (`MoneyShotMonth`). Tests: `LoneWordGlueTest`
+(`weekSixsLastLoneWordsAreHeld`), `DotBreakTest` (`anIdeasWhyBreaksAtItsCommaNotEarly`), `MoneyCheckTest`,
+`MoneyOwnPlanTest`, `MoneyTotalTest`; `ShutdownScreensTest` still checks the label and counts sit on the label row. No
+server or migration change. Mac checked nightly. Left in A20: the back labels, the overdue card's ghost stack, the
+Agenda/Brief title broken early ("with / the design / and engineering leads"), the Week ahead's and Shutdown's other
+lone words (g3b 12).

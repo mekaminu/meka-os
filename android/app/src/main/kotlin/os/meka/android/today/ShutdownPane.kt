@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package os.meka.android.today
 
 import androidx.compose.animation.AnimatedContent
@@ -18,6 +20,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -355,13 +358,21 @@ internal fun TomorrowHeader(v: ShutdownView, modifier: Modifier, titled: Boolean
     val reduced = Meka.reducedMotion
     val h = ShutdownRules.heading(p, titled)
     Column(modifier.fillMaxWidth().padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Row(Modifier.fillMaxWidth().testTag("shutdown-tomorrow-head"), verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(h.label, Modifier.weight(1f))
+        // Found and fixing week 6, A20 (g3b 4): on the cover "TOMORROW · THU 22 / OCT" split the date and "No events or
+        // tasks yet" ran right up against "22". The label is held whole and the counts sit at the row's end a gap away;
+        // when both don't fit, the counts go under the label.
+        FlowRow(
+            Modifier.fillMaxWidth().testTag("shutdown-tomorrow-head"),
+            horizontalArrangement = Arrangement.spacedBy(MekaSpace.s, Alignment.Start),
+            verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+        ) {
+            SectionLabel(ShutdownRules.labelHeld(h.label), Modifier.weight(1f, fill = true).align(Alignment.CenterVertically))
             // The counts roll over to their new value as items are carried in.
             AnimatedContent(
                 targetState = h.counts,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "tomorrow-summary",
+                modifier = Modifier.align(Alignment.CenterVertically),
             ) { s -> if (s != null) Text(LoneWordGlue.kept(s), style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 1) }
         }
         TomorrowFactsCard(ShutdownRules.shutdownFacts(p))

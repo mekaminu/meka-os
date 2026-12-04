@@ -93,6 +93,7 @@ import os.meka.core.domain.FastingScreen
 import os.meka.core.domain.FastingScreenRules
 import os.meka.core.domain.FastingStageRow
 import os.meka.core.domain.FastingWeekRing
+import os.meka.core.domain.LoneWordGlue
 import os.meka.core.facade.MekaCore
 import kotlin.math.cos
 import kotlin.math.sin
@@ -339,7 +340,8 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
                         Badge(n.stage.evidence, n.tone)
                         n.next?.let {
                             Spacer(Modifier.width(MekaSpace.xs))
-                            Text(it, style = MekaType.caption, color = Meka.colors.textTertiary)
+                            // Found and fixing week 6, A20 (g6 10): "in 2 h 30" is held whole (it read "… in 2 h / 30").
+                            Text(LoneWordGlue.measured(it), style = MekaType.caption, color = Meka.colors.textTertiary)
                         }
                     }
                 }

@@ -8,7 +8,7 @@ import os.meka.core.facade.MekaCore
  * pension counted in net worth), shared so shots read side by side agree. Walk-through 2026-11-08 A32: Spending's
  * "1 payment without a category" (MoneyScreensTest's month) sat beside the sorter's "SORT YOUR PAYMENTS · 2 LEFT"
  * (MoneySorterScreensTest's own statement); both now open on this month, which has two payees without a category
- * (Zebra Plover twice, The Garden Shop once): "3 payments without a category" and "2 LEFT". Walk-through 2026-11-15 A13:
+ * (Hillside Crafts twice, The Garden Shop once): "3 payments without a category" and "2 LEFT". Walk-through 2026-11-15 A13:
  * Accounts' own shots imported shorter statements of their own, so "2026 SO FAR" read three ways (£578.16, £425.17 and
  * £1,050.95 spent) and the card was "Credit card" on one Accounts shot and "Platinum card" on the rest and on Bills and
  * Plan; Accounts' shots open on this month too, and its card is the Platinum Card, marked a card. Walk-through 2026-11-15
@@ -39,7 +39,7 @@ internal object MoneyShotMonth {
         "03/10/2026,COSTA COFFEE,-3.20\n" +
         "05/10/2026,SALARY OAKFIELD LTD,2500.00\n" +
         "07/10/2026,PRET A MANGER,-6.85\n" +
-        "08/10/2026,ZEBRA PLOVER,-12.60\n" +
+        "08/10/2026,HILLSIDE CRAFTS,-12.60\n" +
         "09/10/2026,TESCO STORES 2041,-64.90\n" +
         "12/10/2026,TFL TRAVEL CH,-41.20\n" +
         "12/10/2026,TRANSFER TO SAVINGS,-200.00\n" +
@@ -48,7 +48,7 @@ internal object MoneyShotMonth {
         "16/10/2026,SHELL FORECOURT 112,-58.00\n" +
         "17/10/2026,THE GARDEN SHOP OAKFIELD,-24.99\n" +
         "19/10/2026,COSTA COFFEE,-3.40\n" +
-        "20/10/2026,ZEBRA PLOVER,-12.60\n" +
+        "20/10/2026,HILLSIDE CRAFTS,-12.60\n" +
         "20/10/2026,TESCO STORES 2041,-55.60\n"
 
     /**
@@ -98,8 +98,8 @@ internal object MoneyShotMonth {
      */
     const val FORECAST_LEFT_PENCE = 227_000L
 
-    /** The biggest payee without a category first: Zebra Plover (2 × £12.60) over The Garden Shop (£24.99). */
-    val UNSORTED = listOf("Zebra Plover", "The Garden Shop")
+    /** The biggest payee without a category first: Hillside Crafts (2 × £12.60) over The Garden Shop (£24.99). */
+    val UNSORTED = listOf("Hillside Crafts", "The Garden Shop")
 
     /** The current account's name and the card's, as every Money shot names them (Bills, Plan and Accounts). */
     const val CURRENT_NAME = "Current account"
