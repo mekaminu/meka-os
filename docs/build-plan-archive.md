@@ -9148,4 +9148,4 @@ month arrows ‹ › were the glyph plus its sides (about 40 dp wide; now `minTo
 tile was 36 × 36 and its tick 24 dp wide (now 48 × 48, drawn as before). Tests: `MoneyScreensTest` runs
 `ScreenShots.assertWholeTargets` on every shot (tabs and range chips included through its new `alsoRoles`), and
 `SpendPlansScreensTest` runs it on the gifts plan. Fold only (touch targets; the Mac is clicked with a pointer); no
-core, server or migration change.
+core, server or migration change; f5dc170, ci run 47318664211 green.
