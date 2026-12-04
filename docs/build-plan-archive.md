@@ -9124,3 +9124,14 @@ as plain words (the lone-word and dot checks on the work line and the done line 
 checked nightly; no server or migration change.
 Left in A20: Shut down's and Tomorrow's row titles wrap freely ("Ring the school about the / trip"); the screen tests
 that find rows by their exact title move to plain words first.
+
+### Found and fixing, week 6 — A20 slice 88 (2026-12-04, A20 finished): Shut down's and Tomorrow's row titles are laid for their width
+
+The rows' titles on Shut down the day (the tasks left and tomorrow's rows) and the Tomorrow sheet's tasks were plain
+text that wrapped freely ("Ring the school about the / trip"). They are now drawn with `EasedText` (slice 86's
+`LoneWordGlue.eased`) on the Fold (ShutdownPane `LeftRow` and `TomorrowLine`, TomorrowPane's task row) and the Mac
+(ShutdownSheet's left row and tomorrow line, TomorrowSheet's task row): small words stay held to the next one, and a
+hold lets go when it would cost the title a whole line. Done today's titles keep their one-line ellipsis. Tests:
+`ShutdownScreensTest` and `TomorrowScreensTest` run `assertNoLoneWords` and `assertNoEarlyBreaks` on the titles; the
+Tomorrow tests find rows by their plain words (`ScreenShots.plainText`). Fold and Mac; Mac checked nightly; no core,
+server or migration change; 15824c1, ci run 47316299748 green.
