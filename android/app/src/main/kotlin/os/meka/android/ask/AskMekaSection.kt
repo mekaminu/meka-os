@@ -413,7 +413,10 @@ fun AskMekaSection(
                     cursorBrush = SolidColor(Meka.colors.accent),
                     keyboardOptions = KeyboardOptions(imeAction = if (canAsk) ImeAction.Send else ImeAction.Search),
                     keyboardActions = KeyboardActions(onSend = { onReturn() }, onSearch = { onReturn() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).onFocusChanged { fieldFocused = it.isFocused }
+                    // Walk-through 2026-12-01 A21: the whole 48 dp of the pill's line takes the tap, not only the
+                    // 19 dp line of type; the words sit centred where they were.
+                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).focusRequester(fieldFocus).onFocusChanged { fieldFocused = it.isFocused }
                         .testTag(ASK_FIELD_TAG)
                         .semantics { contentDescription = AskFieldRules.fieldLabel(canAsk) },
                 )

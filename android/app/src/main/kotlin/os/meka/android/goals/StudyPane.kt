@@ -933,10 +933,11 @@ private fun WeekButton(state: StudyWeekState, row: StudyWeekRow, onClick: () -> 
     }
     val label = if (state == StudyWeekState.START) StudyWeekRules.START else StudyWeekRules.DONE
     Box(
-        Modifier.minTouch().clip(RoundedCornerShape(MekaRadius.pill))
+        // Walk-through 2026-12-01 A21: the tap is the whole 48 dp line (it was the 31 dp pill drawn inside it).
+        Modifier.clip(RoundedCornerShape(MekaRadius.pill))
             .then(if (state == StudyWeekState.DONE) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .semantics(mergeDescendants = true) { contentDescription = if (state == StudyWeekState.START) "Start ${row.dayLabel}'s session" else if (state == StudyWeekState.ON) "Done, tick ${row.lessonIds.size} lessons" else "Session done" }
-            .testTag("study-week-button-${row.day}"),
+            .minTouch().testTag("study-week-button-${row.day}"),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(label, animationSpec = MekaMotion.appear(reduced), label = "study-week-label") { l ->
