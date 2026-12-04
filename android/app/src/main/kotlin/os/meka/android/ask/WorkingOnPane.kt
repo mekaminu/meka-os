@@ -532,7 +532,7 @@ private fun StandingErrandsCard(switches: List<WorkingOnSwitch>, modifier: Modif
 @Composable
 private fun ErrandSwitch(s: WorkingOnSwitch, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).testTag(STANDING_ERRAND_ROW_TAG), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = MekaSpace.s), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+        Column(Modifier.weight(1f).padding(end = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(s.errand.title, style = MekaType.body, color = if (s.on) Meka.colors.textPrimary else Meka.colors.textTertiary)
             Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
         }

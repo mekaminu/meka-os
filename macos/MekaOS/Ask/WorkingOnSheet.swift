@@ -822,7 +822,7 @@ struct WorkingOnSheet: View {
     private func switchRow(_ s: WorkingOnSwitch) -> some View {
         let code = s.errand.code
         let turnOn = !s.on
-        return HStack(alignment: .center, spacing: MekaSpace.s) {
+        return HStack(alignment: .center, spacing: MekaSpace.m) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(s.errand.title).font(MekaType.body).foregroundStyle(s.on ? palette.textPrimary : palette.textTertiary)
                 Text(LoneWordGlue.shared.kept(line: s.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
