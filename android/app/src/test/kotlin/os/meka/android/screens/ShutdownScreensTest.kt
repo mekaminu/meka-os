@@ -59,6 +59,7 @@ import os.meka.android.today.SHUTDOWN_SECTION_CARD_TAG
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.OnThisDayRules
 import os.meka.core.domain.ShutdownRules
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.WakeBufferChoiceRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.HlcClock
@@ -449,7 +450,7 @@ class ShutdownScreensTest {
         val card = compose.onAllNodes(hasTestTag("tomorrow-facts"), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
             ?: fail("$name: no one card of tomorrow's facts")
         val drawn = compose.onAllNodes(hasTestTag("tomorrow-fact"), useUnmergedTree = true).fetchSemanticsNodes()
-        val texts = drawn.map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty().replace('\u00A0', ' ') }
+        val texts = drawn.map { n -> DotBreak.plain(n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()) }
         if (texts != want) fail("$name: the card reads $texts, the core's facts are $want")
         // The card says the first thing once, as its row (the wake alarm below may name it as what the alarm is for).
         val firstSaid = compose.onAllNodes(SemanticsMatcher("says \"${first.title}\"") { n ->

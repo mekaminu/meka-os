@@ -343,9 +343,10 @@ object LoneWordGlue {
      * Phrases that read as one and go down whole (walk-through 2026-11-15, A15 part 3: Needs you's hint ended a line on
      * "‹ ›" over "for the next ·", now "‹ › for more", which goes down with its dot; the inbox lead read "one / at a time";
      * part 5: Setup's head read "… 1 / couldn't be checked", and a figure before a phrase takes it whole; part 8: Voice's
-     * memory line read "pick up where you left / off · 3 notes").
+     * memory line read "pick up where you left / off · 3 notes"). Week 6, A20 (g3b 12): a screen's name goes down whole,
+     * so Watch's "it shows Up / next and takes Done" reads "it shows / Up next and takes Done".
      */
-    private val PHRASES = listOf("‹ › for more", "one at a time", "couldn't be checked", "left off")
+    private val PHRASES = listOf("‹ › for more", "one at a time", "couldn't be checked", "left off", "Up next")
 
     /** The longest quoted phrase [quotesHeld] keeps whole; a longer quote wraps inside itself. */
     const val QUOTE_MAX = 26
@@ -359,8 +360,9 @@ object LoneWordGlue {
      */
     fun quotesHeld(s: String): String = QUOTED.replace(s) { m -> if (m.value.length <= QUOTE_MAX) m.value.replace(' ', NBSP) else m.value }
 
-    /** [s] with each of [PHRASES] held whole. */
-    fun phrasesHeld(s: String): String = PHRASES.fold(s) { acc, p -> acc.replace(p, p.replace(' ', NBSP)) }
+    /** [s] with each of [PHRASES] held whole; a line that is only the phrase (a label "Up next") is left as it is. */
+    fun phrasesHeld(s: String): String =
+        if (s.trim() in PHRASES) s else PHRASES.fold(s) { acc, p -> acc.replace(p, p.replace(' ', NBSP)) }
 
     /**
      * A figure on its own: "2", "£10.99", "45%", "1,200" (a time like "17:30" isn't one: it reads whole alone), or one

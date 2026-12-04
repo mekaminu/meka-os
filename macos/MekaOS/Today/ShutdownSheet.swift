@@ -142,7 +142,9 @@ struct ShutdownSheet: View {
             CountUpText(Int(v.doneCount)) { "\($0) done today" }
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
         } else {
-            Text(LoneWordGlue.shared.kept(line: v.doneCountLine)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+            // Week 6, A20 (g3b 12): laid at its dot, never "some days / are like that".
+            DotListText(text: v.doneCountLine, style: .itemMeta, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                .foregroundStyle(palette.textSecondary)
         }
     }
 

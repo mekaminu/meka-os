@@ -208,7 +208,9 @@ struct TomorrowFactsCard: View {
         if !facts.isEmpty {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                    Text(LoneWordGlue.shared.kept(line: fact.text)).font(MekaType.itemMeta)
+                    // Found and fixing week 6, A20 (g3b 12): a fact that wraps breaks at a dot and drops it, each part
+                    // whole ("Work 09:00–15:30 · leave / 07:40" split the leaving time from its word).
+                    DotListText(text: fact.text, style: .itemMeta, glue: { LoneWordGlue.shared.partHeld(line: $0) })
                         .foregroundStyle(fact.lit ? palette.accent : palette.textSecondary)
                         .accessibilityLabel(fact.spoken ?? fact.text)
                 }

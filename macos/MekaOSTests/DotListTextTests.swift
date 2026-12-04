@@ -29,6 +29,19 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
 
+    /// Week 6, A20 (g3b 12): Shut down's tomorrow work line read "Work 09:00–15:30 · leave / 07:40 · home about 16:50";
+    /// laid at its dots with each part held, "leave 07:40" never splits and no line ends or starts on a dot.
+    func testTheWorkLineBreaksOnlyAtItsDots() {
+        let line = "Work 09:00–15:30 · leave 07:40 · home about 16:50"
+        let laid = DotListLayout.laid(line, width: 200, size: 12, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+        XCTAssertTrue(laid.contains("\n"), laid)
+        for part in laid.components(separatedBy: "\n") {
+            let t = DateGlue.shared.plain(line: part).trimmingCharacters(in: .whitespaces)
+            XCTAssertFalse(t.hasSuffix("·") || t.hasPrefix("·") || t.hasSuffix("leave"), part)
+        }
+        XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+    }
+
     /// Walk-through 2026-12-01, A20 (g4a 13): the Agenda's "Quarterly planning with / the design / and engineering
     /// leads"; eased for its width the title never takes more lines than its plain words, and reads the same.
     func testAnEasedTitleNeverBreaksEarly() {

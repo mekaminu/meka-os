@@ -141,7 +141,10 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                 if (v.doneCount > 0) {
                     CountUpText(v.doneCount, MekaType.itemMeta, Meka.colors.textSecondary, Modifier.padding(top = MekaSpace.xxs)) { "$it done today" }
                 } else {
-                    Text(LoneWordGlue.kept(v.doneCountLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
+                    // Found and fixing week 6, A20 (g3b 12): "Nothing ticked off today · some days / are like that" broke
+                    // inside its second part; laid at its dot, each part is whole and the dot drops at the break.
+                    DotListText(v.doneCountLine, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                        modifier = Modifier.padding(top = MekaSpace.xxs), glue = LoneWordGlue::partHeld)
                 }
             }
         }

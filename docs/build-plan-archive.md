@@ -9108,3 +9108,19 @@ had no "‹ Today" (its pages are sheets). Tests: core `BedsideBackTest.aPageOve
 (Fasting over Today says Close, not "‹ Today", and Close shuts it). Motion catalogue's Week ahead and Train queue rows
 say "Close". Fold only, no server or migration change.
 Left in A20: the Agenda/Brief title broken early, Shutdown's other lone words (g3b 12).
+
+### Found and fixing, week 6 — A20 slice 87 (2026-12-04): Shut down's facts and Watch's summary break where they read
+
+The walk-through (g3b 12) found Shut down's tomorrow work line "Work 09:00–15:30 · leave / 07:40 · home about 16:50",
+the empty day's "Nothing ticked off today · some days / are like that", and Watch's "it shows Up / next and takes Done".
+Tomorrow's facts (Shut down's tomorrow card and the Tomorrow sheet share `TomorrowFactsCard`) and the empty day's line
+are now drawn with `DotListText` and `LoneWordGlue.partHeld` on the Fold and the Mac: each " · " part is held whole and
+a line that wraps breaks at a dot and drops it. The Fold's `DotListText` gained `textModifier`, so the fact's test tag
+and spoken line stay on the drawn text. Core: `LoneWordGlue`'s phrases held whole gain "Up next" (a screen's name), and
+a line that is only a phrase (Today's "Up next" label) is left as it is. Tests: core
+`LoneWordGlueTest.watchsSummaryHoldsUpNextWhole` and `shutdownsEmptyDayLineBreaksOnlyAtItsDot`; Mac
+`DotListTextTests.testTheWorkLineBreaksOnlyAtItsDots`; `TomorrowScreensTest` and `ShutdownScreensTest` read the facts
+as plain words (the lone-word and dot checks on the work line and the done line were already there). Fold and Mac; Mac
+checked nightly; no server or migration change.
+Left in A20: Shut down's and Tomorrow's row titles wrap freely ("Ring the school about the / trip"); the screen tests
+that find rows by their exact title move to plain words first.

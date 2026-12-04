@@ -75,6 +75,32 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun watchsSummaryHoldsUpNextWhole() {
+        // Week 6, A20 (g3b 12): Watch read "it shows Up / next and takes Done"; the screen's name goes down whole.
+        val one = WatchLinkRules.view(
+            listOf(LinkedWatch("watch0123456789abcdef", "Galaxy Watch", 0L)), 0L, LocalCalendar.UTC,
+        ).summary
+        assertEquals("Galaxy Watch is linked · it shows Up next and takes Done", one)
+        val kept = LoneWordGlue.kept(one)
+        assertTrue(kept.contains("Up${nb}next"), kept)
+        assertEquals(one, DateGlue.plain(kept))
+        // The label on its own is left as it is (Today's card says "Up next").
+        assertEquals("Up next", LoneWordGlue.kept("Up next"))
+        // Laid at its dot too, each part still reads whole.
+        assertTrue(LoneWordGlue.partHeld(one).contains("Up${nb}next"))
+    }
+
+    @Test
+    fun shutdownsEmptyDayLineBreaksOnlyAtItsDot() {
+        // Week 6, A20 (g3b 12): "Nothing ticked off today · some days / are like that". Laid at its dot, a narrow card
+        // reads "Nothing ticked off today" over "some days are like that", no dot at either end.
+        val line = ShutdownRules.NOTHING_DONE
+        val laid = DotBreak.laid(line, { s -> s.split(DotBreak.BREAK).sumOf { (it.length + 29) / 30 } }, LoneWordGlue::partHeld)
+        assertEquals(listOf("Nothing ticked off today", "some days are like that"), laid.split(DotBreak.BREAK).map { DateGlue.plain(it) })
+        assertEquals(line, DotBreak.plain(laid))
+    }
+
+    @Test
     fun setupsCountAndAsksTilesKeepTheirLastWords() {
         // A15 part 5: Setup's head read "… 3 come later · 1 / couldn't be checked"; the count goes down with its phrase.
         val setup = LoneWordGlue.kept(SetupRules.summaryLine(done = 20, left = 0, later = 3, unknown = 1))

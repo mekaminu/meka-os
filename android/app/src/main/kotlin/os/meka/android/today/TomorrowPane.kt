@@ -234,10 +234,14 @@ internal fun TomorrowFactsCard(facts: List<TomorrowFact>, modifier: Modifier = M
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         facts.forEach { f ->
-            Text(
-                LoneWordGlue.kept(f.text), style = MekaType.itemMeta,
+            // Found and fixing week 6, A20 (g3b 12): a fact that wraps breaks at a dot and drops it, each part whole, so
+            // the work line never reads "Work 09:00–15:30 · leave / 07:40 · home about 16:50".
+            DotListText(
+                f.text, style = MekaType.itemMeta,
                 color = if (f.lit) Meka.colors.accent else Meka.colors.textSecondary,
-                modifier = Modifier.testTag("tomorrow-fact").then(
+                glue = LoneWordGlue::partHeld,
+                spoken = f.spoken == null,
+                textModifier = Modifier.testTag("tomorrow-fact").then(
                     f.spoken?.let { said -> Modifier.semantics { contentDescription = said } } ?: Modifier,
                 ),
             )

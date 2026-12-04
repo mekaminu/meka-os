@@ -25,7 +25,8 @@ import os.meka.core.domain.LoneWordGlue
  * A " · " summary line that wraps at a dot and drops it (walk-through 2026-11-22, A22: Setup's head ended a line on
  * "6 come later ·", Activity's on "1 reminder (1 digest) ·"). Laid by [DotBreak] with this text's own measure at the
  * width it is given; a line that fits reads exactly as [glue] makes it. Screen readers hear the plain line ([spoken]
- * false where a row around it already says its whole line, as Week ahead's rows do).
+ * false where a row around it already says its whole line, as Week ahead's rows do). [textModifier] goes on the drawn
+ * text itself (a test tag or a spoken line a screen test reads from the text's own node).
  */
 @Composable
 fun DotListText(
@@ -38,6 +39,7 @@ fun DotListText(
     textAlign: TextAlign? = null,
     overflow: TextOverflow = TextOverflow.Clip,
     spoken: Boolean = true,
+    textModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
@@ -48,7 +50,7 @@ fun DotListText(
         }
         val said = DotBreak.plain(laid)
         Text(laid, style = style, color = color, maxLines = maxLines, textAlign = textAlign, overflow = overflow,
-            modifier = if (spoken && laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = said } else Modifier)
+            modifier = textModifier.then(if (spoken && laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = said } else Modifier))
     }
 }
 
