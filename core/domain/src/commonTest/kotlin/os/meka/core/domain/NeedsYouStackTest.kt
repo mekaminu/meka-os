@@ -172,4 +172,20 @@ class NeedsYouStackTest {
         // "← Tomorrow" gets over a third of the row, never less.
         assertTrue(w[0] / w.sum() > 1f / 3)
     }
+
+    @Test
+    fun thePileShowsEvenLipsNarrowerThanTheCardInFront() {
+        // Walk-through 2026-12-01 A20: the shape under the overdue card read as a glitch.
+        assertEquals(0, NeedsYouStackRules.pileDepthDp(1))
+        assertEquals(6, NeedsYouStackRules.pileDepthDp(2))
+        assertEquals(12, NeedsYouStackRules.pileDepthDp(3))
+        assertEquals(12, NeedsYouStackRules.pileDepthDp(9))
+        // Each step back is lower by the same lip and narrower on both sides.
+        assertEquals(NeedsYouStackRules.pileDropDp(1) * 2, NeedsYouStackRules.pileDropDp(2))
+        assertTrue(NeedsYouStackRules.pileInsetDp(2) > NeedsYouStackRules.pileInsetDp(1))
+        assertTrue(NeedsYouStackRules.pileInsetDp(1) > 0)
+        assertTrue(NeedsYouStackRules.pileAlpha(2) < NeedsYouStackRules.pileAlpha(1))
+        // The deepest lip ends well clear of the buttons 24 dp under the card.
+        assertTrue(NeedsYouStackRules.pileDepthDp(3) <= 16)
+    }
 }

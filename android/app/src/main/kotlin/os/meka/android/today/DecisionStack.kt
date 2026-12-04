@@ -106,24 +106,27 @@ fun DecisionStackView(
         val density = LocalDensity.current
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             val widthPx = constraints.maxWidth.toFloat()
-            // The cards behind: smaller, lower and dimmer, so the stack reads as a pile.
-            shown.drop(1).take(2).reversed().forEachIndexed { i, card ->
-                val depth = shown.drop(1).take(2).size - i
+            // The cards behind (walk-through 2026-12-01 A20): the top card's height, narrower and a lip lower per step
+            // back and dimmer, so each shows one even lip under the card and the pile reads as a pile, not a stray shape.
+            val behind = shown.drop(1).take(NeedsYouStackRules.PILE_BEHIND)
+            behind.reversed().forEachIndexed { i, card ->
+                val depth = behind.size - i
                 key(card.id) {
-                    val scale by animateFloatAsState(1f - 0.05f * depth, MekaMotion.approve(Meka.reducedMotion), label = "stack-scale")
-                    val lift by animateFloatAsState(12f * depth, MekaMotion.approve(Meka.reducedMotion), label = "stack-lift")
+                    val inset by animateFloatAsState(NeedsYouStackRules.pileInsetDp(depth).toFloat(), MekaMotion.approve(Meka.reducedMotion), label = "stack-inset")
+                    val lift by animateFloatAsState(NeedsYouStackRules.pileDropDp(depth).toFloat(), MekaMotion.approve(Meka.reducedMotion), label = "stack-lift")
                     DecisionCardFace(
                         card, armed = null, progress = 0f,
                         // Only the pile's look: the top card hides their words, which would only be clipped to its height
                         // (a longer title in the open Fold's narrower column), so they draw as the card's face alone.
                         faceOnly = true,
                         modifier = Modifier
+                            .padding(horizontal = inset.dp)
                             .then(if (topHeightPx > 0) Modifier.height(with(density) { topHeightPx.toDp() }) else Modifier)
                             .graphicsLayer {
-                            scaleX = scale; scaleY = scale
-                            translationY = lift.dp.toPx()
-                            alpha = 1f - 0.3f * depth
-                        },
+                                translationY = lift.dp.toPx()
+                                alpha = NeedsYouStackRules.pileAlpha(depth)
+                            }
+                            .testTag(NeedsYouStackRules.BEHIND_CARD_TAG),
                     )
                 }
             }

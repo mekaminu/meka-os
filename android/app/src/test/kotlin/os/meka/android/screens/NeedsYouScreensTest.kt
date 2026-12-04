@@ -144,6 +144,7 @@ class NeedsYouScreensTest {
                 ScreenShots.assertShows(compose, name, "Overdue")
                 // The card hugs its words: its padding (24 dp) and a little more under the title, no empty band.
                 ScreenShots.assertHugs(compose, name, NeedsYouStackRules.TOP_CARD_TAG, topTitle, maxGapDp = 32f)
+                assertPile(name)
                 // Needs you bugs (2026-11-10): the moves are the buttons only, never again as a hint line on the card.
                 if (compose.onAllNodes(hasText(" · ← ", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                     fail("$name: the card repeats its moves as a hint line")
@@ -196,6 +197,25 @@ class NeedsYouScreensTest {
         if (outlined.none { o -> lead.any { l -> l.boundsInRoot.contains(o.boundsInRoot.center) } })
             fail("$name: Go through isn't outlined while the stack's Done → waits")
         if (compose.onAllNodes(hasText("Done →"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Done → on the stack")
+    }
+
+    /**
+     * Walk-through 2026-12-01 A20 (g2a 6): the cards behind the top one read as a pile, not a stray shape: each sits
+     * inside the top card's sides (narrower, never wider) and shows at most its even lip under it.
+     */
+    private fun assertPile(name: String) {
+        val dp = compose.density.density
+        val top = compose.onAllNodes(hasTestTag(NeedsYouStackRules.TOP_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull()?.boundsInRoot ?: return
+        val behind = compose.onAllNodes(hasTestTag(NeedsYouStackRules.BEHIND_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        behind.forEach { node ->
+            val b = node.boundsInRoot
+            if (b.left < top.left + NeedsYouStackRules.PILE_INSET_DP * dp - 1f || b.right > top.right - NeedsYouStackRules.PILE_INSET_DP * dp + 1f)
+                fail("$name: a card behind the stack is not narrower than the top card (${b.left / dp}–${b.right / dp} dp vs ${top.left / dp}–${top.right / dp} dp)")
+            val under = (b.bottom - top.bottom) / dp
+            if (under > NeedsYouStackRules.pileDepthDp(behind.size + 1) + 1f || under < 0f)
+                fail("$name: a card behind the stack shows ${under.toInt()} dp under the top card, not its ${NeedsYouStackRules.PILE_LIP_DP} dp lip")
+        }
     }
 
     private fun assertDecideOneBox(name: String) = assertOneBox(name, NeedsYouGroup.DECIDE, "decide-box-end")

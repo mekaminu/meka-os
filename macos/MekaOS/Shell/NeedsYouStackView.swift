@@ -35,15 +35,17 @@ struct NeedsYouStackView: View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let top = shown.first {
                 ZStack(alignment: .top) {
-                    let behind = Array(shown.dropFirst().prefix(2))
+                    // Walk-through 2026-12-01 A20: the cards behind are the top card's height, narrower and a lip
+                    // lower per step back, so each shows one even lip under it and the pile never reads as a stray shape.
+                    let behind = Array(shown.dropFirst().prefix(Int(NeedsYouStackRules.shared.PILE_BEHIND)))
                     ForEach(Array(behind.enumerated().reversed()), id: \.element.id) { i, card in
-                        let depth = CGFloat(i + 1)
+                        let depth = Int32(i + 1)
                         DecisionCardFace(card: card, armed: nil, progress: 0, palette: palette)
                             .frame(height: topHeight > 0 ? topHeight : nil, alignment: .top)
                             .clipped()
-                            .scaleEffect(1 - 0.05 * depth, anchor: .top)
-                            .offset(y: 12 * depth)
-                            .opacity(1 - 0.3 * Double(depth))
+                            .padding(.horizontal, CGFloat(NeedsYouStackRules.shared.pileInsetDp(depth: depth)))
+                            .offset(y: CGFloat(NeedsYouStackRules.shared.pileDropDp(depth: depth)))
+                            .opacity(Double(NeedsYouStackRules.shared.pileAlpha(depth: depth)))
                             .allowsHitTesting(false)
                     }
                     DecisionCardFace(card: top, armed: armed ?? lean, progress: progress, palette: palette)
