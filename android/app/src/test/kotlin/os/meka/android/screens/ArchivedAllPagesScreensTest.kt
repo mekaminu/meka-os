@@ -163,6 +163,8 @@ class ArchivedAllPagesScreensTest {
         toPager()
         if (!onScreen("1–5 of 8")) fail("the pager should say 1–5 of 8")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "tidied-pages-cover-dark"))
+        // Walk-through 2026-12-01 A21: the pager's ‹ ›, the rows and the links on All tidied mail take a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, "tidied-pages-cover-dark", everyTap = true)
         compose.onNodeWithContentDescription("Next page").performClick()
         turns(1_000)
         toPager()
@@ -178,6 +180,7 @@ class ArchivedAllPagesScreensTest {
         compose.onNodeWithText("Select all on this page").performClick()
         turns(800)
         listOf("5 selected", "Trash 5", "Clear this page").forEach { if (!onScreen(it)) fail("$it is missing from the bar") }
+        ScreenShots.assertWholeTargets(compose, "tidied-pages-select-cover-dark", everyTap = true)
         toPager()
         compose.onNodeWithContentDescription("Next page").performClick()
         turns(1_000)

@@ -53,6 +53,7 @@ import os.meka.android.designsystem.SwipeBackdrop
 import os.meka.android.designsystem.SwipeGlyph
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -311,10 +312,14 @@ internal fun ArchivedEmailRowView(
 
 @Composable
 private fun ArchivedEmailRowBody(r: ArchivedEmailRow, spoken: String, modifier: Modifier, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A21: the row took taps on its line of type (about 28 dp); it now takes a whole 48 dp tap
+    // that bleeds into the gaps round it (the sender line above, the space below), drawn where it was, so nothing moves.
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button, onClick = onClick)
+        Modifier.minTouchInPlace().then(modifier).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(vertical = MekaSpace.xxs),
+        verticalArrangement = Arrangement.Center,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(r.subject, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 2, modifier = Modifier.weight(1f))
