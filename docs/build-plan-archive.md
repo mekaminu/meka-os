@@ -9071,7 +9071,7 @@ prose, so its "£191.75 so far in October · 10 days to go" is now "…so far in
 total's "Your 4 accounts aren't in it yet · add their balances" is two sentences, "…aren't in it yet. Add their
 balances", the second held whole (core `MoneyWorth.noneCountedLine`); (3) Fasting's "Next: ketones rising in 2 h 30" is
 drawn through `LoneWordGlue.measured` on the Fold and the Mac, so "2 h 30" never splits; (4) the shutdown's tomorrow row
-holds its label whole (core `ShutdownRules.labelHeld`) and is a FlowRow on the Fold: the counts sit a 12 dp gap from the
+holds its label whole (core `ShutdownRules.labelHeld`) and is a FlowRow on the Fold: the counts sit an 8 dp gap from the
 label and go under it when both don't fit ("TOMORROW · THU 22 / OCT" with "No events or tasks yet" against "22"). The
 Money shots' unsorted payee "Zebra Plover" is now "Hillside Crafts" (`MoneyShotMonth`). Tests: `LoneWordGlueTest`
 (`weekSixsLastLoneWordsAreHeld`), `DotBreakTest` (`anIdeasWhyBreaksAtItsCommaNotEarly`), `MoneyCheckTest`,

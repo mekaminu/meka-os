@@ -363,7 +363,7 @@ internal fun TomorrowHeader(v: ShutdownView, modifier: Modifier, titled: Boolean
         // when both don't fit, the counts go under the label.
         FlowRow(
             Modifier.fillMaxWidth().testTag("shutdown-tomorrow-head"),
-            horizontalArrangement = Arrangement.spacedBy(MekaSpace.s, Alignment.Start),
+            horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.Start),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
             SectionLabel(ShutdownRules.labelHeld(h.label), Modifier.weight(1f, fill = true).align(Alignment.CenterVertically))
