@@ -8,6 +8,7 @@ import os.meka.android.ask.WeekAheadPane
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
+import os.meka.android.designsystem.minTouchSquareInPlace
 import os.meka.android.designsystem.TickSize
 import os.meka.android.designsystem.bleedStart
 import os.meka.android.designsystem.wordsTap
@@ -1900,6 +1901,11 @@ internal fun CompleteButton(
     touch: androidx.compose.ui.unit.Dp? = null,
     /** With [touch]: the target bleeds into the row's start so the drawn circle lines up with the label above. */
     bleed: Boolean = false,
+    /**
+     * Walk-through 2026-12-01 A21: the drawn [size] keeps its place in the row while the tap is a whole 48 × 48 round
+     * it, bleeding evenly into the gaps (the brief's and Shut down's rows, whose layout has a spacer after the tick).
+     */
+    inPlace: Boolean = false,
 ) {
     var pressed by remember(id) { mutableStateOf(false) }
     val haptics = rememberMekaHaptics()
@@ -1920,6 +1926,7 @@ internal fun CompleteButton(
     val tap = Modifier
         .then(if (touch != null && bleed) Modifier.bleedStart((touch - size) / 2) else Modifier)
         .size(touch ?: size)
+        .then(if (inPlace) Modifier.minTouchSquareInPlace() else Modifier)
         .clip(CircleShape)
         .semantics { contentDescription = "Complete $title" }
         .clickable(role = Role.Checkbox) {

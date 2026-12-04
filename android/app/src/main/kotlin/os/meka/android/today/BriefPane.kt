@@ -413,7 +413,7 @@ internal fun BriefDayRow(r: BriefDayLine, modifier: Modifier = Modifier, onCompl
     ) {
         Box(Modifier.size(BRIEF_LEAD).offset(y = 1.dp), contentAlignment = Alignment.Center) {
             val taskId = r.taskId
-            if (taskId != null) CompleteButton(taskId, r.title, onComplete, size = BRIEF_LEAD)
+            if (taskId != null) CompleteButton(taskId, r.title, onComplete, size = BRIEF_LEAD, inPlace = true)
             else Box(Modifier.size(6.dp).clip(CircleShape).background(Meka.colors.textTertiary))
         }
         Spacer(Modifier.width(MekaSpace.m))

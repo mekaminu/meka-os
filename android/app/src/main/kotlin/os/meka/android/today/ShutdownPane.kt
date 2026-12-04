@@ -322,7 +322,7 @@ private fun LeftRow(
     // row under every task. The sheet lists only the moves this task can make, each saying what it does.
     var choosing by rememberSaveable(t.id) { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.Top) {
-        CompleteButton(t, tick)
+        CompleteButton(t.id, t.title, tick, inPlace = true)
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f).padding(top = MekaSpace.xs)) {
             // Quality gate slice 48: task rows use the regular body weight (Fold review 2026-10-08).

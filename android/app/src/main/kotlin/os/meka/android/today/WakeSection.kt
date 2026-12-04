@@ -48,6 +48,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.AlarmRules
 import os.meka.core.domain.DurationGlue
@@ -181,12 +182,13 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
     if (carded) ShutCard(modifier) { body() } else Column(modifier.fillMaxWidth()) { body() }
 }
 
+// Walk-through 2026-12-01 A21: the ‹ and › glyphs were about 40 dp wide; each is now a whole 48 × 48 tap.
 @Composable
 private fun WakeStep(glyph: String, description: String, onClick: () -> Unit) {
     Text(
         glyph, style = MekaType.upNextTitle, color = Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).semantics { contentDescription = description }
-            .clickable(role = Role.Button) { onClick() }.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
+            .clickable(role = Role.Button) { onClick() }.minTouchSquare().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
     )
 }
 
