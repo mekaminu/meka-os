@@ -157,7 +157,8 @@ private struct TomorrowTaskRow: View {
             .accessibilityLabel("Complete \(row.title)")
             Button(action: edit) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    // Walk-through 2026-12-01, A20: a long title never leaves a word alone or breaks early.
+                    EasedText(text: row.title).foregroundStyle(palette.textPrimary)
                     let meta = [row.time, row.detail].compactMap { $0 }.joined(separator: " · ")
                     if !meta.isEmpty {
                         Text(LoneWordGlue.shared.kept(line: meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)

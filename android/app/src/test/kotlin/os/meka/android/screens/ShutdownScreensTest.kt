@@ -249,6 +249,11 @@ class ShutdownScreensTest {
             p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER,
         ) + v.left.mapNotNull { it.line } + p.rows.mapNotNull { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
+        // Walk-through 2026-12-01, A20: the rows' titles wrapped freely ("Ring the school about the / trip"); laid for their
+        // width now, no title leaves a word alone or takes more lines than its plain words.
+        val titles = v.left.map { it.task.title } + p.rows.map { it.title }
+        ScreenShots.assertNoLoneWords(compose, name, titles)
+        ScreenShots.assertNoEarlyBreaks(compose, name, titles)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.left.map { it.task.title } + p.rows.map { it.title }, mustShow = false)

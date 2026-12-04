@@ -194,7 +194,8 @@ class TomorrowScreensTest {
         until { !sheetOpen() }
     }
 
-    private fun shows(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    // Rows' titles are laid with no-break spaces since A20 (2026-12-01), so they're found by their plain words.
+    private fun shows(text: String) = compose.onAllNodes(hasText(text, substring = true) or ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun assertTouchTargets(name: String) {
         val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -252,6 +253,11 @@ class TomorrowScreensTest {
         val gap = (close.minOf { it.boundsInRoot.top } - screen.top) / dp
         assertTrue(gap <= 40f, "$name: Close sits $gap dp under the top edge (a gap above it)")
         assertTrue(shows("Gym before work") && shows("Ring the school about the trip"), "$name: tomorrow's tasks aren't listed")
+        // Walk-through 2026-12-01, A20: "Ring the school about the / trip" wrapped freely; no title leaves a word alone now,
+        // or breaks before its plain words would.
+        val titles = core.shutdownView.value.tomorrow.rows.map { it.title }
+        ScreenShots.assertNoLoneWords(compose, name, titles)
+        ScreenShots.assertNoEarlyBreaks(compose, name, titles)
         // A13: Thursday's parents' evening is in the evening, as the bedside and Week ahead show it, after the gym.
         val rows = core.shutdownView.value.tomorrow.rows
         val evening = rows.firstOrNull { it.title == ShotLife.PARENTS_EVENING.title } ?: fail("$name: no parents' evening tomorrow ($rows)")
@@ -328,7 +334,7 @@ class TomorrowScreensTest {
         assertTrue(compose.onAllNodes(hasText("Someday") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
             "$name: a detail is open before Edit")
         // A tap on the task's name opens it (Edit is the row's click label, not a pill of its own).
-        compose.onAllNodes(hasText("Gym before work") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onAllNodes(ScreenShots.plainText("Gym before work") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         until { closes() > sheetCloses }
         assertTrue(closes() > sheetCloses, "$name: Edit didn't open the task")
         // Walk-through 2026-12-01 A13: the shot is the gym it was opened on (it showed the rename below, which read as

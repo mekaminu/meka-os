@@ -205,7 +205,8 @@ private struct LeftRow: View {
         HStack(alignment: .top, spacing: MekaSpace.m) {
             CompleteButton(task: item.task, palette: palette)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(item.task.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                // Walk-through 2026-12-01, A20: laid for its width, no word alone and no early break.
+                EasedText(text: item.task.title).foregroundStyle(palette.textPrimary)
                 if let line = item.line {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta).foregroundStyle(item.overdue ? palette.critical : palette.textSecondary)
                 }
@@ -275,7 +276,7 @@ struct TomorrowLine: View {
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 56, alignment: .leading)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.title).font(MekaType.body).foregroundStyle(row.isEvent ? palette.textPrimary : palette.textSecondary)
+                EasedText(text: row.title).foregroundStyle(row.isEvent ? palette.textPrimary : palette.textSecondary)
                 if let d = row.detail {
                     Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }

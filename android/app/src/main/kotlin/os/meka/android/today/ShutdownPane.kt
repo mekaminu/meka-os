@@ -86,6 +86,7 @@ import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.InstantTaskRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.android.designsystem.EasedText
 import os.meka.core.domain.ShutdownItem
 import os.meka.core.domain.ShutdownRules
 import os.meka.core.domain.ShutdownView
@@ -323,7 +324,9 @@ private fun LeftRow(
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f).padding(top = MekaSpace.xs)) {
             // Quality gate slice 48: task rows use the regular body weight (Fold review 2026-10-08).
-            Text(t.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            // Walk-through 2026-12-01, A20: "Ring the school about the / trip" wrapped freely; laid for its width, no
+            // word is left alone and no held word breaks it early.
+            EasedText(t.title, style = MekaType.body, color = Meka.colors.textPrimary)
             item.line?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = if (item.overdue) Meka.colors.critical else Meka.colors.textSecondary) }
         }
         Spacer(Modifier.width(MekaSpace.xs))
@@ -391,7 +394,7 @@ internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier) {
         // Quality gate slice 48: a time column just wide enough for "09:30", and titles in the regular body weight.
         Text(r.time ?: "", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.width(TOMORROW_TIME_WIDTH))
         Column(Modifier.weight(1f)) {
-            Text(r.title, style = MekaType.body, color = if (r.isEvent) Meka.colors.textPrimary else Meka.colors.textSecondary)
+            EasedText(r.title, style = MekaType.body, color = if (r.isEvent) Meka.colors.textPrimary else Meka.colors.textSecondary)
             r.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         }
     }

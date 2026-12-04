@@ -59,6 +59,7 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.InstantTaskRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.android.designsystem.EasedText
 import os.meka.core.domain.ShutdownRules
 import os.meka.core.domain.ShutdownView
 import os.meka.core.domain.TaskMove
@@ -288,7 +289,8 @@ private fun TomorrowTaskRow(
         // Tap the title (or its time) to edit the task (Tomorrow on Today, slice 3).
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Edit") { onEdit() }.minTouch()) {
             // Task rows use the regular body weight (Fold review 2026-10-08).
-            Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            // Walk-through 2026-12-01, A20: a long title lets no word stand alone and never breaks early.
+            EasedText(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
             val meta = listOfNotNull(r.time, r.detail).joinToString(" · ")
             if (meta.isNotEmpty()) Text(LoneWordGlue.kept(meta), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
