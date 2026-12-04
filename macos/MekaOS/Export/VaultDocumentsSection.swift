@@ -262,6 +262,7 @@ private struct VaultRequestCard: View {
         .padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(request.spoken)
     }
@@ -331,6 +332,7 @@ private struct DocumentRowView: View {
         .padding(.horizontal, MekaSpace.m)
         .padding(.vertical, MekaSpace.xs)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .mekaHoverLift()
         .animation(MekaMotion.appear(reduced: reduceMotion), value: row.copyLine)
     }

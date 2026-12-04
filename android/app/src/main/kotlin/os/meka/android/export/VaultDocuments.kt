@@ -61,6 +61,7 @@ import os.meka.core.domain.VaultFileRules
 import os.meka.core.domain.VaultFileSaid
 import os.meka.core.domain.VaultLockRules
 import os.meka.core.facade.MekaCore
+import os.meka.android.designsystem.lightCardEdge
 
 /**
  * The Vault's documents (V2, slice 1), above Your data: "+ Add a document" opening a sheet with one line — "Passport
@@ -230,7 +231,7 @@ private fun DocumentRowView(
         if (row.statusLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "doc-status",
     )
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .animateContentSize(MekaMotion.expand(reduced))
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),

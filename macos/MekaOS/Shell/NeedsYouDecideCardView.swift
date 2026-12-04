@@ -72,6 +72,7 @@ struct NeedsYouDecideCardView: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .contain)
         .mekaHoverLift()
     }

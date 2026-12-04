@@ -78,6 +78,7 @@ import os.meka.core.domain.CountdownIcon
 import os.meka.core.domain.CountdownRow
 import os.meka.core.domain.CountdownRules
 import os.meka.core.facade.MekaCore
+import os.meka.android.designsystem.lightCardEdge
 
 /** The pane's own list, for the hand tests' bounded scrolls. */
 const val COUNTDOWNS_LIST_TAG = "countdowns-list"
@@ -213,7 +214,7 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
 private fun UnitSwitch(sleeps: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val reduced = Meka.reducedMotion
     Row(
-        modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface).padding(MekaSpace.xxs),
+        modifier.clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface).padding(MekaSpace.xxs),
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         listOf(false to "Days", true to "Sleeps").forEach { (s, label) ->
@@ -285,7 +286,7 @@ private fun HeroCard(row: CountdownRow, onToday: Boolean, modifier: Modifier, on
 private fun SmallCard(row: CountdownRow, modifier: Modifier, onTap: () -> Unit) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .clickable(role = Role.Button, onClick = onTap)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
             .padding(MekaSpace.m),

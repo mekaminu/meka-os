@@ -39,6 +39,7 @@ import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.VaultKeyRules
 import os.meka.core.domain.VaultRequest
 import os.meka.core.facade.MekaCore
+import os.meka.android.designsystem.lightCardEdge
 
 /**
  * The Vault key (Vault slice 2a), under the Vault's documents: the household key's id and where it is ("Vault key
@@ -95,7 +96,7 @@ fun VaultKeySection(core: MekaCore, firstIndex: Int) {
 @Composable
 private fun RequestCard(r: VaultRequest, busy: Boolean, onAllow: () -> Unit, onRefuse: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
             .semantics(mergeDescendants = false) { contentDescription = r.spoken },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),

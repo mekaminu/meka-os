@@ -430,7 +430,7 @@ internal fun ListRow(
 ) {
     // Walk-through 2026-11-22 A17: every row is its own card, as Renewals' are (Promises, Shopping, Home upkeep, Car and
     // Money dates floated on the page). The card stays on the surface when opened, so its raised chips still show.
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag(LIST_ROW_CARD_TAG)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag(LIST_ROW_CARD_TAG)) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (expanded) "Hide actions" else "Show actions") { onToggle() }
                 .minTouch().padding(horizontal = LIST_CARD_INSET, vertical = MekaSpace.xs),

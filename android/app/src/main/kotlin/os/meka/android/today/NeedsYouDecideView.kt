@@ -48,6 +48,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.NeedsYouDecideCard
 import os.meka.core.domain.NeedsYouDecideIcon
+import os.meka.android.designsystem.lightCardEdge
 
 internal const val NEEDS_YOU_DECIDE_TAG = "needs-you-decide"
 
@@ -94,7 +95,7 @@ internal fun NeedsYouDecideShell(
 ) {
     val haptics = rememberMekaHaptics()
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .testTag(NEEDS_YOU_DECIDE_TAG).padding(horizontal = MekaSpace.m, vertical = MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -203,7 +204,7 @@ internal fun DoneForYouRow(
 ) {
     val haptics = rememberMekaHaptics()
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .animateContentSize(MekaMotion.expand(Meka.reducedMotion))
             .testTag(DONE_FOR_YOU_TAG).padding(horizontal = MekaSpace.m, vertical = MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),

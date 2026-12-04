@@ -148,6 +148,7 @@ struct ListsScreen: View {
         }
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .padding(.vertical, MekaSpace.xs)
         .transition(.opacity)
     }
@@ -333,6 +334,7 @@ struct ListRowView<Details: View>: View {
         .padding(.horizontal, Self.inset)
         .padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surface))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .transition(.opacity)
     }
 }

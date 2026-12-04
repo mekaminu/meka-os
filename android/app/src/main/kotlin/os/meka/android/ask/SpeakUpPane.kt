@@ -51,6 +51,7 @@ import os.meka.core.domain.SpeakUpChoiceRules
 import os.meka.core.domain.SpeakUpView
 import os.meka.core.domain.TalkSetupSection
 import os.meka.core.facade.MekaCore
+import os.meka.android.designsystem.lightCardEdge
 
 /**
  * Ask → Settings → Speaking up (the JARVIS step, slice 1): a section per moment Obi says out loud on his own, each with
@@ -150,14 +151,14 @@ internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () ->
         // A choice is a row saying what's chosen, opening its sheet (walk-through week 5, A17).
         val row = SpeakUpChoiceRules.row(s)
         if (row != null) {
-            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)), raised = true, onOpen = onOpen)
+            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true, onOpen = onOpen)
             s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
         } else {
             // Walk-through week 6, A18: Mute is a card like the rows above it (its state, what it means and its one
             // button inside), not bare page text under its heading.
             val shape = RoundedCornerShape(MekaRadius.m)
             Column(
-                Modifier.fillMaxWidth().clip(shape).background(Meka.colors.surfaceRaised).testTag(SPEAK_MUTE_CARD_TAG)
+                Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(SPEAK_MUTE_CARD_TAG)
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {

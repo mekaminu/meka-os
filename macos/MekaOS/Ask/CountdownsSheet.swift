@@ -249,6 +249,7 @@ private struct SmallCard: View {
             .padding(MekaSpace.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .lightCardEdge(palette)
             .contentShape(Rectangle())
         }
         .buttonStyle(MekaPressStyle())

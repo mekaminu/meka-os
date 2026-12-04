@@ -206,7 +206,7 @@ internal fun NeedsYouMessageRowView(
         )
         Column(
             Modifier.fillMaxWidth().offset { IntOffset(dx.roundToInt(), 0) }
-                .clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface),
+                .clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface),
         ) {
             Row(
                 Modifier.fillMaxWidth()
@@ -386,7 +386,7 @@ internal fun NeedsYouMailCard(
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(MekaSpace.m).testTag(NEEDS_YOU_MAIL_TAG),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

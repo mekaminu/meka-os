@@ -562,4 +562,20 @@ class LightCardEdgeTest {
         val edge = leftEdge(ThemeChoice.LIGHT, raisedRow)
         if (!close(edge, MekaLightColors.surfaceRaised)) fail("Light: a raised choice row's side is $edge, not its raised fill")
     }
+    /** Walk-through week 6, A20 (small things): Lists' promise cards sat white on Light's off-white page with no edge. */
+    private val listRow: @Composable (Modifier) -> Unit = { m ->
+        os.meka.android.lists.ListRow("Return the drill to Sam", "by Fri", os.meka.core.domain.DueState.LATER, false, {}, m) {}
+    }
+
+    @Test
+    fun aListsCardHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, listRow)
+        if (!close(edge, MekaLightColors.track)) fail("Light: a Lists card's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun aListsCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, listRow)
+        if (!close(edge, MekaDarkColors.surface)) fail("Dark: a Lists card's edge is $edge, not the surface")
+    }
 }

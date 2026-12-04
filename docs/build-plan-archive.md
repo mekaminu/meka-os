@@ -9035,3 +9035,16 @@ became the same rows opening a sheet (the checkbox stays). Core: `ReflectAnswerR
 `ReviewBalanceReflectScreensTest` (no open box or idea chips on the page; the row opens its sheet, an idea goes in and
 reads ✓, Done closes it and the row shows the words, What to drop typed in its sheet, Save keeps both), the Swift bridge
 test `testReflectAnswersReachSwift`. No server or migration change. Mac checked nightly.
+
+### Found and fixing, week 6 — A20 slice 80 (2026-12-04): the last white cards get their Light edge
+
+The walk-through's small things (A20) listed cards still white or light grey on Light's off-white page with no edge:
+Vault, Countdowns, Lists' promise cards, Needs you's message cards and Speaking up. Each now draws the cards' 1 dp
+track-ink edge in Light and none in Dark (`lightCardEdge`): Countdowns' small cards and its Days · Sleeps switch,
+Speaking up's choice rows and its Mute card (raised fills on the page), every Lists card (`ListRow`), Needs you's
+message card, its mail summary card, the Decide card and Done for you, and Vault's document cards and key requests.
+Mac: Countdowns' small cards, Lists' cards and add card, Vault's document cards and requests, and the Needs you Decide
+card take `.lightCardEdge(palette)`. Tests: `LightCardEdgeTest.aListsCardHasAnEdgeInLight` / `…NoEdgeInDark`. No core,
+server or migration change. Mac checked nightly. Left in A20: lines ending on a lone word, the fixture payee
+"Zebra Plover", the back labels (Close / ‹ Back / ‹ Clock / ‹ Today), the overdue card's ghost stack, FYI opening on
+page "6–7 of 7".
