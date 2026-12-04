@@ -67,6 +67,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
+import androidx.compose.foundation.layout.wrapContentHeight
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -516,7 +518,9 @@ internal fun ShutdownCard(
 internal fun TomorrowGlance(doneLine: String?, glance: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
+        // Walk-through 2026-12-01 A21: a whole 48 dp tap even when only "Day shut down at …" shows, laid as before.
+        modifier.fillMaxWidth().minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
+            .wrapContentHeight(Alignment.CenterVertically)
             .padding(vertical = MekaSpace.xxs),
     ) {
         doneLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
@@ -541,7 +545,8 @@ internal fun DailyReceiptLine(r: DailyReceipt, onOpen: () -> Unit, modifier: Mod
     // (mockup TodayNew.dc.html): no gold (it isn't something to act on), the detail is still heard; a new count fades in.
     val reduced = Meka.reducedMotion
     Row(
-        modifier.fillMaxWidth().testTag(DAILY_RECEIPT_TAG).wordsTap(onClickLabel = "Open Activity") { onOpen() }
+        // Walk-through 2026-12-01 A21: the grey line takes a whole 48 dp tap but keeps its height at Today's foot.
+        modifier.fillMaxWidth().testTag(DAILY_RECEIPT_TAG).minTouchInPlace().wordsTap(onClickLabel = "Open Activity") { onOpen() }
             .clearAndSetSemantics { contentDescription = r.spoken; role = Role.Button },
         verticalAlignment = Alignment.CenterVertically,
     ) {

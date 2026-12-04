@@ -57,6 +57,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
+import androidx.compose.foundation.layout.wrapContentHeight
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
@@ -363,10 +365,14 @@ fun BriefPane(
 @Composable
 private fun ListenPill(speaking: Boolean, preparing: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val state = when { speaking -> 2; preparing -> 1; else -> 0 }
+    // Walk-through 2026-12-01 A21: the 36 dp pill is drawn inside a whole 48 dp tap that bleeds into the gaps above and
+    // below it, so the brief's title and first card stay where they were.
     Box(
-        modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+        modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .semantics { stateDescription = when (state) { 2 -> "Reading the brief aloud"; 1 -> "Getting the brief ready"; else -> "" } }
             .clickable(role = Role.Button, onClickLabel = if (state > 0) "Stop reading" else "Read the brief aloud") { onClick() }
+            .wrapContentHeight(Alignment.CenterVertically)
+            .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     ) {
         Crossfade(targetState = state, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "listen") { on ->
@@ -489,7 +495,8 @@ private fun BriefButton(label: String, filled: Boolean, modifier: Modifier = Mod
 @Composable
 internal fun BriefReadLine(line: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClickLabel = "Open the morning brief") { onOpen() }
+        // Walk-through 2026-12-01 A21: the one quiet line takes a whole 48 dp tap but keeps its height on Today.
+        modifier.fillMaxWidth().minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClickLabel = "Open the morning brief") { onOpen() }
             .padding(vertical = MekaSpace.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
