@@ -264,6 +264,8 @@ class NewsScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "News")
+        // Walk-through 2026-12-01 A21: every row, link, chip and arrow on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val place = core.newsPlace.value
         // A14: a story whose feed names a picture shows it, never its source's initials in its place.
         val bareStories = place.items.count { it.imageKey == null }

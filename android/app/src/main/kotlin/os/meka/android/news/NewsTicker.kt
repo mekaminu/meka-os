@@ -67,6 +67,8 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.minTouchSquare
+import os.meka.android.designsystem.minTouchSquareInPlace
 import os.meka.core.domain.CalendarEvent
 import os.meka.core.domain.NewsItem
 import os.meka.core.domain.NewsMatchday
@@ -210,12 +212,18 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
             enter = fadeIn(MekaMotion.appear(false)), exit = fadeOut(MekaMotion.appear(false)),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
+            // Walk-through 2026-12-01 A21: the 36 dp disc is drawn inside a whole 48 × 48 tap that bleeds evenly round it,
+            // so the disc sits where it did.
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(Meka.colors.surfaceRaised)
+                Modifier.size(36.dp).minTouchSquareInPlace().clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = "Play the news ticker") { haptics.tick(); drift = drift.copy(loops = 0) }
                     .semantics { contentDescription = "Play the news ticker" },
                 contentAlignment = Alignment.Center,
-            ) { Text("▸", style = MekaType.itemMeta, color = Meka.colors.accent) }
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
+                    Text("▸", style = MekaType.itemMeta, color = Meka.colors.accent)
+                }
+            }
         }
     }
 }
@@ -232,15 +240,16 @@ private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifi
             label = "ticker-page", modifier = Modifier.weight(1f),
         ) { i -> Card(core, list[i], Modifier.fillMaxWidth(), open, hidden = false) }
         if (list.size > 1) {
+            // Walk-through 2026-12-01 A21: ‹ and › are whole 48 × 48 taps (they were the glyph and 16 dp each side, ~39 wide).
             Text("‹", style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Previous headline") {
                     haptics.tick(); index = TickerRules.page(index, -1, list.size)
-                }.padding(MekaSpace.m))
+                }.minTouchSquare())
             Text(TickerRules.pageLabel(index, list.size), style = MekaType.caption, color = Meka.colors.textTertiary)
             Text("›", style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Next headline") {
                     haptics.tick(); index = TickerRules.page(index, 1, list.size)
-                }.padding(MekaSpace.m))
+                }.minTouchSquare())
         }
     }
 }

@@ -147,6 +147,8 @@ class LifeAdminScreensTest {
                 "\"$label\" ${(n.size.height / compose.density.density).toInt()} dp"
             }
         if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
+        // Walk-through 2026-12-01 A21: every Remove, Change, See all, chip and link on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
     }
 
     private fun shows(m: SemanticsMatcher) = compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
