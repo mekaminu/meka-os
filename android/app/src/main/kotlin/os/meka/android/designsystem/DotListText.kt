@@ -78,3 +78,22 @@ fun DotListLine(
         modifier = modifier.fillMaxWidth().onSizeChanged { if (it.width != width) width = it.width }
             .then(if (laid.contains(DotBreak.BREAK)) Modifier.semantics { contentDescription = spoken } else Modifier))
 }
+
+/**
+ * A title laid by [LoneWordGlue.eased] for the width it is drawn at (walk-through 2026-12-01, A20: the Brief's and the
+ * Agenda's "Quarterly planning with / the design / and engineering leads"): its small words stay held to the next one
+ * until a hold would cost the title a whole extra line, then it wraps where plain words would. Reads as
+ * [LoneWordGlue.kept] until its width is known.
+ */
+@Composable
+fun EasedText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) {
+        val measurer = rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val laid = remember(text, width, style) {
+            if (width == Constraints.Infinity) LoneWordGlue.kept(text)
+            else LoneWordGlue.eased(text) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }
+        }
+        Text(laid, style = style, color = color)
+    }
+}

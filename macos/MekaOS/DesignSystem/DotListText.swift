@@ -73,3 +73,31 @@ enum DotListLayout {
         return max(1, Int((rect.height / line).rounded()))
     }
 }
+
+/// Walk-through 2026-12-01, A20, as the Fold's `EasedText`: a title laid by the core's `LoneWordGlue.eased` for the width
+/// it's drawn at, so a small word held to the next one lets go rather than cost the title a whole extra line (the
+/// Agenda's "Quarterly planning with / the design / and engineering leads"). In a regular weight at `baseSize`
+/// (MekaType.body and eventTitle are 13); reads as `LoneWordGlue.kept` until its width is known.
+struct EasedText: View {
+    let text: String
+    var font: Font = MekaType.body
+    var baseSize: CGFloat = 13
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        Text(EasedLayout.laid(text, width: width, size: MekaTextScale.size(baseSize)))
+            .font(font)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+enum EasedLayout {
+    /// [text] eased for [width] points of the regular system font at [size]; before the width is known, kept.
+    static func laid(_ text: String, width: CGFloat, size: CGFloat) -> String {
+        guard width > 0 else { return LoneWordGlue.shared.kept(line: text) }
+        let font = NSFont.systemFont(ofSize: size, weight: .regular)
+        return LoneWordGlue.shared.eased(line: text, lineCount: { KotlinInt(int: Int32(DotListLayout.lines($0, font: font, width: width))) })
+    }
+}

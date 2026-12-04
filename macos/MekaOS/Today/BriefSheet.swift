@@ -437,7 +437,7 @@ struct BriefDayRow: View {
             }
             .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(LoneWordGlue.shared.kept(line: line.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                EasedText(text: line.title).foregroundStyle(palette.textPrimary)
                 if let c = line.caption {
                     Text(LoneWordGlue.shared.kept(line: c)).font(MekaType.caption).foregroundStyle(line.lit ? palette.accent : palette.textTertiary)
                 }

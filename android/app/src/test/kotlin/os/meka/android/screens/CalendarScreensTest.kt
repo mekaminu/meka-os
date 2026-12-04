@@ -174,6 +174,8 @@ class CalendarScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         // Walk-through 2026-11-15, A15 (g4a 14): the Agenda's "Quarterly planning with the / design and engineering / leads".
         ScreenShots.assertNoLoneWords(compose, name, titles(fill))
+        // Walk-through 2026-12-01, A20 (g4a 13): "… with / the design / and engineering leads" broke early.
+        ScreenShots.assertNoEarlyBreaks(compose, name, titles(fill))
         ScreenShots.assertShows(compose, name, "Calendar")
         ScreenShots.assertShows(compose, name, "Today")
         // Walk-through 2026-11-15 A17 (g4a 18): the open Fold's Agenda was the cover's layout stretched; it is never

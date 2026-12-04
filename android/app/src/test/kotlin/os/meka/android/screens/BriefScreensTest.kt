@@ -257,6 +257,8 @@ class BriefScreensTest {
             (v.focusLines + v.dayLines).flatMap { listOfNotNull(it.title, it.caption) } + v.headlines.map { it.title } +
             v.attention.map { it.title } + v.waiting.map { it.title }
         ScreenShots.assertNoLoneWords(compose, name, lines)
+        // Walk-through 2026-12-01, A20 (g3a 7): the cover's "Quarterly planning with / the design / and engineering leads".
+        ScreenShots.assertNoEarlyBreaks(compose, name, (v.focusLines + v.dayLines).map { it.title })
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.dayLines.map { it.title } + v.headlines.map { it.title }, mustShow = false)

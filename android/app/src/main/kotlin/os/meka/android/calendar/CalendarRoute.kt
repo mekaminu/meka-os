@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import os.meka.core.domain.BoardOpenFoldRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaPane
 import os.meka.android.designsystem.MekaRadius
@@ -589,7 +590,9 @@ private fun EventRow(r: TimelineRow, past: Boolean, tone: Int?, modifier: Modifi
         Column(Modifier.weight(1f)) {
             // Walk-through 2026-11-15, A15 (g4a 14): "Quarterly planning with the / design and engineering / leads" on the
             // cover's Agenda; titles and their lines go down whole.
-            Text(LoneWordGlue.kept(r.title), style = MekaType.eventTitle, color = if (past) Meka.colors.textTertiary else Meka.colors.textPrimary)
+            // Walk-through 2026-12-01, A20 (g4a 13): "… with / the design / and engineering leads" broke early; laid for
+            // its width, a held small word lets go rather than cost the title a line.
+            EasedText(r.title, style = MekaType.eventTitle, color = if (past) Meka.colors.textTertiary else Meka.colors.textPrimary)
             val line = listOfNotNull(if (r.running) "Now" else null, r.detail).joinToString(" · ")
             if (line.isNotEmpty()) {
                 Text(
@@ -627,7 +630,7 @@ private fun AgendaAllDayRow(item: AllDayItem, tone: Int, modifier: Modifier, onO
         Spacer(Modifier.width(os.meka.android.today.TIME_COLUMN))
         DotColumn(tone)
         Column(Modifier.weight(1f)) {
-            Text(LoneWordGlue.kept(item.event.title), style = MekaType.eventTitle, color = Meka.colors.textPrimary)
+            EasedText(item.event.title, style = MekaType.eventTitle, color = Meka.colors.textPrimary)
             item.line?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         }
     }

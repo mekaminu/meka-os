@@ -29,6 +29,25 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
 
+    /// Walk-through 2026-12-01, A20 (g4a 13): the Agenda's "Quarterly planning with / the design / and engineering
+    /// leads"; eased for its width the title never takes more lines than its plain words, and reads the same.
+    func testAnEasedTitleNeverBreaksEarly() {
+        let title = "Quarterly planning with the design and engineering leads"
+        let font = NSFont.systemFont(ofSize: 13, weight: .regular)
+        let kept = LoneWordGlue.shared.kept(line: title)
+        var fewer = false
+        for width in stride(from: CGFloat(120), through: 420, by: 5) {
+            let laid = EasedLayout.laid(title, width: width, size: 13)
+            let held = DotListLayout.lines(kept, font: font, width: width)
+            let eased = DotListLayout.lines(laid, font: font, width: width)
+            XCTAssertLessThanOrEqual(eased, held, "\(width): \(laid)")
+            if eased < held { fewer = true }
+            XCTAssertEqual(DateGlue.shared.plain(line: laid), title)
+        }
+        XCTAssertTrue(fewer, "no width eased the title")
+        XCTAssertEqual(EasedLayout.laid(title, width: 0, size: 13), LoneWordGlue.shared.kept(line: title))
+    }
+
     /// Walk-through 2026-12-01, A20 (g3b 12): Week ahead's summary ended a line on "·" ("… off Fri · / 8 events");
     /// laid with partHeld its parts stay whole and no line ends or starts on a dot.
     func testWeekAheadsSummaryKeepsItsPartsAndDropsTheDot() {

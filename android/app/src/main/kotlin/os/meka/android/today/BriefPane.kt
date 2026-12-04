@@ -76,6 +76,7 @@ import os.meka.core.domain.BriefLine
 import os.meka.core.domain.DueState
 import os.meka.core.domain.InstantTaskRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.android.designsystem.EasedText
 import os.meka.core.domain.MorningBriefView
 import os.meka.core.domain.NewsChoiceRules
 import os.meka.core.domain.TaskMove
@@ -411,7 +412,8 @@ internal fun BriefDayRow(r: BriefDayLine, modifier: Modifier = Modifier, onCompl
         }
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
-            Text(LoneWordGlue.kept(r.title), style = MekaType.body, color = Meka.colors.textPrimary)
+            // Walk-through 2026-12-01, A20 (g3a 7): a long title lets a held small word go rather than break early.
+            EasedText(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
             r.caption?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textTertiary) }
         }
     }

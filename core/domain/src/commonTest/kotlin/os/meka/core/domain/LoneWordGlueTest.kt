@@ -280,6 +280,41 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aTitleLetsAHoldGoRatherThanTakeAnExtraLine() {
+        // Walk-through 2026-12-01, A20 (g3a 7, g4a 13): "Quarterly planning with / the design / and engineering leads".
+        val title = "Quarterly planning with the design and engineering leads"
+        // Greedy wrapping at [width] characters a line, breaking only at plain spaces (as a screen does).
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        val held = LoneWordGlue.kept(title)
+        assertEquals(3, lines(30)(held), held)
+        val eased = LoneWordGlue.eased(title, lines(30))
+        assertEquals(2, lines(30)(eased), eased)
+        assertEquals("Quarterly planning with the design and${nb}engineering${nb}leads", eased)
+        assertEquals(title, DateGlue.plain(eased))
+        // Wide enough for one line: exactly as kept.
+        assertEquals(held, LoneWordGlue.eased(title, lines(80)))
+        // At any width it never takes more lines than kept, nor more than the plain words with the last ones held.
+        for (w in 22..60) {
+            val e = LoneWordGlue.eased(title, lines(w))
+            assertTrue(lines(w)(e) <= lines(w)(held), "$w: $e")
+            assertTrue(lines(w)(e) <= lines(w)("Quarterly planning with the design and engineering${nb}leads"), "$w: $e")
+            assertEquals(title, DateGlue.plain(e))
+        }
+        // A date and the last words stay whole however the line is eased.
+        val dated = LoneWordGlue.eased("Parents' evening with the head of the boys' school on Thu 22 Oct", lines(26))
+        assertTrue(dated.contains("Thu${nb}22${nb}Oct"), dated)
+        // "+" never lets go of its action.
+        assertTrue(LoneWordGlue.eased("Tap + Add for the first one of the many things", lines(14)).contains("+${nb}Add"))
+    }
+
+    @Test
     fun aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot() {
         // Walk-through 2026-12-01, A20 (g3b 12): "3 office days · Alex and Sam off Fri ·" over "8 events · 1 due".
         val line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"

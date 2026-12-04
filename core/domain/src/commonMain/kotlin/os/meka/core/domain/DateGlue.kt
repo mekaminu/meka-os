@@ -196,6 +196,43 @@ object LoneWordGlue {
      */
     fun measured(line: String): String = kept(percentsHeld(DurationGlue.kept(line)))
 
+    /**
+     * [kept] laid for the width it is drawn at: when a small word held to the next one mid-line ("the design", "with
+     * the") costs the line a whole extra line, that hold lets go, so a title wraps where plain words would (walk-through
+     * 2026-12-01, A20, g3a 7 / g4a 13: the Brief's and the Agenda's "Quarterly planning with / the design / and
+     * engineering leads" left "the design" alone on a short middle line; laid, it reads "Quarterly planning with the /
+     * design and engineering leads"). [lineCount] is the text's own measure at that width. The last words' hold, dates,
+     * numbers and counts stay whole; a line that fits, or that wraps no longer for its holds, reads exactly as [kept].
+     */
+    fun eased(line: String, lineCount: (String) -> Int): String {
+        val held = kept(line)
+        val free = PhraseGlue.kept(line.trimEnd())
+        if (held.length != free.length) return held
+        // The last words' hold goes down together whatever the width (its run starts after the last plain space).
+        val tail = held.lastIndexOf(' ')
+        val leads = held.indices.filter { i -> held[i] == NBSP && i < tail && free[i] == ' ' && leadEnds(held, i) }
+        if (leads.isEmpty()) return held
+        val chars = held.toCharArray()
+        leads.forEach { chars[it] = ' ' }
+        val loose = chars.concatToString()
+        val goal = lineCount(loose)
+        if (lineCount(held) <= goal) return held
+        // One hold let go at a time, from the line's start; the first that brings it to the loose lines is kept, else
+        // every small word lets go.
+        for (i in leads) {
+            val t = held.substring(0, i) + " " + held.substring(i + 1)
+            if (lineCount(t) <= goal) return t
+        }
+        return loose
+    }
+
+    /** True when the word ending just before [at] in [s] is a small leading word [leadsHeld] holds to the next ("+" never). */
+    private fun leadEnds(s: String, at: Int): Boolean {
+        val start = s.lastIndexOfAny(charArrayOf(' ', NBSP), at - 1) + 1
+        val w = s.substring(start, at).lowercase()
+        return w != "+" && (w in LEADS || w in ARTICLES || w in CONJUNCTIONS)
+    }
+
     /** The longest " · " part [listed] holds whole; a longer one wraps inside itself as [measured] lays it. */
     const val PART_MAX = 28
 

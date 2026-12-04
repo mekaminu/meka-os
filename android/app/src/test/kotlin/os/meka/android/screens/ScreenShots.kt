@@ -621,6 +621,33 @@ object ScreenShots {
     }
 
     /**
+     * Walk-through 2026-12-01, A20 (g3a 7, g4a 13): fails, naming each, when one of [texts] takes more lines than its
+     * plain words would at the same width and style, so a small word held to the next one broke it early ("Quarterly
+     * planning with / the design / and engineering leads").
+     */
+    fun assertNoEarlyBreaks(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
+        val early = mutableListOf<String>()
+        fun walk(n: SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
+                val results = mutableListOf<TextLayoutResult>()
+                action(results)
+                results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
+                    val input = r.layoutInput
+                    val free = androidx.compose.ui.text.TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+                        .measure(PhraseGlue.kept(DateGlue.plain(text)), input.style, constraints = input.constraints).lineCount
+                    if (r.lineCount > free) early += "\"${DateGlue.plain(text)}\" takes ${r.lineCount} lines where its words take $free"
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        if (early.isNotEmpty()) fail("$name breaks a line early:\n" + early.joinToString("\n") { "- $it" })
+    }
+
+    /**
      * The quality gate's "a dot stays with the words before it" (Health's re-shot, slice 30: a line starting
      * "· last push 16:55"): fails, naming each, when one of [texts] lays out a line that starts with "·".
      */

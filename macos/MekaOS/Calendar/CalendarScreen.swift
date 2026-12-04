@@ -491,7 +491,7 @@ private struct AgendaAllDayRow: View {
             Spacer().frame(width: TimelineMetrics.timeColumn)
             CalendarDot(tone: tone, palette: palette).frame(width: dotColumn, alignment: .leading)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(LoneWordGlue.shared.kept(line: item.event.title)).font(MekaType.eventTitle).foregroundStyle(palette.textPrimary)
+                EasedText(text: item.event.title, font: MekaType.eventTitle).foregroundStyle(palette.textPrimary)
                 if let line = item.line {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
@@ -525,7 +525,8 @@ private struct AgendaEventRow: View {
             .frame(width: dotColumn, alignment: .leading)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // Walk-through 2026-11-15, A15 (g4a 14): a long title goes down whole ("… design and / engineering leads").
-                Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.eventTitle).foregroundStyle(past ? palette.textTertiary : palette.textPrimary)
+                // Walk-through 2026-12-01, A20 (g4a 13): laid for its width, a held small word lets go rather than break early.
+                EasedText(text: row.title, font: MekaType.eventTitle).foregroundStyle(past ? palette.textTertiary : palette.textPrimary)
                 let line = [row.running ? "Now" : nil, row.detail].compactMap { $0 }.joined(separator: " · ")
                 if !line.isEmpty {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption)
