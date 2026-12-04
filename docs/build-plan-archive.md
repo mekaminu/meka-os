@@ -9162,4 +9162,4 @@ into the gaps. The unsubscribe card's gold Unsubscribe pill (32 dp) is a 48 dp t
 Tests: `ScreenShots.assertWholeTargets` gains `everyTap`, measuring every clickable on screen, a text link given no role
 included; `NeedsYouScreensTest`, `NeedsYouMailScreensTest`, `NeedsYouMailBoxScreensTest` (closed and with a row open) and
 `MailScreensTest` run it on every shot. Fold only (touch targets; the Mac is clicked with a pointer); no core, server or
-migration change.
+migration change; 962c548, ci run 47326140503 green.
