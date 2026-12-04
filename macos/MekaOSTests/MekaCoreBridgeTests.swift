@@ -5574,6 +5574,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         let off = core.habitBoard(view: core.goalsView.value, selected: 6, list: "Weekend")
         XCTAssertNil(off.groups.first?.rows.first?.remindAt)
         XCTAssertEqual(NoticeSource.habits.label, "Habit reminders")
+        // Walk-through 2026-12-01 A19: the list chips are one Showing row whose menu says what each list shows.
+        let showing = HabitShowChoiceRules.shared
+        XCTAssertEqual(showing.row(b: b).value, "All lists")
+        XCTAssertEqual(showing.sheet(b: b).choices.map(\.label), ["All lists", "Morning", "All day", "Night time", "Weekend", "+ New list"])
+        XCTAssertEqual(showing.sheet(b: b).choices[4].line, "Your own list · 1 habit")
+        XCTAssertEqual(showing.named(b: b, name: "Weekend"), "Weekend")
+        XCTAssertEqual(showing.named(b: b, name: showing.NEW_LIST), showing.NEW_LIST)
+        XCTAssertNil(showing.named(b: b, name: "All"))
     }
 
     func testLeaveSteppersShareTheWidestValue() {

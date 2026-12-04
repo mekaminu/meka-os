@@ -221,4 +221,34 @@ class HabitBoardTest {
         assertFalse("+ Add" in HabitBoardRules.EMPTY_LINE)
         assertTrue(ScreenSenseRules.problems(listOf(HabitBoardRules.EMPTY_LINE)).isEmpty())
     }
+
+    /** Walk-through 2026-12-01 A19: the list chips are one "Showing" row opening a sheet of what each list shows. */
+    @Test
+    fun showingIsOneRowOpeningASheetOfLists() {
+        added("Read 10 pages", HabitTiming.EVENING)
+        added("Brush teeth", HabitTiming.MORNING)
+        added("Floss", HabitTiming.MORNING)
+        val gym = added("Stretch")
+        g.setHabitList(gym, "Gym days")
+        val b = board()
+        val row = HabitShowChoiceRules.row(b)
+        assertEquals("Showing", row.title)
+        assertEquals("All lists", row.value)
+        val sheet = HabitShowChoiceRules.sheet(b)
+        assertEquals(listOf("All lists", "Morning", "All day", "Night time", "Gym days", "+ New list"), sheet.choices.map { it.label })
+        assertEquals(listOf(
+            "Every habit, a box for each list · 4 habits", "Before work · 2 habits", "Any time · none yet",
+            "Before bed · 1 habit", "Your own list · 1 habit", "Name a list of your own and add its first habit",
+        ), sheet.choices.map { it.line })
+        assertEquals(listOf("All"), sheet.choices.filter { it.lit }.map { it.name })
+        assertNull(HabitShowChoiceRules.named(b, "All"))
+        assertEquals("Morning", HabitShowChoiceRules.named(b, "Morning"))
+        assertEquals(HabitShowChoiceRules.NEW_LIST, HabitShowChoiceRules.named(b, HabitShowChoiceRules.NEW_LIST))
+        assertNull(HabitShowChoiceRules.named(b, "Weekend"))
+        val morning = board(list = "Morning")
+        assertEquals("Morning", HabitShowChoiceRules.row(morning).value)
+        assertEquals(listOf("Morning"), HabitShowChoiceRules.sheet(morning).choices.filter { it.lit }.map { it.name })
+        assertEquals("All", HabitShowChoiceRules.named(morning, "All"))
+        assertTrue(ScreenSenseRules.problems(sheet.choices.map { it.line } + HabitShowChoiceRules.NOTE).isEmpty())
+    }
 }

@@ -32,7 +32,8 @@ data class HabitBoardDay(
 }
 
 /** A list chip: All, Morning, All day, Night time, then his own lists. */
-data class HabitBoardChip(val name: String, val selected: Boolean)
+/** A list to show on Habits; [count] the habits in it (every habit for "All"). */
+data class HabitBoardChip(val name: String, val selected: Boolean, val count: Int = 0)
 
 data class HabitBoardRow(
     val id: String,
@@ -262,7 +263,7 @@ object HabitBoardRules {
             streakLine = best?.let { "best streak ${it.streak} ${it.streakUnit}s" },
             pct = if (counted.isEmpty()) 0 else done * 100 / counted.size,
             showsBar = counted.isNotEmpty(),
-            chips = (listOf(ALL) + lists).map { HabitBoardChip(it, it == chosen) },
+            chips = (listOf(ALL) + lists).map { l -> HabitBoardChip(l, l == chosen, if (l == ALL) habits.size else habits.count { listName(it) == l }) },
             groups = groups,
             lists = lists,
             selectedDay = selDay.day,

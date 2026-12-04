@@ -108,5 +108,64 @@ object HabitSettingChoiceRules {
         name.takeIf { it in lists && it != r.list }
 }
 
+/**
+ * Which list Habits shows (walk-through 2026-12-01 A19: no open chip rows on a page). Habits kept an open
+ * "All · Morning · All day · Night time · his own · + New list" chip row over its boxes; it is now one card row,
+ * "Showing" · "All lists" ›, opening a sheet whose choices say what each shows and how many habits are in it, the one
+ * showing lit, with + New list as the last choice (it opens the new list's add sheet, as the chip did). Pure.
+ */
+object HabitShowChoiceRules {
+    const val TITLE = "Showing"
+    const val SHEET_TITLE = "Show on Habits"
+    const val NOTE = "Only what's shown changes; every habit keeps its days."
+    const val ALL_LISTS = "All lists"
+    const val NEW_LIST = "NEW_LIST"
+    const val NEW_LIST_LABEL = "+ New list"
+    const val NEW_LIST_LINE = "Name a list of your own and add its first habit"
+
+    /** "All lists" for All, else the list's name. */
+    fun label(list: String): String = if (list == HabitBoardRules.ALL) ALL_LISTS else list
+
+    private fun habits(n: Int): String = when (n) { 0 -> "none yet"; 1 -> "1 habit"; else -> "$n habits" }
+
+    /** "Every habit, a box for each list · 8 habits", "Before work · 3 habits", "Your own list · 1 habit". */
+    fun line(c: HabitBoardChip): String {
+        val what = when (c.name) {
+            HabitBoardRules.ALL -> "Every habit, a box for each list"
+            HabitBoardRules.MORNING -> "Before work"
+            HabitBoardRules.ALL_DAY -> "Any time"
+            HabitBoardRules.NIGHT -> "Before bed"
+            else -> "Your own list"
+        }
+        return "$what · ${habits(c.count)}"
+    }
+
+    private fun chosen(b: HabitBoard): String = b.chips.firstOrNull { it.selected }?.name ?: HabitBoardRules.ALL
+
+    fun row(b: HabitBoard): NotifyChoiceRow {
+        val v = label(chosen(b))
+        return NotifyChoiceRow(TITLE, v, "$TITLE $v. Opens its choices")
+    }
+
+    fun sheet(b: HabitBoard): NotifyChoiceSheet = NotifyChoiceSheet(
+        SHEET_TITLE, NOTE,
+        b.chips.map { c ->
+            val l = label(c.name)
+            val line = line(c)
+            NotifyChoice(c.name, l, line, c.selected, "$l, $line")
+        } + NotifyChoice(NEW_LIST, NEW_LIST_LABEL, NEW_LIST_LINE, false, "New list, $NEW_LIST_LINE"),
+    )
+
+    /**
+     * What a choice does: the list to show, [NEW_LIST] to open the new list's sheet, or null when the name isn't a
+     * choice or is already showing.
+     */
+    fun named(b: HabitBoard, name: String): String? = when {
+        name == NEW_LIST -> NEW_LIST
+        b.chips.any { it.name == name && !it.selected } -> name
+        else -> null
+    }
+}
+
 /** A reminder choice: [minute] the time it starts at, null for Off. */
 data class HabitReminderPick(val minute: Int?)

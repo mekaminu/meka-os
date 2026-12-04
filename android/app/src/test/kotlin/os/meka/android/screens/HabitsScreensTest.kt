@@ -130,10 +130,11 @@ class HabitsScreensTest {
             ScreenShots.assertShows(compose, name, "before work")
             ScreenShots.assertShows(compose, name, "Do · 7 day streak")
             ScreenShots.assertShows(compose, name, "Avoid · 7 day streak")
-            // A11 (walk-through 2026-11-15): the fifth chip was cut at the cover's edge; the lists wrap whole now.
-            val chips = listOf("All", "Morning", "All day", "Night time", "+ New list")
-            chips.forEach { ScreenShots.assertShows(compose, name, it) }
-            ScreenShots.assertNotSliced(compose, name, chips)
+            // Walk-through 2026-12-01 A19: no open chip row; one Showing row says which list shows and opens the lists.
+            ScreenShots.assertShows(compose, name, "Showing")
+            ScreenShots.assertShows(compose, name, "All lists")
+            assertTrue(compose.onAllNodes(hasText("+ New list"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+                "$name: + New list sits on the page, not in Showing's sheet")
             // A19: with habits counted, the summary and today's day carry their bars.
             compose.onNodeWithTag("habits-summary-bar", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("habits-day-bar-6-true", useUnmergedTree = true).assertExists()
@@ -273,6 +274,27 @@ class HabitsScreensTest {
         awaitCore("teeth moved to Night time") {
             HabitBoardRules.listName(core.goalsView.value.habits.first { it.id == teeth }) == HabitBoardRules.NIGHT
         }
+    }
+
+    /** Walk-through 2026-12-01 A19: Showing's sheet lists what each list shows; a pick shows it, + New list adds one. */
+    @Test
+    fun showingOpensTheListsAndAPickShowsOnlyThatList() {
+        val core = prepared(true, ThemeChoice.DARK)
+        show(core)
+        openSheet("habits-showing")
+        if (!inSheet("Before bed")) fail("Showing's sheet doesn't say what Night time shows")
+        if (!inSheet("+ New list")) fail("Showing's sheet has no + New list")
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("habits", "cover-dark-showing-sheet"))
+        chooseInSheet("Night time")
+        settle()
+        ScreenShots.assertShows(compose, "showing-night", "Night time")
+        assertTrue(compose.onAllNodes(hasText("before work"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+            "picking Night time still shows Morning's box")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("habits", "cover-dark-showing-night"))
+        openSheet("habits-showing")
+        chooseInSheet("+ New list")
+        settle()
+        compose.onNodeWithTag("habits-add-sheet", useUnmergedTree = true).assertExists()
     }
 
     /** A setting's sheet is its own window (a second root): open it and wait for it through the main looper. */

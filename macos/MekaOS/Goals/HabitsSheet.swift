@@ -3,7 +3,7 @@ import SwiftUI
 
 /// HABITS, its own sheet on the Mac (Habits screen slice 2, the approved design `docs/design/habits/Habits.dc.html`,
 /// like the Fold's HabitsPage): seven days ending today (click one to mark an earlier day), the day's "3 of 8 done"
-/// with a bar and the best streak, list chips (All · Morning · All day · Night time · his own · + New list), the
+/// with a bar and the best streak, a Showing row whose menu picks the list (walk-through 2026-12-01 A19), the
 /// habits boxed by list, each Do (plus) or Avoid (barred circle) with its streak and the strip's seven dots, and one
 /// 44 pt circle cycling done (green tick) → missed (red cross) → clear. Clicking a habit unfolds its four weeks, Reminder, Do or avoid
 /// and List (a row each with a menu of its choices; week 5 A17, they were chips) and Remove (click twice). + Add unfolds a form: name, Do or Avoid, list, days a week. Every word comes from core
@@ -20,7 +20,7 @@ struct HabitsSheet: View {
     let palette: MekaPalette
     /// 0–6 along the strip; 6 is today (HabitBoardRules.DAYS - 1).
     @State private var day = 6
-    /// The chip he's on: HabitBoardRules.ALL to start.
+    /// The list showing: HabitBoardRules.ALL to start.
     @State private var list = "All"
     @State private var open: String?
     @State private var removing: String?
@@ -89,7 +89,7 @@ struct HabitsSheet: View {
             } else {
                 days(b).staggeredAppear(1)
                 summary(b).staggeredAppear(2)
-                chips(b).staggeredAppear(3)
+                showing(b).staggeredAppear(3)
             }
             ForEach(b.groups, id: \.title) { g in
                 group(g, lists: b.lists, day: b.selectedDay).staggeredAppear(4)
@@ -159,18 +159,19 @@ struct HabitsSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func chips(_ b: HabitBoard) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MekaSpace.xxs) {
-                ForEach(b.chips, id: \.name) { c in
-                    HabitChip(label: c.name, lit: c.selected, palette: palette) {
-                        list = c.name
-                        open = nil
-                    }
-                }
-                HabitChip(label: "+ New list", lit: false, palette: palette) { adding = adding == true ? nil : true }
+    /// Walk-through 2026-12-01 A19: no open chip row; which list shows is one row whose menu lists each list, saying
+    /// what it shows and how many habits, with + New list last (it unfolds the new list's form, as the chip did).
+    private func showing(_ b: HabitBoard) -> some View {
+        let rules = HabitShowChoiceRules.shared
+        return settingRow(rules.row(b: b), sheet: rules.sheet(b: b)) { name in
+            guard let pick = rules.named(b: b, name: name) else { return }
+            if pick == rules.NEW_LIST {
+                adding = true
+            } else {
+                list = pick
+                open = nil
             }
-        }
+        } trailing: { EmptyView() }
     }
 
     // MARK: A list's box

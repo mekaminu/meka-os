@@ -89,6 +89,7 @@ import os.meka.core.domain.HabitBoardRules
 import os.meka.core.domain.HabitHistory
 import os.meka.core.domain.HabitMark
 import os.meka.core.domain.HabitSettingChoiceRules
+import os.meka.core.domain.HabitShowChoiceRules
 import os.meka.core.facade.MekaCore
 
 const val HABITS_LIST_TAG = "habits-list"
@@ -99,7 +100,7 @@ private data class HabitAdd(val newList: Boolean, val list: String)
 /**
  * The Habits screen (approved 2026-11-11 22:19, `docs/design/habits/Habits.dc.html`; slice 1, the Fold): seven days
  * ending today (tap one to mark an earlier day), the day's "3 of 8 done" with a bar and the best streak, list chips
- * (All · Morning · All day · Night time · his own · + New list), the habits boxed by list, each Do (plus) or Avoid
+ * (now one Showing row opening a sheet of them, walk-through 2026-12-01 A19), the habits boxed by list, each Do (plus) or Avoid
  * (barred circle) with its streak and the strip's seven dots, and one 44 dp circle cycling done (green tick) → missed
  * (red cross) → clear. A habit's tap unfolds its four weeks, then Reminder, Do or avoid and List as rows each opening a sheet of its choices (week 5 A17, they were chips), and Remove. + Add opens a sheet: name, Do or Avoid,
  * list, days a week. Built from [HabitBoardRules] (core), so the Mac draws the same.
@@ -123,6 +124,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
     var toast by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Map<String, HabitMark>>(emptyMap()) }
     var sheet by remember { mutableStateOf<Pair<String, HabitSheet>?>(null) }
+    var showing by remember { mutableStateOf(false) }
     LaunchedEffect(toast) { if (toast != null) { delay(2_200); toast = null } }
     BackHandler(enabled = adding == null) { onClose() }
     val shownView = remember(goals, pending) { HabitBoardRules.shown(goals, pending) }
@@ -211,14 +213,11 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                     }
                 }
             }
-            if (!HabitBoardRules.blank(b)) item(key = "chips") {
-                // Walk-through 2026-11-15 A11: the lists wrap onto a second line instead of sliding the fifth chip off the cover screen.
-                FlowRow(Modifier.fillMaxWidth().appear(rememberAppearance(3)),
-                    horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    b.chips.forEach { c ->
-                        MoneyChip(c.name, on = c.selected, tag = "habits-chip-${c.name}") { haptics.tick(); list = c.name; open = null }
-                    }
-                    MoneyChip("+ New list", on = false, tag = "habits-new-list") { haptics.light(); adding = HabitAdd(true, "") }
+            if (!HabitBoardRules.blank(b)) item(key = "showing") {
+                // Walk-through 2026-12-01 A19: no open chip row on the page; which list shows is one card row opening a
+                // sheet of the lists, each saying what it shows and how many habits, + New list its last choice.
+                NotifyChoiceRowView(HabitShowChoiceRules.row(b), Modifier.appear(rememberAppearance(3)).testTag("habits-showing"), raised = true) {
+                    haptics.tick(); showing = true
                 }
             }
             items(b.groups, key = { "g-${it.title}" }) { g ->
@@ -282,6 +281,21 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             )
         }
 
+        // A19: Showing's sheet; a list shows it (and folds any open habit), + New list opens the new list's add sheet.
+        if (showing) {
+            NotifyChoiceSheetView(
+                HabitShowChoiceRules.sheet(b),
+                onChoose = { name ->
+                    when (val pick = HabitShowChoiceRules.named(b, name)) {
+                        null -> Unit
+                        HabitShowChoiceRules.NEW_LIST -> { haptics.light(); adding = HabitAdd(true, "") }
+                        else -> { list = pick; open = null }
+                    }
+                },
+                onClose = { showing = false },
+            )
+        }
+
         MoneyDetailSheet(adding, title = { if (it.newList) "New list" else "New habit" }, tag = "habits-add-sheet", done = "Close",
             onClose = { adding = null }) { a ->
             var name by rememberSaveable(a) { mutableStateOf("") }
@@ -341,7 +355,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
 /** Which of an open habit's settings has its sheet up (walk-through week 5, A17). */
 internal enum class HabitSheet { REMINDER, KIND, LIST }
 
-/** The list a new habit goes in: the chip he's on, else All day. */
+/** The list a new habit goes in: the list showing, else All day. */
 private fun defaultList(list: String): String = if (list == HabitBoardRules.ALL) HabitBoardRules.ALL_DAY else list
 
 @Composable

@@ -9008,3 +9008,16 @@ what each does. Core: `StudyLessonChoiceRules`. Tests: `StudyLessonChoicesTest`,
 Plan for opens a sheet saying what Tomorrow does, the row says Tomorrow in the next frame; Plan several together from
 the sheet; the bar's one row plans two lessons for tomorrow; no text field in the panel),
 `testStudyLessonChoicesReachSwift`. No server or migration change. Mac checked nightly.
+
+### Found and fixing, week 6 · A19 slice 78 (2026-12-04): Habits' list chips are one Showing row
+
+The walk-through (g4a 7) found Habits still kept its "All / Morning / All day / Night time / + New list" chip row open
+on the page. It is now one raised card row, **Showing · All lists ›**, under the summary, opening a sheet ("Show on
+Habits") of the lists, each saying what it shows and how many habits are in it ("Every habit, a box for each list · 4
+habits", "Before work · 2 habits", "Any time · none yet", "Your own list · 1 habit"), the one showing lit, and
+**+ New list** as the last choice, which opens the new list's add sheet as the chip did. A pick shows only that list
+and folds any open habit. The Mac's chips became the same row with a menu of the core's choices. Core:
+`HabitShowChoiceRules`, `HabitBoardChip.count`. Tests: `HabitBoardTest.showingIsOneRowOpeningASheetOfLists`,
+`HabitsScreensTest` (no + New list on the page; Showing's sheet says Before bed, Night time shows only its box, + New
+list opens the add sheet; shots `cover-dark-showing-sheet`, `cover-dark-showing-night`), the Swift bridge test. No
+server or migration change. Mac checked nightly.
