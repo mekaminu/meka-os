@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
@@ -154,7 +156,8 @@ internal fun PressureDetail(p: DayPressure, onFix: (PressureFix) -> Unit) {
         modifier = Modifier.semantics { contentDescription = p.spoken })
     p.fixes.forEach { fix ->
         Text(fix.label, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("also-fix-${fix.taskId}").wordsTap { onFix(fix) }.padding(vertical = MekaSpace.xxs))
+            modifier = Modifier.testTag("also-fix-${fix.taskId}").minTouchInPlace().wordsTap { onFix(fix) }.wrapContentHeight()
+                .padding(vertical = MekaSpace.xxs))
     }
 }
 

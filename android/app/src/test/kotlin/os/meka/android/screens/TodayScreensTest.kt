@@ -213,6 +213,8 @@ class TodayScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill and tick on Today takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         // The re-shot's findings (2026-10-22): Up next's chips on one row, and the greeting by the core's clock (17:15).
         ScreenShots.assertOneRow(compose, name, NOW_CHIP_TAG)
@@ -300,6 +302,8 @@ class TodayScreensTest {
         settle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill and tick on Today takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // Found and fixing week 5, A12: on the open Fold each column, scrolled to its end, dissolves what slid under the
         // header's habit chips instead of slicing it ("Fix the gate latch", Up next's buttons, 09:00 Work).
         if (compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().isNotEmpty()) {
@@ -490,6 +494,8 @@ class TodayScreensTest {
         }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill and tick on Today takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         if (core.today.value.timeline.head == null) fail("$name: the day has no schedule")
         // Walk-through week 4, A13: the setup card said "11 steps left" here and "12" on every other Today shot. Not a
         // fixture slip: this day has his commute set (Work's 50 minutes each way), so Setup's Commute step is ticked and

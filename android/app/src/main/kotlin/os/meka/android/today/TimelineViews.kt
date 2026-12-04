@@ -501,8 +501,9 @@ internal fun AllDayRow(
 internal fun AllDayMore(label: String, onOpen: () -> Unit, modifier: Modifier = Modifier, touch: Boolean = false) {
     // [touch]: the Calendar's agenda gives the line a 48 dp touch (works by hand); Today keeps its compact line.
     Row(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
-            .then(if (touch) Modifier.minTouch() else Modifier.padding(vertical = MekaSpace.xxs)),
+        modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
+            // Walk-through 2026-12-01 A21: a whole 48 dp tap on Today too; its compact line keeps its height.
+            .wrapContentHeight().then(if (touch) Modifier.minTouch() else Modifier.padding(vertical = MekaSpace.xxs)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(timeColumnWidth))
@@ -515,7 +516,9 @@ internal fun AllDayMore(label: String, onOpen: () -> Unit, modifier: Modifier = 
 internal fun EarlierToggle(label: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.appear(Meka.reducedMotion), label = "earlier-turn")
     Row(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onToggle() }.padding(vertical = MekaSpace.xxs),
+        // Walk-through 2026-12-01 A21: "3 earlier ›" takes a whole 48 dp tap in place; the line keeps its height.
+        modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onToggle() }
+            .wrapContentHeight().padding(vertical = MekaSpace.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(timeColumnWidth))

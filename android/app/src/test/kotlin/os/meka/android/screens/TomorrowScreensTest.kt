@@ -246,6 +246,8 @@ class TomorrowScreensTest {
         // (A20, 2026-12-01: every page over Today closes with the brief's word, never "‹ Today").
         page(sheet = true)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", name))
+        // Walk-through 2026-12-01 A21: Close, the rows and their Today pills take a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         assertTrue(!showsLine(peek.line), "$name: the peek's line is drawn over the sheet")
         assertTrue(!shows("‹ Today"), "$name: the sheet still says ‹ Today")
         val close = compose.onAllNodes(hasText(os.meka.core.domain.BackLabelRules.CLOSE) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
@@ -341,6 +343,7 @@ class TomorrowScreensTest {
         // Edit opening another task), and a task already on tomorrow has no Tomorrow pill beside Done and Someday.
         assertTrue(shows("Gym before work"), "$name: Edit opened another task")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-edit"))
+        ScreenShots.assertWholeTargets(compose, "$name-edit", everyTap = true)
         val pillRow = compose.onAllNodes(hasText("Someday") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(pillRow.isNotEmpty(), "$name: no Someday on the detail")
         val tomorrowPills = compose.onAllNodes(hasText("Tomorrow") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()

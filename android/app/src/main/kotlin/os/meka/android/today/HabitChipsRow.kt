@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,12 +57,17 @@ fun HabitChipsRow(chips: List<HabitChip>, play: Boolean, tick: (HabitChip) -> Un
         chips.forEachIndexed { i, chip ->
             key(chip.id) {
                 Row(
+                    // Walk-through 2026-12-01 A21: the ~30 dp chip is drawn inside a whole 48 dp tap that bleeds into
+                    // the gaps above and below, so the header keeps its height.
                     Modifier.appear(rememberAppearance(i + 1, play))
+                        .minTouchInPlace()
+                        .semantics(mergeDescendants = true) { contentDescription = chip.tickLabel }
+                        .clip(RoundedCornerShape(MekaRadius.m))
+                        .clickable(role = Role.Checkbox) { tick(chip) }
+                        .wrapContentHeight()
                         .clip(RoundedCornerShape(MekaRadius.m))
                         .background(colors.surface)
                         .lightCardEdge(RoundedCornerShape(MekaRadius.m))
-                        .semantics(mergeDescendants = true) { contentDescription = chip.tickLabel }
-                        .clickable(role = Role.Checkbox) { tick(chip) }
                         .padding(start = MekaSpace.xs, end = MekaSpace.m, top = MekaSpace.xxs, bottom = MekaSpace.xxs),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),

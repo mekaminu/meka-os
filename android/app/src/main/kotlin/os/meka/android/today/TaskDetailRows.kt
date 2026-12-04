@@ -309,7 +309,8 @@ internal fun DetailActions(task: Task, actions: TodayActions) {
         }
         Text(
             "Delete", style = MekaType.itemMeta, color = Meka.colors.critical,
-            modifier = Modifier.wordsTap { haptics.tick(); actions.delete(task.id) }
+            // Walk-through 2026-12-01 A21: a whole 48 dp tap in place, the line where it was.
+            modifier = Modifier.minTouchInPlace().wordsTap { haptics.tick(); actions.delete(task.id) }.wrapContentHeight()
                 .padding(vertical = MekaSpace.xs),
         )
     }

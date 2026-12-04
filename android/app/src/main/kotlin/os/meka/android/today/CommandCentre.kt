@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.wordsTap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -133,7 +135,7 @@ internal fun ComingUpColumn(
         item(key = "open") {
             Text(
                 "Open Calendar ›", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.padding(top = MekaSpace.xs).wordsTap(onClick = openCalendar)
+                modifier = Modifier.padding(top = MekaSpace.xs).minTouchInPlace().wordsTap(onClick = openCalendar).wrapContentHeight()
                     .padding(vertical = MekaSpace.xxs).animateItem().appear(rememberAppearance(1 + c.days.size)),
             )
         }
@@ -152,9 +154,9 @@ private fun NewsGlanceView(g: NewsGlance, modifier: Modifier, openEvent: (Calend
         SectionLabel("News")
         g.matchday?.let { md ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
+                Modifier.fillMaxWidth().minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClickLabel = "Open the match") { openEvent(md.event) }
-                    .padding(vertical = MekaSpace.xxs),
+                    .wrapContentHeight().padding(vertical = MekaSpace.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.padding(end = MekaSpace.xs).size(6.dp).clip(CircleShape).background(Meka.colors.barca))
@@ -167,9 +169,9 @@ private fun NewsGlanceView(g: NewsGlance, modifier: Modifier, openEvent: (Calend
         }
         g.items.forEach { n ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
+                Modifier.fillMaxWidth().minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClickLabel = "Open story") { openNews(n.id) }
-                    .padding(vertical = MekaSpace.xxs),
+                    .wrapContentHeight(Alignment.Top).padding(vertical = MekaSpace.xxs),
                 verticalAlignment = Alignment.Top,
             ) {
                 Box(Modifier.padding(top = 7.dp, end = MekaSpace.xs) // rhythm: ok (7 dp centres the dot on the title's first line)
@@ -184,7 +186,8 @@ private fun NewsGlanceView(g: NewsGlance, modifier: Modifier, openEvent: (Calend
         }
         Text(
             "Open News ›", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.padding(top = MekaSpace.xs).wordsTap { openNews(null) }.padding(vertical = MekaSpace.xxs),
+            modifier = Modifier.padding(top = MekaSpace.xs).minTouchInPlace().wordsTap { openNews(null) }.wrapContentHeight()
+                .padding(vertical = MekaSpace.xxs),
         )
     }
 }
@@ -193,8 +196,8 @@ private fun NewsGlanceView(g: NewsGlance, modifier: Modifier, openEvent: (Calend
 private fun ComingUpDayView(day: ComingUpDay, modifier: Modifier, openEvent: (CalendarEvent) -> Unit, openCalendar: () -> Unit) {
     Column(modifier.fillMaxWidth().padding(bottom = MekaSpace.m)) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openCalendar)
-                .padding(vertical = MekaSpace.xxs),
+            Modifier.fillMaxWidth().minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openCalendar)
+                .wrapContentHeight().padding(vertical = MekaSpace.xxs),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
@@ -204,8 +207,9 @@ private fun ComingUpDayView(day: ComingUpDay, modifier: Modifier, openEvent: (Ca
         day.lines.forEach { line ->
             val fixture = line.event?.isFixture == true
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-                    .then(line.event?.let { e -> Modifier.clickable(role = Role.Button) { openEvent(e) } } ?: Modifier)
+                Modifier.fillMaxWidth()
+                    .then(line.event?.let { e -> Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m))
+                        .clickable(role = Role.Button) { openEvent(e) }.wrapContentHeight(Alignment.Top) } ?: Modifier)
                     .padding(vertical = MekaSpace.xxs),
                 verticalAlignment = Alignment.Top,
             ) {

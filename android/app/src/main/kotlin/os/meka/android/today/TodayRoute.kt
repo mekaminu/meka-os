@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.activity.ActivityPane
 import os.meka.android.ask.TrainQueuePane
 import os.meka.android.ask.WeekAheadPane
@@ -1022,7 +1024,7 @@ private fun TodayPane(
                         // Tap the date: tomorrow, any time of day (Meka 2026-10-26).
                         Text(today.timeline.dateLabel, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.wordsTap(onClickLabel = "See tomorrow") { openTomorrow() })
+                            modifier = Modifier.minTouchInPlace().wordsTap(onClickLabel = "See tomorrow") { openTomorrow() }.wrapContentHeight())
                     }
                     // The opening moment, part 2: on the first open of the day the greeting's letters fade in.
                     GreetingText(greeting(core, callName), if (now == null) ringPlay else DayRingPlay.STILL,
@@ -1491,7 +1493,8 @@ private fun TodayPane(
                 item(key = "day-list-way-in") {
                     Text(
                         DAY_LIST_EMPTY_LINK, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.animateItem().wordsTap(onClickLabel = "Open the Day list") { openDayList() }.padding(bottom = MekaSpace.l),
+                        modifier = Modifier.animateItem().padding(bottom = MekaSpace.l).minTouchInPlace()
+                            .wordsTap(onClickLabel = "Open the Day list") { openDayList() }.wrapContentHeight(),
                     )
                 }
             }
@@ -1730,7 +1733,7 @@ internal fun Headed(
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(label, Modifier.weight(1f), dots = dots)
             Text(link, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.wordsTap(onClickLabel = "Open the Day list") { onLink() })
+                modifier = Modifier.minTouchInPlace().wordsTap(onClickLabel = "Open the Day list") { onLink() }.wrapContentHeight())
         }
         if (progress != null) TodayDoneBar(progress, Modifier.padding(top = MekaSpace.xxs))
         Spacer(Modifier.height(MekaSpace.xs))
@@ -2126,7 +2129,7 @@ internal fun StudyCheckinCard(
         }
         c.rows.forEach { r ->
             Column(
-                Modifier.padding(top = MekaSpace.xs).fillMaxWidth().wordsTap { onChange(r.courseId) }
+                Modifier.padding(top = MekaSpace.xs).fillMaxWidth().minTouchInPlace().wordsTap { onChange(r.courseId) }.wrapContentHeight()
                     .semantics(mergeDescendants = true) { contentDescription = r.spoken },
             ) {
                 Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
