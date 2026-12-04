@@ -1,5 +1,6 @@
 package os.meka.android.ask
 
+import os.meka.android.designsystem.minTouchSquare
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +45,9 @@ fun TalkMic(onTalk: () -> Unit, modifier: Modifier = Modifier, size: Dp = 40.dp,
         TalkPhase.ENDED, 0f, size = size,
         modifier = modifier.scale(scale).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(interactionSource = source, indication = null, role = Role.Button) { haptics.light(); onTalk() }
-            .semantics { contentDescription = TalkStartRules.MIC_LABEL },
+            .semantics { contentDescription = TalkStartRules.MIC_LABEL }
+            // Walk-through 2026-12-01 A21: the 36 dp orb in the capture bar is drawn inside a whole 48 dp tap.
+            .minTouchSquare(),
     )
 }
 

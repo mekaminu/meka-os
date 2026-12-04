@@ -44,6 +44,21 @@ fun Modifier.minTouchInPlace(line: Alignment.Vertical = Alignment.CenterVertical
 }
 
 /**
+ * Walk-through 2026-12-01 A21: a small round thing (Today's 40 dp watch face) takes a whole 48 × 48 tap but keeps its
+ * own size in the layout: the target bleeds evenly on every side, centred on what is drawn. Put it after the size.
+ */
+fun Modifier.minTouchSquareInPlace(): Modifier = layout { measurable, constraints ->
+    val t = MekaSpace.touch.roundToPx()
+    val p = measurable.measure(constraints.copy(
+        minWidth = maxOf(constraints.minWidth, t), maxWidth = maxOf(constraints.maxWidth, t),
+        minHeight = maxOf(constraints.minHeight, t), maxHeight = maxOf(constraints.maxHeight, t),
+    ))
+    val w = minOf(p.width, constraints.maxWidth)
+    val h = minOf(p.height, constraints.maxHeight)
+    layout(w, h) { p.place((w - p.width) / 2, (h - p.height) / 2) }
+}
+
+/**
  * A glyph button ("⋯", "⌄") is a whole 48 × 48 target with the glyph centred, never only as wide as the glyph
  * (walk-through 2026-11-02 A9: Trip lists' "⋯" had about 10 dp to hit). Put it after `clickable`, like [minTouch].
  */
@@ -52,13 +67,13 @@ fun Modifier.minTouchSquare(): Modifier =
 
 /**
  * Calmer Today (Meka 2026-10-25 15:03: "the circle check box is too large"): a task row's tick is drawn [TickSize.DRAWN]
- * (22 dp) inside a [TickSize.TOUCH] (44 dp) tap target. In a row that starts with the tick, the target bleeds
+ * (22 dp) inside a [TickSize.TOUCH] (48 dp since the walk-through 2026-12-01 A21; was 44) tap target. In a row that starts with the tick, the target bleeds
  * [TickSize.BLEED] into the row's start so the drawn circle lines up with the section label above, and the text sits
  * the target's own inset (11 dp, about the mockup's 12) after it, with no spacer.
  */
 object TickSize {
     val DRAWN: Dp = 22.dp
-    val TOUCH: Dp = 44.dp
+    val TOUCH: Dp = 48.dp
     val BLEED: Dp = (TOUCH - DRAWN) / 2
 }
 

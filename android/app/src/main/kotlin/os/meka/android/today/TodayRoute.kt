@@ -1965,7 +1965,9 @@ internal fun QuickCapture(onAdd: (String) -> Unit, onTalk: (() -> Unit)? = null)
                 cursorBrush = SolidColor(Meka.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) { onAdd(text); text = "" } }),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Capture" },
+                // Walk-through 2026-12-01 A21: the field takes a whole 48 dp tap in place, its words where they were.
+                modifier = Modifier.fillMaxWidth().minTouchInPlace().semantics { contentDescription = "Capture" },
+                decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
             )
         }
         if (onTalk != null) {

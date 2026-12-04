@@ -894,7 +894,9 @@ object ScreenShots {
         val roles = setOf(androidx.compose.ui.semantics.Role.Button, androidx.compose.ui.semantics.Role.Switch,
             androidx.compose.ui.semantics.Role.Checkbox) + alsoRoles
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        fun inside(n: SemanticsNode) = n.boundsInRoot.let { it.top >= screen.top && it.bottom <= screen.bottom }
+        // A node with no size isn't drawn (a row folding away, a lazy item not yet laid out), so it is no target.
+        fun inside(n: SemanticsNode) = n.size.width > 0 && n.size.height > 0 &&
+            n.boundsInRoot.let { it.top >= screen.top && it.bottom <= screen.bottom }
         val small = compose.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
             .filter { (everyTap || it.config.getOrNull(SemanticsProperties.Role) in roles) && inside(it) }
             .filter { n ->

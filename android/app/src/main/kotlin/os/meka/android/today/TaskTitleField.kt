@@ -1,5 +1,8 @@
 package os.meka.android.today
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import os.meka.android.designsystem.minTouchInPlace
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,6 +61,8 @@ internal fun TaskTitleField(taskId: String, savedTitle: String, onSave: (String,
         cursorBrush = SolidColor(Meka.colors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { saveTitle(); focus.clearFocus() }),
-        modifier = modifier.semantics { contentDescription = "Title" }.onFocusChanged { if (!it.isFocused) saveTitle() },
+        // Walk-through 2026-12-01 A21: a one-line title takes a whole 48 dp tap in place, its words where they were.
+        modifier = modifier.minTouchInPlace().semantics { contentDescription = "Title" }.onFocusChanged { if (!it.isFocused) saveTitle() },
+        decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
     )
 }

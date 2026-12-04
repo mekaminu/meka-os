@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import os.meka.android.designsystem.minTouchSquareInPlace
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
@@ -176,7 +177,9 @@ fun WatchFaceDial(
         }
     }
     Box(
+        // Walk-through 2026-12-01 A21: the 40 dp face takes a whole 48 dp tap, drawn and laid out as before.
         modifier.size(size)
+            .then(if (onOpen != null || (dots.isNotEmpty() && onTick != null)) Modifier.minTouchSquareInPlace() else Modifier)
             .then(tapping)
             .clearAndSetSemantics {
                 testTag = WATCH_FACE_TAG
