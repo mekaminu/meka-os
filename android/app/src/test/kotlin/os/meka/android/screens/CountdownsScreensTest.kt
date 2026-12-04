@@ -133,6 +133,8 @@ class CountdownsScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("countdowns", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertShows(compose, name, CountdownRules.TITLE)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         noOpenBox(name)
         if (compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
         // Walk-through 2026-12-01 A18: in the Life page shape: Close (not "‹ Ask"), an ⓘ by the title, its help hidden

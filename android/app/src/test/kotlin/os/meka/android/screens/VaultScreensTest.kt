@@ -127,6 +127,8 @@ class VaultScreensTest {
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, place.title)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(DataExport.intro(DataExport.PHONE)))
         if ("documents" !in DataExport.intro(DataExport.PHONE)) fail("$name: the export's line doesn't name documents")
         val shown = ScreenShots.texts(compose)

@@ -65,6 +65,7 @@ import os.meka.android.designsystem.SlideSwitch
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
@@ -340,7 +341,9 @@ private fun RoutineCard(r: RoutineRow, modifier: Modifier, onOpen: () -> Unit, o
 private fun RoutineSwitch(on: Boolean, spoken: String, onToggle: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Switch) { onToggle() }
-            .semantics { contentDescription = spoken; selected = on }.minTouch().testTag("routine-switch"),
+            .semantics { contentDescription = spoken; selected = on }
+            // Walk-through 2026-12-01 A21: the 44 dp switch takes a whole 48 × 48 tap, not only 48 tall.
+            .minTouchSquare().testTag("routine-switch"),
         contentAlignment = Alignment.Center,
     ) { SlideSwitch(on) }
 }
