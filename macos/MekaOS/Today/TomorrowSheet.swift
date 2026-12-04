@@ -38,8 +38,8 @@ struct TomorrowPeekView: View {
 }
 
 /// The Tomorrow sheet on the Mac, from the peek or the date under the greeting: tomorrow's work line, train, weather and
-/// school over its events and tasks in time order. A task ticks off, or moves to Today (its time kept while still
-/// ahead) or the Day after. Synced with the Fold.
+/// school over its events and tasks in time order. A task ticks off, or moves from its Move menu to Today (its time
+/// kept while still ahead) or the Day after. Synced with the Fold.
 /// Motion: sections stagger in; a ticked or moved row leaves at once and the rest glide (replan); the line saying what
 /// moved fades in. Reduce Motion: cross-fades.
 struct TomorrowSheet: View {
@@ -140,7 +140,7 @@ struct TomorrowSheet: View {
     }
 }
 
-/// One of tomorrow's tasks: a tick, its time and title (click to edit), and Today · Day after · Edit.
+/// One of tomorrow's tasks: a tick, its time and title (click to edit), and a Move menu with Today · Day after.
 private struct TomorrowTaskRow: View {
     @Environment(CoreModel.self) private var model
     let row: TomorrowRow
@@ -155,32 +155,46 @@ private struct TomorrowTaskRow: View {
             }
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel("Complete \(row.title)")
-            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Button(action: edit) {
-                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        let meta = [row.time, row.detail].compactMap { $0 }.joined(separator: " · ")
-                        if !meta.isEmpty {
-                            Text(LoneWordGlue.shared.kept(line: meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                        }
+            Button(action: edit) {
+                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                    Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    let meta = [row.time, row.detail].compactMap { $0 }.joined(separator: " · ")
+                    if !meta.isEmpty {
+                        Text(LoneWordGlue.shared.kept(line: meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(MekaPressStyle())
-                .accessibilityHint("Edit")
-                HStack(spacing: MekaSpace.m) {
-                    Button("Today") { model.moveTomorrowTask(taskId, toToday: true) }
-                    Button("Day after") { model.moveTomorrowTask(taskId, toToday: false) }
-                    Button("Edit", action: edit)
-                }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
-                .padding(.top, MekaSpace.xxs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer()
+            .buttonStyle(MekaPressStyle())
+            .accessibilityHint("Edit")
+            // Walk-through 2026-12-01 A19: one Move menu on the row, each choice saying what it does, not an open
+            // Today · Day after · Edit row under every task (clicking the name edits it; the Fold's sheet has the same).
+            moveMenu
         }
         .padding(.vertical, MekaSpace.xs)
         .padding(.horizontal, MekaSpace.xs)
+    }
+
+    private var moveMenu: some View {
+        let sheet = TomorrowMoveChoiceRules.shared.sheet(title: row.title)
+        let moves = sheet.choices.map { ($0.name, "\($0.label) · \($0.line)") }
+        return Menu {
+            ForEach(moves, id: \.0) { m in
+                Button(m.1) { move(m.0) }
+            }
+        } label: {
+            Text(TomorrowMoveChoiceRules.shared.MOVE).font(MekaType.itemMeta)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help(LoneWordGlue.shared.kept(line: sheet.note))
+        .accessibilityLabel(TomorrowMoveChoiceRules.shared.spoken(title: row.title))
+    }
+
+    private func move(_ name: String) {
+        guard let toToday = TomorrowMoveChoiceRules.shared.toToday(name: name) else { return }
+        model.moveTomorrowTask(taskId, toToday: toToday.boolValue)
     }
 }
 

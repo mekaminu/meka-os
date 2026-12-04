@@ -462,8 +462,6 @@ class LightCardEdgeTest {
         ) }
     }
 
-    private fun tomorrowChip(): @Composable () -> Unit = { os.meka.android.today.TomorrowChip("Day after") {} }
-
     private fun talkPill(): @Composable () -> Unit = {
         os.meka.android.ask.TalkSection(
             os.meka.core.domain.TalkSetupSection("Side key", "Not set up yet", false, listOf("Hold the side key."), "Open default apps"),
@@ -496,21 +494,9 @@ class LightCardEdgeTest {
     }
 
     @Test
-    fun tomorrowsPillsHaveAnEdgeInLight() {
-        val chip = edgeOf(ThemeChoice.LIGHT, "tomorrow-chip", MekaLightColors.track, tomorrowChip())
-        if (!close(chip, MekaLightColors.track)) fail("Light: Tomorrow's chip's edge is $chip, not the track ink")
-    }
-
-    @Test
     fun talksPillsHaveAnEdgeInLight() {
         val talk = edgeOf(ThemeChoice.LIGHT, "talk-action", MekaLightColors.track, talkPill())
         if (!close(talk, MekaLightColors.track)) fail("Light: Talk's pill's edge is $talk, not the track ink")
-    }
-
-    @Test
-    fun tomorrowsPillsHaveNoEdgeInDark() {
-        val chip = edgeOf(ThemeChoice.DARK, "tomorrow-chip", MekaDarkColors.track, tomorrowChip())
-        if (close(chip, MekaDarkColors.track) && !close(MekaDarkColors.track, MekaDarkColors.surfaceRaised)) fail("Dark: Tomorrow's chip has a track edge")
     }
 
     /** Walk-through 2026-11-22, A22 (g6d 11): Car's parking timer card (and its fuel rows) were white on Light's page. */

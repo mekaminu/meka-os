@@ -2804,6 +2804,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(ShutdownMove.tomorrow.name, "TOMORROW")
     }
 
+    func testTomorrowMoveChoicesReachSwift() {
+        // Walk-through 2026-12-01 A19: the Tomorrow sheet's Today · Day after · Edit is one Move menu on the row.
+        let sheet = TomorrowMoveChoiceRules.shared.sheet(title: "Gym before work")
+        XCTAssertEqual(sheet.choices.map(\.label), ["Today", "Day after"])
+        XCTAssertEqual(TomorrowMoveChoiceRules.shared.toToday(name: TaskMove.today.name)?.boolValue, true)
+        XCTAssertEqual(TomorrowMoveChoiceRules.shared.toToday(name: TaskMove.dayAfter.name)?.boolValue, false)
+        XCTAssertNil(TomorrowMoveChoiceRules.shared.toToday(name: "SOMEDAY"))
+        XCTAssertEqual(TomorrowMoveChoiceRules.shared.spoken(title: "Gym"), "Move Gym. Opens Today or Day after")
+    }
+
     func testFeelingChoicesReachSwift() {
         // Walk-through week 5, A17: Shut down's feeling is a row with a menu, not an open chip row.
         let none = FeelingChoiceRules.shared.row(picked: nil)

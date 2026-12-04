@@ -8977,3 +8977,16 @@ Obi's line move as before. On the Mac they are menu rows (the choice and its lin
 Tests: `MoneySaveTest.howLongAndTheRateAreRowsOpeningSheetsThatSayWhatEachComesTo` (each choice's line is the total
 the card shows once picked), `MoneySaveScreensTest` (no month chip on the card, For opens a sheet whose 12 months line
 says its total, choosing it closes the sheet and moves the total), `testMoneySaveOnTheMac`. No server or migration change.
+
+### Found and fixing, week 6 · A19 slice 76 (2026-12-04): Tomorrow's tasks without chip rows
+
+The Tomorrow sheet drew an open "Today · Day after · Edit" chip row under every task (walk-through 2026-12-01 A19,
+g3a 11; the pills about 32 dp). Each task's row now keeps its circle, title and line, a tap on the title edits it (as
+before, so Edit needs no pill), and one "Move ›" on its right opens the shared choice sheet ("Move “Gym before work”"),
+whose two choices say what they do ("Today · Brings it to today, at its time while that's still ahead", "Day after ·
+Puts it on the day after tomorrow, at the same time"); a choice moves the task at once with the Undo bar, as the chip
+did. The Mac has a Move menu with the same choices. Core: `TomorrowMoveChoiceRules` (sheet, spoken, `toToday`), the
+same shape as Shut down's Move. `TomorrowChip` is gone (and its two Light-edge tests). Tests:
+`TomorrowMoveChoicesTest`, `TomorrowScreensTest` (no Day after or Edit pill on the sheet, one Move per task, Move opens
+a sheet that says what Today does, Today moves the school task; Edit by tapping the gym's name), and
+`testTomorrowMoveChoicesReachSwift`. No server or migration change.

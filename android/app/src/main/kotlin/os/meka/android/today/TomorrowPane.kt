@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,6 +63,8 @@ import os.meka.core.domain.ShutdownRules
 import os.meka.core.domain.ShutdownView
 import os.meka.core.domain.TaskMove
 import os.meka.core.domain.TomorrowFact
+import os.meka.core.domain.TomorrowMoveChoiceRules
+import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.TomorrowPeek
 import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.TomorrowRow
@@ -100,7 +104,7 @@ const val TOMORROW_UNDO_TAG = "tomorrow-undo"
 /**
  * The Tomorrow sheet, from the peek or the date under the greeting (any time of day): tomorrow's work line, train,
  * weather and school over its events and tasks in time order. A task ticks off (Today's ring and haptic), or moves to
- * **Today** or the **Day after** (its time kept; today only while it's still ahead). Synced with the Mac.
+ * **Today** or the **Day after** from its row's Move › sheet (its time kept; today only while it's still ahead). Synced with the Mac.
  *
  * Motion: the pane springs up (MekaPane); the header and rows stagger in; a ticked or moved row leaves in the same
  * frame (taps feel instant) and the rest glide into place; the line saying what moved fades in. Reduced motion:
@@ -263,42 +267,47 @@ internal fun Modifier.swipePages(toTomorrow: Boolean, onPage: () -> Unit): Modif
     }
 }
 
-/** One of tomorrow's tasks: the tick ring, its time and title, and Today · Day after. */
+/** One of tomorrow's tasks: the tick ring, its time and title (tap to edit), and Move › opening Today · Day after. */
 @Composable
 private fun TomorrowTaskRow(
     r: TomorrowRow, id: String, tick: (String) -> Unit, onToday: () -> Unit, onDayAfter: () -> Unit, onEdit: () -> Unit,
     modifier: Modifier,
 ) {
+    // Walk-through 2026-12-01 A19: one "Move ›" on the row opening its sheet, not an open Today · Day after · Edit chip
+    // row under every task (a tap on the title already edits it). The sheet's two choices each say what they do.
+    var choosing by rememberSaveable(id) { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.Top) {
         // Walk-through 2026-11-15 A20: the tick was a bare 28 dp circle (~27 dp to hit). Now Today's 22 dp circle inside a
         // whole 48 dp target that bleeds into the row's start, so the circle keeps its line and the title sits the
         // target's inset after it (no spacer).
         CompleteButton(id, r.title, tick, size = TickSize.DRAWN, touch = MekaSpace.touch, bleed = true)
-        Column(Modifier.weight(1f)) {
-            // Tap the title (or its time) to edit the task (Tomorrow on Today, slice 3).
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Edit") { onEdit() }.minTouch()) {
-                // Task rows use the regular body weight (Fold review 2026-10-08).
-                Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
-                val meta = listOfNotNull(r.time, r.detail).joinToString(" · ")
-                if (meta.isNotEmpty()) Text(LoneWordGlue.kept(meta), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                TomorrowChip("Today", onToday)
-                TomorrowChip("Day after", onDayAfter)
-                TomorrowChip("Edit", onEdit)
-            }
+        // Tap the title (or its time) to edit the task (Tomorrow on Today, slice 3).
+        Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Edit") { onEdit() }.minTouch()) {
+            // Task rows use the regular body weight (Fold review 2026-10-08).
+            Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            val meta = listOfNotNull(r.time, r.detail).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(LoneWordGlue.kept(meta), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+        }
+        Spacer(Modifier.width(MekaSpace.xs))
+        Row(
+            Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+                .clickable(role = Role.Button) { choosing = true }
+                .semantics(mergeDescendants = true) { contentDescription = TomorrowMoveChoiceRules.spoken(r.title) }
+                .minTouch().padding(horizontal = MekaSpace.xs)
+                .testTag(TOMORROW_MOVE_TAG),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+        ) {
+            Text(TomorrowMoveChoiceRules.MOVE, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 1)
+            Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
         }
     }
-}
-
-@Composable
-internal fun TomorrowChip(label: String, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 1,
-        // The chip answers a 48 dp touch; the pill itself stays its drawn size (quality gate slice 47).
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onClick() }.minTouch()
-            // Walk-through 2026-11-15, A21 part 9: the pale pill gets Light's 1 dp edge on the off-white page (none in Dark).
-            .clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .testTag("tomorrow-chip").padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+    if (choosing) NotifyChoiceSheetView(
+        TomorrowMoveChoiceRules.sheet(r.title),
+        onChoose = { name -> TomorrowMoveChoiceRules.toToday(name)?.let { if (it) onToday() else onDayAfter() } },
+        onClose = { choosing = false },
     )
 }
+
+/** The tag the screen tests find a task's Move › on the Tomorrow sheet by. */
+internal const val TOMORROW_MOVE_TAG = "tomorrow-move"

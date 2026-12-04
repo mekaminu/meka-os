@@ -17,7 +17,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,6 +45,8 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.today.TOMORROW_MOVE_TAG
 import os.meka.android.today.TomorrowPane
 import os.meka.android.today.TomorrowPeekCard
 import kotlinx.datetime.LocalDateTime
@@ -53,6 +58,7 @@ import os.meka.core.domain.EventFields
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.ShutdownRules
+import os.meka.core.domain.TomorrowMoveChoiceRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.HlcClock
 import os.meka.core.sync.InMemoryReplicaStore
@@ -170,6 +176,24 @@ class TomorrowScreensTest {
     /** A " · " line as drawn by DotListText (it may break at a dot), read back plain. */
     private fun showsLine(line: String) = ScreenShots.texts(compose).any { DotBreak.plain(it) == DateGlue.plain(line) }
 
+    /** Walk-through 2026-12-01 A19: [title]'s Move › opens its sheet, which says what Today does; Today moves it. */
+    private fun moveToToday(name: String, title: String) {
+        fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
+        val move = compose.onAllNodes(hasContentDescription(TomorrowMoveChoiceRules.spoken(title)) and hasClickAction())
+        if (move.fetchSemanticsNodes().isEmpty()) fail("$name: no Move on “$title”")
+        move[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { sheetOpen() }
+        if (!sheetOpen()) fail("$name: Move didn't open its sheet")
+        val says = SemanticsMatcher("reads \"${TomorrowMoveChoiceRules.TODAY_LINE}\"") { n ->
+            n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.replace('\u00A0', ' ') == TomorrowMoveChoiceRules.TODAY_LINE
+        }
+        if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the sheet doesn't say what Today does")
+        compose.onAllNodes(hasText("Today", substring = false) and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        until { !sheetOpen() }
+    }
+
     private fun shows(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun assertTouchTargets(name: String) {
@@ -258,10 +282,13 @@ class TomorrowScreensTest {
         assertTrue(shows(LoneWordGlue.kept("1 event · 2 tasks")) && !shows("first at 07:00"), "$name: the counts say the first time again")
         assertTouchTargets(name)
 
-        // Today on the school task: it leaves tomorrow and the sheet says where it went.
-        val todays = compose.onAllNodes(hasText("Today") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
-        if (todays.size < 2) fail("$name: no Today on each task")
-        compose.onAllNodes(hasText("Today") and hasClickAction(), useUnmergedTree = true)[1].performSemanticsAction(SemanticsActions.OnClick)
+        // Walk-through 2026-12-01 A19: no open Today · Day after · Edit chip row under each task; each task's row has one
+        // Move › opening a sheet. Today on the school task: it leaves tomorrow and the sheet says where it went.
+        assertTrue(!shows("Day after") && compose.onAllNodes(hasText("Edit") and hasClickAction(), useUnmergedTree = true)
+            .fetchSemanticsNodes().isEmpty(), "$name: the chip row under each task is still open")
+        val moves = compose.onAllNodes(hasTestTag(TOMORROW_MOVE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, moves.size, "$name: not one Move on each of tomorrow's tasks")
+        moveToToday(name, "Ring the school about the trip")
         until { core.shutdownView.value.tomorrow.rows.none { it.id == "t-$school" } }
         assertTrue(core.shutdownView.value.left.any { it.task.id == school })
         // Walk-through 2026-11-22: the moved line is the Undo bar's, with an Undo that puts the task back on tomorrow.
@@ -278,7 +305,7 @@ class TomorrowScreensTest {
         until { shows(LoneWordGlue.kept("1 event · 2 tasks")) }
         assertTrue(shows(LoneWordGlue.kept("1 event · 2 tasks")), "$name: after Undo the sheet doesn't count it again")
         // And Today again, for the rest of the walk.
-        compose.onAllNodes(hasText("Today") and hasClickAction(), useUnmergedTree = true)[1].performSemanticsAction(SemanticsActions.OnClick)
+        moveToToday(name, "Ring the school about the trip")
         until { core.shutdownView.value.tomorrow.rows.none { it.id == "t-$school" } }
         assertEquals(listOf("t-$gym"), core.shutdownView.value.tomorrow.rows.filter { !it.isEvent }.map { it.id })
         val afterMove = assertNotNull(core.shutdownView.value.peek).line
@@ -293,7 +320,8 @@ class TomorrowScreensTest {
         // Tomorrow on Today, slice 3: Edit opens the task's full detail over the sheet; an edit shows in it at once,
         // and once the task is no longer tomorrow's (done here) the detail closes.
         assertTrue(!shows("Close"), "$name: a detail is open before Edit")
-        compose.onAllNodes(hasText("Edit") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        // A tap on the task's name opens it (Edit is the row's click label, not a pill of its own).
+        compose.onAllNodes(hasText("Gym before work") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         until { shows("Close") }
         assertTrue(shows("Close"), "$name: Edit didn't open the task")
         // Walk-through 2026-12-01 A13: the shot is the gym it was opened on (it showed the rename below, which read as
