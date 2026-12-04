@@ -80,6 +80,8 @@ class StudyImportScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, StudyImportRules.LABEL)
         ScreenShots.assertShows(compose, name, StudyImportRules.NOTE)
     }

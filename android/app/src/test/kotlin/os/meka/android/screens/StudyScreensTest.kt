@@ -121,6 +121,8 @@ class StudyScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, "Data analytics certificate")
         ScreenShots.assertShows(compose, name, "3 of 8 lessons · about 4½ h left")
         // Slice 2a: YOUR PLAN sits between the header and the lessons, so the modules are further down.
@@ -157,6 +159,8 @@ class StudyScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // Walk-through 2026-11-22 A12: "1 h 30 / a week · 5 lesso / ns left" beside "2 sessions a week".
         ScreenShots.assertNoMidWordBreaks(compose, name)
         ScreenShots.assertShows(compose, name, "On track for Wed 18 Nov")

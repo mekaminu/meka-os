@@ -155,6 +155,8 @@ class AiScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ai", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertNumbersWhole(compose, name)
         if (!onScreen("Navilife's AI")) fail("$name: the row has no title")
         if (!onScreen(SettingsBox.OBI.title)) fail("$name: the row isn't shown in its Settings box")

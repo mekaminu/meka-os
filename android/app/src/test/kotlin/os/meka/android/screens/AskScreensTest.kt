@@ -132,6 +132,8 @@ class AskScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
+        // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, "Ask")
         // Found and fixing week 5, A12: "Places to set up" folded names whole places, never "Bins, Date night, Schoo…".
         assertPeeksWhole(name, os.meka.core.domain.AskHubRules.setUpPeekFitting(ShellNav.lifeToSetUp(core.lifeLines.value).map { it.label }), mustDraw = false)
