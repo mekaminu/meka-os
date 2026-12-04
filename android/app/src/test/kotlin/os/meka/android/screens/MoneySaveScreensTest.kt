@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -37,6 +39,7 @@ import os.meka.android.ask.MoneyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.core.domain.MoneyForecast
 import os.meka.core.domain.MoneyRules
 import os.meka.core.domain.MoneySave
@@ -109,6 +112,15 @@ class MoneySaveScreensTest {
         settle()
     }
 
+    private fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun chooseInSheet(label: String) {
+        compose.onAllNodes(hasText(label) and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        if (sheetOpen()) fail("choosing $label didn't close the sheet")
+    }
+
     private fun pick(tab: MoneyTab) {
         compose.onNodeWithContentDescription(MoneyTabs.spoken(tab, chosen = false), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
@@ -135,14 +147,14 @@ class MoneySaveScreensTest {
         // Found and fixing week 5, A5: the total says it's what's saved, so it isn't read as the forecast's left over by
         // then ("LEFT BY APR 2027" on the forecast beside it).
         assertTrue(showsText("saved by Apr 2027"), "the saving's total doesn't say it's what's saved")
-        // Walk-through A28 slice 5: on the cover screen no month chip sits alone on its row ("24 months" under three).
-        val tops = MoneySave.MONTHS.map { m ->
-            compose.onNodeWithTag("money-save-months-$m", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top.toInt()
-        }
-        tops.groupingBy { it }.eachCount().forEach { (top, n) ->
-            if (tops.toSet().size > 1 && n < 2) fail("a month chip is alone on its row at y=$top: $tops")
-        }
-        tap("money-save-months-12")
+        // Walk-through 2026-12-01 A19: no 3/6/12/24 or No interest/2%/4% chip rows on the card; two rows, each a sheet.
+        assertFalse(shows("money-save-months-12"), "the months are still a chip row on the card")
+        assertTrue(showsText("6 months") && showsText("No interest"), "the For and Interest rows don't say what's chosen")
+        tap("money-save-for")
+        assertTrue(sheetOpen(), "For opened no sheet")
+        // Each choice says what it comes to, so he can compare without trying each one.
+        assertTrue(showsText(MoneyRules.fmt(start * 12) + " saved by Oct 2027"), "the 12 months choice doesn't say what it comes to")
+        chooseInSheet("12 months")
         assertTrue(showsText(MoneyRules.fmt(start * 12)), "twelve months should total ${MoneyRules.fmt(start * 12)}")
         assertTrue(showsText("saved by Oct 2027"))
         // A5 (g1a 4, 5): the shared month has two whole months, so Obi says what's spare, from the same average month as
@@ -158,6 +170,7 @@ class MoneySaveScreensTest {
         if (showsText("after saving this")) fail("What if I save says what's spare twice (the split line and Obi's)")
         assertEquals(1, compose.onAllNodes(ScreenShots.plainText(spare, substring = true) and hasAnyAncestor(hasTestTag("money-save-card")), useUnmergedTree = true).fetchSemanticsNodes().size,
             "$spare is said more than once on the save card")
+        assertTrue(showsText("12 months"), "the For row doesn't say 12 months once it's chosen")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-save-cover.png")
         tap("money-save-goal")
         // The goal is made on the core (off the main thread): give it a moment, then it's in Goals with a £ number.

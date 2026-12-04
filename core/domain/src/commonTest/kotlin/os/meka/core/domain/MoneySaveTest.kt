@@ -151,4 +151,37 @@ class MoneySaveTest {
             }
         }
     }
+
+    @Test
+    fun howLongAndTheRateAreRowsOpeningSheetsThatSayWhatEachComesTo() {
+        // Walk-through 2026-12-01 A19: no 3/6/12/24 or No interest/2%/4% chip rows on Plan; two rows, each a sheet.
+        val v = MoneySave.view(30_000, 6, 0, base(null))
+        assertEquals("For", v.forRow.title)
+        assertEquals("6 months", v.forRow.value)
+        assertEquals("Save for 6 months. Opens the choices", v.forRow.spoken)
+        assertEquals(listOf("3", "6", "12", "24"), v.forSheet.choices.map { it.name })
+        assertEquals("6", v.forSheet.choices.single { it.lit }.name)
+        assertEquals("£1,800 saved by Apr 2027", v.forSheet.choices.single { it.lit }.line)
+        assertEquals("£3,600 saved by Oct 2027", v.forSheet.choices.single { it.name == "12" }.line)
+        assertEquals("Interest", v.rateRow.title)
+        assertEquals("No interest", v.rateRow.value)
+        assertEquals(listOf("No interest", "At 2% a year", "At 4% a year"), v.rateSheet.choices.map { it.label })
+        assertEquals("£1,800 saved by Apr 2027 · just what you put in", v.rateSheet.choices.first().line)
+        assertTrue(v.rateSheet.choices.last().line.endsWith("saved by Apr 2027"), v.rateSheet.choices.last().line)
+        assertTrue(v.rateSheet.note.contains("not an offer"))
+        // Each choice's line is the total the card would show once it's picked.
+        for (c in v.forSheet.choices) {
+            val picked = MoneySave.view(30_000, MoneySave.monthsOf(c.name), 0, base(null))
+            assertEquals("${picked.total} ${picked.end}", c.line)
+            assertTrue(picked.forSheet.choices.single { it.lit }.name == c.name)
+        }
+        for (c in v.rateSheet.choices) {
+            val picked = MoneySave.view(30_000, 6, MoneySave.rateOf(c.name), base(null))
+            assertTrue(c.line.startsWith("${picked.total} ${picked.end}"), c.line)
+            assertEquals(c.label, picked.rateRow.value)
+        }
+        // Unknown names keep the defaults.
+        assertEquals(MoneySave.DEFAULT_MONTHS, MoneySave.monthsOf("5"))
+        assertEquals(0, MoneySave.rateOf("x"))
+    }
 }

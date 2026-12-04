@@ -8964,3 +8964,16 @@ Mac's sheet): the title (dimmed when off) and what it watches or "Off · Obi isn
 / Turn on at the right, a hairline between rows; the switch is synced as before. Tests: `WorkingOnScreensTest` fails
 any shot without exactly one standing errands card, a row in it per errand and every Turn off / Turn on inside it;
 by hand Turn off / Turn on still take the chaser's card away and back. No core, server or migration change. A18 done.
+
+### Found and fixing, week 6 · A19 slice 75 (2026-12-04): What if I save… without chip rows
+
+Plan's What if I save… card had a 3 / 6 / 12 / 24 months chip row and a No interest / At 2% / At 4% chip row on the
+page (walk-through 2026-12-01 A19, g1). They are now two rows inside the card on the raised surface, "For · 6 months ›"
+and "Interest · No interest ›". On the Fold each opens the shared choice sheet (`NotifyChoiceSheetView`), every choice
+saying what it would come to with today's amount ("12 months · £13,500 saved by Oct 2027", "At 4% a year · … saved by
+Apr 2027", "No interest · … · just what you put in"); a pick ticks, closes the sheet and the card's total, bars and
+Obi's line move as before. On the Mac they are menu rows (the choice and its line in each item). Core:
+`MoneySave.forRow/forSheet/rateRow/rateSheet` on `MoneySaveView`, `monthsOf`/`rateOf` back from a choice's name.
+Tests: `MoneySaveTest.howLongAndTheRateAreRowsOpeningSheetsThatSayWhatEachComesTo` (each choice's line is the total
+the card shows once picked), `MoneySaveScreensTest` (no month chip on the card, For opens a sheet whose 12 months line
+says its total, choosing it closes the sheet and moves the total), `testMoneySaveOnTheMac`. No server or migration change.

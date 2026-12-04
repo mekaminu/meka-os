@@ -5132,6 +5132,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.goalTitle, "Save £1,800 by Apr 2027")
         XCTAssertEqual(v.bars.count, 6)
         XCTAssertEqual(v.months.first(where: { $0.on })?.value, 6)
+        // Walk-through 2026-12-01 A19: For and Interest are rows with a menu; each choice says what it comes to.
+        XCTAssertEqual(v.forRow.value, "6 months")
+        XCTAssertEqual(v.forSheet.choices.first(where: { $0.name == "12" })?.line, "£3,600 saved by Oct 2027")
+        XCTAssertEqual(v.rateRow.value, "No interest")
+        XCTAssertEqual(MoneySave.shared.monthsOf(name: "24"), 24)
+        XCTAssertEqual(MoneySave.shared.rateOf(name: "400"), 400)
         XCTAssertFalse(v.obiLit)
         // Found and fixing week 5, A15: what's spare is said once, in Obi's line; no interest leaves no split line.
         XCTAssertEqual(v.split, "")

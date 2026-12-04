@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +48,8 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.notify.NotifyChoiceRowView
+import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.EvenRows
 import os.meka.core.domain.MoneySave
 import os.meka.core.domain.MoneySaveBase
@@ -56,13 +57,13 @@ import os.meka.core.domain.MoneySaveBar
 
 /**
  * Money redesign, Plan (mockup `docs/design/money/`, Plan): **What if I save…** as one card. The slider (£25 steps, a tick
- * haptic per step), the months and rate chips, month-by-month bars, the total and the month it's reached, the split line,
+ * haptic per step), the For and Interest rows (each opens a choice sheet), month-by-month bars, the total and the month it's reached, the split line,
  * Obi's line on whether it fits (amber when it doesn't) and Make it a goal. Every word and number is the core's
  * [MoneySave.view], worked out on each change on this device, so dragging never rebuilds the money view; nothing is
  * stored while Money is closed.
  *
  * Motion: the bars grow to their heights on the appear spring when anything changes (snap with reduced motion); the
- * amount, total and Obi's line cross-fade; chips light on the appear tween.
+ * amount, total and Obi's line cross-fade; the choice sheets rise over a scrim (a cross-fade with reduced motion).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,7 +72,12 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, g
     var amount by rememberSaveable { mutableLongStateOf(base.startPence) }
     var months by rememberSaveable { mutableIntStateOf(MoneySave.DEFAULT_MONTHS) }
     var rate by rememberSaveable { mutableIntStateOf(0) }
+    var sheet by rememberSaveable { mutableIntStateOf(0) }
     val v = remember(amount, months, rate, base) { MoneySave.view(amount, months, rate, base) }
+    when (sheet) {
+        SHEET_FOR -> NotifyChoiceSheetView(v.forSheet, onChoose = { months = MoneySave.monthsOf(it); onTick() }, onClose = { sheet = 0 })
+        SHEET_RATE -> NotifyChoiceSheetView(v.rateSheet, onChoose = { rate = MoneySave.rateOf(it); onTick() }, onClose = { sheet = 0 })
+    }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
             .testTag("money-save-card").padding(MekaSpace.m),
@@ -92,18 +98,10 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, g
             range = (MoneySave.MIN_PENCE / 100f)..(MoneySave.MAX_PENCE / 100f),
             tag = "money-save-slider", spoken = "Amount to save each month, ${v.amount}",
         )
-        // README item 6: the mockup's smaller chips (drawn small, still a 48 dp target).
-        // Walk-through A28 slice 5: no month chip alone on its row ("24 months" under the other three on the cover screen).
-        EvenChipRows(MekaSpace.xs, Modifier.testTag("money-save-months")) {
-            for (c in v.months) MoneyChip(c.label, on = c.on, tag = "money-save-months-${c.value}", description = c.spoken) {
-                if (!c.on) { onTick(); months = c.value }
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            for (c in v.rates) MoneyChip(c.label, on = c.on, tag = "money-save-rate-${c.value}", description = c.spoken) {
-                if (!c.on) { onTick(); rate = c.value }
-            }
-        }
+        // Walk-through 2026-12-01 A19: how long and the rate are two rows inside the card ("For · 6 months ›",
+        // "Interest · No interest ›"), each opening a sheet whose choices say what they'd come to; no chip rows.
+        NotifyChoiceRowView(v.forRow, Modifier.testTag("money-save-for"), raised = true) { sheet = SHEET_FOR }
+        NotifyChoiceRowView(v.rateRow, Modifier.testTag("money-save-rate"), raised = true) { sheet = SHEET_RATE }
         Row(
             Modifier.fillMaxWidth().height(96.dp).padding(top = MekaSpace.xs)
                 .semantics(mergeDescendants = true) { contentDescription = v.bars.joinToString(", ") { it.label } },
@@ -145,6 +143,9 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, g
         // Layout rule (c): how this is worked out is said once, behind Plan's foot ⓘ (MoneyTabs.info).
     }
 }
+
+private const val SHEET_FOR = 1
+private const val SHEET_RATE = 2
 
 /**
  * Chips in rows like a FlowRow, but never one left alone on the last row ([EvenRows]: three and one become two and two).

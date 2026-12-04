@@ -4,7 +4,7 @@ import kotlin.math.roundToLong
 
 /**
  * Money redesign, Plan (mockup `docs/design/money/`, Plan tab, approved Meka 2026-10-25 09:30): **What if I save…**. He
- * slides a monthly amount (£25 steps), picks 3, 6, 12 or 24 months and no interest or a rate, and sees month-by-month bars,
+ * slides a monthly amount (£25 steps), picks 3, 6, 12 or 24 months and no interest or a rate (rows opening a sheet), and sees month-by-month bars,
  * the total and the month it's reached, what he'd put in and what interest adds, and Obi's line on whether it fits his
  * average month (what's left over after usual spending, from the forecast's whole months). Make it a goal turns it into
  * a £ goal in Goals with that month as its due day.
@@ -30,6 +30,11 @@ data class MoneySaveView(
     val months: List<MoneySaveChip>, val rates: List<MoneySaveChip>, val bars: List<MoneySaveBar>,
     val total: String, val totalPence: Long, val end: String, val split: String, val obi: String, val obiLit: Boolean,
     val goalTitle: String, val goalTarget: String, val basis: String, val spoken: String,
+    /** Walk-through 2026-12-01 A19: how long and the rate are rows opening a sheet, not chip rows on the page. */
+    val forRow: NotifyChoiceRow = NotifyChoiceRow("", "", ""),
+    val forSheet: NotifyChoiceSheet = NotifyChoiceSheet("", "", emptyList()),
+    val rateRow: NotifyChoiceRow = NotifyChoiceRow("", "", ""),
+    val rateSheet: NotifyChoiceSheet = NotifyChoiceSheet("", "", emptyList()),
 )
 
 /**
@@ -56,7 +61,48 @@ object MoneySave {
     val RATES_BP: List<Int> = listOf(0, 200, 400)
     const val BASIS = "Sums from your average month, worked out monthly · a rate here is one you pick to compare, not an offer"
 
+    // Walk-through 2026-12-01 A19 (open chip rows on pages): "For · 6 months ›" and "Interest · No interest ›" open a
+    // sheet whose every choice says what it would come to, instead of 3/6/12/24 and No interest/2%/4% chip rows.
+    const val FOR_TITLE = "For"
+    const val FOR_SHEET = "Save for how long"
+    const val FOR_NOTE = "The amount each month stays as you set it. Nothing is stored or sent."
+    const val RATE_TITLE = "Interest"
+    const val RATE_SHEET = "With interest"
+    const val RATE_NOTE = "A rate here is one you pick to compare, not an offer."
+
     private fun fmt(p: Long) = MoneyRules.fmt(p)
+
+    /** A months choice's name back to its months (an unknown name keeps the default). */
+    fun monthsOf(name: String): Int = months(name.toIntOrNull() ?: DEFAULT_MONTHS)
+
+    /** A rate choice's name back to its rate in hundredths of a percent (an unknown name is no interest). */
+    fun rateOf(name: String): Int = rate(name.toIntOrNull() ?: 0)
+
+    /** What [amountPence] a month for [n] months at [bp] comes to, and when: "£1,812 saved by Apr 2027". */
+    private fun comesTo(amountPence: Long, n: Int, bp: Int, thisMonth: Int): String =
+        "${fmt(roundPound(balances(amountPence, n, bp).last()))} $SAVED by ${monthShort(thisMonth + n)}"
+
+    fun forRow(n: Int): NotifyChoiceRow = "${months(n)} months".let { NotifyChoiceRow(FOR_TITLE, it, "Save for $it. Opens the choices") }
+
+    fun forSheet(amountPence: Long, n: Int, bp: Int, thisMonth: Int): NotifyChoiceSheet = NotifyChoiceSheet(
+        FOR_SHEET, FOR_NOTE,
+        MONTHS.map { m ->
+            val label = "$m months"
+            val line = comesTo(amountPence, m, bp, thisMonth)
+            NotifyChoice("$m", label, line, m == n, "$label, $line" + if (m == n) ", chosen" else "")
+        },
+    )
+
+    fun rateRow(bp: Int): NotifyChoiceRow = rateLabel(rate(bp)).let { NotifyChoiceRow(RATE_TITLE, it, "$RATE_TITLE, $it. Opens the choices") }
+
+    fun rateSheet(amountPence: Long, n: Int, bp: Int, thisMonth: Int): NotifyChoiceSheet = NotifyChoiceSheet(
+        RATE_SHEET, RATE_NOTE,
+        RATES_BP.map { r ->
+            val label = rateLabel(r)
+            val line = comesTo(amountPence, n, r, thisMonth) + if (r == 0) " · just what you put in" else ""
+            NotifyChoice("$r", label, line, r == bp, "$label, $line" + if (r == bp) ", chosen" else "")
+        },
+    )
 
     private fun monthShort(m: Int): String = "${Recurrence.MONTH_SHORT[m % 12]} ${m / 12}"
 
@@ -151,6 +197,8 @@ object MoneySave {
             HEAD, EACH, fmt(amt), amt, monthChips, rateChips, bars, totalText, total, end, split, obi, lit,
             goalTitle = "Save $totalText $by", goalTarget = totalText, basis = BASIS,
             spoken = "Save ${fmt(amt)} a month for $n months, ${rateLabel(bp).lowercase()}: $totalText $end. ${if (split.isEmpty()) "" else "$split. "}$obi",
+            forRow = forRow(n), forSheet = forSheet(amt, n, bp, base.thisMonth),
+            rateRow = rateRow(bp), rateSheet = rateSheet(amt, n, bp, base.thisMonth),
         )
     }
 

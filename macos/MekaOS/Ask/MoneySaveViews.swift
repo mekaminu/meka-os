@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Money redesign, Plan on the Mac, like the Fold's MoneySaveBlocks: **What if I save…** as one card. The slider (£25
-/// steps, a tick per step), the months and rate pills, month-by-month bars, the total and the month it's reached, the
+/// steps, a tick per step), the For and Interest rows (each a menu), month-by-month bars, the total and the month it's reached, the
 /// split line, Obi's line on whether it fits (amber when it doesn't) and Make it a goal. Every word and number is the
 /// core's `MoneySave.view`, worked out on each change on this Mac (plain values in, the view out), so dragging never
 /// rebuilds the money view.
@@ -45,16 +45,10 @@ struct MoneySaveCardView: View {
             .tint(palette.accent)
             .controlSize(.small) // README item 6: the mockup's thin track and round knob
             .accessibilityLabel("Amount to save each month, \(v.amount)")
-            HStack(spacing: MekaSpace.xs) {
-                ForEach(v.months, id: \.value) { c in
-                    pill(c) { months = c.value }
-                }
-            }
-            HStack(spacing: MekaSpace.xs) {
-                ForEach(v.rates, id: \.value) { c in
-                    pill(c) { rate = c.value }
-                }
-            }
+            // Walk-through 2026-12-01 A19: how long and the rate are rows with a menu ("For · 6 months",
+            // "Interest · No interest"), each choice saying what it comes to; no pill rows. Only the name String crosses.
+            choiceRow(v.forRow, v.forSheet, id: "money-save-for") { months = MoneySave.shared.monthsOf(name: $0) }
+            choiceRow(v.rateRow, v.rateSheet, id: "money-save-rate") { rate = MoneySave.shared.rateOf(name: $0) }
             HStack(alignment: .bottom, spacing: MekaSpace.xxs) {
                 ForEach(Array(v.bars.enumerated()), id: \.offset) { _, b in
                     GeometryReader { g in
@@ -111,20 +105,28 @@ struct MoneySaveCardView: View {
         .animation(MekaMotion.appear(reduced: reduced), value: v.obi)
     }
 
-    private func pill(_ c: MoneySaveChip, pick: @escaping () -> Void) -> some View {
-        Button(c.label) {
-            guard !c.on else { return }
-            MekaHaptics.tick()
-            pick()
+    /// One row inside the card: its title, then a menu of the choices (each with what it comes to); a pick ticks.
+    private func choiceRow(_ row: NotifyChoiceRow, _ sheet: NotifyChoiceSheet, id: String, pick: @escaping (String) -> Void) -> some View {
+        let lit = sheet.choices.first(where: { $0.lit })?.name ?? ""
+        return HStack {
+            Text(row.title).foregroundStyle(palette.textPrimary)
+            Spacer()
+            Picker(sheet.title, selection: Binding(get: { lit }, set: { name in
+                guard name != lit else { return }
+                MekaHaptics.tick()
+                pick(name)
+            })) {
+                ForEach(sheet.choices, id: \.name) { c in Text("\(c.label) · \(c.line)").tag(c.name) }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .help(sheet.note)
+            .accessibilityLabel(row.spoken)
+            .accessibilityIdentifier(id)
         }
-        .buttonStyle(MekaPressStyle())
-        .font(MekaType.caption)
-        .lineLimit(1)
-        .foregroundStyle(c.on ? palette.onAccent : palette.textPrimary)
-        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs) // the mockup's smaller chips
-        .background(c.on ? palette.accent : palette.surfaceRaised, in: Capsule())
-        .animation(MekaMotion.appear(reduced: reduced), value: c.on)
-        .accessibilityLabel(c.spoken)
-        .accessibilityAddTraits(c.on ? .isSelected : [])
+        .font(MekaType.itemMeta)
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m, style: .continuous).fill(palette.surfaceRaised))
     }
 }
