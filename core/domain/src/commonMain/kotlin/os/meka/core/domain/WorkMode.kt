@@ -800,3 +800,17 @@ object WorkPageGold {
         KEEP_FROM_AI, OPEN_DISCORD, PICK_ANOTHER, REMOVE,
     )
 }
+
+/**
+ * Work mode's two people lists on the Fold (walk-through 2026-12-01 A18, g6e 3): Family and Always notify each said
+ * what the list does in a sentence under the label; the sentence now sits behind an ⓘ by the label, the page keeps
+ * the names, Remove and "+ Add from contacts".
+ */
+object WorkPeopleRules {
+    const val FAMILY_TITLE = "Family"
+    const val FAMILY_INFO = "Shown first after work. Their calls ring while the call assistant screens."
+    const val FAMILY_SPOKEN = "About the Family list"
+    const val ALWAYS_TITLE = "Always notify"
+    const val ALWAYS_INFO = "Messages and missed calls from these people alert you straight away, and their calls ring."
+    const val ALWAYS_SPOKEN = "About Always notify"
+}

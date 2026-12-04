@@ -58,9 +58,9 @@ const val WORK_INFO_SHEET_TAG = "work-info-sheet"
  * reader hears.
  */
 @Composable
-internal fun WorkSectionHead(label: String, spoken: String, tag: String, onInfo: () -> Unit) {
+internal fun WorkSectionHead(label: String, spoken: String, tag: String, modifier: Modifier = Modifier, onInfo: () -> Unit) {
     val haptics = rememberMekaHaptics()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.weight(1f).semantics { heading() })
         Text(

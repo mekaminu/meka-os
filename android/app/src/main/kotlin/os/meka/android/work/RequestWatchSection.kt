@@ -76,14 +76,17 @@ internal fun RequestWatchSection(
         if (!name.isNullOrBlank()) setWatch(RequestWatchRules.addPerson(watch, lists, name))
     }
     var addingGroup by rememberSaveable { mutableStateOf(false) }
+    var info by rememberSaveable { mutableStateOf(false) }
+    if (info) WorkInfoSheet(RequestWatchRules.INFO_TITLE, RequestWatchRules.infoLines()) { info = false }
 
     Column(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(RequestWatchRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+        // Walk-through 2026-12-01 A18: what a request becomes, the digest, Handle for me, group chats and the limits
+        // are said behind the title's ⓘ, not in five paragraphs on the page.
+        WorkSectionHead(RequestWatchRules.TITLE.uppercase(), RequestWatchRules.INFO_SPOKEN, WATCH_INFO_TAG) { info = true }
         Crossfade(
             RequestWatchRules.statusLine(lists, watch, listening),
             animationSpec = MekaMotion.appear(reduced), label = "watch-line",
         ) { line -> Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
-        Text(RequestWatchRules.HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
 
         val now: (String) -> NotifyNowState = { name ->
             NotifyNowState(notifiesNow(name)) { on -> haptics.tick(); setNotifyNow(name, on) }
@@ -97,8 +100,6 @@ internal fun RequestWatchSection(
         watch.people.sortedBy { it.lowercase() }.forEach { name ->
             WatchRow(name, null, action = "Remove", notify = now(name), handle = handle(name)) { haptics.tick(); setWatch(RequestWatchRules.removePerson(watch, name)) }
         }
-        Text(RequestWatchRules.NOTIFY_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text(HandleForMeRules.PERSON_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
         // Walk-through week 5, A17: a card row, not a bare link.
         GoalAddRowView(RequestWatchRules.addPersonRow, Modifier.testTag(WATCH_ADD_PERSON_TAG)) {
             runCatching { pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }
@@ -107,7 +108,6 @@ internal fun RequestWatchSection(
         Crossfade(RequestWatchRules.groupsLine(watch), animationSpec = MekaMotion.appear(reduced), label = "watch-groups") { line ->
             Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
-        Text(RequestWatchRules.GROUPS_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
         watch.groups.sortedBy { it.lowercase() }.forEach { name ->
             WatchRow(name, "Group", action = "Remove") { haptics.tick(); setWatch(RequestWatchRules.removeGroup(watch, name)) }
         }
@@ -127,14 +127,14 @@ internal fun RequestWatchSection(
                 onClose = { addingGroup = false },
             )
         }
-
-        Text(RequestWatchRules.LIMITS, style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }
 
 /** The test tags of the two add rows. */
 const val WATCH_ADD_PERSON_TAG = "watch-add-person"
 const val WATCH_ADD_GROUP_TAG = "watch-add-group"
+/** The tag the screen tests find Watch for requests' ⓘ by. */
+const val WATCH_INFO_TAG = "watch-info"
 
 /** "Notify straight away" beside a watched person: whether it's on and how to flip it. */
 private class NotifyNowState(val on: Boolean, val set: (Boolean) -> Unit)

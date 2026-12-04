@@ -8940,3 +8940,17 @@ sentence on any page shot, the ⓘ present; by hand the ⓘ opens a sheet saying
 shot `work/inner-dark-spam-info`, Close puts it away), the bridge test's `infoLines` / `recogniseRow` asserts.
 Still to do in g6e 3: FAMILY's and ALWAYS NOTIFY's one-sentence notes, Watch for requests' three paragraphs and the
 page title's ⓘ.
+
+### A18 slice 73 (2026-12-04): Work mode's people notes and Watch for requests behind ⓘs
+
+Walk-through 2026-12-01 g6e 3: under FAMILY and ALWAYS NOTIFY a sentence said what each list does, and WATCH FOR
+REQUESTS FROM ran five grey paragraphs (what a request becomes, the digest and "Straight away", "Handle for me", group
+chats, what Navilife can and can't see) that ran off the bottom of the open Fold. Each label now carries an ⓘ (the
+shared `WorkSectionHead`, now taking a modifier so the people labels keep their appear) opening `WorkInfoSheet`:
+Family's and Always notify's say their sentence (core `WorkPeopleRules`, moved out of the Fold's `ListKind`), Watch for
+requests' says `RequestWatchRules.infoLines()` with what a request becomes as the lead and the limits last. The page
+keeps the names, Remove, the Straight away / Handle for me pills, the status and groups lines and the add rows.
+Tests: core `WorkPeopleInfoTest`; `WorkScreensTest` fails a shot with any of those sentences on the page or without
+the three ⓘs, and on the many route opens Watch for requests' ⓘ (shot `work/inner-dark-watch-info`), checks its lead
+and limits, closes it, then opens Family's. Fold only (the Mac has no request list: only the phone's listener reads
+messages); no server, migration or Mac change.

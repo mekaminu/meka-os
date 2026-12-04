@@ -33,6 +33,18 @@ object RequestWatchRules {
         "device may never notify. Only the message, the sender's name and its time go to Navilife's AI; nothing is kept " +
         "on the server. Navilife never replies and never marks anything read."
 
+    /*
+     * Walk-through 2026-12-01 A18 (g6e 3): on the Fold's Work mode, Watch for requests ran five grey paragraphs (what a
+     * request becomes, the digest, Handle for me, group chats, the limits) and, on the open Fold, ran off the bottom.
+     * The page now keeps the people, their switches and the add rows; every explanation sits behind the title's ⓘ.
+     */
+    /** The ⓘ sheet's title, and what a screen reader hears on the ⓘ. */
+    const val INFO_TITLE = "Watch for requests"
+    const val INFO_SPOKEN = "About watching for requests"
+
+    /** What the ⓘ says, in order: what a request becomes (the lead), the digest, Handle for me, group chats, the limits. */
+    fun infoLines(): List<String> = listOf(HINT, NOTIFY_HINT, HandleForMeRules.PERSON_HINT, GROUPS_HINT, LIMITS)
+
     /** A typed or picked name: one line, spaces collapsed, at most [MAX_NAME] characters; null when empty. */
     fun clean(name: String?): String? {
         val t = name?.replace(Regex("""[\u0000-\u001F\u007F]"""), " ")?.replace(Regex("""\s+"""), " ")?.trim()

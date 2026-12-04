@@ -32,6 +32,10 @@ import os.meka.android.work.COMMUTE_TO_WORK_TAG
 import os.meka.android.work.CALL_ASSISTANT_TAG
 import os.meka.android.work.BLOCK_ADD_ROW_TAG
 import os.meka.android.work.SPAM_INFO_TAG
+import os.meka.android.work.WATCH_INFO_TAG
+import os.meka.android.work.FAMILY_INFO_TAG
+import os.meka.android.work.ALWAYS_INFO_TAG
+import os.meka.core.domain.WorkPeopleRules
 import os.meka.android.work.WORK_INFO_SHEET_TAG
 import os.meka.android.work.WATCH_ADD_GROUP_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
@@ -179,8 +183,6 @@ class WorkScreensTest {
             w.line, AT_WORK_NOTE, callAssistantNote(), CallScreeningRules.testLine(),
             ScreenUnknownRules.line(w.screenUnknownAlways, w.callAssistant), ScreenUnknownRules.TRADE_OFF,
             if (w.schedule.enabled) HOURS_ON_LINE else HOURS_OFF_LINE,
-            "Shown first after work. Their calls ring while the call assistant screens.",
-            "Messages and missed calls from these people alert you straight away, and their calls ring.",
         )
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(w.line))
         ScreenShots.assertNoLoneWords(compose, name, lines + callLine)
@@ -251,6 +253,18 @@ class WorkScreensTest {
         }
         if (compose.onAllNodes(hasText("Recognise callers · ", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: Recognise callers is still a sentence")
+        }
+        // Walk-through 2026-12-01 A18: Family's and Always notify's notes and Watch for requests' paragraphs sit behind
+        // ⓘs by their labels, not on the page.
+        for ((spoken, tag) in listOf(WorkPeopleRules.FAMILY_SPOKEN to FAMILY_INFO_TAG, WorkPeopleRules.ALWAYS_SPOKEN to ALWAYS_INFO_TAG,
+                RequestWatchRules.INFO_SPOKEN to WATCH_INFO_TAG)) {
+            if (compose.onAllNodes(hasContentDescription(spoken) and hasClickAction() and hasTestTag(tag), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ \"$spoken\"")
+        }
+        for (line in RequestWatchRules.infoLines() + WorkPeopleRules.FAMILY_INFO + WorkPeopleRules.ALWAYS_INFO) {
+            if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) or hasText(line), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: \"${line.take(40)}…\" is still on the page, not behind its ⓘ")
+            }
         }
         // Walk-through week 5, A17: WhatsApp calls' switch is a card row saying On/Off.
         val waOn = ApplicationProvider.getApplicationContext<ShotApplication>().whatsAppCalls.settings.value.on
@@ -513,6 +527,28 @@ class WorkScreensTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
         if (infoOpen()) fail("Work: Close left Spam protection's ⓘ sheet open")
+        // Walk-through 2026-12-01 A18: Watch for requests' ⓘ says what a request becomes first and the limits last.
+        compose.onNodeWithTag(WATCH_INFO_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!infoOpen()) fail("Work: Watch for requests' ⓘ opened no sheet")
+        for (line in listOf(RequestWatchRules.HINT, RequestWatchRules.LIMITS)) {
+            if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()) fail("Work: Watch for requests' ⓘ doesn't say \"${line.take(40)}…\"")
+        }
+        compose.onNodeWithTag(WORK_INFO_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-watch-info"))
+        compose.onAllNodes(hasText("Close") and hasClickAction() and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (infoOpen()) fail("Work: Close left Watch for requests' ⓘ sheet open")
+        // Family's ⓘ says what the list does.
+        compose.onNodeWithTag(FAMILY_INFO_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (compose.onAllNodes(hasText(LoneWordGlue.kept(WorkPeopleRules.FAMILY_INFO)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()) fail("Work: Family's ⓘ doesn't say what the list does")
+        compose.onAllNodes(hasText("Close") and hasClickAction() and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (infoOpen()) fail("Work: Close left Family's ⓘ sheet open")
         // Walk-through week 5, A17: + Block a number opens its sheet; something that isn't a number keeps it open saying
         // why, under the number, with nothing blocked; a real number and Block put it on the list and close the sheet.
         fun blockSheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

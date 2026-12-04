@@ -111,6 +111,7 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.PeopleLists
 import os.meka.core.domain.PersonSummary
 import os.meka.core.domain.RequestWatchRules
+import os.meka.core.domain.WorkPeopleRules
 import os.meka.core.domain.ScreenUnknownRules
 import os.meka.core.domain.VoiceRecordingRules
 import os.meka.core.domain.WorkSchedule
@@ -690,9 +691,13 @@ internal fun PersonCard(
     }
 }
 
-private enum class ListKind(val title: String, val hint: String) {
-    FAMILY("Family", "Shown first after work. Their calls ring while the call assistant screens."),
-    ALWAYS("Always notify", "Messages and missed calls from these people alert you straight away, and their calls ring.");
+/** The tags the screen tests find the Family and Always notify ⓘs by. */
+const val FAMILY_INFO_TAG = "family-info"
+const val ALWAYS_INFO_TAG = "always-info"
+
+private enum class ListKind(val title: String, val hint: String, val spoken: String, val infoTag: String) {
+    FAMILY(WorkPeopleRules.FAMILY_TITLE, WorkPeopleRules.FAMILY_INFO, WorkPeopleRules.FAMILY_SPOKEN, FAMILY_INFO_TAG),
+    ALWAYS(WorkPeopleRules.ALWAYS_TITLE, WorkPeopleRules.ALWAYS_INFO, WorkPeopleRules.ALWAYS_SPOKEN, ALWAYS_INFO_TAG);
 
     fun names(l: PeopleLists) = if (this == FAMILY) l.family else l.alwaysNotify
     fun add(l: PeopleLists, name: String) = if (this == FAMILY) l.copy(family = l.family + name) else l.copy(alwaysNotify = l.alwaysNotify + name)
@@ -701,8 +706,10 @@ private enum class ListKind(val title: String, val hint: String) {
 
 @Composable
 private fun PeopleSection(kind: ListKind, lists: PeopleLists, set: (PeopleLists) -> Unit, index: Int, onAdd: () -> Unit) {
-    Label(kind.title, index)
-    Text(LoneWordGlue.kept(kind.hint), style = MekaType.caption, color = Meka.colors.textTertiary)
+    // Walk-through 2026-12-01 A18: what the list does is said behind the label's ⓘ, not in a sentence under it.
+    var info by rememberSaveable { mutableStateOf(false) }
+    if (info) WorkInfoSheet(kind.title, listOf(kind.hint)) { info = false }
+    WorkSectionHead(kind.title.uppercase(), kind.spoken, kind.infoTag, Modifier.appear(rememberAppearance(index))) { info = true }
     kind.names(lists).sortedBy { it.lowercase() }.forEach { name ->
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
