@@ -321,11 +321,15 @@ class TomorrowScreensTest {
 
         // Tomorrow on Today, slice 3: Edit opens the task's full detail over the sheet; an edit shows in it at once,
         // and once the task is no longer tomorrow's (done here) the detail closes.
-        assertTrue(!shows("Close"), "$name: a detail is open before Edit")
+        // The sheet closes with "Close" too since A20 slice 85, so the detail is its second Close.
+        fun closes() = compose.onAllNodes(hasText("Close"), useUnmergedTree = true).fetchSemanticsNodes().size
+        val sheetCloses = closes()
+        assertTrue(compose.onAllNodes(hasText("Someday") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+            "$name: a detail is open before Edit")
         // A tap on the task's name opens it (Edit is the row's click label, not a pill of its own).
         compose.onAllNodes(hasText("Gym before work") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
-        until { shows("Close") }
-        assertTrue(shows("Close"), "$name: Edit didn't open the task")
+        until { closes() > sheetCloses }
+        assertTrue(closes() > sheetCloses, "$name: Edit didn't open the task")
         // Walk-through 2026-12-01 A13: the shot is the gym it was opened on (it showed the rename below, which read as
         // Edit opening another task), and a task already on tomorrow has no Tomorrow pill beside Done and Someday.
         assertTrue(shows("Gym before work"), "$name: Edit opened another task")
@@ -357,8 +361,8 @@ class TomorrowScreensTest {
         assertTrue(someday.isNotEmpty(), "$name: no Someday on the detail")
         someday.forEach { assertTrue(it.boundsInRoot.right <= screenRight + 0.5f, "$name: Someday is cut at the right edge") }
         runBlocking { core.complete(gym) }
-        until { !shows("Close") }
-        assertTrue(!shows("Close"), "$name: the detail stayed open after the task left tomorrow")
+        until { closes() <= sheetCloses }
+        assertTrue(closes() <= sheetCloses, "$name: the detail stayed open after the task left tomorrow")
     }
 
     // On the Fold's cover screen (walk-through A4: the shots were Robolectric's default 320 × 470).
