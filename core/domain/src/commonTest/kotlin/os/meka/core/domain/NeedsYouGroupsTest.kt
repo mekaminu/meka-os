@@ -90,13 +90,18 @@ class NeedsYouGroupsTest {
         assertEquals("41 tidied · 5 junk & scams", R.tidiedPeek(tiles))
     }
 
-    @Test fun aHeadPeeksWhileClosedAndShowsItsPageWhileOpen() {
+    @Test fun aHeadPeeksWhileClosedAndLeavesItsPageToThePagerWhileOpen() {
         val closed = R.head(NeedsYouGroup.FYI, 6, "No reply needed · Alex", open = false, page = R.page(6, 0))
         assertEquals("No reply needed · Alex", closed.peek)
         assertEquals("6", closed.count)
         assertEquals("FYI, 6. Closed. No reply needed · Alex.", closed.spoken)
         val open = R.head(NeedsYouGroup.FYI, 6, "No reply needed · Alex", open = true, page = R.page(6, 0))
-        assertEquals("1–5 of 6", open.peek)
+        // Walk-through 2026-12-01 A20: the pager at the foot says "1–5 of 6"; the head no longer says it a second time.
+        assertEquals("", open.peek)
+        assertEquals("FYI, 6. Open. Showing 1–5 of 6.", open.spoken)
+        assertEquals("FYI, 2. Open.", R.head(NeedsYouGroup.FYI, 2, "No reply needed · Alex", open = true, page = R.page(2, 0)).spoken)
+        assertEquals("Tick each one once you've seen it", R.FYI_LEAD)
+        assertFalse(R.FYI_LEAD.contains("reply"), "the FYI lead says what FYI already says")
         assertEquals("", R.head(NeedsYouGroup.MESSAGES, 0, "", open = true).count)
     }
 
@@ -236,12 +241,13 @@ class NeedsYouGroupsTest {
         val msgs = R.headOf(NeedsYouGroup.MESSAGES, f, closed, 0, 0, 0)
         assertEquals("7", msgs.count)
         assertEquals("Person 1, Person 2, Person 3, Person 4 + 3 more", msgs.peek)
-        assertEquals("6–7 of 7", R.headOf(NeedsYouGroup.MESSAGES, f, setOf(NeedsYouGroup.MESSAGES), 1, 0, 0).peek)
+        assertEquals("", R.headOf(NeedsYouGroup.MESSAGES, f, setOf(NeedsYouGroup.MESSAGES), 1, 0, 0).peek)
+        assertTrue(R.headOf(NeedsYouGroup.MESSAGES, f, setOf(NeedsYouGroup.MESSAGES), 1, 0, 0).spoken.endsWith("Showing 6–7 of 7."))
         assertEquals("No reply needed · Sam, Jo", R.headOf(NeedsYouGroup.FYI, f, closed, 0, 0, 0).peek)
         assertEquals("", R.headOf(NeedsYouGroup.FYI, f, setOf(NeedsYouGroup.FYI), 0, 0, 0).peek)
-        assertEquals("1–5 of 12", R.headOf(NeedsYouGroup.MAIL, f, setOf(NeedsYouGroup.MAIL), 0, 0, 0).peek)
+        assertEquals("", R.headOf(NeedsYouGroup.MAIL, f, setOf(NeedsYouGroup.MAIL), 0, 0, 0).peek)
         // Slice 4b (the Mac pages Mail to answer too): the last page, and no page line while the ten-minute inbox runs.
-        assertEquals("11–12 of 12", R.headOf(NeedsYouGroup.MAIL, f, setOf(NeedsYouGroup.MAIL), 0, 0, 2).peek)
+        assertTrue(R.headOf(NeedsYouGroup.MAIL, f, setOf(NeedsYouGroup.MAIL), 0, 0, 2).spoken.endsWith("Showing 11–12 of 12."))
         assertEquals("", R.headOf(NeedsYouGroup.MAIL, f.copy(mailRows = 0), setOf(NeedsYouGroup.MAIL), 0, 0, 0).peek)
         assertEquals("Streamly, Music Plus · nothing added until you tap Add", R.headOf(NeedsYouGroup.RENEWALS, f, closed, 0, 0, 0).peek)
         assertEquals("Five-a-side", R.headOf(NeedsYouGroup.CHATS, f, closed, 0, 0, 0).peek)

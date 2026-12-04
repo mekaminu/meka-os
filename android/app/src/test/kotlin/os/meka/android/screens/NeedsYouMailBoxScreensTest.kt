@@ -137,7 +137,9 @@ class NeedsYouMailBoxScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
         ScreenShots.assertNoDotStartingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
         ScreenShots.assertNoLoneWords(compose, name, listOf("Ten-minute inbox · one at a time"))
-        if (!onScreen("1–5 of ${ShotMailToAnswer.size}")) fail("$name: the box head doesn't say which page")
+        if (!onScreen("1–5 of ${ShotMailToAnswer.size}")) fail("$name: the pager doesn't say which page")
+        // Walk-through 2026-12-01 A20: the page line once, in the pager at the foot, not in the box's head as well.
+        if (ScreenShots.texts(compose).count { it.contains("1–5 of ${ShotMailToAnswer.size}") } != 1) fail("$name: the page line shows twice")
         assertEquals(NeedsYouGroupRules.PAGE_SIZE, rows(), "$name: Mail to answer shows one page of five")
         if (onScreen("card ending")) fail("$name: a thin row shows the email's body")
         if (!onScreen("Possible scam")) fail("$name: a possible scam isn't flagged on its row")

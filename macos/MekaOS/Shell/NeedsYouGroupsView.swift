@@ -102,7 +102,7 @@ struct NeedsYouGroupHeadView: View {
     }
 }
 
-/// The quiet line at the top of a group with its gold button: "Nothing here needs a reply" · Clear all, or
+/// The quiet line at the top of a group with its gold button: "Tick each one once you've seen it" · Clear all, or
 /// "2 to chase · from your lists" · Go through.
 /// Slice 4b: "Ten-minute inbox · one at a time" · Start, with Not today as a quiet second button.
 struct NeedsYouGroupLeadView: View {

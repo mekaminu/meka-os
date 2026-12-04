@@ -57,7 +57,9 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertFalse(closed.open)
         let open = NeedsYouGroupRules.shared.headOf(group: .messages, facts: f, open: [NeedsYouGroup.messages],
                                                     msgPage: 0, fyiPage: 0, mailPage: 0)
-        XCTAssertEqual(open.peek, "1–5 of 7")
+        // Walk-through 2026-12-01 A20: the pager at the box's foot says "1–5 of 7"; the head no longer repeats it.
+        XCTAssertEqual(open.peek, "")
+        XCTAssertTrue(open.spoken.hasSuffix("Showing 1–5 of 7."))
         let decide = NeedsYouGroupRules.shared.headOf(group: .decide, facts: f, open: [], msgPage: 0, fyiPage: 0, mailPage: 0)
         XCTAssertEqual(decide.peek, "While you were at work · 2 people")
         let shown = [NeedsYouGroup.decide, NeedsYouGroup.messages]
@@ -77,14 +79,15 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertEqual(NeedsYouGroup.mail.symbol, "envelope")
     }
 
-    /// Slice 4b: Mail to answer pages every email five at a time ("1–5 of 7" in its head while open), the due ten-minute
+    /// Slice 4b: Mail to answer pages every email five at a time ("1–5 of 7" in its pager while open), the due ten-minute
     /// inbox is its lead line with Start (gone once it runs), and a thin row's lines come from the core.
     @MainActor
     func testMailToAnswerPagesEveryEmailAndLeadsWithTheTenMinuteInbox() {
         let f = facts(mail: true, mailRows: 7)
         let open = NeedsYouGroupRules.shared.headOf(group: .mail, facts: f, open: [NeedsYouGroup.mail],
                                                     msgPage: 0, fyiPage: 0, mailPage: 1)
-        XCTAssertEqual(open.peek, "6–7 of 7")
+        XCTAssertEqual(open.peek, "")
+        XCTAssertTrue(open.spoken.hasSuffix("Showing 6–7 of 7."))
         let closed = NeedsYouGroupRules.shared.headOf(group: .mail, facts: f, open: [], msgPage: 0, fyiPage: 0, mailPage: 0)
         XCTAssertEqual(closed.peek, "Sam")
         let running = NeedsYouGroupRules.shared.headOf(group: .mail, facts: facts(mail: true, mailRows: 0),

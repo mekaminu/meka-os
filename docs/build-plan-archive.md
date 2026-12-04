@@ -9048,3 +9048,17 @@ card take `.lightCardEdge(palette)`. Tests: `LightCardEdgeTest.aListsCardHasAnEd
 server or migration change. Mac checked nightly. Left in A20: lines ending on a lone word, the fixture payee
 "Zebra Plover", the back labels (Close / ‹ Back / ‹ Clock / ‹ Today), the overdue card's ghost stack, FYI opening on
 page "6–7 of 7".
+
+### Found and fixing, week 6 — A20 slice 81 (2026-12-04): FYI's page line said once, and a lead that says what to do
+
+The walk-through (g2-needs-00 4) read FYI as "opening on its last page": the shot was taken after the test tapped ›, so
+it showed "6–7 of 7" in the head and again in the pager at the box's foot, and the lead "Nothing here needs a reply"
+said what FYI and its closed peek already say. Confirmed in the code: FYI opens on page 1; the page line was drawn twice
+(`NeedsYouGroupRules.head` put it in an open head, and the pager has it). Change (core, so both apps): an open group's
+head shows nothing beside its title and count; the pager alone says "1–5 of 7" (Messages, FYI, Mail to answer); the head
+only speaks it to the screen reader ("FYI, 7. Open. Showing 1–5 of 7."). FYI's lead is now "Tick each one once you've
+seen it" · Clear all. The FYI-open shot is taken on its first page (`groups-*-fyi-open`) and the moved-on page has its
+own shot (`groups-*-fyi-page-2`). Tests: `NeedsYouGroupsTest` (open heads empty, spoken page line, the new lead),
+`NeedsYouGroupsScreensTest` (the page line once on each page, the old lead gone), `NeedsYouMailBoxScreensTest` (the
+page line once), `MacNeedsYouGroupsTests`. No server or migration change. Mac checked nightly. Left in A20: lines
+ending on a lone word, the fixture payee "Zebra Plover", the back labels, the overdue card's ghost stack.

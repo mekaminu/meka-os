@@ -35,7 +35,7 @@ data class NeedsYouGroupHead(
     val title: String,
     /** "4"; empty when the group has nothing to count. */
     val count: String,
-    /** Closed: what is inside in one line. Open: the page line ("1–5 of 14") or nothing. */
+    /** Closed: what is inside in one line. Open: nothing (the pager at the box's foot says "1–5 of 14"). */
     val peek: String,
     val open: Boolean,
     val spoken: String,
@@ -106,7 +106,8 @@ object NeedsYouGroupRules {
     const val PAGE_SIZE = 5
     const val OPEN_ALL = "Open all"
     const val CLOSE_ALL = "Close all"
-    const val FYI_LEAD = "Nothing here needs a reply"
+    /** Walk-through 2026-12-01 A20: it said "Nothing here needs a reply", what FYI and its closed peek already say. */
+    const val FYI_LEAD = "Tick each one once you've seen it"
     const val CLEAR_ALL = "Clear all"
     const val FYI_PEEK = "No reply needed"
     const val RENEWALS_PEEK = "nothing added until you tap Add"
@@ -312,11 +313,12 @@ object NeedsYouGroupRules {
     }
 
     /**
-     * The head of [group]: [count] (0 shows no number), the [peek] while closed, and while open the page's line when it
-     * has more than one page ([page]) or nothing.
+     * The head of [group]: [count] (0 shows no number) and the [peek] while closed; open, nothing beside the title.
+     * Walk-through 2026-12-01 A20 (g2-needs-00 4): the page line ("1–5 of 7") was in the head and again in the pager at
+     * the box's foot; the pager says it once now, and the head only speaks it ([page]) for the screen reader.
      */
     fun head(group: NeedsYouGroup, count: Int, peek: String, open: Boolean, page: NeedsYouPage? = null): NeedsYouGroupHead {
-        val shownPeek = if (open) page?.label.orEmpty() else peek
+        val shownPeek = if (open) "" else peek
         val countText = if (count > 0) count.toString() else ""
         val spoken = buildString {
             append(group.title)
@@ -324,6 +326,7 @@ object NeedsYouGroupRules {
             append(". ")
             append(if (open) "Open" else "Closed")
             if (!open && peek.isNotBlank()) append(". $peek")
+            if (open && page != null && page.label.isNotEmpty()) append(". Showing ${page.label}")
             append('.')
         }
         return NeedsYouGroupHead(group, group.title, countText, shownPeek, open, spoken)

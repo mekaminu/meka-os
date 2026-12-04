@@ -266,6 +266,13 @@ class NeedsYouGroupsScreensTest {
         tapHead(NeedsYouGroup.FYI)
         assertEquals(NeedsYouGroupRules.PAGE_SIZE, fyiRows(), "$name: FYI opened shows one page of five")
         if (!onScreen("1–5 of 7")) fail("$name: FYI's page line is missing")
+        // Walk-through 2026-12-01 A20 (g2-needs-00 4): the page line once (the pager's), not in the head as well, and the
+        // lead says what to do rather than what FYI already means; FYI opens on its first page and is shot there.
+        val pageLines = ScreenShots.texts(compose).count { it.contains("1–5 of 7") }
+        if (pageLines != 1) fail("$name: \"1–5 of 7\" shows $pageLines times, not once")
+        if (onScreen("Nothing here needs a reply")) fail("$name: FYI's lead says what FYI means again")
+        if (!onScreen(NeedsYouGroupRules.FYI_LEAD)) fail("$name: FYI's lead is missing")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name-fyi-open"))
         if (compose.onAllNodesWithTag(NEEDS_YOU_PAGER_TAG).fetchSemanticsNodes().isEmpty()) fail("$name: no pager under FYI")
         // Walk-through 2026-11-15 A20: the pager's ‹ › take the tap on a whole 48 × 48, not only their 32 dp circles.
         listOf("Next page", "Previous page").forEach { ScreenShots.assertTallTarget(compose, name, hasContentDescription(it), square = true) }
@@ -273,7 +280,8 @@ class NeedsYouGroupsScreensTest {
         turns()
         assertEquals(2, fyiRows(), "$name: › shows the last two")
         if (!onScreen("6–7 of 7")) fail("$name: the page line didn't move on")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name-fyi-open"))
+        if (ScreenShots.texts(compose).count { it.contains("6–7 of 7") } != 1) fail("$name: \"6–7 of 7\" shows more than once")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name-fyi-page-2"))
 
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         // From the school (not drawn here) keeps its own state: open, as it starts.

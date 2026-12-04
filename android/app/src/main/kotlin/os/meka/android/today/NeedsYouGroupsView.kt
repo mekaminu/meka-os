@@ -199,7 +199,7 @@ private fun GroupIcon(group: NeedsYouGroup, ink: Color) {
     }
 }
 
-/** The quiet line at the top of a group with its button: "Nothing here needs a reply" · Clear all. */
+/** The quiet line at the top of a group with its button: "Tick each one once you've seen it" · Clear all. */
 @Composable
 internal fun NeedsYouGroupLead(
     line: String, button: String, onClick: () -> Unit, modifier: Modifier = Modifier,
