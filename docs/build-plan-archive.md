@@ -9149,3 +9149,17 @@ tile was 36 × 36 and its tick 24 dp wide (now 48 × 48, drawn as before). Tests
 `ScreenShots.assertWholeTargets` on every shot (tabs and range chips included through its new `alsoRoles`), and
 `SpendPlansScreensTest` runs it on the gifts plan. Fold only (touch targets; the Mac is clicked with a pointer); no
 core, server or migration change; f5dc170, ci run 47318664211 green.
+
+### Found and fixing, week 6 — A21 slice 90 (2026-12-04): Needs you's and Mail's targets checked, the real misses made whole
+
+The walk-through measured drawn shapes again: Mail to answer's pager circles (32 dp drawn in a 48 × 48 `minTouchSquare`),
+FYI's ✓ (48 × 48), Keep, Disconnect, Delete mail data, To a day…, Close all / Clear FYI and the ten-minute inbox's Not
+today and Start were already whole 48 dp taps. The code read found four real misses, now whole without moving anything:
+Needs you's filter chips (All · Decide · Reply · FYI · Mail) took taps on their 34 dp pill; an open row's Reply · Done ·
+Later · Task pills (`NeedsYouPill`, 34 dp) and To decide's answer pills (`DecidePill`, 36 dp) the same; each now has
+`minTouchInPlace()` before `clickable` and draws the same pill inside, so its row keeps its height and the target bleeds
+into the gaps. The unsubscribe card's gold Unsubscribe pill (32 dp) is a 48 dp target as tall as Keep beside it.
+Tests: `ScreenShots.assertWholeTargets` gains `everyTap`, measuring every clickable on screen, a text link given no role
+included; `NeedsYouScreensTest`, `NeedsYouMailScreensTest`, `NeedsYouMailBoxScreensTest` (closed and with a row open) and
+`MailScreensTest` run it on every shot. Fold only (touch targets; the Mac is clicked with a pointer); no core, server or
+migration change.

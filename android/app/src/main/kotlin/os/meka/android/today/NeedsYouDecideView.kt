@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.NeedsYouDecideCard
 import os.meka.core.domain.NeedsYouDecideIcon
@@ -143,12 +145,16 @@ private fun DecidePill(label: String, tone: DecideTone, spoken: String, onClick:
     val bg = when (tone) { DecideTone.FILLED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.surfaceRaised; DecideTone.OUTLINED, DecideTone.QUIET -> Color.Transparent }
     val fg = when (tone) { DecideTone.FILLED -> Meka.colors.onAccent; DecideTone.OUTLINED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.textPrimary; DecideTone.QUIET -> Meka.colors.textSecondary }
     val shape = RoundedCornerShape(MekaRadius.pill)
+    // Walk-through 2026-12-01 A21: the 36 dp pill is drawn inside a whole 48 dp tap that bleeds into the gaps round it,
+    // so the card keeps its height.
     Box(
-        Modifier.heightIn(min = 36.dp).clip(shape).background(bg)
-            .then(if (tone == DecideTone.OUTLINED) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
-            .then(when (tone) { DecideTone.FILLED -> Modifier.testTag(DECIDE_GOLD_TAG); DecideTone.OUTLINED -> Modifier.testTag(DECIDE_OUTLINED_TAG); else -> Modifier })
+        Modifier.minTouchInPlace().clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
+            .wrapContentHeight(Alignment.CenterVertically)
+            .heightIn(min = 36.dp).clip(shape).background(bg)
+            .then(if (tone == DecideTone.OUTLINED) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .then(when (tone) { DecideTone.FILLED -> Modifier.testTag(DECIDE_GOLD_TAG); DecideTone.OUTLINED -> Modifier.testTag(DECIDE_OUTLINED_TAG); else -> Modifier })
             .padding(horizontal = if (tone == DecideTone.QUIET) MekaSpace.xs else MekaSpace.m),
         contentAlignment = Alignment.Center,
     ) { Text(label, style = if (tone == DecideTone.FILLED || tone == DecideTone.OUTLINED) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1) }

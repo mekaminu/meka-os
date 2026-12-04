@@ -251,6 +251,8 @@ class MailScreensTest {
         val topIsMany = fill == Fill.ONE && v != null &&
             !ScreenShots.anyOnScreen(compose, v.rows.map { it.title } + v.connects.map { it.label } + listOfNotNull(v.toConnect))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill, tick and pager circle takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertClocksWhole(compose, name)

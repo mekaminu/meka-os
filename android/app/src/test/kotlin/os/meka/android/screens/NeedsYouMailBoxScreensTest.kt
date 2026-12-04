@@ -145,6 +145,8 @@ class NeedsYouMailBoxScreensTest {
         if (!onScreen("Possible scam")) fail("$name: a possible scam isn't flagged on its row")
         if (onScreen("Reply")) fail("$name: a row's answers show before it is tapped")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name"))
+        // Walk-through 2026-12-01 A21: Start, Not today and the pager's ‹ › take a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, "mail-box-$name", everyTap = true)
         val row = compose.onNodeWithTag("$NEEDS_YOU_MAIL_ROW_TAG-m0", useUnmergedTree = true).fetchSemanticsNode()
         if (row.size.height < (52 * row.layoutInfo.density.density).toInt()) fail("$name: a mail row is under a 52 dp tap")
 
@@ -158,6 +160,8 @@ class NeedsYouMailBoxScreensTest {
         if (!onScreen("Reply") || !onScreen("Done") || !onScreen("Task")) fail("$name: a tapped row doesn't unfold Reply · Done · Task")
         if (!onScreen("More")) fail("$name: More is missing under a tapped row")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name-open"))
+        // Reply · Done · Task · More under the open row, each a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, "mail-box-$name-open", everyTap = true)
         compose.onAllNodes(hasContentDescription("archive ${subjects[0]}", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
         assertEquals(1, done, "$name: Done under the row didn't answer that email")

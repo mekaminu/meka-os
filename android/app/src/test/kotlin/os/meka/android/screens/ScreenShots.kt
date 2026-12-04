@@ -886,16 +886,17 @@ object ScreenShots {
      * ("⋯") 48 × 48 (not as wide as its glyph), and every drawn On/Off pill and setting chip is at least 30 dp tall.
      * Only what is laid out inside the screen counts (a row scrolled half off isn't measured). [alsoRoles] adds roles
      * the page's chips use (walk-through 2026-12-01 A21: Money's tabs and range chips are Tab and RadioButton).
+     * [everyTap] measures every clickable on screen, a text link given no role included (A21: Mail's "Keep", "Close").
      */
     fun assertWholeTargets(compose: ComposeContentTestRule, name: String, narrowOk: Set<String> = emptySet(),
-        alsoRoles: Set<androidx.compose.ui.semantics.Role> = emptySet()) {
+        alsoRoles: Set<androidx.compose.ui.semantics.Role> = emptySet(), everyTap: Boolean = false) {
         val d = compose.density.density
         val roles = setOf(androidx.compose.ui.semantics.Role.Button, androidx.compose.ui.semantics.Role.Switch,
             androidx.compose.ui.semantics.Role.Checkbox) + alsoRoles
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
         fun inside(n: SemanticsNode) = n.boundsInRoot.let { it.top >= screen.top && it.bottom <= screen.bottom }
         val small = compose.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
-            .filter { it.config.getOrNull(SemanticsProperties.Role) in roles && inside(it) }
+            .filter { (everyTap || it.config.getOrNull(SemanticsProperties.Role) in roles) && inside(it) }
             .filter { n ->
                 // A glyph's button ("⋯", "‹", "+") must be 48 wide too; a worded one is as wide as its words.
                 val drawn = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty().trim()

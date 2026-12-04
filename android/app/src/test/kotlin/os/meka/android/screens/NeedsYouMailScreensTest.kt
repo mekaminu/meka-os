@@ -172,6 +172,8 @@ class NeedsYouMailScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill, tick and pager circle takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         // Walk-through A11 (2026-11-08): no "Draft replies to 2" over the AI's "nothing is drafted" line.
         fun showing(t: String) = compose.onAllNodes(ScreenShots.plainText(t, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().isNotEmpty()

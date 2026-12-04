@@ -131,6 +131,8 @@ class NeedsYouScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
         ScreenShots.assertSensible(compose, name)
+        // Walk-through 2026-12-01 A21: every link, pill, tick and pager circle takes a whole 48 dp tap.
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertShows(compose, name, "Needs you")
         when (fill) {

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.wordsTap
 import os.meka.android.designsystem.bleedSides
@@ -156,11 +158,15 @@ internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, on
             val on = c.filter == chosen
             val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surface, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-bg")
             val fg by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-fg")
+            // Walk-through 2026-12-01 A21: the 34 dp pill is drawn inside a whole 48 dp tap that bleeds into the gaps above
+            // and below it, so the row keeps its height and nothing under it moves.
             Box(
-                Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+                Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.RadioButton) { if (!on) { haptics.light(); onPick(c.filter) } }
                     .semantics { selected = on }
-                    .testTag(needsYouChipTag(c.filter)),
+                    .testTag(needsYouChipTag(c.filter))
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg),
                 contentAlignment = Alignment.Center,
             ) { Text(c.label, style = if (on) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1, softWrap = false) }
         }
@@ -321,10 +327,14 @@ internal fun NeedsYouOpenView(
 
 @Composable
 private fun NeedsYouPill(label: String, gold: Boolean = false, onClick: () -> Unit) {
+    // Walk-through 2026-12-01 A21: the 34 dp pill inside a whole 48 dp tap that bleeds into the gaps round it, so the
+    // open row keeps its height.
     Box(
-        Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised)
+        Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClick = onClick)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill))
+            .background(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.m),
         contentAlignment = Alignment.Center,
     ) {
@@ -447,9 +457,11 @@ internal fun NeedsYouMailCard(
                         NeedsYouMailRules.KEEP, style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = Modifier.padding(start = MekaSpace.xs).minTouch().wordsTap { haptics.light(); onKeep(q) },
                     )
+                    // Walk-through 2026-12-01 A21: the 32 dp gold pill inside a whole 48 dp tap, as tall as Keep beside it.
                     Box(
-                        Modifier.padding(start = MekaSpace.xxs).heightIn(min = 32.dp).clip(RoundedCornerShape(MekaRadius.pill))
-                            .background(Meka.colors.accent).clickable(role = Role.Button) { haptics.light(); onUnsubscribe(q) }
+                        Modifier.padding(start = MekaSpace.xxs).clip(RoundedCornerShape(MekaRadius.pill))
+                            .clickable(role = Role.Button) { haptics.light(); onUnsubscribe(q) }.minTouch()
+                            .heightIn(min = 32.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                             .padding(horizontal = MekaSpace.m),
                         contentAlignment = Alignment.Center,
                     ) { Text(NeedsYouMailRules.UNSUBSCRIBE, style = MekaType.captionStrong, color = Meka.colors.onAccent, maxLines = 1) }
