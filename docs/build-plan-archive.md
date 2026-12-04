@@ -8954,3 +8954,13 @@ Tests: core `WorkPeopleInfoTest`; `WorkScreensTest` fails a shot with any of tho
 the three ⓘs, and on the many route opens Watch for requests' ⓘ (shot `work/inner-dark-watch-info`), checks its lead
 and limits, closes it, then opens Family's. Fold only (the Mac has no request list: only the phone's listener reads
 messages); no server, migration or Mac change.
+
+### A18 slice 74 (2026-12-04): Working on's standing errands in one card
+
+Walk-through 2026-12-01 g5c 7: on Working on, STANDING ERRANDS (Renewals watcher, Birthday keeper, Follow-up chaser,
+Inbox keeper, School & clubs) was a title, a sentence and a "Turn off" pill each, bare on the black page right under
+"What Obi keeps an eye on"'s cards. They are now rows in one card (`StandingErrandsCard` on the Fold, the same on the
+Mac's sheet): the title (dimmed when off) and what it watches or "Off · Obi isn't watching this" on the left, Turn off
+/ Turn on at the right, a hairline between rows; the switch is synced as before. Tests: `WorkingOnScreensTest` fails
+any shot without exactly one standing errands card, a row in it per errand and every Turn off / Turn on inside it;
+by hand Turn off / Turn on still take the chaser's card away and back. No core, server or migration change. A18 done.

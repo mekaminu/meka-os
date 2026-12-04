@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -82,7 +83,8 @@ import os.meka.core.facade.MekaCore
  * Ask → Daily → Obi is working on (Ada plans with you, part 3 slices 1, 4 and 5): first ERRANDS YOU ASKED FOR, with Ask
  * Obi for an errand (a sheet with one field) and a card per errand (status, WHAT I DID, WHAT I NEED FROM YOU, YOU SAID,
  * the draft with Copy, Answer (a sheet with one field) or Carry on after the step cap, Stop); then what the standing errands watch, each a card with WHAT I DID, WHAT I NEED FROM YOU (in the
- * accent) and the button to the screen that holds it; then STANDING ERRANDS with Turn off / Turn on for each (synced).
+ * accent) and the button to the screen that holds it; then STANDING ERRANDS, one card with a row per errand and its Turn
+ * off / Turn on (synced).
  * The words are the core's [WorkingOnRules.view] and [ObiJobRules], the same as the Mac's sheet. Nothing is sent from
  * here: a draft is copied for him to send himself.
  *
@@ -270,11 +272,11 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
             }
             Text(WorkingOnRules.SWITCHES.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base + v.cards.size + 1)))
-            v.switches.forEachIndexed { i, s ->
-                ErrandSwitch(s, Modifier.appear(rememberAppearance(base + v.cards.size + 2 + i))) {
-                    haptics.tick()
-                    scope.launch { view = runCatching { core.setStandingErrand(s.errand.code, !s.on) }.getOrNull() ?: view }
-                }
+            // Walk-through 2026-12-01 A18 (g5c 7): the standing errands were a title, a sentence and a pill each, bare on
+            // the page under cards; now they are rows in one card, each with its Turn off / Turn on at the right.
+            StandingErrandsCard(v.switches, Modifier.appear(rememberAppearance(base + v.cards.size + 2))) { s ->
+                haptics.tick()
+                scope.launch { view = runCatching { core.setStandingErrand(s.errand.code, !s.on) }.getOrNull() ?: view }
             }
         }
         BookingCallWordsSheet(reading, onClose = { reading = null })
@@ -507,11 +509,33 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit
     }
 }
 
+/** The tags the screen tests find the standing errands' card and its rows by. */
+const val STANDING_ERRANDS_TAG = "standing-errands"
+const val STANDING_ERRAND_ROW_TAG = "standing-errand-row"
+
+/** STANDING ERRANDS as one card: a row per errand (its title, what it watches or "Off", Turn off / Turn on), hairlines between. */
 @Composable
-private fun ErrandSwitch(s: WorkingOnSwitch, modifier: Modifier, onToggle: () -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Text(s.errand.title, style = MekaType.body, color = if (s.on) Meka.colors.textPrimary else Meka.colors.textTertiary)
-        Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-        TouchPill(s.action, Meka.colors.surfaceRaised, Meka.colors.accent, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
+private fun StandingErrandsCard(switches: List<WorkingOnSwitch>, modifier: Modifier, onToggle: (WorkingOnSwitch) -> Unit) {
+    Column(
+        modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+            .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+            .testTag(STANDING_ERRANDS_TAG),
+    ) {
+        switches.forEachIndexed { i, s ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Meka.colors.hairline))
+            ErrandSwitch(s) { onToggle(s) }
+        }
+    }
+}
+
+@Composable
+private fun ErrandSwitch(s: WorkingOnSwitch, onToggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).testTag(STANDING_ERRAND_ROW_TAG), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = MekaSpace.s), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+            Text(s.errand.title, style = MekaType.body, color = if (s.on) Meka.colors.textPrimary else Meka.colors.textTertiary)
+            Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
+        TouchPill(s.action, Meka.colors.surface, Meka.colors.accent, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
     }
 }

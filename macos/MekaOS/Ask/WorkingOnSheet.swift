@@ -4,7 +4,7 @@ import SwiftUI
 /// Ask → Daily → Obi is working on, on the Mac (Ada plans with you, part 3 slices 1 and 4), like the Fold's
 /// WorkingOnPane: first ERRANDS YOU ASKED FOR (Ask Obi for an errand in a popover, each errand a card with its status,
 /// what he did and needs, what he said, the draft with Copy, Answer (a popover) or Carry on after the cap, and Stop), then the standing errands: what needs him first, each card with WHAT I DID and, when there is one, WHAT I NEED FROM YOU (in the accent) and the
-/// button to the screen that holds it; then STANDING ERRANDS with Turn off / Turn on (synced with the Fold). The words
+/// button to the screen that holds it; then STANDING ERRANDS, one card with a row per errand and its Turn off / Turn on (synced with the Fold). The words
 /// are the core's `WorkingOnRules.view`. Only Strings and Bools cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); cards and switches stagger in; a switch presses in with a tick haptic and
@@ -61,9 +61,20 @@ struct WorkingOnSheet: View {
                             .foregroundStyle(palette.textTertiary)
                             .padding(.top, MekaSpace.m)
                             .accessibilityAddTraits(.isHeader)
-                        ForEach(Array(v.switches.enumerated()), id: \.element.errand.code) { i, s in
-                            switchRow(s).staggeredAppear(v.jobs.count + v.cards.count + 3 + i)
+                        // Walk-through 2026-12-01 A18 (g5c 7): the standing errands are rows in one card, each with its
+                        // Turn off / Turn on at the right, not a title, a sentence and a button bare on the sheet.
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(v.switches.enumerated()), id: \.element.errand.code) { i, s in
+                                if i > 0 { Rectangle().fill(palette.hairline).frame(height: 1) }
+                                switchRow(s)
+                            }
                         }
+                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                        .lightCardEdge(palette)
+                        .accessibilityElement(children: .contain)
+                        .staggeredAppear(v.jobs.count + v.cards.count + 3)
                     }
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.cards.count)
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.jobs.count)
@@ -811,19 +822,22 @@ struct WorkingOnSheet: View {
     private func switchRow(_ s: WorkingOnSwitch) -> some View {
         let code = s.errand.code
         let turnOn = !s.on
-        return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(s.errand.title).font(MekaType.body).foregroundStyle(s.on ? palette.textPrimary : palette.textTertiary)
-            Text(LoneWordGlue.shared.kept(line: s.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        return HStack(alignment: .center, spacing: MekaSpace.s) {
+            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                Text(s.errand.title).font(MekaType.body).foregroundStyle(s.on ? palette.textPrimary : palette.textTertiary)
+                Text(LoneWordGlue.shared.kept(line: s.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
             Button(s.action) { toggle(code, on: turnOn) }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
                 .foregroundStyle(palette.accent)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(palette.surfaceRaised, in: Capsule())
+                .background(palette.surface, in: Capsule())
                 .accessibilityLabel("\(s.action): \(s.errand.title)")
         }
-        .padding(.top, MekaSpace.xs)
+        .padding(.vertical, MekaSpace.xs)
     }
 
     private func label(_ text: String) -> some View {

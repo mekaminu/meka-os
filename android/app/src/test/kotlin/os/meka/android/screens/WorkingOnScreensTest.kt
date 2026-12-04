@@ -30,6 +30,10 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.WorkingOnPane
+import os.meka.android.ask.STANDING_ERRANDS_TAG
+import os.meka.android.ask.STANDING_ERRAND_ROW_TAG
+import os.meka.core.domain.WorkingOnView
+import androidx.compose.ui.test.hasAnyAncestor
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
@@ -327,6 +331,7 @@ class WorkingOnScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         assertTouchTargets(name)
+        assertStandingErrandsCard(name, v)
         // Walk-through 2026-11-08 A28: the chaser card wrapped ~140 px early; its did and need lines now sit on one line each.
         v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.let { c ->
             ScreenShots.assertEachOneLine(compose, name, listOfNotNull(c.did, c.need).map { LoneWordGlue.kept(it) })
@@ -420,6 +425,23 @@ class WorkingOnScreensTest {
             }
         }
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-01 A18 (g5c 7): the standing errands are rows in one card, not a title, a sentence and a pill
+     * each bare on the page: one card, a row per errand, and every Turn off / Turn on inside it.
+     */
+    private fun assertStandingErrandsCard(name: String, v: WorkingOnView) {
+        if (compose.onAllNodes(hasTestTag(STANDING_ERRANDS_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1)
+            fail("$name: the standing errands aren't one card")
+        val rows = compose.onAllNodes(hasTestTag(STANDING_ERRAND_ROW_TAG) and hasAnyAncestor(hasTestTag(STANDING_ERRANDS_TAG)), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (rows != v.switches.size) fail("$name: $rows standing errand rows in the card, not ${v.switches.size}")
+        for (s in v.switches) {
+            if (compose.onAllNodes(hasContentDescription("${s.action}: ${s.errand.title}") and hasClickAction() and
+                    hasAnyAncestor(hasTestTag(STANDING_ERRANDS_TAG)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: ${s.errand.title}'s ${s.action} isn't in the standing errands' card")
+        }
     }
 
     /** Try again by hand: a new card for the same brief, waiting for Call now; the old one says it was tried again. */
