@@ -14,12 +14,14 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.core.domain.StudyPlanChoiceRules
+import os.meka.core.domain.StudyLessonChoiceRules
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -353,6 +355,10 @@ class StudyScreensTest {
         compose.waitForIdle()
         compose.onNodeWithTag("study-lesson-sheet").assertExists()
         assertEquals(8, core.studyView.value.course(id)!!.total)
+        // Walk-through 2026-12-01 A19: Plan for, Name and Module are rows; no open box or chip row in the panel.
+        compose.onNodeWithTag("study-lesson-name").assertExists()
+        compose.onNodeWithTag("study-lesson-module").assertExists()
+        compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("study-lesson-sheet"))).assertCountEquals(0)
         compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-sheet"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", "cover-dark-lesson-sheet"))
         ScreenShots.assertSensible(compose, "cover-dark-lesson-sheet")
@@ -386,12 +392,21 @@ class StudyScreensTest {
         compose.mainClock.autoAdvance = true
         compose.onNodeWithTag("study-lesson-${pivot.id}").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-plan-Tomorrow"))
+        // Walk-through 2026-12-01 A19: Plan for is one row opening a sheet, not nine day chips on the page.
+        compose.onAllNodesWithTag("study-lesson-plan-Tomorrow").assertCountEquals(0)
+        compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-plan"))
+        compose.onNodeWithTag("study-lesson-plan").performClick()
+        until { sheetOpen() }
+        assertTrue(sheetOpen(), "Plan for opened no sheet")
+        // Each day says where the lesson then shows.
+        compose.onNode(ScreenShots.plainText(StudyLessonChoiceRules.TOMORROW_LINE)).assertExists()
+        val sheet = StudyLessonChoiceRules.planSheet(pivot.title, null, StudyFixture.TODAY)
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithTag("study-lesson-plan-Tomorrow").performClick()
+        tapSpoken(sheet.choices.single { it.name == (StudyFixture.TODAY + 1).toString() }.spoken)
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithTag("study-lesson-plan-Tomorrow").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected"))
+        compose.onNode(hasContentDescription(StudyLessonChoiceRules.planRow(StudyFixture.TODAY + 1, StudyFixture.TODAY).spoken)).assertExists()
         compose.mainClock.autoAdvance = true
+        until { !sheetOpen() }
         compose.waitUntil(5_000L) { core.studyView.value.course(id)!!.modules[1].lessons.first().plannedDay == StudyFixture.TODAY + 1 }
         assertEquals("Tomorrow", core.studyView.value.course(id)!!.modules[1].lessons.first().planned)
         compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-${pivot.id}"))
@@ -413,8 +428,12 @@ class StudyScreensTest {
         compose.mainClock.autoAdvance = true
         compose.onNodeWithTag("study-lesson-${pivot.id}").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-select"))
-        compose.onNodeWithTag("study-lesson-select").performClick()
+        // Plan several together is the last choice in Plan for's sheet.
+        compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-plan"))
+        compose.onNodeWithTag("study-lesson-plan").performClick()
+        until { sheetOpen() }
+        tapSpoken(StudyLessonChoiceRules.planSheet(pivot.title, null, StudyFixture.TODAY).choices.last().spoken)
+        until { !sheetOpen() }
         compose.waitForIdle()
         compose.onNodeWithTag("study-select-bar").assertExists()
         compose.onNodeWithTag("study-selected").assertTextEquals("1 lesson selected")
@@ -440,7 +459,12 @@ class StudyScreensTest {
         val surfaces = compose.onAllNodes(SemanticsMatcher.keyIsDefined(LessonSurfaceKey)).fetchSemanticsNodes().map { it.config[LessonSurfaceKey] }
         assertTrue(surfaces.size >= 3, "expected the picked and unpicked lessons on screen, saw ${surfaces.size}")
         assertEquals(setOf(LessonSurface.PLAIN), surfaces.toSet(), "picked and unpicked lessons must share one surface")
-        compose.onNodeWithTag("study-select-plan-Tomorrow").performClick()
+        // Walk-through 2026-12-01 A19: the bar is one Plan for row, not nine chips.
+        compose.onAllNodesWithTag("study-select-plan-Tomorrow").assertCountEquals(0)
+        compose.onNodeWithTag("study-select-plan").performClick()
+        until { sheetOpen() }
+        assertTrue(sheetOpen(), "the bar's Plan for opened no sheet")
+        tapSpoken(StudyLessonChoiceRules.selectSheet(2, StudyFixture.TODAY).choices.single { it.name == (StudyFixture.TODAY + 1).toString() }.spoken)
         compose.waitUntil(5_000L) { core.studyView.value.course(id)!!.modules[1].lessons.take(2).all { it.plannedDay == StudyFixture.TODAY + 1 } }
         compose.waitForIdle()
         compose.onNodeWithTag("study-select-bar").assertDoesNotExist()

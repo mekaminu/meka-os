@@ -8990,3 +8990,21 @@ same shape as Shut down's Move. `TomorrowChip` is gone (and its two Light-edge t
 `TomorrowMoveChoicesTest`, `TomorrowScreensTest` (no Day after or Edit pill on the sheet, one Move per task, Move opens
 a sheet that says what Today does, Today moves the school task; Edit by tapping the gym's name), and
 `testTomorrowMoveChoicesReachSwift`. No server or migration change.
+
+### Found and fixing, week 6 · A19 slice 77 (2026-12-04): Study's lesson panel and selection bar without chip rows
+
+A held lesson's panel had nine day chips under PLAN FOR, an open Rename box and a chip per module, and the selection
+bar nine "Plan for…" chips (walk-through 2026-12-01 A19, g4b 7). The panel is now three rows on the raised surface,
+**Plan for · Tomorrow ›**, **Name · Pivot tables ›** and (with more than one module) **Module · 2 · Core skills ›**, then
+Mark done · Delete · Done as before. Plan for opens the shared choice sheet ("Plan “Pivot tables” for"): Today ("Shows on
+Today now"), Tomorrow ("In tonight's Tomorrow sheet, then on Today"), the next days ("Shows on Today on Friday 23
+October"), Pick a day…, Not planned once planned, and Plan several together, which starts selecting with this lesson
+(it was a chip of its own). The day shows on the row in the next frame. Name opens the one-line sheet ("Rename lesson",
+Save lit only for a new name; a refused name keeps the sheet open with "Type a name."). Module opens a sheet of the
+course's modules, its own lit. A module's menu has the same Name › row instead of its open box. The selection bar is
+"2 lessons selected · Cancel" over one **Plan for · Choose a day ›** row (dimmed, "Pick lessons first", with none picked)
+opening "Plan 2 lessons for". The Mac already used context menus; its Plan for menus now show the core's choices with
+what each does. Core: `StudyLessonChoiceRules`. Tests: `StudyLessonChoicesTest`, `StudyScreensTest` (no day chips,
+Plan for opens a sheet saying what Tomorrow does, the row says Tomorrow in the next frame; Plan several together from
+the sheet; the bar's one row plans two lessons for tomorrow; no text field in the panel),
+`testStudyLessonChoicesReachSwift`. No server or migration change. Mac checked nightly.

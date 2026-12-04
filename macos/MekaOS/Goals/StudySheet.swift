@@ -460,11 +460,14 @@ struct StudySheet: View {
             Text(StudyRules.shared.selectedLine(n: Int32(picked.count))).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 .contentTransition(.opacity)
             Spacer()
-            Menu(StudyRules.shared.PLAN_SELECTED) {
-                ForEach(StudyRules.shared.selectChips(today: model.todayEpochDay), id: \.key) { chip in
-                    let key = chip.key
-                    let label = chip.label == StudyRules.shared.NOT_PLANNED ? "" : chip.label
-                    Button(chip.label) {
+            // Walk-through 2026-12-01 A19: one Plan for menu, each choice saying where the lessons then show (the
+            // Fold's sheet's words, from the core).
+            let sheet = StudyLessonChoiceRules.shared.selectSheet(n: Int32(max(picked.count, 1)), today: model.todayEpochDay)
+            Menu("\(StudyRules.shared.PLAN_FOR) · \(StudyLessonChoiceRules.shared.selectRow(n: Int32(picked.count)).value)") {
+                ForEach(sheet.choices, id: \.name) { choice in
+                    let key = choice.name
+                    let label = key == StudyRules.shared.NOT_PLANNED_KEY ? "" : choice.label
+                    Button("\(choice.label) · \(choice.line)") {
                         let ids = Array(picked)
                         if key == StudyRules.shared.PICK_KEY {
                             pickDate = CoreModel.date(ofEpochDay: model.todayEpochDay + Int64(StudyRules.shared.PLAN_DAYS))
@@ -1179,13 +1182,16 @@ struct StudySheet: View {
         .contextMenu {
             let title = l.title
             // Plan a lesson for a day: Today, Tomorrow or a day this week; it then shows on Today and in the Tomorrow sheet.
+            // Walk-through 2026-12-01 A19: the Fold's Plan for sheet's choices, each saying where the lesson then shows.
             Menu(StudyRules.shared.PLAN_FOR) {
-                ForEach(StudyRules.shared.planChips(today: model.todayEpochDay, plannedDay: l.plannedDay), id: \.key) { chip in
-                    let key = chip.key
-                    let label = chip.label == StudyRules.shared.NOT_PLANNED ? "" : chip.label
-                    Button(chip.on ? "\(chip.label) ✓" : chip.label) {
-                        guard !chip.on else { return }
-                        if key == StudyRules.shared.PICK_KEY {
+                ForEach(StudyLessonChoiceRules.shared.planSheet(title: title, plannedDay: l.plannedDay, today: model.todayEpochDay).choices, id: \.name) { choice in
+                    let key = choice.name
+                    let label = key == StudyRules.shared.NOT_PLANNED_KEY ? "" : choice.label
+                    Button(choice.lit ? "\(choice.label) ✓" : "\(choice.label) · \(choice.line)") {
+                        guard !choice.lit else { return }
+                        if key == StudyLessonChoiceRules.shared.SELECT_KEY {
+                            picking = nil; selecting = [id]
+                        } else if key == StudyRules.shared.PICK_KEY {
                             pickDate = CoreModel.date(ofEpochDay: l.plannedDay?.int64Value ?? (model.todayEpochDay + Int64(StudyRules.shared.PLAN_DAYS)))
                             picking = [id]
                         } else {
@@ -1194,7 +1200,6 @@ struct StudySheet: View {
                     }
                 }
             }
-            Button(StudyRules.shared.SELECT) { picking = nil; selecting = [id] }
             if ids.count > 1 {
                 Button(StudyRules.shared.MOVE_UP) { model.placeStudyLesson(id, index: index - 1) }.disabled(index == 0)
                 Button(StudyRules.shared.MOVE_DOWN) { model.placeStudyLesson(id, index: index + 1) }.disabled(index >= ids.count - 1)

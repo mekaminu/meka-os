@@ -114,9 +114,9 @@ import os.meka.core.domain.ChecklistRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.StudyAutoRules
 import os.meka.core.domain.StudyAdded
-import os.meka.core.domain.StudyChip
 import os.meka.core.domain.StudyPlanInput
 import os.meka.core.domain.StudyPlanChoiceRules
+import os.meka.core.domain.StudyLessonChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.StudyPlanView
@@ -603,7 +603,13 @@ internal fun StudyPane(
             if (moduleMenu == m.key) item(key = "module-menu-${m.key}") {
                 ModuleMenu(
                     m, Modifier.animateItem(),
-                    onRename = { name -> scope.launch { if (runCatching { core.renameStudyModule(courseId, m.name, name) }.getOrNull() == true) haptics.light() else haptics.reject() }; moduleMenu = null },
+                    onRename = { name, said ->
+                        scope.launch {
+                            val ok = runCatching { core.renameStudyModule(courseId, m.name, name) }.getOrNull() == true
+                            if (ok) { haptics.light(); moduleMenu = null } else haptics.reject()
+                            said(if (ok) null else StudyRules.NAME_NOT_READ)
+                        }
+                    },
                     onDelete = {
                         haptics.tick(); moduleMenu = null
                         scope.launch { runCatching { core.removeStudyModule(courseId, m.name) }.getOrNull()?.let { removed = it } }
@@ -652,14 +658,21 @@ internal fun StudyPane(
                     }
                     if (sheet == row.id) item(key = "lesson-sheet-${row.id}") {
                         LessonSheet(
-                            row, m.name, moduleNames, pending[row.id] ?: row.done, StudyRules.planChips(today, if (plannedTap.containsKey(row.id)) plannedTap[row.id] else row.plannedDay), Modifier.animateItem(),
-                            onPlan = { chip ->
-                                if (chip.key == StudyRules.PICK_KEY) { haptics.tick(); pickFor = listOf(row.id) }
-                                else planDay(listOf(row.id), chip.key.toLongOrNull())
+                            row, m.name, moduleNames, pending[row.id] ?: row.done, today,
+                            if (plannedTap.containsKey(row.id)) plannedTap[row.id] else row.plannedDay, Modifier.animateItem(),
+                            onPlan = { key ->
+                                if (key == StudyRules.PICK_KEY) pickFor = listOf(row.id)
+                                else planDay(listOf(row.id), key.toLongOrNull())
                             },
                             onSelect = { haptics.tick(); sheet = null; moduleMenu = null; selecting = setOf(row.id) },
-                            onName = { name -> scope.launch { if (runCatching { core.renameStudyLesson(row.id, name) }.getOrNull() == true) haptics.light() else haptics.reject() } },
-                            onModule = { to -> haptics.light(); sheet = null; opened[StudyRules.moduleKey(courseId, to)] = true; scope.launch { runCatching { core.moveStudyLesson(row.id, to) } } },
+                            onName = { name, said ->
+                                scope.launch {
+                                    val ok = runCatching { core.renameStudyLesson(row.id, name) }.getOrNull() == true
+                                    if (ok) haptics.light() else haptics.reject()
+                                    said(if (ok) null else StudyRules.NAME_NOT_READ)
+                                }
+                            },
+                            onModule = { to -> sheet = null; opened[StudyRules.moduleKey(courseId, to)] = true; scope.launch { runCatching { core.moveStudyLesson(row.id, to) } } },
                             onTick = { tick(row, it) },
                             onDelete = {
                                 haptics.tick(); sheet = null
@@ -745,12 +758,12 @@ internal fun StudyPane(
     ) {
         val picked = selecting.orEmpty()
         SelectBar(
-            picked.size, StudyRules.selectChips(today),
-            onChip = { chip ->
+            picked.size, today,
+            onChoose = { key ->
                 when {
                     picked.isEmpty() -> haptics.reject()
-                    chip.key == StudyRules.PICK_KEY -> { haptics.tick(); pickFor = picked.toList() }
-                    else -> { planDay(picked.toList(), chip.key.toLongOrNull()); selecting = null }
+                    key == StudyRules.PICK_KEY -> pickFor = picked.toList()
+                    else -> { planDay(picked.toList(), key.toLongOrNull()); selecting = null }
                 }
             },
             onCancel = { haptics.tick(); selecting = null },
@@ -784,15 +797,17 @@ internal enum class PlanSheet { FINISH, SESSION, SLOTS }
 
 /**
  * Study fixes (3) slice 3: the bar under the lessons while several are picked: "3 lessons selected" and Cancel, then
- * PLAN FOR… as chips (the week, Pick a day…, Not planned). 48 dp targets; a chip with nothing picked is refused.
+ * one row, **Plan for · Choose a day ›** (walk-through 2026-12-01 A19: not nine chips), opening a sheet with the week,
+ * Pick a day… and Not planned, each saying where the lessons then show. With nothing picked the row is dimmed and says
+ * to pick lessons first. Motion: the sheet rises over a fading scrim (reduced motion: a cross-fade).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SelectBar(n: Int, chips: List<StudyChip>, onChip: (StudyChip) -> Unit, onCancel: () -> Unit) {
+private fun SelectBar(n: Int, today: Long, onChoose: (String) -> Unit, onCancel: () -> Unit) {
     val reduced = Meka.reducedMotion
+    var open by remember { mutableStateOf(false) }
+    if (open && n > 0) NotifyChoiceSheetView(StudyLessonChoiceRules.selectSheet(n, today), onChoose = onChoose, onClose = { open = false })
     Column(
-        // A19 (g4b 6): the bar was the pills' own raised grey, so Today, Tomorrow… read as bare text; the bar is a card
-        // (surface, with a hairline edge) and the pills keep their raised fill.
+        // A19 (g4b 6): the bar is a card (surface, with a hairline edge) under the list.
         Modifier.fillMaxWidth().padding(MekaSpace.m).clip(RoundedCornerShape(MekaRadius.l))
             .background(Meka.colors.surface).border(1.dp, Meka.colors.surfaceRaised, RoundedCornerShape(MekaRadius.l))
             .padding(MekaSpace.m).testTag("study-select-bar"),
@@ -806,10 +821,7 @@ private fun SelectBar(n: Int, chips: List<StudyChip>, onChip: (StudyChip) -> Uni
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
                     .semantics { contentDescription = "Stop selecting" }.minTouch().padding(MekaSpace.xs).testTag("study-select-cancel"))
         }
-        Text(if (n == 0) StudyRules.SELECT_HINT else StudyRules.PLAN_SELECTED, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        os.meka.android.ask.EvenChipRows(MekaSpace.xs, rowGap = MekaSpace.xs) {
-            for (chip in chips) TripPill(chip.label, on = false, tag = "study-select-plan-${chip.label}", description = "${chip.spoken}, $n lessons") { onChip(chip) }
-        }
+        NotifyChoiceRowView(StudyLessonChoiceRules.selectRow(n), Modifier.testTag("study-select-plan"), raised = true, enabled = n > 0) { open = true }
     }
 }
 
@@ -1302,35 +1314,48 @@ private fun ConfirmRow(question: String, yes: String, tag: String, onYes: () -> 
 }
 
 /**
- * Study fixes: a lesson's sheet (a long press), under its row: its name (type a new one), the module it's in (another
- * chip moves it there), Mark done / not done, and Delete, which asks first (then Undo, and Recently deleted).
+ * Study fixes: a lesson's sheet (a long press), under its row. Walk-through 2026-12-01 A19 (g4b 7): rows, each opening
+ * a sheet whose choices say what they do, not nine day chips, an open Rename box and module chips on the page:
+ * **Plan for · Tomorrow ›** (the week, Pick a day…, Not planned and Plan several together), **Name · Pivot tables ›**
+ * (a one-line sheet starting from the name) and, with more than one module, **Module · 2 · Core skills ›**; then Mark
+ * done / not done and Delete, which asks first (then Undo, and Recently deleted). Motion: each sheet rises over a fading
+ * scrim (reduced motion: a cross-fade); a planned day shows on the row in the next frame.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LessonSheet(
-    row: StudyLessonRow, module: String, modules: List<String>, done: Boolean, planChips: List<StudyChip>, modifier: Modifier,
-    onPlan: (StudyChip) -> Unit, onSelect: () -> Unit, onName: (String) -> Unit, onModule: (String) -> Unit, onTick: (Boolean) -> Unit, onDelete: () -> Unit, onDone: () -> Unit,
+    row: StudyLessonRow, module: String, modules: List<String>, done: Boolean, today: Long, plannedDay: Long?, modifier: Modifier,
+    onPlan: (String) -> Unit, onSelect: () -> Unit, onName: (String, (String?) -> Unit) -> Unit, onModule: (String) -> Unit,
+    onTick: (Boolean) -> Unit, onDelete: () -> Unit, onDone: () -> Unit,
 ) {
     var confirming by remember(row.id) { mutableStateOf(false) }
+    var open by remember(row.id) { mutableStateOf(LessonChoice.NONE) }
+    when (open) {
+        LessonChoice.PLAN -> NotifyChoiceSheetView(
+            StudyLessonChoiceRules.planSheet(row.title, plannedDay, today),
+            onChoose = { key -> if (key == StudyLessonChoiceRules.SELECT_KEY) onSelect() else onPlan(key) },
+            onClose = { open = LessonChoice.NONE },
+        )
+        LessonChoice.NAME -> CheckedLineSheetView(
+            StudyLessonChoiceRules.renameSheet(row.title), initial = row.title,
+            canSave = { StudyLessonChoiceRules.canRename(row.title, it) }, maxLength = StudyLessonChoiceRules.MAX_NAME,
+            submit = onName, onClose = { open = LessonChoice.NONE },
+        )
+        LessonChoice.MODULE -> NotifyChoiceSheetView(
+            StudyLessonChoiceRules.moduleSheet(row.title, modules, module),
+            onChoose = onModule, onClose = { open = LessonChoice.NONE },
+        )
+        LessonChoice.NONE -> Unit
+    }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(MekaSpace.m).testTag("study-lesson-sheet"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        // Plan a lesson for a day: Today, Tomorrow or a day this week; it then shows on Today and in the Tomorrow sheet.
-        Text(StudyRules.PLAN_FOR, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        // A15 (g4a 14): "Select several" sat alone on a second row; the chips share out.
-        os.meka.android.ask.EvenChipRows(MekaSpace.xs, rowGap = MekaSpace.xs) {
-            for (chip in planChips) TripPill(chip.label, on = chip.on, tag = "study-lesson-plan-${chip.label}", description = chip.spoken) { if (!chip.on) onPlan(chip) }
-            TripPill(StudyRules.SELECT, tag = "study-lesson-select", description = "Select several lessons to plan together") { onSelect() }
-        }
-        Text(StudyRules.RENAME, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Field(row.title, description = "Rename ${row.title}", modifier = Modifier.testTag("study-lesson-name")) { onName(it) }
+        // Plan a lesson for a day: it then shows on Today and in the Tomorrow sheet.
+        NotifyChoiceRowView(StudyLessonChoiceRules.planRow(plannedDay, today), Modifier.testTag("study-lesson-plan"), raised = true) { open = LessonChoice.PLAN }
+        NotifyChoiceRowView(StudyLessonChoiceRules.nameRow(row.title), Modifier.testTag("study-lesson-name"), raised = true) { open = LessonChoice.NAME }
         if (modules.size > 1) {
-            Text(StudyRules.MOVE_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-            os.meka.android.ask.EvenChipRows(MekaSpace.xs, rowGap = MekaSpace.xs) {
-                for (name in modules) TripPill(name, on = name == module, tag = "study-lesson-module-$name", description = "Move to $name") { if (name != module) onModule(name) }
-            }
+            NotifyChoiceRowView(StudyLessonChoiceRules.moduleRow(module), Modifier.testTag("study-lesson-module"), raised = true) { open = LessonChoice.MODULE }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TripPill(if (done) StudyRules.MARK_UNDONE else StudyRules.MARK_DONE, tag = "study-lesson-mark") { onTick(!done) }
@@ -1346,18 +1371,28 @@ private fun LessonSheet(
     }
 }
 
-/** Study fixes: a module's menu (a long press on its head): Rename (a field starting from its name) and Delete module, asked first. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Which of a lesson's sheets is open (walk-through 2026-12-01 A19). */
+private enum class LessonChoice { NONE, PLAN, NAME, MODULE }
+
+/**
+ * Study fixes: a module's menu (a long press on its head): **Name · 2 · Core skills ›** (walk-through 2026-12-01 A19: a
+ * one-line sheet starting from its name, not an open box on the page) and Delete module, asked first.
+ */
 @Composable
-private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String) -> Unit, onDelete: () -> Unit, onDone: () -> Unit) {
+private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String, (String?) -> Unit) -> Unit, onDelete: () -> Unit, onDone: () -> Unit) {
     var confirming by remember(m.key) { mutableStateOf(false) }
+    var naming by remember(m.key) { mutableStateOf(false) }
+    if (naming) CheckedLineSheetView(
+        StudyLessonChoiceRules.renameSheet(m.name, module = true), initial = m.name,
+        canSave = { StudyLessonChoiceRules.canRename(m.name, it) }, maxLength = StudyLessonChoiceRules.MAX_NAME,
+        submit = onRename, onClose = { naming = false },
+    )
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(MekaSpace.m).testTag("study-module-menu"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text(StudyRules.RENAME, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Field(m.name, description = "Rename ${m.name}", modifier = Modifier.testTag("study-module-name")) { onRename(it) }
+        NotifyChoiceRowView(StudyLessonChoiceRules.nameRow(m.name), Modifier.testTag("study-module-name"), raised = true) { naming = true }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TripPill(StudyRules.DELETE_MODULE, on = confirming, tag = "study-module-delete", description = "Delete ${m.name}") { confirming = !confirming }
             Spacer(Modifier.weight(1f))

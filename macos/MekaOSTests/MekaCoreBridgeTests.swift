@@ -3553,6 +3553,19 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(WeekAheadView.companion.EMPTY.protectedLine)
     }
 
+    func testStudyLessonChoicesReachSwift() {
+        // Walk-through 2026-12-01 A19: a lesson's Plan for menu and the selection bar's are the core's sheets; a pick
+        // sends back only the choice's name (an epoch day, pick, none or several).
+        let rules = StudyLessonChoiceRules.shared
+        let today: Int64 = 20_000
+        let sheet = rules.planSheet(title: "Pivot tables", plannedDay: KotlinLong(value: today + 1), today: today)
+        XCTAssertEqual(sheet.choices.first(where: { $0.lit })?.name, String(today + 1))
+        XCTAssertEqual(sheet.choices.last?.name, rules.SELECT_KEY)
+        XCTAssertEqual(rules.planRow(plannedDay: nil, today: today).value, "Not planned")
+        XCTAssertEqual(rules.selectRow(n: 0).value, "Pick lessons first")
+        XCTAssertEqual(rules.selectSheet(n: 2, today: today).title, "Plan 2 lessons for")
+    }
+
     func testStudyPlanChoicesReachSwift() {
         // Walk-through week 5, A17: Study's plan choices are menus built from the core's sheets; a pick sends back only its
         // chip's key, read by the core to a day or minutes, and When you can study's times toggle one by one.
