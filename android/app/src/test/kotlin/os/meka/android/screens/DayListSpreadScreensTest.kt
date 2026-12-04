@@ -135,13 +135,8 @@ class DayListSpreadScreensTest {
         SemanticsMatcher("described $text") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.contains(text) } == true },
     )
 
-    private fun assertTouchTargets(name: String) {
-        val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .fetchSemanticsNodes()
-            .filter { it.size.height / compose.density.density < 47.5f }
-            .map { n -> (n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?") + " ${(n.size.height / compose.density.density).toInt()} dp" }
-        if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
-    }
+    // Walk-through 2026-12-01 A21: every pill, row, link, chip and glyph on the Day list takes a whole 48 dp tap.
+    private fun assertTouchTargets(name: String) = ScreenShots.assertWholeTargets(compose, name, everyTap = true)
 
     /**
      * Walk-through 2026-11-15 A11: under each column the chips slid sideways and "Fit times from 19:30" was cut to "F".

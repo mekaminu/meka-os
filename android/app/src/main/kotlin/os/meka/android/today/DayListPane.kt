@@ -25,11 +25,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -75,6 +77,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.areaTone
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchWideInPlace
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.BoardAreaRules
@@ -333,7 +336,9 @@ fun DayListPane(
                         .padding(start = MekaSpace.l, end = MekaSpace.xxs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.weight(1f).padding(vertical = MekaSpace.m)) {
+                    // Walk-through 2026-12-01 A21: the whole 48 dp of the bar takes a tap on the field, not only its line
+                    // of type; the words sit centred where they were (the bar was already 48 tall from the "+").
+                    Box(Modifier.weight(1f).heightIn(min = MekaSpace.touch), contentAlignment = Alignment.CenterStart) {
                         if (draft.isEmpty()) Text(inBoard?.placeholder ?: DayListRules.PLACEHOLDER, style = MekaType.body, color = Meka.colors.textTertiary)
                         BasicTextField(
                             value = draft,
@@ -346,13 +351,18 @@ fun DayListPane(
                             cursorBrush = SolidColor(Meka.colors.accent),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { add(draft) }),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = inBoard?.placeholder ?: DayListRules.PLACEHOLDER },
+                            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).focusRequester(focus)
+                                .semantics { contentDescription = inBoard?.placeholder ?: DayListRules.PLACEHOLDER },
                         )
                     }
                     Text(
                         "+", style = MekaType.itemTitle, color = Meka.colors.onAccent,
-                        modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Add") { add(draft); runCatching { focus.requestFocus() } }
-                            .minTouch().clip(CircleShape).background(Meka.colors.accent).padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
+                        // Walk-through 2026-12-01 A21: a whole 48 dp wide tap (it was the 26 dp disc), bleeding over the
+                        // field's free end; the disc is drawn where it was and the field keeps its width.
+                        modifier = Modifier.minTouchWideInPlace().clip(RoundedCornerShape(MekaRadius.pill))
+                            .clickable(role = Role.Button, onClickLabel = "Add") { add(draft); runCatching { focus.requestFocus() } }
+                            .minTouch().wrapContentWidth(Alignment.End).clip(CircleShape).background(Meka.colors.accent).padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
                     )
                 }
                 // In a narrow column the chips take their short names so all three sit whole on one line and every

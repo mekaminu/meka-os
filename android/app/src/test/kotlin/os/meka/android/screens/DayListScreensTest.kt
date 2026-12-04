@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -118,13 +116,8 @@ class DayListScreensTest {
 
     private fun shows(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun assertTouchTargets(name: String) {
-        val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .fetchSemanticsNodes()
-            .filter { it.size.height / compose.density.density < 47.5f }
-            .map { n -> (n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?") + " ${(n.size.height / compose.density.density).toInt()} dp" }
-        if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
-    }
+    // Walk-through 2026-12-01 A21: every pill, row, link, chip and glyph on the Day list takes a whole 48 dp tap.
+    private fun assertTouchTargets(name: String) = ScreenShots.assertWholeTargets(compose, name, everyTap = true)
 
     private fun assertWordsWhole(name: String) {
         ScreenShots.assertNoMidWordBreaks(compose, name)

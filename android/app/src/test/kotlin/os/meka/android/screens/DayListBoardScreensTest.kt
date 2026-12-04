@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -40,6 +40,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.calendar.DAY_LIST_BOARD_TAG
+import os.meka.android.calendar.DAY_LIST_STRIP_TAG
 import os.meka.android.calendar.DayListBoard
 import os.meka.core.domain.DayListBoardRules
 import os.meka.core.domain.BoardArea
@@ -124,12 +125,14 @@ class DayListBoardScreensTest {
         SemanticsMatcher("described $text") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.contains(text) } == true },
     )
 
+    // Walk-through 2026-12-01 A21: every pill, row, link, chip and glyph on the Day list takes a whole 48 dp tap. The
+    // strip's seven day pills (64 tall, about 41 wide on the cover) sit 4 dp apart and fill the strip, so a thumb anywhere
+    // on it lands on a day: they are the one narrow-but-tall target allowed here, like the Agenda's week strip.
     private fun assertTouchTargets(name: String) {
-        val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .fetchSemanticsNodes()
-            .filter { it.size.height / compose.density.density < 47.5f }
-            .map { n -> (n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?") + " ${(n.size.height / compose.density.density).toInt()} dp" }
-        if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
+        val pills = compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(DAY_LIST_STRIP_TAG))).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }.toSet()
+        assertEquals(7, pills.size, "$name: the strip doesn't hold the week's seven days")
+        ScreenShots.assertWholeTargets(compose, name, narrowOk = pills, everyTap = true)
     }
 
     private fun run(theme: ThemeChoice, name: String) {

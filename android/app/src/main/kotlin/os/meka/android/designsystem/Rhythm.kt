@@ -59,6 +59,21 @@ fun Modifier.minTouchSquareInPlace(): Modifier = layout { measurable, constraint
 }
 
 /**
+ * Walk-through 2026-12-01 A21: a small round button at the end of a bar (the Day list's gold "+", about 26 dp wide)
+ * takes a whole 48 dp wide tap but keeps its own width in the layout, so the field beside it keeps its width and
+ * nothing moves: the target bleeds towards the start, over the bar's own free end, and the button stays drawn where
+ * it was. Put it before `clickable`, and `wrapContentWidth(Alignment.End)` after it so the drawn button keeps its place.
+ */
+fun Modifier.minTouchWideInPlace(): Modifier = layout { measurable, constraints ->
+    val t = MekaSpace.touch.roundToPx()
+    val tall = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
+    val natural = measurable.maxIntrinsicWidth(tall).coerceIn(constraints.minWidth, constraints.maxWidth)
+    val wide = maxOf(natural, t)
+    val p = measurable.measure(constraints.copy(minWidth = wide, maxWidth = maxOf(wide, constraints.maxWidth)))
+    layout(natural, p.height) { p.place(natural - p.width, 0) }
+}
+
+/**
  * A glyph button ("⋯", "⌄") is a whole 48 × 48 target with the glyph centred, never only as wide as the glyph
  * (walk-through 2026-11-02 A9: Trip lists' "⋯" had about 10 dp to hit). Put it after `clickable`, like [minTouch].
  */
