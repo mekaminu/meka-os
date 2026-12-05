@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
 import os.meka.core.domain.DayArcKind
 import os.meka.core.domain.WatchFace
@@ -60,10 +61,15 @@ class TodayHeaderRingTest {
     @Test
     fun todayOnA412DpWideScreenShowsTheDayRing() {
         header(412, compact = true)
+        // Walk-through 2026-12-01 A21: the 40 dp face takes a whole 48 dp tap in place, so its node is the 48 dp target
+        // centred on the face; the face itself still draws and lays out at 40 (half the bleed each side).
+        val drawn = WatchFaceRules.headerDp(cover = true)
+        val target = maxOf(drawn, MekaSpace.touch.value.toInt())
         val dial = compose.onNodeWithTag(WATCH_FACE_TAG, useUnmergedTree = true)
-        dial.assertIsDisplayed().assertWidthIsEqualTo(WatchFaceRules.headerDp(cover = true).dp)
+        dial.assertIsDisplayed().assertWidthIsEqualTo(target.dp)
         val greeting = compose.onNodeWithText("Good morning, Meka").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("the ring sits to the right of the greeting", dial.getUnclippedBoundsInRoot().left >= greeting.right)
+        val faceLeft = dial.getUnclippedBoundsInRoot().left + ((target - drawn) / 2f).dp
+        assertTrue("the ring sits to the right of the greeting", faceLeft >= greeting.right)
     }
 
     @Test
