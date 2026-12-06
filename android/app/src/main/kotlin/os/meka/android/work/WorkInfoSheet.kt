@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +53,9 @@ import os.meka.android.designsystem.MotionMath
 
 /** The tag the screen tests find Work mode's ⓘ sheets by. */
 const val WORK_INFO_SHEET_TAG = "work-info-sheet"
+/** Its Close, pinned beside the title, and the words that scroll under it. */
+const val WORK_INFO_CLOSE_TAG = "work-info-close"
+const val WORK_INFO_BODY_TAG = "work-info-body"
 
 /**
  * A Work mode section's label with its ⓘ at the end (walk-through 2026-12-01 A18: the section's explanations sit
@@ -104,20 +109,37 @@ internal fun WorkInfoSheet(title: String, lines: List<String>, onClose: () -> Un
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 620.dp)
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(MekaSpace.m)
+                    .padding(top = MekaSpace.s, bottom = MekaSpace.m)
                     .testTag(WORK_INFO_SHEET_TAG),
-                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                Text(title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                lines.forEachIndexed { i, l ->
-                    Text(LoneWordGlue.kept(l), style = if (i == 0) MekaType.body else MekaType.caption,
-                        color = if (i == 0) Meka.colors.textPrimary else Meka.colors.textSecondary)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                // Walk-through 2026-12-06 A6 (g8 3): Spam protection's ⓘ ran off the bottom with its Close below the fold.
+                // The title and Close are now one row that never scrolls; only the words under them do, and a soft fade
+                // at the foot says there's more.
+                Row(Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MekaType.nowTitle, color = Meka.colors.textPrimary,
+                        modifier = Modifier.weight(1f).semantics { heading() })
                     Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
-                            .minTouch().padding(horizontal = MekaSpace.m))
+                            .minTouch().padding(horizontal = MekaSpace.s).testTag(WORK_INFO_CLOSE_TAG))
+                }
+                val scroll = rememberScrollState()
+                Box(Modifier.weight(1f, fill = false)) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = MekaSpace.m).testTag(WORK_INFO_BODY_TAG),
+                        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                    ) {
+                        lines.forEachIndexed { i, l ->
+                            Text(LoneWordGlue.kept(l), style = if (i == 0) MekaType.body else MekaType.caption,
+                                color = if (i == 0) Meka.colors.textPrimary else Meka.colors.textSecondary)
+                        }
+                    }
+                    if (scroll.canScrollForward) {
+                        val surface = Meka.colors.surface
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(MekaSpace.l)
+                                .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface))),
+                        )
+                    }
                 }
             }
         }

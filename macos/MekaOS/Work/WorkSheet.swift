@@ -345,14 +345,24 @@ struct WorkSheet: View {
                 .buttonStyle(MekaPressStyle())
                 .accessibilityLabel(SpamProtectionRules.shared.INFO_SPOKEN)
                 .popover(isPresented: $spamInfoOpen, arrowEdge: .trailing) {
+                    // Walk-through 2026-12-06 A6 (g8 3): the title and Done stay put; only the words scroll, so a
+                    // long explanation never pushes Done out of reach.
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                        Text(SpamProtectionRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                        ForEach(Array(SpamProtectionRules.shared.infoLines(fold: false).enumerated()), id: \.offset) { i, l in
-                            Text(l).font(i == 0 ? MekaType.body : MekaType.caption)
-                                .foregroundStyle(i == 0 ? palette.textPrimary : palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Text(SpamProtectionRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            Button(MoneyTabs.shared.INFO_DONE) { spamInfoOpen = false }.keyboardShortcut(.defaultAction)
                         }
-                        Button(MoneyTabs.shared.INFO_DONE) { spamInfoOpen = false }.keyboardShortcut(.defaultAction)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                                ForEach(Array(SpamProtectionRules.shared.infoLines(fold: false).enumerated()), id: \.offset) { i, l in
+                                    Text(l).font(i == 0 ? MekaType.body : MekaType.caption)
+                                        .foregroundStyle(i == 0 ? palette.textPrimary : palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 420)
                     }
                     .padding(MekaSpace.m)
                     .frame(width: 360)

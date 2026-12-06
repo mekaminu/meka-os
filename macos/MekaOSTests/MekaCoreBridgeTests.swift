@@ -2150,6 +2150,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-01 A18: the explanations sit behind Spam protection's ⓘ; the Mac's leave out Recognise callers.
         let macInfo = SpamProtectionRules.shared.infoLines(fold: false)
         XCTAssertEqual(macInfo.first, SpamProtectionRules.shared.HINT)
+        // Walk-through 2026-12-06 A6: a short lead, then the detail.
+        XCTAssertEqual(macInfo[1], SpamProtectionRules.shared.HINT_DETAIL)
         XCTAssertEqual(SpamProtectionRules.shared.infoLines(fold: true).count, macInfo.count + 1)
         XCTAssertEqual(SpamProtectionRules.shared.recogniseRow().spoken, "Recognise callers, Allow")
     }

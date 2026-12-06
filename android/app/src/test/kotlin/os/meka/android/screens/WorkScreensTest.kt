@@ -37,6 +37,8 @@ import os.meka.android.work.FAMILY_INFO_TAG
 import os.meka.android.work.ALWAYS_INFO_TAG
 import os.meka.core.domain.WorkPeopleRules
 import os.meka.android.work.WORK_INFO_SHEET_TAG
+import os.meka.android.work.WORK_INFO_CLOSE_TAG
+import os.meka.android.work.WORK_INFO_BODY_TAG
 import os.meka.android.work.WATCH_ADD_GROUP_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -521,6 +523,20 @@ class WorkScreensTest {
         for (line in listOf(SpamProtectionRules.HINT, CallScreeningRules.ONE_SCREENER_LINES.last())) {
             if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)
                     .fetchSemanticsNodes().isEmpty()) fail("Work: Spam protection's ⓘ doesn't say \"${line.take(40)}…\"")
+        }
+        // Walk-through 2026-12-06 A6 (g8 3): the sheet ran off the bottom with no Close in sight. Close sits beside the
+        // title inside the sheet's own bounds, the lead is the short one, and the last line is reached by scrolling.
+        run {
+            val sheet = compose.onNodeWithTag(WORK_INFO_SHEET_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+            val closeBox = compose.onNodeWithTag(WORK_INFO_CLOSE_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+            if (closeBox.top < sheet.top || closeBox.bottom > sheet.bottom || closeBox.height <= 0f) {
+                fail("Work: Spam protection's ⓘ draws its Close outside the sheet ($closeBox in $sheet)")
+            }
+            val lead = compose.onAllNodes(hasText(LoneWordGlue.kept(SpamProtectionRules.HINT)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)),
+                useUnmergedTree = true).fetchSemanticsNodes()
+            if (lead.isEmpty() || lead[0].boundsInWindow.top < closeBox.bottom - 1f) fail("Work: Spam protection's ⓘ lead isn't under its title and Close")
+            val last = hasText(LoneWordGlue.kept(SpamProtectionRules.RECOGNISE_INFO)) and hasAnyAncestor(hasTestTag(WORK_INFO_BODY_TAG))
+            if (compose.onAllNodes(last, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("Work: Spam protection's ⓘ lost Recognise callers")
         }
         compose.onNodeWithTag(WORK_INFO_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-spam-info"))
         compose.onAllNodes(hasText("Close") and hasClickAction() and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)[0]

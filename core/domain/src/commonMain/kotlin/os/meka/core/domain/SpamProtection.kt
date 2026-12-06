@@ -20,7 +20,14 @@ import os.meka.core.sync.FieldValue
 object SpamProtectionRules {
     const val TITLE = "Spam calls"
     /** Work mode → Spam protection's explanation (both apps). */
-    const val HINT = "Spam protection is always on. Blocked numbers never ring, any time of day. A number your network " +
+    const val HINT = "Spam protection is always on. Blocked numbers never ring, any time of day."
+
+    /**
+     * Walk-through 2026-12-06 A6 (g8 3): the ⓘ led with all of this as one nine-line paragraph in body type, so the
+     * sheet ran off the bottom. [HINT] is now the short lead; what's blocked and who always gets through follow it in
+     * the quieter caption type, as the second line.
+     */
+    const val HINT_DETAIL = "A number your network " +
         "can't verify (often spoofed) is blocked before it rings, and an unknown number that calls twice in a week " +
         "without leaving a message, or hangs up on your call assistant, is blocked after the call; each one shows in Activity with Undo. Family, your " +
         "always-notify list, contacts, anyone you called in the last 90 days and the numbers in About you always get " +
@@ -58,7 +65,7 @@ object SpamProtectionRules {
      * on the Fold ([fold]), what Recognise callers reads. The Mac has no calls of its own, so it leaves the last out.
      */
     fun infoLines(fold: Boolean): List<String> =
-        listOf(HINT, InCallWarningRules.SETTINGS_LINE, NumberLookupRules.HINT, SYSTEM_LIST_LINE) +
+        listOf(HINT, HINT_DETAIL, InCallWarningRules.SETTINGS_LINE, NumberLookupRules.HINT, SYSTEM_LIST_LINE) +
             CallScreeningRules.ONE_SCREENER_LINES + if (fold) listOf(RECOGNISE_INFO) else emptyList()
 
     /**

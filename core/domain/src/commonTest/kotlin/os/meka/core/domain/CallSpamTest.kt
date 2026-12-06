@@ -208,6 +208,10 @@ class CallSpamTest {
         val fold = SpamProtectionRules.infoLines(fold = true)
         val mac = SpamProtectionRules.infoLines(fold = false)
         assertEquals(SpamProtectionRules.HINT, fold.first())
+        // Walk-through 2026-12-06 A6 (g8 3): the lead is short (it's drawn in body type), the detail follows it.
+        assertTrue(SpamProtectionRules.HINT.length <= 90, "the ⓘ's lead runs ${SpamProtectionRules.HINT.length} characters")
+        assertEquals(SpamProtectionRules.HINT_DETAIL, fold[1])
+        assertTrue(SpamProtectionRules.HINT_DETAIL.contains("always get through"))
         assertTrue(fold.containsAll(CallScreeningRules.ONE_SCREENER_LINES))
         assertTrue(fold.contains(InCallWarningRules.SETTINGS_LINE) && fold.contains(NumberLookupRules.HINT) && fold.contains(SpamProtectionRules.SYSTEM_LIST_LINE))
         assertEquals(SpamProtectionRules.RECOGNISE_INFO, fold.last())
