@@ -5053,6 +5053,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MoneyPaymentSheet.shared.movedLine(merchant: "Corner Shop", label: "Treats", count: 2), "Moved 2 payments from Corner Shop to Treats")
     }
 
+    /// Week 7 A5: a category keeps its own colour on the Mac too, whatever its rank this month.
+    func testACategoryKeepsItsColourOnTheMac() {
+        let spending = MoneySpending.shared
+        XCTAssertEqual(spending.homeTone(category: MoneyCategory.coffee), 4)
+        XCTAssertEqual(spending.homeTone(category: MoneyCategory.bills), 1)
+        XCTAssertEqual(spending.homeTone(category: MoneyCategory.other), spending.REST)
+    }
+
     /// Slice 3: YOUR CATEGORIES on the Mac's Accounts: the rows, merge targets and Delete's question come from the core.
     func testHisCategoriesManagedOnTheMac() {
         let own = MoneyOwnCategories.shared

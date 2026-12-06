@@ -27,12 +27,35 @@ class MoneySpendingTest {
         MoneySpending.view(partial, "October", spent, 320_000, cats, avg, "usual", 24, 31, 41_000, 95_000, txns, all, today)
 
     @Test
+    fun aCategoryKeepsItsColourWhateverItsRank() {
+        // Week 7 A5 (g2a 6): Coffee was orange in one shot and blue in another, Bills gold then blue, because colours
+        // followed rank. Now a category's colour is its own, so the same categories in another order keep theirs.
+        val one = MoneySpending.view(true, "October", spent, 320_000, cats, 200_000, "usual", 24, 31, null, null, emptyList(), 0, today)
+        val flipped = cats.map { if (it.category == MoneyCategory.COFFEE) cat(MoneyCategory.COFFEE, 900) else it }
+        val many = MoneySpending.view(true, "October", flipped.sumOf { it.pence }, 320_000, flipped, 200_000, "usual", 24, 31, null, null, emptyList(), 0, today)
+        assertEquals("coffee", many.rows.first().key)
+        listOf("coffee", "bills", "groceries", "shopping").forEach { k ->
+            assertEquals(one.rows.first { it.key == k }.tone, many.rows.first { it.key == k }.tone, k)
+        }
+        // Two that share a home: the one earlier in the usual order keeps it, the other takes the next free colour, never
+        // the same as another slice's.
+        val both = listOf(cat(MoneyCategory.TAKEAWAY, 90), cat(MoneyCategory.EATING_OUT, 40))
+        val t = MoneySpending.tones(both)
+        assertEquals(MoneySpending.homeTone(MoneyCategory.EATING_OUT), t["eating_out"])
+        assertTrue(t["takeaway"] != t["eating_out"])
+        // His own colour is never handed to a built-in one.
+        val own = MoneyOwnCategory("own:treats", "Treats", MoneySpending.homeTone(MoneyCategory.COFFEE), MoneyIcon.CUP, 0, false)
+        val withOwn = MoneySpending.tones(listOf(MoneySpendCat(MoneyCategory.OTHER, 5_000, "", false, false, own), cat(MoneyCategory.COFFEE, 30)))
+        assertTrue(withOwn["coffee"] != withOwn[own.key])
+    }
+
+    @Test
     fun theRingGoesBiggestFirstWithOtherAndTheRestQuiet() {
         val v = view()
-        // Other is biggest but always quiet; the next seven categories get the seven colours in turn.
+        // Other is biggest but always quiet; the next seven categories get the seven colours, each its own (week 7 A5).
         val toned = v.slices.filter { it.tone != MoneySpending.REST }
         assertEquals(listOf("groceries", "bills", "shopping", "transport", "coffee", "eating_out", "subscriptions"), toned.map { it.key })
-        assertEquals((0..6).toList(), toned.map { it.tone })
+        assertEquals(listOf(3, 1, 0, 6, 4, 2, 5), toned.map { it.tone })
         // Fees and Kids fold into one quiet "Everything else" slice at the end; Other keeps its own.
         assertEquals(MoneySpending.REST_KEY, v.slices.last().key)
         assertEquals(MoneySpending.REST, v.slices.first { it.key == "other" }.tone)
@@ -106,7 +129,7 @@ class MoneySpendingTest {
         // A category folded into the rest lights the rest's slice.
         assertTrue(MoneySpending.lit(v.slices.last(), "kids", v))
         assertEquals(MoneySpending.REST, MoneySpending.txnTone(v, "kids"))
-        assertEquals(0, MoneySpending.txnTone(v, "groceries"))
+        assertEquals(MoneySpending.homeTone(MoneyCategory.GROCERIES), MoneySpending.txnTone(v, "groceries"))
     }
 
     @Test

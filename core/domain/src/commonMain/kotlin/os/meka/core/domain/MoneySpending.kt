@@ -106,6 +106,52 @@ object MoneySpending {
         MoneyCategory.OTHER, null -> MoneyIcon.DOTS
     }
 
+    /**
+     * Week 7 A5 (g2a 6): a built-in category's own colour, so Coffee is the same colour this month and next, on the cover
+     * and in the review, whatever its rank. Colours used to go to the biggest categories in turn, so a category changed
+     * colour whenever the order did. The common ones each have a colour of their own; rarer ones share a home with one
+     * they seldom sit beside, and [tones] moves the later one on when both show.
+     */
+    fun homeTone(category: MoneyCategory?): Int = when (category) {
+        MoneyCategory.SHOPPING, MoneyCategory.CLOTHES, MoneyCategory.GIVING -> 0
+        MoneyCategory.BILLS, MoneyCategory.HOME, MoneyCategory.FEES -> 1
+        MoneyCategory.EATING_OUT, MoneyCategory.TAKEAWAY -> 2
+        MoneyCategory.GROCERIES, MoneyCategory.HEALTH -> 3
+        MoneyCategory.COFFEE, MoneyCategory.KIDS, MoneyCategory.CASH -> 4
+        MoneyCategory.SUBSCRIPTIONS, MoneyCategory.FUN -> 5
+        MoneyCategory.TRANSPORT, MoneyCategory.FUEL, MoneyCategory.TRAVEL -> 6
+        else -> REST
+    }
+
+    /**
+     * Each category's tone for the month, [sorted] biggest first. Other is always quiet, as is one of his he hid; his own
+     * wear the colour he picked. The biggest built-in ones that fit the colours left get one (the rest share the quiet
+     * "Everything else"), each its [homeTone]; when two want the same, the one earlier in the usual category order keeps
+     * it and the other takes the next free colour, so a colour depends on which categories show, never on their order,
+     * and two slices never share one.
+     */
+    fun tones(sorted: List<MoneySpendCat>): Map<String, Int> {
+        val tones = HashMap<String, Int>()
+        val taken = HashSet<Int>()
+        sorted.forEach { c ->
+            val o = c.own
+            when {
+                c.quiet -> tones[c.key] = REST
+                o != null -> { tones[c.key] = o.tone; taken += o.tone }
+            }
+        }
+        val builtIn = sorted.filter { !it.quiet && it.own == null }
+        val coloured = builtIn.take((TONES - taken.size).coerceAtLeast(0))
+        coloured.sortedBy { it.category.ordinal }.forEach { c ->
+            val home = homeTone(c.category).takeIf { it < TONES } ?: 0
+            val tone = (0 until TONES).map { (home + it) % TONES }.firstOrNull { it !in taken } ?: REST
+            tones[c.key] = tone
+            if (tone != REST) taken += tone
+        }
+        builtIn.drop(coloured.size).forEach { tones[it.key] = REST }
+        return tones
+    }
+
     /** "All 9 ›" folded, [FEWER] open; null when every row already shows. */
     fun allLabel(rows: Int, open: Boolean): String? = when {
         rows <= FOLDED_ROWS -> null
@@ -151,22 +197,7 @@ object MoneySpending {
     ): MoneySpendingView {
         val spent = spentPence.coerceAtLeast(0)
         val sorted = cats.filter { it.pence > 0 }.sortedWith(compareByDescending<MoneySpendCat> { it.pence }.thenBy { it.order }.thenBy { it.label })
-        // Colours go to the biggest categories in turn; Other is always quiet, as is everything past the palette. His own
-        // categories wear the colour he picked, and the rest skip it so two slices never share one.
-        val tones = HashMap<String, Int>()
-        val picked = sorted.mapNotNullTo(HashSet()) { it.own?.takeIf { o -> !o.hidden }?.tone }
-        var next = 0
-        sorted.forEach { c ->
-            val o = c.own
-            tones[c.key] = when {
-                c.quiet -> REST
-                o != null -> o.tone
-                else -> {
-                    while (next in picked) next++
-                    if (next >= TONES) REST else next++
-                }
-            }
-        }
+        val tones = tones(sorted)
         val slices = ArrayList<MoneyRingSlice>()
         var at = 0f
         var restSweep = 0f
