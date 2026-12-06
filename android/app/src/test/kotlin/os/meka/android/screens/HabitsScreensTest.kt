@@ -35,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.MekaDarkColors
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.HabitsPage
@@ -278,14 +279,22 @@ class HabitsScreensTest {
         }
     }
 
-    /** Walk-through 2026-12-01 A19: Showing's sheet lists what each list shows; a pick shows it, + New list adds one. */
-    @Test
+    /**
+     * Walk-through 2026-12-01 A19: Showing's sheet lists what each list shows; a pick shows it, + New list adds one.
+     *
+     * Walk-through 2026-12-06 A6 (g3b 1): the shot was taken on Robolectric's default 320 × 470 screen, not the cover,
+     * and while the sheet was still rising (its fade at part strength), so the page showed through it. Now on the
+     * cover, settled, and the sheet's own colour is checked solid where nothing is drawn on it.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
     fun showingOpensTheListsAndAPickShowsOnlyThatList() {
         val core = prepared(true, ThemeChoice.DARK)
         show(core)
         openSheet("habits-showing")
         if (!inSheet("Before bed")) fail("Showing's sheet doesn't say what Night time shows")
         if (!inSheet("+ New list")) fail("Showing's sheet has no + New list")
+        settle()
+        assertSheetSolid("showing-sheet")
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("habits", "cover-dark-showing-sheet"))
         chooseInSheet("Night time")
         settle()
@@ -297,6 +306,20 @@ class HabitsScreensTest {
         chooseInSheet("+ New list")
         settle()
         compose.onNodeWithTag("habits-add-sheet", useUnmergedTree = true).assertExists()
+    }
+
+    /**
+     * The open sheet is drawn in its own solid colour, not over the page at part strength: right of its short title
+     * (nothing drawn there) the pixel is the Dark surface within a step or two per channel.
+     */
+    private fun assertSheetSolid(name: String) {
+        val px = compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureToImage().toPixelMap()
+        val got = px[px.width - 4, 2].toArgb()
+        val want = MekaDarkColors.surface.toArgb()
+        fun ch(c: Int, s: Int) = (c shr s) and 0xFF
+        val near = listOf(24, 16, 8, 0).all { kotlin.math.abs(ch(got, it) - ch(want, it)) <= 2 }
+        assertTrue(near, "$name: the sheet reads ${Integer.toHexString(got)} where its own colour " +
+            "${Integer.toHexString(want)} should be, so the page shows through it")
     }
 
     /** A setting's sheet is its own window (a second root): open it and wait for it through the main looper. */
