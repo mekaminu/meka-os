@@ -730,6 +730,8 @@ object MoneyRules {
         val partial = shown == thisMonth
         val label = if (partial) "${CivilDate.MONTH_LONG[shown % 12]} so far" else monthLabel(shown)
         val spendCats = ArrayList<MoneySpendCat>()
+        // Week 7 A5: what the rows say over (+) and under (−), summed, for the ring's middle.
+        var rowsDiff = 0L
         val spendDate = CivilDate.fromEpochDay(today)
         val shownSpend = if (ownRules.isEmpty()) spend.mapKeys { it.key.key } else shownSpendOf(cur)
         val catRows = shownSpend.filter { it.value > 0 }.entries.sortedByDescending { it.value }.mapNotNull { (k, p) ->
@@ -749,6 +751,11 @@ object MoneyRules {
             val line = listOfNotNull("$n payment${if (n == 1) "" else "s"}", vs).joinToString(" · ")
             // Item 8: Spending's note against usual where the months allow it ("£20 under usual"), this month too.
             val note = MoneySpendNote.of(
+                c, own = ownC != null, pence = p, payments = n, avg = if (prior.isEmpty()) null else a ?: 0L,
+                usual = if (prior.size == 1) avgName else "usual", partial = partial,
+                dayOfMonth = spendDate.day, daysInMonth = CivilDate.lengthOfMonth(spendDate.year, spendDate.month),
+            )
+            rowsDiff += MoneySpendNote.shownDiff(
                 c, own = ownC != null, pence = p, payments = n, avg = if (prior.isEmpty()) null else a ?: 0L,
                 usual = if (prior.size == 1) avgName else "usual", partial = partial,
                 dayOfMonth = spendDate.day, daysInMonth = CivilDate.lengthOfMonth(spendDate.year, spendDate.month),
@@ -861,6 +868,7 @@ object MoneyRules {
                 },
                 shownDate.day, CivilDate.lengthOfMonth(shownDate.year, shownDate.month),
             ),
+            rowsDiff = if (prior.isEmpty()) null else rowsDiff,
         ).copy(
             // Needs and wants: the same month split in two, for the view chips over the ring.
             needs = MoneyNeeds.view(

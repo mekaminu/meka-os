@@ -58,26 +58,49 @@ object MoneySpendNote {
     fun of(
         category: MoneyCategory, own: Boolean, pence: Long, payments: Int, avg: Long?, usual: String,
         partial: Boolean, dayOfMonth: Int, daysInMonth: Int,
-    ): Note {
-        val count = Note("$payments payment${if (payments == 1) "" else "s"}", MoneyTone.QUIET)
-        if (!own && category == MoneyCategory.OTHER) return Note("$payments without a category", MoneyTone.QUIET)
+    ): Note = judge(category, own, pence, payments, avg, usual, partial, dayOfMonth, daysInMonth).first
+
+    /**
+     * Found and fixing week 7, A5 (g2a 2): the ring's middle said "£61 over usual by the 5th" while every row still showed
+     * its payment count, and "£349 over usual by the 21st" over rows whose overs added to about £212 (small overs under
+     * the threshold, Other's and the unders netted in out of sight). The middle now adds exactly what the rows say: a
+     * row "£132 over usual" counts +£132, "£20 under usual" −£20, "new this month" its whole amount, and a row that says
+     * "as usual", a payment count or "without a category" counts nothing. Same inputs as [of].
+     */
+    fun shownDiff(
+        category: MoneyCategory, own: Boolean, pence: Long, payments: Int, avg: Long?, usual: String,
+        partial: Boolean, dayOfMonth: Int, daysInMonth: Int,
+    ): Long = judge(category, own, pence, payments, avg, usual, partial, dayOfMonth, daysInMonth).second
+
+    /** Before this day of this month no row compares, so neither does the ring's middle ([MoneySpending.centre]). */
+    fun tooEarly(partial: Boolean, dayOfMonth: Int) = partial && dayOfMonth < EARLIEST_DAY
+
+    private fun judge(
+        category: MoneyCategory, own: Boolean, pence: Long, payments: Int, avg: Long?, usual: String,
+        partial: Boolean, dayOfMonth: Int, daysInMonth: Int,
+    ): Pair<Note, Long> {
+        val count = Note("$payments payment${if (payments == 1) "" else "s"}", MoneyTone.QUIET) to 0L
+        if (!own && category == MoneyCategory.OTHER) return Note("$payments without a category", MoneyTone.QUIET) to 0L
         if (avg == null) return count
         val one = usual != "usual"
-        val same = if (one) "about the same as $usual" else "as usual"
-        if (avg <= 0L) return Note(if (one) "none in $usual" else "new this month", MoneyTone.QUIET)
-        if (partial && dayOfMonth < EARLIEST_DAY) return count
+        val same = Note(if (one) "about the same as $usual" else "as usual", MoneyTone.QUIET) to 0L
+        if (avg <= 0L) return Note(if (one) "none in $usual" else "new this month", MoneyTone.QUIET) to roundPounds(pence.coerceAtLeast(0))
+        if (tooEarly(partial, dayOfMonth)) return count
         val lumpy = lumpy(category, own)
         val against = against(category, own, pence, avg, partial, dayOfMonth, daysInMonth)
         val diff = pence - against
         return when {
             diff >= MoneyRules.OVER_MIN_PENCE && pence > against * (1 + MoneyRules.OVER_SHARE) ->
-                Note("${MoneySpending.whole(diff)} over $usual", MoneyTone.OVER)
+                Note("${MoneySpending.whole(diff)} over $usual", MoneyTone.OVER) to roundPounds(diff)
             // A lump not yet out this month isn't "under".
-            partial && lumpy -> Note(same, MoneyTone.QUIET)
-            -diff >= MoneyRules.OVER_MIN_PENCE -> Note("${MoneySpending.whole(-diff)} under $usual", MoneyTone.GOOD)
-            else -> Note(same, MoneyTone.QUIET)
+            partial && lumpy -> same
+            -diff >= MoneyRules.OVER_MIN_PENCE -> Note("${MoneySpending.whole(-diff)} under $usual", MoneyTone.GOOD) to -roundPounds(-diff)
+            else -> same
         }
     }
+
+    /** The whole pounds a note shows, in pence, so the middle's sum is the sum of the figures on the rows. */
+    private fun roundPounds(pence: Long): Long = (pence + 50) / 100 * 100
 
     /**
      * Found and fixing week 5, A13 (g1a 1, g1b 1): Spending counted the council tax paid Thu 1 Oct in its Bills row

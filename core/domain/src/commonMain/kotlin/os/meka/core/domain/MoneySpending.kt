@@ -147,7 +147,7 @@ object MoneySpending {
         partial: Boolean, monthName: String, spentPence: Long, incomePence: Long, cats: List<MoneySpendCat>,
         avgTotal: Long?, usual: String, dayOfMonth: Int, daysInMonth: Int, toGoPence: Long?, leftPence: Long?,
         txns: List<MoneySpendTxn>, allTxns: Int, today: Long, dayPence: List<Pair<Long, Long>>? = null,
-        paceAgainst: Long? = null,
+        paceAgainst: Long? = null, rowsDiff: Long? = null,
     ): MoneySpendingView {
         val spent = spentPence.coerceAtLeast(0)
         val sorted = cats.filter { it.pence > 0 }.sortedWith(compareByDescending<MoneySpendCat> { it.pence }.thenBy { it.order }.thenBy { it.label })
@@ -188,7 +188,7 @@ object MoneySpending {
                 tones.getValue(c.key), c.own?.icon ?: icon(c.key), "${c.label}, ${MoneyRules.fmt(c.pence)}, $pct of spending, ${c.line}",
             )
         }
-        val centre = centre(partial, monthName, spent, avgTotal, usual, dayOfMonth, daysInMonth, paceAgainst)
+        val centre = centre(partial, monthName, spent, avgTotal, usual, dayOfMonth, daysInMonth, paceAgainst, rowsDiff)
         val tiles = buildList {
             add(MoneyTile("Came in", whole(incomePence.coerceAtLeast(0)), lit = incomePence > 0))
             val toGo = toGoPence?.coerceAtLeast(0)
@@ -242,6 +242,9 @@ object MoneySpending {
         return if (p == 0L && share > 0) "<1%" else "$p%"
     }
 
+    /** The ring's middle before this month's rows compare (week 7 A5). */
+    const val TOO_EARLY = "too early to compare"
+
     /** Whole pounds for the headline figures ("£1,840"). */
     fun whole(pence: Long): String = MoneyRules.fmt((pence / 100.0).roundToLong() * 100)
 
@@ -251,7 +254,7 @@ object MoneySpending {
      */
     fun centre(
         partial: Boolean, monthName: String, spent: Long, avgTotal: Long?, usual: String, dayOfMonth: Int, daysInMonth: Int,
-        paceAgainst: Long? = null,
+        paceAgainst: Long? = null, rowsDiff: Long? = null,
     ): MoneyRingCentre {
         val top = if (partial) "Spent so far" else "Spent in $monthName"
         val big = whole(spent)
@@ -260,7 +263,12 @@ object MoneySpending {
         // agrees with the rows under it; a straight pro-rata of the usual month only without them.
         val against = if (partial) paceAgainst ?: avgTotal * dayOfMonth.coerceIn(1, daysInMonth) / daysInMonth.coerceAtLeast(1) else avgTotal
         val by = if (partial) " by the ${ordinal(dayOfMonth)}" else ""
-        val diff = spent - against
+        // Week 7 A5: with the rows' own figures ([MoneySpendNote.shownDiff], summed) the middle says their sum, and
+        // before the rows compare at all it says it's too early rather than a figure no row backs.
+        if (rowsDiff != null && MoneySpendNote.tooEarly(partial, dayOfMonth)) {
+            return MoneyRingCentre(top, big, TOO_EARLY, MoneyTone.QUIET, "$top, $big, $TOO_EARLY")
+        }
+        val diff = rowsDiff ?: (spent - against)
         val (sub, tone) = when {
             diff >= MoneyRules.OVER_MIN_PENCE -> "${whole(diff)} over $usual$by" to MoneyTone.OVER
             -diff >= MoneyRules.OVER_MIN_PENCE -> "${whole(-diff)} under $usual$by" to MoneyTone.GOOD

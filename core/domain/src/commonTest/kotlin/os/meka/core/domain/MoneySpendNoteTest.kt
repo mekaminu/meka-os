@@ -104,4 +104,35 @@ class MoneySpendNoteTest {
         assertEquals(0L, MoneySpendNote.paceAgainst(listOf(c(MoneyCategory.FUN, 5_000, null)), 10, 31))
         assertEquals(3_100L * 10 / 31, MoneySpendNote.paceAgainst(listOf(MoneySpendNote.PaceCat(MoneyCategory.OTHER, true, 500, 3_100)), 10, 31))
     }
+    @Test
+    fun theRingsMiddleIsTheSumOfWhatTheRowsSay() {
+        // Week 7 A5 (g2a 2): the middle adds the rows' own figures, so it never says more than they do.
+        fun d(cat: MoneyCategory, pence: Long, avg: Long?, day: Int = 21, own: Boolean = false) =
+            MoneySpendNote.shownDiff(cat, own, pence, 3, avg, "usual", true, day, 31)
+        // Groceries "£132 over usual" (past its whole month), Transport over its pace, Fuel new, Other unsorted, a bill as usual.
+        val groceries = d(MoneyCategory.GROCERIES, 19_175, 6_000)
+        assertEquals(13_200L, groceries)
+        assertEquals("£132 over usual", MoneySpendNote.of(MoneyCategory.GROCERIES, false, 19_175, 3, 6_000, "usual", true, 21, 31).text)
+        assertEquals(5_800L, d(MoneyCategory.FUEL, 5_810, 0))
+        assertEquals(0L, d(MoneyCategory.OTHER, 5_019, 4_000))
+        assertEquals(0L, d(MoneyCategory.BILLS, 14_200, 14_200))
+        // A small over under the threshold says "as usual", so it counts nothing.
+        assertEquals("as usual", MoneySpendNote.of(MoneyCategory.COFFEE, false, 1_500, 3, 2_000, "usual", true, 21, 31).text)
+        assertEquals(0L, d(MoneyCategory.COFFEE, 1_500, 2_000))
+        // An under counts against.
+        val under = MoneySpendNote.of(MoneyCategory.TAKEAWAY, false, 0, 0, 9_000, "usual", true, 21, 31)
+        assertEquals("£61 under usual", under.text)
+        assertEquals(-6_100L, d(MoneyCategory.TAKEAWAY, 0, 9_000))
+        val sum = groceries + 5_800L - 6_100L
+        val ring = MoneySpending.centre(true, "October", 58_300, 23_400, "usual", 21, 31, rowsDiff = sum)
+        assertEquals("£129 over usual by the 21st", ring.sub)
+        // Before the rows compare (they show payment counts), neither does the middle: no "£61 over usual by the 5th".
+        assertEquals(0L, d(MoneyCategory.GROCERIES, 7_125, 6_000, day = 5))
+        val early = MoneySpending.centre(true, "October", 21_600, 23_400, "usual", 5, 31, rowsDiff = 0)
+        assertEquals(MoneySpending.TOO_EARLY, early.sub)
+        assertEquals(MoneyTone.QUIET, early.tone)
+        // A finished month: the rows' sum too.
+        assertEquals("£40 under usual", MoneySpending.centre(false, "September", 30_000, 23_400, "usual", 30, 30, rowsDiff = -4_000).sub)
+    }
 }
+
