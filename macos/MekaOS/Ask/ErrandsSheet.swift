@@ -67,8 +67,9 @@ struct ErrandsSheet: View {
                 if adding { addForm(page) }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     summaryLine(v)
-                    if !adding, let said {
-                        Text(said.line).font(MekaType.caption)
+                    // What the last add said, while its errands still wait (week 7 A7).
+                    if !adding, let said, let line = rules.saidLine(view: v, line: said.line, ids: said.ids, refused: said.refused) {
+                        Text(line).font(MekaType.caption)
                             .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)

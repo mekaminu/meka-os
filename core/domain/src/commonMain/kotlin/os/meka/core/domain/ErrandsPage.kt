@@ -47,6 +47,24 @@ object ErrandsPageRules {
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: ErrandView): String = if (blank(view)) EMPTY_LINE else view.summary
 
+    /**
+     * Found and fixing, week 7, A7: the line the last add said ("At Butcher: lamb chops") stayed under the summary
+     * after that errand was removed (or ticked off), so the page read "7 errands at 4 places · At Butcher: lamb chops"
+     * with no lamb chops on it. The line stands only while every errand it named still waits; a refused add (no place
+     * typed) keeps its line, since it names nothing on the list. Null: say nothing.
+     */
+    fun saidLine(view: ErrandView, line: String?, ids: List<String>, refused: Boolean): String? {
+        if (line == null) return null
+        if (refused) return line
+        if (ids.isEmpty()) return null
+        val waiting = view.places.flatMap { g -> g.rows.map { it.id } }.toSet()
+        return line.takeIf { ids.all(waiting::contains) }
+    }
+
+    /** [saidLine] for what [ErrandRules.add] gave back. */
+    fun saidLine(view: ErrandView, said: ErrandAdded?): String? =
+        said?.let { saidLine(view, it.line, it.ids, it.refused) }
+
     const val ADD_THINGS = "things"
     val ADD_CHOICES = listOf(
         AddChoice(ADD_THINGS, "Things to do at a place", "The place, a colon, then what to do there, e.g. Tesco: milk, batteries"),

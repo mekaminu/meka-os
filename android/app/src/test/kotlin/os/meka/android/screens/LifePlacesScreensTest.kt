@@ -455,6 +455,9 @@ class LifePlacesScreensTest {
         closeSheet()
         val lost = startedWith - core.errandsView.value.places.flatMap { it.rows }.map { it.id }.toSet()
         if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} errand(s) the page started with; the shot would read as a swap")
+        // Week 7 A7: the last add's "At Butcher: lamb chops" stayed under the summary after Remove took the chops off.
+        until { !shows(hasText("lamb chops", substring = true)) }
+        if (shows(hasText("lamb chops", substring = true))) fail("$name: the page still names the removed lamb chops")
         // Walk-through 2026-11-15 A12 ("errands by-hand = many"): the shot was Many's opening screen; now it shows the
         // page after the hand, the Butcher's new errand on it beside everything the page started with.
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-errands-by-hand")

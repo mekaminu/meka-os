@@ -138,6 +138,22 @@ class ErrandsPageTest {
     }
 
     @Test
+    fun theLastAddsLineGoesOnceItsErrandIsGone() {
+        // Week 7 A7: "7 errands at 4 places · At Butcher: lamb chops" after the lamb chops were removed.
+        val added = ErrandAdded(listOf("a", "b"), "Tesco", "At Tesco: milk and batteries", refused = false, created = listOf("a", "b"))
+        assertEquals("At Tesco: milk and batteries", ErrandsPageRules.saidLine(view, added))
+        val noBatteries = ErrandView(listOf(tesco.copy(rows = tesco.rows.take(1)), post), listOf(stamps), "2 errands at 2 places", 2)
+        assertNull(ErrandsPageRules.saidLine(noBatteries, added))
+        // Ticked off: no longer waiting, so the line goes too.
+        val ticked = ErrandView(listOf(post), listOf(stamps, ErrandRow("a", "milk", "Tesco · done today", true)), "1 errand at Post office", 1)
+        assertNull(ErrandsPageRules.saidLine(ticked, added))
+        // A refused add names nothing on the list, so its line stays.
+        val refused = ErrandAdded(emptyList(), null, "Add a place first", refused = true)
+        assertEquals("Add a place first", ErrandsPageRules.saidLine(ErrandView.EMPTY, refused))
+        assertNull(ErrandsPageRules.saidLine(view, null))
+    }
+
+    @Test
     fun aRowsSheetFindsItsPlaceOrErrandAsItIsNow() {
         assertEquals(tesco, ErrandsPageRules.place(view, ErrandsPageRules.placeKey("tesco")))
         assertNull(ErrandsPageRules.place(view, ErrandsPageRules.placeKey("boots")))

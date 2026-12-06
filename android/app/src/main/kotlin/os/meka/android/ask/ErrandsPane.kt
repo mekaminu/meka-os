@@ -166,8 +166,8 @@ fun ErrandsPane(core: MekaCore, onClose: () -> Unit) {
                             Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
                         }
                     }
-                    // What the last add said, while no sheet is open.
-                    if (!addOpen) Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "errand-line") { l ->
+                    // What the last add said, while no sheet is open and its errands still wait (week 7 A7).
+                    if (!addOpen) Crossfade(ErrandsPageRules.saidLine(v, said), animationSpec = MekaMotion.appear(reduced), label = "errand-line") { l ->
                         l?.let { Text(it, style = MekaType.caption, color = saidColor) }
                     }
                 }

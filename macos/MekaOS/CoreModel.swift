@@ -6522,6 +6522,8 @@ final class CoreModel {
     struct ErrandSaid: Equatable {
         let line: String
         let refused: Bool
+        /// The errands it named, so the line goes once they no longer wait (week 7 A7).
+        var ids: [String] = []
     }
 
     /// Adds "Tesco: milk, batteries" (or "when I'm near …: …"); only Strings cross. No place: nothing is written.
@@ -6531,7 +6533,7 @@ final class CoreModel {
         do {
             let r = try await core.addErrand(text: t)
             if r.refused { MekaHaptics.tick() } else { MekaHaptics.light() }
-            return ErrandSaid(line: r.line, refused: r.refused)
+            return ErrandSaid(line: r.line, refused: r.refused, ids: r.ids)
         } catch {
             lastError = error.localizedDescription
             return nil
