@@ -9192,3 +9192,7 @@ core, server or migration change; ci run 47336621728 green.
 ### Weekly walk-through, week 7 (2026-12-06)
 
 Quality gate (5) of "a quality gate so Meka stops being the tester", Sunday's run. The 492 shots changed since 1 Dec (screens e036574d → 730e849b, CI run 2457 → 2592) in nineteen groups of 21–40, each read in full by a fresh reviewer against docs/design/, the look's six rules and last week's section A. 15 ranked items filed as "Found and fixing, week 7" in docs/reviews/2026-12-06-walkthrough.md (section A; each reviewer's report in C). Design only, no code.
+
+## Found and fixing, week 7
+
+- **A1 slice 1 (2026-12-06):** `CalendarScreensTest` and `WeekAheadScreensTest` seed `ShotLife.BOOK_FAIR` (all day, written as the mirror writes all-day events, UTC midnights) and `ShotLife.DINNER` in their full states, so their Wednesday matches `ShotLife.WEDNESDAY` (Today, the brief, the Day list). Both tests' `weekEvent`/`event(WeekEvent)` now honour `allDay`. The Calendar's by-hand "+1 more" Friday chip "Book fair" renamed "Cake sale" (one book fair in the week). Fold only; fixtures only.

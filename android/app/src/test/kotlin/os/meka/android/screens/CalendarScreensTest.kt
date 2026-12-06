@@ -106,17 +106,21 @@ class CalendarScreensTest {
                 place?.let { put(EventFields.LOCATION, it.fv()) }
             })
         fun weekEvent(e: ShotLife.WeekEvent) =
-            event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar, e.place)
+            if (e.allDay) event(e.id, e.title, utcMidnight(e.day), utcMidnight(e.day + 1), e.calendar, e.place, allDay = true)
+            else event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar, e.place)
         weekEvent(ShotLife.SWIM)
         if (fill != Fill.MANY) return
         // The shots' one week (ShotLife, walk-through A8): the planning meeting on Wednesday morning as the brief and the
         // bedside have it (it was on Thursday here), Thursday's parents' evening as the bedside has it.
         ShotLife.WEEK.drop(1).forEach(::weekEvent)
+        // Walk-through 2026-12-06, A1 (g4a 2): Wednesday as Today, the brief and the Day list have it, the book fair all
+        // day and the dinner with Grandma Rose too (it ended at the swim here, with "7 events" short by two).
+        listOf(ShotLife.BOOK_FAIR, ShotLife.DINNER).forEach(::weekEvent)
         event("ev5", "Inset day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
         event("ev6", "Football training", at(24, 10, 0), at(24, 11, 0), "Kids", place = "Oakfield Rec")
         if (!hand) return
         // Works by hand: four all-day things on Friday, so "+1 more" shows under the first three.
-        event("ev7", "Book fair", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
+        event("ev7", "Cake sale", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
         event("ev8", "Mufti day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
         event("ev9", "Bin day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
     }
@@ -296,7 +300,7 @@ class CalendarScreensTest {
         reach(name, hasText("+1 more") and hasClickAction(), "\"+1 more\"")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !shows(hasText("+1 more")) }
         if (shows(hasText("+1 more"))) fail("$name: \"+1 more\" didn't unfold")
-        listOf("Inset day", "Book fair", "Mufti day", "Bin day").forEach { reach(name, hasText(it), "\"$it\" after +1 more") }
+        listOf("Inset day", "Cake sale", "Mufti day", "Bin day").forEach { reach(name, hasText(it), "\"$it\" after +1 more") }
         assertTouchTargets(name)
 
         // Show on the hidden event.

@@ -95,20 +95,26 @@ class WeekAheadScreensTest {
         if (fill == Fill.EMPTY) return
         var n = 0
         val mirror = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "seed${n++}" }
-        fun event(id: String, title: String, start: Long, end: Long, calendar: String, place: String? = null) =
+        fun event(id: String, title: String, start: Long, end: Long, calendar: String, place: String? = null, allDay: Boolean = false) =
             mirror.commitLocal(EntityTypes.EVENT, id, buildMap {
                 put(EventFields.TITLE, title.fv()); put(EventFields.START_AT, start.fv()); put(EventFields.END_AT, end.fv())
                 put(EventFields.PROVIDER, "google".fv()); put(EventFields.ACCOUNT, "jordan@example.com".fv())
                 put(EventFields.CALENDAR, calendar.fv())
+                if (allDay) put(EventFields.ALL_DAY, true.fv())
                 place?.let { put(EventFields.LOCATION, it.fv()) }
             })
+        fun utcMidnight(day: Int) = LocalDateTime(2026, 10, day, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
         fun event(e: ShotLife.WeekEvent) =
-            event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar, e.place)
+            if (e.allDay) event(e.id, e.title, utcMidnight(e.day), utcMidnight(e.day + 1), e.calendar, e.place, allDay = true)
+            else event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar, e.place)
         // The shots' one week (ShotLife; the walk-through 2026-11-15 A13: the planning meeting was on Thursday here, on
         // Wednesday everywhere else, and Thursday had no parents' evening). The swim first, the "one event" shots' only.
         event(ShotLife.SWIM)
         if (fill != Fill.MANY) return
         ShotLife.WEEK.drop(1).forEach(::event)
+        // Walk-through 2026-12-06, A1 (g5 1): Wednesday as Today and the brief have it, the book fair all day and the
+        // dinner with Grandma Rose too (the card had four of its six events and the week's count was short).
+        listOf(ShotLife.BOOK_FAIR, ShotLife.DINNER).forEach(::event)
         event("ev3", "Dinner with Priya and Jo", at(23, 19, 30), at(23, 22, 0), "Personal")
         event("ev4", "Football training", at(24, 10, 0), at(24, 11, 0), "Kids", place = "Oakfield Rec")
         event("ev5", "Car boot sale", at(25, 8, 0), at(25, 11, 0), "Personal")
