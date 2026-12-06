@@ -183,7 +183,11 @@ class DayListSpreadScreensTest {
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
             val l = layouts.firstOrNull() ?: fail("$name: \"$text\" has no text layout")
-            if (l.hasVisualOverflow || l.isLineEllipsized(l.lineCount - 1)) fail("$name: \"$text\" is cut short")
+            val ellipsized = (0 until l.lineCount).any { l.isLineEllipsized(it) }
+            if (ellipsized || l.multiParagraph.didExceedMaxLines) fail(
+                "$name: \"$text\" is cut short (${l.lineCount} lines, ellipsized $ellipsized, " +
+                    "width ${l.size.width} of ${l.layoutInput.constraints.maxWidth}, node ${n.size.width / compose.density.density} dp)",
+            )
             if (l.lineCount > 2) fail("$name: \"$text\" takes ${l.lineCount} lines in its column")
         }
         assertTrue(shows("Call the school about Friday"), "$name: Wednesday's school call isn't there whole")
