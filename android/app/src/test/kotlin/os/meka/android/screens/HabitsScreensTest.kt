@@ -309,12 +309,13 @@ class HabitsScreensTest {
     }
 
     /**
-     * The open sheet is drawn in its own solid colour, not over the page at part strength: right of its short title
-     * (nothing drawn there) the pixel is the Dark surface within a step or two per channel.
+     * The open sheet is drawn in its own solid colour, not over the page at part strength: three quarters across its
+     * top, right of its short title and clear of the rounded corners (nothing drawn there; ci run 47691663694 read the
+     * scrim in the corner's cut at the far right), the pixel is the Dark surface within a step or two per channel.
      */
     private fun assertSheetSolid(name: String) {
         val px = compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureToImage().toPixelMap()
-        val got = px[px.width - 4, 2].toArgb()
+        val got = px[px.width * 3 / 4, 2].toArgb()
         val want = MekaDarkColors.surface.toArgb()
         fun ch(c: Int, s: Int) = (c shr s) and 0xFF
         val near = listOf(24, 16, 8, 0).all { kotlin.math.abs(ch(got, it) - ch(want, it)) <= 2 }
