@@ -109,7 +109,7 @@ internal fun WorkInfoSheet(title: String, lines: List<String>, onClose: () -> Un
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 620.dp)
                     .navigationBarsPadding()
-                    .padding(top = MekaSpace.s, bottom = MekaSpace.m)
+                    .padding(top = MekaSpace.xs, bottom = MekaSpace.m)
                     .testTag(WORK_INFO_SHEET_TAG),
             ) {
                 // Walk-through 2026-12-06 A6 (g8 3): Spam protection's ⓘ ran off the bottom with its Close below the fold.
@@ -120,7 +120,7 @@ internal fun WorkInfoSheet(title: String, lines: List<String>, onClose: () -> Un
                         modifier = Modifier.weight(1f).semantics { heading() })
                     Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
-                            .minTouch().padding(horizontal = MekaSpace.s).testTag(WORK_INFO_CLOSE_TAG))
+                            .minTouch().padding(horizontal = MekaSpace.m).testTag(WORK_INFO_CLOSE_TAG))
                 }
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f, fill = false)) {
