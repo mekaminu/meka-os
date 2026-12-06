@@ -138,7 +138,7 @@ object LoneWordGlue {
      * held together while that leaves the line somewhere to break.
      */
     fun kept(line: String): String {
-        val s = dotsHeld(leadsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd()))))))
+        val s = inner(line)
         val starts = wordStarts(s)
         if (starts.size < 3) return s
         val base = starts.size - 2
@@ -162,6 +162,26 @@ object LoneWordGlue {
         ) from--
         // When the longer hold doesn't fit, the last two words still go down together as before.
         return (if (from != base) held(s, starts, from, freeDot = true) else null) ?: held(s, starts, base, freeDot = false) ?: s
+    }
+
+    /** [line] with its dates, numbers, quotes, figures, small leading words and dots held, before its last words' hold. */
+    private fun inner(line: String): String = dotsHeld(leadsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd()))))))
+
+    /**
+     * Found and fixing week 7, A6 (g6 3): Shut down's "Renew / the car insurance". A two-line title whose last words'
+     * hold takes every word but the first leaves that word alone on the top line; laid without that hold (its dates,
+     * numbers and small leading words still held), it reads "Renew the car / insurance", the two lines nearer in length.
+     * Null when the hold doesn't do that at this width, or the title without it wouldn't keep two words on its top line.
+     */
+    private fun firstWordFreed(line: String, held: String, lineCount: (String) -> Int): String? {
+        if (!holdsAllButFirst(line)) return null
+        val first = held.indexOf(' ')
+        if (lineCount(held) != 2 || lineCount(held.substring(first + 1)) != 1) return null
+        val loose = inner(line)
+        if (loose == held) return null
+        val second = loose.indexOf(' ', loose.indexOf(' ') + 1)
+        if (second < 0 || lineCount(loose.substring(0, second)) != 1 || lineCount(loose) != 2) return null
+        return loose
     }
 
     /**
@@ -208,6 +228,7 @@ object LoneWordGlue {
         val held = kept(line)
         val free = PhraseGlue.kept(line.trimEnd())
         if (held.length != free.length) return held
+        firstWordFreed(line, held, lineCount)?.let { return it }
         // The last words' hold goes down together whatever the width (its run starts after the last plain space).
         val tail = held.lastIndexOf(' ')
         val leads = held.indices.filter { i -> held[i] == NBSP && i < tail && free[i] == ' ' && leadEnds(held, i) }
@@ -470,6 +491,17 @@ object LoneWordGlue {
         s.indices.filter { i -> !s[i].isSpace() && (i == 0 || s[i - 1].isSpace()) }
 
     private fun Char.isSpace() = this == ' ' || this == NBSP
+
+    /**
+     * True when [line]'s last words' hold takes every word but its first (three words or more: "Renew the car insurance"),
+     * so laid on two lines it would leave the first word alone; [eased] lets that hold go and the last word may then sit
+     * alone instead (found and fixing week 7, A6), which a screen test allows for such a line on two lines.
+     */
+    fun holdsAllButFirst(line: String): Boolean {
+        val held = kept(line)
+        val first = held.indexOf(' ')
+        return first > 0 && held.indexOf(' ', first + 1) < 0 && wordStarts(held).size >= 3
+    }
 
     /** True when [lastLine] (one laid-out line's words, plain or kept) is a single word left alone, for a screen test. */
     fun alone(lastLine: String): Boolean = lastLine.trim().let { it.isNotEmpty() && it.none { c -> c.isSpace() } }

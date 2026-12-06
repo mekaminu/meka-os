@@ -341,6 +341,37 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aTwoLineTitleNeverLeavesItsFirstWordAlone() {
+        // Found and fixing week 7, A6 (g6 3): Shut down's cover read "Renew" alone over "the car insurance".
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        val title = "Renew the car insurance"
+        val held = LoneWordGlue.kept(title)
+        assertEquals("Renew the${nb}car${nb}insurance", held)
+        assertEquals(2, lines(20)(held))
+        val eased = LoneWordGlue.eased(title, lines(20))
+        assertEquals("Renew the${nb}car insurance", eased)
+        assertEquals(2, lines(20)(eased), eased)
+        assertEquals(title, DateGlue.plain(eased))
+        // Wide enough for one line, or so narrow the loose title would take three: exactly as kept.
+        assertEquals(held, LoneWordGlue.eased(title, lines(30)))
+        // Only a line held whole but for its first word may lay its last word alone (the screen test's allowance).
+        assertTrue(LoneWordGlue.holdsAllButFirst(title))
+        assertFalse(LoneWordGlue.holdsAllButFirst("Take the recycling out tonight please"))
+        assertFalse(LoneWordGlue.holdsAllButFirst("Renew insurance"))
+        // A date still stays whole when the first word's hold lets go.
+        val dated = LoneWordGlue.eased("Pay on Thu 22 Oct", lines(12))
+        assertTrue(dated.contains("Thu${nb}22${nb}Oct"), dated)
+        assertEquals("Pay on Thu 22 Oct", DateGlue.plain(dated))
+    }
+
+    @Test
     fun aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot() {
         // Walk-through 2026-12-01, A20 (g3b 12): "3 office days · Alex and Sam off Fri ·" over "8 events · 1 due".
         val line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"

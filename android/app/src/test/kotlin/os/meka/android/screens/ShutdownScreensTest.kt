@@ -244,6 +244,7 @@ class ShutdownScreensTest {
         val titles = v.left.map { it.task.title } + p.rows.map { it.title }
         ScreenShots.assertNoLoneWords(compose, name, titles)
         ScreenShots.assertNoEarlyBreaks(compose, name, titles)
+        ScreenShots.assertNoLoneFirstWord(compose, name, titles)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.left.map { it.task.title } + p.rows.map { it.title }, mustShow = false)

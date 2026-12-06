@@ -611,7 +611,10 @@ object ScreenShots {
                 results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
                     val last = r.lineCount - 1
                     val words = text.substring(r.getLineStart(last), r.getLineEnd(last))
-                    if (LoneWordGlue.alone(words)) alone += "\"${words.trim()}\" alone under \"${DateGlue.plain(text)}\""
+                    // Found and fixing week 7, A6: a title held whole but for its first word, on two lines, keeps two words
+                    // on top ("Renew the car / insurance") rather than leave the first alone (LoneWordGlue.eased).
+                    val freed = r.lineCount == 2 && LoneWordGlue.holdsAllButFirst(DateGlue.plain(text))
+                    if (LoneWordGlue.alone(words) && !freed) alone += "\"${words.trim()}\" alone under \"${DateGlue.plain(text)}\""
                 }
             }
             n.children.forEach { walk(it) }
@@ -645,6 +648,30 @@ object ScreenShots {
         }
         walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         if (early.isNotEmpty()) fail("$name breaks a line early:\n" + early.joinToString("\n") { "- $it" })
+    }
+
+    /**
+     * Found and fixing week 7, A6 (g6 3): Shut down's "Renew" alone over "the car insurance". Fails, naming each, when one
+     * of [texts] of three words or more takes two lines with a single word on its top line (core LoneWordGlue.eased).
+     */
+    fun assertNoLoneFirstWord(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DotBreak.plain(it) }.filter { it.split(' ').size >= 3 }.toSet()
+        val alone = mutableListOf<String>()
+        fun walk(n: SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
+                val results = mutableListOf<TextLayoutResult>()
+                action(results)
+                results.firstOrNull()?.takeIf { it.lineCount == 2 }?.let { r ->
+                    val top = r.layoutInput.text.text.substring(0, r.getLineEnd(0)).trim()
+                    if (top.none { it == ' ' || it == '\u00A0' }) alone += "\"${DateGlue.plain(text)}\" reads \"$top\" alone on its top line"
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        if (alone.isNotEmpty()) fail("$name leaves a title's first word alone:\n" + alone.joinToString("\n") { "- $it" })
     }
 
     /**
