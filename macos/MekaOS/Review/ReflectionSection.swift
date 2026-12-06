@@ -200,7 +200,7 @@ struct ReflectionSection: View {
             // Walk-through 2026-12-06 A6 (g3a 1): the question over what's written, so a long question keeps the row's
             // width instead of wrapping beside "Not written · 4 ideas".
             HStack(spacing: MekaSpace.xs) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1).truncationMode(.tail)
