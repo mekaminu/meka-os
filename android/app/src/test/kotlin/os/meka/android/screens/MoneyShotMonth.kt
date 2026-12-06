@@ -98,6 +98,23 @@ internal object MoneyShotMonth {
      */
     const val FORECAST_LEFT_PENCE = 227_000L
 
+    /**
+     * Walk-through 2026-12-06 A5 (g2b 1): Obi's money check said "2 ideas" on Plan's shots, "Nothing to look at just now"
+     * on the plan-forecast and plan-challenges shots (their own statement, with nothing over usual) and "£300 a year from
+     * 1 of 3 ideas" on the plan-layout shots (nine more coffees), all beside Spending's "Groceries over usual". Every Plan
+     * shot on this month now says the same: Groceries and Fuel over usual, no yearly sum. The more-coffee shots are a
+     * different month and say so in their names.
+     */
+    const val CHECK_TOTAL = "2 ideas"
+    val CHECK_IDEAS = listOf("Groceries over usual", "Fuel over usual")
+
+    /** Fails [name] unless Obi's money check on [core] is this month's ([CHECK_TOTAL], [CHECK_IDEAS]). */
+    fun assertCheck(core: MekaCore, name: String) {
+        val c = core.moneyView.value.check ?: error("$name: Obi's money check isn't on Plan")
+        if (c.empty != null || c.total != CHECK_TOTAL || c.ideas.map { it.title } != CHECK_IDEAS)
+            error("$name: Obi's money check says \"${c.total ?: c.empty}\" ${c.ideas.map { it.title }}, not the Money shots' \"$CHECK_TOTAL\" $CHECK_IDEAS")
+    }
+
     /** The biggest payee without a category first: Hillside Crafts (2 × £12.60) over The Garden Shop (£24.99). */
     val UNSORTED = listOf("Hillside Crafts", "The Garden Shop")
 

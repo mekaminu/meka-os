@@ -66,20 +66,9 @@ class MoneyPlanMoreScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
-        /**
-         * Walk-through 2026-11-15 A13 (g1b 4): OUT / MONTH read £270 on these shots beside £230 on Plan's others (the
-         * Money shots' month, [MoneyShotMonth.FORECAST_OUT_PENCE]); the second shop of each month is now £25.00, so
-         * July to September average £231.90 out, shown as the same £230. (The Money shots' month itself puts Obi's
-         * money check above the forecast and leaves the bars' month names unmeasured on the cover.)
-         */
-        val CURRENT = "Date,Description,Amount\n" +
-            listOf(7, 8, 9, 10).joinToString("") { m ->
-                val mm = m.toString().padStart(2, '0')
-                "01/$mm/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
-                    "05/$mm/2026,SALARY OAKFIELD LTD,2500.00\n" +
-                    "09/$mm/2026,TESCO STORES 2041,-64.90\n" +
-                    (if (m < 10) "28/$mm/2026,TESCO STORES 2041,-25.00\n" else "")
-            }
+        // Walk-through 2026-12-06 A5 (g2b 1): these shots read the Money shots' month ([MoneyShotMonth.fill]); their own
+        // statement (council tax, pay and two shops a month) had nothing over usual, so Obi's money check said "Nothing to
+        // look at just now" here beside "2 ideas" on Plan's other shots and Spending's "Groceries over usual".
         /**
          * Slice 2: a week away on the card in invented statements — two payments abroad, each with a foreign fee.
          * Walk-through 2026-11-08 A32: they end on the day the other Money shots' statements end (they ended on 13).
@@ -91,8 +80,8 @@ class MoneyPlanMoreScreensTest {
             "19/10/2026,NON-STERLING TRANSACTION FEE,-1.20\n" +
             "20/10/2026,MERCADO CENTRAL 23.10 EUR,-20.00\n" +
             "20/10/2026,NON-STERLING TRANSACTION FEE,-0.60\n"
-        /** [CARD]'s account: the Platinum card Accounts and Bills list on the other Money shots. */
-        const val CARD_NAME = "Platinum card"
+        /** [CARD]'s account: the Platinum Card Accounts and Bills list on the other Money shots (the week abroad joins its statement). */
+        const val CARD_NAME = MoneyShotMonth.CARD_NAME
         /** The last day of [CARD], the day every Money shot's statements run to. */
         const val LAST_DAY = "20/10/2026"
     }
@@ -108,7 +97,7 @@ class MoneyPlanMoreScreensTest {
         runBlocking {
             core.tick()
             core.openMoney()
-            check(!core.importMoneyStatement("Current account", CURRENT).refused)
+            MoneyShotMonth.fill(core)
             // Walk-through 2026-11-22 A13 (g1b 8): the card is the Money shots' own Platinum card; "Credit card" was
             // a card Accounts and Bills never list.
             if (card) check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
@@ -121,6 +110,8 @@ class MoneyPlanMoreScreensTest {
             }
         }
         settle()
+        // Walk-through 2026-12-06 A5: the same money check as every Plan shot on this month (a week abroad adds no idea).
+        MoneyShotMonth.assertCheck(core, if (card) "plan-challenges" else "plan-forecast")
         return core
     }
 

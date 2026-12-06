@@ -295,6 +295,7 @@ class MoneyScreensTest {
     fun coverPlan() {
         shoot("cover-dark-plan", Fill.MANY, tab = MoneyTab.PLAN)
         checkHasItsBigLine("cover-dark-plan")
+        MoneyShotMonth.assertCheck(shotCore, "cover-dark-plan")
         checkOneUsualAndShootWhatIf()
     }
 
@@ -386,6 +387,7 @@ class MoneyScreensTest {
     fun innerPlan() {
         shoot("inner-dark-columns-plan", Fill.MANY, tab = MoneyTab.PLAN)
         checkHasItsBigLine("inner-dark-columns-plan")
+        MoneyShotMonth.assertCheck(shotCore, "inner-dark-columns-plan")
         // Walk-through 2026-11-15 A13: one OUT / MONTH on every Plan shot.
         val out = shotCore.moneyView.value.forecast?.outRounded
         if (out != MoneyShotMonth.FORECAST_OUT_PENCE) fail("OUT / MONTH is ${out}p, not the Money shots' ${MoneyShotMonth.FORECAST_OUT_PENCE}p")

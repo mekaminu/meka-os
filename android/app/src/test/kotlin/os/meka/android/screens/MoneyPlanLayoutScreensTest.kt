@@ -70,6 +70,8 @@ class MoneyPlanLayoutScreensTest {
          * The Money shots' month ([MoneyShotMonth], so OUT / MONTH is the same £230 as on every Plan shot; walk-through
          * 2026-11-15 A13: this statement's own months made it £280) with nine more coffees in October, so twelve Costa
          * Coffees in the last 30 days make Obi's habit idea and its sheet lists six with "more" under them.
+         * Walk-through 2026-12-06 A5 (g2b 1): that is a different month from every other Plan shot's (whose money check
+         * says [MoneyShotMonth.CHECK_TOTAL]), so these shots' names say "more-coffee".
          */
         val CURRENT = MoneyShotMonth.CURRENT +
             listOf(1, 2, 5, 6, 7, 8, 9, 10, 12).joinToString("") { d -> "${d.toString().padStart(2, '0')}/10/2026,COSTA COFFEE,-3.40\n" }
@@ -145,8 +147,8 @@ class MoneyPlanLayoutScreensTest {
         // Obi's money check as the mockup: the brass head card with the yearly total, the lead idea as its own card (its
         // why and buttons on the page), the rest one-line rows; the payments behind each live in its sheet.
         scrollTo("money-check-card")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-layout"))
-        ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-layout")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-more-coffee"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-more-coffee")
         assertTrue(shows("money-check-total"), "the money check leads with what the ideas save a year")
         // Walk-through 2026-11-22 A5: "£300 a year from 3 ideas" was the coffee idea alone; the line says how many add to it.
         run {
@@ -178,8 +180,8 @@ class MoneyPlanLayoutScreensTest {
         tap("money-idea-${idea.id}")
         assertTrue(shows("money-idea-sheet"), "an idea's row should open its sheet")
         assertTrue(showsLaid(idea.why) && shows("money-idea-behind"), "the idea's sheet says why, with the payments behind it")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-idea"))
-        ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-idea")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-more-coffee-idea"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-more-coffee-idea")
         // Walk-through A26: the payments sit flush with the heading (names under the title, amounts ending under the
         // figure) and a list cut at six says how many more.
         fun box(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
@@ -256,6 +258,6 @@ class MoneyPlanLayoutScreensTest {
         open()
         pick(MoneyTab.PLAN)
         assertTrue(shows("money-check-card") || shows("money-save-card"))
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-plan-layout"))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-plan-more-coffee"))
     }
 }
