@@ -92,6 +92,8 @@ class LifeAuditReviewTest {
         val r = LifeAuditReviewRules.review(listOf("Personal"), items, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), now, cal)!!
         assertEquals("1 email waiting on you", r.summary)
         assertTrue(r.lines[1].line.startsWith("1 email · 1 needs a reply, from Alex Green"))
+        // Mail's line over the card counts the same one email.
+        assertEquals("1 email waiting on you", MailAutoDraftRules.waitingLine(listOf(email("2", "Sam", d(10, 14)), scam), now))
     }
 
     @Test

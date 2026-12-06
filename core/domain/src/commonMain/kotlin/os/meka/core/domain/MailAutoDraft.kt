@@ -179,7 +179,9 @@ object MailAutoDraftRules {
      * [noReplyLine] (found and fixing week 6, A5: never the all-clear over 7 waiting); [NONE_WAITING] only when none waits.
      */
     fun waitingLine(items: List<MailItem>, nowMs: Long): String {
-        val showing = MailNeedsRules.showingSorted(items, nowMs)
+        // Found and fixing week 7, A3: what Needs you lists to answer, the possible scams left out (their own box), so
+        // Mail's line and the life audit's card say the same 6.
+        val showing = MailScamListRules.toAnswer(MailNeedsRules.showingSorted(items, nowMs))
         return replyLine(showing) ?: if (showing.isEmpty()) NONE_WAITING else noReplyLine(showing.size)
     }
 
