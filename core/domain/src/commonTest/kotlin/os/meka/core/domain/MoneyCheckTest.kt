@@ -70,6 +70,23 @@ class MoneyCheckTest {
     }
 
     @Test
+    fun aHabitsWhySaysWhereItsPaymentsWereSoTheSumAddsUp() {
+        // Found and fixing week 7, A5 (g2a 1, g2b 3): 13 Costa Coffees at £3.40 and one £6.85 Pret A Manger are £51.05;
+        // the sheet lists six £3.40s, so the why names the Pret the sum includes.
+        val mixed = (0 until 13).map { line(oct16 - it, -340, "COSTA COFFEE", MoneyCategory.COFFEE) } +
+            line(oct16 - 9, -685, "PRET A MANGER", MoneyCategory.COFFEE)
+        val h = MoneyCheck.habits(mixed, oct16).single()
+        assertEquals("Coffee 14× in 30 days", h.title)
+        assertEquals("£51.05 in the last 30 days, 13 at Costa Coffee and 1 at Pret A Manger. Halving it is where the yearly saving comes from.", h.why)
+        assertTrue(h.spoken.endsWith(h.why))
+        assertTrue(h.ruleWhy.startsWith("£51.05 in the last 30 days."), "Obi is given the same sum to reword")
+        // Three or more places: the two bought at most, then the rest.
+        val three = mixed + listOf(line(oct16 - 2, -300, "CAFFE NERO", MoneyCategory.COFFEE), line(oct16 - 3, -310, "GAIL'S", MoneyCategory.COFFEE))
+        assertEquals("13 at Costa Coffee, 1 at Caffe Nero and 2 elsewhere", MoneyCheck.habitPlaces(three))
+        assertNull(MoneyCheck.habitPlaces(emptyList()))
+    }
+
+    @Test
     fun theCheckSumsTheSavingsBiggestFirstAndPutsAwayWhatHeAsked() {
         val lines = interest + netflix + music + coffees
         val regular = MoneyTips.regular(lines, oct16)
@@ -86,6 +103,7 @@ class MoneyCheckTest {
         assertEquals("~£290/yr", coffee.figure)
         assertFalse(coffee.why.contains("£290"))
         assertTrue(coffee.why.endsWith("Halving it is where the yearly saving comes from."))
+        assertEquals("£48 in the last 30 days, all at Costa Coffee. Halving it is where the yearly saving comes from.", coffee.why)
         assertTrue(coffee.ruleWhy.endsWith("Halving it saves about £290 a year."))
         assertEquals(1, Regex("£290").findAll(coffee.spoken).count())
         // Not for me on the coffee, Remind me on interest until 30 Oct.

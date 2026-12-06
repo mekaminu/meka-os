@@ -131,7 +131,25 @@ object MoneyCheck {
      * A habit's why as shown: walk-through 2026-11-15 A16, the yearly saving is already the idea's figure and the card's
      * total, so it isn't said a third time ("£350 a year" · "~£350/yr" · "saves about £350 a year").
      */
-    fun habitShown(total: Long): String = "${fmt(total)} in the last 30 days. Halving it is where the yearly saving comes from."
+    fun habitShown(total: Long, places: String? = null): String =
+        "${fmt(total)} in the last 30 days${places?.let { ", $it" }.orEmpty()}. Halving it is where the yearly saving comes from."
+
+    /**
+     * Found and fixing week 7, A5 (g2a 1, g2b 3): where a habit's payments were, so its sum can be checked against the
+     * payments on screen. "Coffee 14× · £50.65" over a sheet of six £3.40 Costa Coffees fit no price, because a £6.85
+     * Pret A Manger sat under "and 8 more"; now "13 at Costa Coffee and 1 at Pret A Manger" (the two places bought at
+     * most, then "N elsewhere"), or "all at Costa Coffee" for one place. Null with no payments.
+     */
+    fun habitPlaces(ls: List<MoneyLine>): String? {
+        if (ls.isEmpty()) return null
+        val by = ls.groupBy { MoneyCategoryRules.merchantLabel(it.merchant) }
+            .map { (name, m) -> name to m.size }
+            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+        if (by.size == 1) return "all at ${by[0].first}"
+        val named = by.take(2).map { (name, n) -> "$n at $name" }
+        val rest = by.drop(2).sumOf { it.second }
+        return if (rest == 0) named.joinToString(" and ") else "${named.joinToString(", ")} and $rest elsewhere"
+    }
 
     /** Coffee, takeaways or eating out often: what halving it saves a year. */
     fun habits(lines: List<MoneyLine>, today: Long): List<MoneyIdea> {
@@ -143,8 +161,9 @@ object MoneyCheck {
             val save = roundTen(total * 12 / 2)
             val title = "${c.label} ${ls.size}× in 30 days"
             val why = habitWhy(total, save)
-            MoneyIdea("habit-${c.key}", MoneyIdeaKind.HABIT.key, title, yearly(save), save, habitShown(total), behind(ls), ACT_CAP_LABEL, ACT_CAP,
-                lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. ${habitShown(total)}", ruleWhy = why)
+            val shown = habitShown(total, habitPlaces(ls))
+            MoneyIdea("habit-${c.key}", MoneyIdeaKind.HABIT.key, title, yearly(save), save, shown, behind(ls), ACT_CAP_LABEL, ACT_CAP,
+                lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. $shown", ruleWhy = why)
         }.sortedByDescending { it.savePence }.take(MoneyTips.MAX_PER_KIND)
     }
 
@@ -201,8 +220,9 @@ object MoneyCheck {
             val save = roundTen(total * 12 / 2)
             val title = "${c.name} ${ls.size}× in 30 days"
             val why = habitWhy(total, save)
-            MoneyIdea("habit-" + MoneyOwnPlan.ideaKey(c), MoneyIdeaKind.HABIT.key, title, yearly(save), save, habitShown(total), behind(ls),
-                ACT_CAP_LABEL, ACT_CAP, lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. ${habitShown(total)}",
+            val shown = habitShown(total, habitPlaces(ls))
+            MoneyIdea("habit-" + MoneyOwnPlan.ideaKey(c), MoneyIdeaKind.HABIT.key, title, yearly(save), save, shown, behind(ls),
+                ACT_CAP_LABEL, ACT_CAP, lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. $shown",
                 ruleWhy = why)
         }.sortedByDescending { it.savePence }.take(MoneyTips.MAX_PER_KIND)
     }
