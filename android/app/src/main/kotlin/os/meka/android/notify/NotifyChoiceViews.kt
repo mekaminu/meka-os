@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,11 +66,13 @@ const val NOTIFY_CHOICE_SHEET_TAG = "notify-choice-sheet"
  * A Notifications choice row (walk-through week 5, A17: no open chip rows on a page): one card row, the title on the
  * left, what's chosen on the right ("Morning brief" · "Digest"), and ›; a tap opens [NotifyChoiceSheetView].
  * [raised] draws it on the raised surface, for a row inside a card (Habits' open habit). With [enabled] false it is
- * dimmed, without ›, and opens nothing.
+ * dimmed, without ›, and opens nothing. With [stacked] the value reads under the title (Reflect's questions), so a
+ * long title keeps the row's width.
  */
 @Composable
 internal fun NotifyChoiceRowView(
-    row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, onOpen: () -> Unit,
+    row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, stacked: Boolean = false,
+    onOpen: () -> Unit,
 ) {
     // Walk-through 2026-11-22, A22 (g5a 12): in Light a page-level choice row (Autonomy's Pause everything, Notifications'
     // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
@@ -85,8 +88,18 @@ internal fun NotifyChoiceRowView(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-        Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1)
+        if (stacked) {
+            // Walk-through 2026-12-06 A6 (g3a 1): a long title beside a long value ("One thing that matters next week"
+            // beside "Not written · 4 ideas") was squeezed to a four-line column; stacked, the title has the row's width
+            // and what's written reads under it.
+            Column(Modifier.weight(1f)) {
+                Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
+                Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else {
+            Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
+            Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1)
+        }
         // A row that can't be chosen now (Family's reminder whose task is off) is dimmed, with no › and no sheet.
         if (enabled) Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
     }

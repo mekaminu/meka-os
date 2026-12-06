@@ -196,13 +196,13 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
         ReflectAsk.NONE -> Unit
     }
     Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        NotifyChoiceRowView(ReflectAnswerRules.row(r.wentWellPrompt, wentWell, r.wentWellHints.size), Modifier.testTag("reflect-went-well"), raised = true) {
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.wentWellPrompt, wentWell, r.wentWellHints.size), Modifier.testTag("reflect-went-well"), raised = true, stacked = true) {
             act.tick(); asking = ReflectAsk.WENT_WELL
         }
-        NotifyChoiceRowView(ReflectAnswerRules.row(r.dropPrompt, drop, r.dropHints.size), Modifier.testTag("reflect-drop"), raised = true) {
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.dropPrompt, drop, r.dropHints.size), Modifier.testTag("reflect-drop"), raised = true, stacked = true) {
             act.tick(); asking = ReflectAsk.DROP
         }
-        NotifyChoiceRowView(ReflectAnswerRules.row(r.mattersPrompt, matters, r.mattersHints.size), Modifier.testTag("reflect-matters"), raised = true) {
+        NotifyChoiceRowView(ReflectAnswerRules.row(r.mattersPrompt, matters, r.mattersHints.size), Modifier.testTag("reflect-matters"), raised = true, stacked = true) {
             act.tick(); asking = ReflectAsk.MATTERS
         }
         // Walk-through 2026-12-01 A16/A19: in the page's ink, a row like the others, never a second gold button.

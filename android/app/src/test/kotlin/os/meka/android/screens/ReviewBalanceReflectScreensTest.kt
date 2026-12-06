@@ -411,6 +411,9 @@ class ReviewBalanceReflectScreensTest {
                 if (!onScreen(ReflectAnswerRules.value("", r.wentWellHints.size))) fail("$name: went well's row doesn't say its ideas wait")
                 if (onScreen(ReflectAnswerRules.HINT)) fail("$name: an open \"${ReflectAnswerRules.HINT}\" box is on the page")
                 if (compose.onAllNodesWithTag("reflect-hint", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: suggestion chips are open on the page")
+                // Walk-through 2026-12-06 A6 (g3a 1): a question was squeezed by "Not written · 4 ideas" into a
+                // four-line column ("One thing / that / matters next / week"); stacked over its value it keeps the row.
+                assertQuestionsWhole(name, r)
                 scrollTo("Save")
                 shoot("$name-reflect-form")
                 assertLines("$name-reflect-form", fill)
@@ -425,6 +428,26 @@ class ReviewBalanceReflectScreensTest {
                 assertLines("$name-journal", fill)
             }
         }
+    }
+
+    private fun assertQuestionsWhole(name: String, r: os.meka.core.domain.ReflectionView) {
+        listOf(r.wentWellPrompt to r.wentWellHints.size, r.dropPrompt to r.dropHints.size, r.mattersPrompt to r.mattersHints.size).forEach { (q, ideas) ->
+            scrollTo(q)
+            val node = compose.onAllNodes(plainText(q), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+                ?: fail("$name: the question \"$q\" isn't on screen")
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val lines = layouts.firstOrNull()?.lineCount ?: 0
+            if (lines > 2) fail("$name: \"$q\" wraps to $lines lines beside what's written")
+            val value = ReflectAnswerRules.value("", ideas)
+            val under = compose.onAllNodes(plainText(value), useUnmergedTree = true).fetchSemanticsNodes()
+                .any { it.boundsInRoot.top >= node.boundsInRoot.bottom - 1f }
+            if (!under) fail("$name: \"$value\" doesn't read under \"$q\"")
+        }
+    }
+
+    private fun plainText(text: String) = SemanticsMatcher("reads \"$text\"") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { DateGlue.plain(it.text) == text } == true
     }
 
     private fun clickNode(matcher: SemanticsMatcher, what: String) {

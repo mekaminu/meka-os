@@ -197,10 +197,15 @@ struct ReflectionSection: View {
             MekaHaptics.tick()
             asking = ask
         } label: {
+            // Walk-through 2026-12-06 A6 (g3a 1): the question over what's written, so a long question keeps the row's
+            // width instead of wrapping beside "Not written · 4 ideas".
             HStack(spacing: MekaSpace.xs) {
-                Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1).truncationMode(.tail)
+                }
                 Spacer(minLength: MekaSpace.xs)
-                Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1)
                 Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
