@@ -81,11 +81,13 @@ class CoverNowTest {
         assertEquals("Now · ends 17:00", early.label)
         assertEquals(NowAction.JOIN, early.actions.first())
         assertEquals("Then: Send the invoice", early.thenLine)
-        // Twenty minutes in, the task comes first and the workshop is the "then".
+        // Twenty minutes in, the task comes first and the workshop, still on, is "On now" (walk-through week 7, A9:
+        // it isn't "Then", which reads as after the task).
         val later = now(tasks, events, at(13, 20))
         assertEquals(NowKind.TASK, later.kind)
         assertEquals("Anytime today", later.line)
-        assertEquals("Then: Workshop until 17:00", later.thenLine)
+        assertEquals("On now: Workshop until 17:00", later.thenLine)
+        assertEquals("Workshop", later.thenEvent?.title)
         // With no task, the running event stays.
         val alone = now(emptyList(), events, at(15))
         assertEquals(NowKind.EVENT_RUNNING, alone.kind)

@@ -76,7 +76,7 @@ data class NowView(
     val join: JoinLink?,
     val mapsQuery: String?,
     val actions: List<NowAction>,
-    /** The other thing after it: "Then: Standup at 15:00" · "Then: Send the invoice"; null when there's none. */
+    /** The other thing after it: "Then: Standup at 15:00" · "Then: Send the invoice" · "On now: Workshop until 17:00"; null when there's none. */
     val thenLine: String?,
     /** What [thenLine] opens. */
     val thenEvent: CalendarEvent?,
@@ -109,7 +109,8 @@ data class NowView(
  *
  * Actions: an event offers Join (its call link) or else Maps (its place), then Open; a task offers Done, Tomorrow and
  * Open; a session on now or over offers Went and Didn't go (one booked for later has nothing to tap yet). "Then" names
- * the other of the Up next task and the next event (or session), so the second thing is never lost.
+ * the other of the Up next task and the next event (or session), so the second thing is never lost; an event already
+ * on under the task reads "On now: …", as it comes before the task, not after.
  * Hidden events never show: Today's timeline already leaves them out.
  */
 object CoverNowRules {
@@ -120,6 +121,8 @@ object CoverNowRules {
     const val MAX_ACTIONS = 3
     const val CLEAR_LABEL = "You're clear"
     const val NOTHING = "Nothing else planned today"
+    /** Under the task card, an event that is already on: "On now: Workshop until 17:00", not "Then:". */
+    const val ON_NOW = "On now: "
     private const val MIN_MS = 60_000L
 
     fun now(
@@ -220,7 +223,8 @@ object CoverNowRules {
                 val thenLine = when {
                     sessionFirst -> "Then: ${sessionNext!!.heading} at ${hhmm(sessionNext.startMs!!)}"
                     nextEvent != null -> "Then: ${nextEvent.event.title} at ${hhmm(nextEvent.event.startAtMs)}"
-                    running != null -> "Then: ${running.title} until ${hhmm(running.endAtMs)}"
+                    // Walk-through week 7, A9: an event already on isn't "then" (it doesn't come after the task).
+                    running != null -> "$ON_NOW${running.title} until ${hhmm(running.endAtMs)}"
                     else -> null
                 }
                 taskView(t, line, thenLine, thenEvent, needs, today.upNextLate(nowMs), today.upNextLaterMs,
