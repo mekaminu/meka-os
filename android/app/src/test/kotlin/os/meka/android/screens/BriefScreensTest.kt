@@ -184,6 +184,8 @@ class BriefScreensTest {
                 core.addHabit("Read 20 pages", 5, HabitTiming.EVENING, 20, null)
                 core.startFast(ShotLife.fastMinutesAt(7 * 60 + 40)) // the shots' one fast, from 03:45 (Fasting's too)
             }
+            // Found and fixing week 7, A1 (g5 7): the "one" brief is Today's "one" day: the swimming lesson and the MOT to book.
+            if (fill == Fill.ONE) core.addOnBoardSized(ShotLife.ONE_TASK, core.weekBoard.value.todayEpochDay, 30)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -311,6 +313,7 @@ class BriefScreensTest {
             Fill.ONE -> {
                 if (v.dayLines.none { it.title == "Swimming lesson" }) fail("$name: the swimming lesson isn't in Today (${v.dayLines.map { it.title }})")
                 ScreenShots.assertShows(compose, name, "Swimming lesson")
+                if ((v.focusLines + v.dayLines).none { it.title == ShotLife.ONE_TASK }) fail("$name: Today's one task \"${ShotLife.ONE_TASK}\" isn't in the brief")
             }
             Fill.MANY -> {
                 if (v.workLine == null) fail("$name: an office Wednesday, but no work line")

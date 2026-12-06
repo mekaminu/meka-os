@@ -186,6 +186,18 @@ class DayListTest {
         assertEquals("Sunday 8 November", v.title.substringAfter("· "))
     }
 
+    /** Week 7 A1 (g4a 6): the Calendar's "Any time" task read as booked at 16:50 on the open Fold's column. */
+    @Test
+    fun aProjectedStartReadsAsAboutOnItsOwnLine() {
+        val v = DayListRules.view(day(listOf(card(task("a", "Gym", 60), time = "07:00"), card(task("b", "Ring the school", 15)))), 0, timesOn = true)
+        assertEquals(listOf("07:00", "09:00"), v.rows.map { it.time })
+        assertEquals(listOf("07:00", "about 09:00"), v.rows.map { it.lineTime })
+        assertTrue(v.rows[1].spoken.startsWith("Ring the school, about 09:00, 15 min long"))
+        assertTrue(v.rows[0].spoken.startsWith("Gym, 07:00,"))
+        val off = DayListRules.view(day(listOf(card(task("b", "Ring the school", 15)))), 0, timesOn = false)
+        assertNull(off.rows[0].lineTime)
+    }
+
     @Test
     fun timesOffHidesProjectedStartsButKeepsPlannedOnes() {
         val v = DayListRules.view(day(listOf(card(task("a", "Gym", 60), time = "07:00"), card(task("b", "Email")))), 0, timesOn = false)

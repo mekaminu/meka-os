@@ -152,10 +152,10 @@ class TodayScreensTest {
      * swimming lesson while Today's had a "Training" at Oakfield Rec at 18:30 and none of the others. Both seed
      * [ShotLife.WEDNESDAY], written as the calendar mirror does.
      */
-    private fun seedWednesday(store: ReplicaStore) {
+    private fun seedWednesday(store: ReplicaStore, events: List<ShotLife.WeekEvent> = ShotLife.WEDNESDAY) {
         var n = 0
         val mirror = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "wed${n++}" }
-        ShotLife.WEDNESDAY.forEach { e ->
+        events.forEach { e ->
             mirror.commitLocal(EntityTypes.EVENT, e.id, buildMap {
                 put(EventFields.TITLE, e.title.fv())
                 if (e.allDay) {
@@ -411,6 +411,9 @@ class TodayScreensTest {
         // whole Wednesday now: ShotLife's events and its six tasks.
         if (fill == Fill.MANY && events) seedWednesday(store)
         if (fill == Fill.SCHEDULE) seedSchedule(store)
+        // Found and fixing week 7, A1 (g5 7): the brief's "one" day was the swimming lesson and Today's "one" the MOT, two
+        // different Wednesdays. Both are the same quiet day now: the MOT to book and the swimming lesson at 18:30.
+        if (fill == Fill.ONE) seedWednesday(store, listOf(ShotLife.SWIM))
         // Found and fixing week 6, A1 (g3a 5): the empty day's Plan tomorrow read "Thu 22 Oct · nothing planned yet" while
         // every other state, Tomorrow and the bedside give Thursday's 07:00 gym. Today being empty says nothing about
         // tomorrow: every fill has ShotLife's Thursday.

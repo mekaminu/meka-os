@@ -285,6 +285,9 @@ object ShotLife {
 
     /** Thursday's untimed task and the bill due that day (Lists → Renewals), as Tomorrow and the bedside count them. */
     const val RING_SCHOOL = "Ring the school about the trip"
+
+    /** The "one" day's one task (Today's and the brief's, week 7 A1), beside the [SWIM] lesson at 18:30. */
+    const val ONE_TASK = "Book the MOT"
     const val WATER_BILL = "Water bill"
 
     /**

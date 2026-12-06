@@ -31,9 +31,22 @@ data class DayListRow(
      */
     val breakBefore: String? = null,
 ) {
-    /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done". */
+    /**
+     * Found and fixing week 7, A1 (g4a 6): the time on its own line (the open Fold's narrow columns, the Mac's): its own
+     * time as is, a projected start as "about 16:50", so an untimed task the Calendar calls "Any time" isn't read as
+     * booked at 16:50. Null when [time] is.
+     */
+    val lineTime: String?
+        get() = time?.let { if (timeIsSet) it else "$ABOUT$it" }
+
+    /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done"; a projected start is "about 16:50". */
     val spoken: String
-        get() = listOfNotNull(title, time, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
+        get() = listOfNotNull(title, lineTime, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
+
+    companion object {
+        /** What a projected start is prefixed with on its own line and to a screen reader. */
+        const val ABOUT = "about "
+    }
 }
 
 /** The Day list for one day (the approved `docs/design/day-list/Main.dc.html`). */

@@ -345,7 +345,8 @@ struct DayListRowView: View {
     private var stackedLine: some View {
         HStack(alignment: .top, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
-                if let t = row.time {
+                // Week 7 A1 (g4a 6): a projected start reads "about 16:50" on its own line, never as a booked time.
+                if let t = row.lineTime {
                     Text(t).font(MekaType.micro).monospacedDigit()
                         .foregroundStyle(row.timeIsSet ? palette.textSecondary : palette.textTertiary)
                 }

@@ -527,7 +527,8 @@ private fun DayListRowView(
         } else CompleteButton(r.id, r.title, tick, size = 22.dp, settle = true, touch = 48.dp)
         if (stacked) {
             Column(Modifier.weight(1f).padding(end = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                r.time?.let { t ->
+                // Week 7 A1 (g4a 6): a projected start reads "about 16:50" on its own line, never as a booked time.
+                r.lineTime?.let { t ->
                     Text(t, style = MekaType.caption, maxLines = 1, color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
                 }
                 Text(
