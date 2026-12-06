@@ -59,27 +59,26 @@ object MailAutoDraftRules {
      */
     fun shownLine(line: String?, auditSummary: String?): String? {
         if (line == NONE_WAITING && auditSummary == LifeAuditReviewRules.CLEAR) return null
-        // Found and fixing week 6, A5: emails wait but none asks a reply, and the card under it already counts them
-        // ("… · 7 emails waiting on you"): say only what's new, tied to its number.
+        // Found and fixing week 6, A5 / week 7, A2: emails wait but none asks a reply, and the card under it already
+        // counts them ("… · 7 emails waiting on you"): the card says it once. "None of the 7 needs a reply" read as the
+        // opposite of the card's 7 and the account's "7 need you", so nothing is drawn over it.
         val n = noReplyCount(line) ?: return line
-        return if (auditSummary != null && waitingPhrase(n) in auditSummary.split(" · ")) noneOf(n) else line
+        return if (auditSummary != null && waitingPhrase(n) in auditSummary.split(" · ")) null else line
     }
 
     /** "7 emails waiting on you" (the life audit's own words for the same emails). */
     private fun waitingPhrase(n: Int) = (if (n == 1) "1 email" else "$n emails") + " waiting on you"
 
-    private const val NO_REPLY_TAIL = " · none needs a reply"
+    /**
+     * "7 emails waiting on you": emails wait on him, but none asks him for a reply (walk-through week 7, A2: no
+     * "none needs a reply" tail, which read as nothing needing him beside the account's "7 need you").
+     */
+    fun noReplyLine(n: Int): String = waitingPhrase(n)
 
-    /** "7 emails waiting on you · none needs a reply": emails wait on him, but none asks him for a reply. */
-    fun noReplyLine(n: Int): String = waitingPhrase(n) + NO_REPLY_TAIL
-
-    /** Said over the life audit's card that already counts them: "None of the 7 needs a reply". */
-    fun noneOf(n: Int): String = if (n == 1) "The 1 waiting doesn't need a reply" else "None of the $n needs a reply"
-
-    /** The count in a [noReplyLine] or [noneOf] line, else null. */
+    /** The count in a [noReplyLine], else null. */
     private fun noReplyCount(line: String?): Int? {
         if (line == null) return null
-        return (1..999).firstOrNull { line == noReplyLine(it) || line == noneOf(it) }
+        return (1..999).firstOrNull { line == noReplyLine(it) }
     }
 
     /**

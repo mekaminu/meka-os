@@ -106,8 +106,8 @@ class MailAutoDraftTest {
         assertNull(after.rows.first { it.id == "a" }.autoDraft)
         assertNull(after.rows.first { it.id == "a" }.wants)
         assertEquals("1 email needs a reply", after.replyLine)
-        // Found and fixing week 6, A5: two still wait on him, so never the all-clear; it says none asks a reply.
-        assertEquals("2 emails waiting on you · none needs a reply", MailAutoDraftRules.waitingLine(listOf(away, fyi), now))
+        // Found and fixing week 6, A5: two still wait on him, so never the all-clear (week 7, A2: no "none needs a reply").
+        assertEquals("2 emails waiting on you", MailAutoDraftRules.waitingLine(listOf(away, fyi), now))
         assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.waitingLine(emptyList(), now))
 
         // Once he sends (or the send failed and the card came back), the draft doesn't show.
@@ -130,7 +130,7 @@ class MailAutoDraftTest {
         // None waiting: Today stays quiet; Mail says so while an account is connected.
         assertNull(MailAutoDraftRules.todayLine(listOf(fyi), now))
         assertNull(MailAutoDraftRules.todayLine(emptyList(), now))
-        assertEquals("1 email waiting on you · none needs a reply", MailAutoDraftRules.paneLine(listOf(fyi), now, connected = true))
+        assertEquals("1 email waiting on you", MailAutoDraftRules.paneLine(listOf(fyi), now, connected = true))
         assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.paneLine(emptyList(), now, connected = true))
         assertEquals("2 emails need a reply · 1 drafted", MailAutoDraftRules.paneLine(listOf(drafted, plain, fyi), now, connected = true))
         assertNull(MailAutoDraftRules.paneLine(listOf(drafted), now, connected = false))
@@ -141,17 +141,18 @@ class MailAutoDraftTest {
         assertEquals(MailAutoDraftRules.NONE_WAITING, MailAutoDraftRules.shownLine(MailAutoDraftRules.NONE_WAITING, "3 subscriptions"))
         assertEquals("1 email needs a reply", MailAutoDraftRules.shownLine("1 email needs a reply", LifeAuditReviewRules.CLEAR))
         assertNull(MailAutoDraftRules.shownLine(null, LifeAuditReviewRules.CLEAR))
-        // Found and fixing week 6, A5: over the audit's "7 emails waiting on you", the count isn't said again; with no
-        // card, or a card counting differently, the whole line stays. Only reply counts are lit.
+        // Found and fixing week 7, A2: over the audit's "7 emails waiting on you" the line isn't drawn at all (it said
+        // "None of the 7 needs a reply" over the card's 7 and the account's "7 need you"); with no card, or a card
+        // counting differently, the line stays. Only reply counts are lit.
         val seven = MailAutoDraftRules.noReplyLine(7)
-        assertEquals("7 emails waiting on you · none needs a reply", seven)
-        assertEquals("None of the 7 needs a reply", MailAutoDraftRules.shownLine(seven, LifeAuditReviewRules.summary(3, 7, 2, 0)))
-        assertEquals("The 1 waiting doesn't need a reply", MailAutoDraftRules.shownLine(MailAutoDraftRules.noReplyLine(1), "1 email waiting on you"))
+        assertEquals("7 emails waiting on you", seven)
+        assertNull(MailAutoDraftRules.shownLine(seven, LifeAuditReviewRules.summary(3, 7, 2, 0)))
+        assertNull(MailAutoDraftRules.shownLine(MailAutoDraftRules.noReplyLine(1), "1 email waiting on you"))
+        assertEquals("2 emails need a reply", MailAutoDraftRules.shownLine("2 emails need a reply", LifeAuditReviewRules.summary(3, 7, 2, 0)))
         assertEquals(seven, MailAutoDraftRules.shownLine(seven, null))
         assertEquals(seven, MailAutoDraftRules.shownLine(seven, "3 subscriptions"))
         assertEquals(seven, MailAutoDraftRules.shownLine(seven, "17 emails waiting on you"))
         assertTrue(MailAutoDraftRules.calm(seven))
-        assertTrue(MailAutoDraftRules.calm("None of the 7 needs a reply"))
         assertTrue(MailAutoDraftRules.calm(MailAutoDraftRules.NONE_WAITING))
         assertFalse(MailAutoDraftRules.calm("2 emails need a reply · 1 drafted"))
         // Not needed takes it off the count.

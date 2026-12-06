@@ -197,7 +197,6 @@ class MailScreensTest {
     /** Every descriptive line Mail draws through [LoneWordGlue.kept]. */
     private fun lines(v: MailAccountsView): List<String> =
         listOf(MailAccountRules.HEADER) + listOfNotNull(v.emptyLine, v.toConnect, v.repliesLine) +
-            (1..ShotMailToAnswer.size).map { MailAutoDraftRules.noneOf(it) } +
             v.rows.flatMap { listOfNotNull(it.line, it.sortedLine, it.tidyLine) } +
             listOfNotNull(v.autopilot?.title, v.autopilot?.markReadTitle, v.autopilot?.readerReadTitle)
 
@@ -283,13 +282,15 @@ class MailScreensTest {
                 fail("$name: \"${LifeAuditReviewRules.CLEAR}\" beside ${ShotMailToAnswer.size} emails to answer")
         }
         // Found and fixing week 6, A5: with seven to answer, never "No emails waiting on you ✓" above the audit's 7;
-        // the line says none of them asks a reply, the account counts today's 14 tidied and its 7 that need him.
+        // the account counts today's 14 tidied and its 7 that need him. Week 7, A2: the audit's card counts the 7, so
+        // no line over it says "None of the 7 needs a reply" (it read as the opposite of the card and the account).
         if (fill == Fill.ONE || fill == Fill.MANY) {
             if (ScreenShots.anyOnScreen(compose, listOf(LoneWordGlue.kept(MailAutoDraftRules.NONE_WAITING), MailAutoDraftRules.NONE_WAITING)))
                 fail("$name: \"${MailAutoDraftRules.NONE_WAITING}\" over ${ShotMailToAnswer.size} emails to answer")
-            val shown = MailAutoDraftRules.shownLine(v.repliesLine, runBlocking { core.lifeAuditReview() }?.summary)
-                ?: fail("$name: no replies line with mail connected")
-            ScreenShots.assertShows(compose, name, LoneWordGlue.kept(shown))
+            val summary = runBlocking { core.lifeAuditReview() }?.summary
+            MailAutoDraftRules.shownLine(v.repliesLine, summary)?.let { fail("$name: \"$it\" drawn over the audit's \"$summary\"") }
+            if (ScreenShots.anyOnScreen(compose, listOf("None of the ${ShotMailToAnswer.size} needs a reply", "none needs a reply")))
+                fail("$name: says none needs a reply over ${ShotMailToAnswer.size} waiting on him")
             val tidy = v.rows.first { it.label == MailLabel.PERSONAL }.tidyLine.orEmpty()
             if ("nothing tidied today" in tidy || (tidy.startsWith("Autopilot · on") && "tidied ${ShotMailTidied.TOTAL} today" !in tidy))
                 fail("$name: Personal reads \"$tidy\" under a Needs you tile of ${ShotMailTidied.TOTAL} tidied")
