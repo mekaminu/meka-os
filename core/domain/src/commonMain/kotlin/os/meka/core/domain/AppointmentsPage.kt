@@ -5,7 +5,7 @@ package os.meka.core.domain
  * `docs/design/look/LifePage.dc.html`): the title with its ⓘ (what the page does, the nudge in Needs you, that Navilife
  * books nothing and calls no one), one gold + Add (Something you keep up with · A visit you've booked, each a field;
  * A common one, the usual ones to add in one tap), three numbers (due to book, the next booked visit, how many he keeps
- * up with), then **To book** (overdue, due or with no visit noted; always there), **Booked** (soonest first, the day and
+ * up with: the booked ones and the ones not due yet), then **To book** (overdue, due or with no visit noted; always there), **Booked** (soonest first, the day and
  * time on the right, brass within a week) and **Next due** (the rest, when each comes due). A row opens its sheet with
  * its status, Went, a Booked for… field, a Last went… field while no visit is noted, and Remove. Built from the
  * [AppointmentView] both apps already have; nothing new is read or sent. Non-AI, pure.
@@ -136,8 +136,17 @@ object AppointmentsPageRules {
         return PageTile(LifePageRules.until(day, today), "to ${next.title}", day - today <= SOON_DAYS)
     }
 
+    /**
+     * How many he is keeping up with: the booked ones and the ones not due yet (walk-through 2026-12-06 A9: "5 kept up
+     * with" counted the overdue Dentist, and "1 kept up with" sat beside an only appointment that was overdue). One to
+     * book (overdue, due, put off with Not yet, or with no visit noted) is the one thing he isn't keeping up with, so it
+     * is counted in the first number only.
+     */
+    fun keptCount(view: AppointmentView): Int =
+        view.rows.count { it.state == AppointmentState.BOOKED || it.state == AppointmentState.LATER }
+
     private fun keptTile(view: AppointmentView): PageTile {
-        val n = view.rows.size
+        val n = keptCount(view)
         return PageTile(if (n > 0) "$n" else "None", "kept up with", false)
     }
 

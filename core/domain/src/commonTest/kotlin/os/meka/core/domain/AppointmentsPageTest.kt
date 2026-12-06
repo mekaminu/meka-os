@@ -32,10 +32,25 @@ class AppointmentsPageTest {
         val p = AppointmentsPageRules.page(view(), today)
         assertEquals("Appointments", p.title)
         // The first number is the To book card's count (walk-through 2026-11-15 A9); Physio only needs a date, so "to book".
-        assertEquals(listOf("3", "4 days", "5"), p.tiles.map { it.number })
+        // The last is the booked Hygienist and the Optician not due yet; the three to book aren't kept up with.
+        assertEquals(listOf("3", "4 days", "2"), p.tiles.map { it.number })
         assertEquals(listOf("to book", "to Hygienist", "kept up with"), p.tiles.map { it.label })
         assertEquals(listOf(true, true, false), p.tiles.map { it.lit })
         assertEquals(listOf(AppointmentsPageRules.TO_BOOK, AppointmentsPageRules.BOOKED, AppointmentsPageRules.NEXT_DUE), p.cards.map { it.key })
+    }
+
+    @Test
+    fun keptUpWithCountsOnlyTheBookedAndTheNotYetDueNeverOneToBook() {
+        // Walk-through 2026-12-06 A9: "5 kept up with" counted the overdue Dentist; "1 kept up with" beside an only one overdue.
+        val onlyOverdue = AppointmentsPageRules.page(view(listOf(haircut)), today)
+        assertEquals("None" to "kept up with", onlyOverdue.tiles[2].number to onlyOverdue.tiles[2].label)
+        assertEquals("1", onlyOverdue.tiles[0].number)
+        // Put off with Not yet, or with no visit noted: still to book, not kept up with.
+        val putOff = item("a6", "Dentist", months = 6, last = d(5, 13), later = d(11, 30))
+        assertEquals(0, AppointmentsPageRules.keptCount(view(listOf(putOff, physio))))
+        // Booked and not due yet are.
+        assertEquals(2, AppointmentsPageRules.keptCount(view(listOf(hygienist, optician, dentist))))
+        assertEquals("2", AppointmentsPageRules.page(view(listOf(hygienist, optician, dentist)), today).tiles[2].number)
     }
 
     @Test
