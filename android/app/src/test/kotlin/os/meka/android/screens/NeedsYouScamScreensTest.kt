@@ -43,6 +43,7 @@ import os.meka.core.domain.NeedsYouStackRules
 import os.meka.core.domain.MailScamTrashRules
 import os.meka.core.domain.MailSenderRuleRules
 import os.meka.core.domain.NeedsYouGroup
+import os.meka.core.domain.NeedsYouGroupRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.FieldValue
 import os.meka.core.sync.HlcClock
@@ -186,6 +187,14 @@ class NeedsYouScamScreensTest {
         // Scam email never a task, slice 3: a plain Move to Trash (no block) beside it.
         if (!onScreen(MailScamTrashRules.TRASH)) fail("$name: the possible scam doesn't offer ${MailScamTrashRules.TRASH}")
         if (!onScreen(MailNotScamRules.NOT_SCAM)) fail("$name: the possible scam doesn't offer ${MailNotScamRules.NOT_SCAM}")
+        // Walk-through 2026-12-06 A3 (g1a 5): opened, it says only why (the head and the row's flag already say
+        // "Possible scam"), and its lines start on the thin row's text line, not 16 dp left of it.
+        if (onScreen("⚠ ${NeedsYouGroupRules.SCAM_FLAG}")) fail("$name: the opened scam still says ${NeedsYouGroupRules.SCAM_FLAG} a third time")
+        if (!onScreen("Sent from mail-x.example, not invest.example")) fail("$name: the opened scam doesn't say why")
+        val rowLeft = compose.onNodeWithTag("$NEEDS_YOU_MAIL_ROW_TAG-$scam").fetchSemanticsNode().boundsInRoot.left
+        val whyLeft = compose.onNodeWithTag("mail-warning-$scam", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        val textEdge = rowLeft + 16f * compose.density.density
+        if (kotlin.math.abs(whyLeft - textEdge) > 2f) fail("$name: the opened scam's why starts at $whyLeft, not on the row's text line at $textEdge")
         if (!trash) shot(name)
         if (trash) {
             reach(name, ScreenShots.plainText(MailScamTrashRules.TRASH) and hasClickAction(), "Move to Trash")[0]

@@ -157,8 +157,9 @@ struct MailNeedsView: View {
                         if rowOpen { openRows.remove(row.id) } else { openRows.insert(row.id) }
                     }
                     if rowOpen {
+                        // Walk-through 2026-12-06 A3: opened, its lines and answers start on the thin row's text line.
                         rowView(row, head: false)
-                            .padding(.horizontal, MekaSpace.xxs).padding(.bottom, MekaSpace.xs)
+                            .padding(.horizontal, MekaSpace.m).padding(.bottom, MekaSpace.xs)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     }
                 }
@@ -383,7 +384,9 @@ struct MailNeedsRowView: View {
                 // A possible scam (critical) or a real company's "log in yourself" (brass).
                 if let warning = row.warning {
                     // Slice 4: Not a scam fades the line away.
-                    Text(warning).font(MekaType.itemMeta).foregroundStyle(row.scam ? palette.critical : palette.accent)
+                    // Walk-through 2026-12-06 A3: under its thin row (flagged "Possible scam" in its own box) only why.
+                    Text(!head && row.scam ? MailScamListRules.shared.whyLine(warning: warning) : warning)
+                        .font(MekaType.itemMeta).foregroundStyle(row.scam ? palette.critical : palette.accent)
                         .transition(.opacity)
                 }
                 if head { HStack(spacing: MekaSpace.xs) {

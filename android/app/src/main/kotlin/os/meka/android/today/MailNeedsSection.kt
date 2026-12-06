@@ -243,7 +243,9 @@ internal fun MailNeedsSection(
                                     undo(said) { runCatching { core.undoMailItem() } }
                                 }
                             },
-                            modifier = if (boxed) Modifier.padding(bottom = MekaSpace.xs) else Modifier,
+                            // Walk-through 2026-12-06 A3 (g1a 5): opened, its lines and answers start on the thin row's
+                            // text line (16 dp in), as the Draft replies bar already does, not 16 dp left of it.
+                            modifier = if (boxed) Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs) else Modifier,
                         )
                         }
                     }
@@ -357,7 +359,8 @@ internal fun MailNeedsRowView(
             if (warningLine != null) warningScam.value = row.scam
             AnimatedVisibility(warningLine != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
                 lastWarning.value?.let {
-                    Text(needsShown(it), style = MekaType.itemMeta, color = if (warningScam.value) Meka.colors.critical else Meka.colors.accent,
+                    // Walk-through 2026-12-06 A3: under its thin row (flagged "Possible scam" in its own box) only why.
+                    Text(needsShown(if (!head && warningScam.value) os.meka.core.domain.MailScamListRules.whyLine(it) else it), style = MekaType.itemMeta, color = if (warningScam.value) Meka.colors.critical else Meka.colors.accent,
                         modifier = Modifier.testTag("mail-warning-${row.id}"))
                 }
             }
@@ -566,6 +569,9 @@ internal fun MailNeedsRowView(
             MailRowAction.REPLY -> !replying
             else -> true
         }
+        // Walk-through 2026-12-06 A3 (g1a 5): under a thin row the box's fill is the surface, so the pills (the surface
+        // too) read as bare words; there they take the raised fill and show their shape.
+        val pillFill = if (head) null else Meka.colors.surfaceRaised
         FlowRow(
             Modifier.padding(top = MekaSpace.xxs).animateContentSize(MekaMotion.expand(reduced)),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -573,17 +579,17 @@ internal fun MailNeedsRowView(
             actions.shown.filter(::offered).forEach { a ->
                 MailCardPill(
                     pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a),
-                    enabled = !(a == MailRowAction.SUGGEST && suggesting), onClick = { perform(a) },
+                    enabled = !(a == MailRowAction.SUGGEST && suggesting), fill = pillFill, onClick = { perform(a) },
                 )
             }
             if (actions.more.isNotEmpty()) {
                 MailCardPill(
                     if (more) MailRowActionRules.FEWER else MailRowActionRules.MORE, spoken = MailRowActionRules.moreSpoken(more, row),
-                    onClick = { haptics.tick(); more = !more },
+                    fill = pillFill, onClick = { haptics.tick(); more = !more },
                 )
             }
             if (more) actions.more.forEach { a ->
-                MailCardPill(pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a), onClick = { perform(a) })
+                MailCardPill(pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a), fill = pillFill, onClick = { perform(a) })
             }
         }
         // The days unfold on the expand spring (reduced motion: cross-fade); the email leaves once one is tapped.
@@ -592,7 +598,7 @@ internal fun MailNeedsRowView(
                 Text(BoardFeedRules.PICK, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     toDays().forEach { d ->
-                        MailCardPill(d.label, spoken = "${d.spoken}: ${row.subject}", onClick = { choosingDay = false; onToDay?.invoke(d.day) })
+                        MailCardPill(d.label, spoken = "${d.spoken}: ${row.subject}", fill = pillFill, onClick = { choosingDay = false; onToDay?.invoke(d.day) })
                     }
                 }
             }
@@ -643,6 +649,8 @@ private fun MailSendAllBar(
 @Composable
 internal fun MailNeedsPill(
     label: String, spoken: String, quiet: Boolean = false, enabled: Boolean = true, critical: Boolean = false,
+    /** The pill's own fill (null: the surface); in a box, whose fill is the surface, the raised one shows its shape. */
+    fill: androidx.compose.ui.graphics.Color? = null,
     /**
      * Works by hand (quality gate): the slim pill drawn inside a 48 dp touch target, as Lists' chips (Needs you's
      * To a day… chips and every mail card's pills, through [MailCardPill]).
@@ -659,11 +667,11 @@ internal fun MailNeedsPill(
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = spoken }
                 .minTouch()
-                .clip(shape).background(Meka.colors.surface)
+                .clip(shape).background(fill ?: Meka.colors.surface)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
         } else {
             Modifier.clip(shape)
-                .background(Meka.colors.surface)
+                .background(fill ?: Meka.colors.surface)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = spoken }
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
@@ -678,8 +686,9 @@ internal fun MailNeedsPill(
 @Composable
 internal fun MailCardPill(
     label: String, spoken: String, quiet: Boolean = false, enabled: Boolean = true, critical: Boolean = false,
+    fill: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
-) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, touch = true, onClick = onClick)
+) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, fill = fill, touch = true, onClick = onClick)
 
 /**
  * Inbox autopilot, slice 6b-3: "Time to chase" in Needs you — each Waiting for item made from an email whose chase day

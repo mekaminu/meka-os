@@ -31,6 +31,15 @@ class MailScamListTest {
     }
 
     @Test
+    fun underItsFlaggedRowTheWarningSaysOnlyWhy() {
+        // Walk-through 2026-12-06 A3: the box's head and the row's red flag already say "Possible scam".
+        assertEquals("Sent from mail-x.example, not invest.example", MailScamListRules.whyLine(scam))
+        assertEquals("Says Microsoft, sent from formlab.example", MailScamListRules.whyLine("⚠ Possible scam · says Microsoft, sent from formlab.example"))
+        assertEquals("Log in yourself, not from a link", MailScamListRules.whyLine("Log in yourself, not from a link"))
+        assertEquals("⚠ Possible scam · ", MailScamListRules.whyLine("⚠ Possible scam · "))
+    }
+
+    @Test
     fun theScamCardHoldsOnlyTheScamsWithTheirAnswersAndAHeadline() {
         val items = listOf(item("a", warning = scam), item("b", from = "Alex Reed"), item("d", from = "PayPal", warning = scam, at = now - 60_000L))
         val card = assertNotNull(MailScamListRules.card(items, now, cal))

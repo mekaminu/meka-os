@@ -27,6 +27,19 @@ object MailScamListRules {
     fun toAnswer(items: List<MailItem>): List<MailItem> =
         if (items.none(::possibleScam)) items else items.filterNot(::possibleScam)
 
+    /**
+     * Walk-through 2026-12-06 A3 (g1a 5): opened under its thin row, which already says "Possible scam" in red inside
+     * the Possible scams to check box, the warning gives only why: "Sent from mail-x.com, not paypal.com" for
+     * "⚠ Possible scam · sent from mail-x.com, not paypal.com". Any other line (a real company's "log in yourself")
+     * is kept as it is.
+     */
+    fun whyLine(warning: String): String {
+        val prefix = "⚠ ${NeedsYouGroupRules.SCAM_FLAG} · "
+        if (!warning.startsWith(prefix)) return warning
+        val why = warning.removePrefix(prefix).trim()
+        return if (why.isEmpty()) warning else why.replaceFirstChar { it.uppercaseChar() }
+    }
+
     /** "1 possible scam to check" / "3 possible scams to check". */
     fun headline(n: Int): String = if (n == 1) "1 possible scam to check" else "$n possible scams to check"
 
