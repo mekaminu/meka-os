@@ -84,6 +84,16 @@ class LifeAuditReviewTest {
         assertTrue(r.spoken.endsWith("Navilife never pays, cancels or replies on its own."))
     }
 
+    /** Found and fixing week 7, A3: a possible scam isn't an email waiting on him (Needs you keeps it out of Mail to answer). */
+    @Test
+    fun aPossibleScamIsNotWaitingOnYou() {
+        val scam = email("s", "PayPal", d(10, 15)).copy(warning = "⚠ Possible scam · sent from mail-x.example, not paypal.example")
+        val items = listOf(email("1", "Alex Green", d(10, 14), reply = true), scam)
+        val r = LifeAuditReviewRules.review(listOf("Personal"), items, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), now, cal)!!
+        assertEquals("1 email waiting on you", r.summary)
+        assertTrue(r.lines[1].line.startsWith("1 email · 1 needs a reply, from Alex Green"))
+    }
+
     @Test
     fun aSubscriptionAlreadyAddedIsNotCountedTwice() {
         val f = sub("f1", "Streamco", 1099)

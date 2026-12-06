@@ -116,6 +116,7 @@ private fun groupInk(group: NeedsYouGroup): Color = when (group) {
     NeedsYouGroup.MESSAGES -> Meka.colors.calendar1
     NeedsYouGroup.FYI, NeedsYouGroup.CHATS -> Meka.colors.textSecondary
     NeedsYouGroup.MAIL -> Meka.colors.accent
+    NeedsYouGroup.SCAMS -> Meka.colors.critical
     NeedsYouGroup.RENEWALS -> Meka.colors.approval
     NeedsYouGroup.TIDIED -> Meka.colors.success
 }

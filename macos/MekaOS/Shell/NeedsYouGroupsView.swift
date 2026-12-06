@@ -26,6 +26,7 @@ extension NeedsYouGroup {
         case .chats: "person.2"
         case .mail: "envelope"
         case .renewals: "arrow.clockwise"
+        case .scams: "exclamationmark.shield"
         default: "trash"
         }
     }
@@ -38,6 +39,7 @@ extension NeedsYouGroup {
         case .messages: palette.calendar1
         case .fyi, .chats: palette.textSecondary
         case .mail: palette.accent
+        case .scams: palette.critical
         default: palette.success
         }
     }

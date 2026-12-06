@@ -25,6 +25,13 @@ enum class NeedsYouGroup(
     FYI("fyi", "FYI", false, "M12 16v-4M12 8h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"),
     CHATS("chats", "Group chats", false, "M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9"),
     MAIL("mail", "Mail to answer", false, "M4 6h16v12H4zM4 7l8 6 8-6"),
+    /**
+     * Walk-through 2026-12-06, A3: the possible scams waiting on him ([MailScamListRules]) had their rows inside the
+     * green-bin Mail tidied today box, under a heading that says they were dealt with, while the header, the Mail chip
+     * and the foot counted them as waiting. They are their own box now, with a warning icon in the critical ink,
+     * between Mail to answer and the renewals.
+     */
+    SCAMS("scams", MailScamListRules.TITLE, false, "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM12 8v4M12 15.5v.5"),
     RENEWALS("renew", "Renewals found in mail", false, "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"),
     TIDIED("tidy", "Mail tidied today", false, "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"),
 }
@@ -100,6 +107,9 @@ data class NeedsYouGroupFacts(
     /** School emails first, slice 1b: the school's emails waiting ([SchoolNeedsRules.split]) and their peek. */
     val schoolCount: Int,
     val schoolPeek: String,
+    /** Walk-through 2026-12-06 A3: the possible scams waiting ([MailScamListRules.card]) and their peek. */
+    val scamCount: Int = 0,
+    val scamPeek: String = "",
 )
 
 object NeedsYouGroupRules {
@@ -124,7 +134,7 @@ object NeedsYouGroupRules {
     /** The groups open before he has opened or closed any: To decide and Messages. */
     val DEFAULT_OPEN: Set<NeedsYouGroup> = NeedsYouGroup.entries.filter { it.openByDefault }.toSet()
 
-    /** The chip's groups: Decide → From the school and To decide; Reply → Messages; FYI → FYI and Group chats; Mail → the three mail boxes. */
+    /** The chip's groups: Decide → From the school and To decide; Reply → Messages; FYI → FYI and Group chats; Mail → the four mail boxes. */
     fun shows(filter: NeedsYouFilter, group: NeedsYouGroup): Boolean = when (filter) {
         NeedsYouFilter.ALL -> true
         // School emails first, slice 1b: the school's box sits with To decide (the same column on the open Fold), so
@@ -132,7 +142,8 @@ object NeedsYouGroupRules {
         NeedsYouFilter.DECIDE -> group == NeedsYouGroup.DECIDE || group == NeedsYouGroup.SCHOOL
         NeedsYouFilter.REPLY -> group == NeedsYouGroup.MESSAGES
         NeedsYouFilter.FYI -> group == NeedsYouGroup.FYI || group == NeedsYouGroup.CHATS
-        NeedsYouFilter.MAIL -> group == NeedsYouGroup.MAIL || group == NeedsYouGroup.RENEWALS || group == NeedsYouGroup.TIDIED
+        NeedsYouFilter.MAIL -> group == NeedsYouGroup.MAIL || group == NeedsYouGroup.SCAMS || group == NeedsYouGroup.RENEWALS ||
+            group == NeedsYouGroup.TIDIED
     }
 
     /**
@@ -141,7 +152,8 @@ object NeedsYouGroupRules {
      */
     fun side(group: NeedsYouGroup): NeedsYouPart = when (group) {
         NeedsYouGroup.SCHOOL, NeedsYouGroup.DECIDE, NeedsYouGroup.MESSAGES -> NeedsYouPart.LEFT
-        NeedsYouGroup.FYI, NeedsYouGroup.CHATS, NeedsYouGroup.MAIL, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED -> NeedsYouPart.RIGHT
+        NeedsYouGroup.FYI, NeedsYouGroup.CHATS, NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS,
+        NeedsYouGroup.TIDIED -> NeedsYouPart.RIGHT
     }
 
     /** Whether [group]'s box draws in [part]: the whole page holds every group, a column only its side's. */
@@ -342,6 +354,7 @@ object NeedsYouGroupRules {
         if (facts.fyi.isNotEmpty()) add(NeedsYouGroup.FYI)
         if (facts.chatsCount > 0) add(NeedsYouGroup.CHATS)
         if (facts.mailAny) add(NeedsYouGroup.MAIL)
+        if (facts.scamCount > 0) add(NeedsYouGroup.SCAMS)
         if (facts.renewals != null) add(NeedsYouGroup.RENEWALS)
         if (facts.tidiedAny) add(NeedsYouGroup.TIDIED)
     }.let { if (facts.schoolCount > 0) listOf(NeedsYouGroup.SCHOOL) + it else it }.filter { shows(filter, it) }
@@ -369,6 +382,7 @@ object NeedsYouGroupRules {
             NeedsYouGroup.CHATS -> head(group, facts.chatsCount, facts.chatsPeek, isOpen)
             NeedsYouGroup.MAIL -> head(group, facts.mailCount, facts.mailPeek, isOpen,
                 page(facts.mailRows, mailPage).takeIf { facts.mailRows > 0 })
+            NeedsYouGroup.SCAMS -> head(group, facts.scamCount, facts.scamPeek, isOpen)
             NeedsYouGroup.RENEWALS -> head(group, facts.renewals?.size ?: 0, renewalsPeek(facts.renewals.orEmpty()), isOpen)
             NeedsYouGroup.TIDIED -> head(group, facts.tidiedCount, facts.tidiedPeek, isOpen)
         }

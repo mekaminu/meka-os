@@ -143,13 +143,16 @@ class NeedsYouGroupsScreensTest {
         // app's own, the senders. Week 7, A2: the senders are the morning every mail shot shares (ShotMailToAnswer), so
         // this box says the 6 the app counts (the possible scam waits with the tidied mail), not 3 names it never shows.
         NeedsYouGroup.MAIL to NeedsYouGroupRules.mailPeek(false, ShotMailToAnswer.answerRows(), null),
+        // Week 7, A3: the morning's possible scam is its own box, its sender the peek (never inside Mail tidied today).
+        NeedsYouGroup.SCAMS to "PayPal",
         NeedsYouGroup.RENEWALS to NeedsYouGroupRules.renewalsPeek(listOf("Streamly", "Music Plus")),
         // Week 7, A2: the day's tidies are the ones the tidied tile counts (ShotMailTidied), 14, not a 41 of its own.
         NeedsYouGroup.TIDIED to NeedsYouGroupRules.tidiedPeek(tidiedTiles),
     )
     private val counts = mapOf(
         NeedsYouGroup.DECIDE to 1, NeedsYouGroup.MESSAGES to 3, NeedsYouGroup.FYI to fyi.size, NeedsYouGroup.CHATS to 1,
-        NeedsYouGroup.MAIL to ShotMailToAnswer.toAnswer, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to ShotMailTidied.TOTAL,
+        NeedsYouGroup.MAIL to ShotMailToAnswer.toAnswer,
+        NeedsYouGroup.SCAMS to ShotMailToAnswer.emails.count { it.scam }, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to ShotMailTidied.TOTAL,
     )
 
     private fun turns(ms: Long = 1_500L) {

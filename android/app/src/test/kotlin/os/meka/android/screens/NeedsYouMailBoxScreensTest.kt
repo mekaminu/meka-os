@@ -69,7 +69,9 @@ class NeedsYouMailBoxScreensTest {
 
     // Found and fixing week 5, A8: the same seven the Mail shots' phone holds, so its Life audit counts them too.
     private val subjects = ShotMailToAnswer.emails.map { it.subject }
-    private val every = ShotMailToAnswer.rows()
+    // Week 7, A3: Mail to answer's rows as the core builds them, the possible scam left out (it has its own box), so
+    // the box lists the 6 the header and the chip count, not 7 with the scam among them.
+    private val every = ShotMailToAnswer.answerRows()
     private var starts = 0
     private var notToday = 0
     private var done = 0
@@ -137,12 +139,12 @@ class NeedsYouMailBoxScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
         ScreenShots.assertNoDotStartingALine(compose, name, listOf("Ten-minute inbox · one at a time"))
         ScreenShots.assertNoLoneWords(compose, name, listOf("Ten-minute inbox · one at a time"))
-        if (!onScreen("1–5 of ${ShotMailToAnswer.size}")) fail("$name: the pager doesn't say which page")
+        if (!onScreen("1–5 of ${ShotMailToAnswer.toAnswer}")) fail("$name: the pager doesn't say which page")
         // Walk-through 2026-12-01 A20: the page line once, in the pager at the foot, not in the box's head as well.
-        if (ScreenShots.texts(compose).count { it.contains("1–5 of ${ShotMailToAnswer.size}") } != 1) fail("$name: the page line shows twice")
+        if (ScreenShots.texts(compose).count { it.contains("1–5 of ${ShotMailToAnswer.toAnswer}") } != 1) fail("$name: the page line shows twice")
         assertEquals(NeedsYouGroupRules.PAGE_SIZE, rows(), "$name: Mail to answer shows one page of five")
         if (onScreen("card ending")) fail("$name: a thin row shows the email's body")
-        if (!onScreen("Possible scam")) fail("$name: a possible scam isn't flagged on its row")
+        if (onScreen("Possible scam") || onScreen("PayPal")) fail("$name: the possible scam is listed among the mail to answer")
         if (onScreen("Reply")) fail("$name: a row's answers show before it is tapped")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name"))
         // Walk-through 2026-12-01 A21: Start, Not today and the pager's ‹ › take a whole 48 dp tap.
@@ -170,8 +172,9 @@ class NeedsYouMailBoxScreensTest {
 
         compose.onAllNodes(hasContentDescription("Next page"))[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
-        assertEquals(2, rows(), "$name: › shows the last two emails")
-        if (!onScreen("6–${ShotMailToAnswer.size} of ${ShotMailToAnswer.size}")) fail("$name: the page line didn't move on")
+        assertEquals(ShotMailToAnswer.toAnswer - NeedsYouGroupRules.PAGE_SIZE, rows(), "$name: › shows the last email")
+        val last = NeedsYouGroupRules.page(ShotMailToAnswer.toAnswer, 1).label
+        if (!onScreen(last)) fail("$name: the page line didn't move on to $last")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() = shoot("cover-dark")

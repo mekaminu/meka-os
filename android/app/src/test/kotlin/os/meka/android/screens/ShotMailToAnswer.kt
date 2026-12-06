@@ -6,9 +6,9 @@ import os.meka.core.sync.FieldValue
 
 /**
  * Found and fixing week 5, A8 (Life audit): the one morning of mail to answer every mail shot shares. Needs you's Mail to
- * answer box draws these seven as its rows ("1–5 of 7"), and the Mail shots' phone holds the same seven, synced from
- * the stand-in server, so Mail's Life audit reads "7 emails waiting on you" instead of "Nothing needs you from 60 days of
- * mail ✓" beside them. Invented names only (rule 13). Wed 21 Oct 2026, the morning before 17:15 in London.
+ * answer box draws the six that aren't a possible scam as its rows ("1–5 of 6"; week 7, A3), and the Mail shots' phone
+ * holds the same seven, synced from the stand-in server, so Mail's Life audit reads "6 emails waiting on you" (the scam
+ * left out) instead of "Nothing needs you from 60 days of mail ✓" beside them. Invented names only (rule 13). Wed 21 Oct 2026, the morning before 17:15 in London.
  */
 object ShotMailToAnswer {
     data class Email(val from: String, val subject: String, val time: String, val scam: Boolean = false) {

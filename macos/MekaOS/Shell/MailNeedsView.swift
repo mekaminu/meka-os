@@ -34,7 +34,7 @@ struct MailNeedsView: View {
     var boxed = false
     var page = 0
     var onPage: (Int) -> Void = { _ in }
-    /// Possible scams to check (Meka 2026-11-18 23:34): the possible scams in the Mail tidied today box, boxed, with no
+    /// Possible scams to check (Meka 2026-11-18 23:34): the possible scams in their own box (walk-through 2026-12-06 A3), boxed, with no
     /// Draft replies bar (a possible scam is never answered from here).
     var scams = false
     /// School emails first, slice 1b: in Needs you's boxes the school's emails (From the school) and the rest (Mail to

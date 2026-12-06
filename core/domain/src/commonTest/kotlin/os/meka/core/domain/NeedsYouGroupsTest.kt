@@ -28,8 +28,8 @@ class NeedsYouGroupsTest {
 
     @Test fun theOpenFoldSplitsTheBoxesIntoTwoColumns() {
         assertEquals(listOf(NeedsYouGroup.SCHOOL, NeedsYouGroup.DECIDE, NeedsYouGroup.MESSAGES), NeedsYouGroup.entries.filter { R.side(it) == NeedsYouPart.LEFT })
-        assertEquals(listOf(NeedsYouGroup.FYI, NeedsYouGroup.CHATS, NeedsYouGroup.MAIL, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED),
-            NeedsYouGroup.entries.filter { R.side(it) == NeedsYouPart.RIGHT })
+        assertEquals(listOf(NeedsYouGroup.FYI, NeedsYouGroup.CHATS, NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS,
+            NeedsYouGroup.TIDIED), NeedsYouGroup.entries.filter { R.side(it) == NeedsYouPart.RIGHT })
         NeedsYouGroup.entries.forEach { g ->
             assertTrue(R.inPart(NeedsYouPart.ALL, g))
             // Each box draws in exactly one column, never both.
@@ -62,7 +62,7 @@ class NeedsYouGroupsTest {
         assertFalse(R.shows(NeedsYouFilter.FYI, NeedsYouGroup.MESSAGES))
         assertTrue(R.shows(NeedsYouFilter.MAIL, NeedsYouGroup.RENEWALS))
         val opened = R.pick(emptySet(), NeedsYouFilter.MAIL)
-        assertEquals(setOf(NeedsYouGroup.MAIL, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED), opened)
+        assertEquals(setOf(NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED), opened)
         assertEquals(emptySet(), R.pick(emptySet(), NeedsYouFilter.ALL))
     }
 
@@ -200,10 +200,31 @@ class NeedsYouGroupsTest {
     private fun facts(
         decide: Int = 0, foot: String? = null, messages: List<String> = emptyList(), fyi: List<String> = emptyList(),
         chats: Int = 0, mailAny: Boolean = false, mailRows: Int = 0, renewals: List<String>? = null, tidied: Boolean = false,
-        school: Int = 0,
+        school: Int = 0, scams: Int = 0,
     ) = NeedsYouGroupFacts(decide, if (decide > 0) "$decide tasks" else "", foot, messages, fyi, chats,
         if (chats > 0) "Five-a-side" else "", mailAny, mailRows, if (mailAny) "Sam" else "", mailRows, renewals, tidied,
-        if (tidied) 12 else 0, if (tidied) "12 tidied" else "", school, if (school > 0) "Christmas fair" else "")
+        if (tidied) 12 else 0, if (tidied) "12 tidied" else "", school, if (school > 0) "Christmas fair" else "",
+        scams, if (scams > 0) "Invest Co" else "")
+
+    /**
+     * Walk-through 2026-12-06 A3: a possible scam waiting on him is its own box, between Mail to answer and the
+     * renewals, never inside Mail tidied today (whose count stays today's tidies); the Mail chip shows it.
+     */
+    @Test fun possibleScamsAreTheirOwnBoxNotTidied() {
+        val f = facts(mailAny = true, renewals = listOf("Streamly"), tidied = true, scams = 1)
+        assertEquals(listOf(NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED),
+            R.present(f, NeedsYouFilter.ALL))
+        assertEquals(listOf(NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED),
+            R.present(f, NeedsYouFilter.MAIL))
+        val closed = R.headOf(NeedsYouGroup.SCAMS, f, emptySet(), 0, 0, 0)
+        assertEquals("Possible scams to check", closed.title)
+        assertEquals("1", closed.count)
+        assertEquals("Invest Co", closed.peek)
+        assertEquals("12", R.headOf(NeedsYouGroup.TIDIED, f, emptySet(), 0, 0, 0).count)
+        assertEquals(listOf(NeedsYouGroup.MAIL, NeedsYouGroup.TIDIED), R.present(facts(mailAny = true, tidied = true), NeedsYouFilter.ALL))
+        assertFalse(NeedsYouGroup.SCAMS in R.DEFAULT_OPEN)
+        assertEquals(setOf(NeedsYouGroup.SCAMS, NeedsYouGroup.SCHOOL), R.decode("scams"))
+    }
 
     @Test fun theSchoolsEmailsComeFirstWithTheirCount() {
         val f = facts(decide = 1, mailAny = true, school = 2)

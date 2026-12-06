@@ -678,7 +678,7 @@ internal fun NeedsYouColumn(
         NeedsYouGroup.DECIDE, NeedsYouGroup.SCHOOL -> NeedsYouSection.DECIDE
         NeedsYouGroup.MESSAGES, NeedsYouGroup.CHATS -> NeedsYouSection.MESSAGES
         NeedsYouGroup.FYI -> NeedsYouSection.FYI
-        NeedsYouGroup.MAIL, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED -> NeedsYouSection.MAIL
+        NeedsYouGroup.MAIL, NeedsYouGroup.SCAMS, NeedsYouGroup.RENEWALS, NeedsYouGroup.TIDIED -> NeedsYouSection.MAIL
     }
     /** Whether [g]'s chip shows it (boxed), else the section's as before. */
     fun showG(g: NeedsYouGroup): Boolean =
@@ -687,7 +687,8 @@ internal fun NeedsYouColumn(
     fun inG(g: NeedsYouGroup): Boolean = showG(g) && (!boxed || g in openGroups)
     val chatsCount = (digest?.cards?.size ?: 0) + (discord?.cards?.size ?: 0)
     val mailAnswerAny = mailMoment != null || mailMomentSession != null || mailNeeds != null || mailChases != null
-    val tidiedAny = needsMail != null || archived != null || unopened != null || mailScams != null
+    // Walk-through 2026-12-06 A3: the possible scams are their own box, no longer a reason for Mail tidied today.
+    val tidiedAny = needsMail != null || archived != null || unopened != null
     val msgsAny = messageChats.isNotEmpty() || sendAll != null
     // Every group with something in it on the whole page (the header's Open all / Close all reaches both columns);
     // [present] is this column's.
@@ -698,6 +699,7 @@ internal fun NeedsYouColumn(
         if (fyiChats.isNotEmpty()) add(NeedsYouGroup.FYI)
         if (digest != null || discord != null) add(NeedsYouGroup.CHATS)
         if (mailAnswerAny) add(NeedsYouGroup.MAIL)
+        if (mailScams != null) add(NeedsYouGroup.SCAMS)
         if (mailFinds != null) add(NeedsYouGroup.RENEWALS)
         if (tidiedAny) add(NeedsYouGroup.TIDIED)
     }.filter { !boxed || NeedsYouGroupRules.shows(filter, it) }
@@ -726,10 +728,11 @@ internal fun NeedsYouColumn(
                 open, mailPg.takeIf { mailMomentSession == null })
             NeedsYouGroup.RENEWALS -> NeedsYouGroupRules.head(g, mailFinds?.rows?.size ?: 0,
                 NeedsYouGroupRules.renewalsPeek(mailFinds?.rows?.map { it.title }.orEmpty()), open)
+            NeedsYouGroup.SCAMS -> NeedsYouGroupRules.head(g, mailScams?.count ?: 0,
+                os.meka.core.domain.MailScamListRules.boxPeek(mailScams).orEmpty(), open)
             NeedsYouGroup.TIDIED -> NeedsYouGroupRules.head(g,
                 os.meka.core.domain.MailScamListRules.tidiedCount(needsMail?.tiles?.firstOrNull()?.number?.toIntOrNull() ?: 0, mailScams),
-                os.meka.core.domain.MailScamListRules.peek(mailScams)
-                    ?: needsMail?.tiles?.takeIf { it.isNotEmpty() }?.let(NeedsYouGroupRules::tidiedPeek) ?: archived?.let { "Archived for you" }.orEmpty(), open)
+                needsMail?.tiles?.takeIf { it.isNotEmpty() }?.let(NeedsYouGroupRules::tidiedPeek) ?: archived?.let { "Archived for you" }.orEmpty(), open)
         }
     }
     // Walk-through 2026-11-15 A17: a group is one box, its rows on the head's surface (NeedsYouGroupBox.kt). Plain lines
@@ -1365,6 +1368,26 @@ internal fun NeedsYouColumn(
         }
         }
         boxEnd(NeedsYouGroup.MAIL)
+        // Possible scams to check (Meka 2026-11-18 23:34): each a thin row flagged Possible scam; tapped, it opens on
+        // Junk it & block · Not a scam · Done. Not a scam sends it back to Mail to answer. Walk-through 2026-12-06 A3:
+        // its own box (it sat inside the green-bin Mail tidied today box while counted as waiting); boxed, the head
+        // names it, so the label and the lead that spelled out the buttons are the unboxed list's only.
+        groupHead(boxed && NeedsYouGroup.SCAMS in present, NeedsYouGroup.SCAMS, ::headOf, toggleGroup, play)
+        if (inG(NeedsYouGroup.SCAMS)) {
+        mailScams?.let { sc ->
+            item(key = "mail-scams") {
+                Column(Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(2, play)).testTag(NEEDS_YOU_SCAMS_TAG)) {
+                    if (!boxed) Column(Modifier.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+                        .semantics(mergeDescendants = true) { contentDescription = "${sc.headline}. ${os.meka.core.domain.MailScamListRules.LEAD}" }) {
+                        SectionLabel(sc.headline)
+                        Text(needsShown(os.meka.core.domain.MailScamListRules.LEAD), style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+                    }
+                    MailNeedsSection(sc, core, moves.undoLine, mailTaps, boxed = true, page = scamPage, onPage = { scamPage = it }, drafts = false)
+                }
+            }
+        }
+        }
+        boxEnd(NeedsYouGroup.SCAMS)
         groupHead(boxed && NeedsYouGroup.RENEWALS in present, NeedsYouGroup.RENEWALS, ::headOf, toggleGroup, play)
         if (inG(NeedsYouGroup.RENEWALS)) {
         // Promises, receipts and renewals, slice 1: renewals read from his mail, each added to Renewals only on his tap.
@@ -1378,20 +1401,6 @@ internal fun NeedsYouColumn(
         boxEnd(NeedsYouGroup.RENEWALS)
         groupHead(boxed && NeedsYouGroup.TIDIED in present, NeedsYouGroup.TIDIED, ::headOf, toggleGroup, play)
         if (inG(NeedsYouGroup.TIDIED)) {
-        // Possible scams to check (Meka 2026-11-18 23:34): each a thin row flagged Possible scam; tapped, it opens on
-        // Junk it & block · Not a scam · Done. Not a scam sends it back to Mail to answer.
-        mailScams?.let { sc ->
-            item(key = "mail-scams") {
-                Column(Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(2, play)).testTag(NEEDS_YOU_SCAMS_TAG)) {
-                    Column(Modifier.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
-                        .semantics(mergeDescendants = true) { contentDescription = "${sc.headline}. ${os.meka.core.domain.MailScamListRules.LEAD}" }) {
-                        SectionLabel(sc.headline)
-                        Text(needsShown(os.meka.core.domain.MailScamListRules.LEAD), style = MekaType.itemMeta, color = Meka.colors.textTertiary)
-                    }
-                    MailNeedsSection(sc, core, moves.undoLine, mailTaps, boxed = true, page = scamPage, onPage = { scamPage = it }, drafts = false)
-                }
-            }
-        }
         // The approved look, slice 2: today's tidies as four tiles, the one unsubscribe question and See all › (All
         // tidied mail keeps every Put back), in place of the long log and the weekly offer's card.
         needsMail?.let { m ->

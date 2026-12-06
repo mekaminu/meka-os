@@ -58,8 +58,8 @@ import kotlin.test.fail
 
 /**
  * The quality gate for "a possible scam isn't mail to answer" (Meka 2026-11-18 23:34, Needs you screenshot): one real
- * email and one possible scam from a stand-in server; on the folded Fold the scam isn't under Mail to answer but under
- * Possible scams to check in the Mail tidied today box; tapped, it opens on Junk it & block and Not a scam, never Task;
+ * email and one possible scam from a stand-in server; on the folded Fold the scam isn't under Mail to answer but in its
+ * own Possible scams to check box (walk-through 2026-12-06 A3: never inside Mail tidied today); tapped, it opens on Junk it & block and Not a scam, never Task;
  * Not a scam sends it to Mail to answer. Dark and Light. Invented senders only (rule 13).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -164,8 +164,13 @@ class NeedsYouScamScreensTest {
         // taken here; the by-hand shot is the opened scam with its three answers, the trash shot what Move to Trash did.
         if (!byHand) shot(name)
         ScreenShots.assertSensible(compose, name)
-        // The headline is the section label, drawn in capitals.
-        if (!onScreen(MailScamListRules.headline(1).uppercase())) fail("$name: no \"${MailScamListRules.headline(1)}\" line")
+        // Walk-through 2026-12-06 A3: the scam is its own box, titled by its head, and with nothing tidied today there
+        // is no Mail tidied today box at all (it was drawn only to hold the scam). The boxed scam has no label or lead
+        // spelling out its buttons.
+        if (!onScreen(MailScamListRules.TITLE)) fail("$name: no \"${MailScamListRules.TITLE}\" box")
+        if (onScreen(NeedsYouGroup.TIDIED.title)) fail("$name: the possible scam still brings a ${NeedsYouGroup.TIDIED.title} box")
+        if (onScreen(MailScamListRules.headline(1).uppercase())) fail("$name: the boxed scam still has its own label")
+        if (onScreen(MailScamListRules.LEAD.substringBefore(" ·"))) fail("$name: the boxed scam still spells out its buttons")
         // Walk-through 2026-11-22 A9: the empty state beside the scam and the mail to answer says what still waits,
         // never "Approvals, replies and decisions land here" as if nothing were pending.
         reach(name, ScreenShots.plainText(NeedsYouStackRules.STILL_WAITING, substring = true), "the empty state's still-waiting line")
@@ -197,7 +202,7 @@ class NeedsYouScamScreensTest {
             if (core.mailNeeds.value?.rows?.map { it.id } != listOf(real)) fail("$name: Move to Trash sent it to Mail to answer")
             turns(600)
             ScreenShots.assertShows(compose, name, said)
-            if (onScreen(MailScamListRules.headline(1).uppercase())) fail("$name: \"${MailScamListRules.headline(1)}\" still shows after Move to Trash")
+            if (onScreen(MailScamListRules.TITLE)) fail("$name: \"${MailScamListRules.TITLE}\" still shows after Move to Trash")
             shot(name, settleMs = 0L)
             return
         }

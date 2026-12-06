@@ -6,11 +6,12 @@ import XCTest
 /// NeedsYouGroupRules as on the Fold; what he leaves open is kept on this Mac; long groups page five at a time.
 final class MacNeedsYouGroupsTests: XCTestCase {
     private func facts(decide: Int32 = 0, foot: String? = nil, messages: [String] = [], fyi: [String] = [],
-                       mail: Bool = false, mailRows: Int32 = 0, school: Int32 = 0) -> NeedsYouGroupFacts {
+                       mail: Bool = false, mailRows: Int32 = 0, school: Int32 = 0, scams: Int32 = 0) -> NeedsYouGroupFacts {
         NeedsYouGroupFacts(decideCount: decide, decidePeek: decide > 0 ? "\(decide) tasks" : "", afterWorkFoot: foot,
                            messages: messages, fyi: fyi, chatsCount: 0, chatsPeek: "", mailAny: mail, mailCount: mail ? 3 : 0,
                            mailPeek: mail ? "Sam" : "", mailRows: mailRows, renewals: nil, tidiedAny: false, tidiedCount: 0,
-                           tidiedPeek: "", schoolCount: school, schoolPeek: school > 0 ? "Christmas fair" : "")
+                           tidiedPeek: "", schoolCount: school, schoolPeek: school > 0 ? "Christmas fair" : "",
+                           scamCount: scams, scamPeek: scams > 0 ? "Invest Co" : "")
     }
 
     @MainActor
@@ -77,6 +78,19 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertTrue(p.hasPrev)
         XCTAssertFalse(p.hasNext)
         XCTAssertEqual(NeedsYouGroup.mail.symbol, "envelope")
+    }
+
+    /// Walk-through 2026-12-06 A3: a possible scam is its own box after Mail to answer (never inside Mail tidied today),
+    /// with the senders as its peek and the shield in the critical ink.
+    @MainActor
+    func testPossibleScamsAreTheirOwnBox() {
+        let f = facts(mail: true, scams: 1)
+        XCTAssertEqual(NeedsYouGroupRules.shared.present(facts: f, filter: .all), [NeedsYouGroup.mail, NeedsYouGroup.scams])
+        let head = NeedsYouGroupRules.shared.headOf(group: .scams, facts: f, open: [], msgPage: 0, fyiPage: 0, mailPage: 0)
+        XCTAssertEqual(head.title, "Possible scams to check")
+        XCTAssertEqual(head.count, "1")
+        XCTAssertEqual(head.peek, "Invest Co")
+        XCTAssertEqual(NeedsYouGroup.scams.symbol, "exclamationmark.shield")
     }
 
     /// Slice 4b: Mail to answer pages every email five at a time ("1–5 of 7" in its pager while open), the due ten-minute

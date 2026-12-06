@@ -7,8 +7,9 @@ import os.meka.core.sync.fv
  * A possible scam isn't mail to answer (Meka 2026-11-18 23:34, Needs you screenshot: "Possible scam · CMC Invest" sat
  * under Mail to answer; and 2026-11-19 00:52, the same email had become a task). An email Navilife flags as a possible
  * scam ([MailScamRules.scamLine] on its warning) leaves Mail to answer, the ten-minute inbox and every "n emails need
- * you" count, and waits instead in the Mail tidied today box as **Possible scams to check**, counted as waiting on him (the header,
- * the Mail chip, the foot), never as tidied.
+ * you" count, and waits instead in its own **Possible scams to check** box ([NeedsYouGroup.SCAMS]; walk-through
+ * 2026-12-06 A3: it was inside the Mail tidied today box), counted as waiting on him (the header, the Mail chip, the foot),
+ * never as tidied.
  * Tapped, its row opens on **Junk it & block** (Junk, and the sender's later emails to Trash) · **Move to Trash** (just
  * this email, no block; [MailScamTrashRules]) · **Not a scam** · Done.
  * Not a scam puts it back with the mail to answer. Non-AI and pure; nothing here moves or sends anything.
@@ -29,7 +30,17 @@ object MailScamListRules {
     /** "1 possible scam to check" / "3 possible scams to check". */
     fun headline(n: Int): String = if (n == 1) "1 possible scam to check" else "$n possible scams to check"
 
-    /** "Possible scam · CMC Invest" / "2 possible scams · CMC Invest, PayPal" for the closed box's peek. */
+    /**
+     * The Possible scams to check box's peek while closed: the senders ("CMC Invest, PayPal + 1"), as the box's title
+     * and count already say what they are; null when there are none.
+     */
+    fun boxPeek(card: MailNeedsCard?): String? {
+        val names = card?.every.orEmpty().map { it.from }.distinct()
+        if (names.isEmpty()) return null
+        return names.take(2).joinToString(", ") + if (names.size > 2) " +${names.size - 2}" else ""
+    }
+
+    /** "Possible scam · CMC Invest" / "2 possible scams · CMC Invest, PayPal" for a line that stands alone. */
     fun peek(card: MailNeedsCard?): String? {
         val rows = card?.every.orEmpty()
         if (rows.isEmpty()) return null

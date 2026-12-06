@@ -48,6 +48,9 @@ class MailScamListTest {
         assertEquals("Possible scam · Invest Co", MailScamListRules.peek(MailScamListRules.card(items.take(2), now, cal)))
         assertNull(MailScamListRules.card(items.filter { it.id == "b" }, now, cal))
         assertNull(MailScamListRules.peek(null))
+        // Walk-through 2026-12-06 A3: their own box's peek is the senders; the title already says what they are.
+        assertEquals("PayPal, Invest Co", MailScamListRules.boxPeek(card))
+        assertNull(MailScamListRules.boxPeek(null))
     }
 
     @Test

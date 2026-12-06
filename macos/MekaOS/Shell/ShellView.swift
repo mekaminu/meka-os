@@ -204,7 +204,8 @@ struct NeedsYouView: View {
         let mailMomentOn = model.mailMoment != nil || model.mailMomentSession != nil
         let renewals = model.mailFinds.map { $0.rows.map(\.title) }
         let tiles = model.needsYouMail?.tiles ?? []
-        let tidiedAny = model.needsYouMail != nil || model.archivedForYou != nil || model.mailUnopened != nil || model.mailScams != nil
+        // Walk-through 2026-12-06 A3: the possible scams are their own box, no longer a reason for Mail tidied today.
+        let tidiedAny = model.needsYouMail != nil || model.archivedForYou != nil || model.mailUnopened != nil
         return NeedsYouGroupFacts(
             decideCount: Int32(decideCount),
             decidePeek: NeedsYouGroupRules.shared.decidePeekOf(
@@ -225,11 +226,12 @@ struct NeedsYouView: View {
             tidiedAny: tidiedAny,
             tidiedCount: MailScamListRules.shared.tidiedCount(tidiedToday: Int32(tiles.first.flatMap { Int($0.number) } ?? 0),
                                                               scams: model.mailScams),
-            tidiedPeek: MailScamListRules.shared.peek(card: model.mailScams)
-                ?? (tiles.isEmpty ? (model.archivedForYou == nil ? "" : "Archived for you")
-                    : NeedsYouGroupRules.shared.tidiedPeek(tiles: tiles)),
+            tidiedPeek: tiles.isEmpty ? (model.archivedForYou == nil ? "" : "Archived for you")
+                : NeedsYouGroupRules.shared.tidiedPeek(tiles: tiles),
             schoolCount: Int32(schoolMail?.count ?? 0),
-            schoolPeek: SchoolNeedsRules.shared.peek(card: schoolMail))
+            schoolPeek: SchoolNeedsRules.shared.peek(card: schoolMail),
+            scamCount: model.mailScams?.count ?? 0,
+            scamPeek: MailScamListRules.shared.boxPeek(card: model.mailScams) ?? "")
     }
 
     /// School emails first, slice 1b: the school's emails, in their own box first, and the rest of Mail to answer.
@@ -344,23 +346,17 @@ struct NeedsYouView: View {
                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { mailPage = next }
             }, part: .rest)
             MailChaseView(palette: palette, firstIndex: 0)
+        case .scams:
+            // Possible scams to check (Meka 2026-11-18 23:34): thin rows flagged Possible scam; a click opens Junk it &
+            // block · Not a scam · Done. Walk-through 2026-12-06 A3: their own box (they sat inside Mail tidied today
+            // while counted as waiting); the head names it, so no label or lead spelling out the buttons.
+            MailNeedsView(palette: palette, firstIndex: 0, boxed: true, page: scamPage, onPage: { next in
+                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { scamPage = next }
+            }, scams: true)
+            .accessibilityIdentifier("needs-you-mail-scams")
         case .renewals:
             MailFindView(palette: palette, firstIndex: 0, boxed: true)
         default:
-            // Possible scams to check (Meka 2026-11-18 23:34): thin rows flagged Possible scam; a click opens Junk it &
-            // block · Not a scam · Done.
-            if let scams = model.mailScams {
-                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(scams.headline.uppercased()).font(MekaType.captionStrong).foregroundStyle(palette.textSecondary)
-                    Text(MailScamListRules.shared.LEAD).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
-                }
-                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("needs-you-mail-scams")
-                MailNeedsView(palette: palette, firstIndex: 0, boxed: true, page: scamPage, onPage: { next in
-                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { scamPage = next }
-                }, scams: true)
-            }
             NeedsYouMailGroup(palette: palette, firstIndex: 0)
         }
     }

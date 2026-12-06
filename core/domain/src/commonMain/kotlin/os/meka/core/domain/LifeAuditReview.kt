@@ -224,7 +224,9 @@ object LifeAuditReviewRules {
         val today = cal.epochDayOf(nowMs)
         val subsFound = finds.filter { LifeAuditRules.showable(it, finds, obligations, today, cal) }
         val subsOn = renewals.filter { it.kind == ObligationKind.SUBSCRIPTION }
-        val showing = items.filter { MailNeedsRules.showing(it, nowMs) }
+        // Found and fixing week 7, A3: what Needs you lists to answer, so a possible scam (its own box there, never
+        // mail to answer) isn't counted as an email waiting on him ("7 waiting" over Needs you's 6 and the scam).
+        val showing = MailScamListRules.toAnswer(items.filter { MailNeedsRules.showing(it, nowMs) })
         val promises = finds.filter { MailPromiseRules.showable(it, waiting, today) }
         val followUps = finds.filter { MailFollowUpRules.showable(it, waiting, today, waits) }
         val warranties = renewals.filter { it.kind == ObligationKind.WARRANTY }

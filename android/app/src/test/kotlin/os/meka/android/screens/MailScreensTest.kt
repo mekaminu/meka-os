@@ -276,8 +276,9 @@ class MailScreensTest {
         // over them.
         if (fill == Fill.ONE || fill == Fill.MANY) {
             val audit = runBlocking { core.lifeAuditReview() } ?: fail("$name: no Life audit with mail connected")
-            val onYou = "${ShotMailToAnswer.size} emails waiting on you"
-            if (onYou !in audit.summary) fail("$name: the Life audit reads \"${audit.summary}\" while Needs you lists ${ShotMailToAnswer.size} to answer")
+            // Week 7, A3: the audit counts what Needs you lists to answer, the possible scam left out (6, not 7).
+            val onYou = "${ShotMailToAnswer.toAnswer} emails waiting on you"
+            if (onYou !in audit.summary) fail("$name: the Life audit reads \"${audit.summary}\" while Needs you lists ${ShotMailToAnswer.toAnswer} to answer")
             if (ScreenShots.anyOnScreen(compose, listOf(LifeAuditReviewRules.CLEAR, LoneWordGlue.kept(LifeAuditReviewRules.CLEAR))))
                 fail("$name: \"${LifeAuditReviewRules.CLEAR}\" beside ${ShotMailToAnswer.size} emails to answer")
         }
