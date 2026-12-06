@@ -73,8 +73,8 @@ import kotlin.random.Random
 import kotlin.test.fail
 
 /**
- * The quality gate, works by hand for Needs you's mail cards: "From your mail" (two emails, one to the business
- * account) and "Renewals from your mail" (two renewals the server read) on the Fold's cover screen, Dark and Light.
+ * The quality gate, works by hand for Needs you's mail cards: "From your mail" (the seven emails of the morning every
+ * mail shot shares, ShotMailToAnswer) and "Renewals from your mail" (two renewals the server read) on the Fold's cover screen, Dark and Light.
  * Every pill and button on the cards answers a 48 dp touch (the pills still drawn slim, inside the touch); Done takes
  * its email off the card; ⋯ More unfolds the rest and Snooze takes the other email off till tomorrow; Add puts a
  * renewal on Renewals and Not needed clears the other. The emails and renewals come from a stand-in server held in the
@@ -92,7 +92,6 @@ class NeedsYouMailScreensTest {
     val compose = createComposeRule()
 
     private val now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
-    private val hour = 3_600_000L
 
     private companion object { const val SETTLE_MS = 3_000L }
 
@@ -110,12 +109,6 @@ class NeedsYouMailScreensTest {
         serverOps.append(Op("srv${k++}", "hh", type, id, f, v, clock.now(), emptyList(), "server"))
     }
 
-    private fun email(message: String, from: String, subject: String, preview: String, agoMs: Long, account: String): String {
-        val id = MailNeedsRules.itemId("acc1", message)
-        serverWrite(EntityTypes.MAIL_ITEM, id, MailNeedsRules.serverFields(account, ShotLife.sender(from), null, subject, preview, now - agoMs, 1))
-        return id
-    }
-
     private val received = CivilDate.toEpochDay(2026, 10, 20)
 
     private fun renewal(message: String, name: String, subject: String, preview: String): String {
@@ -125,8 +118,8 @@ class NeedsYouMailScreensTest {
         return id
     }
 
-    private lateinit var football: String
-    private lateinit var invoice: String
+    private lateinit var lunch: String
+    private lateinit var consent: String
     private lateinit var streamly: String
     private lateinit var safeDrive: String
 
@@ -143,8 +136,11 @@ class NeedsYouMailScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
-        football = email("m1", "Chris Taylor", "Football on Saturday", "Can you drive the boys to the match?", hour, "Personal")
-        invoice = email("m2", "Chris Reed", "Invoice question", "Could you check the March invoice for me?", 2 * hour, "Business")
+        // Week 7, A2: the mail to answer is the morning every mail shot shares (ShotMailToAnswer), so this page's "7 mail"
+        // is the 7 the Mail to answer box and Mail's Life audit count, not two emails of its own.
+        ShotMailToAnswer.serverItems(now).forEach { (id, fields) -> serverWrite(EntityTypes.MAIL_ITEM, id, fields) }
+        lunch = MailNeedsRules.itemId("acc1", "answer0")
+        consent = MailNeedsRules.itemId("acc1", "answer2")
         streamly = renewal("m3", "Streamly", "Your membership renews soon", "It renews on 3 Nov for £10.99 a month")
         safeDrive = renewal("m4", "Safe Drive", "Your car insurance is due for renewal", "Renewal date: 28/11/2026")
         val core = MekaCore(
@@ -157,7 +153,8 @@ class NeedsYouMailScreensTest {
             if (!core.syncNow()) fail("$name: the stand-in server didn't sync")
             core.tick()
         }
-        if (core.mailNeeds.value?.rows?.size != 2) fail("$name: From your mail has ${core.mailNeeds.value?.rows?.size} emails, not 2")
+        val toAnswer = ShotMailToAnswer.size
+        if (core.mailNeeds.value?.rows?.size != toAnswer) fail("$name: From your mail has ${core.mailNeeds.value?.rows?.size} emails, not $toAnswer")
         if (core.mailFinds.value?.rows?.size != 2) fail("$name: Renewals from your mail has ${core.mailFinds.value?.rows?.size} rows, not 2")
         // Grouped and folding (2026-11-10): the mail boxes start closed on the folded Fold; this check reads them open.
         NeedsYouGroupStore.save(context, NeedsYouGroup.entries.toSet())
@@ -181,16 +178,16 @@ class NeedsYouMailScreensTest {
         // Walk-through A22 (2026-11-14): beside Mail to answer and Renewals the empty line never says nothing needs him,
         // and the open Fold's header counts the renewals with the mail.
         if (showing(NeedsYouStackRules.EMPTY_LINE)) fail("$name: \"${NeedsYouStackRules.EMPTY_LINE}\" beside mail to answer and renewals")
-        if (name.startsWith("inner") && !showing("2 mail · 2 renewals")) fail("$name: the header doesn't count the renewals with the mail")
+        if (name.startsWith("inner") && !showing("$toAnswer mail · 2 renewals")) fail("$name: the header doesn't count the renewals with the mail")
         assertEdges(name)
         if (name.startsWith("cover")) assertMailOneBox(name)
         assertWrapsWhole(name, core)
-        openRow(name, football)
-        reach(name, hasContentDescription(spokenDone(core, football)), "Done on \"Football on Saturday\"")
+        openRow(name, lunch)
+        reach(name, hasContentDescription(spokenDone(core, lunch)), "Done on \"Are you free for lunch on Friday?\"")
         // Needs you bugs (2026-11-10): a mail row is its sender and subject; the body waits until he opens the email.
-        if (compose.onAllNodes(androidx.compose.ui.test.hasText("Can you drive the boys", substring = true), useUnmergedTree = true)
+        if (compose.onAllNodes(androidx.compose.ui.test.hasText("Hello, a line or two", substring = true), useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()) fail("$name: a mail row shows the email's body")
-        if (compose.onAllNodes(androidx.compose.ui.test.hasText("Football on Saturday", substring = true), useUnmergedTree = true)
+        if (compose.onAllNodes(androidx.compose.ui.test.hasText(ShotMailToAnswer.emails[0].subject, substring = true), useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty()) fail("$name: a mail row's subject isn't shown")
         return core
     }
@@ -216,7 +213,7 @@ class NeedsYouMailScreensTest {
         fun left(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("$name: no \"$text\" on screen")
         val dp = compose.density.density
-        val sender = left("Chris Taylor").left
+        val sender = left(ShotMailToAnswer.emails[0].from).left
         val lead = left("Ten-minute inbox").left
         if (kotlin.math.abs(sender - lead) / dp > 1.5f) {
             fail("$name: the mail row's sender starts ${((sender - lead) / dp).toInt()} dp off the ten-minute inbox's words")
@@ -371,25 +368,25 @@ class NeedsYouMailScreensTest {
         val name = "needs-you-mail-by-hand"
         assertTouchTargets(name)
 
-        tap(name, MailNeedsRules.DONE, hasContentDescription(spokenDone(core, football)))
-        until { !onCard(core, football) }
-        if (onCard(core, football)) fail("$name: Done left \"Football on Saturday\" on From your mail")
+        tap(name, MailNeedsRules.DONE, hasContentDescription(spokenDone(core, lunch)))
+        until { !onCard(core, lunch) }
+        if (onCard(core, lunch)) fail("$name: Done left \"Are you free for lunch on Friday?\" on From your mail")
         // Walk-through 2026-11-15 A12 ("needs-you mail-by-hand = mail"): the shot was cover-dark-mail's opening screen;
         // it is taken again once Done has taken the first email off the card.
         ScreenShots.reshootAfterHand(compose, "needs-you", "cover-dark-mail-by-hand")
         // Walk-through 2026-11-22 A12: "Done · archived at Navilife's next check  Undo" sat over Safe Drive's cut quote,
         // its fragments showing above the bar; the bar's backdrop now covers its gaps.
-        if (!ScreenShots.assertUndoBackdrop(compose, name)) fail("$name: no undo bar after Done on \"Football on Saturday\"")
+        if (!ScreenShots.assertUndoBackdrop(compose, name)) fail("$name: no undo bar after Done on \"Are you free for lunch on Friday?\"")
 
-        val other = row(core, invoice) ?: fail("$name: \"Invoice question\" left From your mail with Done on the other email")
-        openRow(name, invoice)
+        val other = row(core, consent) ?: fail("$name: \"Year 3 trip to the museum\" left From your mail with Done on the other email")
+        openRow(name, consent)
         tap(name, MailRowActionRules.MORE, hasContentDescription(MailRowActionRules.moreSpoken(false, other)))
         val snooze = hasContentDescription(MailRowActionRules.spoken(MailRowAction.SNOOZE, other))
         until { shows(snooze and hasClickAction()) }
         assertTouchTargets(name) // Waiting for, Snooze, Always tidy… under More
         tap(name, MailNeedsRules.SNOOZE, snooze)
-        until { !onCard(core, invoice) }
-        if (onCard(core, invoice)) fail("$name: Snooze left \"Invoice question\" on From your mail")
+        until { !onCard(core, consent) }
+        if (onCard(core, consent)) fail("$name: Snooze left \"Year 3 trip to the museum\" on From your mail")
 
         val add = find(core, streamly) ?: fail("$name: no Streamly on Renewals from your mail")
         tap(name, add.addLabel, hasContentDescription(add.addSpoken))

@@ -58,6 +58,8 @@ import os.meka.android.today.NeedsYouHeader
 import os.meka.android.today.NeedsYouPager
 import os.meka.android.today.rememberOpenGroups
 import os.meka.core.domain.AfterWorkSummary
+import os.meka.core.domain.NeedsYouMailRules
+import os.meka.core.domain.NeedsYouMailTile
 import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.CapturedItem
@@ -125,20 +127,29 @@ class NeedsYouGroupsScreensTest {
     private var goThrough = 0
     private var footTaps = 0
 
+    private val tidiedTiles = ShotMailTidied.let { t ->
+        listOf(
+            NeedsYouMailTile("${t.TOTAL}", NeedsYouMailRules.TIDIED, false), NeedsYouMailTile("${t.NEWSLETTERS}", NeedsYouMailRules.NEWSLETTERS, false),
+            NeedsYouMailTile("${t.PROMOS}", NeedsYouMailRules.PROMOS, false), NeedsYouMailTile("${t.JUNK}", NeedsYouMailRules.JUNK, true),
+        )
+    }
+
     private val peeks = mapOf(
         NeedsYouGroup.DECIDE to NeedsYouGroupRules.decidePeekOf(0, 0, 0, listOf(listsCard)),
         NeedsYouGroup.MESSAGES to NeedsYouGroupRules.names(listOf(ShotLife.PARTNER, "Game testing group", "Lee")),
         NeedsYouGroup.FYI to NeedsYouGroupRules.fyiPeek(fyi.map { it.who }),
         NeedsYouGroup.CHATS to "1 group · 3 messages · digest at 12:30",
         // Walk-through 2026-11-22 A15: "Mail to answer 3 / 3 emails need you" said the count twice; the peek is the
-        // app's own, the senders.
-        NeedsYouGroup.MAIL to NeedsYouGroupRules.names(listOf("Chris Taylor", "Oakfield School", "Council")),
+        // app's own, the senders. Week 7, A2: the senders are the morning every mail shot shares (ShotMailToAnswer), so
+        // this box says the 7 that Mail to answer lists, not 3 names it never shows.
+        NeedsYouGroup.MAIL to NeedsYouGroupRules.mailPeek(false, ShotMailToAnswer.rows(), null),
         NeedsYouGroup.RENEWALS to NeedsYouGroupRules.renewalsPeek(listOf("Streamly", "Music Plus")),
-        NeedsYouGroup.TIDIED to "41 tidied · 12 newsletters · 24 promos · 5 junk & scams",
+        // Week 7, A2: the day's tidies are the ones the tidied tile counts (ShotMailTidied), 14, not a 41 of its own.
+        NeedsYouGroup.TIDIED to NeedsYouGroupRules.tidiedPeek(tidiedTiles),
     )
     private val counts = mapOf(
         NeedsYouGroup.DECIDE to 1, NeedsYouGroup.MESSAGES to 3, NeedsYouGroup.FYI to fyi.size, NeedsYouGroup.CHATS to 1,
-        NeedsYouGroup.MAIL to 3, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to 41,
+        NeedsYouGroup.MAIL to ShotMailToAnswer.size, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to ShotMailTidied.TOTAL,
     )
 
     private fun turns(ms: Long = 1_500L) {
@@ -164,9 +175,9 @@ class NeedsYouGroupsScreensTest {
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    NeedsYouHeader(NeedsYouGroupRules.subtitle(1, 3, fyi.size, 3), true,
+                    NeedsYouHeader(NeedsYouGroupRules.subtitle(1, 3, fyi.size,ShotMailToAnswer.size), true,
                         onClear = { open = NeedsYouGroupRules.all(open, shown) }, actionLabel = NeedsYouGroupRules.allLabel(open, shown))
-                    NeedsYouChips(NeedsYouLayoutRules.chips(1, 3, fyi.size, 3), filter, {
+                    NeedsYouChips(NeedsYouLayoutRules.chips(1, 3, fyi.size,ShotMailToAnswer.size), filter, {
                         filter = it; open = NeedsYouGroupRules.pick(open, it)
                     })
                     // Walk-through 2026-11-22 A17 (g2a 8): an open group is one box as in the app (NeedsYouRoute), its
@@ -232,7 +243,7 @@ class NeedsYouGroupsScreensTest {
         listOf(NeedsYouGroup.DECIDE, NeedsYouGroup.MESSAGES).forEach { assertJoined(name, it) }
         val ends = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
         if (ends != 2) fail("$name: $ends rounded box feet for the two open groups, not 2")
-        if (!onScreen("1 to decide · 3 to reply · 7 FYI · 3 mail")) fail("$name: the header's counts aren't shown")
+        if (!onScreen("1 to decide · 3 to reply · 7 FYI · ${ShotMailToAnswer.size} mail")) fail("$name: the header's counts aren't shown")
         if (!onScreen(NeedsYouGroupRules.CLOSE_ALL)) fail("$name: Close all is missing while To decide and Messages are open")
         NeedsYouGroup.entries.filter { it != NeedsYouGroup.SCHOOL }.forEach { if (!onScreen(it.title)) fail("$name: the ${it.title} box is missing") }
         if (fyiRows() != 0) fail("$name: FYI starts open")
