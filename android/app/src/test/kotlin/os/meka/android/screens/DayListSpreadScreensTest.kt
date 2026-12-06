@@ -47,6 +47,8 @@ import os.meka.android.calendar.DAY_LIST_SPREAD_TAG
 import os.meka.android.calendar.DayListSpread
 import os.meka.android.calendar.SPREAD_SHEET_MAX_DP
 import os.meka.android.today.DAY_TASK_SHEET_TAG
+import os.meka.android.today.DAY_LIST_FADE_TAG
+import os.meka.android.today.DAY_LIST_TITLE_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import os.meka.core.domain.DayListBoardRules
@@ -169,6 +171,41 @@ class DayListSpreadScreensTest {
 
     private fun columns() = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG).fetchSemanticsNodes().size
 
+    /**
+     * Week 7 A6 (g4a 4): "Call the / school ab…" ended in an ellipsis with ~200 px free beside it (the length chip sat
+     * there). Every title in the three columns lays out whole (no ellipsis, no overflow) in at most two lines.
+     */
+    private fun assertTitlesWhole(name: String) {
+        val titles = compose.onAllNodesWithTag(DAY_LIST_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(titles.isNotEmpty(), "$name: no task titles found")
+        titles.forEach { n ->
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?"
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val l = layouts.firstOrNull() ?: fail("$name: \"$text\" has no text layout")
+            if (l.hasVisualOverflow || l.isLineEllipsized(l.lineCount - 1)) fail("$name: \"$text\" is cut short")
+            if (l.lineCount > 2) fail("$name: \"$text\" takes ${l.lineCount} lines in its column")
+        }
+        assertTrue(shows("Call the school about Friday"), "$name: Wednesday's school call isn't there whole")
+    }
+
+    /**
+     * Week 7 A6 (g4a 3): Wednesday's last row, "Book the MOT" (done), was sliced through its tick by the add bar with no
+     * cue. When it isn't wholly in view, the list's foot fades, so the cut reads as rows running on below.
+     */
+    private fun assertCutRowFades(name: String) {
+        val wed = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
+        fun inWed(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
+            var p = n.parent
+            while (p != null) { if (p.id == wed.id) return true; p = p.parent }
+            return false
+        }
+        val mot = compose.onAllNodes(hasText("Book the MOT"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { inWed(it) }
+        val whole = mot != null && mot.positionInRoot.y + mot.size.height <= mot.boundsInRoot.bottom + 1f && mot.boundsInRoot.height > 0f
+        val fades = compose.onAllNodesWithTag(DAY_LIST_FADE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { inWed(it) }
+        if (!whole && !fades) fail("$name: Wednesday's last row is cut with no fade at the list's foot")
+    }
+
     private fun run(theme: ThemeChoice, name: String) {
         val core = setUp(theme)
         compose.onNodeWithTag(DAY_LIST_SPREAD_TAG).assertExists()
@@ -193,6 +230,8 @@ class DayListSpreadScreensTest {
         assertTrue(title.size.width / compose.density.density > 80f, "$name: a task's title is squeezed (${title.size.width / compose.density.density} dp)")
         assertTouchTargets(name)
         assertChipsWhole(name)
+        assertTitlesWhole(name)
+        assertCutRowFades(name)
         // Found and fixing week 6, A1 (g4a 1): Thursday is the Calendar's (the gym at 07:00, the school's trip), so no
         // column of the three is empty; each carries at most one drag hint, and there are ≡ to drag.
         assertTrue(shows(ShotLife.GYM) && shows(ShotLife.RING_SCHOOL), "$name: Thursday isn't the Calendar's Thursday")

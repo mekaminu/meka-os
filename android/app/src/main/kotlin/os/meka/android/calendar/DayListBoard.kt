@@ -330,7 +330,8 @@ fun DayListSpread(
     ) {
         shown?.let { g ->
             Text(
-                g.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                // Week 7 A6 (g4a 4): the card read "Call the school about Fr…"; it wraps to two lines, so a title reads whole.
+                g.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .offset { IntOffset((g.at.x - origin.x).roundToInt() - 24.dp.roundToPx(), (g.at.y - origin.y).roundToInt() - 32.dp.roundToPx()) }
                     .widthIn(max = 220.dp).shadow(8.dp, RoundedCornerShape(MekaRadius.m)).clip(RoundedCornerShape(MekaRadius.m))

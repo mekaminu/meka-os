@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -229,8 +231,13 @@ fun DayListPane(
 
     Box(Modifier.fillMaxSize().imePadding()) {
         Column(Modifier.fillMaxSize()) {
+            // Week 7 A6 (g4a 3): on the open Fold the last row ("Book the MOT") sat sliced under the add bar with no cue;
+            // while rows run on below the list's foot, they fade into the page there, so a cut row reads as "more below".
+            val listState = rememberLazyListState()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(horizontal = sidePadding, vertical = MekaSpace.l),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
@@ -318,6 +325,13 @@ fun DayListPane(
                     DotListText(hint, style = MekaType.micro, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept,
                         modifier = Modifier.padding(top = MekaSpace.xs).animateItem().testTag("day-list-hint"))
                 }
+            }
+            val more by animateFloatAsState(if (listState.canScrollForward) 1f else 0f, MekaMotion.appear(reduced), label = "day-list-more")
+            if (more > 0f) Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(DAY_LIST_FADE_DP.dp).graphicsLayer { alpha = more }
+                    .background(Brush.verticalGradient(listOf(Meka.colors.background.copy(alpha = 0f), Meka.colors.background)))
+                    .testTag(DAY_LIST_FADE_TAG),
+            )
             }
 
             // The add bar stays open at the foot, over the keyboard: Enter adds and clears for the next.
@@ -528,23 +542,34 @@ private fun DayListRowView(
         if (stacked) {
             Column(Modifier.weight(1f).padding(end = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 // Week 7 A1 (g4a 6): a projected start reads "about 16:50" on its own line, never as a booked time.
+                // Week 7 A6 (g4a 4): the length chip sat beside the title and squeezed it to "Call the / school ab…" with
+                // room to spare; it rides on the time's line (or the area's, when there is no time), so the title has the
+                // column's whole width between the tick and the ≡.
+                val chipOnTime = r.lineTime != null
                 r.lineTime?.let { t ->
-                    Text(t, style = MekaType.caption, maxLines = 1, color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                        Text(t, style = MekaType.caption, maxLines = 1, color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
+                        r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
+                    }
                 }
                 Text(
-                    r.title, style = MekaType.taskTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    r.title, style = MekaType.taskTitle, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     color = if (r.done) Meka.colors.textTertiary else Meka.colors.textPrimary,
                     textDecoration = if (r.done) TextDecoration.LineThrough else null,
+                    modifier = Modifier.testTag(DAY_LIST_TITLE_TAG),
                 )
-                r.area?.let { a ->
+                val chipBelow = r.length.takeIf { !chipOnTime }
+                if (r.area != null || chipBelow != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
-                        Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
-                            modifier = Modifier.padding(start = MekaSpace.xxs))
+                        r.area?.let { a ->
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
+                            Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
+                                modifier = Modifier.padding(start = MekaSpace.xxs, end = MekaSpace.xs))
+                        }
+                        chipBelow?.let { len -> LengthChip(len, r.lengthGuessed) }
                     }
                 }
             }
-            r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
             grip?.let { GripHandle(it, "day-list-grip-${r.id}") }
         } else {
             if (timesOn) {
@@ -582,6 +607,13 @@ private fun DayListRowView(
     }
     }
 }
+
+/** A row's title in the Day list (screen tests), and the fade at the list's foot while rows run on below it. */
+const val DAY_LIST_TITLE_TAG = "day-list-title"
+const val DAY_LIST_FADE_TAG = "day-list-fade"
+
+/** How tall the fade at the Day list's foot is, dp: about half a slim row. */
+const val DAY_LIST_FADE_DP = 28
 
 /** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */
 const val DAY_LIST_BREAK_TAG = "day-list-break"
