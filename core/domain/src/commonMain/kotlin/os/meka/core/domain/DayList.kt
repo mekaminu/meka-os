@@ -215,8 +215,22 @@ object DayListRules {
 
     private fun minuteOf(time: String?): Int? = time?.let { TIME.matchEntire(it) }?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
 
-    /** A task's minutes on the Day list: its estimate, else the suggested length, else [DEFAULT_MINUTES]. */
+    /**
+     * A task's minutes in the plan (Fit times, "ends about", the gold bar's share): its estimate, else the suggested
+     * length, else [DEFAULT_MINUTES] (a slot has to be some length).
+     */
     fun minutesOf(card: BoardCard): Int = card.task.estimateMinutes ?: card.suggestedMinutes ?: DEFAULT_MINUTES
+
+    /**
+     * The length a row shows (its estimate, else Navilife's faint guess), or null when it shows none. Week 7 A4 (g4a 1):
+     * the day's total counted a row with no length as a hidden [DEFAULT_MINUTES], so Wednesday read "1 h 30" over 1 h of
+     * lengths on screen, and adding a 15 min task left it at "1 h 30" (the new task's word gave the hidden row a 15 min
+     * guess in place of the 30). Totals now add only what the rows show, as Today's head does.
+     */
+    fun shownMinutesOf(card: BoardCard): Int? = card.task.estimateMinutes ?: card.suggestedMinutes
+
+    /** The total's words when the day has tasks but none shows a length (the done line already counts them). */
+    const val NO_LENGTHS = "No lengths yet"
 
     private fun lengthOf(card: BoardCard): Int = minutesOf(card)
 
@@ -332,12 +346,17 @@ object DayListRules {
         ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)
+        val shown = cards.sumOf { shownMinutesOf(it) ?: 0 }
         val open = cards.count { !it.done }
         return DayListView(
             epochDay = day.epochDay,
             title = if (day.isToday) "Today · ${CivilDate.longLabel(day.epochDay)}" else CivilDate.longLabel(day.epochDay),
             isToday = day.isToday,
-            total = if (cards.isEmpty()) "Nothing yet" else TaskEstimateRules.label(total),
+            total = when {
+                cards.isEmpty() -> "Nothing yet"
+                shown > 0 -> TaskEstimateRules.label(shown)
+                else -> NO_LENGTHS
+            },
             doneLine = "${cards.size - open} of ${cards.size} done",
             endsLine = if (open > 0) "ends about ${TaskWhenRules.timeLabel(end.coerceAtMost(24 * 60 - 1))}" else null,
             progress = if (total > 0) doneMin.toFloat() / total else 0f,

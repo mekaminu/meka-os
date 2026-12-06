@@ -41,6 +41,7 @@ import os.meka.android.today.DAY_TASK_SHEET_TAG
 import os.meka.core.domain.BoardArea
 import os.meka.core.domain.BoardAreaRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.DayListRules
 import os.meka.core.domain.TaskEstimateRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
@@ -144,6 +145,12 @@ class DayListScreensTest {
         // inside a word, and each reads whole (a short one) or at least its first words (a long one).
         assertWordsWhole(name)
 
+        // Week 7 A4 (g4a 1): the total adds only the lengths the rows show (the window cleaner has none), so it isn't
+        // "1 h 30" over 1 h on screen, and the 15 min add moves it.
+        val before = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!
+        assertEquals(TaskEstimateRules.label(before.rows.sumOf { it.card.let(DayListRules::shownMinutesOf) ?: 0 }), before.total, "$name: the total counts a length no row shows")
+        assertTrue(shows(before.total), "$name: the day's total isn't drawn")
+
         // Rapid add: Enter adds the line with its length and area, and the bar clears for the next.
         compose.onNode(hasSetTextAction()).performTextInput("Pay the nursery 15m #money")
         compose.onNode(hasSetTextAction()).performImeAction()
@@ -156,6 +163,10 @@ class DayListScreensTest {
         assertEquals(15, added.task.estimateMinutes)
         assertEquals(BoardAreaRules.raw(BoardArea.MONEY), added.task.area)
         assertTrue(shows("2 of 5 done").not() && shows("1 of 5 done"), "$name: the header didn't count the new task")
+        val after = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!
+        assertTrue(after.total != before.total, "$name: adding 15 min left the total at ${after.total}")
+        until { shows(after.total) }
+        assertTrue(shows(after.total), "$name: the new total ${after.total} isn't drawn")
         // Found and fixing week 6, A14 (g4a 7): the times jumped from 19:45 to 21:30 with nothing said; the row after the
         // jump now names the dinner that is in the way, and only that row does.
         val view = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!

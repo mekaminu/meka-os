@@ -24,7 +24,7 @@ data class DayListBoardHead(val month: String, val weekLine: String, val spoken:
  * Meka 2026-11-09 22:27: the old board "looks awful"): one header row (the month, "Week 46 · 6h 15m planned", ‹ ›), the
  * week's seven days as a strip of pills, each with that day's planned length, and under it the chosen day's Day list
  * (its title and total, the done bar, the slim rows, its own add bar: Enter for the next). Lengths count what the Day
- * list counts ([DayListRules.minutesOf]), done tasks included, so the strip, the day's total and the week agree.
+ * list counts ([DayListRules.shownMinutesOf]), done tasks included, so the strip, the day's total and the week agree.
  * Non-AI and pure.
  */
 object DayListBoardRules {
@@ -37,19 +37,33 @@ object DayListBoardRules {
     /** Under the day's rows (a held task's drop onto a day above comes in a later slice). */
     const val HINT = "Tap a task to move it to another day · hold its ≡ to reorder"
 
-    /** The minutes planned on [day]: every task's length, done ones included (the day's total on its Day list). */
-    fun minutes(day: BoardDay): Int = day.cards.sumOf(DayListRules::minutesOf)
+    /**
+     * The minutes planned on [day]: the lengths its rows show, done ones included (the day's total on its Day list); a
+     * task with no length adds nothing (week 7 A4: it had counted a hidden 30 min).
+     */
+    fun minutes(day: BoardDay): Int = day.cards.sumOf { DayListRules.shownMinutesOf(it) ?: 0 }
 
     /** "1h 15m" · "45m" · [NOTHING]. */
     fun length(minutes: Int): String = if (minutes <= 0) NOTHING else TaskEstimateRules.label(minutes)
 
+    /** A pill's length: the day's [minutes], else "2 tasks" when it has tasks but none shows a length, else [NOTHING]. */
+    fun pillLength(day: BoardDay): String {
+        val m = minutes(day)
+        val n = day.cards.size
+        return if (m <= 0 && n > 0) tasks(n) else length(m)
+    }
+
+    private fun tasks(n: Int) = if (n == 1) "1 task" else "$n tasks"
+
     fun head(week: BoardWeek): DayListBoardHead {
         val h = BoardFoldedRules.head(week.startEpochDay)
         val total = week.days.sumOf(::minutes)
-        val line = if (total > 0) "${h.week} · ${TaskEstimateRules.label(total)} planned" else "${h.week} · nothing planned"
-        return DayListBoardHead(
-            h.month, line, "${h.spoken}, " + if (total > 0) "${TaskEstimateRules.label(total)} planned" else "nothing planned", h.week,
-        )
+        val what = when {
+            total > 0 -> "${TaskEstimateRules.label(total)} planned"
+            week.days.any { it.cards.isNotEmpty() } -> "no lengths yet"
+            else -> "nothing planned"
+        }
+        return DayListBoardHead(h.month, "${h.week} · $what", "${h.spoken}, $what", h.week)
     }
 
     fun strip(week: BoardWeek): List<DayListPill> = week.days.map { d ->
@@ -58,9 +72,15 @@ object DayListBoardRules {
             append(CivilDate.longLabel(d.epochDay))
             if (d.isToday) append(", today")
             append(", ")
-            append(if (m > 0) "${TaskEstimateRules.label(m)} planned" else "nothing planned")
+            append(
+                when {
+                    m > 0 -> "${TaskEstimateRules.label(m)} planned"
+                    d.cards.isNotEmpty() -> "${tasks(d.cards.size)}, no lengths yet"
+                    else -> "nothing planned"
+                },
+            )
         }
-        DayListPill(d.epochDay, d.weekday.take(1), d.number, length(m), d.isToday, d.isPast, spoken)
+        DayListPill(d.epochDay, d.weekday.take(1), d.number, pillLength(d), d.isToday, d.isPast, spoken)
     }
 
     /** "Mon 9 November · today" over the chosen day's list. */

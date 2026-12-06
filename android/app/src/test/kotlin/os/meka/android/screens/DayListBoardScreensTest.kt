@@ -43,6 +43,7 @@ import os.meka.android.calendar.DAY_LIST_BOARD_TAG
 import os.meka.android.calendar.DAY_LIST_STRIP_TAG
 import os.meka.android.calendar.DayListBoard
 import os.meka.core.domain.DayListBoardRules
+import os.meka.core.domain.DayListRules
 import os.meka.core.domain.BoardArea
 import os.meka.core.domain.BoardAreaRules
 import os.meka.core.domain.LoneWordGlue
@@ -146,11 +147,16 @@ class DayListBoardScreensTest {
         // The week alone beside the month, never a total cut in half (walk-through 2026-11-15, A10).
         assertTrue(head.weekLine.startsWith(head.foldedLine), "$name: folded ${head.foldedLine} vs open ${head.weekLine}")
         assertFalse(shows("${head.foldedLine} ·"), "$name: the folded header still carries a total")
-        assertTrue(described("Wednesday 21 October, today, 1 h 30 planned").fetchSemanticsNodes().isNotEmpty(), "$name: today's pill doesn't carry its length")
+        // Week 7 A4: the pill counts the lengths the rows show (the window cleaner has none), the same as the day's total.
+        val todayPill = DayListBoardRules.strip(week).first { it.isToday }
+        assertTrue(todayPill.spoken.startsWith("Wednesday 21 October, today, ") && !todayPill.spoken.endsWith("nothing planned"), "$name: today's pill reads ${todayPill.spoken}")
+        assertEquals(todayPill.length, DayListRules.view(week.days.first { it.isToday }, 0, true).total, "$name: the pill and the day's total disagree")
+        assertTrue(described(todayPill.spoken).fetchSemanticsNodes().isNotEmpty(), "$name: today's pill doesn't carry its length")
         assertTrue(shows("Wed 21 October · today"), "$name: the day's line isn't shown")
         assertTrue(shows("Complete feedbacks") && shows("1 of 4 done"), "$name: today's list isn't under the strip")
         assertTrue(shows("Add to Wed"), "$name: the add bar doesn't name the day")
-        assertTrue(shows("1 h 30"), "$name: Friday's pill doesn't show its length")
+        val friPill = DayListBoardRules.strip(week)[4]
+        assertTrue(shows(friPill.length), "$name: Friday's pill doesn't show its length (${friPill.length})")
         assertTouchTargets(name)
         // Walk-through 2026-11-22, A22 (g3b 13): the folded board's hint "… another day · hold its ≡ / to reorder" is laid
         // at its dot, so where it wraps it reads "… another day / hold its ≡ to reorder", no "·" or lone word at an end.

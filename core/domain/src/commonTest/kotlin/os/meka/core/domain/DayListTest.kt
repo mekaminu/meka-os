@@ -186,6 +186,35 @@ class DayListTest {
         assertEquals("Sunday 8 November", v.title.substringAfter("· "))
     }
 
+    /**
+     * Week 7 A4 (g4a 1): Wednesday read "1 h 30" over 1 h of lengths on screen (the window cleaner, with none, counted a
+     * hidden 30 min), and after adding "Pay the nursery · 15 min" it still read "1 h 30". The total adds what the rows
+     * show; the plan still gives the bare row a slot, so the end time and the gold bar's share are unchanged.
+     */
+    @Test
+    fun theTotalAddsOnlyTheLengthsTheRowsShow() {
+        val base = listOf(
+            card(task("w", "Pay the window cleaner", null)),
+            card(task("a", "Complete feedbacks", 30)),
+            card(task("b", "Call the school", 15)),
+            card(task("c", "Book the MOT", 15, done = true)),
+        )
+        val v = DayListRules.view(day(base), nowMinute = 0, timesOn = true)
+        assertNull(v.rows.first { it.id == "w" }.length)
+        assertEquals("1 h", v.total)
+        assertEquals("ends about 10:15", v.endsLine)
+        assertEquals(15f / 90f, v.progress)
+        // The add: the new task's 15 min shows, and the window cleaner's new faint guess shows too, so both count.
+        val added = listOf(card(task("w", "Pay the window cleaner", null), suggested = 15)) + base.drop(1) +
+            card(task("n", "Pay the nursery", 15))
+        val after = DayListRules.view(day(added), nowMinute = 0, timesOn = true)
+        assertEquals("15 min", after.rows.first { it.id == "w" }.length)
+        assertEquals("1 h 30", after.total)
+        assertEquals(after.rows.mapNotNull { r -> r.card.let { DayListRules.shownMinutesOf(it) } }.sum(), 90)
+        // Nothing shows a length: the total says so rather than "0 min".
+        assertEquals(DayListRules.NO_LENGTHS, DayListRules.view(day(listOf(card(task("w", "Pay the window cleaner", null)))), 0, true).total)
+    }
+
     /** Week 7 A1 (g4a 6): the Calendar's "Any time" task read as booked at 16:50 on the open Fold's column. */
     @Test
     fun aProjectedStartReadsAsAboutOnItsOwnLine() {

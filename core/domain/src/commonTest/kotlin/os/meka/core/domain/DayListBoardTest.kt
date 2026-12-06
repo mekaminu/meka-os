@@ -40,18 +40,30 @@ class DayListBoardTest {
         val strip = DayListBoardRules.strip(board.weeks[0])
         assertEquals(listOf("M", "T", "W", "T", "F", "S", "S"), strip.map { it.letter })
         assertEquals(listOf("9", "10", "11"), strip.take(3).map { it.number })
-        assertEquals(listOf("45 min", "1 h 30", "·"), strip.take(3).map { it.length })
-        assertEquals("Tuesday 10 November, today, 1 h 30 planned", strip[1].spoken)
+        // Tuesday's "c" shows no length, so it adds nothing (week 7 A4: it had counted a hidden 30 min).
+        assertEquals(listOf("45 min", "1 h", "·"), strip.take(3).map { it.length })
+        assertEquals("Tuesday 10 November, today, 1 h planned", strip[1].spoken)
         assertEquals("Wednesday 11 November, nothing planned", strip[2].spoken)
         // The day's total on its Day list says the same as its pill.
         assertEquals(strip[1].length, DayListRules.view(board.weeks[0].days[1], 0, true).total)
+    }
+
+    /** Week 7 A4: a day whose tasks show no length says how many, never "nothing planned". */
+    @Test
+    fun aDayOfTasksWithNoLengthsSaysSo() {
+        val w = week(mon, today, mapOf(today to listOf(card(task("x", null)), card(task("y", null)))))
+        val strip = DayListBoardRules.strip(w)
+        assertEquals("2 tasks", strip[1].length)
+        assertEquals("Tuesday 10 November, today, 2 tasks, no lengths yet", strip[1].spoken)
+        assertEquals("Week 46 · no lengths yet", DayListBoardRules.head(w).weekLine)
+        assertEquals(DayListRules.NO_LENGTHS, DayListRules.view(w.days[1], 0, true).total)
     }
 
     @Test
     fun theHeaderNamesTheMonthTheWeekAndItsTotal() {
         val h = DayListBoardRules.head(board.weeks[0])
         assertEquals("November", h.month)
-        assertEquals("Week 46 · 2 h 15 planned", h.weekLine)
+        assertEquals("Week 46 · 1 h 45 planned", h.weekLine)
         // Folded, the week alone, as the folded mockup: never a total cut in half beside the month (A10, week 4).
         assertEquals("Week 46", h.foldedLine)
         assertEquals("Week 47", DayListBoardRules.head(board.weeks[1]).foldedLine)
