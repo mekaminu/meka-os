@@ -5091,9 +5091,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(chips.map { $0.label }, ["Categories", "Needs vs wants"])
         XCTAssertTrue(chips[1].on && chips[1].needs)
         XCTAssertEqual(n.said(merchant: "Tesco", need: true), "Tesco counts as a need")
-        let v = n.view(lines: [MoneyNeedLine(label: "Groceries", pence: 3000, need: true), MoneyNeedLine(label: "Coffee", pence: 1000, need: false)], spent: 4000)
-        XCTAssertEqual(v?.rows.map { $0.amount }, ["£30", "£10"])
-        XCTAssertEqual(v?.rows.first?.pct, "75%")
+        let v = n.view(lines: [MoneyNeedLine(label: "Groceries", pence: 3000, need: true, unsorted: false), MoneyNeedLine(label: "Coffee", pence: 1000, need: false, unsorted: false), MoneyNeedLine(label: "Other", pence: 500, need: false, unsorted: true)], spent: 4500)
+        XCTAssertEqual(v?.rows.map { $0.amount }, ["£30", "£10", "£5"])
+        XCTAssertEqual(v?.rows.last?.label, MoneyNeeds.shared.UNSORTED)
+        XCTAssertEqual(v?.rows.first?.pct, "67%")
     }
 
     /// Money review: Worth a look's compact rows and the quick sorter's words cross the bridge as the Mac reads them.

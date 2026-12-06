@@ -21,6 +21,9 @@ object MoneyNeeds {
     const val WANTS_KEY = "wants"
     const val NEEDS = "Needs"
     const val WANTS = "Wants"
+    /** Week 7 A5: payments still without a category are neither, so they stand apart until he sorts them. */
+    const val UNSORTED_KEY = "unsorted"
+    const val UNSORTED = "Not sorted yet"
 
     /** The ring's tones for the two lines: the groceries gold and the shopping copper (the mockup's). */
     const val NEEDS_TONE = 0
@@ -55,21 +58,28 @@ object MoneyNeeds {
      * The Needs vs wants view for the month: [lines] one per spend payment with its shown label (a category's, or his
      * own one's) and whether it's a need; [spent] the month's spending. Each line names its three biggest categories
      * ("Groceries, Bills, Transport"); null when nothing was spent.
+     *
+     * Week 7 A5 (g2a 7): a payment still without a category (and its payee not marked a need or a want) was a want by
+     * default, so "Wants · Other, Shopping…" was a third unsorted. It now sits in a third, quiet row, "Not sorted yet ·
+     * 3 payments without a category", in the ring's quiet tone, and only when there is some.
      */
     fun view(lines: List<MoneyNeedLine>, spent: Long): MoneyNeedsView? {
         val out = lines.filter { it.pence > 0 }
         if (out.isEmpty() || spent <= 0) return null
-        val need = out.filter { it.need }
-        val want = out.filterNot { it.need }
+        val loose = out.filter { it.unsorted }
+        val need = out.filter { it.need && !it.unsorted }
+        val want = out.filter { !it.need && !it.unsorted }
         val needP = need.sumOf { it.pence }
         val wantP = want.sumOf { it.pence }
-        val total = (needP + wantP).coerceAtLeast(1)
-        val biggest = maxOf(needP, wantP).coerceAtLeast(1)
-        fun row(key: String, label: String, pence: Long, ls: List<MoneyNeedLine>, tone: Int, icon: MoneyIcon): MoneySpendRow {
+        val looseP = loose.sumOf { it.pence }
+        val total = (needP + wantP + looseP).coerceAtLeast(1)
+        val biggest = maxOf(needP, wantP, looseP).coerceAtLeast(1)
+        fun row(key: String, label: String, pence: Long, ls: List<MoneyNeedLine>, tone: Int, icon: MoneyIcon, fixedNote: String? = null): MoneySpendRow {
             val pct = MoneySpending.pct(pence.toDouble() / total)
             val names = ls.groupBy { it.label }.mapValues { (_, l) -> l.sumOf { it.pence } }.entries
                 .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key }).map { it.key }
             val note = when {
+                fixedNote != null -> fixedNote
                 names.isEmpty() -> "none this month"
                 names.size <= 3 -> names.joinToString(", ")
                 else -> names.take(3).joinToString(", ") + " and ${names.size - 3} more"
@@ -79,14 +89,17 @@ object MoneyNeeds {
                 note, MoneyTone.QUIET, tone, icon, "$label, ${MoneyRules.fmt(pence)}, $pct of spending, $note",
             )
         }
-        val rows = listOf(
-            row(NEEDS_KEY, NEEDS, needP, need, NEEDS_TONE, MoneyIcon.CART),
-            row(WANTS_KEY, WANTS, wantP, want, WANTS_TONE, MoneyIcon.BAG),
-        )
+        val rows = buildList {
+            add(row(NEEDS_KEY, NEEDS, needP, need, NEEDS_TONE, MoneyIcon.CART))
+            add(row(WANTS_KEY, WANTS, wantP, want, WANTS_TONE, MoneyIcon.BAG))
+            if (looseP > 0) add(row(UNSORTED_KEY, UNSORTED, looseP, loose, MoneySpending.REST, MoneySpending.icon(MoneyCategory.OTHER.key), MoneySorter.line(loose.size)))
+        }
         val needSweep = needP.toFloat() / total
+        val wantSweep = wantP.toFloat() / total
         val slices = buildList {
             if (needP > 0) add(MoneyRingSlice(NEEDS_KEY, NEEDS, 0f, needSweep, NEEDS_TONE))
-            if (wantP > 0) add(MoneyRingSlice(WANTS_KEY, WANTS, needSweep, 1f - needSweep, WANTS_TONE))
+            if (wantP > 0) add(MoneyRingSlice(WANTS_KEY, WANTS, needSweep, if (looseP > 0) wantSweep else 1f - needSweep, WANTS_TONE))
+            if (looseP > 0) add(MoneyRingSlice(UNSORTED_KEY, UNSORTED, needSweep + wantSweep, 1f - needSweep - wantSweep, MoneySpending.REST))
         }
         return MoneyNeedsView(slices, rows)
     }
@@ -98,8 +111,11 @@ object MoneyNeeds {
     }
 }
 
-/** One spend payment for [MoneyNeeds.view]: its pence out (positive), the label it shows under and whether it's a need. */
-data class MoneyNeedLine(val label: String, val pence: Long, val need: Boolean)
+/**
+ * One spend payment for [MoneyNeeds.view]: its pence out (positive), the label it shows under and whether it's a need;
+ * [unsorted] when it is still without a category and he hasn't marked its payee a need or a want (Week 7 A5).
+ */
+data class MoneyNeedLine(val label: String, val pence: Long, val need: Boolean, val unsorted: Boolean = false)
 
 /** One view chip over Spending's ring: [needs] whether it picks the Needs vs wants view. */
 data class MoneyViewChip(val label: String, val on: Boolean, val needs: Boolean, val spoken: String)

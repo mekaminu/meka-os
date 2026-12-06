@@ -872,7 +872,11 @@ object MoneyRules {
         ).copy(
             // Needs and wants: the same month split in two, for the view chips over the ring.
             needs = MoneyNeeds.view(
-                cur.filter { cat(it).spend }.map { t -> MoneyNeedLine(ownOf(t)?.name ?: cat(t).label, -t.pence, isNeed(t)) }, spent,
+                cur.filter { cat(it).spend }.map { t ->
+                    // Week 7 A5: still without a category (as Sort them counts it) and not marked either way: not a want.
+                    val loose = cat(t) == MoneyCategory.OTHER && ownOf(t) == null && keyOf(t) !in rules && !needMerchants.containsKey(keyOf(t))
+                    MoneyNeedLine(ownOf(t)?.name ?: cat(t).label, -t.pence, isNeed(t), unsorted = loose)
+                }, spent,
             ),
         )
         val cardLines = if (partial) mine.map { MoneyCardLine(it.account, it.day, it.pence, it.text) } else emptyList()

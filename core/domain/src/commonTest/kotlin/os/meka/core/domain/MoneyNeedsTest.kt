@@ -74,7 +74,11 @@ class MoneyNeedsTest {
         val sp = before.month!!.spending!!
         val needs = sp.needs!!
         assertEquals("£20", needs.rows[0].amount)
-        assertEquals("£22.50", needs.rows[1].amount)
+        // Week 7 A5: Corner News and Mystery Ltd have no category yet, so they are not sorted, not wants.
+        assertEquals("£0", needs.rows[1].amount)
+        assertEquals(MoneyNeeds.UNSORTED_KEY, needs.rows[2].key)
+        assertEquals("£22.50", needs.rows[2].amount)
+        assertEquals("3 payments without a category", needs.rows[2].note)
         // The view chip swaps the ring and rows; Categories keeps them.
         assertEquals(needs.rows, MoneyNeeds.shown(sp, true).rows)
         assertEquals(sp.rows, MoneyNeeds.shown(sp, false).rows)
@@ -93,7 +97,9 @@ class MoneyNeedsTest {
         val after = view(m)
         assertTrue(after.month!!.txns.filter { it.merchant == "Corner News" }.all { it.need && it.needMarked })
         assertEquals("£37.50", after.month!!.spending!!.needs!!.rows[0].amount)
-        assertEquals("£5", after.month!!.spending!!.needs!!.rows[1].amount)
+        // Marked, Corner News is sorted; Mystery Ltd's £5 is still the only one not sorted.
+        assertEquals("£0", after.month!!.spending!!.needs!!.rows[1].amount)
+        assertEquals("£5", after.month!!.spending!!.needs!!.rows[2].amount)
         // No total changes.
         assertEquals(before.month!!.spentLine, after.month!!.spentLine)
 
@@ -118,5 +124,28 @@ class MoneyNeedsTest {
         assertTrue(shown.month!!.txns.filter { it.merchant == "Corner News" }.all { it.need })
         assertTrue(shown.month!!.txns.filter { it.merchant != "Corner News" && !it.moneyIn && it.category != "groceries" }.none { it.need })
         assertTrue(InstantPaymentRules.failedLine(InstantPaymentRules.needTap(news.id, true), null).startsWith("Need"))
+    }
+
+    @Test
+    fun paymentsWithoutACategoryAreNotWants() {
+        val v = MoneyNeeds.view(
+            listOf(
+                MoneyNeedLine("Groceries", 60_00, true), MoneyNeedLine("Shopping", 20_00, false),
+                MoneyNeedLine("Other", 10_00, false, unsorted = true), MoneyNeedLine("Other", 10_00, false, unsorted = true),
+            ),
+            100_00,
+        )!!
+        assertEquals(listOf("needs", "wants", "unsorted"), v.rows.map { it.key })
+        assertEquals("£20", v.rows[1].amount)
+        assertEquals("Shopping", v.rows[1].note)
+        assertEquals("Not sorted yet", v.rows[2].label)
+        assertEquals("2 payments without a category", v.rows[2].note)
+        assertEquals("20%", v.rows[2].pct)
+        assertEquals(MoneySpending.REST, v.rows[2].tone)
+        listOf(0.6f, 0.2f, 0.2f).zip(v.slices).forEach { (want, sl) -> assertTrue(kotlin.math.abs(want - sl.sweep) < 0.001f, "$sl") }
+        assertEquals(MoneySpending.REST, v.slices.last().tone)
+        assertTrue(kotlin.math.abs(1f - v.slices.sumOf { it.sweep.toDouble() }.toFloat()) < 0.0001f)
+        // Nothing unsorted: two rows, as before.
+        assertEquals(2, MoneyNeeds.view(listOf(MoneyNeedLine("Coffee", 5_00, false)), 5_00)!!.rows.size)
     }
 }
