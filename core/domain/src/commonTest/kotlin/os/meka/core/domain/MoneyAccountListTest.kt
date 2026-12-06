@@ -61,6 +61,9 @@ class MoneyAccountListTest {
         assertEquals("£1,204", cur.amount)
         // A13: how far the statement reaches, not the day it was imported.
         assertEquals("Statement to Tue 20 Oct", cur.sub)
+        // Walk-through 2026-12-06 A5: a balance typed after the statement's reach says its own day.
+        assertEquals("Statement to Tue 20 Oct · balance Wed 21 Oct",
+            MoneyAccountList.items(view().copy(accounts = view().accounts.map { if (it.id == "a-cur") it.copy(balanceOn = "Wed 21 Oct") else it }))[1].sub)
         assertEquals("Imported 26 Oct", MoneyAccountList.items(view().copy(accounts = view().accounts.map { it.copy(through = null) }))[1].sub)
         val saver = items[2]
         assertEquals(MoneyAccountList.ADD_BALANCE, saver.amount)

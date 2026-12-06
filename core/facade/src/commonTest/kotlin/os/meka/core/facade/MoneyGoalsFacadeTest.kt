@@ -49,6 +49,7 @@ class MoneyGoalsFacadeTest {
         assertEquals(80_000L, m.currentX100)
         assertEquals(MoneyGoals.followsInGoals("Savings"), m.moneyLine)
         assertEquals("Follows Savings · up to date with its balance on Mon 12 Oct", fold.moneyView.value.goals!!.rows.single().follows)
+        assertEquals("Statement to Mon 12 Oct", os.meka.core.domain.MoneyAccountList.items(fold.moneyView.value).first { it.id == acct }.sub)
 
         // The Mac opening Money the same day writes the same update: still £800, not £1,600.
         fold.syncNow(); mac.syncNow()
@@ -60,6 +61,10 @@ class MoneyGoalsFacadeTest {
         // A new balance typed moves the goal; a day later another one adds a second update.
         fold.moneyBalance(acct, "£950")
         assertEquals(95_000L, fold.goalsView.value.goals.first { it.id == goal }.metric!!.currentX100)
+        // Walk-through 2026-12-06 A5 (g2a 4): Accounts names the day the balance was typed, as the goal's sheet does,
+        // not only how far the statement reaches (which read as £950 on the 12th).
+        assertEquals("Statement to Mon 12 Oct · balance Fri 16 Oct", os.meka.core.domain.MoneyAccountList.items(fold.moneyView.value).first { it.id == acct }.sub)
+        assertEquals("Follows Savings · up to date with its balance on Fri 16 Oct", fold.moneyView.value.goals!!.rows.single().follows)
         now += 86_400_000L
         fold.closeMoney()
         fold.moneyBalance(acct, "£1,000") // locked: nothing

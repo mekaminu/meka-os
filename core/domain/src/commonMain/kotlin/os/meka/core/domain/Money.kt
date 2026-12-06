@@ -430,6 +430,12 @@ data class MoneyAccountRow(
      * imported (which read as a second, later statement date beside it).
      */
     val through: String? = null,
+    /**
+     * Walk-through 2026-12-06 A5 (g2a 4): "Wed 21 Oct", the day of the balance he typed when it is later than the
+     * statement reaches, so Accounts' "Statement to Mon 12 Oct · £800" doesn't read as £800 on the 12th while the goal
+     * that follows it says "up to date with its balance on Wed 21 Oct". Null otherwise.
+     */
+    val balanceOn: String? = null,
 )
 
 /**
@@ -688,7 +694,8 @@ object MoneyRules {
             val same = merged.sameAs[a.id]?.let { b -> " · the same account as ${names[b]} from your bank, so lines in both count once" } ?: ""
             MoneyAccountRow(a.id, a.name, bankLine + span + when_ + same, txns = ts.size, bank = a.source == MoneyBank.SOURCE,
                 reconnect = a.bankStatus == MoneyBank.RECONNECT, updated = a.importedAtMs?.let { CivilDate.shortLabel(cal.epochDayOf(it)) }, nick = a.nick,
-                through = ts.maxOfOrNull { it.day }?.let { CivilDate.shortLabel(it) })
+                through = ts.maxOfOrNull { it.day }?.let { CivilDate.shortLabel(it) },
+                balanceOn = a.balance?.takeIf { b -> ts.isNotEmpty() && b.day > ts.maxOf { it.day } }?.let { CivilDate.shortLabel(it.day) })
         }
         // Slice 8: net worth from balances, cards and what he typed (also before any statement is in).
         val liveCards = cards.filter { it.id in names }

@@ -59,6 +59,8 @@ object MoneyAccountList {
     const val ADD_BALANCE = "Add balance"
     /** An imported account's line: "Statement to Tue 20 Oct", the last day its statement reaches. */
     const val STATEMENT_TO = "Statement to "
+    /** After it, when he typed a balance later than the statement reaches: "balance Wed 21 Oct". */
+    const val BALANCE_ON = "balance "
     const val BALANCE = "BALANCE"
     const val CARD_SWITCH = "It's a card"
     const val CARD_SWITCH_LINE = "Its due date, statement and limit show on Bills"
@@ -103,7 +105,11 @@ object MoneyAccountList {
                     // A13: an imported statement says how far it reaches ("Statement to Tue 20 Oct"); the bank's feed when it updated.
                     when {
                         a.bank -> a.updated?.let { parts += "Updated $it" }
-                        a.through != null -> parts += "$STATEMENT_TO${a.through}"
+                        a.through != null -> {
+                            parts += "$STATEMENT_TO${a.through}"
+                            // A5 (2026-12-06): a balance typed after the statement says its own day beside it.
+                            a.balanceOn?.let { parts += "$BALANCE_ON$it" }
+                        }
                         else -> a.updated?.let { parts += "Imported $it" }
                     }
                     lit = false
