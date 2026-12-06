@@ -33,12 +33,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -118,6 +121,11 @@ internal fun OwnCategorySheet(
         val r = row ?: shown[0] ?: return@AnimatedVisibility
         var asking by rememberSaveable(r.id) { mutableStateOf(false) }
         val draft = rememberCategoryDraft(r.name, r.tone, r.icon)
+        // Found and fixing week 7, A6: the line with Undo adds its own height to the sheet rather than taking it from the
+        // body, so the Merge chips that showed before a cap still show after it (the bar had squeezed them under its
+        // fade, reading as the bar covering them). Where the screen has no room left, the body gives way as before.
+        var barPx by remember { mutableIntStateOf(0) }
+        val barDp = with(LocalDensity.current) { barPx.toDp() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = MotionMath.scrimAlpha(1f)))
@@ -135,7 +143,7 @@ internal fun OwnCategorySheet(
                     .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .heightIn(max = 680.dp)
+                    .heightIn(max = OWN_SHEET_MAX + barDp)
                     .navigationBarsPadding()
                     .testTag("money-own-sheet"),
             ) {
@@ -219,7 +227,7 @@ internal fun OwnCategorySheet(
                 // Found and fixing week 5, A12: what the last write did ("Treats capped at £10 a month · on both devices
                 // Undo") rises as a bar just above Cancel · Save, never inline among the fields mid-sheet; reduced motion
                 // fades it. A refused line is lit; the next write replaces it.
-                OwnSaidBar(said, reduced, onUndo)
+                OwnSaidBar(said, reduced, onUndo, Modifier.onSizeChanged { barPx = it.height })
                 // Walk-through A26: Cancel · Save at the sheet's foot, under everything they finish, and always in view
                 // (the body scrolls above them). Save writes the name, colour and icon only when they changed, then closes;
                 // Hide, the cap, Merge and Delete act as they are tapped.
@@ -254,13 +262,16 @@ internal fun OwnCategorySheet(
     }
 }
 
+/** The Edit category sheet's tallest height without its undo bar; the bar adds its own height on top (week 7, A6). */
+private val OWN_SHEET_MAX = 680.dp
+
 /** The Edit category sheet's undo bar: the last write's line and Undo on a raised bar above the foot (rises; reduced motion fades). */
 @Composable
-private fun OwnSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> Unit) {
+private fun OwnSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> Unit, modifier: Modifier = Modifier) {
     val last = remember { arrayOfNulls<MoneySaved>(1) }
     if (said != null) last[0] = said
     AnimatedVisibility(
-        visible = said != null,
+        visible = said != null, modifier = modifier,
         enter = if (reduced) fadeIn(MekaMotion.appear(true)) else slideInVertically(MekaMotion.appear(false)) { it } + fadeIn(MekaMotion.appear(false)),
         exit = if (reduced) fadeOut(MekaMotion.appear(true)) else slideOutVertically(MekaMotion.appear(false)) { it } + fadeOut(MekaMotion.appear(false)),
     ) {

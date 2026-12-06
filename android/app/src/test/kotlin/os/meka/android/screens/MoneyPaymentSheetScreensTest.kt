@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -341,6 +342,10 @@ class MoneyPaymentSheetScreensTest {
         settle()
         tap("money-own-${own.id}")
         assertTrue(shows("money-own-cap-field"), "no MONTHLY CAP field in the category's sheet")
+        // Found and fixing week 7, A6: the line with Undo adds its own height to the sheet instead of taking it from the
+        // body, which had squeezed the Merge chips under its fade (reading as the bar covering them).
+        val bodyBefore = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        assertTrue(mergeChipsWholeInBody().isNotEmpty(), "no Merge chip shows whole in the sheet before the cap")
         val field = hasSetTextAction() and hasAnyAncestor(hasTestTag("money-own-cap-field"))
         compose.onNode(field, useUnmergedTree = true).performTextInput("£15")
         // The field's Done reads what was typed from the last composition, so let it recompose first.
@@ -363,6 +368,10 @@ class MoneyPaymentSheetScreensTest {
         // nothing has scrolled under the head and the bar isn't hidden behind the line with Undo.
         assertWholeInBody("money-new-name", "cover-dark-own-category-cap")
         assertWholeInBody("money-own-cap", "cover-dark-own-category-cap")
+        val bodyAfter = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        assertTrue(bodyAfter.height >= bodyBefore.height - 1f,
+            "the line with Undo took its room from the sheet's body: ${bodyBefore.height} px before, ${bodyAfter.height} px after")
+        assertTrue(mergeChipsWholeInBody().isNotEmpty(), "no Merge chip shows whole in the sheet once the line with Undo shows")
         // Found and fixing week 5, A12: the cap's line with Undo is a bar above Cancel · Save, not a line mid-sheet.
         val bar = compose.onNodeWithTag("money-own-said-bar").fetchSemanticsNode().boundsInRoot
         val foot = compose.onNodeWithTag("money-own-foot").fetchSemanticsNode().boundsInRoot
@@ -434,6 +443,15 @@ class MoneyPaymentSheetScreensTest {
     }
 
     /** [tag] lies wholly inside the Edit category sheet's visible body: not under its head, not under the bar or the foot. */
+    /** The Edit category sheet's Merge chips that show whole inside its scrolling body, by test tag. */
+    private fun mergeChipsWholeInBody(): Set<String> {
+        val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        val chip = SemanticsMatcher("a Merge chip") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("money-own-merge-") == true }
+        return compose.onAllNodes(chip, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.boundsInRoot.height > 0f && it.boundsInRoot.top >= body.top - 1f && it.boundsInRoot.bottom <= body.bottom + 1f }
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toSet()
+    }
+
     private fun assertWholeInBody(tag: String, shot: String) {
         val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
         val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
