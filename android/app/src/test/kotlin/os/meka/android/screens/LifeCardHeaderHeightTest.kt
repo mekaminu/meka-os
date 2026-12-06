@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -19,6 +21,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.LIFE_CARD_HEADER_TAG
+import os.meka.android.ask.LIFE_CARD_MORE_TAG
+import os.meka.android.ask.LIFE_CARD_TITLE_TAG
 import os.meka.android.ask.LifePageCard
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -69,5 +73,40 @@ class LifeCardHeaderHeightTest {
         }
         val depths = listOf(depth("This week", "Monday pasta"), depth("Shopping", "Leeks"), depth("Favourites", "Leek soup"))
         if (depths.max() - depths.min() > 0.5f) fail("first rows sit at different depths under their titles: $depths")
+    }
+
+    /**
+     * Walk-through 2026-12-06 A6 (g11a 1): on the closed Fold, Gifts' "Birthdays and anniversaries 6" left "See all ›"
+     * a lone gold "S" at the card's edge. The link keeps its whole width whatever the title, and the title wraps
+     * whole in what is left (no "…"), ending before the link starts.
+     */
+    @Test
+    fun aLongTitleWrapsAndLeavesSeeAllWhole() {
+        val long = PageCard("all", "Birthdays and anniversaries", 6, listOf(row("Alex")), more = "See all")
+        val short = PageCard("shop", "Shopping", 1, listOf(row("Leeks")), more = "See all")
+        compose.setContent {
+            MekaTheme {
+                Column(
+                    Modifier.width(280.dp).background(Meka.colors.background).padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    listOf(long, short).forEach { LifePageCard(it, onMore = {}, onRow = {}) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val d = compose.density.density
+        val links = compose.onAllNodes(hasTestTag(LIFE_CARD_MORE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("two See all links", 2, links.size)
+        val widths = links.map { it.size.width / d }
+        if (widths[0] < widths[1] - 0.5f) fail("See all is squeezed beside a long title: ${widths[0]}dp against ${widths[1]}dp")
+        val titles = compose.onAllNodes(hasTestTag(LIFE_CARD_TITLE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        val title = titles.first()
+        if (title.boundsInRoot.right > links[0].boundsInRoot.left + 0.5f) fail("the title runs under See all: ${title.boundsInRoot} vs ${links[0].boundsInRoot}")
+        val layout = mutableListOf<TextLayoutResult>()
+        title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        val t = layout.single()
+        if (t.hasVisualOverflow) fail("the long title is cut instead of wrapping")
+        assertEquals("the long title wraps to two lines on a narrow card", 2, t.lineCount)
     }
 }

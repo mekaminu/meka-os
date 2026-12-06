@@ -221,6 +221,8 @@ internal const val LIFE_ADD_QUIET_TAG = "life-add-quiet"
 /** Each number tile's tag (the screen tests check the three share one height). */
 internal const val LIFE_TILE_TAG = "life-page-tile"
 internal const val LIFE_CARD_HEADER_TAG = "life-card-header"
+internal const val LIFE_CARD_TITLE_TAG = "life-card-title"
+internal const val LIFE_CARD_MORE_TAG = "life-card-more"
 
 /** Each row's grey line on a Life page card, laid at its dots (A22). */
 internal const val LIFE_ROW_LINE_TAG = "life-row-line"
@@ -265,17 +267,22 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, quietMo
         // Walk-through 2026-11-22 A22 (Dinners' taller header): every card's header row is one 48 dp line, link or not, so
         // "This week 7 · See all ›" (its link a whole 48 dp tap) sits at the same height as "Shopping 1" and "Favourites 4".
         Row(Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).testTag(LIFE_CARD_HEADER_TAG), verticalAlignment = Alignment.CenterVertically) {
-            Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-            if (card.showsCount) Text(
-                "${card.count}", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                    .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs),
-            )
-            Box(Modifier.weight(1f))
+            // Walk-through 2026-12-06 A6 (g11a 1): the link is measured first and keeps its whole width; a long title
+            // ("Birthdays and anniversaries 6") wraps in what is left instead of squeezing "See all ›" to a lone gold "S".
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary,
+                    modifier = Modifier.weight(1f, fill = false).testTag(LIFE_CARD_TITLE_TAG).semantics { heading() })
+                if (card.showsCount) Text(
+                    "${card.count}", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
+                    modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
+                        .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs),
+                )
+            }
             card.more?.let { m ->
                 // Walk-through 2026-12-01 A16: [quietMore] draws the link in the page's ink where + Add is the one gold action.
                 Text("$m ›", style = MekaType.caption, color = if (quietMore) Meka.colors.textPrimary else Meka.colors.accent, maxLines = 1, softWrap = false,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+                    modifier = Modifier.padding(start = MekaSpace.xs).testTag(LIFE_CARD_MORE_TAG)
+                        .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
                         .semantics { goldAction = !quietMore }
                         .minTouch().padding(horizontal = MekaSpace.xs))
             }

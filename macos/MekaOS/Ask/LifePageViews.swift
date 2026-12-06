@@ -116,22 +116,28 @@ struct LifePageCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: MekaSpace.xs) {
+                // Walk-through 2026-12-06 A6 (g11a 1): a long title wraps; the count and "See all ›" keep their whole width.
                 Text(card.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if card.showsCount {
                     Text("\(card.count)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .padding(.horizontal, MekaSpace.xs)
                         .background(Capsule().fill(palette.surface))
+                        .fixedSize().layoutPriority(1)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 if let more = card.more {
-                    if quietMore {
-                        Button(action: onMore) {
-                            Text("\(more) ›").font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                    Group {
+                        if quietMore {
+                            Button(action: onMore) {
+                                Text("\(more) ›").font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Button("\(more) ›", action: onMore).buttonStyle(.link).font(MekaType.caption)
                         }
-                        .buttonStyle(.plain)
-                    } else {
-                        Button("\(more) ›", action: onMore).buttonStyle(.link).font(MekaType.caption)
                     }
+                    .fixedSize().layoutPriority(1)
                 }
             }
             .padding(.vertical, MekaSpace.xs)
