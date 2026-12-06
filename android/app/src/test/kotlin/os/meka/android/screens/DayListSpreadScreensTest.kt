@@ -194,9 +194,9 @@ class DayListSpreadScreensTest {
         assertTrue(shows(ShotLife.GYM) && shows(ShotLife.RING_SCHOOL), "$name: Thursday isn't the Calendar's Thursday")
         // Found and fixing week 7, A1 (g4a 6): the school call has no time ("Any time" on the Calendar), so its pencilled-in
         // start reads "about 16:50", never a bare 16:50 as if booked; the gym's own 07:00 stays bare.
-        val thu = core.weekBoard.value.let { b -> core.dayList(b, b.todayEpochDay + 1, timesOn = true) }!!
-        val school = thu.rows.single { it.title == ShotLife.RING_SCHOOL }
-        val gym = thu.rows.single { it.title == ShotLife.GYM }
+        val thuList = core.weekBoard.value.let { b -> core.dayList(b, b.todayEpochDay + 1, timesOn = true) }!!
+        val school = thuList.rows.single { it.title == ShotLife.RING_SCHOOL }
+        val gym = thuList.rows.single { it.title == ShotLife.GYM }
         if (school.timeIsSet || school.lineTime?.startsWith(os.meka.core.domain.DayListRow.ABOUT) != true) fail("$name: the school call's start is \"${school.lineTime}\", not \"about …\"")
         if (gym.lineTime != "07:00") fail("$name: the gym's own time reads \"${gym.lineTime}\"")
         assertTrue(shows(school.lineTime!!), "$name: \"${school.lineTime}\" isn't on Thursday's column")
