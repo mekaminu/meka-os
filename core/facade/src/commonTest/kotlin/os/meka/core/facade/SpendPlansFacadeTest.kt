@@ -100,7 +100,7 @@ class SpendPlansFacadeTest {
         assertTrue(fold.setSpendPlanCounted(id, true))
         val f = fold.moneyView.value.forecast!!
         assertEquals("+£11,850", f.rows[0].amount)
-        assertEquals("all that's left over, at your pace · after £450 planned", f.rows[0].line)
+        assertEquals("all that's left over, in an average month · after £450 planned", f.rows[0].line)
         assertEquals("Counting Christmas gifts · £450 still to buy", f.plansLine)
         // Can I afford it? still reads the plain average month.
         assertEquals("Fits · £1,600 left this month", fold.spendPlansView.value.plan(id)!!.afford.first().verdict)

@@ -1471,6 +1471,10 @@ struct MoneySheet: View {
                     } else {
                         forecastRows(f)
                     }
+                    // Week 7 A5: this month so far when it runs ahead of the average month the forecast uses.
+                    if let a = f.aheadLine {
+                        Text(a).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
+                    }
                     // Spending plans he counts in his forecast, and what they still have to buy.
                     if let l = f.plansLine {
                         Text(l).font(MekaType.caption).foregroundStyle(palette.accent).contentTransition(.opacity)

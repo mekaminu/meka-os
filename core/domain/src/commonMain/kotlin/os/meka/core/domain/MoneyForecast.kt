@@ -49,6 +49,12 @@ data class MoneyForecastView(
      * ("Counting Christmas gifts · £530 still to buy"); null with none.
      */
     val plannedBy: List<Long> = emptyList(), val plansLine: String? = null,
+    /**
+     * Found and fixing week 7, A5: this month so far when it runs ahead of the average month the forecast uses
+     * ("October so far: £583 out by the 21st · above an average month, which the forecast uses"), so the forecast's
+     * OUT £230 isn't read as this month's pace; null when this month is about at or under it.
+     */
+    val aheadLine: String? = null,
 ) {
     /** What the counted plans take by [months] months on (0 with none counted). */
     fun plannedAt(months: Int): Long = if (months <= 0) 0L else plannedBy.getOrNull(months - 1) ?: plannedBy.lastOrNull() ?: 0L
@@ -72,7 +78,11 @@ data class MoneyWhatIf(val cuts: Set<String> = emptySet(), val extraPence: Long 
 }
 
 object MoneyForecast {
-    const val HEAD = "FORECAST AT YOUR PACE"
+    /** Week 7 A5: the head says the forecast is an average month, not this month's pace. */
+    const val HEAD = "FORECAST · AN AVERAGE MONTH"
+    const val PACE_LEFT = "all that's left over, in an average month"
+    const val PACE_MORE_OUT = "more out than in, in an average month"
+    const val AHEAD_TAIL = "above an average month, which the forecast uses"
     const val WHAT_IF = "WHAT IF"
     const val EXTRA_HINT = "Extra a month (side hustle, trading): £200"
     const val NOT_READY = "A forecast needs two whole months of statements · import a few months from each account to see one."
@@ -166,6 +176,8 @@ object MoneyForecast {
     fun view(
         lines: List<MoneyLine>, today: Long, whatIf: MoneyWhatIf = MoneyWhatIf(), trading: MoneyTradingPace? = null,
         plan: MoneyOwnPlan = MoneyOwnPlan(), planned: List<MoneyPlanned> = emptyList(),
+        /** This month's spending so far as Spending's ring counts it (pence, positive); null leaves [MoneyForecastView.aheadLine] out. */
+        spentSoFar: Long? = null,
     ): MoneyForecastView? {
         if (lines.isEmpty()) return null
         val months = wholeMonths(lines, today)
@@ -215,8 +227,8 @@ object MoneyForecast {
             val label = "By ${monthShort(thisMonth + h)} · $h months"
             val base = when {
                 income <= 0 -> "spent at this pace"
-                at >= 0 -> "all that's left over, at your pace"
-                else -> "more out than in at your pace"
+                at >= 0 -> PACE_LEFT
+                else -> PACE_MORE_OUT
             }
             val shown = if (income <= 0) "−" + fmt(roundTen(out) * h) else signed(at)
             val more = (if (takes > 0) " · after ${fmt(takes)} planned" else "") +
@@ -230,7 +242,19 @@ object MoneyForecast {
             tradingChip, trading?.let { tradingLine(it) }, leftPence = net.takeIf { income > 0 },
             inRounded = roundTen(income.coerceAtLeast(0)), outRounded = roundTen(out), leftRounded = leftRounded,
             whatIfPence = saved, thisMonth = thisMonth,
-            plannedBy = if (income > 0) plannedBy else emptyList(), plansLine = plansLine(planned, plannedBy.lastOrNull() ?: 0L))
+            plannedBy = if (income > 0) plannedBy else emptyList(), plansLine = plansLine(planned, plannedBy.lastOrNull() ?: 0L),
+            aheadLine = spentSoFar?.let { aheadLine(it, out, today) })
+    }
+
+    /**
+     * Week 7 A5: "October so far: £583 out by the 21st · above an average month, which the forecast uses" when [spent]
+     * so far is at least [MoneyRules.OVER_MIN_PENCE] over the average month's [out] taken pro rata to [today]; else null.
+     */
+    fun aheadLine(spent: Long, out: Long, today: Long): String? {
+        val d = CivilDate.fromEpochDay(today)
+        val pace = out * d.day / CivilDate.lengthOfMonth(d.year, d.month)
+        if (spent - pace < MoneyRules.OVER_MIN_PENCE) return null
+        return "${CivilDate.MONTH_LONG[d.month - 1]} so far: ${MoneySpending.whole(spent)} out by the ${MoneySpending.ordinal(d.day)} · $AHEAD_TAIL"
     }
 
     const val PLANS_ALL_BOUGHT = "nothing left to buy"

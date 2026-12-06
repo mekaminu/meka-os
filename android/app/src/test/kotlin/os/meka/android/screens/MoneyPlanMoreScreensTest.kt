@@ -168,6 +168,10 @@ class MoneyPlanMoreScreensTest {
         // Walk-through A11 (2026-11-08): the tiles' labels whole ("OUT / MONTH", never "OUT /").
         ScreenShots.assertNotCut(compose, "plan-forecast-tiles-cover", listOf(MoneyPlanMore.IN, MoneyPlanMore.OUT, MoneyPlanMore.LEFT, "LEFT BY OCT 2027"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-forecast-tiles-cover"))
+        // Found and fixing week 7, A5: the shots' October runs ahead of the average month the forecast uses, so the card
+        // says so under its tiles (OUT / MONTH isn't read as this month's pace).
+        val ahead = core.moneyView.value.forecast?.aheadLine ?: fail("October runs ahead of the average month, so the forecast should say so")
+        assertTrue(ahead.startsWith("October so far: "), ahead)
         // Walk-through A32: the month names under the twelve bars never touch ("Apr" ran into "May" on the cover).
         val names = compose.onAllNodes(
             SemanticsMatcher("a forecast month") { n -> n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("money-forecast-month-") == true },

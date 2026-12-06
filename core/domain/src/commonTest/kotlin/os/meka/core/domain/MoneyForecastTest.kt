@@ -33,11 +33,28 @@ class MoneyForecastTest {
         assertFalse(f.leftLit)
         assertEquals(listOf("By Apr 2027 · 6 months", "By Oct 2027 · 12 months"), f.rows.map { it.label })
         assertEquals(listOf("+£2,640", "+£5,280"), f.rows.map { it.amount })
-        assertEquals("all that's left over, at your pace", f.rows[0].line)
+        assertEquals("all that's left over, in an average month", f.rows[0].line)
         assertEquals("From Jul – Sep 2026 (3 whole months) · your average month, not a promise", f.basis)
         // What-ifs: the biggest everyday categories, never bills; coffee is under £20 a month.
         assertEquals(listOf("Halve Eating out", "Halve Groceries"), f.cuts.map { it.label })
         assertEquals("+£150 a month", f.cuts[0].line)
+    }
+
+    /**
+     * Found and fixing week 7, A5: the forecast is an average month (its head says so), and when this month runs ahead
+     * of that month's pace a line says so, so OUT £2,060 isn't read as October's £1,900 by the 16th.
+     */
+    @Test
+    fun theForecastSaysItIsAnAverageMonthAndWhenThisMonthRunsAhead() {
+        assertEquals("FORECAST · AN AVERAGE MONTH", MoneyForecast.HEAD)
+        val ahead = MoneyForecast.view(months(7, 8, 9), oct16, spentSoFar = 190_000)!!
+        assertEquals(206_000L, ahead.outRounded)
+        assertEquals("October so far: £1,900 out by the 16th · above an average month, which the forecast uses", ahead.aheadLine)
+        // £2,060 × 16 / 31 ≈ £1,063 by the 16th: £1,070 is within £20 of it, so no line; nor under it, nor without a figure.
+        assertNull(MoneyForecast.view(months(7, 8, 9), oct16, spentSoFar = 107_000)!!.aheadLine)
+        assertNull(MoneyForecast.view(months(7, 8, 9), oct16, spentSoFar = 50_000)!!.aheadLine)
+        assertNull(MoneyForecast.view(months(7, 8, 9), oct16)!!.aheadLine)
+        assertEquals("all that's left over, in an average month", ahead.rows[0].line)
     }
 
     @Test
@@ -45,8 +62,8 @@ class MoneyForecastTest {
         val f = MoneyForecast.view(months(7, 8, 9), oct16, MoneyWhatIf(cuts = setOf("eating_out"), extraPence = 20_000))!!
         assertTrue(f.cuts.first { it.key == "eating_out" }.on)
         // £150 + £200 = £350 a month more: £2,100 in 6 months, £4,200 in 12.
-        assertEquals("all that's left over, at your pace · +£2,100 with your what-ifs", f.rows[0].line)
-        assertEquals("all that's left over, at your pace · +£4,200 with your what-ifs", f.rows[1].line)
+        assertEquals("all that's left over, in an average month · +£2,100 with your what-ifs", f.rows[0].line)
+        assertEquals("all that's left over, in an average month · +£4,200 with your what-ifs", f.rows[1].line)
         assertEquals("+£200 a month coming in · your own figure", f.extraLine)
     }
 
@@ -57,7 +74,7 @@ class MoneyForecastTest {
         assertEquals("About £360 a month more going out than coming in", f.left)
         assertTrue(f.leftLit)
         assertEquals("−£2,160", f.rows[0].amount)
-        assertEquals("more out than in at your pace", f.rows[0].line)
+        assertEquals("more out than in, in an average month", f.rows[0].line)
         assertTrue(f.rows[0].lit)
     }
 
@@ -150,23 +167,23 @@ class MoneyForecastTest {
         assertEquals("Trading as it's gone", off.trading?.label)
         assertEquals("+£100 a month", off.trading?.line)
         assertFalse(off.trading!!.on)
-        assertEquals("all that's left over, at your pace", off.rows[0].line)
+        assertEquals("all that's left over, in an average month", off.rows[0].line)
         assertTrue(off.tradingLine!!.startsWith("Trading: your Hyperliquid result a month from September and August, after fees and funding"))
         // Two cut chips only: trading has its own.
         assertEquals(listOf("eating_out", "groceries"), off.cuts.map { it.key })
         val on = MoneyForecast.view(months(7, 8, 9), oct16, MoneyWhatIf(cuts = setOf(MoneyForecast.TRADING_KEY)), pace)!!
         assertTrue(on.trading!!.on)
         // The chip says +£100 a month, so the horizons say six and twelve of that (walk-through 2026-11-02 A2).
-        assertEquals("all that's left over, at your pace · +£600 with your what-ifs", on.rows[0].line)
-        assertEquals("all that's left over, at your pace · +£1,200 with your what-ifs", on.rows[1].line)
+        assertEquals("all that's left over, in an average month · +£600 with your what-ifs", on.rows[0].line)
+        assertEquals("all that's left over, in an average month · +£1,200 with your what-ifs", on.rows[1].line)
         // A losing pace counts against him, said plainly.
         val losing = MoneyForecast.view(months(7, 8, 9), oct16, MoneyWhatIf(cuts = setOf("trading")), MoneyTradingPace(-6_375, "the last 30 days"))!!
         assertEquals("−£60 a month", losing.trading?.line)
-        assertEquals("all that's left over, at your pace · −£360 with your what-ifs", losing.rows[0].line)
+        assertEquals("all that's left over, in an average month · −£360 with your what-ifs", losing.rows[0].line)
         // Without a pace the "trading" key does nothing and there's no chip.
         val none = MoneyForecast.view(months(7, 8, 9), oct16, MoneyWhatIf(cuts = setOf("trading")))!!
         assertNull(none.trading)
-        assertEquals("all that's left over, at your pace", none.rows[0].line)
+        assertEquals("all that's left over, in an average month", none.rows[0].line)
     }
 
     @Test
@@ -193,7 +210,7 @@ class MoneyForecastTest {
         val f = MoneyForecast.view(odd, oct16, MoneyWhatIf(extraPence = 1_000))!!
         assertEquals("About £2,220 a month left over", f.left)
         assertEquals(listOf("+£13,320", "+£26,640"), f.rows.map { it.amount })
-        assertEquals("all that's left over, at your pace · +£60 with your what-ifs", f.rows[0].line)
+        assertEquals("all that's left over, in an average month · +£60 with your what-ifs", f.rows[0].line)
     }
 
     @Test
@@ -203,7 +220,7 @@ class MoneyForecastTest {
         val f = MoneyForecast.view(months(7, 8, 9, 10), oct16, planned = planned)!!
         // £440 a month left over: by Apr 2027 £2,640 less £185 planned (£190, rounded to £10 like the rest).
         assertEquals(listOf("+£2,450", "+£5,090"), f.rows.map { it.amount })
-        assertEquals("all that's left over, at your pace · after £190 planned", f.rows[0].line)
+        assertEquals("all that's left over, in an average month · after £190 planned", f.rows[0].line)
         assertEquals("Counting Christmas gifts · £190 still to buy", f.plansLine)
         assertEquals(0L, f.plannedAt(0))
         // Today is in October: November's £45 is spent by the end of November (2 months on), rounded to £50.

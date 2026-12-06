@@ -49,7 +49,7 @@ object MoneyTabs {
 
     const val EMPTY_SPENDING = "Connect your banks or import a statement under Accounts, and your month shows here."
     const val EMPTY_BILLS = "No bills found yet · they show once a payment repeats each month, or a card's due date is in (Accounts)."
-    const val EMPTY_PLAN = "Your plan shows once a month of payments is in: the forecast at your pace, goals and challenges."
+    const val EMPTY_PLAN = "Your plan shows once a month of payments is in: the forecast from an average month, goals and challenges."
     const val EMPTY_TRADING = "Trading shows here once you add your Hyperliquid public address (the 0x… one, never a key)."
 
     /** Which tab a section lives on. */

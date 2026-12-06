@@ -920,6 +920,8 @@ fun MoneyPane(
                         if (tiles != null) {
                             MoneyForecastTilesBlock(tiles, onSpan = { forecastSpan = it }, onCut = { cutPounds = it }, onTick = { haptics.tick() })
                         } else ForecastBlock(f, Modifier)
+                        // Week 7 A5: this month so far when it runs ahead of the average month the forecast uses.
+                        f.aheadLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("money-forecast-ahead")) }
                         // Spending plans he counts in his forecast, and what they still have to buy.
                         f.plansLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.testTag("money-forecast-plans")) }
                         MoneyLinkRow(MoneyPlanLayout.WHAT_IF_ROW, MoneyPlanLayout.whatIfBrief(f), MoneyPlanLayout.whatIfOn(f), "money-whatif-row") {
