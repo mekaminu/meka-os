@@ -388,7 +388,10 @@ class BriefScreensTest {
      * Walk-through week 5, A17: Topics is one "Topics" · "Barça, AI +2" row, not a Topics/Done toggle over a wall of
      * chips; it opens a sheet of ticks that stays open while he picks and Done closes it. Week 6, A11: the shot adds one
      * topic (UK, then off again) rather than taking Barça away, so the sheet keeps every topic the row names lit and the
-     * row behind it names the one added.
+     * row behind it names the one added. Week 7, A9 (g5 2): the shot was taken after the UK tick, so its sheet lit five
+     * while every other Brief shot's row read "Barça, AI +2" (four), read as the row undercounting; the core's row was
+     * right. The shot is now the sheet as it opens, its lit dots exactly the topics the row counts, and the test checks
+     * they agree before the tick and again after it.
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun topicsOpenPickAndCloseByHand() {
@@ -411,6 +414,13 @@ class BriefScreensTest {
         tap(name, "Topics row", hasContentDescription(row.spoken))
         until { sheetOpen() }
         if (!sheetOpen()) fail("$name: the Topics row opened no sheet")
+        // The sheet lights exactly what the row counts: its two names plus "+N".
+        fun litInSheet() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)))
+            .fetchSemanticsNodes().size
+        fun rowCount(value: String) = value.split(" +").let { parts -> parts[0].split(", ").size + (parts.getOrNull(1)?.toInt() ?: 0) }
+        if (litInSheet() != rowCount(row.value)) fail("$name: the sheet lights ${litInSheet()} topics but the row \"${row.value}\" counts ${rowCount(row.value)}")
+        compose.waitForIdle()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
         tick(added.label)
         until { uk() }
         if (!uk()) fail("$name: ticking UK didn't choose it")
@@ -418,7 +428,9 @@ class BriefScreensTest {
         // Every topic chosen before is still chosen, and the row now names one more.
         val now = topics().filter { it.chosen }.map { it.id }
         if (now != NewsTopics.ALL.map { it.id }.filter { it in before + "uk" }) fail("$name: the tick changed more than UK: $before → $now")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
+        val ticked = NewsChoiceRules.topicsRow(topics())
+        until { litInSheet() == rowCount(ticked.value) }
+        if (litInSheet() != rowCount(ticked.value)) fail("$name: after the tick the sheet lights ${litInSheet()} but the row \"${ticked.value}\" counts ${rowCount(ticked.value)}")
         tick(added.label)
         until { !uk() }
         if (uk()) fail("$name: a second tick left UK chosen")
