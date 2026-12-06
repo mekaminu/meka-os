@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
@@ -175,6 +176,12 @@ class MoneyPlanMoreScreensTest {
         assertTrue(names.size == 6, "over 12 months every other month should be named, not ${names.size}")
         names.zipWithNext().forEach { (a, b) -> assertTrue(a.right < b.left, "two month names touch: $a and $b") }
         // Walk-through A32: What if I cut…'s track runs edge to edge under the bars (it stopped ~10 dp short each side).
+        // (With Obi's money check above the forecast the card runs past the cover's bottom: bring the track on screen.)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("money-cut-slider-track", useUnmergedTree = true).performScrollTo()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        settle()
         val bars = compose.onNodeWithTag("money-forecast-bars").fetchSemanticsNode().boundsInRoot
         val track = compose.onNodeWithTag("money-cut-slider-track", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(abs(track.left - bars.left) <= 1f && abs(track.right - bars.right) <= 1f, "the slider's track $track should span the bars $bars")
@@ -285,9 +292,15 @@ class MoneyPlanMoreScreensTest {
         if (toggle.config.getOrNull(os.meka.android.ask.MoneyPlanGoldKey) != false) fail("$name: Start counting is gold beside Make it a goal")
     }
 
-    private fun funSet(): Boolean =
-        compose.onAllNodes(hasTestTag("money-fun-value") and ScreenShots.plainText("£60"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
-            !showsText(MoneyPlanMore.FUN_NOT_SET) && showsText("of £60")
+    /**
+     * The tile's own value is what's left of the week's £60 (walk-through 2026-12-06 A5: on the Money shots' month the week
+     * already has spending, so it isn't "£60"); set means no "Not set" in it and "of £60" under it.
+     */
+    private fun funSet(): Boolean {
+        val values = compose.onAllNodesWithTag("money-fun-value", useUnmergedTree = true).fetchSemanticsNodes()
+            .map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty() }
+        return values.isNotEmpty() && values.none { it == MoneyPlanMore.FUN_NOT_SET } && !showsText(MoneyPlanMore.FUN_NOT_SET) && showsText("of £60")
+    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun challengesAndPayingAbroadOnTheOpenFold() {
