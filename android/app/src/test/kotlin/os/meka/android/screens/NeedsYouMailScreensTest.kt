@@ -154,7 +154,8 @@ class NeedsYouMailScreensTest {
             core.tick()
         }
         val toAnswer = ShotMailToAnswer.size
-        if (core.mailNeeds.value?.rows?.size != toAnswer) fail("$name: From your mail has ${core.mailNeeds.value?.rows?.size} emails, not $toAnswer")
+        // The card holds the newest five (MailNeedsRules.SHOWN); every one of the seven is behind its pager.
+        if (core.mailNeeds.value?.every?.size != toAnswer) fail("$name: From your mail has ${core.mailNeeds.value?.every?.size} emails, not $toAnswer")
         if (core.mailFinds.value?.rows?.size != 2) fail("$name: Renewals from your mail has ${core.mailFinds.value?.rows?.size} rows, not 2")
         // Grouped and folding (2026-11-10): the mail boxes start closed on the folded Fold; this check reads them open.
         NeedsYouGroupStore.save(context, NeedsYouGroup.entries.toSet())
