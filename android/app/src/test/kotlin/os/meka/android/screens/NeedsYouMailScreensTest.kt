@@ -136,8 +136,8 @@ class NeedsYouMailScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
-        // Week 7, A2: the mail to answer is the morning every mail shot shares (ShotMailToAnswer), so this page's "7 mail"
-        // is the 7 the Mail to answer box and Mail's Life audit count, not two emails of its own.
+        // Week 7, A2: the mail to answer is the morning every mail shot shares (ShotMailToAnswer), so this page's "6 mail"
+        // is that morning less the possible scam (which waits with the tidied mail), not two emails of its own.
         ShotMailToAnswer.serverItems(now).forEach { (id, fields) -> serverWrite(EntityTypes.MAIL_ITEM, id, fields) }
         lunch = MailNeedsRules.itemId("acc1", "answer0")
         consent = MailNeedsRules.itemId("acc1", "answer2")
@@ -153,7 +153,7 @@ class NeedsYouMailScreensTest {
             if (!core.syncNow()) fail("$name: the stand-in server didn't sync")
             core.tick()
         }
-        val toAnswer = ShotMailToAnswer.size
+        val toAnswer = ShotMailToAnswer.toAnswer
         // The card's count, the figure the header and the Mail chip use (its rows are the newest five, and the school's
         // two linked emails share one row).
         if (core.mailNeeds.value?.count != toAnswer) fail("$name: From your mail counts ${core.mailNeeds.value?.count} emails, not $toAnswer")

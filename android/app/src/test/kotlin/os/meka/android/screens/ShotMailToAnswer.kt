@@ -31,6 +31,15 @@ object ShotMailToAnswer {
 
     val size: Int get() = emails.size
 
+    /**
+     * Found and fixing week 7, A2: what Needs you counts as mail to answer. The core keeps a possible scam out of Mail
+     * to answer (it waits in the tidied box, MekaCore.mailShown), so the page's header, chip and box say 6, not 7.
+     */
+    val toAnswer: Int get() = emails.count { !it.scam }
+
+    /** [rows] without the possible scam: Mail to answer's rows as the core would build them. */
+    fun answerRows(): List<MailNeedsRow> = rows().filterNot { it.scam }
+
     /** Needs you's rows for the box shot, as the core would build them. */
     fun rows(): List<MailNeedsRow> = emails.mapIndexed { i, e ->
         MailNeedsRow(
