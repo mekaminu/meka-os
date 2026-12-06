@@ -174,8 +174,16 @@ class BedsideScreensTest {
                 val today = core.weekBoard.value.todayEpochDay
                 // A1 (g3a 1): the bedside's own two tasks ("…football run with Sam", "4 events · 2 tasks") were a third
                 // Wednesday; it has the brief's and Today's six (ShotLife), the school reply done once the morning's over.
-                val done = ShotLife.addWednesdayTasks(core, today)[ShotLife.DONE_BY_EVENING]
-                if (scene != Scene.MORNING) done?.let { core.complete(it) }
+                if (scene.section == BedsideSection.EVENING) {
+                    // Found and fixing week 7, A1 (g6 1): the evening's Shut down said "1 done today" with the MOT and
+                    // the window cleaner still to do while Shut down's own shots had them done ("7 done today"); both
+                    // stand on ShotLife's Wednesday evening now.
+                    ShotLife.addWednesdayEvening(core, today) { now = it }
+                    now = at(scene.hour, scene.minute)
+                } else {
+                    val done = ShotLife.addWednesdayTasks(core, today)[ShotLife.DONE_BY_EVENING]
+                    if (scene != Scene.MORNING) done?.let { core.complete(it) }
+                }
                 core.addWaiting("Quote for the new fence", "Casey", 0)
                 // Walk-through 2026-11-15 A13: tomorrow as Tomorrow and Week ahead show it (ShotLife's Thursday), so the
                 // evening's "first thing" is the gym at 07:40, never the parents' evening (18:00).
@@ -389,7 +397,11 @@ class BedsideScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun eveningOpensTheShutdownByHand() {
         val name = "stand-dark-shutdown"
-        setUp(Scene.EVENING)
+        val core = setUp(Scene.EVENING)
+        // A1 (g6 1): the same evening as Shut down's own shots: seven done, the MOT and the window cleaner among them.
+        val done = core.shutdownView.value.done.map { it.title }.toSet()
+        val want = ShotLife.TICKED_AFTER_WORK + ShotLife.EVENING_EXTRAS + ShotLife.DONE_BY_EVENING
+        if (done != want.toSet()) fail("$name: done today is $done, not ShotLife's Wednesday evening ($want)")
         tap(name, "the evening's section", hasText("See tomorrow ›", substring = true))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         if (compose.onAllNodes(hasText("Shut down", substring = true)).fetchSemanticsNodes().isEmpty()) {

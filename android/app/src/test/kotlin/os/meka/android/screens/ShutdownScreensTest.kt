@@ -106,8 +106,6 @@ class ShutdownScreensTest {
 
     private enum class Fill { EMPTY, ONE, MANY }
 
-    private val longTask = "Sort out the boys' swimming kit and the school trip forms before Friday"
-
     private fun seed(store: ReplicaStore, fill: Fill) {
         if (fill != Fill.MANY) return
         var k = 0
@@ -146,20 +144,10 @@ class ShutdownScreensTest {
                 }
                 Fill.MANY -> {
                     core.setWorkSchedule(listOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30, true)
-                    listOf(
-                        "Order new bins", "Reply to the school about the trip", "Book the MOT", "Pay the window cleaner",
-                        "Renew the parking permit", "Call the garage about the clutch", "Water the tomatoes",
-                    ).forEachIndexed { i, t ->
-                        // Ticked off through the day (10:39 to 17:57), not all at 19:10 (walk-through A12).
-                        clock = now - (7 - i) * 73 * 60_000L
-                        core.complete(core.addTask(t))
-                    }
+                    // Found and fixing week 7, A1 (g6 1): ShotLife's Wednesday evening, the same one the bedside's own Shut
+                    // down has: the school reply and six more ticked through the afternoon and evening, the rest still open.
+                    ShotLife.addWednesdayEvening(core, core.weekBoard.value.todayEpochDay) { clock = it }
                     clock = now
-                    core.schedule(core.addTask("Fix the gate latch"), at(21, 14, 0))
-                    core.setDue(core.addTask("Renew the car insurance"), at(21, 12, 0))
-                    val bins = core.addTask("Take the recycling out")
-                    core.setRepeat(bins, core.repeatChoices(bins).first { it.label == "Every day" }.rule)
-                    core.addTask(longTask)
                     // ShotLife's Thursday: the gym at 07:00 first, the school call and the water bill due.
                     ShotLife.addThursday(core, core.weekBoard.value.todayEpochDay + 1)
                 }
@@ -404,7 +392,11 @@ class ShutdownScreensTest {
                 if (textNodes(v.done.last().title).isNotEmpty()) fail("$name: the oldest of seven done rows shows before See all")
                 if (v.left.none { it.overdue && it.line == "Overdue" }) fail("$name: the car insurance isn't overdue (${v.left.map { it.line }})")
                 if (v.left.none { it.canSkip }) fail("$name: the recycling repeats, but it can't be skipped")
-                if (v.left.none { it.line == "Planned 14:00" }) fail("$name: the gate latch isn't \"Planned 14:00\" (${v.left.map { it.line }})")
+                if (v.left.none { it.task.title == ShotLife.LONG_TASK && it.line == "Planned 14:00" }) fail("$name: the swimming kit isn't \"Planned 14:00\" (${v.left.map { it.line }})")
+                // A1 (g6 1): the bedside's Shut down on the same evening has the same day (ShotLife's Wednesday evening).
+                val done = v.done.map { it.title }.toSet()
+                val want = ShotLife.TICKED_AFTER_WORK + ShotLife.EVENING_EXTRAS + ShotLife.DONE_BY_EVENING
+                if (done != want.toSet()) fail("$name: done today is $done, not ShotLife's Wednesday evening ($want)")
                 if (v.tomorrow.workLine == null) fail("$name: tomorrow is an office Thursday, but no work line")
                 if (v.firstLine?.contains("07:00") != true) fail("$name: tomorrow starts with the gym at 07:00, but the line is \"${v.firstLine}\"")
                 val rows = v.tomorrow.rows.map { it.title }

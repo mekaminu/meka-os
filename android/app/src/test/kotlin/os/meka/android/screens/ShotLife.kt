@@ -221,6 +221,48 @@ object ShotLife {
     suspend fun addWednesdayTasks(core: os.meka.core.facade.MekaCore, today: Long): Map<String, String?> =
         WEDNESDAY_TASKS.associate { it.title to core.addOnBoardSized(it.title, today + it.dayOffset, it.minutes) }
 
+    /** Three of [WEDNESDAY_TASKS] he ticks after work (17:40 to 18:04), after Today's 17:15 "1 of 6". */
+    val TICKED_AFTER_WORK: List<String> = listOf("Order new bins", "Book the MOT", "Pay the window cleaner")
+
+    /** Three small things he does and ticks the same evening (18:16 to 18:44). */
+    val EVENING_EXTRAS: List<String> = listOf("Renew the parking permit", "Call the garage about the clutch", "Water the tomatoes")
+
+    /** Wednesday's evening's other open tasks: a renewal due at 12:00 (overdue by evening) and the daily recycling. */
+    const val CAR_INSURANCE = "Renew the car insurance"
+    const val RECYCLING = "Take the recycling out"
+
+    /** The long-titled task planned for 14:00 and not done (Shut down's "Planned 14:00"). */
+    const val LONG_TASK = "Sort out the boys' swimming kit and the school trip forms before Friday"
+
+    /**
+     * Found and fixing week 7, A1 (g6 1): Wednesday's evening as Shut down and the bedside's own Shut down both see it.
+     * Shut down ticked "Book the MOT 13:05" and "Pay the window cleaner 14:18" ("7 done today") from a task list of its
+     * own while the bedside's Shut down on the same evening said "1 done today" with both still to do. Now both stand on
+     * [WEDNESDAY_TASKS]: the school reply done by 16:40 (Today's 17:15 "1 of 6"), [TICKED_AFTER_WORK] and
+     * [EVENING_EXTRAS] ticked after work (seven done), [CAR_INSURANCE], [RECYCLING] and [LONG_TASK] still open.
+     * [setClock] moves the core's clock for each tick; the caller puts it back to the shot's own time afterwards.
+     */
+    suspend fun addWednesdayEvening(core: os.meka.core.facade.MekaCore, today: Long, setClock: (Long) -> Unit) {
+        val london = TimeZone.of("Europe/London")
+        fun at(h: Int, m: Int) = LocalDateTime(2026, 10, 21, h, m).toInstant(london).toEpochMilliseconds()
+        setClock(at(7, 0))
+        val ids = addWednesdayTasks(core, today)
+        core.setDue(core.addTask(CAR_INSURANCE), at(12, 0))
+        val bins = core.addTask(RECYCLING)
+        core.setRepeat(bins, core.repeatChoices(bins).first { it.label == "Every day" }.rule)
+        core.schedule(core.addTask(LONG_TASK), at(14, 0))
+        setClock(at(16, 40))
+        ids[DONE_BY_EVENING]?.let { core.complete(it) }
+        TICKED_AFTER_WORK.forEachIndexed { i, t ->
+            setClock(at(17, 40 + i * 12))
+            ids[t]?.let { core.complete(it) }
+        }
+        EVENING_EXTRAS.forEachIndexed { i, t ->
+            setClock(at(18, 16 + i * 14))
+            core.complete(core.addTask(t))
+        }
+    }
+
     /** Wednesday's one timed task, at 12:00, as the Calendar shows it ([addWindowCleaner]). */
     const val WINDOW_CLEANER = "Pay the window cleaner"
 
