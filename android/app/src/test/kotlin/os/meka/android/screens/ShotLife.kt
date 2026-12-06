@@ -244,7 +244,7 @@ object ShotLife {
      */
     suspend fun addWednesdayEvening(core: os.meka.core.facade.MekaCore, today: Long, setClock: (Long) -> Unit) {
         val london = TimeZone.of("Europe/London")
-        fun at(h: Int, m: Int) = LocalDateTime(2026, 10, 21, h, m).toInstant(london).toEpochMilliseconds()
+        fun at(h: Int, m: Int) = LocalDateTime(2026, 10, 21, h + m / 60, m % 60).toInstant(london).toEpochMilliseconds()
         setClock(at(7, 0))
         val ids = addWednesdayTasks(core, today)
         core.setDue(core.addTask(CAR_INSURANCE), at(12, 0))
