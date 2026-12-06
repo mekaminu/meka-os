@@ -188,6 +188,28 @@ object BalanceRules {
     const val TITLE = "Balance"
     const val HABIT_HEALTH_MIN = 45
     const val HABIT_SELF_MIN = 30
+
+    /**
+     * Walk-through 2026-12-06 A8 (g3a 2): "Stretch for ten minutes · Mon · 45 min" — every health tick counted a flat
+     * [HABIT_HEALTH_MIN], so Health read "9 h 30 of 3 h". A habit whose title says how long it takes ("ten minutes",
+     * "20 min", "a 10-minute walk", "half an hour", "1 hour", "Walk 30m") counts that long a tick; one that doesn't
+     * keeps the flat [HABIT_HEALTH_MIN] / [HABIT_SELF_MIN].
+     */
+    fun habitMinutes(title: String, area: BalanceArea): Int =
+        saidMinutes(title) ?: if (area == BalanceArea.HEALTH) HABIT_HEALTH_MIN else HABIT_SELF_MIN
+
+    private val LENGTH_TOKEN = Regex("""(?<![\w:])(?:(\d{1,2})h(\d{0,2})|(\d{1,3})m)(?![\w:])""")
+    private val HYPHEN_UNIT = Regex("""(?i)(\w)-(minutes?|mins?|hours?|hrs?)\b""")
+
+    /** How long a title says it takes, in minutes (1 min to 8 h), or null when it doesn't say. */
+    internal fun saidMinutes(title: String): Int? {
+        // "10-minute" and "ten-min" read as "10 minute" so the spoken-length reader takes them.
+        val spaced = HYPHEN_UNIT.replace(title, "$1 $2")
+        val m = LENGTH_TOKEN.find(DayListSpoken.normalise(spaced)) ?: return null
+        val min = m.groupValues[3].toIntOrNull()
+            ?: ((m.groupValues[1].toIntOrNull() ?: return null) * 60 + (m.groupValues[2].toIntOrNull() ?: 0))
+        return min.takeIf { it in 1..8 * 60 }
+    }
     const val MAX_ITEMS = 3
     /** Slice 5: the synced field holding his "Count as …" choices, and how many are kept / listed. */
     const val CHOICES_FIELD = "areaTitles"
@@ -402,7 +424,7 @@ object BalanceRules {
         val today = cal.epochDayOf(nowMs)
         for ((title, days) in habits) {
             val area = habitArea(title) ?: continue
-            val each = if (area == BalanceArea.HEALTH) HABIT_HEALTH_MIN else HABIT_SELF_MIN
+            val each = habitMinutes(title, area)
             days.forEachIndexed { i, on ->
                 val day = weekStart + i
                 if (!on || day > today) return@forEachIndexed

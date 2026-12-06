@@ -306,6 +306,29 @@ class BalanceTest {
     }
 
     @Test
+    fun aHabitThatSaysHowLongCountsThatLong() {
+        // Walk-through 2026-12-06 A8: "Stretch for ten minutes · Mon · 45 min" made Health read "9 h 30 of 3 h".
+        assertEquals(10, BalanceRules.saidMinutes("Stretch for ten minutes"))
+        assertEquals(20, BalanceRules.saidMinutes("Meditate 20 min"))
+        assertEquals(10, BalanceRules.saidMinutes("A 10-minute walk"))
+        assertEquals(30, BalanceRules.saidMinutes("Half an hour of yoga"))
+        assertEquals(60, BalanceRules.saidMinutes("Run for 1 hour"))
+        assertEquals(90, BalanceRules.saidMinutes("Swim for an hour and a half"))
+        assertEquals(30, BalanceRules.saidMinutes("Walk 30m"))
+        assertNull(BalanceRules.saidMinutes("Walk 10k steps"))
+        assertNull(BalanceRules.saidMinutes("Read 20 pages"))
+        assertNull(BalanceRules.saidMinutes("Gym at 7"))
+        assertEquals(BalanceRules.HABIT_HEALTH_MIN, BalanceRules.habitMinutes("Gym", BalanceArea.HEALTH))
+        assertEquals(BalanceRules.HABIT_SELF_MIN, BalanceRules.habitMinutes("Read 20 pages", BalanceArea.YOURSELF))
+        // Three stretch ticks count 30 min, not 2 h 15; each listed at its own length.
+        val ticks = listOf("Stretch for ten minutes" to listOf(true, false, true, false, true, false, false))
+        val v = BalanceRules.view(mon, at(mon + 7, 9), cal, work, emptyList(), ticks, emptyMap(), childOf)
+        val h = row(v, BalanceArea.HEALTH)
+        assertEquals(30, h.minutes)
+        assertTrue(h.items.all { it.endsWith("· 10 min") }, h.items.toString())
+    }
+
+    @Test
     fun countAsChoosesTheAreaForEventsWithNoClearAreaByTitle() {
         val end = at(mon + 7, 9)
         val plain = BalanceRules.view(mon, end, cal, work, week, habits, emptyMap(), childOf)
