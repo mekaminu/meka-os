@@ -85,6 +85,27 @@ data class WorkClash(
         else if (needsCover) "$title at $time $whileAt — $question" else "$title at $time $whileAt until $workUntil"
 
     /**
+     * Today's HEADS UP tile (walk-through 2026-12-06, A6, g5 5): the long [line] was cut in the 150 px tile, "Call with
+     * Priya at 17:00 while you're…" over "you're home about 18:50". The tile says the event and its time, "Swimming
+     * lesson at 18:30", and under it one short reason or the question: "before you're home at 18:50" · "at work until
+     * 17:30" · "who's taking Alex?".
+     */
+    val tileValue: String get() = "$title at $time"
+
+    /** The quieter line under [tileValue]; each fits the tile's two caption lines. */
+    val tileLine: String
+        get() = when {
+            needsCover -> question
+            against == ClashWith.WORK && alsoCommute == ClashWith.HOME -> "at work and on your way home"
+            against == ClashWith.WORK && alsoCommute == ClashWith.LEAVING -> "on your way to work and at work"
+            against == ClashWith.HOME -> "before you're home at $commuteAt"
+            against == ClashWith.LEAVING -> "after you leave at $commuteAt"
+            awayDay -> "while you're away"
+            home -> "working from home until $workUntil"
+            else -> "at work until $workUntil"
+        }
+
+    /**
      * As the brief says it, with [clock] saying times aloud and [said] the title ("Alex's under-sevens training"):
      * "Heads up: Alex's under-sevens training at 4:55, while you're at work. Who's taking Alex?"
      */

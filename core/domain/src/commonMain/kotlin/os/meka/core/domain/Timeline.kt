@@ -116,9 +116,15 @@ data class DayTimeline(
      * Today's header says the first one's [WorkClash.line] in the accent.
      */
     val clashes: List<WorkClash> = emptyList(),
+    /**
+     * The clash Today's HEADS UP tile names: the first of [clashes] still to start, else the first (walk-through
+     * 2026-12-06, A6, g5 5: the tile named the 17:00 call already under way, not the 18:30 swimming lesson before he's
+     * home). Null when nothing clashes.
+     */
+    val headsUp: WorkClash? = clashes.firstOrNull(),
 ) {
     /** "Training at 16:55 while you're at work — who's taking Theo?"; null when nothing clashes. */
-    val clashLine: String? get() = clashes.firstOrNull()?.line
+    val clashLine: String? get() = headsUp?.line
 
     /** Timed events (or booked sessions) still to come or running today. */
     val hasEventsAhead: Boolean get() = rows.any { it.kind == TimelineKind.EVENT || it.kind == TimelineKind.SESSION }
@@ -335,6 +341,7 @@ object TimelineRules {
             }
 
         val group = AllDayRules.group(allDay, today.epochDay)
+        val ahead = clashes.values.filter { c -> dayEvents.any { it.id == c.eventId && it.endAtMs > nowMs } }.sortedBy { it.startMs }
         return DayTimeline(
             dateLabel = CivilDate.longLabel(today.epochDay),
             allDay = allDay,
@@ -345,7 +352,8 @@ object TimelineRules {
             rows = rows,
             anytime = anytime,
             nextEvent = next,
-            clashes = clashes.values.filter { c -> dayEvents.any { it.id == c.eventId && it.endAtMs > nowMs } }.sortedBy { it.startMs },
+            clashes = ahead,
+            headsUp = ahead.firstOrNull { it.startMs > nowMs } ?: ahead.firstOrNull(),
         )
     }
 

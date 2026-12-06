@@ -313,6 +313,42 @@ class CommuteTest {
         assertTrue(line.lit)
     }
 
+    /**
+     * Walk-through 2026-12-06, A6, g5 5: the HEADS UP tile was cut ("Call with Priya at 17:00 while you're…" over
+     * "you're home about 18:50") and named the call already under way. It now names the next clash to start, short.
+     */
+    @Test
+    fun theHeadsUpTileNamesTheNextClashShortAndWhole() {
+        val call = timed("p", "Call with Priya", fri, 17 * 60, 17 * 60 + 45)
+        val swim = timed("s", "Swimming lesson", fri, 18 * 60 + 30, 19 * 60 + 15)
+        val tl = timeline(ms(fri, 17 * 60 + 10), fri, work, listOf(call, swim))
+        assertEquals(listOf("p", "s"), tl.clashes.map { it.eventId })
+        assertEquals("s", tl.headsUp?.eventId)
+        val tile = AlsoTodayRules.headsUp(tl.headsUp!!)
+        assertEquals("HEADS UP", tile.key)
+        assertEquals("Swimming lesson at 18:30", tile.value)
+        assertEquals("before you're home at 18:50", tile.line)
+        assertEquals("Swimming lesson at 18:30. Before you're home at 18:50.", tile.spoken)
+        assertTrue(tile.lit)
+
+        // With only the call left, it is named, its reason short and said once.
+        val only = timeline(ms(fri, 17 * 60 + 10), fri, work, listOf(call)).headsUp!!
+        assertEquals("Call with Priya at 17:00", only.tileValue)
+        assertEquals("at work and on your way home", only.tileLine)
+        // Before either starts, the first is named.
+        assertEquals("p", timeline(ms(fri, 12 * 60), fri, work, listOf(call, swim)).headsUp?.eventId)
+
+        val bands = CommuteRules.bands(work, fri, cal)
+        val training = WorkClashRules.clash(timed("t", "U7s Training", fri, 16 * 60 + 55, 17 * 60 + 55), work.blocks(fri, cal), cal, commute = bands)!!
+        assertTrue(training.tileLine.startsWith("who's taking"))
+        val dentist = WorkClashRules.clash(timed("d", "Dentist", fri, 10 * 60, 10 * 60 + 30), work.blocks(fri, cal), cal, commute = bands)!!
+        assertEquals("at work until 17:30", dentist.tileLine)
+        val school = WorkClashRules.clash(timed("r", "School run", fri, 8 * 60 + 15, 8 * 60 + 30), work.blocks(fri, cal), cal, commute = bands)!!
+        assertEquals("after you leave at 07:40", school.tileLine)
+        // Every reason fits the tile's two caption lines.
+        listOf(training, dentist, school, only, tl.headsUp!!).forEach { assertTrue(it.tileLine.length <= 32, it.tileLine) }
+    }
+
     // ---- Slice 4: the planner, Leaving now, the brief and Shut down ----
 
     @Test

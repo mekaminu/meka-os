@@ -196,7 +196,7 @@ object AlsoTodayRules {
             today.dateNight?.let { split(AlsoKind.DATE_NIGHT, it.text, it.spoken, lit = true, drop = "Date night") },
             today.lifeAdmin?.let { split(AlsoKind.LIFE_ADMIN, it.text, it.spoken, lit = !it.text.startsWith("✓"), drop = "Life admin hour") },
             today.reflection?.let { reflection(it) },
-            today.timeline.clashLine?.let { clash(it) },
+            today.timeline.headsUp?.let { headsUp(it) },
             today.trainQueue?.let { split(AlsoKind.TRAIN_QUEUE, it.text, it.spoken, lit = true, drop = QueueRules.ACTION) },
             today.school?.let { colon(AlsoKind.SCHOOL, it.text, it.spoken, lit = false) },
             today.mailReplies?.let { split(AlsoKind.REPLIES, it.text, it.spoken, it.lit) },
@@ -296,6 +296,16 @@ object AlsoTodayRules {
         val line = text.substringAfter(" — ", "").trim()
         val spoken = if (line.isEmpty()) "$value." else "$value. ${line.replaceFirstChar { it.uppercase() }}"
         return AlsoTile(AlsoKind.CLASH, key(AlsoKind.CLASH), value, line, spoken, lit = true)
+    }
+
+    /**
+     * The HEADS UP tile for [c] (walk-through 2026-12-06, A6, g5 5): "Swimming lesson at 18:30" · "before you're home
+     * at 18:50" (lit), short enough for the tile, where [clash]'s split of the long line was cut and said "you're" twice.
+     */
+    fun headsUp(c: WorkClash): AlsoTile {
+        val line = c.tileLine
+        val spoken = "${c.tileValue}. ${line.replaceFirstChar { it.uppercase() }}."
+        return AlsoTile(AlsoKind.CLASH, key(AlsoKind.CLASH), c.tileValue, line, spoken, lit = true)
     }
 
     /**
