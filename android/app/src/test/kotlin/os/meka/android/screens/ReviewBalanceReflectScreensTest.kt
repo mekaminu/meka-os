@@ -174,8 +174,10 @@ class ReviewBalanceReflectScreensTest {
         tasksDone = 0, tasksTotal = 0, habitCount = 0, done = false, meta = "", hasConflict = false, weekOf = weekOf,
     )
 
+    // Walk-through 2026-12-06 A11 (g3b 3): saved at 18:30, before the one week's "Reviewed … at 18:42", so the shot
+    // doesn't read as a reflection written after the week was marked reviewed.
     private fun saved(week: Long, wentWell: String, drop: String, matters: String) =
-        Reflection(week, wentWell, drop, matters, false, at(week + 6, 18, 50))
+        Reflection(week, wentWell, drop, matters, false, at(week + 6, 18, 30))
 
     /**
      * The week's wins, kept on its Friday: the same list feeds Wins and the reflection's facts, so "2 wins" never sits over

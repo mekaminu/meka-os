@@ -50,6 +50,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.CountUpText
@@ -464,9 +467,22 @@ private fun ReviewedCheck(visible: Boolean) {
             fadeIn(MekaMotion.appear(false)),
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
-        Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent).padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)) {
-            Text(ReviewRules.DONE_REVIEWING_MARK, style = MekaType.itemTitle, color = Meka.colors.onAccent)
-        }
+        // Walk-through 2026-12-06 A11 (g3b 3): a reviewed week shows its state, not the call to action again. The mark
+        // was a filled gold pill that read as a live "Done reviewing" button; it is now words in ink with a gold check,
+        // no fill and no edge, like the Mac's, and never counts as the page's gold action.
+        val accent = Meka.colors.accent
+        val ink = Meka.colors.textPrimary
+        val check = ReviewRules.DONE_REVIEWING_MARK.substringBefore(' ')
+        val words = ReviewRules.DONE_REVIEWING_MARK.removePrefix(check)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = accent)) { append(check) }
+                append(words)
+            },
+            style = MekaType.itemTitle, color = ink,
+            modifier = Modifier.semantics { goldAction = false }.testTag("review-reviewed")
+                .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
+        )
     }
 }
 

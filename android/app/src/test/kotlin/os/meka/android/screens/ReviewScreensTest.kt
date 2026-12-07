@@ -215,6 +215,11 @@ class ReviewScreensTest {
                 if (compose.onAllNodes(hasText(ReviewRules.DONE_REVIEWING) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
                     fail("$name: Done reviewing offered on a week already reviewed")
                 }
+                // Walk-through 2026-12-06 A11 (g3b 3): the reviewed mark is a quiet state, never a gold action.
+                compose.onNode(hasTestTag("review-reviewed") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
+                if (compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+                        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text.contains(ReviewRules.DONE_REVIEWING) } == true
+                    }) fail("$name: a reviewed week's mark counts as a gold action")
                 // The same slots as a busy week's: "1 decision made" under From your lists, never under Fasting.
                 scrollTo(ReviewRules.LISTS_TITLE.uppercase())
                 if (onScreen(ReviewRules.FASTING_TITLE.uppercase())) fail("$name: a Fasting heading with no fasts")
