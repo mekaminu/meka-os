@@ -102,6 +102,16 @@ object ShotLife {
         Owed("A refund for the cancelled flight to Lisbon in the summer", null, 7, promised = false),
     )
 
+    /**
+     * What Working on's Follow-up chaser chases (the walk-through 2026-12-06 A12, g7 4: Lists had "Return the drill · Casey"
+     * under YOU PROMISED while Working on asked him to "Chase Casey: The drill back"). It is the thing Lists already waits
+     * on from Casey, so the two pages agree on who owes whom; Working on's shots make it due today to have a chase to say.
+     */
+    val CHASED: Owed = OWED.first { !it.promised && it.who == "Casey" }
+
+    /** True when [title] is something [OWED] says he promised, so no page may chase it as owed to him. */
+    fun isPromised(title: String): Boolean = OWED.any { it.promised && it.title.equals(title, ignoreCase = true) }
+
     /** Adds [OWED] (only its first when not [full]) through the core, as Lists' and People's shots both do. */
     suspend fun addOwed(core: os.meka.core.facade.MekaCore, full: Boolean) {
         (if (full) OWED else OWED.take(1)).forEach { o ->

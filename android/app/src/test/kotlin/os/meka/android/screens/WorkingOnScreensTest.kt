@@ -178,11 +178,11 @@ class WorkingOnScreensTest {
         val today = core.todayEpochDay()
         when (fill) {
             Fill.EMPTY, Fill.ERRANDS, Fill.CALL, Fill.FOUND, Fill.REDRAFTED -> Unit
-            Fill.ONE -> core.addWaiting("The drill back", "Casey", 0)
+            Fill.ONE -> core.addWaiting(ShotLife.CHASED.title, ShotLife.CHASED.who, 0)
             Fill.MANY -> {
                 core.addRenewal("Home insurance", ObligationKind.INSURANCE, today + 15, RenewalRepeat.YEARLY, null, null)
                 core.addOccasion(ShotLife.SAM_BIRTHDAY)
-                core.addWaiting("The drill back", "Casey", 0)
+                core.addWaiting(ShotLife.CHASED.title, ShotLife.CHASED.who, 0)
             }
         }
     }
@@ -338,6 +338,11 @@ class WorkingOnScreensTest {
         v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.let { c ->
             ScreenShots.assertEachOneLine(compose, name, listOfNotNull(c.did, c.need).map { LoneWordGlue.kept(it) })
         }
+        // Week 7's walk-through (A12, g7 4): never chase as owed to him what the shared shots say he promised (the drill).
+        v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.need?.let { need ->
+            val chased = need.substringAfter(": ").substringBefore(" · ")
+            if (ShotLife.isPromised(chased)) fail("$name: \"$chased\" is chased here but promised on Lists")
+        }
         // Walk-through 2026-11-08 A29: nothing said twice on the pane (the promise, the answer, a renewal, a call's name).
         // Week 5 (A15): nor that Navilife never sends, in any words.
         listOf("never sends, books or buys", "never send", "Obi has your answer").forEach { said ->
@@ -361,7 +366,7 @@ class WorkingOnScreensTest {
             }
             Fill.ONE -> {
                 if (cards != 1) fail("$name: $cards cards, not 1")
-                if (!onScreen("Chase Casey: The drill back")) fail("$name: the chase isn't said")
+                if (!onScreen("Chase Casey: ${ShotLife.CHASED.title}")) fail("$name: the chase isn't said")
             }
             Fill.ERRANDS -> {
                 val jobs = compose.onAllNodes(hasTestTag("errand-card"), useUnmergedTree = true).fetchSemanticsNodes().size
