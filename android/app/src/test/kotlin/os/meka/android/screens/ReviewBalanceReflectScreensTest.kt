@@ -187,17 +187,23 @@ class ReviewBalanceReflectScreensTest {
 
     private fun winsView(fill: Fill) = WinRules.view(wins(fill), week(fill).weekStart, today, nowMin)
 
+    /**
+     * The week of 12 Oct's saved reflection, the same in every fill that has it: One shows it on its own week and Many
+     * keeps it under "Your reflections" (walk-through 2026-12-06 A12, g3a 11: Many's journal had another week of 12 Oct).
+     */
+    private val lastWeeks = saved(ws - 7, "Got the boiler booked\nWalked most days", "Late-night emails", "Run 5k without stopping")
+
     /** [asked]: MANY's week is "reflect on my week" said to Talk (the form open); false leaves it folded behind Reflect now. */
     private fun reflection(fill: Fill, asked: Boolean = true): ReflectionView = when (fill) {
         Fill.EMPTY -> ReflectionRules.view(week(fill), emptyList(), emptyList(), emptyList(), today, nowMin, cal)
         Fill.ONE -> ReflectionRules.view(
-            week(fill), listOf(saved(ws - 7, "Got the boiler booked\nWalked most days", "Late-night emails", "Run 5k without stopping")),
+            week(fill), listOf(lastWeeks),
             winsView(fill).week.map { it.text }, emptyList(), today, nowMin, cal,
         )
         Fill.MANY -> ReflectionRules.view(
             week(fill),
             listOf(
-                saved(ws - 7, "Fixed the rota clash", "Saying yes to every meeting", "Clear the garage"),
+                lastWeeks,
                 saved(ws - 14, "Ran the team retro\nThree runs", "", "Book the half-term swimming lessons"),
                 saved(ws - 21, "", "Scrolling after midnight", ""),
             ),
@@ -560,6 +566,10 @@ class ReviewBalanceReflectScreensTest {
         // never reads as an answer with its question missing.
         if (!onScreen("• Ran the team retro") || !onScreen("• Three runs")) {
             fail("$name: a two-line answer isn't shown as a list")
+        }
+        // Walk-through 2026-12-06 A12 (g3a 11): the week of 12 Oct reads as One saved it, not another week's answers.
+        if (!onScreen("• Walked most days") || onScreen("Saying yes to every meeting")) {
+            fail("$name: the journal's week of 12 Oct isn't the reflection One saved")
         }
         shoot("cover-dark-many-journal-open")
         assertLines("$name-journal-open", Fill.MANY)
