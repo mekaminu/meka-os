@@ -156,13 +156,28 @@ object TripsPageRules {
         else PageTile("$n", (if (n == 1) "booking" else "bookings") + " for ${next.name}", false)
     }
 
+    /**
+     * The third number says whether the Vault's documents are *valid* for the trip, in those words: "All 3 · documents
+     * last the trip", "2 of 3" when one has no expiry date to go by. It said "All set · travel documents", which read as
+     * packed beside Trip lists' "Documents 1 of 3" for the same trip (walk-through 2026-12-06 A9, g10a 2).
+     */
     private fun docsTile(next: TripRow?): PageTile {
         val docs = next?.documents
         if (docs == null || docs.isEmpty) return LifePageRules.none(DOCS_NONE)
         val check = docs.rows.count { it.lit }
-        return if (check > 0) PageTile("$check", if (check == 1) "document to check" else "documents to check", true)
-        else PageTile("All set", "travel documents", false)
+        if (check > 0) return PageTile("$check", if (check == 1) "document to check" else "documents to check", true)
+        val total = docs.rows.size
+        val lasting = docs.rows.count { it.line.startsWith(TripDocRules.LASTS) }
+        return when {
+            lasting == 0 -> PageTile("No expiry", "dates to go by", false)
+            lasting == total && total == 1 -> PageTile("Valid", "for the whole trip", false)
+            lasting == total -> PageTile("All $total", DOCS_LAST, false)
+            else -> PageTile("$lasting of $total", DOCS_LAST, false)
+        }
     }
+
+    /** The third tile's label when no document needs checking: about validity, never "set" (which reads as packed). */
+    const val DOCS_LAST = "documents last the trip"
 
     /** The page; a blank one (no trips at all) has no tiles and no cards: the header's one line and button say it all. */
     fun page(view: TripsView, today: Long): LifePageView {

@@ -206,6 +206,12 @@ class PlansPlacesScreensTest {
                 if (fill != Fill.EMPTY && page.tiles.any { it.number == "No" && it.label == TripsPageRules.DOCS_NONE }) {
                     fail("$name: the tile says there are no travel documents")
                 }
+                // Walk-through 2026-12-06 A9 (g10a 2): the documents tile says they last the trip, never "All set",
+                // which read as packed beside Trip lists' "Documents 1 of 3".
+                if (page.tiles.any { it.number == "All set" }) fail("$name: the documents tile says \"All set\"")
+                if (fill == Fill.MANY && page.tiles.none { it.label == TripsPageRules.DOCS_LAST }) {
+                    fail("$name: the documents tile doesn't say they last the trip: ${page.tiles.map { it.number + " · " + it.label }}")
+                }
                 // Walk-through 2026-12-01 A17 (g6e 8): a tile and the empty card under it say "none" once, on the tile.
                 if (fill != Fill.EMPTY) {
                     val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }

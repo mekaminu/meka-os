@@ -36,6 +36,8 @@ object TripDocRules {
     /** A passport wants this many days left on the day he's back. */
     const val PASSPORT_SPARE_DAYS = 183L
     const val EMPTY = "No passports or travel cards in the Vault yet. Add them in Ask → Settings → Vault with the day each runs out; they show here with their copies, offline too."
+    /** A document's line when it lasts the whole trip (and the Trips tile's test of it). */
+    const val LASTS = "Lasts the trip"
     const val NOTE = "From the Vault · copies open after your fingerprint, offline too"
 
     private val opt = setOf(RegexOption.IGNORE_CASE)
@@ -68,7 +70,7 @@ object TripDocRules {
             e < trip.endDay -> "Runs out during the trip · $date" to true
             d.kind == DocKind.PASSPORT && e - trip.endDay < PASSPORT_SPARE_DAYS ->
                 "Expires $date · ${DocumentRules.spanWords(maxOf(1L, e - trip.endDay))} after you're back · many countries want 6 months left" to true
-            else -> "Lasts the trip · expires $date" to false
+            else -> "$LASTS · expires $date" to false
         }
     }
 

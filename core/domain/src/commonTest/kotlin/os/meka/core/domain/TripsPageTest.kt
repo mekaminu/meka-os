@@ -119,6 +119,27 @@ class TripsPageTest {
     }
 
     @Test
+    fun theDocumentsTileSaysTheyLastTheTripNeverAllSet() {
+        // Walk-through 2026-12-06 A9 (g10a 2): "All set · travel documents" read as packed beside Trip lists'
+        // "Documents 1 of 3" for the same trip; the tile now says what it checked, that they're valid for the trip.
+        val lasting = listOf(
+            DocumentItem("1", "Alex passport", DocKind.PASSPORT, d(5, 1, 2030), 0),
+            DocumentItem("2", "Passport", DocKind.PASSPORT, d(6, 1, 2031), 0),
+            DocumentItem("3", "GHIC", DocKind.HEALTH_CARD, d(1, 1, 2029), 0),
+        )
+        val all = page(listOf(bcn), withDocs = lasting).tileAt(2)
+        assertEquals(PageTile("All 3", "documents last the trip", false), all)
+        val one = page(listOf(bcn), withDocs = lasting.take(1)).tileAt(2)
+        assertEquals(PageTile("Valid", "for the whole trip", false), one)
+        // One with no expiry date can't be said to last: the count says how many do.
+        val undated = lasting.take(2) + DocumentItem("4", "GHIC", DocKind.HEALTH_CARD, null, 0)
+        assertEquals(PageTile("2 of 3", "documents last the trip", false), page(listOf(bcn), withDocs = undated).tileAt(2))
+        val none = listOf(DocumentItem("4", "GHIC", DocKind.HEALTH_CARD, null, 0))
+        assertEquals(PageTile("No expiry", "dates to go by", false), page(listOf(bcn), withDocs = none).tileAt(2))
+        listOf(all, one).forEach { assertFalse(it.number.contains("set", ignoreCase = true)) }
+    }
+
+    @Test
     fun onATripTheFirstNumberSaysWhichDayAndBookedStartsToday() {
         val on = d(11, 16)
         val p = page(listOf(bcn), on)
