@@ -387,13 +387,20 @@ object BriefScriptRules {
 
     /**
      * Walk-through 2026-12-01 A13: whether an open task left out of the [focus] has a longer estimate than the longest
-     * named one, so calling the rest "smaller" would be wrong. False when no named task has an estimate (nothing to
-     * compare with) or nothing is named.
+     * named one, so calling the rest "smaller" would be wrong. False when nothing is named.
+     *
+     * Found and fixing week 7, A9 (g5 6): a Focus with no estimate ("Order new bins") beside a 120-min football run and
+     * a 60-min gate latch still said "+ 5 smaller ones", because there was nothing to compare with. Now an unsized
+     * Focus can't vouch for the rest being smaller: once any task left out has a length, they're "more". With no
+     * lengths anywhere they stay "smaller" (only less urgent, nothing to say otherwise).
      */
     fun othersLonger(tasks: List<Task>, focus: List<BriefFocus>): Boolean {
         val ids = focus.mapNotNull { it.taskId }.toSet()
-        val longest = tasks.filter { it.id in ids }.mapNotNull { it.estimateMinutes }.maxOrNull() ?: return false
-        return tasks.any { it.id !in ids && (it.estimateMinutes ?: 0) > longest }
+        if (ids.isEmpty()) return false
+        val others = tasks.filter { it.id !in ids }
+        val longest = tasks.filter { it.id in ids }.mapNotNull { it.estimateMinutes }.maxOrNull()
+            ?: return others.any { it.estimateMinutes != null }
+        return others.any { (it.estimateMinutes ?: 0) > longest }
     }
 
     /** Urgent voice messages said, at most (the rest are on the pane and in the after-work summary). */

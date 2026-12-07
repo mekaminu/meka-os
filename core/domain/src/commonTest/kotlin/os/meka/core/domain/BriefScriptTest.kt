@@ -255,8 +255,12 @@ class BriefScriptTest {
         // Every other task no longer than the focus (or with no estimate) stays "smaller".
         val small = tasks.filter { it.id != "2" } + task("4", "Tidy desk")
         assertFalse(BriefScriptRules.othersLonger(small, focus))
-        // Nothing to compare with when the focus has no estimate.
-        assertFalse(BriefScriptRules.othersLonger(listOf(task("1", "Fix the gate latch"), tasks[1]), focus))
+        // Week 7 A9 (g5 6): a Focus with no estimate can't vouch for a 120-min task being smaller, so it's "more".
+        assertTrue(BriefScriptRules.othersLonger(listOf(task("1", "Order new bins"), tasks[1]), focus))
+        // With no lengths anywhere the rest stay "smaller".
+        assertFalse(BriefScriptRules.othersLonger(listOf(task("1", "Order new bins"), task("4", "Tidy desk")), focus))
+        // Nothing named, nothing to compare.
+        assertFalse(BriefScriptRules.othersLonger(tasks, emptyList()))
         // One more is said as one.
         assertEquals("+ 1 more on Today", weekday(story.copy(smallerCount = 1)).focusMore)
     }

@@ -361,6 +361,10 @@ class BriefScreensTest {
         if (missing.isNotEmpty()) fail("$name: Today's Wednesday has $missing, the brief doesn't (it has $titles)")
         if (v.taskCount != ShotLife.WEDNESDAY_TASKS.size) fail("$name: the brief counts ${v.taskCount} tasks, Today's day has ${ShotLife.WEDNESDAY_TASKS.size}")
         if (v.eventCount != ShotLife.WEDNESDAY.size) fail("$name: the brief counts ${v.eventCount} events, Today's day has ${ShotLife.WEDNESDAY.size}")
+        // Found and fixing week 7, A9 (g5 6): the unsized Focus beside the 120-min football run said "+ 5 smaller ones".
+        v.focusMore?.let {
+            if ("smaller" in it) fail("$name: \"$it\" calls the football run (120 min) smaller than an unsized Focus")
+        }
     }
 
     // ---- Shots ----
