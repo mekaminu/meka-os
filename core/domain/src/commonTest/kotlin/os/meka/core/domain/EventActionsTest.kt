@@ -537,6 +537,11 @@ class EventActionsTest {
         // A renamed main calendar names its account's other calendars too.
         val renamed = events.map { if (it.id == "p1") it.copy(calendarTitle = "Home") else it }
         assertEquals("Google · Home", CalendarRules.choices(renamed, emptyMap()).single { it.label == "Kids" }.detail)
+        // Walk-through week 7, A11: a renamed calendar's line says the name it had, so it never reads like the row above.
+        assertEquals("Google · main calendar · was Personal", CalendarRules.choices(renamed, emptyMap()).single { it.label == "Home" }.detail)
+        val schoolRun = events.map { if (it.calendarName == "Kids") it.copy(calendarTitle = "School run") else it }
+        val rows2 = CalendarRules.choices(schoolRun, emptyMap())
+        assertEquals("Google · Personal · was Kids", rows2.single { it.label == "School run" }.detail)
     }
 
     @Test

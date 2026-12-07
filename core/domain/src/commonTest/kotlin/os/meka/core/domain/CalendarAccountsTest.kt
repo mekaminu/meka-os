@@ -82,6 +82,22 @@ class CalendarAccountsTest {
     }
 
     @Test
+    fun anAccountWithTwoCalendarsSaysItsCountIsBoth() {
+        // Walk-through week 7, A11: "Personal · 2 events in the next 30 days" over a Personal and a Kids calendar.
+        val now = 1_791_244_800_000L
+        val day = 86_400_000L
+        fun ev(id: String, cal: String, from: Long) =
+            CalendarEvent(id, id, from, from + 3_600_000L, false, null, "google", "alex@example.com", cal)
+        val two = listOf(ev("a", "alex@example.com", now + day), ev("b", "Kids", now + 2 * day))
+        assertEquals("2 events in the next 30 days, across its 2 calendars",
+            CalendarAccountRules.eventsLine("google", "alex@example.com", "ok", true, two, now))
+        val one = listOf(ev("a", "alex@example.com", now + day), ev("b", "alex@example.com", now + 2 * day))
+        assertEquals("2 events in the next 30 days", CalendarAccountRules.eventsLine("google", "alex@example.com", "ok", true, one, now))
+        assertEquals("No events in the next 30 days",
+            CalendarAccountRules.eventsLine("google", "alex@example.com", "ok", true, two.map { it.copy(startAtMs = now + 40 * day, endAtMs = now + 41 * day) }, now))
+    }
+
+    @Test
     fun syncedAtReadsTheCoresZoneNotTheDevices() {
         // Quality gate slice 33: Calendars wrote the time in the device's own zone. Wed 21 Oct 2026, 17:15 BST (UTC+1).
         val bst = LocalCalendar.fixedOffset(3_600_000L)

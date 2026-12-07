@@ -193,6 +193,12 @@ class CalendarsScreensTest {
             list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        // Walk-through week 7, A11: read-only was said three times (the header, then "Read-only · Navilife only reads
+        // this calendar"); now once per read-only account, on its own line beside Allow editing.
+        val readOnlySaid = lines.sumOf { Regex("(?i)read-only|only reads").findAll(it).count() }
+        if (readOnlySaid > list.count { it.editingAction == CalendarAccessAction.ALLOW_EDITING }) {
+            fail("Calendars ($name): read-only said $readOnlySaid times for ${list.count { !it.canEdit }} read-only accounts")
+        }
         // Walk-through 2026-11-22, A22: "GOV.UK · England and Wales · synced / Tue 20 Oct 17:15"; an account's line is
         // laid by DotListText, so where it wraps it breaks at a dot and never ends a line on one.
         ScreenShots.assertNoDotEndingALine(compose, name, list.map { it.statusLine(it.syncedAt) })
@@ -418,6 +424,8 @@ class CalendarsScreensTest {
         if (now().label != "School run") fail("Calendars: Save in Rename didn't keep the name (${now().label})")
         if (nameField().fetchSemanticsNodes().isNotEmpty()) fail("Calendars: Save didn't close Rename's sheet")
         ScreenShots.assertShows(compose, "calendars-by-hand", "School run")
+        // Walk-through week 7, A11: the renamed row's line says the name it had, so it never reads like the row above.
+        if (now().detail?.endsWith("was ${after.defaultLabel}") != true) fail("Calendars: renamed, its line doesn't say it was ${after.defaultLabel} (${now().detail})")
         // Walk-through week 6, A12: the by-hand shot shows what the hand did (the calendar renamed, back on Today), not
         // the one state again; every calendar it started with is still listed.
         if (core.calendarsOnToday.value.none { it.key == first.key && it.onToday }) fail("Calendars: ${first.label} isn't on Today after On")

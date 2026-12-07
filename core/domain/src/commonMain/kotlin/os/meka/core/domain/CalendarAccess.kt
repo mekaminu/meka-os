@@ -14,12 +14,16 @@ object CalendarAccessRules {
 
     fun offersEditing(provider: String): Boolean = provider in EDITABLE_PROVIDERS
 
-    /** The line under an account's status in Calendars, or null for feeds. */
+    /**
+     * The line under an account's status in Calendars, or null for feeds. Walk-through week 7, A11: read-only is said
+     * once, here, beside Allow editing ("Read-only · Navilife only reads this calendar" said it twice, and the
+     * screen's line a third time).
+     */
     fun line(provider: String, canEdit: Boolean, needsReconnect: Boolean = false): String? = when {
         !offersEditing(provider) -> null
         needsReconnect -> null // the reconnect line says enough
         canEdit -> "Editing allowed · events you add or change in Navilife go to ${providerName(provider)}"
-        else -> "Read-only · Navilife only reads this calendar"
+        else -> READ_ONLY
     }
 
     /** The account's action: allow editing (asks the provider), stop editing (at once), or none for feeds. */
@@ -32,10 +36,16 @@ object CalendarAccessRules {
     /** Reconnecting an expired account keeps what it had: one that could edit asks for editing again. */
     fun reconnectAsksEditing(canEdit: Boolean): Boolean = canEdit
 
-    /** The screen's line under its title. */
+    /** What a read-only account's line says. */
+    const val READ_ONLY = "Read-only"
+
+    /**
+     * The screen's line under its title. Walk-through week 7, A11: it no longer says "Read-only." too; each account's
+     * own line says it beside its Allow editing.
+     */
     fun header(anyEditable: Boolean): String =
         if (anyEditable) "Events appear in Today on all your devices. Editing is on only where you allowed it."
-        else "Read-only. Events appear in Today on all your devices."
+        else "Events appear in Today on all your devices."
 
     /** What the browser hand-off says before the provider's page opens (so the permission screen isn't a surprise). */
     fun allowNote(provider: String): String =

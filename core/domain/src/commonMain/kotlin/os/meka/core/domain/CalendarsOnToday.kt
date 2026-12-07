@@ -170,6 +170,16 @@ object CalendarRules {
     }
 
     /**
+     * A renamed calendar's line says the name it had (walk-through week 7, A11: renamed "School run", its line still
+     * read "Google · Personal", the same as the Personal row above it): "Google · Personal · was Family". Unrenamed: [line].
+     */
+    fun renamedDetail(line: String?, renamed: Boolean, defaultLabel: String): String? =
+        if (!renamed) line else listOfNotNull(line, "$WAS $defaultLabel").joinToString(" · ")
+
+    /** Leads the name a renamed calendar had, on its line in Calendars. */
+    const val WAS = "was"
+
+    /**
      * Every calendar in [events] plus hidden ones with no events now, by name; each says whether it's on Today. A
      * holiday calendar ([HolidayCalendars]) is off unless Meka turned it on ([shownCalendars]), and says so. Each row's
      * line names its account by title ([choiceDetail]), never by address.
@@ -188,9 +198,10 @@ object CalendarRules {
             if (k in seen) continue
             val holiday = HolidayCalendars.isHolidayKey(k)
             val off = k in hiddenCalendars || (holiday && k !in shownCalendars)
-            val line = choiceDetail(e, titles)
+            val default = label(e.copy(calendarTitle = null))
+            val line = renamedDetail(choiceDetail(e, titles), renamed = !e.isFixture && label(e) != default, default)
             val detail = if (holiday) listOfNotNull(line, HolidayCalendars.DETAIL).joinToString(" · ") else line
-            seen[k] = CalendarChoice(k, label(e), detail, !off, label(e.copy(calendarTitle = null)), canRename = !e.isFixture)
+            seen[k] = CalendarChoice(k, label(e), detail, !off, default, canRename = !e.isFixture)
         }
         for ((k, label) in hiddenCalendars) {
             if (k !in seen) seen[k] = CalendarChoice(k, label.ifBlank { "Calendar" }, null, false)

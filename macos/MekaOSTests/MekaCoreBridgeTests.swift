@@ -1656,7 +1656,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(CalendarAccessRules.shared.action(provider: "google", canEdit: false, needsReconnect: false), .allowEditing)
         XCTAssertEqual(CalendarAccessRules.shared.action(provider: "microsoft", canEdit: true, needsReconnect: false)?.label, "Stop editing")
         XCTAssertNil(CalendarAccessRules.shared.action(provider: "fixtures", canEdit: false, needsReconnect: false))
-        XCTAssertEqual(CalendarAccessRules.shared.line(provider: "google", canEdit: false, needsReconnect: false), "Read-only · Navilife only reads this calendar")
+        XCTAssertEqual(CalendarAccessRules.shared.line(provider: "google", canEdit: false, needsReconnect: false), "Read-only")
+        // Walk-through week 7, A11: read-only said once; the header leaves it to the account's line.
+        XCTAssertEqual(CalendarAccessRules.shared.header(anyEditable: false), "Events appear in Today on all your devices.")
+        XCTAssertEqual(CalendarRules.shared.renamedDetail(line: "Google · Personal", renamed: true, defaultLabel: "Kids"), "Google · Personal · was Kids")
         XCTAssertTrue(CalendarAccessRules.shared.reconnectAsksEditing(canEdit: true))
         let a = ConnectedAccount(provider: "google", email: "me@gmail.com", status: "ok", lastSyncAtMs: nil, canEdit: true, title: "Personal", eventsLine: nil, newsDown: [], syncedAt: nil)
         XCTAssertEqual(a.editingAction, .stopEditing)
