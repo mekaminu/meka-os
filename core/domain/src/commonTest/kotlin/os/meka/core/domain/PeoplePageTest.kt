@@ -57,6 +57,27 @@ class PeoplePageTest {
     }
 
     @Test
+    fun aRowWithOnlySomethingToChaseSaysChaseNotDue() {
+        // Walk-through 2026-12-06 A9 (g10b 1): Taylor's chase read "due" beside Casey's promise due.
+        val v = PeopleRules.view(
+            promises = listOf(promise("p2", "Lift to football", "Sam", DueState.DUE)),
+            waiting = listOf(waiting("w1", "The drill back", "Alex", DueState.DUE)),
+            occasions = emptyList(), contacts = emptyList(), today = today, nowMs = now, cal = cal,
+        )
+        val rows = PeoplePageRules.page(v, today).cardAt(0).rows.associateBy { it.name }
+        assertEquals("due", rows.getValue("Sam").whenText)
+        assertEquals("chase", rows.getValue("Alex").whenText)
+        assertTrue(rows.getValue("Alex").lit)
+        // Someone owed a promise and owing him something keeps "due": the promise is his to keep.
+        val both = PeopleRules.view(
+            promises = listOf(promise("p3", "Return the book", "Alex", DueState.DUE)),
+            waiting = listOf(waiting("w1", "The drill back", "Alex", DueState.DUE)),
+            occasions = emptyList(), contacts = emptyList(), today = today, nowMs = now, cal = cal,
+        )
+        assertEquals("due", PeoplePageRules.page(both, today).cardAt(0).rows.single().whenText)
+    }
+
+    @Test
     fun everyoneShowsTheLastContactElseWhatsOwedAndSeeAllPastFive() {
         val seen = listOf(ContactSeen("Alex", now - hour, CaptureApp.WHATSAPP, false))
         val p = PeoplePageRules.page(view(seen), today)

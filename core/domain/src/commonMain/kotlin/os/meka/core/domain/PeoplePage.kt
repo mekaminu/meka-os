@@ -24,8 +24,16 @@ object PeoplePageRules {
     const val SOON_DAYS = 7L
     const val NOT_READ = "Type who and what, e.g. Sam: fix his bike"
     const val NOTHING_OWED = "Nothing owed either way · + Add on People adds a promise or something you're waiting for"
-    /** What a row with something due says on the right. */
+    /** What a row with a promise due says on the right. */
     const val DUE = "due"
+    /**
+     * What a row says on the right when all that's due is something to chase (walk-through 2026-12-06 A9, g10b 1:
+     * Taylor's "Waiting for 1, 1 to chase" read "due" like Casey's promise, against the head's "1 promise due · 1 to chase").
+     */
+    const val CHASE = "chase"
+
+    /** The right-hand word for a row with something due: "due" when he owes a promise, else "chase". */
+    fun dueWord(r: PersonRow): String = if (r.promised.any { it.due }) DUE else CHASE
 
     const val ADD_BIRTHDAY = "birthday"
     const val ADD_PROMISE = "promise"
@@ -81,7 +89,7 @@ object PeoplePageRules {
             val sortDay = if (n > 0) today else bDay!!
             sortDay to PageRow(
                 rowKey(r.key), r.name, line,
-                if (n > 0) DUE else dayWord(bDay!!, today),
+                if (n > 0) dueWord(r) else dayWord(bDay!!, today),
                 n > 0 || bDay!! - today <= SOON_DAYS,
             )
         }.sortedWith(compareBy<Pair<Long, PageRow>> { it.first }.thenBy { it.second.name.lowercase() }).map { it.second }

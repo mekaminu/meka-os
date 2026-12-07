@@ -178,6 +178,12 @@ class LifePlacesScreensTest {
                 // The walk-through 2026-11-08 A8: a row due to chase says so in the head's words.
                 val chase = v.rows.sumOf { r -> r.waiting.count { it.due } }
                 if (chase > 0 && v.rows.none { it.owedLine?.contains("to chase") == true }) fail("$name: \"$chase to chase\" in the head but no row says it")
+                // Week 7 A9 (g10b 1): a Coming up row whose only due thing is a chase says "chase", never "due".
+                page.cards.first().rows.forEach { row ->
+                    val r = PeoplePageRules.person(v, row.key) ?: return@forEach
+                    if (r.promised.none { it.due } && r.waiting.any { it.due } && row.whenText != PeoplePageRules.CHASE)
+                        fail("$name: ${r.name}'s chase reads \"${row.whenText}\"")
+                }
                 // Week 6 A11 (g6d 2): People's "due or to chase" is Lists' over the same promises (none due is owed by
                 // nobody), and every person Lists names for something owed is on People.
                 if (fill != Fill.EMPTY) {
