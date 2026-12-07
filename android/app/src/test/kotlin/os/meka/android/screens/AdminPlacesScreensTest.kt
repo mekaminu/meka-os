@@ -607,9 +607,11 @@ class AdminPlacesScreensTest {
 
     /**
      * Works by hand, School (the page shape, slice 14): every button a 48 dp touch; a council's row opens the council
-     * card, Fill in and Undo; half term's row opens its sheet and Remove takes it off; + Add → Every week adds one from
-     * the field; + Add → The school's INSET days adds a day off; a date's sheet unfolds To a day…, a chip makes the task
-     * and Undo takes it back.
+     * card, Fill in and Undo; + Add → A day off adds one from the field, its row opens its sheet and Remove takes it off;
+     * + Add → Every week adds one from the field; + Add → The school's INSET days adds a day off; a date's sheet unfolds
+     * To a day…, a chip makes the task and Undo takes it back. Walk-through 2026-12-06 A12: Remove is tried on a day off
+     * the hand added for it, never on what the page started with, so the shot after the hand still has Many's half term
+     * beside the new weekly and INSET day, not a swap that matches neither Many nor One.
      */
     private fun schoolByHand(core: MekaCore) {
         val name = "school-by-hand"
@@ -632,14 +634,8 @@ class AdminPlacesScreensTest {
             tap(p, name, "the council's Close", hasText("Close") and council)
             until { !shows(hasTestTag(SCHOOL_COUNCIL_SHEET_TAG)) }
         }
-        val half = v().off.firstOrNull { it.title.startsWith("Half term") } ?: fail("$name: no half term")
-        tap(p, name, half.title, hasText(half.title) and !sheet)
-        until { shows(hasContentDescription("Remove ${half.title}")) }
-        assertTouchTargets(name)
-        tap(p, name, "Remove", hasContentDescription("Remove ${half.title}") and sheet)
-        until { v().off.none { it.id == half.id } }
-        if (v().off.any { it.id == half.id }) fail("$name: Remove left ${half.title}")
-        until { !shows(hasTestTag(SCHOOL_ROW_SHEET_TAG)) }
+        val startedWith = v().off.map { it.id }.toSet()
+        if (v().off.none { it.title.startsWith("Half term") }) fail("$name: no half term to start from")
         fun add(choice: String, typed: String, grew: () -> Int) {
             val before = grew()
             tap(p, name, "+ Add", hasContentDescription("Add"))
@@ -652,6 +648,15 @@ class AdminPlacesScreensTest {
             if (grew() <= before) fail("$name: + Add → $label added nothing from \"$typed\"")
             until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         }
+        add(SchoolPageRules.ADD_OFF, "Staff training day 11 Dec") { v().off.size }
+        val spare = v().off.firstOrNull { it.id !in startedWith } ?: fail("$name: + Add → A day off added no row to remove")
+        tap(p, name, spare.title, hasText(spare.title) and !sheet)
+        until { shows(hasContentDescription("Remove ${spare.title}")) }
+        assertTouchTargets(name)
+        tap(p, name, "Remove", hasContentDescription("Remove ${spare.title}") and sheet)
+        until { v().off.none { it.id == spare.id } }
+        if (v().off.any { it.id == spare.id }) fail("$name: Remove left ${spare.title}")
+        until { !shows(hasTestTag(SCHOOL_ROW_SHEET_TAG)) }
         add(SchoolPageRules.ADD_WEEKLY, "Sam PE Thu") { v().weekly.size }
         add(SchoolPageRules.ADD_INSET, "4 Dec 2026") { v().off.size }
         assertTouchTargets(name)
@@ -670,6 +675,9 @@ class AdminPlacesScreensTest {
         tap(p, name, "Undo", undo)
         until { !shows(undo) }
         if (shows(undo)) fail("$name: Undo stayed after taking the task back")
+        val lost = startedWith - v().off.map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} day(s) off the page started with; the shot would read as a swap")
+        if (v().off.none { it.title.startsWith("Half term") }) fail("$name: half term went from the page")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
