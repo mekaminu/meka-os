@@ -60,6 +60,7 @@ class KidsPageTest {
 
         // The numbers: three things this week (lit: kit for tomorrow), Alex's football in 2 days (lit), a size check due.
         assertEquals("3", p.tiles[0].number); assertTrue(p.tiles[0].lit)
+        assertEquals("things in 7 days", p.tiles[0].label)
         assertEquals("2 days", p.tiles[1].number); assertEquals("to Alex's football", p.tiles[1].label); assertTrue(p.tiles[1].lit)
         assertEquals("1", p.tiles[2].number); assertTrue(p.tiles[2].lit)
 
@@ -146,5 +147,21 @@ class KidsPageTest {
         val sam = row(money("£6", 700, chores = 2, earned = 100))
         assertEquals("2 chores · £6 + £1 for chores", sam.line)
         assertEquals("£7 to pay", sam.whenText)
+    }
+
+    @Test
+    fun theWeekTileCountsTheNext7DaysLikeTheCardUnderIt() {
+        // Walk-through 2026-12-06, A9: on a Wednesday, next Monday's half term sat under "Next 7 days" while the tile
+        // said "1 thing this week". The tile now names the same 7 days as its card, one thing, many or none.
+        val a = KidsRules.card(alex, null, today, cal)
+        val one = KidWeek("1 thing in the next 7 days", listOf(KidWeekDay(today + 5, "Mon 26 Oct", listOf(KidWeekItem("Half term", false, "school")))))
+        val p1 = KidsPageRules.page(KidsView("summary", listOf(a), null, null, one), today)
+        assertEquals("1", p1.tiles[0].number)
+        assertEquals("thing in 7 days", p1.tiles[0].label)
+        assertEquals("Next 7 days", p1.cards[0].title)
+        val none = KidsPageRules.page(KidsView("summary", listOf(a), null, null, KidWeek(KidsWeekRules.EMPTY, emptyList())), today)
+        assertEquals("None", none.tiles[0].number)
+        assertEquals("needed in 7 days", none.tiles[0].label)
+        for (p in listOf(p1, none)) assertFalse(p.tiles[0].label.contains("this week"), p.tiles[0].label)
     }
 }

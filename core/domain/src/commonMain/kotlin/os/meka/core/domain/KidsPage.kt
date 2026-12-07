@@ -5,7 +5,7 @@ package os.meka.core.domain
  * `docs/design/look/LifePage.dc.html`): the title with its ⓘ (what Kids keeps, the three-month size check, that it
  * never pays or moves money), one gold + Add (A club fee · A chore · Pocket money a week, each one typed line that
  * starts with whose it is when there's more than one child: "Alex: Football £35 monthly from 1 Nov"), three numbers
- * (what they need this week, the next club fee, what's to pay this week or the sizes to check), then **This week**,
+ * (what they need in the next 7 days, the next club fee, what's to pay this week or the sizes to check), then **Next 7 days**,
  * **Children**, **Club fees** and **Chores and pocket money** (five rows each, See all for the rest). A child's row opens
  * their card (sizes, All still fit, their fees, chores and pocket money); a fee's row its Paid and Remove; a chores row
  * the child's chores and pocket money; a week's row the day and the thing. Built from the [KidsView] both apps already
@@ -153,12 +153,20 @@ object KidsPageRules {
         else -> TITLE
     }
 
+    /**
+     * The first number counts the card under it, the next 7 days (walk-through 2026-12-06, A9): on a Wednesday next
+     * Monday's half term is in it, so the tile says "1 thing in 7 days", never "1 thing this week".
+     */
+    const val WEEK_TILE_ONE = "thing in 7 days"
+    const val WEEK_TILE_MANY = "things in 7 days"
+    const val WEEK_TILE_NONE = "needed in 7 days"
+
     private fun weekTile(view: KidsView): PageTile {
         val w = view.week
         val n = w?.count ?: 0
-        if (n == 0) return LifePageRules.none("needed this week")
+        if (n == 0) return LifePageRules.none(WEEK_TILE_NONE)
         val lit = w?.days?.any { d -> d.items.any { it.lit } } == true
-        return PageTile("$n", if (n == 1) "thing this week" else "things this week", lit)
+        return PageTile("$n", if (n == 1) WEEK_TILE_ONE else WEEK_TILE_MANY, lit)
     }
 
     private fun feeTile(view: KidsView, today: Long): PageTile {

@@ -193,6 +193,11 @@ class AdminPlacesScreensTest {
                 // The page shape (slice 10): the three numbers, and To book's first row (or its empty line).
                 val page = core.appointmentsPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
+                // Walk-through 2026-12-06 A9: the first number counts the "Next 7 days" card under it, never "this week".
+                page.tiles.firstOrNull()?.let { t ->
+                    if (t.label.contains("this week")) fail("$name: \"${t.number} ${t.label}\" over the Next 7 days card")
+                    if (fill != Fill.EMPTY) ScreenShots.assertShows(compose, name, t.label)
+                }
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 if (page.tiles.isNotEmpty()) assertToBookTileAgrees(name, page)
@@ -225,7 +230,7 @@ class AdminPlacesScreensTest {
                     // "About you ›" link beside a line that already names it, no size note for children not there.
                     ScreenShots.assertShows(compose, name, KidsPageRules.OPEN_ABOUT_YOU)
                     val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
-                    listOf("About you ›", "About you first", "needed this week", "kept yet", "Typing a size").forEach { w ->
+                    listOf("About you ›", "About you first", "needed this week", "needed in 7 days", "kept yet", "Typing a size").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank Kids page, beside \"${KidsRules.NO_CHILDREN}\"")
                     }
                     if (drawn.count { it.contains("No children yet") } != 1) fail("$name: \"No children yet\" said ${drawn.count { it.contains("No children yet") }} times")
