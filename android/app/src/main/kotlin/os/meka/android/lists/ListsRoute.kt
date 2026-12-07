@@ -251,8 +251,10 @@ private fun LazyListScope.waiting(
             }
         }
     }
-    if (view.waiting.isNotEmpty() && view.promised.isNotEmpty()) {
-        item(key = "label-waiting") { SectionLabel("Waiting for", Modifier.animateItem().padding(start = LIST_CARD_INSET, top = MekaSpace.m)) }
+    // Walk-through 2026-12-06 A12: with no promise left, the waiting rows still sit under their own heading.
+    if (view.waiting.isNotEmpty()) {
+        val top = if (view.promised.isEmpty()) MekaSpace.xs else MekaSpace.m
+        item(key = "label-waiting") { SectionLabel("Waiting for", Modifier.animateItem().padding(start = LIST_CARD_INSET, top = top)) }
     }
     items(view.waiting, key = { "w-${it.id}" }) { w ->
         ListRow(w.title, w.meta, w.state, open == w.id, { toggle(w.id) }, Modifier.animateItem()) {

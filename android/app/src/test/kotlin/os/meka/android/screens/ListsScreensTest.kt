@@ -56,6 +56,7 @@ import os.meka.core.domain.ObligationKind
 import os.meka.core.domain.RenewalRepeat
 import os.meka.core.domain.ShoppingRules
 import os.meka.core.domain.ListsPageRules
+import os.meka.core.domain.PromiseItem
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
 import os.meka.core.domain.SomedayKind
 import os.meka.core.facade.MekaCore
@@ -274,30 +275,48 @@ class ListsScreensTest {
     }
 
     /**
-     * Works by hand, Promises: a tap on a promise opens its actions (each a 48 dp touch); a date chip moves its day;
-     * Kept takes it off; typing in Waiting for… and Done on the keyboard adds what's waited for.
+     * Works by hand, Promises: + Add adds a promise and something waited for; a tap on a promise opens its actions (each
+     * a 48 dp touch); a date chip moves its day; Kept takes it off. Walk-through 2026-12-06 A12: Kept is tried on a
+     * promise the hand added for it, never on what the list started with, so the shot after the hand adds to One's
+     * "Send Jo the photos" (with the new promise and a WAITING FOR heading over the new wait), not a swap under the
+     * same counts.
      */
     private fun promisesByHand(core: MekaCore) {
         val name = "lists-promises-by-hand"
-        val p = core.listsView.value.promised.firstOrNull() ?: fail("$name: no promise to start from")
+        fun promised() = core.listsView.value.promised
+        val startedWith = promised().map { it.id }.toSet()
+        if (startedWith.isEmpty()) fail("$name: no promise to start from")
+        fun addPromise(title: String): PromiseItem {
+            addChoice(name, ListsPageRules.ADD_PROMISE)
+            type(name, "I promised to…", title)
+            until { promised().any { it.title == title } }
+            return promised().firstOrNull { it.title == title } ?: fail("$name: Done on the field didn't add \"$title\"")
+        }
+        val p = addPromise("Return Sam's ladder")
         tap(name, p.title, hasText(p.title))
         until { compose.onAllNodes(hasText("Kept") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, "Delete")
         assertTouchTargets(name)
         val meta = p.meta
         tap(name, "Change the day: Today", hasText(ListRules.PROMISE_CHOICES.first().label))
-        until { core.listsView.value.promised.firstOrNull()?.meta != meta }
-        if (core.listsView.value.promised.firstOrNull()?.meta == meta) fail("$name: the day chip didn't move the promise's day ($meta)")
+        until { promised().firstOrNull { it.id == p.id }?.meta != meta }
+        if (promised().firstOrNull { it.id == p.id }?.meta == meta) fail("$name: the day chip didn't move the promise's day ($meta)")
+        val spare = addPromise("Lend Sam the tent")
+        tap(name, spare.title, hasText(spare.title))
+        until { compose.onAllNodes(hasText("Kept") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         tap(name, "Kept", hasText("Kept"))
-        until { core.listsView.value.promised.none { it.id == p.id } }
-        if (core.listsView.value.promised.any { it.id == p.id }) fail("$name: Kept left \"${p.title}\" on the list")
+        until { promised().none { it.id == spare.id } }
+        if (promised().any { it.id == spare.id }) fail("$name: Kept left \"${spare.title}\" on the list")
         addChoice(name, ListsPageRules.ADD_WAITING)
-        type(name, "Waiting for…", "Parcel from Oakfield Garden Centre")
-        until { core.listsView.value.waiting.any { it.title == "Parcel from Oakfield Garden Centre" } }
-        if (core.listsView.value.waiting.none { it.title == "Parcel from Oakfield Garden Centre" }) fail("$name: Done on the field added nothing")
-        ScreenShots.assertShows(compose, name, "Parcel from Oakfield Garden Centre")
+        type(name, "Waiting for…", "Refund from the shoe shop")
+        until { core.listsView.value.waiting.any { it.title == "Refund from the shoe shop" } }
+        if (core.listsView.value.waiting.none { it.title == "Refund from the shoe shop" }) fail("$name: Done on the field added nothing")
+        val lost = startedWith - promised().map { it.id }.toSet()
+        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} promise(s) the list started with; the shot would read as a swap")
+        turns(500)
+        listOf("Send Jo the photos", p.title, "WAITING FOR", "Refund from the shoe shop").forEach { ScreenShots.assertShows(compose, name, it) }
         // Walk-through 2026-11-15 A12 ("lists one = promises-by-hand"): the shot was One's opening screen; it is taken
-        // again with the promise kept and the parcel added.
+        // again after the hand, with One's promise still there beside what the hand added.
         ScreenShots.reshootAfterHand(compose, "lists", "cover-dark-promises-by-hand")
     }
 

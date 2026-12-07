@@ -217,7 +217,8 @@ struct ListsScreen: View {
                 .rowActions(palette)
             }
         }
-        if !promised.isEmpty && !items.isEmpty { sectionLabel("Waiting for").padding(.top, MekaSpace.m) }
+        // Walk-through 2026-12-06 A12: with no promise left, the waiting rows still sit under their own heading.
+        if !items.isEmpty { sectionLabel("Waiting for").padding(.top, promised.isEmpty ? MekaSpace.xs : MekaSpace.m) }
         ForEach(items, id: \.id) { w in
             ListRowView(title: w.title, meta: w.meta, due: w.state == .due, expanded: open == w.id, palette: palette, toggle: { toggle(w.id) }) {
                 if let notes = w.notes { Text(notes).font(MekaType.body).foregroundStyle(palette.textSecondary) }
