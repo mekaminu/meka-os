@@ -147,6 +147,9 @@ object FastingScreenRules {
     const val GP_NOTE_OVER_HOURS = 72
     /** Where this week's rings go before there's a fast in them. */
     const val WEEK_EMPTY = "Each day you fast this week fills a ring here."
+
+    /** A ring for a day of this week after today, read aloud. */
+    const val STILL_TO_COME = "still to come"
     /** History with nothing in it yet (never a heading over an empty space). */
     const val HISTORY_EMPTY = "Every fast you finish is kept here."
     const val UNDO_END = "Undo end"
@@ -276,14 +279,15 @@ object FastingScreenRules {
     fun stripTiles(tiles: List<DayTile>, card: FastingTodayCard?): List<DayTile> =
         if (card == null) tiles else tiles.filter { it.kind != DayTileKind.FAST }
 
-    /** "4 of 6 on goal · 3-day streak": days with a fast this week, how many on goal, and the run of on-goal days to today. */
+    /**
+     * "4 of 6 on goal · 3-day streak": days with a fast this week (Monday to today), how many on goal, and the run of
+     * on-goal days to today ([FastingView.dayStreak], which may reach back into last week).
+     */
     fun weekLine(v: FastingView): String? {
-        val days = v.week.filter { it.hours > 0 }
+        val days = v.week.filter { it.hours > 0 && !it.isFuture }
         if (days.isEmpty()) return null
         val on = days.count { it.reachedGoal }
-        // The streak runs back from today (or yesterday, while today has nothing yet) through on-goal days.
-        val back = v.week.reversed().let { if (it.firstOrNull()?.hours == 0.0) it.drop(1) else it }
-        val streak = back.takeWhile { it.reachedGoal }.size
+        val streak = v.dayStreak
         return "$on of ${days.size} on goal" + if (streak >= 2) " · $streak-day streak" else ""
     }
 
@@ -298,6 +302,7 @@ object FastingScreenRules {
         val said = when {
             d.hours > 0 -> "${length((d.hours * HOUR_MS).toLong())}, ${if (d.reachedGoal) "on goal" else "short of the goal"}"
             running != null -> "fasting now"
+            d.isFuture -> STILL_TO_COME
             else -> "no fast"
         }
         FastingWeekRing(d.label, fill, d.reachedGoal, d.isToday, DurationLabel.spokenIn("${d.label}, $said"))

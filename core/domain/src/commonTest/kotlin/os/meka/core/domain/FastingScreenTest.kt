@@ -46,7 +46,7 @@ class FastingScreenTest {
         f.start(); hours(16); f.end()
         val after = f.view()
         assertEquals("Last fast 16 h · goal reached", assertNotNull(after.last).line)
-        assertEquals("1 fast in 7 days · average 16 h · 1 reached the goal", after.weekLine)
+        assertEquals("1 fast this week · average 16 h · 1 reached the goal", after.weekLine)
         assertEquals(1, after.history.fasts.size)
         assertFalse(listOfNotNull(after.last?.line, after.weekLine, after.history.totalsLine).any { Regex("(^| )0 min") in it })
     }
@@ -92,8 +92,9 @@ class FastingScreenTest {
         assertEquals(listOf("digest", "sugar", "fat"), s.stages.filter { it.reached }.map { it.stage.id })
         assertEquals(listOf("fat"), s.stages.filter { it.here }.map { it.stage.id })
         // Today's small ring fills with the running fast.
-        near(13.5f / 16f, s.week.last().fill)
-        assertEquals("Tue, fasting now", s.week.last().spoken)
+        near(13.5f / 16f, s.week.single { it.isToday }.fill)
+        assertEquals("Tue, fasting now", s.week.single { it.isToday }.spoken)
+        assertEquals("Wed, still to come", s.week[2].spoken)
 
         hours(3) // 16:30 in
         val past = screen()
@@ -174,11 +175,12 @@ class FastingScreenTest {
         assertTrue(s.history.all { "→" in it.span })
         // Today (Thu) is short; the streak counts back only through on-goal days.
         assertEquals("2 of 3 on goal", s.weekLine)
-        val thu = s.week.last()
+        val i = s.week.indexOfFirst { it.isToday }
+        val thu = s.week[i]
         near(9.5f / 16f, thu.fill)
         assertFalse(thu.onGoal)
-        assertEquals(1f, s.week[s.week.size - 2].fill)
-        assertEquals("Wed, 17 hours 10 minutes, on goal", s.week[s.week.size - 2].spoken)
+        assertEquals(1f, s.week[i - 1].fill)
+        assertEquals("Wed, 17 hours 10 minutes, on goal", s.week[i - 1].spoken)
     }
 
     @Test
@@ -188,6 +190,34 @@ class FastingScreenTest {
         f.start(); hours(16); f.end() // Wed 12:00
         hours(12) // Thu 00:00, nothing today yet
         assertEquals("2 of 2 on goal · 2-day streak", screen().weekLine)
+    }
+
+    @Test
+    fun thisWeekIsMondayToSundayNotARollingSevenDays() {
+        // Walk-through 2026-12-06 A9: on a Wednesday the rings ran Thu–Wed and "3 of 4 on goal" counted last Friday's
+        // fast. Fasts end Fri, Sat (on goal), Sun (short), Mon, Tue (on goal); it is now Wednesday 17:15.
+        world.clock.nowMs -= 4 * dayMs // the Thursday before, 20:00
+        f.start(); hours(16); f.end(); hours(8)          // → Fri 12:00, on goal
+        f.start(); hours(16); f.end(); hours(8)          // → Sat 12:00, on goal
+        f.start(); hours(9); mins(30); f.end(); mins(870) // → Sun 05:30, short; on to Sun 20:00
+        f.start(); hours(16); f.end(); hours(8)          // → Mon 12:00, on goal
+        f.start(); hours(16); f.end(); hours(8)          // → Tue 12:00, on goal
+        hours(21); mins(15)                              // Wed 17:15
+        val s = screen()
+        assertEquals(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), s.week.map { it.day })
+        assertEquals(listOf(1f, 1f, 0f, 0f, 0f, 0f, 0f), s.week.map { it.fill })
+        assertTrue(s.week[2].isToday)
+        // Only Monday's and Tuesday's fasts are this week's; the streak still knows Sunday was short.
+        assertEquals("2 of 2 on goal · 2-day streak", s.weekLine)
+        assertEquals("2 fasts this week · average 16 h · 2 reached the goal", f.view().weekLine)
+    }
+
+    @Test
+    fun aStreakReachesBackIntoLastWeek() {
+        // Fasts end Fri, Sat, Sun and Mon, all on goal; it is Monday evening: four days in a row, one of them this week.
+        world.clock.nowMs -= 4 * dayMs // the Thursday before, 20:00
+        repeat(4) { f.start(); hours(16); f.end(); hours(8) }
+        assertEquals("1 of 1 on goal · 4-day streak", screen().weekLine)
     }
 
     @Test

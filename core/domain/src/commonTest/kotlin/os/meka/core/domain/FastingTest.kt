@@ -41,8 +41,11 @@ class FastingTest {
         assertEquals("Eating window closed at 20:00", v.windowLine)
         assertNull(v.weekLine)
         assertEquals(7, v.week.size)
-        assertTrue(v.week.last().isToday)
-        assertEquals("Mon", v.week.last().label)
+        assertTrue(v.week.first().isToday)
+        assertEquals("Mon", v.week.first().label)
+        // The week is Monday to Sunday, as the rest of the app counts it; days after today are still to come.
+        assertEquals(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), v.week.map { it.label })
+        assertTrue(v.week.drop(1).all { it.isFuture && it.hours == 0.0 })
     }
 
     @Test
@@ -68,9 +71,9 @@ class FastingTest {
         val last = assertNotNull(v.last)
         assertEquals("Last fast 17 h · goal reached", last.line)
         assertTrue(last.canResume)
-        assertEquals(17.0, v.week.last().hours)
-        assertTrue(v.week.last().reachedGoal)
-        assertEquals("1 fast in 7 days · average 17 h · 1 reached the goal", v.weekLine)
+        assertEquals(17.0, v.week.single { it.isToday }.hours)
+        assertTrue(v.week.single { it.isToday }.reachedGoal)
+        assertEquals("1 fast this week · average 17 h · 1 reached the goal", v.weekLine)
         assertEquals("Eating window open until 20:00", v.windowLine)
     }
 
@@ -165,17 +168,21 @@ class FastingTest {
         d.sync(); mac.sync(); d.sync()
         assertNull(f.view().current)
         val v = f.view()
-        assertEquals("1 fast in 7 days · average 16 h 30 · 1 reached the goal", v.weekLine)
+        assertEquals("1 fast this week · average 16 h 30 · 1 reached the goal", v.weekLine)
     }
 
     @Test
-    fun historyCountsTheLastSevenDaysOnTheDayEachEnded() {
-        // Eight fasts, 20:00 to 12:00, ending on eight days in a row: the oldest falls outside the week.
+    fun thisWeekRunsMondayToTodayOnTheDayEachFastEnded() {
+        // Eight fasts, 20:00 to 12:00, ending on eight days in a row (Tue to the next Tue): walk-through 2026-12-06 A9,
+        // "This week" was a rolling seven days, so last week's fasts counted. Now only Monday and today's count.
         repeat(8) { f.start(); hours(16); f.end(); hours(8) }
         val v = f.view()
         assertEquals(7, v.week.size)
-        assertTrue(v.week.all { it.hours == 16.0 && it.reachedGoal })
-        assertEquals("7 fasts in 7 days · average 16 h · 7 reached the goal", v.weekLine)
+        assertEquals(listOf(16.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0), v.week.map { it.hours })
+        assertEquals(listOf(false, false, true, true, true, true, true), v.week.map { it.isFuture })
+        assertEquals("2 fasts this week · average 16 h · 2 reached the goal", v.weekLine)
+        // The streak still runs back into last week.
+        assertEquals(8, v.dayStreak)
     }
 
     @Test

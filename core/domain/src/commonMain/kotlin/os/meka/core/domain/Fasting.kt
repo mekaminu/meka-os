@@ -144,6 +144,8 @@ data class FastingDay(
     val isToday: Boolean,
     /** The goal of the fast [hours] counts, in hours (0 when none): this week's small rings fill against it. */
     val goalHours: Double = 0.0,
+    /** A day of this week still to come (later than today): always empty. */
+    val isFuture: Boolean = false,
 )
 
 data class FastingView(
@@ -152,9 +154,12 @@ data class FastingView(
     val last: LastFast?,
     /** "Eating window open until 20:00", "Eating window opens at 12:00", "Eating window closed at 20:00". */
     val windowLine: String,
-    /** The last seven days, oldest first. */
+    /**
+     * This week, Monday to Sunday, as the rest of the app counts a week (walk-through 2026-12-06 A9: a rolling Thu–Wed
+     * under "This week" counted last Friday's fast); days after today are [FastingDay.isFuture] and empty.
+     */
     val week: List<FastingDay>,
-    /** "5 fasts in 7 days · average 16 h 12 m · 4 reached the goal"; null with none. */
+    /** "5 fasts this week · average 16 h 12 m · 4 reached the goal" (Monday to today); null with none. */
     val weekLine: String?,
     /** Every fast, the streak and the heat strip. */
     val history: FastingHistory = FastingHistory.EMPTY,
@@ -167,6 +172,8 @@ data class FastingView(
     val untilDays: List<FastUntilDay> = emptyList(),
     /** Local time for [untilAt]; the device's own. */
     private val untilCalendar: LocalCalendar = LocalCalendar.UTC,
+    /** On-goal days in a row back from today (or yesterday, while today has no fast yet), across week ends. */
+    val dayStreak: Int = 0,
 ) {
     val isFasting: Boolean get() = current != null
 
@@ -224,6 +231,8 @@ object FastingRules {
     const val UNTIL_STEP_MIN = 30
     /** Finished fasts kept in the history list (all of them stay in the data and the export). */
     const val HISTORY_MAX = 30
+    /** How far back the day streak looks. */
+    const val STREAK_DAYS_MAX = 120
     /** Weeks in the heat strip. */
     const val HEAT_WEEKS = 12
     /** A start can be set at most this far back. */
@@ -559,23 +568,32 @@ class Fasting(
                 canResume = cur == null && now - f.end in 0..FastingRules.RESUME_WINDOW_MS,
             )
         }
-        val days = (today - 6..today).map { day ->
-            val ended = history.filter { calendar.epochDayOf(it.end!!) == day }
+        val monday = today - (CivilDate.isoDayOfWeek(today) - 1)
+        fun dayOf(day: Long): FastingDay {
+            val ended = if (day > today) emptyList() else history.filter { calendar.epochDayOf(it.end!!) == day }
             val best = ended.maxByOrNull { it.end!! - it.start }
-            FastingDay(
+            return FastingDay(
                 epochDay = day,
                 label = FastingRules.dayLabel(day),
                 hours = best?.let { (it.end!! - it.start) / 3_600_000.0 } ?: 0.0,
                 reachedGoal = ended.any { it.end!! >= it.goal },
                 isToday = day == today,
                 goalHours = best?.let { (it.goal - it.start) / 3_600_000.0 } ?: 0.0,
+                isFuture = day > today,
             )
         }
-        val inWeek = history.filter { calendar.epochDayOf(it.end!!) in (today - 6)..today }
+        val days = (monday..monday + 6).map(::dayOf)
+        // The streak runs back from today (or yesterday, while today has nothing yet) through on-goal days, into last
+        // week too, so a Monday doesn't forget Friday's run.
+        val endedDays = history.map { calendar.epochDayOf(it.end!!) }.toSet()
+        val streakFrom = if (today in endedDays) today else today - 1
+        val dayStreak = generateSequence(streakFrom) { it - 1 }.take(FastingRules.STREAK_DAYS_MAX)
+            .takeWhile { d -> dayOf(d).reachedGoal }.count()
+        val inWeek = history.filter { calendar.epochDayOf(it.end!!) in monday..today }
         val weekLine = inWeek.takeIf { it.isNotEmpty() }?.let { fs ->
             val avg = fs.sumOf { it.end!! - it.start } / fs.size
             val met = fs.count { it.end!! >= it.goal }
-            "${fs.size} ${if (fs.size == 1) "fast" else "fasts"} in 7 days · average ${FastingRules.duration(avg)} · $met reached the goal"
+            "${fs.size} ${if (fs.size == 1) "fast" else "fasts"} this week · average ${FastingRules.duration(avg)} · $met reached the goal"
         }
         return FastingView(
             plan, cur, last, FastingRules.windowLine(calendar.minuteOfDay(now), plan), days, weekLine,
@@ -586,6 +604,7 @@ class Fasting(
             },
             untilDays = untilDays(now, today),
             untilCalendar = calendar,
+            dayStreak = dayStreak,
         )
     }
 

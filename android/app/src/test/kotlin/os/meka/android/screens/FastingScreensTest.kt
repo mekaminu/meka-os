@@ -93,7 +93,8 @@ class FastingScreensTest {
         runBlocking {
             core.tick()
             if (fill == Fill.MANY) {
-                // Four evenings this week, 20:00 → the next day: 16 h 40, 9 h 30 (short), 17 h 10, 16 h 05.
+                // Four evenings, Fri to Mon, 20:00 → the next day: 16 h 40, 9 h 30 (short), 17 h 10, 16 h 05; This week
+                // (Mon–Sun, walk-through 2026-12-06 A9) holds the two ending Mon and Tue, "2 of 2 on goal · 2-day streak".
                 // The same four Review's week counts (ShotReviewWeek.FAST_MINUTES): the two ending Mon and Tue are its "Fasts 2".
                 ShotReviewWeek.FAST_MINUTES.forEachIndexed { i, minutes ->
                     clock = now - (5 - i) * 24 * hourMs + (20 - 17) * hourMs - 15 * 60_000L // that day's 20:00
@@ -169,7 +170,7 @@ class FastingScreensTest {
             Fill.EMPTY -> ScreenShots.assertShows(compose, name, FastingScreenRules.WEEK_EMPTY)
             Fill.ONE -> ScreenShots.assertShows(compose, name, "Wed, fasting now")
             Fill.MANY -> {
-                ScreenShots.assertShows(compose, name, "on goal")
+                ScreenShots.assertShows(compose, name, "2 of 2 on goal · 2-day streak")
                 ScreenShots.assertShows(compose, name, "short")
                 // Each History span on one line, even beside "6½ h short" (the first shots' finding).
                 ScreenShots.assertOneLine(compose, name, "→")
