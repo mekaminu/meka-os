@@ -3429,6 +3429,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(NoticeSource.lifeAdmin.label, "Life admin hour")
         let job = LifeAdminJob(id: "task:a", kind: .task, title: "Call the GP", line: nil, spoken: "Call the GP", overdue: false, dueDay: nil, beforeHour: false)
         XCTAssertEqual(job.kind, LifeAdminJobKind.task)
+        // Week 7 A9: an overdue job's row says Overdue on the right, in brass, and its line says since when.
+        let late = LifeAdminJob(id: "task:b", kind: .task, title: "Fill in the form", line: "overdue since Mon 19 Oct", spoken: "Fill in the form", overdue: true, dueDay: nil, beforeHour: false)
+        let row = LifeAdminPageRules.shared.jobRow(j: late)
+        XCTAssertEqual(row.whenText, LifeAdminPageRules.shared.OVERDUE)
+        XCTAssertTrue(row.lit)
+        XCTAssertFalse(row.line.lowercased().contains("overdue"))
     }
 
     func testAutonomyReachesSwift() {

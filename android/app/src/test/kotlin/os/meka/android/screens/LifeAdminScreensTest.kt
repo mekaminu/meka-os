@@ -253,14 +253,17 @@ class LifeAdminScreensTest {
             Fill.MANY -> {
                 if (v.jobCount <= LifePageRules.MAX_ROWS) fail("$name: ${v.jobCount} jobs; the fixture should overflow the card")
                 if (v.overdueCount != 1) fail("$name: ${v.overdueCount} overdue, not the school form")
-                if (v.jobs.first().title != ShotCar.INSURANCE) fail("$name: the nearest renewal isn't first (${v.jobs})")
+                // Week 7 A9: the overdue form leads, marked Overdue in brass; the nearest renewal comes next.
+                if (!v.jobs.first().overdue) fail("$name: the overdue job isn't first (${v.jobs.map { it.title }})")
+                if (v.jobs[1].title != ShotCar.INSURANCE) fail("$name: the nearest renewal isn't next after the overdue job (${v.jobs})")
+                ScreenShots.assertShows(compose, name, LifeAdminPageRules.OVERDUE)
                 // A13: every car date gathered here (the insurance, and the MOT within its four weeks) is on Car's Dates too.
                 val carJobs = v.jobs.filter { it.kind == LifeAdminJobKind.RENEWAL && CarRules.PRESETS.any { p -> p.title == it.title } }.map { it.title }
                 if (carJobs.size < 2) fail("$name: the car's insurance and MOT aren't both gathered (${v.jobs.map { it.title }})")
                 val missing = ShotCar.missingFromCar(core, carJobs)
                 if (missing.isNotEmpty()) fail("$name: Life admin gathers $missing, which Car's Dates don't hold")
                 val firstTask = v.jobs.firstOrNull { it.kind == LifeAdminJobKind.TASK }
-                if (firstTask?.overdue != true) fail("$name: the overdue form isn't the first task (${v.jobs.map { it.title }})")
+                if (firstTask?.overdue != true || v.jobs.first() != firstTask) fail("$name: the overdue form isn't the first job (${v.jobs.map { it.title }})")
                 // Five rows and See all, never all eleven jobs as cards.
                 if (shows(hasText(LoneWordGlue.kept(v.jobs[LifePageRules.MAX_ROWS].title)))) fail("$name: a sixth job is on the page before See all")
                 reach(name, hasText("${LifePageRules.SEE_ALL} ›"), "See all on Gathered into it")

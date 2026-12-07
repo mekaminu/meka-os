@@ -133,6 +133,27 @@ class LifeAdminTest {
     }
 
     @Test
+    fun anOverdueJobLeadsAboveRenewalsNotYetDue() {
+        // Week 7 A9 (Life admin many): the overdue form sat 4th, below car insurance, home insurance and the MOT.
+        assertTrue(aFold.set(6, 10 * 60))
+        val s = aFold.setting()!!
+        val free = LifeAdminRules.slot(s, mon, cal) { emptyList() }!!
+        renewals.add("Car insurance", ObligationKind.INSURANCE, mon + 5, RenewalRepeat.YEARLY)
+        renewals.add("Home insurance", ObligationKind.INSURANCE, mon + 6, RenewalRepeat.YEARLY)
+        val late = task("t1", "Fill in the school trip form").copy(dueAtMs = at(mon - 2, 9))
+        val jobs = LifeAdminRules.jobs(listOf(task("t22", "Call the GP"), late), renewals.view().attention, mon, free, cal)
+        assertEquals(listOf("Fill in the school trip form", "Car insurance", "Home insurance", "Call the GP"), jobs.map { it.title })
+        assertEquals(listOf(true, false, false, false), jobs.map { it.overdue })
+
+        // On the page it reads Overdue on the right, in brass, and its line says since when, not "overdue" again.
+        val v = LifeAdminRules.view(s, free, null, jobs, world.clock.nowMs)
+        val row = LifeAdminPageRules.page(v, mon, cal).cards.first().rows.first()
+        assertEquals(LifeAdminPageRules.OVERDUE, row.whenText)
+        assertTrue(row.lit)
+        assertEquals("Since Sat 10 Oct", row.line.replace(Regex("[\\u00A0\\u2060\\u202F]"), " "))
+    }
+
+    @Test
     fun overdueAdminWaitsForTheHourAndTheHourClosesWithWhatWasTicked() {
         assertTrue(aFold.set(6, 10 * 60))
         val s = aFold.setting()!!

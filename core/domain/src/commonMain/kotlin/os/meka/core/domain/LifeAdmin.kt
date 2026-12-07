@@ -83,7 +83,7 @@ data class LifeAdminView(
     val skipped: Boolean,
     /** The next hour that will happen (this week's, else next week's); null when off or with no room. */
     val next: LifeAdminSlot?,
-    /** What the hour gathers, renewals first, then overdue tasks; at most [LifeAdminRules.SHOWN]. */
+    /** What the hour gathers, overdue jobs first, then renewals, then tasks; at most [LifeAdminRules.SHOWN]. */
     val jobs: List<LifeAdminJob>,
     /** All jobs gathered (more than [jobs] when cut). */
     val jobCount: Int,
@@ -207,7 +207,7 @@ object LifeAdminRules {
      * lead time; [renewals] is the radar's `attention` list), then open tasks (inbox or active, not waiting for a later
      * day, not a calendar event's prep) that read as admin and aren't planned for a set time other than within the hour
      * [slot]: overdue ones first (quality gate, Life admin's shots: a late form sat below newer jobs), then higher
-     * priority, then oldest first.
+     * priority, then oldest first. Every overdue job (renewal or task) comes before every job not yet overdue.
      */
     fun jobs(tasks: List<Task>, renewals: List<RenewalItem>, today: Long, slot: LifeAdminSlot?, cal: LocalCalendar): List<LifeAdminJob> {
         val out = mutableListOf<LifeAdminJob>()
@@ -234,7 +234,9 @@ object LifeAdminRules {
                 TASK_PREFIX + t.id, LifeAdminJobKind.TASK, t.title, line, listOfNotNull(t.title, line).joinToString(", "), overdue, dueDay,
             )
         }
-        return out
+        // Week 7 A9 (g10b 2): an overdue job, renewal or task, leads; an overdue form no longer sits 4th below
+        // renewals not yet due. Otherwise renewals first, then tasks, as before (a stable sort keeps each order).
+        return out.sortedByDescending { it.overdue }
     }
 
     private const val TASK_PREFIX = "task:"

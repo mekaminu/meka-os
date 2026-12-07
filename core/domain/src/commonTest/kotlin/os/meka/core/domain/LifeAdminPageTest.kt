@@ -73,9 +73,13 @@ class LifeAdminPageTest {
         assertEquals(LifePageRules.SEE_ALL, card.more)
         assertEquals("Home insurance", card.rows[0].name.replace('\u00A0', ' '))
         assertEquals("Renewal · due Mon 26 Oct", card.rows[0].line.replace(Regex("[\\u00A0\\u2060\\u202F]"), " "))
-        // An overdue job says so once, in its line; nothing repeats it on the right.
-        assertTrue(card.rows[1].line.contains("overdue"))
-        assertEquals("", card.rows[1].whenText)
+        // An overdue job says so once, on the right in brass (week 7 A9); its line says since when, not "overdue" again.
+        assertFalse(card.rows[1].line.contains("overdue", ignoreCase = true))
+        assertTrue(card.rows[1].line.startsWith("Since"))
+        assertEquals(LifeAdminPageRules.OVERDUE, card.rows[1].whenText)
+        assertTrue(card.rows[1].lit)
+        // A job not yet due keeps its right-hand side empty.
+        assertEquals("", card.rows[2].whenText)
 
         val all = LifeAdminPageRules.page(v, wed, cal, all = true).cards.first()
         assertEquals(11, all.rows.size)

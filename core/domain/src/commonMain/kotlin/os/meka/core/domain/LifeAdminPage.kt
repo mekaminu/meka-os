@@ -78,8 +78,21 @@ object LifeAdminPageRules {
     private fun overdueTile(view: LifeAdminView): PageTile =
         if (view.overdueCount == 0) LifePageRules.none("overdue") else PageTile("${view.overdueCount}", "overdue", true)
 
-    /** A job's row; its name keeps its last words together ([LoneWordGlue.kept]), as the old page's rows did. */
-    fun jobRow(j: LifeAdminJob): PageRow = PageRow(JOB_PREFIX + j.id, LoneWordGlue.kept(j.title), j.lineShown ?: "", "", j.overdue || j.beforeHour)
+    /** An overdue job's right-hand word, in brass (week 7 A9: the overdue form was grey like every other row). */
+    const val OVERDUE = "Overdue"
+
+    /**
+     * A job's row; its name keeps its last words together ([LoneWordGlue.kept]), as the old page's rows did. An overdue
+     * one says [OVERDUE] on the right, lit, and its grey line drops the word it now repeats ("since Mon 19 Oct").
+     */
+    fun jobRow(j: LifeAdminJob): PageRow {
+        if (!j.overdue) return PageRow(JOB_PREFIX + j.id, LoneWordGlue.kept(j.title), j.lineShown ?: "", "", j.beforeHour)
+        val line = listOfNotNull(
+            if (j.kind == LifeAdminJobKind.RENEWAL) LifeAdminRules.RENEWAL_LABEL else null,
+            j.line?.removePrefix("overdue ")?.replaceFirstChar { it.uppercase() },
+        ).joinToString(" · ").takeIf { it.isNotEmpty() }?.let(LoneWordGlue::kept) ?: ""
+        return PageRow(JOB_PREFIX + j.id, LoneWordGlue.kept(j.title), line, OVERDUE, true)
+    }
 
     private fun hourRows(view: LifeAdminView, today: Long): List<PageRow> = buildList {
         view.thisWeek?.let { w ->
