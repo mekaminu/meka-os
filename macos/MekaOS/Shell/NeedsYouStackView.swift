@@ -22,8 +22,6 @@ struct NeedsYouStackView: View {
     @State private var busy = false
     /// Week board item (5) part 3: the card whose "Which day?" chips are open.
     @State private var choosingDay: String?
-    /// The top card's height: the cards behind take it so the pile stays even while the top card hugs its words.
-    @State private var topHeight: CGFloat = 0
     @FocusState private var focused: Bool
 
     private let thresholdX: CGFloat = 110
@@ -35,21 +33,9 @@ struct NeedsYouStackView: View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let top = shown.first {
                 ZStack(alignment: .top) {
-                    // Walk-through 2026-12-01 A20: the cards behind are the top card's height, narrower and a lip
-                    // lower per step back, so each shows one even lip under it and the pile never reads as a stray shape.
-                    let behind = Array(shown.dropFirst().prefix(Int(NeedsYouStackRules.shared.PILE_BEHIND)))
-                    ForEach(Array(behind.enumerated().reversed()), id: \.element.id) { i, card in
-                        let depth = Int32(i + 1)
-                        DecisionCardFace(card: card, armed: nil, progress: 0, palette: palette)
-                            .frame(height: topHeight > 0 ? topHeight : nil, alignment: .top)
-                            .clipped()
-                            .padding(.horizontal, CGFloat(NeedsYouStackRules.shared.pileInsetDp(depth: depth)))
-                            .offset(y: CGFloat(NeedsYouStackRules.shared.pileDropDp(depth: depth)))
-                            .opacity(Double(NeedsYouStackRules.shared.pileAlpha(depth: depth)))
-                            .allowsHitTesting(false)
-                    }
+                    // Walk-through 2026-12-06 A13: one card, no pile drawn behind it (its lips read as a stray shape);
+                    // the line under the buttons says how many more wait.
                     DecisionCardFace(card: top, armed: armed ?? lean, progress: progress, palette: palette)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
                         .offset(drag)
                         .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag.width / 40)))
                         .gesture(dragGesture(top))

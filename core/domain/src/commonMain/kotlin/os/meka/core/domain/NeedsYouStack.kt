@@ -92,28 +92,12 @@ object NeedsYouStackRules {
     const val LISTS_ID = "lists"
 
     /**
-     * The pile behind the top card (walk-through 2026-12-01 A20, g2a 6: under "Send the football kit money" a second,
-     * wider rounded shape bulged out at the card's foot and read as a rendering glitch). The cards behind no longer
-     * scale about their middle (which let the deeper one hang a different depth below each card) but sit at the top
-     * card's height, each [PILE_INSET_DP] in from both sides per step back and [PILE_LIP_DP] lower, so each shows one even
-     * lip under the card, narrower than the one in front, and the deepest ends [pileDepthDp] under it, clear of the
-     * buttons. At most [PILE_BEHIND] cards show behind.
+     * No pile behind the top card (walk-through 2026-12-06 A13, g1b 3). The cards behind used to draw as lips under the
+     * top card; after two walk-throughs (2026-12-01 A20, 2026-12-06 A13) still read the lips as a stray rounded shape
+     * under "Send the football kit money", and the approved grouped Needs you (2026-11-10) shows To decide as one card,
+     * the top card is the only card drawn, and [moreLine] ("2 more waiting") says how many wait behind it.
      */
-    const val PILE_BEHIND = 2
-    const val PILE_LIP_DP = 6
-    const val PILE_INSET_DP = 12
-
-    /** How far in from each side the card [depth] steps behind the top one sits (1 = just behind). */
-    fun pileInsetDp(depth: Int): Int = PILE_INSET_DP * depth.coerceIn(0, PILE_BEHIND)
-
-    /** How far below the top card's edges the card [depth] steps behind sits. */
-    fun pileDropDp(depth: Int): Int = PILE_LIP_DP * depth.coerceIn(0, PILE_BEHIND)
-
-    /** How opaque the card [depth] steps behind is, so the pile fades back. */
-    fun pileAlpha(depth: Int): Float = 1f - 0.3f * depth.coerceIn(0, PILE_BEHIND)
-
-    /** How far under the top card the pile reaches with [cards] in the stack: 0 for one card, one lip per card behind. */
-    fun pileDepthDp(cards: Int): Int = pileDropDp((cards - 1).coerceIn(0, PILE_BEHIND))
+    const val PILE_BEHIND = 0
 
     /**
      * The empty state (Fold review 2026-10-08, item 7): a light line beside the breathing check ring, not a bold grey
@@ -269,7 +253,6 @@ object NeedsYouStackRules {
 
     /** The top card's tag for the quality gate's shots (it must hug its words: no empty band under the hint). */
     const val TOP_CARD_TAG = "needs-you-top-card"
-    const val BEHIND_CARD_TAG = "needs-you-behind-card"
 
     /** The hint under the top card: "→ Done · ← Tomorrow · ↑ Open". */
     fun hint(card: DecisionCard): String = "→ ${card.yesLabel} · ← ${card.laterLabel} · ↑ ${card.openLabel}"

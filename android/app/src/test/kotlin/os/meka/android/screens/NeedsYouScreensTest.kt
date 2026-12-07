@@ -146,7 +146,7 @@ class NeedsYouScreensTest {
                 ScreenShots.assertShows(compose, name, "Overdue")
                 // The card hugs its words: its padding (24 dp) and a little more under the title, no empty band.
                 ScreenShots.assertHugs(compose, name, NeedsYouStackRules.TOP_CARD_TAG, topTitle, maxGapDp = 32f)
-                assertPile(name)
+                assertNoPile(name, NeedsYouStackRules.ordered(core.needsYouStack.value, emptyList()).size)
                 // Needs you bugs (2026-11-10): the moves are the buttons only, never again as a hint line on the card.
                 if (compose.onAllNodes(hasText(" · ← ", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                     fail("$name: the card repeats its moves as a hint line")
@@ -205,19 +205,22 @@ class NeedsYouScreensTest {
      * Walk-through 2026-12-01 A20 (g2a 6): the cards behind the top one read as a pile, not a stray shape: each sits
      * inside the top card's sides (narrower, never wider) and shows at most its even lip under it.
      */
-    private fun assertPile(name: String) {
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 3): the pile's lips under the top card still read as a stray rounded shape, so
+     * none is drawn: just under the card's foot, its middle is the same colour as just inside its left edge (a card
+     * behind, narrower than the top one, would fill the middle and not the edge), and "N more waiting" says the rest.
+     */
+    private fun assertNoPile(name: String, cards: Int) {
         val dp = compose.density.density
         val top = compose.onAllNodes(hasTestTag(NeedsYouStackRules.TOP_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
-            .firstOrNull()?.boundsInRoot ?: return
-        val behind = compose.onAllNodes(hasTestTag(NeedsYouStackRules.BEHIND_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
-        behind.forEach { node ->
-            val b = node.boundsInRoot
-            if (b.left < top.left + NeedsYouStackRules.PILE_INSET_DP * dp - 1f || b.right > top.right - NeedsYouStackRules.PILE_INSET_DP * dp + 1f)
-                fail("$name: a card behind the stack is not narrower than the top card (${b.left / dp}–${b.right / dp} dp vs ${top.left / dp}–${top.right / dp} dp)")
-            val under = (b.bottom - top.bottom) / dp
-            if (under > NeedsYouStackRules.pileDepthDp(behind.size + 1) + 1f || under < 0f)
-                fail("$name: a card behind the stack shows ${under.toInt()} dp under the top card, not its ${NeedsYouStackRules.PILE_LIP_DP} dp lip")
-        }
+            .firstOrNull()?.boundsInRoot ?: fail("$name: no top card")
+        val shot = compose.onNodeWithTag("screen").captureToImage().asAndroidBitmap()
+        val y = (top.bottom + 4 * dp).toInt().coerceAtMost(shot.height - 1)
+        val middle = shot.getPixel(((top.left + top.right) / 2f).toInt(), y)
+        val edge = shot.getPixel((top.left + 3 * dp).toInt(), y)
+        if (middle != edge) fail("$name: something is drawn under the top card's foot (a pile shape)")
+        if (cards > 1 && compose.onAllNodes(hasText(" more waiting", substring = true)).fetchSemanticsNodes().isEmpty())
+            fail("$name: the cards behind the top one aren't said (\"N more waiting\")")
     }
 
     private fun assertDecideOneBox(name: String) = assertOneBox(name, NeedsYouGroup.DECIDE, "decide-box-end")

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -36,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -100,42 +98,15 @@ fun DecisionStackView(
     val top = shown.firstOrNull() ?: return
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-        // The top card hugs its words (the gate's Needs you re-shot: a fixed 196 dp left a tall empty band under a short
-        // card); the cards behind take its height so the pile stays even.
-        var topHeightPx by remember { mutableIntStateOf(0) }
-        val density = LocalDensity.current
+        // One card, hugging its words (walk-through 2026-12-06 A13: the pile's lips under it read as a stray shape); the
+        // cards behind it are said in words by the line under its buttons ("2 more waiting").
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             val widthPx = constraints.maxWidth.toFloat()
-            // The cards behind (walk-through 2026-12-01 A20): the top card's height, narrower and a lip lower per step
-            // back and dimmer, so each shows one even lip under the card and the pile reads as a pile, not a stray shape.
-            val behind = shown.drop(1).take(NeedsYouStackRules.PILE_BEHIND)
-            behind.reversed().forEachIndexed { i, card ->
-                val depth = behind.size - i
-                key(card.id) {
-                    val inset by animateFloatAsState(NeedsYouStackRules.pileInsetDp(depth).toFloat(), MekaMotion.approve(Meka.reducedMotion), label = "stack-inset")
-                    val lift by animateFloatAsState(NeedsYouStackRules.pileDropDp(depth).toFloat(), MekaMotion.approve(Meka.reducedMotion), label = "stack-lift")
-                    DecisionCardFace(
-                        card, armed = null, progress = 0f,
-                        // Only the pile's look: the top card hides their words, which would only be clipped to its height
-                        // (a longer title in the open Fold's narrower column), so they draw as the card's face alone.
-                        faceOnly = true,
-                        modifier = Modifier
-                            .padding(horizontal = inset.dp)
-                            .then(if (topHeightPx > 0) Modifier.height(with(density) { topHeightPx.toDp() }) else Modifier)
-                            .graphicsLayer {
-                                translationY = lift.dp.toPx()
-                                alpha = NeedsYouStackRules.pileAlpha(depth)
-                            }
-                            .testTag(NeedsYouStackRules.BEHIND_CARD_TAG),
-                    )
-                }
-            }
             key(top.id) {
                 TopCard(top, widthPx, onMove = { move, flies ->
                     if (flies && top.effect(move) != DecisionEffect.SET_ASIDE) gone = gone + top.id
                     onMove(top, move)
-                }, toDays = toDays, onToDay = { day -> gone = gone + top.id; onToDay(top, day) },
-                    onFaceHeight = { topHeightPx = it })
+                }, toDays = toDays, onToDay = { day -> gone = gone + top.id; onToDay(top, day) })
             }
         }
         NeedsYouStackRules.moreLine(shown.size)?.let {
@@ -149,7 +120,6 @@ fun DecisionStackView(
 private fun TopCard(
     card: DecisionCard, widthPx: Float, onMove: (DecisionMove, Boolean) -> Unit,
     toDays: () -> List<FeedDay> = { emptyList() }, onToDay: (Long) -> Unit = {},
-    onFaceHeight: (Int) -> Unit = {},
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -213,7 +183,6 @@ private fun TopCard(
             modifier = Modifier
                 // Open grows the task's detail out of the card (closed Fold).
                 .then(card.taskId?.let { Modifier.containerOrigin(it) } ?: Modifier)
-                .onSizeChanged { onFaceHeight(it.height) }
                 .testTag(NeedsYouStackRules.TOP_CARD_TAG)
                 .graphicsLayer {
                     translationX = x
@@ -322,7 +291,7 @@ private fun preview(x: Float, y: Float): DecisionMove? = when {
  * its icon growing; at the threshold the chip pops and the icon pops further (catalogue "Swipe actions").
  */
 @Composable
-private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress: Float, modifier: Modifier = Modifier, faceOnly: Boolean = false) {
+private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress: Float, modifier: Modifier = Modifier) {
     val reduced = Meka.reducedMotion
     val leanColor = when (armed) {
         DecisionMove.YES -> Meka.colors.accent
@@ -335,7 +304,7 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l))
             .background(face).padding(MekaSpace.l),
     ) {
-        if (!faceOnly) Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(card.why, style = MekaType.itemMeta, color = if (card.urgent) Meka.colors.critical else Meka.colors.accent)
             Text(card.title, style = MekaType.upNextTitle, color = Meka.colors.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
             // The moves are the buttons under the card; no hint line repeating them (Needs you bugs, 2026-11-10).
