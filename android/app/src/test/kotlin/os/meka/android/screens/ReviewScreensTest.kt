@@ -162,6 +162,20 @@ class ReviewScreensTest {
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
     }
 
+    /**
+     * Found and fixing week 7, A12 (g3a 7): Review gave the car insurance a third due date ("Was due Wed 21 Oct", and
+     * "Was due Wed 14 Oct" last week) beside Car's, Life admin's and Lists' Sat 24 Oct. Fails when a review week lists it
+     * on any other day, or lists it at all on a week that doesn't hold that day.
+     */
+    private fun assertCarInsuranceDay(name: String, v: os.meka.core.domain.WeeklyReviewView) {
+        val due = ShotReviewWeek.carInsuranceDue
+        if (due != os.meka.core.domain.CivilDate.toEpochDay(2026, 10, 24)) fail("$name: the car insurance isn't due Sat 24 Oct like Car's shots")
+        val car = v.stillOpen.filter { it.title == ShotLife.CAR_INSURANCE }
+        if (car.isNotEmpty() && due !in v.weekStart until v.weekStart + 7) fail("$name: the car insurance is open on a week it wasn't due (${car.map { it.detail }})")
+        val want = os.meka.core.domain.ReviewRules.openLine(due, due = true, today = ShotReviewWeek.today)
+        car.forEach { if (it.detail != want) fail("$name: the car insurance reads \"${it.detail}\", not \"$want\" (Car's day)") }
+    }
+
     private fun assertLines(name: String, fill: Fill) {
         val v = week(fill)
         val w = winsView(fill)
@@ -175,6 +189,7 @@ class ReviewScreensTest {
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertEachOneLine(compose, name, v.stillOpen.map { it.detail } + v.habits.map { it.line } + listOf(v.rangeLabel))
+        assertCarInsuranceDay(name, v)
         assertTouchTargets(name)
     }
 

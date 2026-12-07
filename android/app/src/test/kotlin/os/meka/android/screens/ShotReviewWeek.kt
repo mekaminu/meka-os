@@ -33,6 +33,13 @@ object ShotReviewWeek {
     /** Saturday 24th. */
     val today = ws + 5
 
+    /**
+     * Found and fixing week 7, A12 (g3a 7): Review's Still open said the car insurance "Was due Wed 21 Oct" (and last
+     * week "Was due Wed 14 Oct") while Car, Life admin and Lists all have it due Sat 24 Oct (their Wed 21 Oct plus
+     * [ShotCar.INSURANCE_DAYS]). Review now has it due that same day: "Due today" on this week, and not on last week.
+     */
+    val carInsuranceDue = ws + 2 + ShotCar.INSURANCE_DAYS
+
     private fun at17(day: Long) = cal.toEpochMs(day, 17 * 60)
 
     /**
@@ -90,7 +97,8 @@ object ShotReviewWeek {
             // Walk-through 2026-12-01 A9 (g4c 5): the week's one done task is the boiler, so the goal claims no task done.
             goals = listOf(ReviewGoal("g1", "Run 5k", 40, "40 %")),
             listsLines = listOf("1 decision made"),
-            stillOpen = listOf(ReviewOpen("o1", "Renew the car insurance", ReviewRules.openLine(ws - 5, due = true, today = today))),
+            // A12 (g3a 7): the car insurance isn't due until this Saturday, so last week's open task is the loft boxes.
+            stillOpen = listOf(ReviewOpen("o1", "Sort the loft boxes for the charity shop", ReviewRules.openLine(ws - 5, due = false, today = today))),
             aheadTitle = ReviewRules.AHEAD_THIS_WEEK, aheadLines = listOf("3 events · 2 tasks planned or due"),
             reviewed = true, reviewedLine = "Reviewed Sun 18 Oct at 18:42",
             northStar = oneNorth.rows, northStarPendingLine = oneNorth.pendingLine,
@@ -123,10 +131,11 @@ object ShotReviewWeek {
                 listsLines = listOf("2 things you were waiting for arrived", "1 promise kept", "1 decision made", "1 renewal or bill dealt with"),
                 stillOpen = listOf(
                     // Walk-through 2026-12-01 A9 (g4b 2): each line is the core's, so a day gone says "Was planned".
-                    ReviewOpen("o1", "Renew the car insurance", ReviewRules.openLine(ws + 2, due = true, today = today)),
                     ReviewOpen("o2", "Sort the loft boxes for the charity shop", ReviewRules.openLine(ws + 3, due = false, today = today)),
                     ReviewOpen("o3", "Ring the dentist", ReviewRules.openLine(ws + 4, due = false, today = today)),
                     ReviewOpen("o4", "Return the parcel", ReviewRules.openLine(ws + 4, due = true, today = today)),
+                    // A12 (g3a 7): the car insurance on Car's, Life admin's and Lists' day, Sat 24 Oct.
+                    ReviewOpen("o1", ShotLife.CAR_INSURANCE, ReviewRules.openLine(carInsuranceDue, due = true, today = today)),
                     ReviewOpen("o5", "Book the half-term swimming lessons", ReviewRules.openLine(ws + 5, due = false, today = today)),
                 ),
                 stillOpenMore = 2,
