@@ -287,6 +287,10 @@ class KeptPlacesScreensTest {
                     }
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                // Walk-through 2026-12-06 A9: a booked row's right never gives a second day count beside its length.
+                page.cards.flatMap { it.rows }.filter { it.key.startsWith("leave:") }.forEach { r ->
+                    if (Regex("""\d+ days?""").matches(r.whenText)) fail("$name: ${r.name} reads \"${r.whenText}\" beside \"${r.line}\"")
+                }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
                 if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(LeavePageRules.BOOKED_EMPTY))
                 if (fill == Fill.EMPTY && v.summary != LeaveRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nothing booked")

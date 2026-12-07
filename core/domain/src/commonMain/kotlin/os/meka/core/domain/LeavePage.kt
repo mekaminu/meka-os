@@ -56,9 +56,29 @@ object LeavePageRules {
         else -> ""
     }
 
+    /**
+     * Walk-through 2026-12-06 A9: a booked row's line ends in its length ("Tue 27 – Fri 30 Oct · 4 days") and its right
+     * said how far off in days too ("6 days", the tile above's number again), two day counts side by side meaning
+     * different things. Within a fortnight it now says which week instead: "tomorrow", "this week", "next week"
+     * (weeks run Monday to Sunday), "2 wks" beyond; from 14 days on, the same "2 wks" / "3 mths" as before.
+     */
+    fun startsIn(day: Long, today: Long): String {
+        val d = day - today
+        if (d < 2 || d >= 14) return LifePageRules.until(day, today)
+        val weeks = (day - CivilDate.isoDayOfWeek(day) - (today - CivilDate.isoDayOfWeek(today))) / 7
+        return when (weeks) {
+            0L -> THIS_WEEK
+            1L -> NEXT_WEEK
+            else -> "$weeks wks"
+        }
+    }
+
+    const val THIS_WEEK = "this week"
+    const val NEXT_WEEK = "next week"
+
     private fun bookedRow(r: LeaveRow, today: Long): PageRow {
         val now = today in r.startDay..r.endDay
-        val whenText = if (now) "Now" else LifePageRules.until(r.startDay, today)
+        val whenText = if (now) "Now" else startsIn(r.startDay, today)
         // The line stays one line on the cover screen; "Next leave year" is in the row's sheet.
         return PageRow(leaveKey(r.id), r.title, r.lineShown, whenText, now || r.startDay - today <= SOON_DAYS)
     }

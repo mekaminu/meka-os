@@ -62,6 +62,27 @@ class LeavePageTest {
     }
 
     @Test
+    fun aBookedRowSaysWhichWeekNotASecondDayCount() {
+        // Walk-through 2026-12-06 A9: "Tue 27 – Fri 30 Oct · 4 days" with a lit "6 days" beside it on Wed 21 Oct.
+        val wed = d(10, 21)
+        val row = LeavePageRules.page(view(today = wed), wed).cards.first { it.key == LeavePageRules.BOOKED }.rows.first()
+        assertEquals(LeavePageRules.NEXT_WEEK, row.whenText)
+        assertTrue(row.lit)
+        assertTrue(!Regex("""\d+ days?""").matches(row.whenText), row.whenText)
+        // Weeks run Monday to Sunday.
+        assertEquals("tomorrow", LeavePageRules.startsIn(d(10, 22), wed))
+        assertEquals(LeavePageRules.THIS_WEEK, LeavePageRules.startsIn(d(10, 25), wed))
+        assertEquals(LeavePageRules.NEXT_WEEK, LeavePageRules.startsIn(d(11, 1), wed))
+        assertEquals("2 wks", LeavePageRules.startsIn(d(11, 2), wed))
+        assertEquals("2 wks", LeavePageRules.startsIn(d(11, 4), wed))
+        // From a Sunday, the Monday after next is two weeks on, not "8 days".
+        assertEquals("2 wks", LeavePageRules.startsIn(d(10, 26), d(10, 18)))
+        // From 14 days on, the same as the tile above.
+        assertEquals("2 wks", LeavePageRules.startsIn(d(10, 27), sat))
+        assertEquals("Now", LeavePageRules.page(view(today = d(10, 28)), d(10, 28)).cards.first { it.key == LeavePageRules.BOOKED }.rows.first().whenText)
+    }
+
+    @Test
     fun bookedAndTakenAddUpToTheHeadlineWithNextYearsLeaveInItsOwnCard() {
         // Walk-through 2026-11-15 A10: "13 of 25 days booked" over rows that added to 17 (Spain's 9 with 1 in 2027,
         // and two stretches in the next leave year listed under Booked).
@@ -96,7 +117,7 @@ class LeavePageTest {
         assertEquals("Now", row.whenText)
         assertTrue(row.lit)
         val soon = LeavePageRules.page(view(today = d(10, 23)), d(10, 23))
-        assertEquals("4 days", soon.cards.first().rows.first().whenText)
+        assertEquals(LeavePageRules.NEXT_WEEK, soon.cards.first().rows.first().whenText)
         assertTrue(soon.cards.first().rows.first().lit)
         assertTrue(soon.tiles[1].lit)
     }
