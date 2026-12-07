@@ -336,6 +336,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/plan-abroad-tiles-cover.png](docs/screens/fold/money/plan-abroad-tiles-cover.png)
 - [fold/money/plan-abroad-tiles-unfolded.png](docs/screens/fold/money/plan-abroad-tiles-unfolded.png)
 - [fold/money/plan-add-goal-cover.png](docs/screens/fold/money/plan-add-goal-cover.png)
+- [fold/money/plan-challenges-by-hand-cover.png](docs/screens/fold/money/plan-challenges-by-hand-cover.png)
+- [fold/money/plan-challenges-by-hand-unfolded.png](docs/screens/fold/money/plan-challenges-by-hand-unfolded.png)
 - [fold/money/plan-challenges-tiles-cover.png](docs/screens/fold/money/plan-challenges-tiles-cover.png)
 - [fold/money/plan-challenges-tiles-unfolded.png](docs/screens/fold/money/plan-challenges-tiles-unfolded.png)
 - [fold/money/plan-forecast-six-cover.png](docs/screens/fold/money/plan-forecast-six-cover.png)
