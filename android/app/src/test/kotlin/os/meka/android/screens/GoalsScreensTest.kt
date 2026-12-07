@@ -548,7 +548,8 @@ class GoalsScreensTest {
         compose.onNodeWithTag(GOALS_LIST_TAG).performScrollToKey("g-$id")
         turns()
         tapSaid(GoalAddRules.rowSpoken(GoalTextRules.whyRow(g())))
-        if (!sheetOpen()) fail("Goals: Why it matters opened no sheet")
+        // Flaked once on CI (run 47882798328, attempt 2): the sheet can open a frame after the tap, so wait for it.
+        waitFor("Goals: Why it matters opened no sheet") { sheetOpen() }
         typeInto(GoalTextRules.whySheet.spokenHint, "  More energy  ")
         tapSaid("${GoalTextRules.SAVE}, ${GoalTextRules.WHY_LABEL}")
         waitFor("Why it matters didn't save") { g().why == "More energy" }
