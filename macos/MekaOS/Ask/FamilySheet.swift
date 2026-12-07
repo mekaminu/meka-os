@@ -39,7 +39,9 @@ struct FamilySheet: View {
                 detail(key)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                // Gold only while its sheet can make a link (walk-through 2026-12-06 A11); outlined, it still says why.
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen,
+                               quietAdd: rules.quietAdd(v: model.family)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle() }
                 }
                 .staggeredAppear(0)

@@ -34,6 +34,7 @@ class FamilyPageTest {
         // + Add offers the partner's link, and its sheet needs no note.
         assertEquals(listOf("A link for Jordan"), p.addChoices.map { it.label })
         assertNull(FamilyPageRules.addNote(v))
+        assertFalse(FamilyPageRules.quietAdd(v))
     }
 
     @Test
@@ -77,6 +78,7 @@ class FamilyPageTest {
         // Jordan's link is on, so + Add has no choice and says why.
         assertTrue(p.addChoices.isEmpty())
         assertEquals("Jordan's link is already on. Turn it off on their row to make a new one.", FamilyPageRules.addNote(v))
+        assertTrue(FamilyPageRules.quietAdd(v))
     }
 
     @Test
@@ -85,6 +87,10 @@ class FamilyPageTest {
         assertFalse(FamilyPageRules.canAdd(v))
         assertTrue(FamilyPageRules.page(v, lead).addChoices.isEmpty())
         assertEquals(FamilyRules.NOT_CONNECTED, FamilyPageRules.addNote(v))
+        // Walk-through 2026-12-06 A11: + Add steps back to outlined, and Shared with no longer invites its tap.
+        assertTrue(FamilyPageRules.quietAdd(v))
+        assertEquals("Not shared yet", FamilyPageRules.page(v, lead).cards[0].empty)
+        assertTrue(FamilyPageRules.quietAdd(null))
         val nobody = FamilyRules.view(emptyList(), now, cal, partner = null)
         assertEquals("Add your partner in About you first; their link is made here.", FamilyPageRules.addNote(nobody))
     }

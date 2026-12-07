@@ -33,6 +33,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.FamilyPane
 import os.meka.android.ask.FAMILY_TURN_OFF_TAG
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
+import os.meka.android.ask.LIFE_ADD_QUIET_TAG
 import os.meka.android.ask.LIFE_TILE_TAG
 import os.meka.android.ask.familyCardTag
 import os.meka.core.domain.FamilyPageRules
@@ -226,8 +228,21 @@ class FamilyRecoveryScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         pageShape(name, v)
+        // Walk-through 2026-12-06 A11: + Add is the gold pill only while its sheet can make a link; otherwise outlined.
+        val wantGold = !FamilyPageRules.quietAdd(v)
+        fun tagged(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (tagged(LIFE_ADD_GOLD_TAG) != wantGold || tagged(LIFE_ADD_QUIET_TAG) == wantGold) {
+            fail("$name: + Add drawn ${if (wantGold) "outlined" else "gold"} while it ${if (wantGold) "can" else "can't"} make a link")
+        }
         when {
-            !connected -> if (v.problem != FamilyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+            !connected -> {
+                if (v.problem != FamilyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+                if (wantGold) fail("$name: not connected, but + Add can make a link")
+                ScreenShots.assertShows(compose, name, FamilyPageRules.NOT_SHARED)
+                if (compose.onAllNodes(hasText("+ Add makes", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                    fail("$name: not connected, but Shared with still says + Add makes a link")
+                }
+            }
             fill == Fill.EMPTY -> {
                 if (v.summary != FamilyRules.NO_PARTNER || v.canInvite) fail("$name: no partner named, but $v")
             }

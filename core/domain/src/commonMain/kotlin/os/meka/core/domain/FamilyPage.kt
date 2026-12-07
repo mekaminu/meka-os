@@ -29,6 +29,7 @@ object FamilyPageRules {
     const val TURN_OFF = "Turn off"
     const val SHARE_AGAIN = "Share the link again"
     const val GONE = "This link isn't on the list any more."
+    const val NOT_SHARED = "Not shared yet"
 
     private const val ROW = "link:"
     private const val LEAD = "lead:"
@@ -52,6 +53,13 @@ object FamilyPageRules {
     /** True when + Add's one choice can make a link now: a partner in About you, none on for them, and the server read. */
     fun canAdd(v: FamilyView?): Boolean = v != null && v.problem == null && v.canInvite && v.inviteName != null
 
+    /**
+     * Walk-through 2026-12-06 A11: not connected, + Add stayed the filled gold pill of every working page while nothing on
+     * the page could make a link. + Add is gold only while its sheet can make one ([canAdd]); otherwise it is outlined
+     * (still one tap, its sheet saying why), so the page shows no gold button that can't work.
+     */
+    fun quietAdd(v: FamilyView?): Boolean = !canAdd(v)
+
     /** + Add's choices: the partner's link while it can be made, else none (the sheet says why, [addNote]). */
     fun addChoices(v: FamilyView?): List<AddChoice> {
         if (!canAdd(v)) return emptyList()
@@ -69,9 +77,14 @@ object FamilyPageRules {
     }
 
     /** What Shared with says with no links. */
-    fun linksEmpty(v: FamilyView?): String = when (val name = v?.inviteName) {
-        null -> "Not shared yet · add your partner in About you, then + Add makes their link"
-        else -> "No one yet · + Add makes $name's link to the shopping list"
+    fun linksEmpty(v: FamilyView?): String {
+        // The problem line above says why (walk-through 2026-12-06 A11: "+ Add makes Morgan's link" sat beside "Connect
+        // this device to your server first.", inviting a tap that couldn't work).
+        if (v?.problem != null) return NOT_SHARED
+        return when (val name = v?.inviteName) {
+            null -> "$NOT_SHARED · add your partner in About you, then + Add makes their link"
+            else -> "No one yet · + Add makes $name's link to the shopping list"
+        }
     }
 
     /** The line under School emails while school events are off altogether (it says why every switch is dimmed); else null. */

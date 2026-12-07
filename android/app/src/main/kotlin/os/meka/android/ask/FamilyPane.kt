@@ -114,6 +114,8 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
             LifePageHeader(
                 page.title, page.info, infoOpen,
                 titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.FAMILY)).appear(rememberAppearance(0)),
+                // Gold only while its sheet can make a link (walk-through 2026-12-06 A11); outlined, it still says why.
+                quietAdd = FamilyPageRules.quietAdd(v),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.tick(); addOpen = true },
             )
