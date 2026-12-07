@@ -75,6 +75,9 @@ import os.meka.core.domain.MailReaderRules
 import os.meka.core.domain.MailReaderView
 import os.meka.core.facade.MekaCore
 
+/** Mail to answer's pager in its box: its label on the rows' text line (the row's 16 dp less the pager's own 4 dp). */
+internal val MAIL_PAGER_START = MekaSpace.m - MekaSpace.xxs
+
 /**
  * Inbox autopilot, slice 6a: "From your mail" in Needs you — the emails the server sorted as needing Meka, still in
  * the inbox, newest first: who, which account (the business one wears a Business chip), when, the subject and the
@@ -250,7 +253,9 @@ internal fun MailNeedsSection(
                         }
                     }
                 }
-                if (boxed && pg.pages > 1) NeedsYouPager(pg, onPage, Modifier.padding(top = MekaSpace.xxs))
+                // Walk-through 2026-12-06 A13 (g1b 4): "1–5 of 7" starts on the rows' text line (16 dp in, as the lead's words and
+                // each sender), not 12 dp left of it; the pager's own 4 dp start makes up the rest.
+                if (boxed && pg.pages > 1) NeedsYouPager(pg, onPage, Modifier.padding(top = MekaSpace.xxs, start = MAIL_PAGER_START))
                 if (boxed) draftBar()
                 if (!boxed) card.moreLine?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.textTertiary) }
                 card.snoozedLine?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.textTertiary) }

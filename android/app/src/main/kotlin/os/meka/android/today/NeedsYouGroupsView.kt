@@ -200,6 +200,9 @@ private fun GroupIcon(group: NeedsYouGroup, ink: Color) {
     }
 }
 
+/** How far the lead's gold pill keeps from the strip's right edge (week 7 A13). */
+internal val NEEDS_YOU_LEAD_END = MekaSpace.m
+
 /** The quiet line at the top of a group with its button: "Tick each one once you've seen it" · Clear all. */
 @Composable
 internal fun NeedsYouGroupLead(
@@ -212,7 +215,9 @@ internal fun NeedsYouGroupLead(
     val haptics = rememberMekaHaptics()
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
-            .padding(start = MekaSpace.m, end = MekaSpace.xxs),
+            // Walk-through 2026-12-06 A13 (g1b 4): the gold pill sat 4 dp from the strip's right edge against 16 dp of
+            // words' inset on its left; it now keeps the same 16 dp, so the strip reads balanced inside its box.
+            .padding(start = MekaSpace.m, end = NEEDS_YOU_LEAD_END),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead breaks at its dot ("Ten-minute inbox / one at a time",

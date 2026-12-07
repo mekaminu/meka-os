@@ -44,6 +44,12 @@ import os.meka.android.today.NeedsYouGroupHeadView
 import os.meka.android.today.NeedsYouGroupLead
 import os.meka.android.today.NeedsYouMailRowView
 import os.meka.android.today.NeedsYouPager
+import os.meka.android.today.NeedsYouGroupBoxEnd
+import os.meka.android.today.needsYouBoxPieces
+import os.meka.android.today.MAIL_PAGER_START
+import os.meka.android.today.NEEDS_YOU_BOX_END_TAG
+import os.meka.android.today.NEEDS_YOU_PAGER_TAG
+import os.meka.android.today.NEEDS_YOU_LEAD_END
 import os.meka.core.domain.MailDraft
 import os.meka.core.domain.MailMomentRules
 import os.meka.core.domain.NeedsYouGroup
@@ -96,28 +102,63 @@ class NeedsYouMailBoxScreensTest {
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
+                    // Walk-through 2026-12-06 A13 (g1b 4): drawn in the box the way the list draws it (NeedsYouRoute's
+                    // inBox pieces and the rounded foot), so the head, the ten-minute strip, the rows and the pager are
+                    // one card; the shot drew them bare, the head's foot open over loose rows.
+                    val box = needsYouBoxPieces()
                     NeedsYouGroupHeadView(
                         NeedsYouGroupRules.head(NeedsYouGroup.MAIL, every.size, NeedsYouGroupRules.mailPeek(true, every, null), true, pg), {},
                     )
                     NeedsYouGroupLead(NeedsYouGroupRules.mailLead(true, false)!!, NeedsYouGroupRules.MAIL_START, { starts++ },
-                        Modifier.testTag(NEEDS_YOU_MAIL_LEAD_TAG), second = MailMomentRules.NOT_TODAY, onSecond = { notToday++ })
-                    pg.of(every).forEach { row ->
-                        val open = row.id in openRows
-                        NeedsYouMailRowView(NeedsYouGroupRules.mailRow(row), open) {
-                            openRows = if (open) openRows - row.id else openRows + row.id
+                        box.inBox.testTag(NEEDS_YOU_MAIL_LEAD_TAG).padding(bottom = MekaSpace.xs), second = MailMomentRules.NOT_TODAY, onSecond = { notToday++ })
+                    Column(box.inBox) {
+                        pg.of(every).forEach { row ->
+                            val open = row.id in openRows
+                            NeedsYouMailRowView(NeedsYouGroupRules.mailRow(row), open) {
+                                openRows = if (open) openRows - row.id else openRows + row.id
+                            }
+                            if (open) {
+                                MailNeedsRowView(
+                                    row, onDone = { done++ }, onTask = {}, onWaiting = {}, onSnooze = {},
+                                    onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = false,
+                                    modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs),
+                                )
+                            }
                         }
-                        if (open) {
-                            MailNeedsRowView(
-                                row, onDone = { done++ }, onTask = {}, onWaiting = {}, onSnooze = {},
-                                onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = false,
-                            )
-                        }
+                        if (pg.pages > 1) NeedsYouPager(pg, { page = it }, Modifier.padding(top = MekaSpace.xxs, start = MAIL_PAGER_START))
                     }
-                    if (pg.pages > 1) NeedsYouPager(pg, { page = it })
+                    NeedsYouGroupBoxEnd()
                 }
             }
         }
         turns()
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 4): Mail to answer is one card. The box's rounded foot closes it under the pager,
+     * the ten-minute strip sits inside the box as wide as the rows' card (not as wide as the head), its gold pill keeps
+     * [NEEDS_YOU_LEAD_END] from the strip's edge, and "1–5 of 7" starts on the senders' text line.
+     */
+    private fun oneCard(name: String) {
+        val d = compose.onNodeWithTag("screen").fetchSemanticsNode().layoutInfo.density.density
+        val head = bounds(os.meka.android.today.NEEDS_YOU_GROUP_TAG)
+        val lead = bounds(NEEDS_YOU_MAIL_LEAD_TAG)
+        val pager = bounds(NEEDS_YOU_PAGER_TAG)
+        val foot = bounds(NEEDS_YOU_BOX_END_TAG)
+        if (foot.top < pager.bottom) fail("$name: the box's foot isn't under the pager")
+        if (foot.left > head.left + 1 || foot.right < head.right - 1) fail("$name: the box's foot isn't as wide as its head")
+        if (lead.left <= head.left + 1 || lead.right >= head.right - 1) fail("$name: the ten-minute strip runs out to the box's edges")
+        val start = compose.onAllNodes(hasText(NeedsYouGroupRules.MAIL_START), useUnmergedTree = true).fetchSemanticsNodes()
+            .first().boundsInRoot
+        // The pill's words sit inside a 32 dp pill padded 16 dp; the pill keeps the lead's end inset from the strip's edge.
+        val gap = (lead.right - start.right) / d
+        val want = NEEDS_YOU_LEAD_END.value + 16f
+        if (kotlin.math.abs(gap - want) > 2f) fail("$name: Start's pill sits ${gap - 16f} dp from the strip's edge, not ${NEEDS_YOU_LEAD_END.value}")
+        val label = compose.onAllNodes(hasText("1–5 of ${ShotMailToAnswer.toAnswer}"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        val sender = compose.onAllNodes(hasText(NeedsYouGroupRules.mailRow(every[0]).from), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        if (kotlin.math.abs(label.left - sender.left) / d > 1f) fail("$name: the page line starts ${(label.left - sender.left) / d} dp off the senders' text line")
     }
 
     private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
@@ -147,6 +188,7 @@ class NeedsYouMailBoxScreensTest {
         if (onScreen("Possible scam") || onScreen("PayPal")) fail("$name: the possible scam is listed among the mail to answer")
         if (onScreen("Reply")) fail("$name: a row's answers show before it is tapped")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name"))
+        oneCard(name)
         // Walk-through 2026-12-01 A21: Start, Not today and the pager's ‹ › take a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, "mail-box-$name", everyTap = true)
         val row = compose.onNodeWithTag("$NEEDS_YOU_MAIL_ROW_TAG-m0", useUnmergedTree = true).fetchSemanticsNode()
