@@ -212,9 +212,20 @@ class RoutinesScreensTest {
         compose.onAllNodes(hasTestTag("routine-row") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         until { count("routine-step") == 4 }
         if (count("routine-step") != 4) fail("$name: the page doesn't show Sunday reset's 4 steps")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-page"))
         val d = core.routinesView.value.detail(sunday()!!.id)!!
         val lines = listOf(d.name, d.whenLine, d.stepsNote, d.history) + d.steps.map { it.title }
+        tap(d.steps[0].spoken)
+        until { core.routinesView.value.detail(d.id)?.steps?.first()?.badge == "Asks you" }
+        if (core.routinesView.value.detail(d.id)?.steps?.first()?.badge != "Asks you") fail("$name: the label didn't move on")
+        // Walk-through 2026-12-06 A12 (g9 2): the page's shot was taken before the label's tap, so step 1 read "Just
+        // show" there and "Asks you" on the running and last-time shots of the same routine. The page is now shot after
+        // the tap, showing the mode the run then uses, and the drawn row must say so too.
+        val asked = core.routinesView.value.detail(d.id)!!.steps.first()
+        until { compose.onAllNodes(hasContentDescription(asked.spoken)).fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodes(hasContentDescription(asked.spoken)).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: the page's step 1 doesn't show Asks you after the tap")
+        }
+        ScreenShots.reshootAfterHand(compose, "routines", "cover-dark-page")
         ScreenShots.assertSensible(compose, "$name-page")
         ScreenShots.assertNoBrokenWords(compose, "$name-page")
         ScreenShots.assertDatesWhole(compose, "$name-page")
@@ -222,9 +233,6 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, "$name-page", lines)
         ScreenShots.assertNoDotEndingALine(compose, "$name-page", lines)
         assertTouchTargets("$name-page")
-        tap(d.steps[0].spoken)
-        until { core.routinesView.value.detail(d.id)?.steps?.first()?.badge == "Asks you" }
-        if (core.routinesView.value.detail(d.id)?.steps?.first()?.badge != "Asks you") fail("$name: the label didn't move on")
         // Slice 3: Run now shows the Running now card; Carry on, Carry on (Tidy the inbox is Inbox autopilot's, so it
         // goes by), Skip this step, and Last time says what each step came to.
         fun page() = core.routinesView.value.detail(d.id)
@@ -240,6 +248,7 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, "$name-running", runLines)
         assertTouchTargets("$name-running")
         if (!onScreen(RoutineRules.WAITING)) fail("$name: an Asks you step doesn't say it's waiting on you")
+        if (page()!!.steps.first().badge != asked.badge) fail("$name: the run's step 1 isn't the mode the page shows")
         // Walk-through 2026-11-15 A8: LAST TIME never says it hasn't run while its first run is going.
         if (onScreen("It hasn't run yet")) fail("$name: LAST TIME says it hasn't run beside Running now")
         if (page()?.history != RoutineRules.FIRST_RUN_HISTORY) fail("$name: LAST TIME reads \"${page()?.history}\"")
