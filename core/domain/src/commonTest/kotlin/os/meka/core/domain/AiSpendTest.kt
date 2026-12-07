@@ -139,4 +139,11 @@ class AiSpendTest {
         assertEquals(listOf(1L, 1L, 1L), AiMoney.share(listOf(1, 1, 1), 1_000_000))
         assertEquals(listOf(2L, 1L), AiMoney.share(listOf(2, 2), 800_000)) // 3.2p in all → 3p, the larger remainder first
     }
+
+    @Test
+    fun aBusyMonthsCountsAreGrouped() {
+        // Found and fixing week 7, A12 (g9 3): a busy month's counts read like its pounds, "1,640 calls".
+        val lines = AiSpendRules.lines(listOf(AiMonthUse("mail.triage", 1_640, 410), AiMonthUse("voice.polly", 2_400, 180), AiMonthUse("ask", 999, 9)))
+        assertEquals(listOf("1,640 calls · $4.10", "2,400 clips · $1.80", "999 calls · 9¢"), lines.map { it.detail })
+    }
 }

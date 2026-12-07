@@ -118,7 +118,8 @@ object AiSpendRules {
         } else cents.map { cost(it, null) }
         val out = rows.mapIndexed { i, (g, calls, c) ->
             val unit = if (g == AiTodayRules.Group.VOICE) "clip" else "call"
-            val n = if (calls == 1L) "1 $unit" else "$calls ${unit}s"
+            // Found and fixing week 7, A12 (g9 3): a busy month's counts read "1,640 calls", grouped like its pounds.
+            val n = if (calls == 1L) "1 $unit" else "${SpeechRules.grouped(calls)} ${unit}s"
             AiSpendLine(g.label, "$n · ${said[i]}", if (total > 0) (c.toFloat() / total).coerceIn(0f, 1f) else 0f)
         }
         return if (rest > 0) out + AiSpendLine(UNSPLIT, said.last(), (rest.toFloat() / total).coerceIn(0f, 1f)) else out

@@ -90,10 +90,23 @@ class AiScreensTest {
      * "Not split by feature $15.48". A busy month's features now carry most of it, the rest a small last row ($1.94).
      */
     private val monthMany = listOf(
-        AiMonthUse("ask.talk", 120, 620), AiMonthUse("mail.triage", 340, 410), AiMonthUse("voice.polly", 412, 180),
-        AiMonthUse("ask", 18, 140), AiMonthUse("ask.brief", 23, 160), AiMonthUse("extract.message", 96, 90),
-        AiMonthUse("extract.callscam", 4, 30), AiMonthUse("handle.share", 1, 6),
+        AiMonthUse("ask.talk", 620, 620), AiMonthUse("mail.triage", 1_640, 410), AiMonthUse("voice.polly", 2_400, 180),
+        AiMonthUse("ask", 280, 140), AiMonthUse("ask.brief", 266, 160), AiMonthUse("extract.message", 391, 90),
+        AiMonthUse("extract.callscam", 300, 30), AiMonthUse("handle.share", 6, 6),
     )
+
+    /**
+     * Found and fixing week 7, A12 (g9 3): One said "Talk 120 calls · 95p", Many "Talk 120 calls · £4.90", the same
+     * calls at five times the price. A busier month is more calls at the same price each, so Many's counts grow with
+     * its cost; this fails a feature whose price per call differs between the two shots by more than half again.
+     */
+    @Test fun oneAndManyPriceACallAlike() {
+        month.filter { it.cents > 0 }.forEach { one ->
+            val many = monthMany.single { it.feature == one.feature }
+            val ratio = (many.cents.toDouble() / many.calls) / (one.cents.toDouble() / one.calls)
+            if (ratio !in (2.0 / 3)..1.5) fail("${one.feature}: One prices a call at ${one.cents}/${one.calls}¢, Many at ${many.cents}/${many.calls}¢")
+        }
+    }
 
     private fun status(fill: Fill): AiStatusView = when (fill) {
         Fill.EMPTY -> AskRules.STATUS_NOT_CONNECTED
@@ -200,7 +213,7 @@ class AiScreensTest {
                 if (!onScreen("£14.46 of £15.80")) fail("$name: the month's spend lost its cap")
                 if (!onScreen("Until it answers again")) fail("$name: what still works isn't headed")
                 AiSpendRules.lines(monthMany, 1_830, RATE).forEach { if (!onScreen(it.detail)) fail("$name: \"${it.label} · ${it.detail}\" isn't shown") }
-                if (!onScreen("412 clips")) fail("$name: Voice isn't counted in clips")
+                if (!onScreen("2,400 clips")) fail("$name: Voice isn't counted in clips")
                 // Walk-through A5: the rows add up to "$18.30 in all", the rest on its own row.
                 val unsplit = AiSpendRules.lines(monthMany, 1_830, RATE).last()
                 if (unsplit.label != AiSpendRules.UNSPLIT || !onScreen(AiSpendRules.UNSPLIT) || !onScreen(unsplit.detail)) fail("$name: the spend not split by feature isn't its own row")
