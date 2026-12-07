@@ -3,6 +3,7 @@ package os.meka.core.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Walk-through week 5, A17: Study's plan choices are rows opening sheets, not open chip rows. */
@@ -24,8 +25,24 @@ class StudyPlanChoicesTest {
         assertEquals("1 h", StudyPlanChoiceRules.sessionRow(input(session = 60)).value)
         assertEquals("None yet", StudyPlanChoiceRules.slotsRow(none).value)
         assertEquals("Sat morning", StudyPlanChoiceRules.slotsRow(input(slots = setOf("sat"))).value)
-        assertEquals("2 times · 4 sessions", StudyPlanChoiceRules.slotsRow(input(slots = setOf("train", "sat"))).value)
         assertTrue(StudyPlanChoiceRules.slotsRow(none).spoken.endsWith("Opens the choices"))
+    }
+
+    @Test
+    fun severalTimesAreNamedNotCountedSoTheFitLineAloneCountsSessions() {
+        // Walk-through 2026-12-06 A9 (g4b 3): "2 times · 4 sessions" over "2 sessions a week" and the fit line's "give 4
+        // sessions a week; you need 2" was three session counts at once; the row names the times instead.
+        val two = input(today + 42, slots = setOf("train", "sat"))
+        val row = StudyPlanChoiceRules.slotsRow(two)
+        assertEquals("Train mornings +1", row.value)
+        assertEquals("When you can study, Train mornings and Sat morning. Opens the choices", row.spoken)
+        assertFalse(row.value.contains("session") || row.value.contains("times"))
+        val three = StudyPlanChoiceRules.slotsRow(input(slots = setOf("train", "thu", "sat")))
+        assertEquals("Train mornings +2", three.value)
+        assertEquals("When you can study, Train mornings, Thu after work and Sat morning. Opens the choices", three.spoken)
+        // The sessions the times give are counted once, on the fit line, with how they make that many.
+        val fit = StudyRules.plan(two).fit!!
+        assertTrue(fit.contains("Train mornings (3) and Sat morning (1) give 4 sessions a week"), fit)
     }
 
     @Test

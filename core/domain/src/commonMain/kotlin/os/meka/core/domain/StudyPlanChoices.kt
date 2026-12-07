@@ -60,15 +60,26 @@ object StudyPlanChoiceRules {
     /** A session choice back to its minutes; null if it isn't one. */
     fun sessionNamed(name: String): Int? = name.toIntOrNull()?.takeIf { it in StudyRules.MIN_SESSION..StudyRules.MAX_SESSION }
 
-    /** "When you can study" · "None yet", the one time's name, or "3 times · 5 sessions". */
+    /**
+     * "When you can study" · "None yet", the one time's name, or the first time's name and how many more ("Train
+     * mornings +1", as the Brief's "Barça, AI +2"); read aloud, every time by name.
+     *
+     * Walk-through 2026-12-06 A9 (g4b 3): "2 times · 4 sessions" sat over "2 sessions a week" and "Fits: Train mornings
+     * (3) and Sat morning (1) give 4 sessions a week; you need 2", three session counts at once, and "2 times" read as
+     * contradicting "4 sessions". The row now says which times are picked and leaves the counting to the fit line, which
+     * says how the times make their sessions and how many the plan needs.
+     */
     fun slotsRow(i: StudyPlanInput): NotifyChoiceRow {
         val picked = StudyRules.SLOTS.filter { it.key in i.slots }
         val value = when (picked.size) {
             0 -> NONE_YET
             1 -> picked.single().name
-            else -> "${picked.size} times · ${plural(StudyRules.available(i.slots), "session")}"
+            else -> "${picked.first().name} +${picked.size - 1}"
         }
-        return row(StudyRules.SLOTS_LABEL, value)
+        if (picked.size < 2) return row(StudyRules.SLOTS_LABEL, value)
+        val names = picked.map { it.name }
+        val all = "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
+        return NotifyChoiceRow(StudyRules.SLOTS_LABEL, value, "${StudyRules.SLOTS_LABEL}, $all. Opens the choices")
     }
 
     /** Every time he could study with the sessions a week it gives, the ones picked lit (several may be). */

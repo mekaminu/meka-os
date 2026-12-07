@@ -938,7 +938,7 @@ struct StudySheet: View {
         .help(LoneWordGlue.shared.kept(line: sheet.note))
     }
 
-    /// When you can study as one menu of ticks: its title and what's chosen ("2 times · 4 sessions"); each time is a toggle
+    /// When you can study as one menu of ticks: its title and what's chosen ("Train mornings +1"); each time is a toggle
     /// with the sessions a week it gives.
     private func slotsMenu(_ sheet: NotifyChoiceSheet, row: NotifyChoiceRow, toggle: @escaping (String, Bool) -> Void) -> some View {
         HStack(spacing: MekaSpace.xs) {
