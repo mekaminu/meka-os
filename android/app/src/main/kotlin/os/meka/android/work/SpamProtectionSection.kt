@@ -89,7 +89,7 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
     val exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false))
 
     fun block(number: String) {
-        if (!BlockedCallerRules.canAdd(number, busy)) return
+        if (!BlockedCallerRules.canAdd(number, busy, refused)) return
         busy = true
         scope.launch {
             try {
@@ -223,7 +223,8 @@ const val BLOCK_ADD_ROW_TAG = "block-add-row"
 
 /**
  * Spam protection's block sheet (walk-through week 5, A17): the number with an example, what blocking does, Close ·
- * Block (the phone keypad). Block stays dark until something is typed and while it's checked; the sheet stays open
+ * Block (the phone keypad). Block stays dark until something is typed, while it's checked and under its refusal
+ * until the number changes (week 7, A11); the sheet stays open
  * until the number is on the list, one it can't take said under it in the critical colour with the number still there.
  */
 @Composable
@@ -233,7 +234,7 @@ internal fun BlockAddSheetView(problem: String?, busy: Boolean, onTyped: () -> U
     GoalAddSheetFrame(
         BlockedCallerRules.addSheet, typed, { typed = it; onTyped() },
         add = { onAdd(typed) }, onClose = onClose,
-        canAdd = BlockedCallerRules.canAdd(typed, busy),
+        canAdd = BlockedCallerRules.canAdd(typed, busy, refused = problem != null),
         maxLength = BlockedCallerRules.MAX_TYPED,
         closeOnAdd = false,
         keyboard = KeyboardType.Phone,

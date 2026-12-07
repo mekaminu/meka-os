@@ -587,9 +587,16 @@ class WorkScreensTest {
             fail("Work: the block sheet doesn't say \"${BlockedCallerRules.NOT_A_NUMBER}\"")
         }
         if (core.blockedCallers.value.rows.size != blockedBefore) fail("Work: a refused number changed the block list")
+        // Walk-through week 7, A11: Block goes quiet under its refusal and lights again once the number changes.
+        if (compose.onAllNodes(blockButton, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.contains(SemanticsProperties.Disabled) != true) {
+            fail("Work: Block stays lit under \"${BlockedCallerRules.NOT_A_NUMBER}\"")
+        }
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-block-refused"))
         compose.onAllNodes(blockBox, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(BlockedCallerRules.ADD_EXAMPLE)) }
         turns(500)
+        if (compose.onAllNodes(blockButton, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.contains(SemanticsProperties.Disabled) == true) {
+            fail("Work: Block stayed dark once the number was changed")
+        }
         compose.onAllNodes(blockButton, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         await { core.blockedCallers.value.rows.size > blockedBefore && !blockSheetOpen() }
         if (core.blockedCallers.value.rows.none { it.number == BlockedCallerRules.ADD_EXAMPLE }) {

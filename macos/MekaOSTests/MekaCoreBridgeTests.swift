@@ -3106,9 +3106,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(sheet.hint, rules.ADD_EXAMPLE)
         XCTAssertEqual(sheet.spokenHint, rules.ADD_SPOKEN)
         XCTAssertEqual(sheet.addLabel, rules.BLOCK_LABEL)
-        XCTAssertFalse(rules.canAdd(typed: " ", busy: false))
-        XCTAssertFalse(rules.canAdd(typed: "07700 900123", busy: true))
-        XCTAssertTrue(rules.canAdd(typed: "07700 900123", busy: false))
+        XCTAssertFalse(rules.canAdd(typed: " ", busy: false, refused: false))
+        XCTAssertFalse(rules.canAdd(typed: "07700 900123", busy: true, refused: false))
+        XCTAssertTrue(rules.canAdd(typed: "07700 900123", busy: false, refused: false))
+        // Walk-through week 7, A11: Block goes quiet under "That isn't a phone number" until the number changes.
+        XCTAssertFalse(rules.canAdd(typed: "call me", busy: false, refused: true))
         XCTAssertEqual(rules.sheetProblem(refused: true), rules.NOT_A_NUMBER)
         XCTAssertNil(rules.sheetProblem(refused: false))
     }

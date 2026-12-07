@@ -28,10 +28,17 @@ class BlockAddSheetTest {
 
     @Test
     fun blockLightsOnceSomethingIsTypedAndNotWhileBlocking() {
-        assertFalse(BlockedCallerRules.canAdd("", busy = false))
-        assertFalse(BlockedCallerRules.canAdd("  ", busy = false))
-        assertFalse(BlockedCallerRules.canAdd("07700 900123", busy = true))
-        assertTrue(BlockedCallerRules.canAdd("07700 900123", busy = false))
+        assertFalse(BlockedCallerRules.canAdd("", busy = false, refused = false))
+        assertFalse(BlockedCallerRules.canAdd("  ", busy = false, refused = false))
+        assertFalse(BlockedCallerRules.canAdd("07700 900123", busy = true, refused = false))
+        assertTrue(BlockedCallerRules.canAdd("07700 900123", busy = false, refused = false))
+    }
+
+    @Test
+    fun blockGoesQuietUnderItsRefusalUntilTheNumberChanges() {
+        // Walk-through week 7, A11: "call me", "That isn't a phone number" under it, and Block still lit.
+        assertFalse(BlockedCallerRules.canAdd("call me", busy = false, refused = true))
+        assertTrue(BlockedCallerRules.canAdd("call me", busy = false, refused = false))
     }
 
     @Test

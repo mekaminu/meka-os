@@ -752,7 +752,8 @@ struct WorkSheet: View {
 }
 
 /// Spam protection's block sheet on the Mac (walk-through week 5, A17), like the Fold's: the number with an example,
-/// what blocking does, Close · Block (disabled until something is typed and while it's checked). It stays open until
+/// what blocking does, Close · Block (disabled until something is typed, while it's checked and under its refusal
+/// until the number changes, week 7 A11). It stays open until
 /// the number is on the list, one it can't take said under it in the critical colour with the number still there.
 /// Only Strings cross to the core.
 private struct BlockAddSheet: View {
@@ -783,7 +784,7 @@ private struct BlockAddSheet: View {
                 Spacer()
                 Button(GoalAddRules.shared.CLOSE, action: close).keyboardShortcut(.cancelAction)
                 Button(sheet.addLabel, action: block).keyboardShortcut(.defaultAction)
-                    .disabled(!rules.canAdd(typed: typed, busy: busy))
+                    .disabled(!rules.canAdd(typed: typed, busy: busy, refused: refused))
             }
         }
         .padding(MekaSpace.l)
@@ -794,7 +795,7 @@ private struct BlockAddSheet: View {
 
     private func block() {
         let number = String(typed.prefix(Int(BlockedCallerRules.shared.MAX_TYPED)))
-        guard BlockedCallerRules.shared.canAdd(typed: number, busy: busy) else { return }
+        guard BlockedCallerRules.shared.canAdd(typed: number, busy: busy, refused: refused) else { return }
         busy = true
         Task {
             let ok = await model.blockCaller(number)

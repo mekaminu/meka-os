@@ -162,8 +162,12 @@ object BlockedCallerRules {
         addLabel = BLOCK_LABEL,
     )
 
-    /** Block lights once something is typed and nothing is being blocked. */
-    fun canAdd(typed: String, busy: Boolean): Boolean = !busy && typed.isNotBlank()
+    /**
+     * Block lights once something is typed and nothing is being blocked. Walk-through week 7, A11: once the sheet has
+     * said [NOT_A_NUMBER] for what's typed, Block goes quiet beside it until the number is changed (both apps clear
+     * [refused] on the next keystroke), so a lit Block never sits under "That isn't a phone number".
+     */
+    fun canAdd(typed: String, busy: Boolean, refused: Boolean): Boolean = !busy && !refused && typed.isNotBlank()
 
     /** What the sheet says under its number: why it wasn't blocked, or nothing. */
     fun sheetProblem(refused: Boolean): String? = if (refused) NOT_A_NUMBER else null
