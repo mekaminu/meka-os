@@ -269,6 +269,12 @@ class AdminPlacesScreensTest {
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                // Walk-through 2026-12-06, A9: the half term's row says why only Mon 26 is left to cover.
+                if (fill == Fill.MANY) {
+                    val half = page.cards.first().rows.firstOrNull { it.name == "Half term" } ?: fail("$name: no half term row")
+                    if ("leave booked" !in half.line) fail("$name: half term reads \"${half.line}\" beside ${page.tiles[1].number} office days, not why")
+                    ScreenShots.assertShows(compose, name, half.line)
+                }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
                 if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(SchoolPageRules.OFF_EMPTY))
                 // Slice 16's findings: with no council to offer, the council card never asks him to pick one.

@@ -120,6 +120,14 @@ data class SchoolCover(
     val homeLabel: String = SchoolRules.HOME_LABEL,
     val coveredLabel: String = SchoolRules.COVERED_LABEL,
     val spoken: String,
+    /**
+     * Walk-through 2026-12-06, A9: why the day off's other work days need no cover ("leave booked", "from home",
+     * "away"), when one reason covers them all; null when there are none or the reasons differ. School's row says it
+     * ("Mon 26 only · leave booked 27–30"), so "2 office days to cover" beside a five-day half term adds up.
+     */
+    val freeReason: String? = null,
+    /** The work days in the day off that need no cover, in order (from today). */
+    val freeDays: List<Long> = emptyList(),
 )
 
 /**
@@ -530,8 +538,24 @@ object SchoolRules {
                 }
                 val detail = if (days.size == 1) "${CivilDate.shortLabel(first)} shows as work from home on both apps"
                 else "Those ${days.size} days show as work from home on both apps"
-                SchoolCover(o.id, title, line, question, detail, days, spoken = "$title. $line. $question")
+                val free = (maxOf(o.startDay, today)..o.endDay).filter { WorkModeRules.isWorkDay(hours.schedule, hours.holidays, it) && !hours.atOffice(it) }
+                val reason = free.map { freeReason(it, hours) }.distinct().singleOrNull()
+                SchoolCover(o.id, title, line, question, detail, days, spoken = "$title. $line. $question",
+                    freeReason = reason, freeDays = if (reason == null) emptyList() else free)
             }
+
+    const val FREE_LEAVE = "leave booked"
+    const val FREE_HOME = "from home"
+    const val FREE_AWAY = "away"
+    const val FREE_OFF = "off work"
+
+    /** Why a work day isn't an office day: booked leave, a trip, a home day, or a "Work off" day. */
+    private fun freeReason(day: Long, hours: WorkHours): String = when (day) {
+        in hours.leaveDays -> FREE_LEAVE
+        in hours.away -> FREE_AWAY
+        in hours.homeDays -> FREE_HOME
+        else -> FREE_OFF
+    }
 
     private fun listWords(words: List<String>): String =
         if (words.size <= 1) words.joinToString() else words.dropLast(1).joinToString(", ") + " and " + words.last()

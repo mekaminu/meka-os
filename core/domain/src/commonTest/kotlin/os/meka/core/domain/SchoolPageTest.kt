@@ -172,4 +172,50 @@ class SchoolPageTest {
         assertEquals("28 Oct–3 Nov · ${SchoolPageRules.COVER_ASK}", SchoolPageRules.askLine(across))
         assertTrue(SchoolPageRules.askLine(across).length <= SchoolPageRules.SHORT_LINE)
     }
+
+    @Test
+    fun aHalfTermWithLeaveBookedSaysWhichDayIsLeftAndWhy() {
+        // Walk-through 2026-12-06, A9: "2 office days to cover" sat beside "Half term 26–30 Oct · Who's covering?" (five
+        // weekdays) with the booked leave that explains it never said.
+        val wed = d(10, 21)
+        val items = listOf(item(SchoolKind.OFF, "Half term", d(10, 26), d(10, 30)), item(SchoolKind.OFF, "INSET day", d(11, 2)))
+        val leave = (d(10, 27)..d(10, 30)).toSet()
+        val v = SchoolRules.view(items, wed, WorkHours(WorkSchedule.DEFAULT, leaveDays = leave))
+        val cover = v.covers.single()
+        assertEquals(SchoolRules.FREE_LEAVE, cover.freeReason)
+        assertEquals(leave.sorted(), cover.freeDays)
+        val p = SchoolPageRules.page(v, wed)
+        assertEquals(PageTile("2", "office days to cover", true), p.tiles[1])
+        val half = p.cards.first { it.key == SchoolPageRules.OFF }.rows.first()
+        assertEquals("Mon 26 only · leave booked 27–30", half.line)
+        assertTrue(half.line.length <= SchoolPageRules.SHORT_LINE)
+        assertTrue(half.lit)
+        assertEquals("Leave booked Tue 27 – Fri 30 Oct, so only Mon 26 Oct needs cover.", SchoolPageRules.freeLine(cover))
+        // The INSET day after it still asks, as before (not yet asked: no cover, so its plain line).
+        assertNull(SchoolPageRules.cover(v, p.cards.first { it.key == SchoolPageRules.OFF }.rows[1].key))
+    }
+
+    @Test
+    fun aDayOffWithEveryWorkDayToCoverKeepsItsDatesAndSaysNoReason() {
+        val mon = d(10, 19)
+        val v = SchoolRules.view(listOf(item(SchoolKind.OFF, "Half term", d(10, 26), d(10, 30))), mon, work)
+        val cover = v.covers.single()
+        // The default week is five office days: nothing to explain, the dates stay beside the question.
+        assertTrue(cover.freeDays.isEmpty())
+        assertNull(SchoolPageRules.freeLine(cover))
+        assertNull(SchoolPageRules.partLine(cover))
+        assertEquals("26–30 Oct · ${SchoolPageRules.COVER_ASK}", SchoolPageRules.page(v, mon).cards.first().rows.single().line)
+        // Mixed reasons say none: a leave day and a home day.
+        val mixed = SchoolRules.view(listOf(item(SchoolKind.OFF, "Half term", d(10, 26), d(10, 30))), mon,
+            WorkHours(WorkSchedule.DEFAULT, leaveDays = setOf(d(10, 27)), homeDays = setOf(d(10, 28))))
+        assertNull(mixed.covers.single().freeReason)
+        assertEquals("26–30 Oct · ${SchoolPageRules.COVER_ASK}", SchoolPageRules.page(mixed, mon).cards.first().rows.single().line)
+        // Three office days left by a trip: their weekdays, then the trip's days.
+        val trip = SchoolRules.view(listOf(item(SchoolKind.OFF, "Half term", d(10, 26), d(10, 30))), mon,
+            WorkHours(WorkSchedule.DEFAULT, away = mapOf(d(10, 29) to "Rome", d(10, 30) to "Rome")))
+        val t = trip.covers.single()
+        assertEquals(SchoolRules.FREE_AWAY, t.freeReason)
+        assertEquals("Mon, Tue, Wed only · away 29–30", SchoolPageRules.page(trip, mon).cards.first().rows.single().line)
+        assertEquals("Away Thu 29 – Fri 30 Oct, so only 3 days need cover.", SchoolPageRules.freeLine(t))
+    }
 }

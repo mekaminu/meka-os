@@ -213,6 +213,8 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                 val cover = openKey?.let { SchoolPageRules.cover(v, it) }
                 if (cover != null) {
                     Text(cover.question, style = MekaType.body, color = Meka.colors.accent)
+                    // Walk-through 2026-12-06, A9: why the day off's other work days need no cover.
+                    SchoolPageRules.freeLine(cover)?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                     Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         listOf(true to cover.homeLabel, false to cover.coveredLabel).forEach { (home, label) ->
                             Text(

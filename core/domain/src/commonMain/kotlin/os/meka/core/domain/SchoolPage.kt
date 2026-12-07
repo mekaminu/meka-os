@@ -78,20 +78,66 @@ object SchoolPageRules {
         return PhraseGlue.kept(cut) + "…"
     }
 
-    private fun dayRow(r: SchoolRow, today: Long, asking: Boolean): PageRow {
+    private fun dayRow(r: SchoolRow, today: Long, cover: SchoolCover?): PageRow {
         val day = r.startDay
         val soon = day != null && day - today in 0..SOON_DAYS.toLong()
         return PageRow(
-            itemKey(r.id), r.title, if (asking) askLine(r) else shortLine(r.line),
-            day?.let { LifePageRules.until(it, today) } ?: "", soon || asking,
+            itemKey(r.id), r.title, if (cover != null) askLine(r, cover) else shortLine(r.line),
+            day?.let { LifePageRules.until(it, today) } ?: "", soon || cover != null,
         )
+    }
+
+    /**
+     * Walk-through 2026-12-06, A9: a day off whose other work days need no cover says which day is left and why, so
+     * "2 office days to cover" beside a five-day half term adds up: "Mon 26 only · leave booked 27–30" (or "Mon 26 only ·
+     * Who's covering?" when the reason doesn't fit the line); null when every work day in it still needs cover.
+     */
+    fun partLine(cover: SchoolCover): String? {
+        val reason = cover.freeReason ?: return null
+        if (cover.days.isEmpty() || cover.freeDays.isEmpty()) return null
+        val office = officeWords(cover.days) ?: return null
+        val free = dayNumbers(cover.freeDays)
+        return free?.let { "$office only · $reason $it" }?.takeIf { it.length <= SHORT_LINE }
+            ?: "$office only · $COVER_ASK".takeIf { it.length <= SHORT_LINE }
+    }
+
+    /** The row's sheet: "Leave booked Tue 27 – Fri 30 Oct, so only Mon 26 Oct needs cover."; null as [partLine]. */
+    fun freeLine(cover: SchoolCover): String? {
+        val reason = cover.freeReason ?: return null
+        if (cover.days.isEmpty() || cover.freeDays.isEmpty()) return null
+        val free = if (consecutive(cover.freeDays)) CalendarAgenda.spanLabel(cover.freeDays.first(), cover.freeDays.last())
+        else cover.freeDays.joinToString(", ") { CivilDate.shortLabel(it) }
+        val office = if (cover.days.size == 1) "only ${CivilDate.shortLabel(cover.days.single())} needs cover"
+        else "only ${cover.days.size} days need cover"
+        return "${reason.replaceFirstChar { it.uppercase() }} $free, so $office."
+    }
+
+    /** "Mon 26" for one day, "Mon, Wed" for two or three, "4 days" beyond. */
+    private fun officeWords(days: List<Long>): String? = when {
+        days.size == 1 -> "${LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(days[0]) - 1]} ${CivilDate.fromEpochDay(days[0]).day}"
+        days.size <= 3 -> days.joinToString(", ") { LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(it) - 1] }
+        else -> "${days.size} days"
+    }
+
+    private fun consecutive(days: List<Long>): Boolean = days.zipWithNext().all { (a, b) -> b == a + 1 }
+
+    /** "27–30" (or "27") for days in a row in one month; "27, 29" in one month; null across months. */
+    private fun dayNumbers(days: List<Long>): String? {
+        val dates = days.map { CivilDate.fromEpochDay(it) }
+        if (dates.any { it.month != dates[0].month || it.year != dates[0].year }) return null
+        return when {
+            dates.size == 1 -> "${dates[0].day}"
+            consecutive(days) -> "${dates.first().day}–${dates.last().day}"
+            else -> dates.joinToString(", ") { "${it.day}" }
+        }
     }
 
     /**
      * A day off waiting on its cover question keeps its dates beside the question ("26–30 Oct · Who's covering?"), so
      * the "5 days" on its right reads as how far away it is, never how long it lasts (walk-through 2026-11-15, A10).
      */
-    fun askLine(r: SchoolRow): String {
+    fun askLine(r: SchoolRow, cover: SchoolCover? = null): String {
+        cover?.let(::partLine)?.let { return it }
         val first = r.startDay ?: return COVER_ASK
         val last = r.endDay ?: first
         val span = if (last <= first) CivilDate.shortLabel(first) else {
@@ -113,10 +159,10 @@ object SchoolPageRules {
 
     /** Every row of the card [cardKey] (See all), not only the first five. */
     fun allRows(view: SchoolView, cardKey: String, today: Long): List<PageRow> {
-        val asking = view.covers.map { it.id }.toSet()
+        val asking = view.covers.associateBy { it.id }
         return when (cardKey) {
-            OFF -> view.off.map { dayRow(it, today, it.id in asking) }
-            DATES -> view.dates.map { dayRow(it, today, false) }
+            OFF -> view.off.map { dayRow(it, today, asking[it.id]) }
+            DATES -> view.dates.map { dayRow(it, today, null) }
             WEEKLY -> view.weekly.map(::weeklyRow)
             COUNCIL -> councilRows(view.terms)
             else -> emptyList()

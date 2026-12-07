@@ -157,6 +157,11 @@ struct SchoolSheet: View {
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: row.note)
                 if let cover = rules.cover(view: v, key: key) {
                     Text(cover.question).font(MekaType.body).foregroundStyle(palette.accent)
+                    // Walk-through 2026-12-06, A9: why the day off's other work days need no cover.
+                    if let free = rules.freeLine(cover: cover) {
+                        Text(free).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack(spacing: MekaSpace.xs) {
                         Button(cover.homeLabel) { model.answerSchoolCover(id, home: true) }
                             .buttonStyle(.borderedProminent)
