@@ -25,7 +25,8 @@ import os.meka.android.today.NEEDS_YOU_DECIDE_TAG
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.SchoolCoverDecideView
 import os.meka.core.domain.AppointmentBookRules
-import os.meka.core.domain.AppointmentNudge
+import os.meka.core.domain.AppointmentItem
+import os.meka.core.domain.AppointmentRules
 import os.meka.core.domain.CivilDate
 import os.meka.core.domain.DateNightNudge
 import os.meka.core.domain.DateNightRules
@@ -65,8 +66,11 @@ class NeedsYouDecideOthersScreensTest {
     // INSET Monday's 7, so its line comes from the rule that counts the days.
     private val night = DateNightNudge(NIGHT, "${DateNightRules.inDays(NIGHT, TODAY)} · from 19:00", "Date night · ${CivilDate.shortLabel(NIGHT)}",
         "Book somewhere and arrange cover", "Booked takes this off Needs you.", "Date night in 4 days")
-    private val dentist = AppointmentNudge("dentist", "Due Mon 14 Dec · every 6 months", "Dentist",
-        "Last went Sun 14 Jun. Booked the next one?", "", "Dentist due today.")
+    // Walk-through 2026-12-06, A13: the hand-typed "Due Mon 14 Dec" read as a date on the shots' own Mon 14 Dec. The
+    // nudge now comes from the rule, last seen six months ago, so it says what the app says on its due day: today.
+    private val dentist = AppointmentRules.nudge(
+        AppointmentItem("dentist", "Dentist", 0, 6, AppointmentRules.addMonths(TODAY, -6), null, null, null, 0L), TODAY,
+    )!!
     private val book = AppointmentBookRules.sheet("Dentist", TODAY)
 
     private val taps = mutableListOf<String>()
@@ -103,6 +107,8 @@ class NeedsYouDecideOthersScreensTest {
             "I'll work from home", "Covered", "Booked", "Skip this one", "Booked…", "Went", "Not yet", "Call to book", "Copy email",
         ).forEach { if (!onScreen(it)) fail("$name: $it is missing") }
         if (onScreen("In 7 days")) fail("$name: two different days both read \"in 7 days\"")
+        if (!onScreen("Due today · every 6 months")) fail("$name: the dentist due today doesn't say today")
+        if (onScreen("Due Mon 14 Dec")) fail("$name: the dentist names today's date instead of today")
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 3) fail("$name: not three cards")
         ScreenShots.assertEachOneLine(compose, name, listOf("I'll work from home", "Covered", "Skip this one", "Booked…", "Went", "Not yet",
             "Call to book", "Copy email"))

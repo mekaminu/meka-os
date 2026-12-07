@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -103,12 +104,24 @@ class NeedsYouDecideTest {
     }
 
     @Test
+    fun anAppointmentDueTodaySaysTodayOnItsCard() {
+        // Walk-through 2026-12-06, A13: the shots' Dentist read "Due Mon 14 Dec" on Mon 14 Dec. The rule says today.
+        val today = 20_801L // Mon 14 Dec 2026
+        val item = AppointmentItem("dentist", "Dentist", 0, 6, AppointmentRules.addMonths(today, -6), null, null, null, 0L)
+        val c = NeedsYouDecideRules.appointment(assertNotNull(AppointmentRules.nudge(item, today)))
+        assertEquals("Due today · every 6 months · Last went Sun 14 Jun. Booked the next one?", DateGlue.plain(c.from))
+    }
+
+    @Test
     fun anAppointmentHasThreeTapsAndAQuietSecondRow() {
         val a = AppointmentNudge("dentist", "Due Mon 14 Dec · every 6 months", "Dentist", "Last went Sun 14 Jun. Booked the next one?", "", "Dentist due today.")
         val c = NeedsYouDecideRules.appointment(a)
         assertEquals(NeedsYouDecideIcon.APPOINTMENT, c.icon)
         assertEquals("Dentist", c.what)
-        assertEquals("Due Mon 14 Dec · every 6 months · Last went Sun 14 Jun. Booked the next one?", c.from)
+        assertEquals("Due Mon 14 Dec · every 6 months · Last went Sun 14 Jun. Booked the next one?", DateGlue.plain(c.from))
+        // Walk-through 2026-12-06, A13: "Last went Sun 14 / Jun" broke its date across lines; each date is held whole.
+        assertEquals(DateGlue.kept(DateGlue.plain(c.from)), c.from)
+        assertTrue(c.from.contains("Sun${LifeTileRules.GLUE}14${LifeTileRules.GLUE}Jun"))
         assertEquals(listOf("Booked…", "Went", "Not yet"), listOf(c.yesLabel, c.changeLabel, c.noLabel))
         assertEquals(listOf("Call to book", "Copy email"), c.more)
         assertTrue(c.spoken.endsWith("Booked…, Went, Not yet, Call to book, Copy email."))

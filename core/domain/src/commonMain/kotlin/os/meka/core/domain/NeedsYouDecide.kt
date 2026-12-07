@@ -140,12 +140,15 @@ object NeedsYouDecideRules {
         spoken = spoken(card.spoken, card.bookedLabel, card.skipLabel),
     )
 
-    /** "Dentist" over "Due Mon 2 Nov · every 6 months · Last went …"; Booked… · Went · Not yet, then Call to book · Copy email. */
+    /**
+     * "Dentist" over "Due Mon 2 Nov · every 6 months · Last went …"; Booked… · Went · Not yet, then Call to book · Copy email.
+     * Walk-through 2026-12-06, A13: its dates are held whole ([DateGlue.kept]), so "Last went Sun 14 / Jun" can't break.
+     */
     fun appointment(card: AppointmentNudge): NeedsYouDecideCard = NeedsYouDecideCard(
         key = "appointment-" + card.id,
         icon = NeedsYouDecideIcon.APPOINTMENT,
         what = card.title,
-        from = joined(card.line, card.question),
+        from = DateGlue.kept(joined(card.line, card.question)),
         yesLabel = card.bookedLabel,
         changeLabel = card.wentLabel,
         noLabel = card.laterLabel,

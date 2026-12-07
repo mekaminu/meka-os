@@ -72,7 +72,9 @@ final class MacNeedsYouDecideTests: XCTestCase {
                                  question: "Have you booked it?", detail: "Last went in May", spoken: "The dentist is due")
         let c = NeedsYouDecideRules.shared.appointment(card: n)
         XCTAssertEqual(c.what, "Dentist")
-        XCTAssertEqual(c.from, "Due Mon 2 Nov · every 6 months · Have you booked it?")
+        // Walk-through 2026-12-06, A13: the card holds its dates whole (no-break spaces), so compare its plain words.
+        XCTAssertEqual(DateGlue.shared.plain(line: c.from), "Due Mon 2 Nov · every 6 months · Have you booked it?")
+        XCTAssertEqual(DateGlue.shared.kept(line: DateGlue.shared.plain(line: c.from)), c.from)
         XCTAssertEqual([c.yesLabel, c.changeLabel, c.noLabel], [n.bookedLabel, n.wentLabel, n.laterLabel])
         XCTAssertEqual(c.more, [n.callLabel, n.emailLabel])
         XCTAssertEqual(NeedsYouDecideCardView.symbol(c.icon), "clock")
