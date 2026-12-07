@@ -120,14 +120,24 @@ class CalendarWeekTest {
         assertEquals(listOf(false, false, true), g.days[0].blocks.map { it.clash })
         assertEquals(listOf(true), g.days[1].blocks.map { it.clash })
         assertEquals("Clashes with work", g.clashKey)
-        // The same rule as the Agenda's rows.
+        // Walk-through 2026-12-06, A10 (g4b 1): the ended planning and Dentist keep a quiet dot, said and in the key.
+        assertEquals(listOf(true, true, false), g.days[0].blocks.map { it.wasDuringWork })
+        assertEquals(listOf(false), g.days[1].blocks.map { it.wasDuringWork })
+        assertEquals("Dentist, 13:45 to 14:15, was during work", g.days[0].blocks[1].spoken)
+        assertEquals("Was during work", g.pastClashKey)
+        // The same rule as the Agenda's rows: amber while its mark is the live one, the quiet dot once it's the past one.
         g.days[0].blocks.forEach { b ->
-            val agenda = WorkClashRules.markWhileAhead(WorkClashRules.clash(b.event, work.blocks(mon, cal), cal), b.event.endAtMs, now)
-            assertEquals(agenda != null, b.clash, b.title)
+            val c = WorkClashRules.clash(b.event, work.blocks(mon, cal), cal)
+            val agenda = WorkClashRules.markWhileAhead(c, b.event.endAtMs, now)
+            assertEquals(agenda != null && agenda == c?.mark, b.clash, b.title)
+            assertEquals(agenda != null && agenda == c?.pastMark, b.wasDuringWork, b.title)
         }
         // Nothing in view clashes (still to come): no amber in the key.
         assertEquals("", CalendarWeekRules.build(mon, 5, events.take(2), null, work, now, cal).clashKey)
         assertEquals("", CalendarWeekRules.build(mon, 5, events, null, null, now, cal).clashKey)
+        assertEquals("", CalendarWeekRules.build(mon, 5, events, null, null, now, cal).pastClashKey)
+        // Before the planning meeting, nothing is past yet: no quiet key.
+        assertEquals("", CalendarWeekRules.build(mon, 5, events, null, work, ms(mon, 9 * 60), cal).pastClashKey)
     }
 
     @Test

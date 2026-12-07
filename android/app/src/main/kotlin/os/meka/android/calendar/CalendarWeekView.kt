@@ -161,6 +161,13 @@ fun CalendarWeekView(
                                 Text(grid.clashKey, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(start = MekaSpace.xxs), maxLines = 1)
                             }
                         }
+                        // The quiet dot in the key, when an ended block in view was inside work hours (A10, week 7).
+                        if (grid.pastClashKey.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ClashDot(Meka.colors.textTertiary)
+                                Text(grid.pastClashKey, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(start = MekaSpace.xxs), maxLines = 1)
+                            }
+                        }
                     }
                     Text(CalendarWeekRules.BOOKED, style = MekaType.caption, color = Meka.colors.textSecondary)
                     Text(grid.booked, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.padding(start = MekaSpace.xs))
@@ -514,6 +521,8 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 BlockTitle(b, Modifier.weight(1f, fill = false))
                 if (b.clash) ClashDot(amber)
+                // Over, and it was inside work hours: the quiet dot (walk-through 2026-12-06, A10, g4b 1).
+                if (b.wasDuringWork) ClashDot(Meka.colors.textTertiary)
                 if (hint != null || CalendarWeekRules.oneLineShowsTime(widthDp)) {
                     Text(hint ?: b.time.substringBefore("–"), style = TIME, color = if (hint != null) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1)
                 }
@@ -523,6 +532,7 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     BlockTitle(b, Modifier.weight(1f, fill = false))
                     if (b.clash) ClashDot(amber)
+                    if (b.wasDuringWork) ClashDot(Meka.colors.textTertiary)
                 }
                 Text(hint ?: b.time, style = TIME, color = if (hint != null) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

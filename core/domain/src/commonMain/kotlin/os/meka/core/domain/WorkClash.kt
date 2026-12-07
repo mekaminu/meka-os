@@ -72,6 +72,21 @@ data class WorkClash(
         }
 
     /**
+     * The quiet mark once the event is over (walk-through 2026-12-06, A10, g4a 8 / g4b 1): the morning's Dentist and
+     * planning sat inside the shaded work hours with no mark at all, so the Agenda and the Week grid read as if only the
+     * 17:00 call was noticed. An ended work clash says it in the past, drawn quiet like the past row: "Was during work"
+     * · "Was during work from home" · "Was while you were away". A commute clash that's over says nothing (the journey
+     * is past too).
+     */
+    val pastMark: String?
+        get() = when {
+            against != ClashWith.WORK -> null
+            awayDay -> PAST_AWAY
+            home -> PAST_HOME
+            else -> PAST_WORK
+        }
+
+    /**
      * Today's line: "Training at 16:55 while you're at work — who's taking Alex?" · "Dentist at 10:00 while you're at
      * work until 17:30".
      */
@@ -123,6 +138,12 @@ data class WorkClash(
         val first = "Heads up: $said at ${clock(startMinute)}, $whileAt"
         return if (needsCover) "$first. " + question.replaceFirstChar { it.uppercase() }
         else "$first until ${clock(workUntilMinute)}."
+    }
+
+    companion object {
+        const val PAST_WORK = "Was during work"
+        const val PAST_HOME = "Was during work from home"
+        const val PAST_AWAY = "Was while you were away"
     }
 }
 
@@ -178,10 +199,13 @@ object WorkClashRules {
     }
 
     /**
-     * The row's mark for [clash], or none once its event is over (the quality gate's Calendar re-shot, 2026-10-22: the
-     * morning's Dentist, dimmed as past, still said "Clashes with work until 17:30" at 17:15). Today and the Agenda.
+     * The row's mark for [clash]: its [WorkClash.mark] while the event is ahead or on, and once it is over only the quiet
+     * past-tense [WorkClash.pastMark] (the quality gate's Calendar re-shot, 2026-10-22: the morning's Dentist, dimmed as
+     * past, still said "Clashes with work until 17:30" at 17:15; walk-through 2026-12-06, A10: with no mark at all it
+     * read as missed). Today and the Agenda draw a past row's mark in the quiet ink.
      */
-    fun markWhileAhead(clash: WorkClash?, endMs: Long, nowMs: Long): String? = clash?.mark?.takeIf { endMs > nowMs }
+    fun markWhileAhead(clash: WorkClash?, endMs: Long, nowMs: Long): String? =
+        if (clash == null) null else if (endMs > nowMs) clash.mark else clash.pastMark
 
     /** Every clash among [events] with [blocks], in start order. */
     fun clashes(

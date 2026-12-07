@@ -160,6 +160,13 @@ struct CalendarWeekScreen: View {
                     Text(grid.clashKey).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1)
                 }
             }
+            // The quiet dot in the key, when an ended block in view was inside work hours (A10, week 7).
+            if !grid.pastClashKey.isEmpty {
+                HStack(spacing: MekaSpace.xxs) {
+                    Circle().fill(palette.textTertiary).frame(width: 6, height: 6)
+                    Text(grid.pastClashKey).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1)
+                }
+            }
             Spacer(minLength: MekaSpace.xs)
             Text(CalendarWeekRules.shared.BOOKED).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             Text(grid.booked).font(MekaType.metaStrong).monospacedDigit().foregroundStyle(palette.textPrimary)
@@ -438,6 +445,8 @@ private struct WeekBlockView: View {
                     HStack(spacing: MekaSpace.xxs) {
                         title
                         if block.clash { Circle().fill(amber).frame(width: 6, height: 6) }
+                        // Over, and it was inside work hours: the quiet dot (walk-through 2026-12-06, A10, g4b 1).
+                        if block.wasDuringWork { Circle().fill(palette.textTertiary).frame(width: 6, height: 6) }
                         Spacer(minLength: 0)
                         Text(hint ?? (block.time.components(separatedBy: "–").first ?? block.time))
                             .font(MekaType.micro).monospacedDigit().foregroundStyle(hint != nil ? palette.accent : palette.textTertiary).lineLimit(1)
@@ -448,6 +457,7 @@ private struct WeekBlockView: View {
                         HStack(spacing: MekaSpace.xxs) {
                             title
                             if block.clash { Circle().fill(amber).frame(width: 6, height: 6) }
+                            if block.wasDuringWork { Circle().fill(palette.textTertiary).frame(width: 6, height: 6) }
                         }
                         Text(hint ?? block.time).font(MekaType.micro).monospacedDigit()
                             .foregroundStyle(hint != nil ? palette.accent : palette.textTertiary).lineLimit(1)

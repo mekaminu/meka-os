@@ -111,14 +111,18 @@ class WorkClashTest {
     }
 
     @Test
-    fun anEventThatIsOverLosesItsMark() {
-        // The quality gate's Calendar re-shot: the morning's dentist still said "Clashes with work" at 17:15.
+    fun anEventThatIsOverSaysItWasDuringWorkQuietly() {
+        // The quality gate's Calendar re-shot: the morning's dentist still said "Clashes with work" at 17:15. Walk-through
+        // 2026-12-06, A10 (g4a 8): with no mark at all it read as missed beside the 17:00 call's; it says so in the past.
         val dentist = ev("d", "Dentist", at(wed, 9, 30), at(wed, 10, 0))
         val c = WorkClashRules.clash(dentist, blocks, cal)!!
         assertEquals("Clashes with work until 17:30", WorkClashRules.markWhileAhead(c, dentist.endAtMs, at(wed, 9, 45)))
-        assertNull(WorkClashRules.markWhileAhead(c, dentist.endAtMs, at(wed, 10, 0)))
+        assertEquals("Was during work", WorkClashRules.markWhileAhead(c, dentist.endAtMs, at(wed, 10, 0)))
         assertNull(WorkClashRules.markWhileAhead(null, dentist.endAtMs, at(wed, 8)))
         val v = CalendarAgenda.build(emptyList(), listOf(dentist), at(wed, 17, 15), cal, work = hours)
-        assertNull(v.sections.first().let { s -> (s.rows + s.ended).first { it.id == "e-d" } }.clash)
+        assertEquals("Was during work", v.sections.first().let { s -> (s.rows + s.ended).first { it.id == "e-d" } }.clash)
+        // A commute clash that's over says nothing: the journey is past too.
+        assertNull(c.copy(against = ClashWith.HOME, commuteMinute = 18 * 60 + 50).pastMark)
+        assertEquals("Was during work from home", c.copy(workTitle = WorkHours.HOME_TITLE).pastMark)
     }
 }

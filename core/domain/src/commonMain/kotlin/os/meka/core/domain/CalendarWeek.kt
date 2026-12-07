@@ -72,6 +72,11 @@ data class WeekBlock(
     /** The grid's first hour and the hour it ends at ([WeekGrid.firstHour], walk-through 2026-12-01, A14). */
     val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
     val endHour: Int = CalendarWeekRules.END_HOUR,
+    /**
+     * Over, and it was inside work hours (walk-through 2026-12-06, A10, g4b 1): no amber, but a quiet dot in the past
+     * ink and ", was during work" said, like the Agenda's "Was during work".
+     */
+    val wasDuringWork: Boolean = false,
 ) {
     /**
      * Too short for the title over its time at [hourDp] per hour: the title and start time on one line. (Screenshot
@@ -81,7 +86,7 @@ data class WeekBlock(
 
     /** "Training, 16:55 to 17:55, clashes with work" · "Swimming, 18:30 to 19:15, before you're home" */
     val spoken: String get() = "$title, " + time.replace("–", " to ") + when (clashWith.takeIf { clash }) {
-        null -> ""
+        null -> if (wasDuringWork) ", was during work" else ""
         ClashWith.WORK -> ", clashes with work"
         ClashWith.HOME -> ", before you're home"
         ClashWith.LEAVING -> ", after you've left for work"
@@ -271,6 +276,13 @@ data class WeekGrid(
             else -> ""
         }
     }
+
+    /**
+     * The key's quiet entry ("○ Was during work") when a block in view is over and was inside work hours (walk-through
+     * 2026-12-06, A10), else "".
+     */
+    val pastClashKey: String get() =
+        if (days.any { d -> d.blocks.any { it.wasDuringWork } }) WorkClash.PAST_WORK else ""
 
     /** "Booked this week 5.8 h", or "Booked this week 5 h · 1 h at the weekend" */
     val bookedLine: String get() = "${CalendarWeekRules.BOOKED} $booked" + if (outOfView.isEmpty()) "" else " · $outOfView"
@@ -462,7 +474,7 @@ object CalendarWeekRules {
         val workBlocks = work?.blocks(d, calendar).orEmpty()
         val commute = work?.let { CommuteRules.bands(it, d, calendar) }.orEmpty()
         val raw = mutableListOf<DayBlock>()
-        val byKey = mutableMapOf<String, Pair<CalendarEvent, ClashWith?>>()
+        val byKey = mutableMapOf<String, Triple<CalendarEvent, ClashWith?, Boolean>>()
         val allDay = mutableListOf<WeekChip>()
         val outside = mutableListOf<Pair<Int, WeekChip>>()
         for (e in events.sortedWith(compareBy({ it.startAtMs }, { it.id }))) {
@@ -486,11 +498,13 @@ object CalendarWeekRules {
                 continue
             }
             val key = "e:${e.id}"
-            // The Agenda's rule (WorkClashRules.markWhileAhead): once an event is over it no longer marks a clash, so the
+            // The Agenda's rule (WorkClashRules.markWhileAhead): once an event is over it no longer marks a live clash, so the
             // morning's Dentist doesn't keep its amber in Week while the Agenda says nothing (walk-through A18, g4a 11).
             // What it clashes with, work or the journey either side (walk-through 2026-11-22, A3, g4a 3: the 18:30 lesson,
             // a commute clash, wore the amber under a key that said "Clashes with work").
-            byKey[key] = e to WorkClashRules.clash(e, workBlocks, calendar, commute = commute)?.against?.takeIf { e.endAtMs > nowMs }
+            // Once over, a work clash keeps a quiet dot instead (walk-through 2026-12-06, A10, g4b 1).
+            val against = WorkClashRules.clash(e, workBlocks, calendar, commute = commute)?.against
+            byKey[key] = Triple(e, against.takeIf { e.endAtMs > nowMs }, against == ClashWith.WORK && e.endAtMs <= nowMs)
             raw += DayBlock(key, e.title, start, end, DayBlockKind.EVENT, event = e, tone = tone)
         }
         // A task with a time inside the grid's hours goes on the grid, sharing the width with what it overlaps (A18).
@@ -507,8 +521,8 @@ object CalendarWeekRules {
         }
         val laid = BoardTimelineRules.columns(raw)
         val blocks = laid.filter { it.kind == DayBlockKind.EVENT }.map { b ->
-            val (e, against) = byKey.getValue(b.key)
-            WeekBlock(b.key, b.title, b.label, b.startMinute, b.endMinute, b.tone, e, against != null, b.column, b.columns, against, firstHour, endHour)
+            val (e, against, was) = byKey.getValue(b.key)
+            WeekBlock(b.key, b.title, b.label, b.startMinute, b.endMinute, b.tone, e, against != null, b.column, b.columns, against, firstHour, endHour, was)
         }
         val taskBlocks = laid.filter { it.kind == DayBlockKind.TASK }.map { b ->
             WeekTaskBlock(b.key, b.taskId!!, b.title, b.label, b.startMinute, b.endMinute, b.column, b.columns, firstHour, endHour)

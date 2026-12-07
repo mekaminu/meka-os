@@ -433,7 +433,12 @@ class CalendarScreensTest {
             if (shows(block and hasContentDescription(t, substring = true) and hasContentDescription("clashes with work", substring = true))) {
                 fail("week-inner-dark-many: $t is over but still marked as a clash")
             }
+            // Walk-through 2026-12-06, A10 (g4b 1): over, it keeps the quiet dot, said, and the key names it.
+            if (!shows(block and hasContentDescription(t, substring = true) and hasContentDescription("was during work", substring = true))) {
+                fail("week-inner-dark-many: $t sat inside work hours and says nothing")
+            }
         }
+        ScreenShots.assertShows(compose, "week-inner-dark-many", "Was during work")
         // The 18:30 lesson clashes with the journey home, not work (walk-through 2026-11-22, A3, g4a 3), so its block says
         // so and the key names both the call's work and the lesson's commute.
         if (!shows(block and hasContentDescription("Swimming lesson, 18:30 to 19:15, before you're home", substring = true))) {
