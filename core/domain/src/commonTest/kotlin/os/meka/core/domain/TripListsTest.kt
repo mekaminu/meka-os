@@ -67,6 +67,15 @@ class TripListsTest {
         assertEquals(TripWho.ME, read("my watch charger")?.who)
         assertEquals("Watch charger", read("my watch charger")?.text)
         assertEquals(TripWho.ME, read("deodorant for me")?.who)
+        // Week 7 A11: his partner's things, by her name or as his wife's.
+        assertEquals(TripListEntry(TripList.PACK, "Sandals", TripListRules.groupOf(TripList.PACK, "Sandals"), null, TripWho.PARTNER),
+            TripListRules.read("sandals for Jo", TripList.PACK, partner = "Jo"))
+        assertEquals("Hair dryer", TripListRules.read("my wife's hair dryer", TripList.PACK)?.text)
+        assertEquals(TripWho.PARTNER, TripListRules.read("Jo's sun hat", TripList.PACK, partner = "Jo")?.who)
+        assertEquals(TripWho.PARTNER, TripListRules.read("swimsuit for my wife", TripList.PACK)?.who)
+        // Without her name known, "for Jo" stays part of the thing.
+        assertEquals(TripListEntry(TripList.PACK, "Sandals for Jo", TripListRules.groupOf(TripList.PACK, "Sandals for Jo"), null, TripWho.EVERYONE),
+            TripListRules.read("sandals for Jo", TripList.PACK))
         assertEquals("Kids", read("comfort toys for the kids")?.group)
         assertEquals("Kids", read("Mr Bear for the kids")?.group)
         // Only packing has an owner.

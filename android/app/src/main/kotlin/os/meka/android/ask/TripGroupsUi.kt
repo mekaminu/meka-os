@@ -146,6 +146,8 @@ internal fun TripGroupMenu(
 @Composable
 internal fun TripItemSheet(
     row: TripListRow, list: TripList, group: String, groups: List<String>, qty: Int,
+    /** Week 7 A11: the whose chips, each with its name ("Sam" for his partner), from the page's filters. */
+    whos: List<Pair<TripWho, String>> = TripWho.entries.map { it to it.label },
     onName: (String) -> Unit, onQty: (Int) -> Unit, onWho: (TripWho) -> Unit, onGroup: (String) -> Unit, onRemove: () -> Unit, onDone: () -> Unit,
 ) {
     var newGroup by rememberSaveable(row.id) { mutableStateOf(false) }
@@ -165,7 +167,7 @@ internal fun TripItemSheet(
         if (list == TripList.PACK) {
             Text(TripGroupRules.WHO_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                for (w in TripWho.entries) TripPill(w.label, on = row.sub == w.label, tag = "trip-item-who-${w.wire}") { onWho(w) }
+                for ((w, label) in whos) TripPill(label, on = row.who == w, tag = "trip-item-who-${w.wire}") { onWho(w) }
             }
         }
         Text(TripGroupRules.GROUP_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)

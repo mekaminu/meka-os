@@ -329,6 +329,9 @@ class TripListsScreensTest {
         ScreenShots.assertShows(compose, name, "leave home 06:30 Wednesday")
         ScreenShots.assertNotCornerClipped(compose, name, "leave home 06:30 Wednesday")
         compose.onAllNodesWithTag("trip-going").assertCountEquals(0)
+        // Week 7 A11 (g10a 3): his partner is going, so To pack has her filter (Kids stays: the kids' outfits are packed).
+        compose.onNodeWithTag("trip-who-PARTNER", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("trip-who-KIDS", useUnmergedTree = true).assertExists()
         compose.onAllNodes(hasSetTextAction() and hasContentDescription(TripListRules.LEAVE_DESCRIPTION)).assertCountEquals(0)
         // Walk-through A14: "Before we leave" has its margin inside its tab, not against the pill's edge.
         ScreenShots.assertInset(compose, name, TripList.LEAVE.label, "trip-tab-${TripList.LEAVE.wire}", minDp = 8f)

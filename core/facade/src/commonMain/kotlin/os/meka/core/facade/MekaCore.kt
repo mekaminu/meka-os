@@ -6261,6 +6261,7 @@ class MekaCore(
             tripLists.add(
                 tripId, text, open, tripExists = trip != null, tripLabel = trip?.let(os.meka.core.domain.TripListRules::tripLabel),
                 startDay = trip?.startDay, leaveMinute = trip?.leaveMinute, stored = trip?.groups.orEmpty(),
+                partner = aboutYou.profile().partnerName,
             )
         }
 

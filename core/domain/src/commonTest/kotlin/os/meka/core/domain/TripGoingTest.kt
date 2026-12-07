@@ -55,7 +55,7 @@ class TripGoingTest {
         assertEquals("2 days to go", v.countdown)
         assertEquals(listOf("Me", "Jo", "Alex and Sam"), v.going.map { it.label })
         assertTrue(v.going.none { it.on })
-        assertEquals(TripWho.entries, v.whoFilters)
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.KIDS), v.whoFilters)
         assertEquals("", v.leave)
     }
 
@@ -84,7 +84,9 @@ class TripGoingTest {
         sync()
         val adults = TripListRules.view(tFold.items().single(), emptyList(), mon, about = family)
         assertEquals("Wed 28 Oct – Sun 1 Nov · 5 days · 2 people", adults.dates)
-        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME), adults.whoFilters)
+        // Week 7 A11: his partner is going, so she has her own filter, by name; no Kids filter.
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.PARTNER), adults.whoFilters)
+        assertEquals(listOf("Everyone", "Me", "Jo"), adults.whoFilters.map(adults::whoLabel))
         // Everyone off: no count, but he has chosen, so no set-up offer.
         tFold.setGoing(t.id, TripGoer.ME, false)
         tFold.setGoing(t.id, TripGoer.PARTNER, false)
@@ -98,7 +100,37 @@ class TripGoingTest {
         val t = lisbon()
         tFold.setGoing(t.id, TripGoer.ME, true)
         val kidsThing = TripListItem("i", t.id, TripList.PACK, "Hats", "Kids", null, TripWho.KIDS, false, null, 0)
-        assertEquals(TripWho.entries, TripListRules.view(tFold.items().single(), listOf(kidsThing), mon).whoFilters)
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.KIDS), TripListRules.view(tFold.items().single(), listOf(kidsThing), mon).whoFilters)
+    }
+
+    @Test
+    fun theFiltersFollowWhosGoing() {
+        // Week 7 A11 (the filters stayed Everyone / Me / Kids after Me and his partner were picked).
+        val t = lisbon()
+        tFold.setGoing(t.id, TripGoer.ME, true)
+        tFold.setGoing(t.id, TripGoer.PARTNER, true)
+        val trip = tFold.items().single()
+        val v = TripListRules.view(trip, emptyList(), mon, about = family)
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.PARTNER), v.whoFilters)
+        assertEquals(listOf("Everyone", "Me", "Jo"), v.whoFilters.map(v::whoLabel))
+        // Only his partner and the kids: no Me filter.
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.PARTNER, TripWho.KIDS), TripListRules.whoFilters(setOf(TripGoer.PARTNER, TripGoer.KIDS), emptyList()))
+        // Before he has said: Everyone / Me / Kids, and his partner too once something is hers.
+        val hers = TripListItem("h", t.id, TripList.PACK, "Sandals", "Clothes", null, TripWho.PARTNER, false, null, 0)
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.KIDS), TripListRules.whoFilters(null, emptyList()))
+        assertEquals(TripWho.entries, TripListRules.whoFilters(null, listOf(hers)))
+        // Her row says her name; her filter shows her things and everyone's, not his.
+        val mine = TripListItem("m", t.id, TripList.PACK, "Watch charger", "Tech", null, TripWho.ME, false, null, 1)
+        val all = TripListItem("a", t.id, TripList.PACK, "Passports", "Documents", null, TripWho.EVERYONE, false, null, 2)
+        val withThings = TripListRules.view(trip, listOf(hers, mine, all), mon, about = family)
+        val rows = withThings.groups(TripList.PACK, TripWho.PARTNER).flatMap { it.rows }
+        assertEquals(listOf("Sandals", "Passports"), rows.map { it.text }.sortedDescending())
+        assertEquals("Jo", rows.first { it.text == "Sandals" }.sub)
+        assertEquals(TripWho.PARTNER, rows.first { it.text == "Sandals" }.who)
+        assertEquals("Sandals, for jo", rows.first { it.text == "Sandals" }.spoken)
+        // The item sheet offers the page's filters, plus a row's own when it isn't one.
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.PARTNER, TripWho.KIDS), withThings.whoChoices(TripWho.KIDS))
+        assertEquals(withThings.whoFilters, withThings.whoChoices(TripWho.ME))
     }
 
     @Test

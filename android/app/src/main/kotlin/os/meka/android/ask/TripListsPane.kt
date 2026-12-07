@@ -506,7 +506,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 }
             }
         }
-        // Slice 2d: Kids goes from the filters when the kids aren't going (and nothing is theirs).
+        // Week 7 A11: the filters follow who's going (Everyone, Me, his partner by name, Kids), core TripListRules.whoFilters.
         val whoShown = if (who in v.whoFilters) who else TripWho.EVERYONE
         if (tab == TripList.PACK) {
             item(key = "who") {
@@ -515,7 +515,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                         val on = w == whoShown
                         // Walk-through 2026-12-01 A16: the picked filter is filled in the page's ink, not gold.
                         Text(
-                            w.label, style = MekaType.caption, color = if (on) Meka.colors.background else Meka.colors.textPrimary,
+                            v.whoLabel(w), style = MekaType.caption, color = if (on) Meka.colors.background else Meka.colors.textPrimary,
                             modifier = Modifier
                                 .clickable(role = Role.Tab) { haptics.tick(); who = w }
                                 .semantics { if (on) stateDescription = "Selected"; goldAction = false }
@@ -659,6 +659,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             Column(Modifier.animateItem().tripCard(TripBesideRules.pieceOf(TripBesideRules.SHEET + row.id, pieces))) {
                                 TripItemSheet(
                                     row, tab, g.name, allGroups, qty,
+                                    whos = v.whoChoices(row.who).map { it to v.whoLabel(it) },
                                     onName = { typed ->
                                         haptics.light()
                                         val name = typed.trim().replaceFirstChar { it.uppercaseChar() }
@@ -670,7 +671,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                                     },
                                     onWho = { w ->
                                         haptics.tick()
-                                        edits.run(scope, { edits.rows[row.id] = row.copy(sub = w.label) }) { core.editTripItem(row.id, null, null, w)?.refused == false }
+                                        edits.run(scope, { edits.rows[row.id] = row.copy(sub = v.whoLabel(w), who = w) }) { core.editTripItem(row.id, null, null, w)?.refused == false }
                                     },
                                     onGroup = { typed ->
                                         val name = TripGroupRules.tidy(typed)

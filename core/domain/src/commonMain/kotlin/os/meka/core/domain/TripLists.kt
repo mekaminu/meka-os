@@ -80,7 +80,10 @@ enum class TripList(val wire: String, val label: String, val hint: String, val e
 
 /** Whose a packed thing is; the To pack filter. */
 enum class TripWho(val wire: String, val label: String) {
-    EVERYONE("everyone", "Everyone"), ME("me", "Me"), KIDS("kids", "Kids");
+    EVERYONE("everyone", "Everyone"), ME("me", "Me"),
+    /** Week 7 A11: his partner's things; the filter and the row say her first name ([TripListsView.whoLabel]). */
+    PARTNER("partner", "Partner"),
+    KIDS("kids", "Kids");
 
     companion object { fun of(wire: String?): TripWho = entries.firstOrNull { it.wire == wire } ?: EVERYONE }
 }
@@ -98,7 +101,11 @@ data class TripListItem(
 data class TripListEntry(val list: TripList, val text: String, val group: String, val qty: Int?, val who: TripWho, val remind: TripRemind? = null)
 
 /** One row: "T-shirts" · "Me" · "× 5", [done] drawn struck through and faded. */
-data class TripListRow(val id: String, val text: String, val sub: String, val qty: String, val done: Boolean, val spoken: String)
+data class TripListRow(
+    val id: String, val text: String, val sub: String, val qty: String, val done: Boolean, val spoken: String,
+    /** Week 7 A11: whose it is (To pack), so the filter and the item sheet go by it, not by [sub]'s words. */
+    val who: TripWho = TripWho.EVERYONE,
+)
 
 /** One group: "Pharmacy" · "1 of 3" (or "All done", [allDone]), its rows to do first, then the ticked ones. */
 data class TripListGroup(
@@ -143,16 +150,28 @@ data class TripListsView(
     val leave: String = "",
     /** Slice 2d: true until he has said who's going or when he leaves, so the screen offers [TripListRules.SET_UP]. */
     val needsSetUp: Boolean = false,
-    /** Slice 2d: To pack's filters; Kids goes when the kids aren't going and nothing is theirs. */
-    val whoFilters: List<TripWho> = TripWho.entries,
+    /**
+     * To pack's filters ([TripListRules.whoFilters]): Everyone, then one for each who's going (or whose things are on
+     * the list); before he has said who's going, Everyone / Me / Kids.
+     */
+    val whoFilters: List<TripWho> = listOf(TripWho.EVERYONE, TripWho.ME, TripWho.KIDS),
     /** Slice 2e: while the lists are empty, every way to start them: saved templates (newest first), then the last trip. */
     val startOptions: List<TripStartFrom> = listOfNotNull(startFrom),
     /** Slice 2e: the foot's button ("Save as a template for next time", "Update the Lisbon template"); null while the lists are empty. */
     val saveTemplate: String? = null,
     /** Slice 3b: Obi's suggestions, at most one card per list ([TripSuggestRules.suggest]). */
     val suggestions: List<TripSuggestion> = emptyList(),
+    /** Week 7 A11: his partner's first name from About you ("Partner" when unknown), for her filter and her rows. */
+    val partnerLabel: String = TripWho.PARTNER.label,
 ) {
     fun tab(list: TripList): TripListTab = tabs.first { it.list == list }
+
+    /** Week 7 A11: [who]'s name on a filter or a chip: "Everyone", "Me", his partner's first name, "Kids". */
+    fun whoLabel(who: TripWho): String = if (who == TripWho.PARTNER) partnerLabel else who.label
+
+    /** Week 7 A11: the item sheet's whose chips: the page's filters, plus [current] when it isn't one of them. */
+    fun whoChoices(current: TripWho): List<TripWho> =
+        if (current in whoFilters) whoFilters else TripWho.entries.filter { it in whoFilters || it == current }
 
     /** Slice 3b: [list]'s suggestions card, or null when there is nothing to suggest. */
     fun suggestion(list: TripList): TripSuggestion? = suggestions.firstOrNull { it.list == list }
@@ -162,7 +181,7 @@ data class TripListsView(
         val t = tab(list)
         if (list != TripList.PACK || who == TripWho.EVERYONE) return t.groups
         return t.groups.mapNotNull { g ->
-            val rows = g.rows.filter { it.sub == who.label || it.sub == TripWho.EVERYONE.label }
+            val rows = g.rows.filter { it.who == who || it.who == TripWho.EVERYONE }
             if (rows.isEmpty()) null else TripListRules.group(g.key, g.name, rows)
         }
     }
@@ -336,7 +355,11 @@ object TripListRules {
      * it ("t-shirts × 5", "x5") is its quantity; "for the kids"/"kids'" or "for me"/"my" says whose (packing only).
      * Null when nothing is left to add.
      */
-    fun read(text: String, open: TripList, leaveMinute: Int? = null, own: Map<TripList, List<String>> = emptyMap()): TripListEntry? {
+    fun read(
+        text: String, open: TripList, leaveMinute: Int? = null, own: Map<TripList, List<String>> = emptyMap(),
+        /** Week 7 A11: his partner's first name, so "for Sam" / "Sam's sandals" are hers. */
+        partner: String? = null,
+    ): TripListEntry? {
         var t = text.trim().replace(Regex("\\s+"), " ").trimEnd('.', '!', ',')
         if (t.isEmpty()) return null
         var list = open
@@ -361,14 +384,19 @@ object TripListRules {
         var who = TripWho.EVERYONE
         val kids = Regex("(?i)\\s+for\\s+(the\\s+)?(kids|children|boys|girls)$")
         val me = Regex("(?i)\\s+for\\s+me$")
+        val herName = partner?.trim()?.takeIf { p -> p.length > 1 && p.all { it.isLetter() || it == '-' || it == '\'' } }?.let(Regex::escape)
+        val her = Regex("(?i)\\s+for\\s+(?:my\\s+(?:wife|husband|partner)" + (herName?.let { "|$it" } ?: "") + ")$")
+        val hers = Regex("(?i)^(?:my\\s+(?:wife|husband|partner)'s" + (herName?.let { "|$it's" } ?: "") + ")\\s+")
         when {
             kids.containsMatchIn(t) -> { who = TripWho.KIDS; t = t.replace(kids, "").trim() }
             me.containsMatchIn(t) -> { who = TripWho.ME; t = t.replace(me, "").trim() }
+            her.containsMatchIn(t) -> { who = TripWho.PARTNER; t = t.replace(her, "").trim() }
+            hers.containsMatchIn(t) -> { who = TripWho.PARTNER; t = t.replace(hers, "").trim() }
         }
         val lw = t.lowercase()
         when {
             lw.startsWith("kids' ") || lw.startsWith("kids ") || lw.startsWith("children's ") -> who = TripWho.KIDS
-            lw.startsWith("my ") -> { who = TripWho.ME; t = t.substring(3).trim() }
+            lw.startsWith("my ") && who != TripWho.PARTNER -> { who = TripWho.ME; t = t.substring(3).trim() }
             lw.startsWith("our ") -> t = t.substring(4).trim()
         }
         // Quantity after: "T-shirts × 5", "x5", "x 5"
@@ -551,9 +579,9 @@ object TripListRules {
         return TripListGroup(key, name, if (rows.isEmpty()) TripGroupRules.EMPTY else if (all) "All done" else "$done of ${rows.size}", all, rows)
     }
 
-    private fun row(i: TripListItem, startDay: Long): TripListRow {
+    private fun row(i: TripListItem, startDay: Long, partnerLabel: String): TripListRow {
         val sub = when {
-            i.list == TripList.PACK -> i.who.label
+            i.list == TripList.PACK -> if (i.who == TripWho.PARTNER) partnerLabel else i.who.label
             i.shopId != null -> ON_SHOPPING
             i.remind != null && !i.done -> remindLabel(startDay, i.remind)
             else -> ""
@@ -564,7 +592,7 @@ object TripListRules {
             sub.takeIf { it.isNotEmpty() }?.let { if (i.list == TripList.LEAVE) it.replaceFirstChar { c -> c.lowercaseChar() } else "for ${it.lowercase()}" },
             if (i.done) "ticked" else null,
         ).joinToString(", ")
-        return TripListRow(i.id, i.text, sub, qty, i.done, spoken)
+        return TripListRow(i.id, i.text, sub, qty, i.done, spoken, if (i.list == TripList.PACK) i.who else TripWho.EVERYONE)
     }
 
     private fun progress(label: String, items: List<TripListItem>): TripProgress {
@@ -573,7 +601,7 @@ object TripListRules {
         return TripProgress(label, if (items.isEmpty()) NOTHING_YET else "$done of ${items.size}", if (items.isEmpty()) 0f else done.toFloat() / items.size, done, items.size)
     }
 
-    private fun tab(list: TripList, items: List<TripListItem>, startDay: Long, stored: List<String>? = null): TripListTab {
+    private fun tab(list: TripList, items: List<TripListItem>, startDay: Long, stored: List<String>? = null, partnerLabel: String = TripWho.PARTNER.label): TripListTab {
         val mine = items.filter { it.list == list }
         val byGroup = mine.groupBy { it.group.lowercase() }
         val names = TripGroupRules.order(list, mine, stored)
@@ -583,7 +611,7 @@ object TripListRules {
                 GROUPS.getValue(list).none { it.equals(g, ignoreCase = true) }) emptyList() else return@mapNotNull null
             // To do in the order added; ticked ones sink below, the latest ticked last.
             val sorted = inGroup.filter { !it.done } + inGroup.filter { it.done }.sortedWith(compareBy<TripListItem> { it.doneAtMs ?: 0L }.thenBy { it.addedAtMs })
-            group("${list.wire}:$g", g, sorted.map { row(it, startDay) })
+            group("${list.wire}:$g", g, sorted.map { row(it, startDay, partnerLabel) })
         }
         val all = groups.map { it.name }.let { if (ADDED in it) it else it + ADDED }
         return TripListTab(list, list.label, list.hint, list.empty, groups, mine.count { !it.done }, all)
@@ -636,6 +664,24 @@ object TripListRules {
             1 -> names[0]
             2, 3 -> names.dropLast(1).joinToString(", ") + " and " + names.last()
             else -> "The kids"
+        }
+    }
+
+    /**
+     * Week 7 A11 (the filters ignored who's going): To pack's filters for a trip's [going] and its [items]. Everyone
+     * first; then Me, his partner and the kids, each when going or when something on To pack is theirs. Before he has
+     * said who's going (null or empty), Everyone / Me / Kids, and his partner too once something is hers.
+     */
+    fun whoFilters(going: Set<TripGoer>?, items: List<TripListItem>): List<TripWho> {
+        val theirs = items.filter { it.list == TripList.PACK }.map { it.who }.toSet()
+        val set = going?.takeIf { it.isNotEmpty() }
+        return TripWho.entries.filter { w ->
+            when (w) {
+                TripWho.EVERYONE -> true
+                TripWho.ME -> set == null || TripGoer.ME in set || w in theirs
+                TripWho.PARTNER -> set != null && TripGoer.PARTNER in set || w in theirs
+                TripWho.KIDS -> set == null || TripGoer.KIDS in set || w in theirs
+            }
         }
     }
 
@@ -746,6 +792,7 @@ object TripListRules {
         templates: List<TripTemplate> = emptyList(), forecast: WeatherForecast = WeatherForecast.EMPTY,
     ): TripListsView {
         val items = all.filter { it.tripId == trip.id }
+        val partnerLabel = firstName(about.partnerName) ?: TripWho.PARTNER.label
         val options = startOptions(trip, trips, all, templates)
         val bought = progress("Bought", items.filter { it.list == TripList.BUY })
         val packed = progress("Packed", items.filter { it.list == TripList.PACK })
@@ -763,17 +810,17 @@ object TripListRules {
             countdownLit = today >= trip.startDay - 2 && today <= trip.endDay,
             bought = bought,
             packed = packed,
-            tabs = TripList.entries.map { tab(it, items, trip.startDay, trip.groups[it]) },
+            tabs = TripList.entries.map { tab(it, items, trip.startDay, trip.groups[it], partnerLabel) },
             summary = summary,
             startFrom = options.firstOrNull(),
             going = goingChips(trip, about),
             leave = trip.leaveMinute?.let(LocalClock::formatMinute).orEmpty(),
             needsSetUp = trip.going == null && trip.leaveMinute == null,
-            whoFilters = if (trip.going != null && TripGoer.KIDS !in trip.going &&
-                items.none { it.list == TripList.PACK && it.who == TripWho.KIDS }) listOf(TripWho.EVERYONE, TripWho.ME) else TripWho.entries,
+            whoFilters = whoFilters(trip.going, items),
             startOptions = options,
             saveTemplate = if (items.isEmpty()) null else templates.firstOrNull { it.sourceTripId == trip.id }?.let { updateTemplateLabel(it.name) } ?: SAVE_TEMPLATE,
             suggestions = TripSuggestRules.suggest(trip, all, today, trips, about, forecast),
+            partnerLabel = partnerLabel,
         )
     }
 
@@ -814,11 +861,13 @@ class TripLists(
         startDay: Long? = null, leaveMinute: Int? = null,
         /** Editing slice 4a: the trip's stored group order, so a thing lands in one of his own groups first. */
         stored: Map<TripList, List<String>> = emptyMap(),
+        /** Week 7 A11: his partner's name (About you), so "for Sam" packs it as hers. */
+        partner: String? = null,
     ): TripListAdded {
         if (!tripExists) return TripListAdded(TripListRules.GONE, open, refused = true)
         val mine = items().filter { it.tripId == tripId }
         val own = TripList.entries.associateWith { TripGroupRules.order(it, mine, stored[it]) }
-        val e = TripListRules.read(text, open, leaveMinute, own) ?: return TripListAdded(TripListRules.NOT_READ, open, refused = true)
+        val e = TripListRules.read(text, open, leaveMinute, own, partner?.trim()?.split(' ')?.firstOrNull()) ?: return TripListAdded(TripListRules.NOT_READ, open, refused = true)
         val id = addEntry(tripId, e, tripLabel)
         val ask = if (e.group == TripListRules.ADDED) own.getValue(e.list).filter { it != TripListRules.ADDED }.take(8) else emptyList()
         return TripListAdded(TripListRules.addedLine(e, startDay), e.list, refused = false, id = id, askGroups = ask)

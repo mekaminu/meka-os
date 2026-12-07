@@ -4383,6 +4383,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(v.countdown.contains("leave home 06:30"))
         XCTAssertEqual(v.leave, "06:30")
         XCTAssertEqual(v.whoFilters.count, 2)
+        XCTAssertEqual(v.whoLabel(who: .partner), "Partner")
         XCTAssertNil(TripListRules.shared.readLeave(typed: "early"))
     }
 

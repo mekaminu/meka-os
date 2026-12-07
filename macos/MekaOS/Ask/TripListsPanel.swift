@@ -403,7 +403,7 @@ struct TripListsPanel: View {
                 if !Task.isCancelled { withAnimation(MekaMotion.appear(reduced: reduceMotion)) { self.removed = nil } }
             }
         }
-        // Slice 2d: Kids goes from the filters when the kids aren't going (and nothing is theirs).
+        // Week 7 A11: the filters follow who's going (Everyone, Me, his partner by name, Kids), core TripListRules.whoFilters.
         let whoShown = v.whoFilters.contains(who) ? who : TripWho.everyone
         if tab == .pack {
             HStack(spacing: MekaSpace.xs) {
@@ -414,7 +414,7 @@ struct TripListsPanel: View {
                         who = w
                     } label: {
                         // Walk-through 2026-12-01 A16: the picked filter is filled in the page's ink, not gold.
-                        Text(w.label).font(MekaType.caption)
+                        Text(v.whoLabel(who: w)).font(MekaType.caption)
                             .foregroundStyle(on ? palette.background : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
@@ -766,6 +766,7 @@ struct TripListsPanel: View {
             TripItemSheetMac(
                 text: text, qty: rowQty[id] ?? (Int(r.qty.replacingOccurrences(of: "× ", with: "")) ?? 1), who: sub,
                 pack: tab == .pack, group: group, groups: allNames, palette: palette,
+                whos: whoChips(r.who),
                 onName: { new in
                     rowText[id] = new
                     edit { await model.editTripItem(id, text: new)?.refused == false }
@@ -775,7 +776,7 @@ struct TripListsPanel: View {
                     edit { await model.editTripItem(id, qty: n)?.refused == false }
                 },
                 onWho: { w in
-                    rowWho[id] = w.label
+                    rowWho[id] = whoName(w)
                     edit { await model.editTripItem(id, who: w)?.refused == false }
                 },
                 onGroup: { name in moveItem(id, to: name) },
@@ -785,6 +786,16 @@ struct TripListsPanel: View {
                 }
             )
         }
+    }
+
+    /// Week 7 A11: whose chips for a row (the page's filters plus its own), each with its name ("Sam" for his partner).
+    private func whoChips(_ current: TripWho) -> [(TripWho, String)] {
+        guard let v = model.tripLists.first(where: { $0.tripId == tripId }) else { return [] }
+        return v.whoChoices(current: current).map { ($0, v.whoLabel(who: $0)) }
+    }
+
+    private func whoName(_ w: TripWho) -> String {
+        model.tripLists.first(where: { $0.tripId == tripId })?.whoLabel(who: w) ?? w.label
     }
 
     // MARK: Editing slice 4a
@@ -898,6 +909,8 @@ private struct TripItemSheetMac: View {
     let group: String
     let groups: [String]
     let palette: MekaPalette
+    /// Week 7 A11: the whose chips with their names, from the page's filters.
+    let whos: [(TripWho, String)]
     let onName: (String) -> Void
     let onQty: (Int) -> Void
     let onWho: (TripWho) -> Void
@@ -920,11 +933,11 @@ private struct TripItemSheetMac: View {
             if pack {
                 Text(TripGroupRules.shared.WHO_LABEL).font(MekaType.sectionLabel).foregroundStyle(palette.textTertiary)
                 HStack(spacing: MekaSpace.xs) {
-                    ForEach([TripWho.everyone, TripWho.me, TripWho.kids], id: \.self) { w in
-                        Button(w.label) { onWho(w) }
+                    ForEach(whos, id: \.0) { pair in
+                        Button(pair.1) { onWho(pair.0) }
                             .buttonStyle(MekaPressStyle())
                             .font(MekaType.caption)
-                            .foregroundStyle(w.label == who ? palette.accent : palette.textPrimary)
+                            .foregroundStyle(pair.1 == who ? palette.accent : palette.textPrimary)
                     }
                 }
             }

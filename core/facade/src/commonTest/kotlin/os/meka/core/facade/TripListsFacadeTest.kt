@@ -11,6 +11,7 @@ import os.meka.core.sync.SyncService
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -174,7 +175,12 @@ class TripListsFacadeTest {
         val v = fold.tripListsView.value.single()
         assertEquals("Wed 28 – Sat 31 Oct · 4 days · 2 people", v.dates)
         assertEquals("2 days to go · leave home 06:30 Wednesday", v.countdown)
-        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME), v.whoFilters)
+        assertEquals(listOf(TripWho.EVERYONE, TripWho.ME, TripWho.PARTNER), v.whoFilters)
+        // Week 7 A11: "for Jo" packs it as hers, and her filter says her name.
+        val hers = fold.addTripItem(tripId, "sandals for jo", TripList.PACK)
+        assertFalse(hers.refused)
+        assertEquals("Jo", v.whoLabel(TripWho.PARTNER))
+        assertEquals(TripWho.PARTNER, fold.tripListsView.value.single().groups(TripList.PACK, TripWho.PARTNER).flatMap { it.rows }.single { it.text == "Sandals" }.who)
 
         fold.syncNow(); mac.syncNow()
         val onMac = mac.tripListsView.value.single()
