@@ -57,6 +57,12 @@ data class RenewalBoard(
     val summary: String = "",
     /** "Showing" · "Coming up" ›: which renewals the cards are, opening [RenewalBoardRules.showSheet]. */
     val showRow: NotifyChoiceRow = RenewalBoardRules.showRow(tab),
+    /**
+     * Under Coming up's cards, what it leaves for All (walk-through week 7, A11: Coming up and All drew the same list,
+     * Boiler service "in 40 days" under "2 in the next 30 days"): "1 more after the next 30 days · All shows it";
+     * null on All and Done, or when Coming up already shows every renewal.
+     */
+    val more: String? = null,
 )
 
 object RenewalBoardRules {
@@ -95,23 +101,39 @@ object RenewalBoardRules {
             RenewalTile(A_YEAR, if (v.yearlyPence > 0) RenewalRules.formatPence(roundPounds(v.yearlyPence)) else "—"),
         )
         val items = when (tab) {
-            RenewalTab.COMING_UP -> v.attention + v.upcoming
+            // Walk-through week 7, A11: Coming up is the summary's own 30 days (and anything needing doing now), so it
+            // differs from All and never shows "in 40 days" under "2 in the next 30 days".
+            RenewalTab.COMING_UP -> comingUp(v, today)
             RenewalTab.ALL -> live
             RenewalTab.DONE -> v.done
         }
         val cards = items.map { card(it, today) }
         val empty = if (cards.isNotEmpty()) null else when (tab) {
-            RenewalTab.COMING_UP -> if (live.isEmpty()) null else "Nothing in the next three months. All shows the rest."
+            RenewalTab.COMING_UP -> if (live.isEmpty()) null else COMING_UP_EMPTY
             RenewalTab.ALL -> null
             RenewalTab.DONE -> "Nothing renewed off the list or cancelled in the last three months."
         }
-        return RenewalBoard(tiles, tab, cards, empty, FOOTER, summary(next30, toCancel, v.yearlyPence), showRow(tab))
+        val more = if (tab == RenewalTab.COMING_UP && cards.isNotEmpty()) moreLine(live.size - items.size) else null
+        return RenewalBoard(tiles, tab, cards, empty, FOOTER, summary(next30, toCancel, v.yearlyPence), showRow(tab), more)
+    }
+
+    /** What needs doing now, then whatever falls due in the next [AHEAD_DAYS] days. */
+    fun comingUp(v: RenewalsView, today: Long): List<RenewalItem> =
+        v.attention + v.upcoming.filter { it.dueDay <= today + AHEAD_DAYS }
+
+    const val COMING_UP_EMPTY = "Nothing in the next $AHEAD_DAYS days. All shows the rest."
+
+    /** "1 more after the next 30 days · All shows it", "3 more after…· All shows them"; null for none. */
+    fun moreLine(hidden: Int): String? = when {
+        hidden <= 0 -> null
+        hidden == 1 -> "1 more after the next $AHEAD_DAYS days · All shows it"
+        else -> "$hidden more after the next $AHEAD_DAYS days · All shows them"
     }
 
     const val SHOWING = "Showing"
     const val SHOW_TITLE = "Which renewals"
     const val SHOW_NOTE = "Only changes what this list shows. Every renewal still reminds you on its day."
-    const val COMING_UP_LINE = "What needs doing now, then the next three months"
+    const val COMING_UP_LINE = "What needs doing now, then the next $AHEAD_DAYS days"
     const val ALL_LINE = "Every renewal and bill on the radar, soonest first"
     const val DONE_LINE = "Renewed, paid or cancelled in the last three months"
 

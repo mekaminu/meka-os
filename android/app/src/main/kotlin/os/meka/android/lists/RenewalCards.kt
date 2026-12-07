@@ -115,7 +115,17 @@ internal fun LazyListScope.renewalBoard(
     items(board.cards, key = { "r-${board.tab.name}-${it.id}" }) { c ->
         RenewalCardView(c, open == c.id, { toggle(c.id) }, core, act, leave, tap, Modifier.animateItem())
     }
+    // Walk-through week 7, A11: Coming up says what it leaves for All, so the two lists read differently.
+    board.more?.let { line ->
+        item(key = "r-board-more") {
+            Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                modifier = Modifier.animateItem().fillMaxWidth().padding(start = LIST_CARD_INSET, top = MekaSpace.xs).testTag(RENEWAL_MORE_TAG))
+        }
+    }
 }
+
+/** Coming up's "1 more after the next 30 days · All shows it" under its cards. */
+internal const val RENEWAL_MORE_TAG = "renewal-more"
 
 /** The disclaimer, once, at the foot of the list. */
 internal fun LazyListScope.renewalFoot() {

@@ -29,6 +29,12 @@ struct RenewalBoardView: View {
             ForEach(board.cards, id: \.id) { c in
                 RenewalCardView(card: c, palette: palette, open: $open)
             }
+            // Walk-through week 7, A11: Coming up says what it leaves for All, so the two lists read differently.
+            if let more = board.more {
+                Text(more).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    .padding(.leading, MekaSpace.m).padding(.top, MekaSpace.xs)
+                    .transition(.opacity)
+            }
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: tab)
     }

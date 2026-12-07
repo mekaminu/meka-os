@@ -27,8 +27,13 @@ class RenewalBoardTest {
         assertEquals(listOf("Next 30 days" to "2", "To cancel" to "2", "A year" to "£491"), b.tiles.map { it.label to it.value })
         assertTrue(b.tiles[1].warn)
         assertFalse(b.tiles[0].warn)
-        assertEquals(listOf("Car insurance", "Streaming", "MOT"), b.cards.map { it.title })
+        // Walk-through week 7, A11: Coming up is the next 30 days; the MOT in 66 days waits on All.
+        assertEquals(listOf("Car insurance", "Streaming"), b.cards.map { it.title })
+        assertEquals("1 more after the next 30 days · All shows it", b.more)
         assertNull(b.empty)
+        val all = RenewalBoardRules.board(r.view(), today, RenewalTab.ALL)
+        assertEquals(listOf("Car insurance", "Streaming", "MOT"), all.cards.map { it.title })
+        assertNull(all.more)
         assertEquals(RenewalBoardRules.FOOTER, b.footer)
     }
 
@@ -141,8 +146,29 @@ class RenewalBoardTest {
     @Test
     fun anEmptyComingUpPointsAtAll() {
         r.add("Passport", ObligationKind.LICENCE, today + 400)
-        assertEquals("Nothing in the next three months. All shows the rest.", RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).empty)
+        assertEquals("Nothing in the next 30 days. All shows the rest.", RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).empty)
+        // An empty Coming up says so once: no "more" line beside it.
+        assertNull(RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).more)
         assertNull(RenewalBoardRules.board(RenewalsView.EMPTY, today, RenewalTab.COMING_UP).empty)
+    }
+
+    @Test
+    fun comingUpAndAllDifferAndOverdueStaysOnComingUp() {
+        // Walk-through week 7, A11 (g7 3): the two lists were the same; "in 40 days" sat under "2 in the next 30 days".
+        r.add("Car insurance", ObligationKind.INSURANCE, today + 3, RenewalRepeat.YEARLY, cost = "420", cancelByDaysBefore = 1)
+        r.add("Streaming", ObligationKind.SUBSCRIPTION, today + 12, RenewalRepeat.MONTHLY, cost = "10.99")
+        r.add("Boiler service", ObligationKind.BOILER, today + 40, RenewalRepeat.YEARLY)
+        r.add("Gym", ObligationKind.SUBSCRIPTION, today + 75, RenewalRepeat.YEARLY)
+        val coming = RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP)
+        assertEquals(listOf("Car insurance", "Streaming"), coming.cards.map { it.title })
+        assertEquals("2 more after the next 30 days · All shows them", coming.more)
+        assertTrue(coming.summary.startsWith("2 in the next 30 days"))
+        coming.cards.forEach { c -> assertFalse(c.badge.matches(Regex("in (3[1-9]|[4-9]\\d|\\d{3,}) days")), c.badge) }
+        assertEquals(4, RenewalBoardRules.board(r.view(), today, RenewalTab.ALL).cards.size)
+        // A week later the car insurance is overdue: it still leads Coming up.
+        val later = RenewalBoardRules.board(r.view(), today + 7, RenewalTab.COMING_UP)
+        assertEquals("Car insurance", later.cards.first().title)
+        assertEquals("What needs doing now, then the next 30 days", RenewalBoardRules.showSheet(RenewalTab.COMING_UP).choices.first().line)
     }
 
     private fun item(due: Long) = RenewalItem(

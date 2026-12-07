@@ -2871,6 +2871,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(board.cards.isEmpty)
         XCTAssertNil(board.empty)
         XCTAssertEqual(board.footer, RenewalBoardRules.shared.FOOTER)
+        // Walk-through week 7, A11: Coming up's "N more after the next 30 days" line crosses as an optional String.
+        XCTAssertNil(board.more)
+        XCTAssertEqual(RenewalBoardRules.shared.moreLine(hidden: 2), "2 more after the next 30 days · All shows them")
         XCTAssertEqual((0..<Int(RenewalBoardRules.shared.tabCount)).map { RenewalBoardRules.shared.tabAt(index: Int32($0)).label }, ["Coming up", "All", "Done"])
         XCTAssertEqual(RenewalBoardRules.shared.costShort(pence: 2400, repeats: RenewalRules.shared.repeatAt(index: 4)), "£24/yr")
         XCTAssertEqual(RenewalBoardRules.shared.editKeyAt(index: 0).name, "DUE")
