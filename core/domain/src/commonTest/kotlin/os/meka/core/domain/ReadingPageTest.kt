@@ -66,9 +66,19 @@ class ReadingPageTest {
     @Test
     fun emptyCardsSayWhatToDo() {
         val p = ReadingPageRules.page(ReadingView.EMPTY)
-        assertEquals(ReadingPageRules.GO_EMPTY, p.cardAt(0).empty)
+        assertEquals(ReadingPageRules.GO_NONE, p.cardAt(0).empty)
         assertEquals(ReadingPageRules.NEXT_EMPTY, p.cardAt(1).empty)
         assertTrue(p.cards.take(3).all { it.rows.isEmpty() })
+    }
+
+    @Test
+    fun onTheGoPointsAtUpNextOnlyWhenUpNextHasSomething() {
+        // Walk-through 2026-12-06 A9: "open one in Up next and tap Start" sat over "Nothing up next".
+        val none = ReadingPageRules.page(ReadingView.EMPTY)
+        assertFalse("Up next" in none.cardAt(0).empty.orEmpty())
+        val one = ReadingPageRules.page(view(upNext = listOf(row("n1", "Dune", ReadingState.WANT, "Not started"))))
+        assertEquals(ReadingPageRules.GO_EMPTY, one.cardAt(0).empty)
+        assertTrue(one.cardAt(1).rows.isNotEmpty())
     }
 
     @Test

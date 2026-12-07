@@ -24,6 +24,11 @@ object ReadingPageRules {
     const val DONE = "Finished lately"
     const val GOAL = "Reading goal"
     const val GO_EMPTY = "Nothing on the go · open one in Up next and tap Start"
+    /** Walk-through 2026-12-06 A9: with Up next empty too, On the go doesn't point at a list that says "Nothing up next". */
+    const val GO_NONE = "Nothing on the go"
+
+    /** On the go's empty line: the pointer to Up next only while Up next has something to start. */
+    fun goEmpty(view: ReadingView): String = if (view.upNext.isNotEmpty()) GO_EMPTY else GO_NONE
     const val NEXT_EMPTY = "Nothing up next. Tap + Add and pick “A book, podcast or course”."
     const val DONE_EMPTY = "Nothing finished in the last 90 days"
     const val NO_GOAL = "No goal for the year"
@@ -99,7 +104,7 @@ object ReadingPageRules {
             TITLE, INFO,
             listOf(goTile, nextTile, thirdTile),
             listOf(
-                LifePageRules.card(GO, GO, allRows(view, GO), empty = GO_EMPTY),
+                LifePageRules.card(GO, GO, allRows(view, GO), empty = goEmpty(view)),
                 LifePageRules.card(NEXT, NEXT, allRows(view, NEXT), empty = NEXT_EMPTY),
                 LifePageRules.card(DONE, DONE, allRows(view, DONE), empty = DONE_EMPTY),
                 // No goal: its row only offers to set one, so the card counts nothing (A9: "Reading goal 1" over "No goal").

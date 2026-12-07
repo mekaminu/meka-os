@@ -338,7 +338,13 @@ class PlansPlacesScreensTest {
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
-                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(ReadingPageRules.GO_EMPTY))
+                // Walk-through 2026-12-06 A9: On the go's empty line points at Up next only while Up next has something.
+                val goEmpty = page.cards.first().empty.orEmpty()
+                if (page.cards.first().rows.isEmpty()) {
+                    ScreenShots.assertShows(compose, name, LifePageRules.shown(goEmpty))
+                    if (v.upNext.isEmpty() && "Up next" in goEmpty)
+                        fail("$name: On the go points at Up next over \"Nothing up next\"")
+                }
                 // Walk-through 2026-11-15 A14: the goal's line was cut "… · about 4 a m…" on the cover; it reads to its end.
                 v.goal?.line?.let { line ->
                     val shown = ScreenShots.laidOut(compose).filter { it.text == line || DateGlue.plain(it.text) == line }
