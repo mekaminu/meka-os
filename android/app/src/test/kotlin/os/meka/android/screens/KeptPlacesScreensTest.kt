@@ -144,9 +144,17 @@ class KeptPlacesScreensTest {
             Place.DATE_NIGHT -> {
                 val friday = 5
                 check(core.setDateNight(friday, 19 * 60, DateNightRules.firstNight(friday, core.todayEpochDay())) != null)
-                if (fill == Fill.MANY) {
-                    val second = core.dateNightView.value.nights.getOrNull(1) ?: fail("no second night")
-                    check(core.skipDateNight(second.day, true) != null)
+                // Walk-through 2026-12-06 A12 (g12a 1): "one" and "many" were the same four Fridays, only one skipped
+                // night apart, and "one" showed one of nothing. One is now one night booked; many is the first night
+                // skipped and the two after it booked, so the tiles, the rows and their rights all differ.
+                val nights = core.dateNightView.value.nights
+                if (fill == Fill.ONE) {
+                    check(core.bookDateNight(nights.first().day, true) != null)
+                } else {
+                    if (nights.size < 4) fail("${nights.size} nights coming up, not four")
+                    check(core.skipDateNight(nights[0].day, true) != null)
+                    check(core.bookDateNight(nights[1].day, true) != null)
+                    check(core.bookDateNight(nights[2].day, true) != null)
                 }
             }
             Place.LEAVE -> {
@@ -265,6 +273,13 @@ class KeptPlacesScreensTest {
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
                 if (fill != Fill.EMPTY && v.nights.isEmpty()) fail("$name: no nights coming up once it's on")
                 if (fill == Fill.MANY && v.nights.none { it.skipped }) fail("$name: the skipped night isn't skipped")
+                // A12: one shows one of something, many shows more, so the two shots can't pass for each other.
+                val booked = v.nights.count { it.booked }
+                if (fill == Fill.ONE && (booked != 1 || v.nights.any { it.skipped })) fail("$name: $booked booked for one, skipped ${v.nights.count { it.skipped }}")
+                if (fill == Fill.MANY && booked < 2) fail("$name: $booked booked for many")
+                val drawnRights = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+                val shownBooked = drawnRights.count { it == DateNightPageRules.BOOKED }
+                if (shownBooked < (if (fill == Fill.ONE) 1 else 2)) fail("$name: $shownBooked \"${DateNightPageRules.BOOKED}\" drawn for $booked booked nights")
             }
             Place.LEAVE -> {
                 val v = core.leaveView.value
@@ -489,7 +504,7 @@ class KeptPlacesScreensTest {
             tap(p, name, "the sheet's Close", hasText("Close") and sheet)
             until { !shows(sheet) }
         }
-        val night = v().nights.firstOrNull { !it.skipped } ?: fail("$name: no kept night")
+        val night = v().nights.firstOrNull { !it.skipped && !it.booked } ?: fail("$name: no kept night still to book")
         fun cur() = v().nights.firstOrNull { it.day == night.day }
         tap(p, name, night.label, hasText(night.label) and !rowSheet)
         until { shows(hasContentDescription("Skip ${night.label}")) }
