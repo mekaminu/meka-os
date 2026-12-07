@@ -245,10 +245,11 @@ class MoneyPlanMoreScreensTest {
         }
         if (compose.onAllNodes(hasTestTag("money-nospend-dots") and androidx.compose.ui.test.hasClickAction())
                 .fetchSemanticsNodes().isNotEmpty()) fail("the no-spend dots only show the week; they shouldn't be a target")
-        startBothChallenges(core)
         assertTrue(shows("money-cap-row"), "Cap a category for the month should follow the tiles")
         val tv = core.moneyView.value.travel ?: fail("the card's week abroad should make PAYING ABROAD")
         if (MoneyPlanMore.abroadTiles(tv) == null) fail("PAYING ABROAD should have the card's row: ${tv.tip}")
+        // Found and fixing week 7, A12 (g2b 9): the untouched tiles, as the forecast's shots show them; the hand's
+        // started state is its own by-hand shot at the end.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-cover"))
         scrollTo("money-abroad-fees")
         assertTrue(showsText(MoneyPlanMore.ABROAD_HEAD) && showsText("£1.80"), "the year's foreign fees should be the big tile")
@@ -265,6 +266,7 @@ class MoneyPlanMoreScreensTest {
             "the last fee should be on Tue 20 Oct, the day the other Money shots' statements end")
         assertTrue(MoneyShotMonth.CURRENT.trimEnd().lines().last().startsWith(LAST_DAY), "the shots' month should end on $LAST_DAY too")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-abroad-tiles-cover"))
+        startedByHand(core, "plan-challenges-by-hand-cover")
     }
 
     /**
@@ -313,8 +315,7 @@ class MoneyPlanMoreScreensTest {
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
         assertPlanOneGold(core, "plan-challenges-tiles-unfolded")
-        // A12: the same state as the cover's shot ("Stop counting", "£60 of £60"), never the untouched tiles.
-        startBothChallenges(core)
+        // A12: the same untouched state as the cover's shot and the forecast's shots; the started one is by hand.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-unfolded"))
         scrollTo("money-abroad-fees")
         assertTrue(showsText(MoneyPlanMore.FEES_LABEL))
@@ -324,5 +325,22 @@ class MoneyPlanMoreScreensTest {
         if (!ScreenShots.wholeOnScreen(compose, "money-abroad-fees")) fail("PAYING ABROAD's fees tile isn't wholly in the shot")
         if (!ScreenShots.wholeOnScreen(compose, "money-abroad-payments-toggle")) fail("PAYING ABROAD's last row isn't wholly in the shot")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-abroad-tiles-unfolded"))
+        startedByHand(core, "plan-challenges-by-hand-unfolded")
+    }
+
+    /**
+     * Found and fixing week 7, A12 (g2b 9): the cover's forecast shots showed the challenges untouched ("Not set", empty
+     * days) while the open Fold's challenge and abroad shots, with no by-hand in their names, showed them started
+     * ("£60", "Stop counting"). Every plain shot now shows the untouched tiles, on both sizes; the hand starts both
+     * challenges last and that state is its own `*-by-hand-*` shot, the same on the cover and the open Fold.
+     */
+    private fun startedByHand(core: MekaCore, name: String) {
+        scrollTo("money-challenge-tiles")
+        assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET),
+            "$name: every shot before the hand's should show the challenges untouched")
+        startBothChallenges(core)
+        scrollTo("money-challenge-tiles")
+        assertPlanOneGold(core, name)
+        ScreenShots.reshootAfterHand(compose, "money", name)
     }
 }
