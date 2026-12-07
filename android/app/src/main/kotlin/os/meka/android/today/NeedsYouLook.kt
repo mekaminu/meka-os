@@ -183,15 +183,18 @@ internal fun NeedsYouHead(text: String, modifier: Modifier = Modifier) {
  * One person or group: the avatar's letters, the name and time, the one-line gist and the badge; a tap opens the
  * chat's own card under it (expand spring + fade; fades only with reduced motion), a second tap closes it. A swipe right
  * on the row ([onSwipeDone]) washes in the gold Done layer, ticks when armed and lets go as Done (the row springs back as
- * it leaves); TalkBack offers Done as an action instead.
+ * it leaves); TalkBack offers Done as an action instead. Inside an open group's box ([inBox]) the row sits on the box's
+ * surface, parted from the one above by the box's hairline, with no card edge of its own: Light drew each row as an
+ * outlined card with the old hairlines still between them, Dark plain rows (walk-through 2026-12-06 A13, g1b 5).
  */
 @Composable
 internal fun NeedsYouMessageRowView(
     row: NeedsYouMessageRow, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier,
-    onSwipeDone: (() -> Unit)? = null, content: @Composable () -> Unit,
+    onSwipeDone: (() -> Unit)? = null, inBox: Boolean = false, content: @Composable () -> Unit,
 ) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
+    val shape = RoundedCornerShape(MekaRadius.m)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val threshold = with(density) { MekaChoreography.swipeArmDistanceDp.dp.toPx() }
@@ -212,7 +215,7 @@ internal fun NeedsYouMessageRowView(
         )
         Column(
             Modifier.fillMaxWidth().offset { IntOffset(dx.roundToInt(), 0) }
-                .clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface),
+                .clip(shape).then(if (inBox) Modifier else Modifier.lightCardEdge(shape)).background(Meka.colors.surface),
         ) {
             Row(
                 Modifier.fillMaxWidth()

@@ -1229,7 +1229,7 @@ internal fun NeedsYouColumn(
             item(key = "triage-chat-${chat.key}") {
                 NeedsYouMessageRowView(NeedsYouLayoutRules.row(chat), openChat == chat.key, { openChat = if (openChat == chat.key) null else chat.key },
                     Modifier.animateItem().then(inBoxRow(i == 0 && sendAll == null)).appear(rememberAppearance(2 + i, play)),
-                    onSwipeDone = { moves.onTriageChat(chat, ChatFinishTap.DONE) }) {
+                    onSwipeDone = { moves.onTriageChat(chat, ChatFinishTap.DONE) }, inBox = boxed) {
                     val m = Modifier
                 val fullCard: @Composable () -> Unit = {
                 val cardFor: @Composable (TriageCard, Modifier) -> Unit = { card, m ->

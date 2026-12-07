@@ -199,7 +199,7 @@ class NeedsYouGroupsScreensTest {
                             NeedsYouGroupBoxEnd()
                         }
                         if (o && g == NeedsYouGroup.MESSAGES) {
-                            messages.forEachIndexed { i, m -> NeedsYouMessageRowView(m, false, {}, box.row(i == 0)) {} }
+                            messages.forEachIndexed { i, m -> NeedsYouMessageRowView(m, false, {}, box.row(i == 0), inBox = true) {} }
                             NeedsYouGroupBoxEnd()
                         }
                         if (o && g == NeedsYouGroup.FYI) {
@@ -241,9 +241,29 @@ class NeedsYouGroupsScreensTest {
         if (inHead != inGap) fail("$name: ${g.title}'s head is split from its box (the gap under it is $inGap, the head $inHead)")
     }
 
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 5): in Light each message was an outlined card with the box's old hairlines still
+     * between the cards, in Dark plain rows. A row in the box has no edge of its own: the pixel on its left side, half
+     * way down, is the box's surface, as 4 dp further out.
+     */
+    private fun assertRowsPlain(name: String) {
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode()
+        val shot = compose.onNodeWithTag("screen").captureToImage().toPixelMap()
+        compose.onAllNodesWithTag(NEEDS_YOU_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes().forEachIndexed { i, row ->
+            val d = row.layoutInfo.density.density
+            val b = row.boundsInRoot
+            val y = ((b.top + b.bottom) / 2f - screen.boundsInRoot.top).toInt()
+            val x = (b.left - screen.boundsInRoot.left + 0.5f * d).toInt()
+            val side = shot[x, y]
+            val box = shot[(x - 4 * d).toInt(), y]
+            if (side != box) fail("$name: message row ${i + 1} draws its own card edge in the box ($side beside the box's $box)")
+        }
+    }
+
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         listOf(NeedsYouGroup.DECIDE, NeedsYouGroup.MESSAGES).forEach { assertJoined(name, it) }
+        assertRowsPlain(name)
         val ends = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
         if (ends != 2) fail("$name: $ends rounded box feet for the two open groups, not 2")
         if (!onScreen("1 to decide · 3 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail")) fail("$name: the header's counts aren't shown")
