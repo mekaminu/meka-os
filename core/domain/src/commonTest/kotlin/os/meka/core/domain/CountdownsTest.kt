@@ -416,6 +416,17 @@ class CountdownAddSheetTest {
     }
 
     @Test
+    fun theEveryYearExampleIsOnTheSameDateEachYear() {
+        // Walk-through 2026-12-06 A11: "Pancake day 17 Feb every year" taught a fixed date for a day that moves with
+        // Easter. The example is a fixed one, read as every year, and the quotes are the app's curly ones.
+        assertFalse("Pancake" in CountdownAddRules.NOTE || "Pancake" in CountdownRules.ADD_DESCRIPTION)
+        assertEquals(CountdownEntry("Bonfire night", 11, 5, 0), CountdownRules.read("Bonfire night 5 Nov every year", CivilDate.toEpochDay(2026, 11, 12)))
+        for (line in listOf(CountdownAddRules.NOTE, CountdownRules.NOT_READ, CountdownRules.NO_NAME, DocumentRules.NOT_READ, DocumentRules.BAD_DATE)) {
+            assertFalse('"' in line, line)
+        }
+    }
+
+    @Test
     fun addLightsOnlyWithWords() {
         assertFalse(CountdownAddRules.canAdd(""))
         assertFalse(CountdownAddRules.canAdd("   "))

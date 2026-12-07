@@ -9,7 +9,7 @@ import os.meka.core.sync.fv
  * children, the sleeps) to a holiday, a birthday, an anniversary or Christmas. The next one sits large with a ring and
  * its number; the rest are two-column cards, soonest first; a tap shows one full screen for the kids.
  *
- * Meka's own countdowns are typed once ("Holiday 13 Feb", "Sports day 3 July 2027", "Pancake day 17 Feb every year");
+ * Meka's own countdowns are typed once ("Holiday 13 Feb", "Sports day 3 July 2027", "Bonfire night 5 Nov every year");
  * the birthdays and anniversaries in Gifts, the trips still ahead in Trips and Christmas appear by themselves (an
  * automatic one can be hidden, and shown again). One countdown can be chosen to show on Today. Plain, non-AI rules.
  *
@@ -114,7 +114,7 @@ data class CountdownAdded(val line: String, val refused: Boolean)
 object CountdownAddRules {
     const val TITLE = "Add a countdown"
     const val ADD = "Add"
-    const val NOTE = "A name and a date, like \"Sports day 3 July\". Add \"every year\" for one that comes round each year, like \"Pancake day 17 Feb every year\"."
+    const val NOTE = "A name and a date, like “Sports day 3 July”. Add “every year” for one on the same date each year, like “Bonfire night 5 Nov every year”."
 
     val sheet: GoalAddSheet = GoalAddSheet(TITLE, CountdownRules.ADD_HINT, CountdownRules.ADD_DESCRIPTION, NOTE, ADD)
 
@@ -136,9 +136,9 @@ object CountdownRules {
 
     /** One example on one line; TalkBack and VoiceOver read [ADD_DESCRIPTION]. */
     const val ADD_HINT = "Holiday 13 Feb"
-    const val ADD_DESCRIPTION = "Add a countdown, for example Holiday 13 Feb, or Pancake day 17 Feb every year"
-    const val NOT_READ = "Navilife couldn't read a date in that. Try \"Holiday 13 Feb\" or \"Sports day 3 July 2027\"."
-    const val NO_NAME = "Give it a name as well, like \"Holiday 13 Feb\"."
+    const val ADD_DESCRIPTION = "Add a countdown, for example Holiday 13 Feb, or Bonfire night 5 Nov every year"
+    const val NOT_READ = "Navilife couldn't read a date in that. Try “Holiday 13 Feb” or “Sports day 3 July 2027”."
+    const val NO_NAME = "Give it a name as well, like “Holiday 13 Feb”."
     const val PASSED = "That date has already passed."
     const val TOO_MANY = "That's as many countdowns as Navilife keeps. Remove one first."
     /**
@@ -194,7 +194,7 @@ object CountdownRules {
 
     /**
      * What one typed line says, or null when there's no day and month in it. "Holiday 13 Feb", "13th February:
-     * holiday", "Sports day 3/7/2027", "Pancake day 17 Feb every year". With no year it's the next time that date
+     * holiday", "Sports day 3/7/2027", "Bonfire night 5 Nov every year". With no year it's the next time that date
      * comes ([year] filled in) unless "every year" (or yearly, annually) says it repeats ([year] 0). The name may be ""
      * (the caller refuses it).
      */

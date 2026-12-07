@@ -4544,7 +4544,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(notCal.refused)
         XCTAssertEqual(notCal.line, BinCouncilRules.shared.NOT_A_CALENDAR)
         XCTAssertNil(core.binsView.value.councilLine)
-        XCTAssertEqual(core.binsView.value.footLine, rules.COUNCIL)
+        XCTAssertTrue(core.binsView.value.footLine.hasPrefix("Typed by you. For a Christmas week, type a one-off"))
         let typed = try await core.useTypedBins()
         XCTAssertEqual(typed.line, BinCouncilRules.shared.NOTHING_TO_UNDO)
         XCTAssertEqual(BinCouncilRules.shared.names(summary: "Black bin and food caddy collection"), ["Black bin", "Food caddy"])

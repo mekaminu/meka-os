@@ -6613,7 +6613,7 @@ class MekaCore(
     // ---- Countdowns (V1, slice 1; Ask → Life → Countdowns) ----
 
     /**
-     * Adds one typed countdown ("Holiday 13 Feb", "Pancake day 17 Feb every year"; [os.meka.core.domain.CountdownRules.read]);
+     * Adds one typed countdown ("Holiday 13 Feb", "Bonfire night 5 Nov every year"; [os.meka.core.domain.CountdownRules.read]);
      * the same name again updates it. Refused (nothing written) without a date, a name, or for a date gone by.
      */
     suspend fun addCountdown(text: String): os.meka.core.domain.CountdownAdded = onCore { countdowns.add(text) }

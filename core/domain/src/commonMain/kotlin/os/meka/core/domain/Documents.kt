@@ -140,8 +140,8 @@ object DocumentRules {
     // Walk-through week 6, A17: how to add one is said once, by "+ Add a document" right under it ("Its name and the day
     // it runs out"), so the blank Vault's line is the fact alone.
     const val EMPTY_LINE = "No documents yet."
-    const val NOT_READ = "Navilife couldn't read that. Try \"Passport expires 3 Mar 2029\" or \"Railcard 05/2027\"."
-    const val BAD_DATE = "Navilife couldn't read that date. Try \"3 Mar 2029\" or \"05/2029\"."
+    const val NOT_READ = "Navilife couldn't read that. Try “Passport expires 3 Mar 2029” or “Railcard 05/2027”."
+    const val BAD_DATE = "Navilife couldn't read that date. Try “3 Mar 2029” or “05/2029”."
     const val NOTE = "Names and dates only: Navilife keeps no document numbers. Open a document to add a copy (a photo or PDF), encrypted on this device first."
 
     // Walk-through week 5, A17: no open input box on the Vault's page. "+ Add a document" is a card row opening a

@@ -144,6 +144,31 @@ class BinsTest {
     }
 
     @Test
+    fun theCouncilSheetsChristmasExampleIsACollectionOfHisOwn() {
+        // Walk-through 2026-12-06 A11: the fixed "Black bin Sat 2 Jan instead of 29 Dec" sat under a black bin collected
+        // 22 Dec and 5 Jan; 29 Dec was the recycling's week. The example is now his own Christmas-week collection.
+        val today = d(11, 1)
+        val bins = listOf(bin("Black bin", 2, 2, d(10, 27)), bin("Recycling", 2, 2, d(11, 3)))
+        assertEquals("Recycling Sat 2 Jan instead of Tue 29 Dec", BinRules.christmasExample(bins, today, HolidayCalendar.NONE))
+        val v = BinRules.view(bins, today, HolidayCalendar.NONE)
+        assertEquals("Typed by you. For a Christmas week, type a one-off, like “Recycling Sat 2 Jan instead of Tue 29 Dec”. " +
+            "Or use the council's own bin calendar (.ics) from its bin-day page.", v.footLine)
+        assertFalse("Use the council's dates" in v.footLine)
+        // What it teaches is read as a one-off for that bin, on a day it really goes.
+        val read = BinRules.readMove("Recycling Sat 2 Jan instead of Tue 29 Dec", today, bins, HolidayCalendar.NONE)
+        assertTrue(read is BinRules.MoveRead.Move)
+        assertEquals(listOf("Recycling"), (read as BinRules.MoveRead.Move).bins.map { it.name })
+        // A bank holiday's later day is the one named; a Saturday collection moves to the next Saturday.
+        val tue = listOf(bin("Black bin", 2, 2, d(1, 12, 2027)))
+        assertEquals("Black bin Sat 2 Jan instead of Wed 30 Dec", BinRules.christmasExample(tue, d(12, 1), christmas))
+        assertEquals("Garden waste Sat 2 Jan instead of Sat 26 Dec",
+            BinRules.christmasExample(listOf(bin("Garden waste", 6, 1, d(12, 5))), d(12, 1), HolidayCalendar.NONE))
+        // No bins collected over Christmas: the plain line, which names no day.
+        assertEquals(BinRules.COUNCIL, BinRules.view(listOf(bin("Garden waste", 3, 4, d(12, 9))), d(12, 1), HolidayCalendar.NONE).footLine)
+        assertFalse(BinRules.COUNCIL.any { it.isDigit() })
+    }
+
+    @Test
     fun christmasOneOffsMoveOrDropOneCollectionEverywhereThePatternShows() {
         world.clock.nowMs = cal.toEpochMs(d(12, 21), 10 * 60) // Mon 21 Dec
         bFold.add("Black bin Tue fortnightly from 12 Jan", christmas) // 29 Dec is a black bin week
