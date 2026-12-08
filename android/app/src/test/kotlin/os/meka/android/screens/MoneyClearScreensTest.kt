@@ -132,6 +132,17 @@ class MoneyClearScreensTest {
         scrollTo("money-clear-card")
     }
 
+    /**
+     * Walk-through 2026-12-06 A15: nothing on Clear my cards but Plan's lead is gold: the chosen order chip, the Debt-free
+     * date and an outlined Use this plan read in the strong ink; [atLeast] of them are checked.
+     */
+    private fun assertCardNotGold(shot: String, atLeast: Int) {
+        val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(gold == 0, "$shot: $gold of Clear my cards' chips, tiles or outlines in gold")
+        val checked = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(checked >= atLeast, "$shot: only $checked of Clear my cards' chips, tiles and outlines checked for gold")
+    }
+
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun planClearsTheCardsInEitherOrderAndMakesItAGoal() {
         val core = open()
@@ -144,6 +155,7 @@ class MoneyClearScreensTest {
         tap("money-clear-order-${MoneyClear.BY_SMALL}")
         assertTrue(showsText("Smallest-first clears"), "smallest first should say it costs more")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-clear-cover.png")
+        assertCardNotGold("money-plan-clear-cover", atLeast = 3)
         // Walk-through 2026-11-15, A15: the Debt-free tile never leaves "mo" alone ("Dec 2027 · 14 / mo").
         // 2026-11-22, A22: nor ends a line on its dot ("Dec 2027 · / 14 mo"); the tile is laid by DotListText.
         compose.onAllNodesWithTag("money-clear-free", useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
@@ -167,5 +179,6 @@ class MoneyClearScreensTest {
         plan(core)
         assertTrue(showsText("Rewards card") && showsText("Platinum card"))
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-clear-unfolded.png")
+        assertCardNotGold("money-plan-clear-unfolded", atLeast = 3)
     }
 }

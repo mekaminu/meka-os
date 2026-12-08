@@ -43,6 +43,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.core.domain.MoneyClear
 import os.meka.core.domain.MoneyClearBase
 import os.meka.core.domain.MoneyClearRow
+import os.meka.core.domain.MoneyPlanCardGold
 
 /**
  * Money redesign, Plan (mockup `docs/design/money/`, Plan): **Clear my cards** as one card. Each credit card with its rate,
@@ -83,13 +84,16 @@ internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier,
         )
         if (v.orders.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                for (c in v.orders) MoneyChip(c.label, on = c.on, tag = "money-clear-order-${c.key}", description = c.spoken) {
+                // Walk-through 2026-12-06 A15: the chosen order is ringed in the strong ink, not a gold fill beside Plan's lead.
+                for (c in v.orders) MoneyChip(c.label, on = c.on, tag = "money-clear-order-${c.key}", description = c.spoken, gold = MoneyPlanCardGold.ORDER_CHIP_IS_GOLD) {
                     if (!c.on) { onTick(); order = c.key }
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            ClearTile(v.freeLabel, v.free, if (v.freeLit) Meka.colors.money3 else Meka.colors.accent, reduced, "money-clear-free", Modifier.weight(1f))
+            // A15: the Debt-free date in the strong ink (amber when it doesn't fit), not gold.
+            ClearTile(v.freeLabel, v.free, if (v.freeLit) Meka.colors.money3 else planChartInk(MoneyPlanCardGold.DEBT_FREE_IS_GOLD), reduced, "money-clear-free",
+                Modifier.weight(1f).semantics { litGold = MoneyPlanCardGold.DEBT_FREE_IS_GOLD && !v.freeLit })
             ClearTile(v.interestLabel, v.interest, Meka.colors.textPrimary, reduced, "money-clear-interest", Modifier.weight(1f))
         }
         Crossfade(v.vsMin, animationSpec = MekaMotion.appear(reduced), label = "money-clear-min") { l ->
@@ -111,11 +115,13 @@ internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier,
         val goal = v.goalTitle
         Text(
             MoneyClear.USE, style = MekaType.captionStrong,
-            // Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when Make it a goal leads.
-            color = when { goal == null -> Meka.colors.textTertiary; gold -> Meka.colors.onAccent; else -> Meka.colors.accent },
+            // Walk-through 2026-12-01 A16: Plan's one gold button when it leads; 2026-12-06 A15: else outlined in the
+            // hairline with strong words, not gold.
+            color = when { goal == null -> Meka.colors.textTertiary; gold -> Meka.colors.onAccent; else -> planChartInk(MoneyPlanCardGold.OUTLINE_IS_GOLD) },
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                 .background(when { goal == null -> Meka.colors.surfaceRaised; gold -> Meka.colors.accent; else -> Meka.colors.surface })
-                .then(if (goal != null && !gold) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+                .then(if (goal != null && !gold) Modifier.border(1.dp, if (MoneyPlanCardGold.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.hairline, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+                .then(if (goal != null && !gold) Modifier.semantics { litGold = MoneyPlanCardGold.OUTLINE_IS_GOLD } else Modifier)
                 .clickable(role = Role.Button) { onPlan(v.payPence, order) }
                 .semantics { contentDescription = "${MoneyClear.USE}: ${goal ?: MoneyClear.NOT_AT_PACE}"; moneyPlanGold = gold && goal != null }
                 .testTag("money-clear-use")

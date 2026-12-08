@@ -55,7 +55,7 @@ struct MoneySaveCardView: View {
                         VStack(spacing: 0) {
                             Spacer(minLength: 0)
                             UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4, style: .continuous)
-                                .fill(b.last ? palette.accent : palette.accent.opacity(0.28))
+                                .fill(planInk(MoneyPlanCardGold.shared.SAVE_TOTAL_IS_GOLD, palette).opacity(b.last ? 1 : 0.28)) // A15: not gold
                                 .frame(height: g.size.height * min(max(b.share, 0.04), 1))
                         }
                     }
@@ -68,7 +68,7 @@ struct MoneySaveCardView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(v.bars.map(\.label).joined(separator: ", "))
             HStack(alignment: .lastTextBaseline, spacing: MekaSpace.xs) {
-                Text(v.total).font(MekaType.greeting).foregroundStyle(palette.accent).contentTransition(.numericText())
+                Text(v.total).font(MekaType.greeting).foregroundStyle(planInk(MoneyPlanCardGold.shared.SAVE_TOTAL_IS_GOLD, palette)).contentTransition(.numericText())
                 Text(v.end).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             if !v.split.isEmpty {
@@ -92,10 +92,11 @@ struct MoneySaveCardView: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.captionStrong)
-            .foregroundStyle(gold ? palette.onAccent : palette.accent)
+            .foregroundStyle(gold ? palette.onAccent : planInk(MoneyPlanCardGold.shared.OUTLINE_IS_GOLD, palette))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(gold ? palette.accent : palette.surface, in: Capsule())
-            .overlay(Capsule().stroke(palette.accent, lineWidth: gold ? 0 : 1))
+            // Walk-through 2026-12-06 A15: when another leads, outlined in the hairline with strong words, not gold.
+            .overlay(Capsule().stroke(MoneyPlanCardGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.hairline, lineWidth: gold ? 0 : 1))
             .accessibilityLabel("\(MoneySave.shared.MAKE_GOAL): \(v.goalTitle)")
             // Layout rule (c): how this is worked out is said once, behind Plan's foot ⓘ (MoneyTabs.info).
         }

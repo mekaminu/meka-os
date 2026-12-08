@@ -172,6 +172,11 @@ class MoneySaveScreensTest {
             "$spare is said more than once on the save card")
         assertTrue(showsText("12 months"), "the For row doesn't say 12 months once it's chosen")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-save-cover.png")
+        // Walk-through 2026-12-06 A15: the save card's total and bars read in the strong ink, not gold beside Plan's lead.
+        val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(0, gold, "money-plan-save-cover: $gold of the save card's total, bars or outline in gold")
+        val checked = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(checked >= 2, "money-plan-save-cover: only $checked of the save card's total and bars checked for gold")
         tap("money-save-goal")
         // The goal is made on the core (off the main thread): give it a moment, then it's in Goals with a £ number.
         fun made() = core.goalsView.value.goals.any { it.title == "Save ${MoneyRules.fmt(start * 12)} by Oct 2027" && it.metric?.unit == "£" }

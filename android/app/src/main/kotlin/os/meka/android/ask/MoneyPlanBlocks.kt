@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
@@ -262,17 +264,22 @@ private fun IdeaPill(label: String, color: Color, tag: String, onClick: () -> Un
 /**
  * A small choice chip (What if I save's months and rates; the mockup's 13 px chips): the drawn pill is the text plus
  * 8 dp, the tap target still 48 dp; the chosen one fills with the accent (the appear tween, snapped with reduced motion).
+ * With [gold] false (walk-through 2026-12-06 A15, Plan's Clear my cards order) the chosen one is the raised fill ringed
+ * in the strong ink with strong words, so the page's lead button stays its one gold; the chip says so for the checks.
  */
 @Composable
-internal fun MoneyChip(label: String, on: Boolean, tag: String, description: String = label, onClick: () -> Unit) {
+internal fun MoneyChip(label: String, on: Boolean, tag: String, description: String = label, gold: Boolean = true, onClick: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "$tag-fill")
-    val ink by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "$tag-ink")
+    val fill by animateColorAsState(if (on && gold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "$tag-fill")
+    val ink by animateColorAsState(if (on && gold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "$tag-ink")
+    val ring by animateColorAsState(if (on && !gold) Meka.colors.textPrimary else Meka.colors.textPrimary.copy(alpha = 0f), MekaMotion.appear(reduced), label = "$tag-ring")
     Box(Modifier.testTag(tag).clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = description; if (on) stateDescription = "Selected" }.minTouch(),
+        .semantics { contentDescription = description; if (on) stateDescription = "Selected" }
+        .then(if (gold) Modifier else Modifier.semantics { litGold = false }).minTouch(),
         contentAlignment = Alignment.Center) {
         Text(label, style = MekaType.caption, color = ink, maxLines = 1,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
+                .then(if (gold) Modifier else Modifier.border(1.dp, ring, RoundedCornerShape(MekaRadius.pill)))
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
     }
 }

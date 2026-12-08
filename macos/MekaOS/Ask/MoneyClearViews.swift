@@ -51,7 +51,7 @@ struct MoneyClearCardView: View {
                 }
             }
             HStack(spacing: MekaSpace.xs) {
-                tile(v.freeLabel, v.free, v.freeLit ? palette.money3 : palette.accent)
+                tile(v.freeLabel, v.free, v.freeLit ? palette.money3 : planInk(MoneyPlanCardGold.shared.DEBT_FREE_IS_GOLD, palette)) // A15: not gold
                 tile(v.interestLabel, v.interest, palette.textPrimary)
             }
             Text(v.vsMin).font(MekaType.caption).foregroundStyle(palette.money3)
@@ -77,10 +77,11 @@ struct MoneyClearCardView: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.captionStrong)
-            .foregroundStyle(goal == nil ? palette.textTertiary : (gold ? palette.onAccent : palette.accent))
+            .foregroundStyle(goal == nil ? palette.textTertiary : (gold ? palette.onAccent : planInk(MoneyPlanCardGold.shared.OUTLINE_IS_GOLD, palette)))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(goal == nil ? palette.surfaceRaised : (gold ? palette.accent : palette.surface), in: Capsule())
-            .overlay(Capsule().stroke(palette.accent, lineWidth: goal != nil && !gold ? 1 : 0))
+            // Walk-through 2026-12-06 A15: when it isn't Plan's lead, outlined in the hairline with strong words, not gold.
+            .overlay(Capsule().stroke(MoneyPlanCardGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.hairline, lineWidth: goal != nil && !gold ? 1 : 0))
             .accessibilityLabel("\(MoneyClear.shared.USE): \(goal ?? MoneyClear.shared.NOT_AT_PACE)")
             // Layout rule (c): how this is worked out is said once, behind Plan's foot ⓘ (MoneyTabs.info).
         }
@@ -130,9 +131,11 @@ struct MoneyClearCardView: View {
         .buttonStyle(MekaPressStyle())
         .font(MekaType.caption)
         .lineLimit(1)
-        .foregroundStyle(c.on ? palette.onAccent : palette.textPrimary)
+        .foregroundStyle(c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? palette.onAccent : palette.textPrimary)
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-        .background(c.on ? palette.accent : palette.surfaceRaised, in: Capsule())
+        // Walk-through 2026-12-06 A15: the chosen order is the raised fill ringed in the strong ink, not a gold fill.
+        .background(c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
+        .overlay(Capsule().stroke(palette.textPrimary, lineWidth: c.on && !MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? 1 : 0))
         .animation(MekaMotion.appear(reduced: reduced), value: c.on)
         .accessibilityLabel(c.spoken)
         .accessibilityAddTraits(c.on ? .isSelected : [])

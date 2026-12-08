@@ -52,6 +52,7 @@ import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.EvenRows
 import os.meka.core.domain.MoneyPlanChartGold
+import os.meka.core.domain.MoneyPlanCardGold
 import os.meka.core.domain.MoneySave
 import os.meka.core.domain.MoneySaveBase
 import os.meka.core.domain.MoneySaveBar
@@ -113,7 +114,9 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, g
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Crossfade(v.total, animationSpec = MekaMotion.appear(reduced), label = "money-save-total") { t ->
-                Text(t, style = MekaType.greeting, color = Meka.colors.accent, modifier = Modifier.testTag("money-save-total"))
+                // A15: the total in the strong ink, not gold beside Plan's one gold button.
+                Text(t, style = MekaType.greeting, color = planChartInk(MoneyPlanCardGold.SAVE_TOTAL_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyPlanCardGold.SAVE_TOTAL_IS_GOLD }.testTag("money-save-total"))
             }
             Text(moneyShown(v.end), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xxs))
         }
@@ -133,9 +136,11 @@ internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, g
         }
         Text(
             // Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when another leads (MoneyPlanLayout.lead).
-            MoneySave.MAKE_GOAL, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else Meka.colors.accent,
+            // 2026-12-06 A15: when another leads, outlined in the hairline with strong words, not gold.
+            MoneySave.MAKE_GOAL, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else planChartInk(MoneyPlanCardGold.OUTLINE_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (gold) Meka.colors.accent else Meka.colors.surface)
-                .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)))
+                .then(if (gold) Modifier else Modifier.border(1.dp, if (MoneyPlanCardGold.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.hairline, RoundedCornerShape(MekaRadius.pill))
+                    .semantics { litGold = MoneyPlanCardGold.OUTLINE_IS_GOLD })
                 .clickable(role = Role.Button) { onGoal(v.amountPence, months, rate) }
                 .semantics { contentDescription = "${MoneySave.MAKE_GOAL}: ${v.goalTitle}"; moneyPlanGold = gold }
                 .testTag("money-save-goal")
@@ -177,13 +182,17 @@ internal fun EvenChipRows(gap: Dp, modifier: Modifier = Modifier, rowGap: Dp = 0
     }
 }
 
-/** One month's bar, growing to its share of the last month's total; the last one in the accent. */
+/**
+ * One month's bar, growing to its share of the last month's total; the last one solid, the rest faint, in the strong ink
+ * (walk-through 2026-12-06 A15: they were gold beside Plan's one gold button).
+ */
 @Composable
 private fun SaveBar(b: MoneySaveBar, i: Int, reduced: Boolean, modifier: Modifier) {
     val h by animateFloatAsState(b.share.toFloat().coerceIn(0.04f, 1f), MekaMotion.appear(reduced), label = "money-save-bar-$i")
     Box(
         modifier.fillMaxHeight(h).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-            .background(if (b.last) Meka.colors.accent else Meka.colors.accent.copy(alpha = 0.28f)),
+            .background(planChartInk(MoneyPlanCardGold.SAVE_TOTAL_IS_GOLD).let { if (b.last) it else it.copy(alpha = 0.28f) })
+            .semantics { litGold = MoneyPlanCardGold.SAVE_TOTAL_IS_GOLD },
     )
 }
 
