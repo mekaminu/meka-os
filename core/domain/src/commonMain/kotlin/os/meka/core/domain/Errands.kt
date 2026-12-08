@@ -78,7 +78,6 @@ object ErrandRules {
     const val HINT = "Tesco: milk, batteries"
     const val EMPTY_SUMMARY = "No errands waiting"
     const val REFUSED = "Say where first: “Tesco: milk, batteries” or “when I'm near the post office: parcel”"
-    const val NOTE = "Errands wait for a place, not a time. Type the place, a colon, then what to do there; separate several with commas."
 
     private val LEAD = Regex(
         "^(?:remind me\\s+(?:to\\s+)?)?(?:(?:when|whenever|next time|once|if)\\s+(?:i'm|im|i am)\\s+)?(?:near|at|by|in|passing)\\s+(.+)$",

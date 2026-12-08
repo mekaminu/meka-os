@@ -60,7 +60,6 @@ class ErrandsPageTest {
         val p = ErrandsPageRules.page(v)
         assertTrue(ErrandsPageRules.blank(v))
         assertFalse(ErrandsPageRules.showsTiles(v))
-        assertFalse(ErrandsPageRules.showsNote(v))
         assertEquals(0, p.tileCount)
         assertEquals(0, p.cards.size)
         assertEquals(ErrandsPageRules.EMPTY_LINE, ErrandsPageRules.summary(v))
@@ -72,9 +71,10 @@ class ErrandsPageTest {
         val fold = ErrandsPageRules.page(v, off)
         assertEquals(0, fold.cards.size)
         assertEquals(ErrandsPageRules.INFO_NEAR, fold.info)
-        // One errand brings the tiles, the cards and the note back.
+        // One errand brings the tiles and the cards back; the typing help stays behind the ⓘ (walk-through 2026-12-06 A15).
         assertFalse(ErrandsPageRules.blank(view))
-        assertTrue(ErrandsPageRules.showsNote(view))
+        assertTrue("Tesco: milk, batteries" in ErrandsPageRules.page(view).info)
+        assertTrue("a colon" in ErrandsPageRules.INFO_NEAR)
         assertEquals(view.summary, ErrandsPageRules.summary(view))
         assertEquals(3, ErrandsPageRules.page(view).tileCount)
     }

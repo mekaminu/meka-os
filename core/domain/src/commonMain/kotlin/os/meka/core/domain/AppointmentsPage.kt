@@ -12,7 +12,12 @@ package os.meka.core.domain
  */
 object AppointmentsPageRules {
     const val TITLE = "Appointments"
-    const val INFO = "The dentist, the optician, a haircut… each with how often you go, due from your last visit. When one comes due Needs you asks once whether you've booked it. Navilife books nothing and calls no one."
+    /**
+     * Walk-through 2026-12-06 A15: how to type one ("Haircut every 6 weeks, last 26 Sep") sat in grey under the cards on
+     * every page with appointments; it is said here, behind the title's ⓘ, and nowhere else. Its example dates never
+     * split across lines.
+     */
+    val INFO = DateGlue.kept("The dentist, the optician, a haircut… each with how often you go, due from your last visit. Type what it is, how often and when you last went: “Haircut every 6 weeks, last 26 Sep”; once booked: “Dentist booked Tue 20 Oct 9:30”. When one comes due Needs you asks once whether you've booked it. Navilife books nothing and calls no one.")
     const val ADD_TITLE = "Add to Appointments"
     const val TO_BOOK = "To book"
     const val BOOKED = "Booked"
@@ -69,9 +74,6 @@ object AppointmentsPageRules {
 
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: AppointmentView): Boolean = !blank(view)
-
-    /** Whether the typed-line note sits under the cards: not on a blank page, where the card's one line says it. */
-    fun showsNote(view: AppointmentView): Boolean = !blank(view)
 
     /** Under the header: the view's count ("5 appointments · 1 due"), or [EMPTY_SUMMARY] on a blank page. */
     fun summary(view: AppointmentView): String = if (blank(view)) EMPTY_SUMMARY else view.summary

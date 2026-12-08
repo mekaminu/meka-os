@@ -106,7 +106,6 @@ class AppointmentsPageTest {
         val p = AppointmentsPageRules.page(v, today)
         assertTrue(AppointmentsPageRules.blank(v))
         assertFalse(AppointmentsPageRules.showsTiles(v))
-        assertFalse(AppointmentsPageRules.showsNote(v))
         assertEquals(0, p.tiles.size)
         assertEquals(0, p.cards.size)
         assertEquals(AppointmentsPageRules.EMPTY_SUMMARY, AppointmentsPageRules.summary(v))
@@ -118,10 +117,11 @@ class AppointmentsPageTest {
         assertEquals(listOf(AppointmentsPageRules.ADD_KEPT, AppointmentsPageRules.ADD_BOOKED, AppointmentsPageRules.ADD_COMMON), p.addChoices.map { it.key })
         assertEquals(AppointmentRules.HINT, AppointmentsPageRules.hint(AppointmentsPageRules.ADD_KEPT))
         assertNull(AppointmentsPageRules.hint(AppointmentsPageRules.ADD_COMMON))
-        // One appointment brings the tiles, To book and the note back, and the view's own count.
+        // One appointment brings the tiles and To book back, and the view's own count; how to type one stays behind
+        // the ⓘ (walk-through 2026-12-06 A15).
         val one = view(listOf(physio))
         assertFalse(AppointmentsPageRules.blank(one))
-        assertTrue(AppointmentsPageRules.showsNote(one))
+        assertTrue(DateGlue.plain(AppointmentsPageRules.page(one, today).info).contains("Haircut every 6 weeks, last 26 Sep"))
         assertEquals(3, AppointmentsPageRules.page(one, today).tiles.size)
         assertEquals(one.summary, AppointmentsPageRules.summary(one))
         assertEquals(AppointmentsPageRules.TO_BOOK, AppointmentsPageRules.page(one, today).cards.first().key)

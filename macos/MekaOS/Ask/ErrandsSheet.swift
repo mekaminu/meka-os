@@ -93,10 +93,6 @@ struct ErrandsSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        if page.tileCount > 0 {
-                            Text(ErrandRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
                 .frame(maxHeight: 420)

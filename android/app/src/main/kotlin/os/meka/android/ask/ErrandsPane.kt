@@ -65,7 +65,6 @@ import os.meka.core.domain.ErrandAdded
 import os.meka.core.domain.ErrandGroup
 import os.meka.core.domain.ErrandPlaceRules
 import os.meka.core.domain.ErrandRow
-import os.meka.core.domain.ErrandRules
 import os.meka.core.domain.ErrandsPageRules
 import os.meka.core.facade.MekaCore
 
@@ -182,12 +181,6 @@ fun ErrandsPane(core: MekaCore, onClose: () -> Unit) {
                         onMore = { haptics.tick(); allCard = c.key },
                         onRow = { r -> haptics.tick(); spotSaid = null; rowKey = r.key },
                     )
-                }
-            }
-            if (ErrandsPageRules.showsNote(v)) {
-                item(key = "note") {
-                    Text(ErrandRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
                 }
             }
         }

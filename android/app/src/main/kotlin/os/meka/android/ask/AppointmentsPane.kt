@@ -140,12 +140,6 @@ fun AppointmentsPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            if (AppointmentsPageRules.showsNote(v)) {
-                item(key = "note") {
-                    Text(AppointmentRules.NOTE_SHOWN, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-                }
-            }
         }
         // + Add: something kept up with, a booked visit (each a field), or a common one in one tap.
         LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {

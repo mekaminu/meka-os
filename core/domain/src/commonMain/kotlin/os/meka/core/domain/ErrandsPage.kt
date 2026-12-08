@@ -13,7 +13,11 @@ package os.meka.core.domain
  */
 object ErrandsPageRules {
     const val TITLE = "Errands"
-    const val INFO = "Things that wait for a place, not a time: type the place, then what to do there, and tick each off when it's done. Kept in your own data on both apps; nothing is sent anywhere."
+    /**
+     * Walk-through 2026-12-06 A15: the typing help ("type the place, a colon…") sat in grey under the cards on every
+     * page with errands; it is said here, behind the title's ⓘ, and nowhere else.
+     */
+    const val INFO = "Things that wait for a place, not a time. Type the place, a colon, then what to do there, several separated by commas: “Tesco: milk, batteries”. Tick each off when it's done. Kept in your own data on both apps; nothing is sent anywhere."
     /** The Fold's ⓘ adds the near-me line (the Mac has no location reminders). */
     const val INFO_NEAR = "$INFO On this phone, near-me reminders can nudge you as you arrive at a place you saved."
     const val ADD_TITLE = "Add to Errands"
@@ -40,9 +44,6 @@ object ErrandsPageRules {
 
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: ErrandView): Boolean = !blank(view)
-
-    /** Whether the colon note sits under the cards: not on a blank page, where the card's one line says it. */
-    fun showsNote(view: ErrandView): Boolean = !blank(view)
 
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: ErrandView): String = if (blank(view)) EMPTY_LINE else view.summary

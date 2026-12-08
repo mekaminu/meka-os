@@ -97,10 +97,6 @@ struct AppointmentsSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        if page.tileCount > 0 {
-                            Text(AppointmentRules.shared.NOTE_SHOWN).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
                 .frame(maxHeight: 420)
