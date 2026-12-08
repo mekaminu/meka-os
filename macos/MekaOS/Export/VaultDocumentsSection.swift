@@ -203,7 +203,8 @@ private struct VaultKeySection: View {
                     .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
                     .padding(.top, MekaSpace.m)
                     .staggeredAppear(firstIndex)
-                Text(v.line).font(MekaType.body).foregroundStyle(v.lit ? palette.accent : palette.textPrimary)
+                // Walk-through 2026-12-06 A15: "+ Add a document" is the Vault's one gold; a waiting line is the strong ink.
+                Text(v.line).font(MekaType.body).foregroundStyle(v.lit && VaultGold.shared.KEY_IS_GOLD ? palette.accent : palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.line)
@@ -219,7 +220,7 @@ private struct VaultKeySection: View {
                     Button(VaultKeyRules.shared.ASK_AGAIN) { model.askVaultAgain() }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(VaultGold.shared.KEY_IS_GOLD ? palette.accent : palette.textPrimary)
                         .accessibilityLabel("Ask again for the Vault key")
                 }
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -243,13 +244,13 @@ private struct VaultRequestCard: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(request.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(request.line).font(MekaType.caption).foregroundStyle(palette.accent)
+            Text(request.line).font(MekaType.caption).foregroundStyle(VaultGold.shared.KEY_IS_GOLD ? palette.accent : palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MekaSpace.xs) {
                 Button(VaultKeyRules.shared.ALLOW) { model.allowVaultDevice(request.deviceId) }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(VaultGold.shared.KEY_IS_GOLD ? palette.accent : palette.textPrimary)
                     .accessibilityLabel("\(VaultKeyRules.shared.ALLOW): \(request.title)")
                 Button(VaultKeyRules.shared.REFUSE) { model.refuseVaultDevice(request.deviceId) }
                     .buttonStyle(MekaPressStyle())
@@ -287,7 +288,9 @@ private struct DocumentRowView: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    Text(row.status).font(MekaType.caption).foregroundStyle(row.statusLit ? palette.accent : palette.textSecondary)
+                    // Walk-through 2026-12-06 A15: a lit status is the strong ink, never gold.
+                    Text(row.status).font(MekaType.caption)
+                        .foregroundStyle(!row.statusLit ? palette.textSecondary : VaultGold.shared.STATUS_IS_GOLD ? palette.accent : palette.textPrimary)
                     if let copy = row.copyLine {
                         Text(copy).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                             .contentTransition(.opacity)
@@ -341,7 +344,8 @@ private struct DocumentRowView: View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.caption)
-            .foregroundStyle(lit ? palette.accent : palette.textSecondary)
+            // Walk-through 2026-12-06 A15: Add a copy, Open copy and Open the email in the strong ink, not a second gold.
+            .foregroundStyle(!lit ? palette.textSecondary : VaultGold.shared.COPY_ACTION_IS_GOLD ? palette.accent : palette.textPrimary)
             .accessibilityLabel(spoken)
     }
 }

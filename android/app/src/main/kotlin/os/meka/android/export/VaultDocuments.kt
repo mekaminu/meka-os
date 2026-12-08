@@ -60,6 +60,8 @@ import os.meka.core.domain.VaultFileOpened
 import os.meka.core.domain.VaultFileRules
 import os.meka.core.domain.VaultFileSaid
 import os.meka.core.domain.VaultLockRules
+import os.meka.core.domain.VaultGold
+import os.meka.android.ask.litGold
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.lightCardEdge
 
@@ -136,7 +138,7 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int) {
             Text(LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(firstIndex + 1)))
         }
         // Walk-through week 5, A17: "+ Add a document" is a card row opening the line's sheet, not an open box on the page.
-        GoalAddRowView(DocumentRules.addRow(v.rows.size), Modifier.testTag(VAULT_ADD_ROW_TAG).appear(rememberAppearance(firstIndex + 2))) {
+        GoalAddRowView(DocumentRules.addRow(v.rows.size), Modifier.testTag(VAULT_ADD_ROW_TAG).appear(rememberAppearance(firstIndex + 2)), gold = VaultGold.ADD_ROW_IS_GOLD) {
             said = null; adding = true
         }
         // What was kept, under the row; a refusal is said in the sheet, under the line it's about (A11).
@@ -228,7 +230,9 @@ private fun DocumentRowView(
 ) {
     val reduced = Meka.reducedMotion
     val statusColor by animateColorAsState(
-        if (row.statusLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "doc-status",
+        // Walk-through 2026-12-06 A15: a lit status is the strong ink, never gold ([VaultGold.STATUS_IS_GOLD]).
+        if (!row.statusLit) Meka.colors.textSecondary else if (VaultGold.STATUS_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+        MekaMotion.appear(reduced), label = "doc-status",
     )
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
@@ -243,7 +247,8 @@ private fun DocumentRowView(
         ) {
             Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(LoneWordGlue.kept(row.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-            Text(LoneWordGlue.kept(row.status), style = MekaType.caption, color = statusColor)
+            Text(LoneWordGlue.kept(row.status), style = MekaType.caption, color = statusColor,
+                modifier = if (row.statusLit) Modifier.semantics { litGold = VaultGold.STATUS_IS_GOLD } else Modifier)
             Crossfade(row.copyLine, animationSpec = MekaMotion.appear(reduced), label = "doc-copy") { c ->
                 c?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
             }
@@ -278,12 +283,17 @@ private fun DocumentRowView(
     }
 }
 
-/** One of a row's copy actions: Open copy and Add a copy in the accent, the others secondary. */
+/**
+ * One of a row's copy actions: Open copy, Add a copy and Open the email in the strong ink (walk-through 2026-12-06
+ * A15: "+ Add a document" is the Vault's one gold, [VaultGold.COPY_ACTION_IS_GOLD]), the others secondary.
+ */
 @Composable
 private fun CopyAction(label: String, spoken: String, lit: Boolean, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.accent else Meka.colors.textSecondary,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
+        label, style = MekaType.caption,
+        color = if (!lit) Meka.colors.textSecondary else if (VaultGold.COPY_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+        modifier = Modifier.then(if (lit) Modifier.semantics { litGold = VaultGold.COPY_ACTION_IS_GOLD } else Modifier)
+            .clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
             .minTouch().padding(MekaSpace.xs),

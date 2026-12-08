@@ -158,8 +158,24 @@ class VaultScreensTest {
             if (shown.count { "in time to renew" in it } > 1) fail("$name: \"in time to renew\" said twice")
             if (fill == Fill.MANY && v.rows.size != 6) fail("$name: ${v.rows.size} rows for six documents")
             if (fill == Fill.MANY && v.rows.none { it.statusLit }) fail("$name: the licence running out next month isn't lit")
+            assertGoldOnlyOnAdd(name, atLeast = if (fill == Fill.MANY) 2 else 1)
         }
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g12b 3): the Vault drew a gold "+ Add another document" beside a filled gold Export
+     * everything, a gold Add a copy and a lit status. Export everything (always there), a lit status and an opened
+     * document's copy actions are marked, and none is gold; the add row's label is the one gold.
+     */
+    private fun assertGoldOnlyOnAdd(name: String, atLeast: Int) {
+        compose.waitForIdle()
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (gold != 0) fail("$name: $gold gold things beside + Add a document")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < atLeast) fail("$name: only $marked things checked for gold (Export everything, a lit status, a copy action)")
     }
 
     /** Waits (core thread, looper and frames by turns) until [done] holds, then lets the screen settle. */
@@ -232,6 +248,8 @@ class VaultScreensTest {
         until { compose.onAllNodes(remove).fetchSemanticsNodes().isNotEmpty() }
         if (compose.onAllNodes(remove).fetchSemanticsNodes().isEmpty()) fail("$name: opening the row showed no Remove")
         assertTouchTargets(name)
+        // Walk-through 2026-12-06 A15: the opened row's Add a copy is the strong ink, not a second gold.
+        assertGoldOnlyOnAdd(name, atLeast = 2)
         // Week 5 A11: the by-hand shot shows what the hand did (the Railcard added and opened on Add a copy and Remove),
         // not the one-document state again.
         ScreenShots.reshootAfterHand(compose, Place.VAULT.area, "cover-dark-by-hand")

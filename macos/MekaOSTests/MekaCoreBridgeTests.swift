@@ -5624,6 +5624,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-06 A15: Countdowns keeps gold to + Add (and its full-screen view to Done).
         XCTAssertFalse(CountdownsGold.shared.anyGoldBesideLead())
         XCTAssertTrue(CountdownsGold.shared.DONE_IS_GOLD)
+        // Walk-through 2026-12-06 A15: the Vault keeps gold to "+ Add a document"; Your data's Export everything stays gold.
+        XCTAssertFalse(VaultGold.shared.anyGoldBesideLead())
+        XCTAssertFalse(VaultGold.shared.exportIsGold(onVault: true))
+        XCTAssertTrue(VaultGold.shared.exportIsGold(onVault: false))
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
         XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())
         let calmMail = MailAccountsView(header: "Mail", rows: [], emptyLine: "Nothing connected",

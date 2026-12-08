@@ -38,6 +38,8 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.VaultKeyRules
 import os.meka.core.domain.VaultRequest
+import os.meka.core.domain.VaultGold
+import os.meka.android.ask.litGold
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.lightCardEdge
 
@@ -46,9 +48,9 @@ import os.meka.android.designsystem.lightCardEdge
  * 4F2A 91D0 · on this Fold and the Mac"), whether the recovery key opens it, and each device asking for it with its
  * six-digit code, Allow and Not this one; or, on a device without it, what it waits for (lit) and Ask again.
  *
- * Motion: the block staggers in after the documents; its line and sub cross-fade, the line blending to the accent
- * while it waits; a request card grows in and out on the expand spring; Allow gives a light haptic, Not this one a
- * tick. Reduced motion: cross-fades.
+ * Motion: the block staggers in after the documents; its line and sub cross-fade (the line in the strong ink while it
+ * waits, walk-through 2026-12-06 A15); a request card grows in and out on the expand spring; Allow gives a light
+ * haptic, Not this one a tick. Reduced motion: cross-fades.
  */
 @Composable
 fun VaultKeySection(core: MekaCore, firstIndex: Int) {
@@ -59,7 +61,8 @@ fun VaultKeySection(core: MekaCore, firstIndex: Int) {
     val reduced = Meka.reducedMotion
     var busy by remember { mutableStateOf(false) }
     val lineColor by animateColorAsState(
-        if (v.lit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "vault-key-line",
+        // Walk-through 2026-12-06 A15: "+ Add a document" is the Vault's one gold; a waiting line is the strong ink.
+        if (v.lit && VaultGold.KEY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "vault-key-line",
     )
     Column(
         Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced)),
@@ -102,7 +105,8 @@ private fun RequestCard(r: VaultRequest, busy: Boolean, onAllow: () -> Unit, onR
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         Text(r.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
-        Text(r.line, style = MekaType.caption, color = Meka.colors.accent)
+        Text(r.line, style = MekaType.caption, color = if (VaultGold.KEY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.semantics { litGold = VaultGold.KEY_IS_GOLD })
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             KeyAction(VaultKeyRules.ALLOW, accent = !busy, spoken = "${VaultKeyRules.ALLOW}: ${r.title}", onClick = { if (!busy) onAllow() })
             KeyAction(VaultKeyRules.REFUSE, accent = false, spoken = "${VaultKeyRules.REFUSE}: ${r.title}", onClick = onRefuse)
@@ -118,6 +122,8 @@ private fun KeyAction(label: String, accent: Boolean, spoken: String, onClick: (
             .semantics { contentDescription = spoken }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     ) {
-        Text(label, style = MekaType.itemMeta, color = if (accent) Meka.colors.accent else Meka.colors.textSecondary)
+        // Allow and Ask again in the strong ink (walk-through 2026-12-06 A15, [VaultGold.KEY_IS_GOLD]).
+        Text(label, style = MekaType.itemMeta, color = if (!accent) Meka.colors.textSecondary else if (VaultGold.KEY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = if (accent) Modifier.semantics { litGold = VaultGold.KEY_IS_GOLD } else Modifier)
     }
 }

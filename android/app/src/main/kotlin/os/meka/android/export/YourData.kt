@@ -56,6 +56,11 @@ import os.meka.core.domain.DataExport
 import os.meka.core.domain.DatabaseProtectionRules
 import os.meka.core.domain.ExportSummary
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.VaultGold
+import os.meka.android.ask.litGold
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import os.meka.core.facade.DataExportFile
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.LocalPlaceTitleKey
@@ -125,6 +130,7 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
     }
 
     val reduced = Meka.reducedMotion
+    val onVault = vaultLine != null
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -164,11 +170,11 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                     ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
                     is ExportPhase.Failed -> Column {
                         Text(p.message, style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.padding(bottom = MekaSpace.xs))
-                        ExportButton("Try again") { export() }
+                        ExportButton("Try again", onVault = onVault) { export() }
                     }
-                    is ExportPhase.Saved -> ExportButton("Export again", filled = false) { export() }
+                    is ExportPhase.Saved -> ExportButton("Export again", filled = false, onVault = onVault) { export() }
                     // Quality gate slice 42: with nothing to export the button is dimmed and says so, never a dead tap.
-                    ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, enabled = summary?.total != 0) { export() }
+                    ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, enabled = summary?.total != 0, onVault = onVault) { export() }
                 }
             }
         }
@@ -206,18 +212,29 @@ private fun SavedCheck(saved: ExportPhase.Saved?) {
     }
 }
 
+/**
+ * Export everything's button: filled gold on Your data, where it is the one action; on the Vault (walk-through
+ * 2026-12-06 A15, [VaultGold.exportIsGold]) "+ Add a document" is the gold, so it is outlined in the hairline with its
+ * words in the strong ink. An unfilled button's words are the strong ink on the Vault, gold on Your data.
+ */
 @Composable
-private fun ExportButton(label: String, filled: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
-    val lit = filled && enabled
+private fun ExportButton(label: String, filled: Boolean = true, enabled: Boolean = true, onVault: Boolean = false, onClick: () -> Unit) {
+    val gold = VaultGold.exportIsGold(onVault)
+    val lit = filled && enabled && gold
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised)
-            .clickable(enabled = enabled, role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (lit) Meka.colors.accent else if (gold) Meka.colors.surfaceRaised else Color.Transparent)
+            .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, shape))
+            .clickable(enabled = enabled, role = Role.Button) { onClick() }
+            .semantics { litGold = gold && enabled }
+            .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     ) {
         Text(label, style = MekaType.itemTitle, color = when {
             lit -> Meka.colors.onAccent
-            enabled -> Meka.colors.accent
-            else -> Meka.colors.textTertiary
+            !enabled -> Meka.colors.textTertiary
+            gold -> Meka.colors.accent
+            else -> Meka.colors.textPrimary
         })
     }
 }
