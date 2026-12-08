@@ -108,4 +108,12 @@ class MealsPageTest {
         assertEquals(5, favs.rows.size)
         assertEquals(LifePageRules.SEE_ALL, favs.more)
     }
+
+    /** Found and fixing, week 7, A15: "2 of 7 dinners planned" over the tile "2 of 7 / dinners planned". */
+    @Test
+    fun noLineUnderTheHeaderSaysTheTileAgain() {
+        assertNull(MealsPageRules.headerLine(view()))
+        // Nothing planned yet: the tile says "No dinners planned" and each day's row "Tap to pick a dinner".
+        assertNull(MealsPageRules.headerLine(view(plan = emptyMap())))
+    }
 }

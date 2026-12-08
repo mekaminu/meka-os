@@ -122,8 +122,9 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                             haptics.tick(); addChosen = FactsPageRules.ADD_FACT; said = null; addOpen = true
                         }
                     } else {
-                        Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "facts-summary") { s ->
-                            Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
+                        // Week 7 A15: the tiles are the numbers, said once; no line repeats them here.
+                        Crossfade(FactsPageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "facts-summary") { s ->
+                            s?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                         }
                     }
                     // What the last add, change or Copy said, while no sheet is open.

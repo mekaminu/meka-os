@@ -104,6 +104,15 @@ object LifePageRules {
      */
     fun tileWords(t: PageTile): PageInk = if (t.lit) PageInk.STRONG else PageInk.QUIET
 
+    /**
+     * The line under a page's header, or null (found and fixing, week 7, A15: "6 facts · Obi can use 5 · 1 kept from AI"
+     * over the tiles "6 facts / 5 Obi can use / 1 kept from AI", "6 errands at 3 places" over "6 errands waiting / 3
+     * places", "3 of 7 dinners planned" over a tile reading the same, "7 lines" over the Emergency card's three counts).
+     * The tiles are the page's numbers, said once: while they show, a summary that only counts again is not drawn. A
+     * [blank] page has no tiles and says its one line in its raised card instead, so nothing goes under its header either.
+     */
+    fun headerLine(summary: String, showsTiles: Boolean, blank: Boolean): String? = summary.takeUnless { blank || showsTiles || it.isBlank() }
+
     /** A row's day or time on the right: [PageInk.STRONG] (the primary ink, semibold) when lit, else the grey. */
     fun rowDay(r: PageRow): PageInk = if (r.lit) PageInk.STRONG else PageInk.QUIET
 

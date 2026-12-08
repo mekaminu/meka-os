@@ -181,12 +181,13 @@ struct EmergencySheet: View {
                 }
                 .transition(.opacity)
             }
-        } else {
+        } else if let line = rules.headerLine(view: v) {
+            // Week 7 A15: no count over the tiles that count; the partner's card keeps who keeps it.
             // g7 7: "… on their family / page" goes down whole.
-            Text(LifePageRules.shared.shown(text: v.summary)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            Text(LifePageRules.shared.shown(text: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
         }
     }
 

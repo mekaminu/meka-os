@@ -227,6 +227,12 @@ object ScreenShots {
         if (found.isEmpty() && texts(compose).none { DotBreak.plain(it).contains(DateGlue.plain(text)) }) fail("$name: \"$text\" isn't on screen")
     }
 
+    /** Fails when a line reading exactly [text] (as plain words) is drawn: [why] says what it would repeat. */
+    fun assertNotDrawn(compose: ComposeContentTestRule, name: String, text: String, why: String) {
+        val plain = DateGlue.plain(text)
+        if (texts(compose).any { DotBreak.plain(it) == plain || DateGlue.plain(it) == plain }) fail("$name: \"$text\" drawn, $why")
+    }
+
     /** A node whose text, read back as one plain line (a dot-laid line's breaks as its dots), is [text]'s plain words. */
     fun laidText(text: String): SemanticsMatcher =
         SemanticsMatcher("laid text \"$text\"") { n ->

@@ -131,9 +131,9 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                             haptics.tick(); addChosen = MealsPageRules.ADD_FAVOURITE; said = null; addOpen = true
                         }
                     } else {
-                        Crossfade(MealsPageRules.summary(v), animationSpec = MekaMotion.appear(reduced), label = "meals-summary") { s ->
-                            // g7 7: "+ Add one with its / ingredients" goes down whole.
-                            Text(LifePageRules.shown(s), style = MekaType.caption, color = Meka.colors.textSecondary)
+                        // Week 7 A15: the tiles are the numbers, said once; no line repeats them here.
+                        Crossfade(MealsPageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "meals-summary") { s ->
+                            s?.let { Text(LifePageRules.shown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
                         }
                     }
                     // What the last add or Add to shopping said, while no sheet is open.

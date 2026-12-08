@@ -55,6 +55,12 @@ object MealsPageRules {
     /** Under the header: the week's count ("4 of 7 dinners planned"), or how to start. */
     fun summary(view: MealPlanView): String = if (view.favourites.isEmpty()) EMPTY_SUMMARY else view.paneSummary
 
+    /**
+     * Week 7 A15: no "3 of 7 dinners planned" (or "Nothing planned this week · tap a day…") over the tile that counts
+     * the same, and the days' own rows that say how to pick ([LifePageRules.headerLine]).
+     */
+    fun headerLine(view: MealPlanView): String? = LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
+
     private fun dayRow(r: MealDayRow, today: Boolean): PageRow =
         PageRow(dayKey(r.day), r.title ?: MealRules.NOT_PLANNED, if (r.title != null) r.line else PICK, r.label, today && r.title != null)
 

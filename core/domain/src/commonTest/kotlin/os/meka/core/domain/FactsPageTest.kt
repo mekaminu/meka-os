@@ -147,4 +147,14 @@ class FactsPageTest {
         assertTrue(refused.first.refused)
         assertTrue(refused.second.isEmpty())
     }
+
+    /** Found and fixing, week 7, A15: "4 facts · Obi can use 3 · 1 kept from AI" said the three tiles again. */
+    @Test
+    fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {
+        val v = FactRules.view(some)
+        assertTrue(FactsPageRules.showsTiles(v))
+        assertNull(FactsPageRules.headerLine(v))
+        // A blank page says its one line in its raised card, not under the header.
+        assertNull(FactsPageRules.headerLine(FactsView.EMPTY))
+    }
 }

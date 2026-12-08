@@ -206,11 +206,12 @@ struct FactsSheet: View {
                 }
                 .transition(.opacity)
             }
-        } else {
-            Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+        } else if let line = rules.headerLine(view: v) {
+            // Week 7 A15: the tiles are the numbers, said once; no line repeats them here.
+            Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
         }
     }
 

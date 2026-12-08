@@ -163,4 +163,12 @@ class ErrandsPageTest {
         assertEquals(false, ErrandsPageRules.errand(back, ErrandsPageRules.doneKey("d"))?.done)
         assertNull(ErrandsPageRules.errand(ErrandView.EMPTY, ErrandsPageRules.doneKey("d")))
     }
+
+    /** Found and fixing, week 7, A15: "3 errands at 2 places" over the tiles "3 errands waiting" and "2 places". */
+    @Test
+    fun noLineUnderTheHeaderSaysTheTilesAgain() {
+        assertTrue(ErrandsPageRules.showsTiles(view))
+        assertNull(ErrandsPageRules.headerLine(view))
+        assertNull(ErrandsPageRules.headerLine(ErrandView(emptyList(), emptyList(), ErrandRules.EMPTY_SUMMARY, 0)))
+    }
 }

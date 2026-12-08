@@ -48,6 +48,9 @@ object ErrandsPageRules {
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: ErrandView): String = if (blank(view)) EMPTY_LINE else view.summary
 
+    /** Week 7 A15: no "6 errands at 3 places" over the tiles that count them ([LifePageRules.headerLine]). */
+    fun headerLine(view: ErrandView): String? = LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
+
     /**
      * Found and fixing, week 7, A7: the line the last add said ("At Butcher: lamb chops") stayed under the summary
      * after that errand was removed (or ticked off), so the page read "7 errands at 4 places · At Butcher: lamb chops"

@@ -96,6 +96,8 @@ object EmergencyRules {
     const val MAX_LINES = 60
 
     /** Walk-through week 5, A15: who sees the card is said once, in [SHARED] at its foot, not in the header too. */
+    /** The read-only card's line for his partner: who keeps it, no count. */
+    const val SHARED_SUMMARY = "Kept up to date by Meka"
     const val EMPTY_SUMMARY = "Empty. Add who to call, where important documents are and key accounts by name."
     const val NOT_READ = "Type a name, then a colon and the details: “GP: Dr Patel, 01632 123456”."
     const val REFUSED_SECRET = "Navilife keeps passwords and PINs off the card. Write where they're kept instead: “Passwords: in the family password manager”."
@@ -243,7 +245,7 @@ object EmergencyRules {
         val n = entries.size
         val summary = when {
             n == 0 -> if (viewer == ShoppingRules.OWNER) EMPTY_SUMMARY else "Meka hasn't filled the emergency card in yet."
-            viewer != ShoppingRules.OWNER -> "Kept up to date by Meka"
+            viewer != ShoppingRules.OWNER -> SHARED_SUMMARY
             else -> if (n == 1) "1 line" else "$n lines"
         }
         return EmergencyView(groups, summary, n)

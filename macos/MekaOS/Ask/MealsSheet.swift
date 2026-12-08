@@ -77,12 +77,12 @@ struct MealsSheet: View {
                             }
                             .transition(.opacity)
                         }
-                    } else {
-                        // g7 7: "+ Add one with its / ingredients" goes down whole.
-                        Text(LifePageRules.shared.shown(text: summary)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    } else if let line = rules.headerLine(view: v) {
+                        // Week 7 A15: the tiles are the numbers, said once; no line repeats them here.
+                        Text(LifePageRules.shared.shown(text: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: summary)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
                     }
                     if !adding, let line = said ?? removed?.line ?? model.mealsShoppedLine {
                         Text(line).font(MekaType.caption)

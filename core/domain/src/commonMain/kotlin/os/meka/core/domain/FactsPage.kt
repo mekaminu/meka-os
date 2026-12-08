@@ -48,6 +48,9 @@ object FactsPageRules {
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: FactsView): String = if (blank(view)) EMPTY_LINE else view.summary
 
+    /** Week 7 A15: no line under the header while the three numbers show ([LifePageRules.headerLine]). */
+    fun headerLine(view: FactsView): String? = LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
+
     const val ADD_FACT = "fact"
     const val ADD_KEPT = "kept"
 

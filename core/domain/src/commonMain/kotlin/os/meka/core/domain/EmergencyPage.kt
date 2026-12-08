@@ -60,6 +60,13 @@ object EmergencyPageRules {
     /** The line under the header: [EMPTY_LINE] on a blank card, else the view's summary. */
     fun summary(view: EmergencyView): String = if (blank(view)) EMPTY_LINE else view.summary
 
+    /**
+     * Week 7 A15: no "7 lines" over the three counts ([LifePageRules.headerLine]); the read-only card his partner sees
+     * keeps its [EmergencyRules.SHARED_SUMMARY], which counts nothing.
+     */
+    fun headerLine(view: EmergencyView): String? =
+        if (view.summary == EmergencyRules.SHARED_SUMMARY) view.summary else LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
+
     internal fun empty(section: EmergencySection): String = when (section) {
         EmergencySection.CALL -> "No one yet. Tap + Add and pick “Someone to call”."
         EmergencySection.DOCUMENTS -> "Nothing yet. Tap + Add and pick “Where something is”."

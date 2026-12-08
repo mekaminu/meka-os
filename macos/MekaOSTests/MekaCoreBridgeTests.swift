@@ -3344,6 +3344,8 @@ final class MekaCoreBridgeTests: XCTestCase {
                        ["Facts · 1 kept · all below", "Fact · Car · Car reg: AB12 CDE"])
         let view = rules.view(facts: [fact])
         XCTAssertEqual(view.summary, "1 fact · Obi can use it")
+        // Week 7 A15: the tiles say the numbers, so no line under the header repeats them.
+        XCTAssertNil(factsPage.headerLine(view: view))
         XCTAssertEqual(view.groups.map(\.label), ["Car"])
         XCTAssertEqual(view.groups.first?.rows.first?.aiButton, rules.KEEP_BUTTON)
         XCTAssertEqual(FactsView.companion.EMPTY.summary, rules.EMPTY_SUMMARY)

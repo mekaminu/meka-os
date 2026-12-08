@@ -137,4 +137,12 @@ class EmergencyPageTest {
         assertTrue(none.isEmpty())
         assertNull(EmergencyPageRules.changeText(row, "   "))
     }
+
+    /** Found and fixing, week 7, A15: "4 lines" over the three counts; the partner's read-only card keeps who keeps it. */
+    @Test
+    fun noCountUnderTheHeaderButThePartnerStillSeesWhoKeepsIt() {
+        assertNull(EmergencyPageRules.headerLine(EmergencyRules.view(some)))
+        assertEquals(EmergencyRules.SHARED_SUMMARY, EmergencyPageRules.headerLine(EmergencyRules.view(some, viewer = "partner")))
+        assertNull(EmergencyPageRules.headerLine(EmergencyView.EMPTY))
+    }
 }

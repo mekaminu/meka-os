@@ -197,7 +197,9 @@ class LifePlacesScreensTest {
             }
             Place.ERRANDS -> {
                 val v = core.errandsView.value
-                ScreenShots.assertShows(compose, name, ErrandsPageRules.summary(v))
+                // Week 7 A15: a blank page says its line in its raised card; with errands, no line repeats the tiles.
+                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, ErrandsPageRules.summary(v))
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' numbers said again under the header")
                 if (fill == Fill.EMPTY && v.summary != ErrandRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing in")
                 if (fill == Fill.MANY && v.places.size != 3) fail("$name: ${v.places.size} places for three")
                 // Slice 15: every row reads as a sentence ("Buy first-class stamps", not lower case).
@@ -243,7 +245,9 @@ class LifePlacesScreensTest {
             }
             Place.DINNERS -> {
                 val v = core.mealsView.value
-                ScreenShots.assertShows(compose, name, MealsPageRules.summary(v))
+                // Week 7 A15: a blank page says its line in its raised card; with favourites, no line repeats the tiles.
+                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, MealsPageRules.summary(v))
+                else ScreenShots.assertNotDrawn(compose, name, MealsPageRules.summary(v), "the tiles' numbers said again under the header")
                 if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, MealsPageRules.EMPTY_SUMMARY)
                 // Slice 15: tonight's dinner is said once (its row and its favourite's say it alone).
                 v.week.firstOrNull()?.title?.let { t ->

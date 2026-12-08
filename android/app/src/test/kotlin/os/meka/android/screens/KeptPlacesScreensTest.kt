@@ -326,7 +326,9 @@ class KeptPlacesScreensTest {
             }
             Place.EMERGENCY -> {
                 val v = core.emergencyView.value
-                ScreenShots.assertShows(compose, name, LifePageRules.shown(EmergencyPageRules.summary(v)))
+                // Week 7 A15: a blank card says its line in its raised card; with lines, no "7 lines" over the tiles.
+                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(EmergencyPageRules.summary(v)))
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' count said again under the header")
                 // The page shape (slice 12): the three numbers, and Who to call's first row.
                 val page = core.emergencyPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
@@ -370,7 +372,9 @@ class KeptPlacesScreensTest {
             }
             Place.FACTS -> {
                 val v = core.factsView.value
-                ScreenShots.assertShows(compose, name, FactsPageRules.summary(v))
+                // Week 7 A15: a blank page says its line in its raised card; with facts, no line repeats the tiles.
+                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, FactsPageRules.summary(v))
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' numbers said again under the header")
                 // The page shape (slice 13): the three numbers, and the first group's first row.
                 val page = core.factsPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")

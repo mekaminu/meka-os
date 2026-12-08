@@ -120,9 +120,10 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                             haptics.tick(); addChosen = EmergencyPageRules.ADD_FIRST_CHOICE; said = null; addOpen = true
                         }
                     } else {
-                        Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "emergency-summary") { s ->
+                        // Week 7 A15: no count over the tiles that count; the partner's card keeps who keeps it.
+                        Crossfade(EmergencyPageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "emergency-summary") { s ->
                             // g7 7: "… on their family / page" goes down whole.
-                            Text(LifePageRules.shown(s), style = MekaType.caption, color = Meka.colors.textSecondary)
+                            s?.let { Text(LifePageRules.shown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
                         }
                     }
                     // What the last add or change said, while no sheet is open.
