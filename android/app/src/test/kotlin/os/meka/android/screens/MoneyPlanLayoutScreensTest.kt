@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -150,6 +151,14 @@ class MoneyPlanLayoutScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-more-coffee"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-more-coffee")
         assertTrue(shows("money-check-total"), "the money check leads with what the ideas save a year")
+        // Walk-through 2026-12-06 A15: nothing on Obi's money check is gold (its label, figures, step and links are
+        // checked), so Plan's lead button stays the tab's one gold.
+        run {
+            val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+            assertTrue(gold == 0, "$gold things in gold on Obi's money check")
+            val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+            assertTrue(checked >= 4, "only $checked of the money check's label, figures, step and links checked for gold")
+        }
         // Walk-through 2026-11-22 A5: "£300 a year from 3 ideas" was the coffee idea alone; the line says how many add to it.
         run {
             val c = v.check ?: fail("no money check")

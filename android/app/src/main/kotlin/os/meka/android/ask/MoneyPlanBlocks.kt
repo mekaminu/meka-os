@@ -2,13 +2,10 @@ package os.meka.android.ask
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
@@ -39,6 +36,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchInPlace
 import os.meka.core.domain.MoneyCheck
+import os.meka.core.domain.MoneyCheckGold
 import os.meka.core.domain.MoneyCheckWords
 import os.meka.core.domain.MoneyCheckView
 import os.meka.core.domain.MoneyIdea
@@ -73,8 +71,10 @@ internal fun MoneyCheckCard(
     val rest = MoneyCheck.rest(c.ideas, open)
     val more = MoneyCheck.more(c.ideas.size, open)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        MoneyBrassCard(tag = "money-check-card") {
-            MoneyLabel(MoneyCheck.HEAD, color = Meka.colors.accent)
+        // Walk-through 2026-12-06 A15: a plain Money card under a grey label (it was brass-bordered under a gold one), so
+        // Plan's lead button is the tab's one gold (core MoneyCheckGold).
+        MoneyCard(tag = "money-check-card") {
+            MoneyLabel(MoneyCheck.HEAD, modifier = Modifier.semantics { litGold = MoneyCheckGold.HEAD_IS_GOLD }.testTag("money-check-head"))
             Row(Modifier.semantics(mergeDescendants = true) { contentDescription = listOfNotNull(c.total, c.from.ifEmpty { null }).joinToString(", ") },
                 verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 c.total?.let { t ->
@@ -95,8 +95,9 @@ internal fun MoneyCheckCard(
                         Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.testTag("money-check-by"))
                     }
                     if (!looking) {
-                        Text(MoneyCheckWords.LOOK_AGAIN, style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = look)
+                        Text(MoneyCheckWords.LOOK_AGAIN, style = MekaType.caption, color = Meka.colors.textPrimary,
+                            modifier = Modifier.semantics { litGold = MoneyCheckGold.LINK_IS_GOLD }
+                                .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = look)
                                 .minTouch().padding(MekaSpace.xs).testTag("money-check-look-again"))
                     }
                 }
@@ -119,13 +120,15 @@ internal fun MoneyCheckCard(
                     ) {
                         Text(i.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f))
-                        Text(i.figure, style = MekaType.body, color = if (i.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1)
+                        Text(i.figure, style = MekaType.body, color = checkFigure(i.lit), maxLines = 1,
+                            modifier = Modifier.semantics { litGold = MoneyCheckGold.FIGURE_IS_GOLD })
                         Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
                     }
                 }
                 more?.let { l ->
-                    Text(l, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+                    Text(l, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                        modifier = Modifier.semantics { litGold = MoneyCheckGold.LINK_IS_GOLD }
+                            .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
                             .minTouch().testTag("money-ideas-more"))
                 }
                 c.away?.let { h ->
@@ -133,8 +136,9 @@ internal fun MoneyCheckCard(
                         Crossfade(h, animationSpec = MekaMotion.appear(reduced), label = "money-ideas-away", modifier = Modifier.weight(1f)) { l ->
                             Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary)
                         }
-                        Text(MoneyCheck.SHOW_AGAIN, style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onShowAgain)
+                        Text(MoneyCheck.SHOW_AGAIN, style = MekaType.caption, color = Meka.colors.textPrimary,
+                            modifier = Modifier.semantics { litGold = MoneyCheckGold.LINK_IS_GOLD }
+                                .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onShowAgain)
                                 .minTouch().padding(MekaSpace.xs).testTag("money-ideas-show-again"))
                     }
                 }
@@ -143,18 +147,12 @@ internal fun MoneyCheckCard(
     }
 }
 
-/** The mockup's brass-bordered card (Obi's money check): a warm tint of the accent on the surface, a thin accent line. */
+/**
+ * An idea's figure on Obi's money check (walk-through 2026-12-06 A15): a lit one in the strong ink, an unlit one grey;
+ * never gold ([MoneyCheckGold.FIGURE_IS_GOLD]).
+ */
 @Composable
-internal fun MoneyBrassCard(modifier: Modifier = Modifier, tag: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(MekaRadius.l)
-    Column(
-        modifier.fillMaxWidth().clip(shape).background(Meka.colors.accent.copy(alpha = 0.06f).compositeOver(Meka.colors.surface))
-            .border(1.dp, Meka.colors.accent.copy(alpha = 0.32f), shape)
-            .let { m -> tag?.let { m.testTag(it) } ?: m }.padding(MekaSpace.m),
-        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
-        content = content,
-    )
-}
+private fun checkFigure(lit: Boolean): Color = if (lit) Meka.colors.textPrimary else Meka.colors.textSecondary
 
 /**
  * The lead idea as its own card: its title (a tap opens the payments behind it) and figure, why, then its step in the
@@ -175,7 +173,8 @@ private fun MoneyLeadIdeaCard(i: MoneyIdea, onOpen: () -> Unit, onAct: () -> Uni
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(i.figure, style = MekaType.itemTitle, color = if (i.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1)
+            Text(i.figure, style = MekaType.itemTitle, color = checkFigure(i.lit), maxLines = 1,
+                modifier = Modifier.semantics { litGold = MoneyCheckGold.FIGURE_IS_GOLD })
         }
         // Walk-through 2026-11-22, A22: why breaks at its dot where it wraps, so its last sentence never sends "in October ·
         // 10 days to go." down whole and leaves "£191.75 so far" ending a line three quarters across (the open Fold).
@@ -184,7 +183,7 @@ private fun MoneyLeadIdeaCard(i: MoneyIdea, onOpen: () -> Unit, onAct: () -> Uni
         // Walk-through A27: on the cover Not for me wraps under the pills; its word starts on the card's text line (it
         // sat 8 dp in, under nothing), and beside a pill it keeps the pills' own 8 dp gap.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            i.act?.let { a -> IdeaPill(a, Meka.colors.accent, "money-lead-act", onAct) }
+            i.act?.let { a -> IdeaPill(a, Meka.colors.textPrimary, "money-lead-act", onAct) }
             IdeaPill(MoneyCheck.REMIND, Meka.colors.textPrimary, "money-lead-remind", onRemind)
             Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onNotFor)
                 .minTouch().testTag("money-lead-not-for-me"), contentAlignment = Alignment.Center) {
@@ -206,8 +205,8 @@ internal fun MoneyIdeaDetails(i: MoneyIdea, onAct: () -> Unit, onRemind: () -> U
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = i.spoken }.testTag("money-idea-head"),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
             Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(i.figure, style = MekaType.itemTitle, color = if (i.lit) Meka.colors.accent else Meka.colors.textSecondary,
-                modifier = Modifier.testTag("money-idea-figure"))
+            Text(i.figure, style = MekaType.itemTitle, color = checkFigure(i.lit),
+                modifier = Modifier.semantics { litGold = MoneyCheckGold.FIGURE_IS_GOLD }.testTag("money-idea-figure"))
         }
         // A28 slice 5: no lone "year."; A22: why breaks at its dot where it wraps ("… so far in October / 10 days to go.").
         os.meka.android.designsystem.DotListText(i.why, style = MekaType.body, color = Meka.colors.textSecondary,
@@ -232,7 +231,7 @@ internal fun MoneyIdeaDetails(i: MoneyIdea, onAct: () -> Unit, onRemind: () -> U
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             modifier = Modifier.padding(top = MekaSpace.xs)) {
-            i.act?.let { a -> IdeaPill(a, Meka.colors.accent, "money-idea-act", onAct) }
+            i.act?.let { a -> IdeaPill(a, Meka.colors.textPrimary, "money-idea-act", onAct) }
             IdeaPill(MoneyCheck.REMIND, Meka.colors.textPrimary, "money-idea-remind", onRemind)
             // As the lead card's: a quiet word, its first letter on the line where it starts (walk-through A26, A27).
             Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onNotFor)
@@ -250,7 +249,9 @@ internal const val TAG_NOT_FOR_ME_WORD = "money-not-for-me-word"
 /** A small pill (the mockup's 13 px buttons) drawn inside a 48 dp target. */
 @Composable
 private fun IdeaPill(label: String, color: Color, tag: String, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onClick).minTouch().testTag(tag),
+    // Walk-through 2026-12-06 A15: an idea's step and Remind me are both in the strong ink, never gold.
+    Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onClick).minTouch()
+        .semantics { litGold = MoneyCheckGold.ACT_IS_GOLD }.testTag(tag),
         contentAlignment = Alignment.Center) {
         Text(label, style = MekaType.itemMeta, color = color,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)

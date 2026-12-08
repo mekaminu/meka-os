@@ -428,13 +428,15 @@ struct MoneySheet: View {
                 }
                 .moneyCard(palette)
             }
-            // Obi's money check as the mockup (README item 6): a brass-bordered head card with its label inside, the yearly
+            // Obi's money check as the mockup (README item 6): a head card (plain since walk-through 2026-12-06 A15) with its label inside, the yearly
             // total large and "Written by Obi · …" with Ask Obi to look again; the lead idea as its own card (why, its step,
             // Remind me, Not for me; a click on its title opens the payments behind it); then the next ideas as one-line
             // rows, "1 more ›", and "2 put away" with Show them again.
             if let c = v.check, has(.tips, v), on("check", col) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    MoneyLabel(MoneyCheck.shared.HEAD, palette: palette, color: palette.accent)
+                    // Walk-through 2026-12-06 A15: a plain Money card under a grey label (it was brass under a gold one), so
+                    // Plan's lead button is the tab's one gold (core MoneyCheckGold).
+                    MoneyLabel(MoneyCheck.shared.HEAD, palette: palette)
                         .accessibilityAddTraits(.isHeader)
                     HStack(alignment: .lastTextBaseline, spacing: MekaSpace.xs) {
                         if let t = c.total {
@@ -462,11 +464,11 @@ struct MoneySheet: View {
                                     obiLooking = false
                                 }
                             }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                         }
                     }
                 }
-                .moneyBrassCard(palette)
+                .moneyCard(palette)
                 .padding(.top, MekaSpace.xs)
                 if let lead = MoneyCheck.shared.lead(ideas: c.ideas) {
                     leadIdeaCard(lead).id(lead.id).transition(.opacity)
@@ -478,14 +480,14 @@ struct MoneySheet: View {
                         ForEach(rest, id: \.id) { i in ideaRow(i).transition(.opacity) }
                         if let more {
                             Button(more) { MekaHaptics.tick(); allIdeas.toggle() }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                         }
                         if let h = c.away {
                             HStack {
                                 Text(h).font(MekaType.caption).foregroundStyle(palette.textTertiary).contentTransition(.opacity)
                                 Spacer()
                                 Button(MoneyCheck.shared.SHOW_AGAIN) { Task { said = await model.moneyIdeasShow() } }
-                                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                             }
                         }
                     }
@@ -1573,7 +1575,7 @@ struct MoneySheet: View {
                     Text(i.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MekaSpace.xs)
-                    Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.accent : palette.textSecondary).lineLimit(1)
+                    Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
                 }
                 .contentShape(Rectangle())
             }
@@ -1586,7 +1588,7 @@ struct MoneySheet: View {
             DotListText(text: i.why, style: .caption).foregroundStyle(palette.textSecondary)
             HStack(spacing: MekaSpace.xs) {
                 if let a = i.act {
-                    leadPill(a, ink: palette.accent) {
+                    leadPill(a, ink: palette.textPrimary) {
                         if act == MoneyCheck.shared.ACT_CAP { setChallengeOpen = true }
                     }
                 }
@@ -1618,7 +1620,7 @@ struct MoneySheet: View {
             HStack(spacing: MekaSpace.m) {
                 Text(i.title).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
                 Spacer(minLength: MekaSpace.xs)
-                Text(i.figure).font(MekaType.body).foregroundStyle(i.lit ? palette.accent : palette.textSecondary).lineLimit(1)
+                Text(i.figure).font(MekaType.body).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
                 Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary)
             }
             .contentShape(Rectangle())
@@ -1638,7 +1640,7 @@ struct MoneySheet: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(i.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 Spacer(minLength: MekaSpace.xs)
-                Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.accent : palette.textSecondary)
+                Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary)
             }
             .accessibilityElement(children: .combine)
             // A22: why breaks at its dot where it wraps.
@@ -1676,7 +1678,7 @@ struct MoneySheet: View {
                             }
                         }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                 }
                 // The popover closes with the idea (walk-through A4), so Show them again doesn't bring it back open.
                 Button(MoneyCheck.shared.REMIND) { ideaOpenId = nil; Task { said = await model.moneyIdeaRemind(id: id) } }
