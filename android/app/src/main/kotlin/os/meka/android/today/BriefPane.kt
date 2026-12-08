@@ -67,6 +67,8 @@ import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.BriefLengthChoiceRules
 import os.meka.android.ask.MekaSpeaker
+import os.meka.android.ask.litGold
+import os.meka.core.domain.BriefGold
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -164,8 +166,9 @@ fun BriefPane(
     ) {
         item(key = "close") {
             // "Close" over the app, "‹ Clock" over the bedside clock (BedsideBackRules, A22).
-            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            // Walk-through 2026-12-06 A15: Close in the strong ink; Got it is the page's one gold.
+            Text(closeLabel, style = MekaType.itemMeta, color = if (BriefGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = BriefGold.CLOSE_IS_GOLD }.minTouch())
         }
         item(key = "title") {
             Column(Modifier.padding(bottom = MekaSpace.l).appear(rememberAppearance(0))) {
@@ -378,7 +381,9 @@ private fun ListenPill(speaking: Boolean, preparing: Boolean = false, modifier: 
         Crossfade(targetState = state, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "listen") { on ->
             Text(
                 when (on) { 2 -> "■  Stop"; 1 -> "One moment…"; else -> "▶  Listen" },
-                style = MekaType.itemMeta, color = Meka.colors.accent,
+                // Walk-through 2026-12-06 A15: Listen's word in the strong ink, not gold beside Got it.
+                style = MekaType.itemMeta, color = if (BriefGold.LISTEN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.semantics { litGold = BriefGold.LISTEN_IS_GOLD },
             )
         }
     }
@@ -480,8 +485,11 @@ private fun GotItCheck(visible: Boolean) {
 @Composable
 private fun BriefButton(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else Meka.colors.accent,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
+        // Walk-through 2026-12-06 A15: Got it is filled gold (the lead); the read brief's Done is quiet, its word in ink.
+        label, style = MekaType.itemTitle,
+        color = when { filled -> Meka.colors.onAccent; BriefGold.DONE_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
+        modifier = modifier.fillMaxWidth().semantics { litGold = if (filled) BriefGold.GOT_IT_IS_GOLD else BriefGold.DONE_IS_GOLD }
+            .clip(RoundedCornerShape(MekaRadius.pill))
             .background(if (filled) Meka.colors.accent else Meka.colors.surfaceRaised)
             .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )

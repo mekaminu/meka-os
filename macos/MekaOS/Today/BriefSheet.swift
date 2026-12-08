@@ -47,7 +47,8 @@ struct BriefSheet: View {
                 }
                 Button { toggleListen(v) } label: {
                     Text(speaker.speaking ? "■  Stop" : preparing != nil ? "One moment…" : "▶  Listen")
-                        .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        // Walk-through 2026-12-06 A15: Listen's word in the strong ink; Got it is the one gold.
+                        .font(MekaType.itemMeta).foregroundStyle(BriefGold.shared.LISTEN_IS_GOLD ? palette.accent : palette.textPrimary)
                         .contentTransition(.opacity)
                 }
                 .buttonStyle(.borderless)

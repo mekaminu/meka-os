@@ -248,6 +248,7 @@ class BriefScreensTest {
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
+        if (atTop) assertGoldOnlyOnGotIt(name, atLeastMarked = 2)
         val v = core.briefView.value
         // The greeting by the core's clock (07:40), at the top; a shot scrolled to the foot has left it behind.
         if (atTop) ScreenShots.assertShows(compose, name, "Good morning")
@@ -510,5 +511,19 @@ class BriefScreensTest {
         turns()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
         ScreenShots.assertShows(compose, name, "Done")
+        // Walk-through 2026-12-06 A15: once read, the ✓ is the one gold; Done is quiet.
+        assertGoldOnlyOnGotIt(name, atLeastMarked = 1)
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g5 8): the Brief had a gold Close, a gold Listen and the filled gold Got it. Only Got
+     * it may be marked gold; Close, Listen and the read brief's Done are marked in the strong ink.
+     */
+    private fun assertGoldOnlyOnGotIt(name: String, atLeastMarked: Int) {
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+        val notGotIt = gold.filter { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } != "Got it" }
+        if (notGotIt.isNotEmpty()) fail("$name: ${notGotIt.size} gold things beside Got it")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (marked < atLeastMarked) fail("$name: only $marked of Close, Listen and Done checked for gold")
     }
 }
