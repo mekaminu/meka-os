@@ -222,6 +222,18 @@ class HabitBoardTest {
         assertTrue(ScreenSenseRules.problems(listOf(HabitBoardRules.EMPTY_LINE)).isEmpty())
     }
 
+    /** Walk-through 2026-12-06 A15: + Add (or a blank board's one button) is the page's only gold. */
+    @Test
+    fun habitsHasOneGold() {
+        assertEquals(HabitBoardRules.Gold.EMPTY_CARD_BUTTON, HabitBoardRules.gold(board()))
+        added("Floss", HabitTiming.EVENING)
+        assertEquals(HabitBoardRules.Gold.ADD, HabitBoardRules.gold(board()))
+        assertFalse(HabitBoardRules.DAY_IS_GOLD)
+        assertFalse(HabitBoardRules.BAR_IS_GOLD)
+        assertFalse(HabitBoardRules.RING_IS_GOLD)
+        assertFalse(HabitBoardRules.LINK_IS_GOLD)
+    }
+
     /** Walk-through 2026-12-01 A19: the list chips are one "Showing" row opening a sheet of what each list shows. */
     @Test
     fun showingIsOneRowOpeningASheetOfLists() {

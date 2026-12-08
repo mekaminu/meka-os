@@ -111,7 +111,10 @@ struct HabitsSheet: View {
     private func days(_ b: HabitBoard) -> some View {
         HStack(spacing: MekaSpace.xxs) {
             ForEach(Array(b.days.enumerated()), id: \.offset) { i, d in
-                let ink = d.selected ? palette.onAccent : palette.textPrimary
+                // Walk-through 2026-12-06 A15: + Add is the page's one gold; the selected day is the raised fill
+                // ringed in the strong ink and every bar reads in the strong ink.
+                let gold = d.selected && HabitBoardRules.shared.DAY_IS_GOLD
+                let ink = gold ? palette.onAccent : palette.textPrimary
                 Button {
                     MekaHaptics.tick()
                     day = i
@@ -121,11 +124,12 @@ struct HabitsSheet: View {
                         Text(d.weekday).font(MekaType.micro).foregroundStyle(ink)
                         Text("\(d.dayOfMonth)").font(MekaType.metaStrong).foregroundStyle(ink)
                         // A19: a day with no habits counted keeps the bar's space but draws no empty track.
-                        HabitBar(share: Double(d.pct) / 100, track: d.showsBar ? ink.opacity(0.2) : .clear, fill: d.selected ? ink : palette.accent)
+                        HabitBar(share: Double(d.pct) / 100, track: d.showsBar ? ink.opacity(0.2) : .clear, fill: d.selected ? ink : habitInk(HabitBoardRules.shared.BAR_IS_GOLD))
                             .frame(width: 22, height: 3)
                     }
                     .frame(maxWidth: .infinity, minHeight: 62)
-                    .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(d.selected ? palette.accent : palette.surface))
+                    .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(gold ? palette.accent : d.selected ? palette.surfaceRaised : palette.surface))
+                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(d.selected && !gold ? palette.textPrimary : .clear, lineWidth: 1.5))
                     .contentShape(RoundedRectangle(cornerRadius: MekaRadius.s))
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: d.selected)
                 }
@@ -135,6 +139,9 @@ struct HabitsSheet: View {
             }
         }
     }
+
+    /// Walk-through 2026-12-06 A15: a Habits mark gold only if its rule says so (`HabitBoardRules.gold`); else the strong ink.
+    private func habitInk(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
 
     private func summary(_ b: HabitBoard) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -148,7 +155,7 @@ struct HabitsSheet: View {
             }
             // A19: no empty track under "No habits yet"; the bar appears once a habit counts that day.
             if b.showsBar {
-                HabitBar(share: Double(b.pct) / 100, track: palette.barTrack(dark: scheme == .dark), fill: palette.accent)
+                HabitBar(share: Double(b.pct) / 100, track: palette.barTrack(dark: scheme == .dark), fill: habitInk(HabitBoardRules.shared.BAR_IS_GOLD))
                     .frame(height: 5)
                     .animation(MekaMotion.replan(reduced: reduceMotion), value: b.pct)
                     .transition(.opacity)
@@ -254,7 +261,7 @@ struct HabitsSheet: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(asking ? palette.accent : palette.textSecondary)
+            .foregroundStyle(asking ? habitInk(HabitBoardRules.shared.LINK_IS_GOLD) : palette.textSecondary)
             .contentTransition(.opacity)
         }
         .padding(.bottom, MekaSpace.xs)
@@ -379,7 +386,8 @@ private struct HabitHistoryGrid: View {
                                 .fill(fill(c.mark))
                                 .frame(width: 18, height: 18)
                                 .overlay {
-                                    if c.isToday { RoundedRectangle(cornerRadius: 4).stroke(palette.accent, lineWidth: 1) }
+                                    // Walk-through 2026-12-06 A15: today's square in the strong ink, not gold beside + Add.
+                                    if c.isToday { RoundedRectangle(cornerRadius: 4).stroke(HabitBoardRules.shared.BAR_IS_GOLD ? palette.accent : palette.textPrimary, lineWidth: 1) }
                                 }
                                 .accessibilityLabel(c.label)
                         }
@@ -533,7 +541,8 @@ private struct HabitMarkCircle: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(done ? palette.success.opacity(0.2) : missed ? palette.critical.opacity(0.2) : .clear)
-                Circle().stroke(done || missed ? .clear : palette.accent, lineWidth: 1.5)
+                // Walk-through 2026-12-06 A15: a clear circle ringed in the grey, not gold beside + Add.
+                Circle().stroke(done || missed ? .clear : HabitBoardRules.shared.RING_IS_GOLD ? palette.accent : palette.textSecondary, lineWidth: 1.5)
                 Canvas { ctx, size in
                     let s = min(size.width, size.height)
                     var p = Path()

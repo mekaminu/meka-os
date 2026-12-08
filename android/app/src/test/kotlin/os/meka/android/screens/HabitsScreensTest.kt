@@ -141,6 +141,11 @@ class HabitsScreensTest {
             // A19: with habits counted, the summary and today's day carry their bars.
             compose.onNodeWithTag("habits-summary-bar", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("habits-day-bar-6-true", useUnmergedTree = true).assertExists()
+            // Walk-through 2026-12-06 A15: + Add is the page's one gold. Close, the selected day, the summary bar and
+            // every clear circle are checked (assertOneGoldAdd fails any of them drawn gold).
+            val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+            assertTrue(checked >= 4, "$name: only $checked of Close, the days, the bar and the circles checked for gold")
+            assertEquals(HabitBoardRules.Gold.ADD, HabitBoardRules.gold(core.habitBoard()), "$name: + Add isn't the gold")
             // A19 (walk-through 2026-11-15): today's ring sat over today's dot, so a 7 day streak showed 6 green dots and
             // Drink water's one kept day showed none. Today's dot is as green at its centre as yesterday's.
             val teeth = ids.getValue("Brush teeth")

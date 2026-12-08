@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -149,8 +150,10 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             item(key = "back") {
-                Text(backLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch())
+                // Walk-through 2026-12-06 A15: + Add is the page's one gold; Close reads in the page's ink.
+                Text(backLabel, style = MekaType.itemMeta, color = habitInk(HabitBoardRules.LINK_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch()
+                        .semantics { litGold = HabitBoardRules.LINK_IS_GOLD })
             }
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
@@ -171,13 +174,20 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             if (!HabitBoardRules.blank(b)) item(key = "days") {
                 Row(Modifier.fillMaxWidth().appear(rememberAppearance(1)), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     b.days.forEachIndexed { i, d ->
-                        val fill by animateColorAsState(if (d.selected) Meka.colors.accent else Meka.colors.surface, MekaMotion.appear(reduced), label = "habit-day-$i")
-                        val ink = if (d.selected) Meka.colors.onAccent else Meka.colors.textPrimary
+                        // Walk-through 2026-12-06 A15: the selected day is the raised fill ringed in the strong ink, not
+                        // a second gold fill beside + Add; its bar and every day's bar read in the strong ink.
+                        val gold = d.selected && HabitBoardRules.DAY_IS_GOLD
+                        val fill by animateColorAsState(
+                            if (gold) Meka.colors.accent else if (d.selected) Meka.colors.surfaceRaised else Meka.colors.surface,
+                            MekaMotion.appear(reduced), label = "habit-day-$i")
+                        val ring by animateColorAsState(if (d.selected && !gold) Meka.colors.textPrimary else Color.Transparent, MekaMotion.appear(reduced), label = "habit-day-ring-$i")
+                        val ink = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary
                         val share by animateFloatAsState(d.pct / 100f, MekaMotion.replan(reduced), label = "habit-day-bar-$i")
                         Column(
                             Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(MekaRadius.s)).background(fill)
+                                .border(1.5.dp, ring, RoundedCornerShape(MekaRadius.s))
                                 .clickable(role = Role.Button) { haptics.tick(); day = i; open = null }
-                                .semantics(mergeDescendants = true) { contentDescription = d.label; selected = d.selected }
+                                .semantics(mergeDescendants = true) { contentDescription = d.label; selected = d.selected; litGold = gold }
                                 .testTag("habits-day-$i"),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
@@ -186,7 +196,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                             // A19: a day with no habits counted keeps the bar's space but draws no empty track.
                             Box(Modifier.padding(top = MekaSpace.xxs).width(22.dp).height(3.dp).clip(RoundedCornerShape(MekaRadius.pill))
                                 .background(if (d.showsBar) ink.copy(alpha = 0.2f) else Color.Transparent).testTag("habits-day-bar-$i-${d.showsBar}")) {
-                                if (d.showsBar) Box(Modifier.fillMaxHeight().fillMaxWidth(share).background(if (d.selected) ink else Meka.colors.accent))
+                                if (d.showsBar) Box(Modifier.fillMaxHeight().fillMaxWidth(share).background(if (d.selected) ink else habitInk(HabitBoardRules.BAR_IS_GOLD)))
                             }
                         }
                     }
@@ -209,7 +219,8 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                     AnimatedVisibility(b.showsBar, enter = fadeIn(MekaMotion.appear(reduced)) + expandVertically(MekaMotion.expand(reduced)),
                         exit = fadeOut(MekaMotion.appear(reduced)) + shrinkVertically(MekaMotion.expand(reduced))) {
                         Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("habits-summary-bar")) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(share).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(share).clip(RoundedCornerShape(MekaRadius.pill)).background(habitInk(HabitBoardRules.BAR_IS_GOLD))
+                                .semantics { litGold = HabitBoardRules.BAR_IS_GOLD })
                         }
                     }
                 }
@@ -392,7 +403,7 @@ private fun GroupCard(
                     NotifyChoiceRowView(HabitSettingChoiceRules.listRow(r), Modifier.testTag("habits-row-list-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.LIST) }
                     val asking = removing == r.id
                     Text(if (asking) "Tap again to remove ${r.name} and its days" else "Remove habit",
-                        style = MekaType.itemMeta, color = if (asking) Meka.colors.accent else Meka.colors.textSecondary,
+                        style = MekaType.itemMeta, color = if (asking) habitInk(HabitBoardRules.LINK_IS_GOLD) else Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onRemove(r) }.minTouch()
                             .testTag("habits-row-remove-${r.id}"))
                 }
@@ -434,7 +445,7 @@ private fun HistoryGrid(h: HabitHistory, avoid: Boolean, modifier: Modifier) {
                     }
                     Box(
                         Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(fill)
-                            .let { if (c.isToday) it.border(1.dp, Meka.colors.accent, RoundedCornerShape(5.dp)) else it }
+                            .let { if (c.isToday) it.border(1.dp, habitInk(HabitBoardRules.BAR_IS_GOLD), RoundedCornerShape(5.dp)) else it }
                             .semantics { contentDescription = c.label },
                     )
                 }
@@ -505,7 +516,7 @@ private fun KindIcon(avoid: Boolean) {
     }
 }
 
-/** The one 44 dp circle: a brass outline when clear, a green tick when done, a red cross when missed. */
+/** The one 44 dp circle: a grey outline when clear, a green tick when done, a red cross when missed. */
 @Composable
 private fun MarkCircle(mark: HabitMark, label: String, reduced: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val green = Meka.colors.success
@@ -530,7 +541,9 @@ private fun MarkCircle(mark: HabitMark, label: String, reduced: Boolean, onClick
     ) {
         Box(
             Modifier.size(44.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(CircleShape).background(fill)
-                .let { if (mark == HabitMark.CLEAR) it.border(1.5.dp, Meka.colors.accent, CircleShape) else it },
+                // Walk-through 2026-12-06 A15: a clear circle is ringed in the grey, not gold beside + Add.
+                .let { if (mark == HabitMark.CLEAR) it.border(1.5.dp, if (HabitBoardRules.RING_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary, CircleShape) else it }
+                .semantics { litGold = mark == HabitMark.CLEAR && HabitBoardRules.RING_IS_GOLD },
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(mark, animationSpec = MekaMotion.appear(reduced), label = "habit-mark") { m ->
@@ -553,3 +566,7 @@ private fun MarkCircle(mark: HabitMark, label: String, reduced: Boolean, onClick
         }
     }
 }
+
+/** Walk-through 2026-12-06 A15: a Habits mark that is gold only if its rule says so ([HabitBoardRules.gold]); else the strong ink. */
+@Composable
+private fun habitInk(gold: Boolean) = if (gold) Meka.colors.accent else Meka.colors.textPrimary

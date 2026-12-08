@@ -5576,6 +5576,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(HabitBoardRules.shared.blank(board: empty))
         XCTAssertEqual(HabitBoardRules.shared.ADD_FIRST, "Add a habit")
         XCTAssertEqual(DayListRules.shared.EMPTY, "Nothing planned yet.")
+        // Walk-through 2026-12-06 A15: + Add is the page's one gold; no gold day, bar, ring or link beside it.
+        XCTAssertFalse(HabitBoardRules.shared.DAY_IS_GOLD)
+        XCTAssertFalse(HabitBoardRules.shared.BAR_IS_GOLD)
+        XCTAssertFalse(HabitBoardRules.shared.RING_IS_GOLD)
+        XCTAssertFalse(HabitBoardRules.shared.LINK_IS_GOLD)
         let biscuits = try await core.addHabitToList(title: "No biscuits", avoid: true, list: "All day", perWeek: 7, remindAt: nil)
         _ = try await core.addHabitToList(title: "Long walk", avoid: false, list: "Weekend", perWeek: 2, remindAt: KotlinInt(int: 540))
         let today = core.goalsView.value.today

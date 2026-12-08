@@ -137,6 +137,30 @@ object HabitBoardRules {
 
     /** Whether the Habits page is blank: no habits at all, so only [EMPTY_LINE] and [ADD_FIRST] show. */
     fun blank(board: HabitBoard): Boolean = board.empty
+
+    /** What may be drawn gold on the Habits page (walk-through 2026-12-06 A15). */
+    enum class Gold { ADD, EMPTY_CARD_BUTTON }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g3b 2): Habits full drew a filled gold + Add beside a filled gold selected day, gold
+     * bars and gold-ringed circles. Now the page has one gold: + Add, or on a blank board the empty card's [ADD_FIRST]
+     * (+ Add then steps back). The selected day is the raised fill ringed in the strong ink, the bars and today's square
+     * in the history are the strong ink, a clear circle is ringed in the grey, and Close and "Tap again to remove" read
+     * in the page's ink.
+     */
+    fun gold(board: HabitBoard): Gold = if (blank(board)) Gold.EMPTY_CARD_BUTTON else Gold.ADD
+
+    /** The selected day tile is never a gold fill ([gold]). */
+    const val DAY_IS_GOLD = false
+
+    /** The day and summary bars and today's square in a habit's history are never gold ([gold]). */
+    const val BAR_IS_GOLD = false
+
+    /** A clear circle's ring is never gold ([gold]). */
+    const val RING_IS_GOLD = false
+
+    /** Close and a remove's second-tap line are never gold ([gold]). */
+    const val LINK_IS_GOLD = false
     private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     /** Slice 3: the history kept on each habit (four weeks back to a Monday always fit). */
     const val HISTORY_DAYS = 28
