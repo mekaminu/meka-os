@@ -20,6 +20,9 @@ struct WakeSection: View {
         return ShutdownRules.shared.wakeDayShown(wakeDayLabel: wake.dayLabel, p: under)
     }
 
+    /// Walk-through 2026-12-06 A15: Shut down's one gold is its own button, so the wake alarm's actions read in its ink.
+    private var ink: Color { ShutdownRules.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary }
+
     private var minute: Int32 { wake.setMinute?.int32Value ?? draft ?? wake.minute }
 
     var body: some View {
@@ -34,7 +37,8 @@ struct WakeSection: View {
                     .accessibilityLabel("Five minutes earlier")
                 Text(Self.clock(minute))
                     .font(MekaType.upNextTitle).monospacedDigit()
-                    .foregroundStyle(wake.isSet ? palette.accent : palette.textPrimary)
+                    // Walk-through 2026-12-06 A15: in Shut down (its only home) the set time reads in the strong ink.
+                    .foregroundStyle(palette.textPrimary)
                     .contentTransition(reduceMotion ? ContentTransition.opacity : ContentTransition.numericText())
                 Button { step(1) } label: { Image(systemName: "chevron.right") }
                     .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textSecondary)
@@ -45,7 +49,7 @@ struct WakeSection: View {
                         .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 } else {
                     Button("Set alarm") { model.setWake(minute) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink)
                 }
             }
             Text(LoneWordGlue.shared.kept(line: DurationGlue.shared.kept(line: wake.line)))
@@ -53,18 +57,18 @@ struct WakeSection: View {
                 .contentTransition(.opacity)
             if let use = wake.useSuggestionLabel {
                 Button(use) { model.useSuggestedWake() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(ink)
                     .transition(.opacity)
             }
             // Tomorrow morning's trains in trouble (the commute counts everywhere, slice 7): only a click moves the alarm.
             if let trains = wake.trains {
                 Text(trains.line)
-                    .font(MekaType.caption).foregroundStyle(palette.accent)
+                    .font(MekaType.caption).foregroundStyle(ink)
                     .contentTransition(.opacity)
                     .transition(.opacity)
                 if let label = trains.actionLabel {
                     Button(label) { draft = nil; model.wakeEarlierForTrains() }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(ink)
                         .transition(.opacity)
                 }
             }

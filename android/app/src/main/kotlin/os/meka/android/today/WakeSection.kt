@@ -108,7 +108,8 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
             ) { m ->
                 Text(
                     "%02d:%02d".format(m / 60, m % 60), style = MekaType.upNextTitle,
-                    color = if (w.isSet) Meka.colors.accent else Meka.colors.textPrimary,
+                    // Walk-through 2026-12-06 A15: in Shut down the set time reads in the strong ink, not gold.
+                    color = if (w.isSet && !carded) Meka.colors.accent else Meka.colors.textPrimary,
                     modifier = Modifier.padding(horizontal = MekaSpace.xs),
                 )
             }
@@ -117,7 +118,8 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
             if (w.isSet) {
                 WakePill("Turn off", filled = false) { haptics.tick(); draft = null; act { core.wakeOff() } }
             } else {
-                // Walk-through 2026-12-01 A16: in Shut down, Shut down is the page's one gold button; Set alarm is outlined in gold.
+                // Walk-through 2026-12-01 A16 / 2026-12-06 A15: in Shut down, Shut down is the page's one gold; Set alarm
+                // is outlined in the hairline, its words in the strong ink.
                 WakePill("Set alarm", filled = !carded, outlined = carded) { haptics.light(); act { core.setWake(minute) } }
             }
         }
@@ -128,7 +130,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
         ) { line -> Text(LoneWordGlue.kept(DurationGlue.kept(line)), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs)) }
         AnimatedVisibility(w.useSuggestionLabel != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
             Text(
-                w.useSuggestionLabel ?: "", style = MekaType.itemMeta, color = Meka.colors.accent,
+                w.useSuggestionLabel ?: "", style = MekaType.itemMeta, color = wakeLinkInk(carded),
                 modifier = Modifier.padding(top = MekaSpace.xs).clickable(role = Role.Button) { haptics.light(); act { core.useSuggestedWake() } }.minTouch(),
             )
         }
@@ -141,10 +143,10 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
                     targetState = t?.line ?: "",
                     transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                     label = "wake-trains",
-                ) { line -> Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.accent) }
+                ) { line -> Text(LoneWordGlue.kept(line), style = MekaType.caption, color = wakeLinkInk(carded)) }
                 t?.actionLabel?.let { label ->
                     Text(
-                        label, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        label, style = MekaType.itemMeta, color = wakeLinkInk(carded),
                         modifier = Modifier.padding(top = MekaSpace.xxs).clickable(role = Role.Button) {
                             haptics.light(); draft = null; act { core.wakeEarlierForTrains(null) }
                         }.minTouch(),
@@ -156,7 +158,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
         val onTime = remember(w) { app?.alarms?.onTime() ?: true }
         if (w.isSet && !onTime) {
             Text(
-                "May ring up to 5 min late · Allow on time", style = MekaType.caption, color = Meka.colors.accent,
+                "May ring up to 5 min late · Allow on time", style = MekaType.caption, color = wakeLinkInk(carded),
                 modifier = Modifier.padding(top = MekaSpace.xs).clickable(role = Role.Button) {
                     runCatching {
                         context.startActivity(
@@ -201,13 +203,17 @@ private fun WakePill(label: String, filled: Boolean, outlined: Boolean = false, 
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.itemMeta,
-        color = if (filled) Meka.colors.onAccent else if (outlined) Meka.colors.accent else Meka.colors.textPrimary,
+        color = if (filled) Meka.colors.onAccent else if (outlined) shutOutlineWords() else Meka.colors.textPrimary,
         // Quality gate slice 47: a 48 dp touch; the pill itself stays its drawn size.
         modifier = Modifier.clip(shape).clickable(role = Role.Button) { onClick() }.minTouch()
             .clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
-            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
-            .semantics { wakeGold = filled }
+            .then(if (outlined && !filled) Modifier.border(1.dp, shutOutline(), shape) else Modifier)
+            .semantics { wakeGold = filled; shutdownGoldInk = filled || (outlined && ShutdownRules.OUTLINE_IS_GOLD) }
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
+
+/** Walk-through 2026-12-06 A15: the wake alarm's links and its trains line read in Shut down's ink, gold only off it. */
+@Composable
+private fun wakeLinkInk(carded: Boolean) = if (carded) shutLinkInk() else Meka.colors.accent

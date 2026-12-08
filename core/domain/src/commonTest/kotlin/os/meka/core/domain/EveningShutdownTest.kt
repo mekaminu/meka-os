@@ -236,6 +236,18 @@ class EveningShutdownTest {
         }
     }
 
+    /** Walk-through 2026-12-06 A15: no gold outlines or gold words beside Shut down; links read in the page's ink. */
+    @Test
+    fun onlyShutDownIsDrawnInGoldAtAll() {
+        assertFalse(ShutdownRules.OUTLINE_IS_GOLD)
+        assertFalse(ShutdownRules.LINK_IS_GOLD)
+        assertTrue(ShutdownRules.goldInk("Shut down", doneToday = false))
+        listOf("Set alarm", FeelingRules.LIGHTEN, "Move the rest to tomorrow", "Close", "Undo", "Done").forEach { l ->
+            assertFalse(ShutdownRules.goldInk(l, doneToday = false), "$l is drawn in gold beside Shut down")
+        }
+        assertFalse(ShutdownRules.goldInk("Shut down", doneToday = true))
+    }
+
     @Test
     fun laterPutsTheCardOffAnHourOnBothDevicesNeverPast23() {
         assertEquals(19 * 60 + 30, ShutdownRules.laterMinute(18 * 60 + 30))

@@ -2,6 +2,7 @@ package os.meka.android.screens
 
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import os.meka.android.today.ShutdownGoldKey
+import os.meka.android.today.ShutdownGoldInkKey
 import os.meka.android.today.WakeGoldKey
 import os.meka.core.domain.FeelingRules
 import android.os.Looper
@@ -352,6 +353,12 @@ class ShutdownScreensTest {
         if (doneToday && filled.isNotEmpty()) fail("$name: the day is shut down, but $labels is still gold")
         val outlined = compose.onAllNodes(SemanticsMatcher.expectValue(WakeGoldKey, false) and hasText("Set alarm"), useUnmergedTree = true).fetchSemanticsNodes()
         if (textNodes("Set alarm").isNotEmpty() && outlined.isEmpty()) fail("$name: Set alarm isn't outlined")
+        // Walk-through 2026-12-06 A15: a gold outline or gold words still read as gold; only Shut down is gold at all.
+        val inked = gold(ShutdownGoldInkKey)
+        val inkedLabels = inked.map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } }
+        if (inkedLabels.any { it != ShutdownRules.SHUT_DOWN }) fail("$name: drawn in gold beside Shut down: $inkedLabels")
+        val quiet = compose.onAllNodes(SemanticsMatcher.expectValue(ShutdownGoldInkKey, false), useUnmergedTree = true).fetchSemanticsNodes()
+        if (textNodes("Close").isNotEmpty() && quiet.isEmpty()) fail("$name: Close isn't marked in the page's ink")
     }
 
     private fun assertShutDownButton(name: String) {

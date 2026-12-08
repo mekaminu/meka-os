@@ -133,8 +133,9 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
     ) {
         item(key = "close") {
             // "Close" over the app, "‹ Clock" over the bedside clock (BedsideBackRules, A22).
-            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            // Walk-through 2026-12-06 A15: Shut down is the page's one gold; Close reads in the page's ink.
+            Text(closeLabel, style = MekaType.itemMeta, color = shutLinkInk(),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD })
         }
         item(key = "title") {
             Column(Modifier.padding(bottom = MekaSpace.l).appear(rememberAppearance(0))) {
@@ -163,9 +164,9 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                     // rise in under them as the card glides taller.
                     ShutdownRules.doneShown(v.done, doneOpen).forEach { r -> key("d-" + r.id) { DoneLine(r, Modifier) } }
                     v.doneMore?.takeIf { !doneOpen }?.let { more ->
-                        Text(more, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        Text(more, style = MekaType.itemMeta, color = shutLinkInk(),
                             modifier = Modifier.clickable(role = Role.Button) { haptics.light(); doneOpen = true }
-                                .minTouch().testTag(SHUTDOWN_DONE_ALL_TAG))
+                                .minTouch().testTag(SHUTDOWN_DONE_ALL_TAG).semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD })
                     }
                 }
             }
@@ -406,7 +407,8 @@ internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier) {
 @Composable
 private fun DoneLine(r: DoneRow, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-        Text("✓", style = MekaType.captionStrong, color = Meka.colors.accent)
+        // Walk-through 2026-12-06 A15: a quiet check, not a gold one beside Shut down.
+        Text("✓", style = MekaType.captionStrong, color = Meka.colors.textSecondary)
         Spacer(Modifier.width(MekaSpace.xs))
         Text(r.title, style = MekaType.body, color = Meka.colors.textSecondary,
             maxLines = ShutdownRules.DONE_TITLE_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -451,32 +453,52 @@ internal val ShutdownGoldKey = SemanticsPropertyKey<Boolean>("ShutdownGold")
 internal var SemanticsPropertyReceiver.shutdownGold by ShutdownGoldKey
 
 /**
- * Walk-through 2026-12-01 A16: filled gold only for the page's one gold button ([ShutdownRules.gold], Shut down);
- * Move the rest to tomorrow is outlined in gold, and Done after the day is shut down is gold words on the raised fill.
+ * Walk-through 2026-12-06 A15: whether a control on Shut down is drawn in gold in any way (fill, outline or words), for
+ * the screen tests; only Shut down itself may be.
+ */
+internal val ShutdownGoldInkKey = SemanticsPropertyKey<Boolean>("ShutdownGoldInk")
+internal var SemanticsPropertyReceiver.shutdownGoldInk by ShutdownGoldInkKey
+
+/** A link on Shut down (Close, See all, Undo, Resume): the page's ink ([ShutdownRules.LINK_IS_GOLD]). */
+@Composable
+internal fun shutLinkInk() = if (ShutdownRules.LINK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+
+/** An outlined control on Shut down: its border and words ([ShutdownRules.OUTLINE_IS_GOLD]), the hairline and strong ink. */
+@Composable
+internal fun shutOutline() = if (ShutdownRules.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.hairline
+
+@Composable
+internal fun shutOutlineWords() = if (ShutdownRules.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+
+/**
+ * Walk-through 2026-12-01 A16 / 2026-12-06 A15: filled gold only for the page's one gold button ([ShutdownRules.gold],
+ * Shut down); Move the rest to tomorrow is outlined in the hairline with its words in the strong ink, and Done after the
+ * day is shut down is strong words on the raised fill. Nothing but Shut down is gold.
  */
 @Composable
 private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = Modifier, outlined: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else Meka.colors.accent,
+        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else shutOutlineWords(),
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
-            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
-            .clickable(role = Role.Button) { onClick() }.semantics { shutdownGold = filled }
+            .then(if (outlined && !filled) Modifier.border(1.dp, shutOutline(), shape) else Modifier)
+            .clickable(role = Role.Button) { onClick() }
+            .semantics { shutdownGold = filled; shutdownGoldInk = filled || ShutdownRules.OUTLINE_IS_GOLD }
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )
 }
 
-/** Walk-through 2026-12-01 A16: an offer on Shut down (Lighten tomorrow) outlined in gold, not a second gold fill. */
+/** Walk-through 2026-12-01 A16 / 2026-12-06 A15: an offer on Shut down (Lighten tomorrow) outlined in the hairline, never gold. */
 @Composable
-private fun OutlinedGoldChip(label: String, onClick: () -> Unit) {
+private fun OutlinedQuietChip(label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1,
+        label, style = MekaType.caption, color = shutOutlineWords(), maxLines = 1,
         modifier = Modifier.clip(shape).clickable(role = Role.Button) { onClick() }.minTouch()
-            .clip(shape).background(Meka.colors.surface).border(1.dp, Meka.colors.accent, shape)
-            .semantics { shutdownGold = false }
+            .clip(shape).background(Meka.colors.surface).border(1.dp, shutOutline(), shape)
+            .semantics { shutdownGold = false; shutdownGoldInk = ShutdownRules.OUTLINE_IS_GOLD }
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
@@ -620,7 +642,7 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     o.lightenLabel?.let { label ->
-                        OutlinedGoldChip(label) {
+                        OutlinedQuietChip(label) {
                             haptics.light()
                             scope.launch {
                                 val line = runCatching { core.lightenTomorrow(o.feeling) }.getOrNull() ?: return@launch
@@ -660,8 +682,9 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
             if (line != null) Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                 Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 Text(
-                    AlertHoldRules.RESUME, style = MekaType.itemMeta, color = Meka.colors.accent,
+                    AlertHoldRules.RESUME, style = MekaType.itemMeta, color = shutLinkInk(),
                     modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
+                        .semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD }
                         .clickable(role = Role.Button) {
                             haptics.tick()
                             scope.launch {
@@ -682,8 +705,9 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
                 Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 undo?.let { u ->
                     Text(
-                        "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
+                        "Undo", style = MekaType.itemMeta, color = shutLinkInk(),
                         modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
+                            .semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD }
                             .clickable(role = Role.Button) {
                                 haptics.tick()
                                 scope.launch {

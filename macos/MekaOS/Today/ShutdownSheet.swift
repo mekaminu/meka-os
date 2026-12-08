@@ -77,6 +77,9 @@ struct ShutdownSheet: View {
         .frame(width: 480)
     }
 
+    /// Walk-through 2026-12-06 A15: the sheet's links and quiet buttons (See all, Move the rest), never gold.
+    private var linkInk: Color { ShutdownRules.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary }
+
     /// Done today's card: what got done, newest first, each with a check and its time.
     private func doneCard(_ v: ShutdownView) -> some View {
         WeekAheadCard(palette: palette) {
@@ -86,8 +89,9 @@ struct ShutdownSheet: View {
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .top)))
             }
             if let more = v.doneMore, !doneOpen {
+                // Walk-through 2026-12-06 A15: Shut down is the sheet's one gold; See all reads in the page's ink.
                 Button(more) { withAnimation(MekaMotion.appear(reduced: reduceMotion)) { doneOpen = true } }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(linkInk)
                     .padding(.vertical, MekaSpace.xs)
             }
         }
@@ -107,8 +111,9 @@ struct ShutdownSheet: View {
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .bottom)))
             }
             if v.left.count > 1 {
+                // Walk-through 2026-12-06 A15: in the strong ink, never gold beside Shut down.
                 Button("Move the rest to tomorrow") { model.carryAllToTomorrow() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(linkInk)
                     .padding(.vertical, MekaSpace.xs)
             }
         }
@@ -254,7 +259,8 @@ private struct DoneLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-            Text("✓").font(MekaType.captionStrong).foregroundStyle(palette.accent)
+            // Walk-through 2026-12-06 A15: a quiet check, not a gold one beside Shut down.
+            Text("✓").font(MekaType.captionStrong).foregroundStyle(palette.textSecondary)
             Text(row.title).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .lineLimit(Int(ShutdownRules.shared.DONE_TITLE_LINES)).truncationMode(.tail)
             Spacer()
@@ -408,7 +414,7 @@ struct FeelingSection: View {
                     Text(LoneWordGlue.shared.kept(line: FeelingRules.shared.pickedLine(f: o.feeling))).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     HStack(spacing: MekaSpace.xs) {
                         if let label = o.lightenLabel, let name = picked {
-                            // Walk-through 2026-12-01 A16: outlined in gold; Shut down is the sheet's one gold button.
+                            // Walk-through 2026-12-01 A16 / 2026-12-06 A15: outlined in the hairline; Shut down is the sheet's one gold.
                             outlinedChip(label) { model.lightenTomorrow(name); close() }
                         }
                         if let drop = o.drop, let label = o.dropLabel {
@@ -436,7 +442,8 @@ struct FeelingSection: View {
                             withAnimation(MekaMotion.appear(reduced: reduceMotion)) { held = nil }
                         }
                     }
-                    .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(.plain).font(MekaType.itemMeta)
+                    .foregroundStyle(ShutdownRules.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 }
                 .transition(.opacity)
             }
@@ -480,14 +487,16 @@ struct FeelingSection: View {
         .frame(maxWidth: 360)
     }
 
-    /// Walk-through 2026-12-01 A16: an offer outlined in gold (Lighten tomorrow), never a second gold fill beside Shut down.
+    /// Walk-through 2026-12-01 A16 / 2026-12-06 A15: an offer (Lighten tomorrow) outlined in the hairline with its words
+    /// in the strong ink, never gold beside Shut down.
     private func outlinedChip(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let gold = ShutdownRules.shared.OUTLINE_IS_GOLD
+        return Button(action: action) {
             Text(label).font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(gold ? palette.accent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(Capsule().fill(palette.surface))
-                .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                .overlay(Capsule().stroke(gold ? palette.accent : palette.hairline, lineWidth: 1))
         }
         .buttonStyle(MekaPressStyle())
         .accessibilityLabel(label)

@@ -185,6 +185,19 @@ object ShutdownRules {
     /** Whether the button labelled [label] is the page's one filled gold button. */
     fun gold(label: String, doneToday: Boolean): Boolean = !doneToday && label == SHUT_DOWN
 
+    /**
+     * Walk-through 2026-12-06 A15: a gold outline and gold words still read as gold, so the page kept four gold things
+     * (Move the rest to tomorrow, Set alarm, Lighten tomorrow outlined in gold beside the filled Shut down) plus gold
+     * Close, See all, Undo, Resume, Use 06:30 and the set wake time. Now only [SHUT_DOWN] is drawn in gold: every other
+     * button is outlined in the hairline with its words in the strong ink, and every link reads in the page's ink.
+     */
+    const val OUTLINE_IS_GOLD = false
+    /** Close, See all, Undo, Resume, Use 06:30, Allow on time and the set wake time: the page's ink, never gold (A15). */
+    const val LINK_IS_GOLD = false
+
+    /** Whether the control labelled [label] is drawn in gold in any way (fill, outline or words): only Shut down. */
+    fun goldInk(label: String, doneToday: Boolean): Boolean = gold(label, doneToday)
+
     /** Done for the day, completeness: how long "Later" puts the card off, and the latest it comes back. */
     const val LATER_MIN = 60
     const val LATER_LATEST_MIN = 23 * 60
