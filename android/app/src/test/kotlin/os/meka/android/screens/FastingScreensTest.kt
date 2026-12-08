@@ -30,6 +30,8 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.FastingPane
 import os.meka.android.goals.GoalsRoute
 import os.meka.android.goals.HISTORY_ROW_TAG
+import os.meka.android.goals.FASTING_STAGES_INFO_TAG
+import os.meka.android.goals.FASTING_STAGES_NOTE_TAG
 import os.meka.android.goals.STAGE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.core.domain.FastingBesideRules
@@ -165,6 +167,9 @@ class FastingScreensTest {
         }
         ScreenShots.assertShows(compose, name, last)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("fasting", "$name-below"))
+        // Walk-through 2026-12-06 A15: the timings caveat is help behind the stages' ⓘ, never on the page, and said once.
+        if (shown("Timings are typical")) fail("$name: the stages' timings caveat is on the page, not behind its ⓘ")
+        if (shown("Timing varies")) fail("$name: a stage repeats the timings caveat")
         when (fill) {
             // No fast this week: a line where the rings go, never seven empty rings.
             Fill.EMPTY -> ScreenShots.assertShows(compose, name, FastingScreenRules.WEEK_EMPTY)
@@ -369,5 +374,13 @@ class FastingScreensTest {
         }
         tap("Switching to fat")
         ScreenShots.assertShows(compose, "stage", "As glycogen runs low")
+        // The stages' ⓘ unfolds the timings caveat (with the GP line) under the rows, and folds it again.
+        compose.onNodeWithTag(FASTING_STAGES_INFO_TAG).performClick()
+        settle()
+        compose.onNodeWithTag(FASTING_STAGES_NOTE_TAG, useUnmergedTree = true).assertExists()
+        ScreenShots.assertShows(compose, "stages-info", "check with your GP first")
+        compose.onNodeWithTag(FASTING_STAGES_INFO_TAG).performClick()
+        settle()
+        compose.onNodeWithTag(FASTING_STAGES_NOTE_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 }

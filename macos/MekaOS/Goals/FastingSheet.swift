@@ -31,6 +31,7 @@ struct FastingSheet: View {
     @State private var moreOpen = false
     @State private var picking = false
     @State private var stageOpen: String?
+    @State private var stagesInfoOpen = false
 
     var body: some View {
         let v = model.fasting
@@ -264,12 +265,33 @@ struct FastingSheet: View {
 
     private func stages(_ s: FastingScreen) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            SectionLabel(FastingScreenRules.shared.STAGES_TITLE, palette)
+            // Walk-through 2026-12-06 A15: the timings caveat is help, so it sits behind the label's ⓘ (a popover, as on
+            // Work mode and Money), said once (the fat stage no longer repeats it).
+            HStack {
+                SectionLabel(FastingScreenRules.shared.STAGES_TITLE, palette)
+                Spacer()
+                Button { MekaHaptics.tick(); stagesInfoOpen = true } label: {
+                    Text(MoneyTabs.shared.INFO).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                }
+                .buttonStyle(MekaPressStyle())
+                .accessibilityLabel(FastingScreenRules.shared.STAGES_INFO_SPOKEN)
+                .popover(isPresented: $stagesInfoOpen, arrowEdge: .trailing) {
+                    VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        HStack {
+                            Text(FastingScreenRules.shared.STAGES_INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            Button(MoneyTabs.shared.INFO_DONE) { stagesInfoOpen = false }.keyboardShortcut(.defaultAction)
+                        }
+                        Text(FastingScreenRules.shared.STAGES_NOTE).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(MekaSpace.m)
+                    .frame(width: 340)
+                }
+            }
             ForEach(s.stages, id: \.stage.id) { row in
                 stageRow(row, fasting: s.isFasting)
             }
-            Text(FastingScreenRules.shared.STAGES_NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MekaSpace.xs)
     }

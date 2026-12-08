@@ -140,8 +140,15 @@ object FastingScreenRules {
     fun notYetAlpha(dark: Boolean): Float = if (dark) NOT_YET_ALPHA_DARK else 1f
     const val NOT_YET_ALPHA_DARK = 0.7f
     const val NOW_TITLE = "What’s happening now"
-    /** Under the stages, word for word from the design. */
+    /**
+     * What the stages' ⓘ says, word for word from the design (walk-through 2026-12-06 A15: help behind ⓘ, not on the page,
+     * and the caveat said once, here; the fat stage's "Timing varies a lot from person to person." is gone). The GP line
+     * is still shown on the page before a fast over [GP_NOTE_OVER_HOURS] can be started ([GP_NOTE]).
+     */
     const val STAGES_NOTE = "Timings are typical, not exact: they vary with your last meal, activity and body. For fasts over 72 hours, or if you take medication or have a health condition, check with your GP first."
+    /** The ⓘ beside the stages' label, read aloud, and its popover's title on the Mac. */
+    const val STAGES_INFO_SPOKEN = "About the stages' timings"
+    const val STAGES_INFO_TITLE = "About the timings"
     /** Shown before a fast over [GP_NOTE_OVER_HOURS] can be started (More options). */
     const val GP_NOTE = "Fasts over 72 hours: check with your GP first, especially if you take medication or have a health condition."
     const val GP_NOTE_OVER_HOURS = 72
@@ -161,7 +168,7 @@ object FastingScreenRules {
     val STAGES: List<FastingStage> = listOf(
         FastingStage("digest", "Digesting", "0–4h", "Your blood sugar and insulin rise after your last meal, then start to settle as digestion finishes.", "Well established", 0, 4),
         FastingStage("sugar", "Blood sugar settling", "4–12h", "Insulin falls and your body draws on glycogen, the sugar stored in your liver, to keep blood sugar steady.", "Well established", 4, 12),
-        FastingStage("fat", "Switching to fat", "12–16h", "As glycogen runs low, your body burns more fat for fuel and ketone levels begin to rise. Timing varies a lot from person to person.", "Well established", 12, 16),
+        FastingStage("fat", "Switching to fat", "12–16h", "As glycogen runs low, your body burns more fat for fuel and ketone levels begin to rise.", "Well established", 12, 16),
         FastingStage("ketones", "Ketones rising", "16–24h", "Ketones keep climbing and many people find hunger eases off. Keep drinking water.", "Good evidence", 16, 24),
         FastingStage("gh", "Growth hormone up", "24h+", "Studies show growth hormone rises during longer fasts, which helps preserve muscle while you burn fat.", "Moderate evidence", 24, 48),
         FastingStage(AUTOPHAGY, "Cell clean-up (autophagy)", "likely 24h+", "Fasting is thought to increase autophagy, the body recycling worn-out parts of cells. When it starts in people isn’t known: most of the evidence is from animal studies.", "Early evidence", 24, 72),

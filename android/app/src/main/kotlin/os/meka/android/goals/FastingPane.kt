@@ -1,6 +1,14 @@
 package os.meka.android.goals
 
 import androidx.compose.animation.AnimatedVisibility
+import os.meka.core.domain.MoneyTabs
+import os.meka.android.designsystem.minTouchSquare
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -183,6 +191,7 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
     var picking by rememberSaveable { mutableStateOf(false) }
     var moreSheet by rememberSaveable { mutableStateOf<String?>(null) }
     var stageOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    var stagesInfo by rememberSaveable { mutableStateOf(false) }
     val cur = v.current
     // A fast that ends or starts folds whatever was open for the other state.
     LaunchedEffect(cur?.id) { editing = null; picking = false; moreOpen = false; moreSheet = null }
@@ -348,15 +357,40 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
             }
         }
         // The stages are one block as in the mockup: the label, the rows 8 dp apart, the note (beside the mockup, 2026-10-30).
+        // Walk-through 2026-12-06 A15: the timings caveat is help, so it sits behind the label's ⓘ and unfolds under the
+        // rows on the expand spring (a fade in reduced motion), said once (the fat stage no longer repeats it).
         item(key = "stages") {
             Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(FastingBesideRules.ROW_GAP_DP.dp)) {
-                SectionLabel(FastingScreenRules.STAGES_TITLE)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel(FastingScreenRules.STAGES_TITLE, Modifier.weight(1f))
+                    Text(
+                        MoneyTabs.INFO, style = MekaType.body, color = Meka.colors.textTertiary,
+                        modifier = Modifier.offset(x = MekaSpace.m).clip(RoundedCornerShape(MekaRadius.pill))
+                            .clickable(role = Role.Button) { haptics.tick(); stagesInfo = !stagesInfo }
+                            .semantics {
+                                contentDescription = FastingScreenRules.STAGES_INFO_SPOKEN
+                                stateDescription = if (stagesInfo) "Shown" else "Hidden"
+                            }
+                            .minTouchSquare().testTag(FASTING_STAGES_INFO_TAG),
+                    )
+                }
                 s.stages.forEach { row ->
                     StageRow(row, s.isFasting, stageOpen == row.stage.id) {
                         haptics.tick(); stageOpen = if (stageOpen == row.stage.id) null else row.stage.id
                     }
                 }
-                Text(FastingScreenRules.STAGES_NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
+                val reduced = Meka.reducedMotion
+                AnimatedVisibility(
+                    stagesInfo,
+                    enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+                    exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+                ) {
+                    Text(
+                        FastingScreenRules.STAGES_NOTE, style = MekaType.caption, color = Meka.colors.textSecondary,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(FASTING_STAGES_NOTE_TAG),
+                    )
+                }
             }
         }
         item(key = "week") { WeekSection(s, Modifier.padding(top = MekaSpace.xs)) }
@@ -624,6 +658,8 @@ private fun HistoryLine(h: FastingHistoryRow, modifier: Modifier = Modifier) {
 
 internal const val STAGE_ROW_TAG = "fasting-stage-row"
 internal const val HISTORY_ROW_TAG = "fasting-history-row"
+internal const val FASTING_STAGES_INFO_TAG = "fasting-stages-info"
+internal const val FASTING_STAGES_NOTE_TAG = "fasting-stages-note"
 
 /** The mockup's title and ring time (FastingBesideRules). */
 private val FastingTitle = MekaType.greeting.copy(fontSize = FastingBesideRules.TITLE_SP.sp, lineHeight = (FastingBesideRules.TITLE_SP * 1.15f).sp) // type: ok (beside the mockup: its sizes, FastingBesideRules)

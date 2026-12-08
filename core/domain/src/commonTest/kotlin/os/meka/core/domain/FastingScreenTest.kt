@@ -118,6 +118,9 @@ class FastingScreenTest {
         assertEquals("Deep ketosis", FastingScreenRules.stageAt(60.0).name)
         assertNull(FastingScreenRules.nextLine(50 * hourMs))
         assertTrue("GP" in FastingScreenRules.STAGES_NOTE)
+        // Walk-through 2026-12-06 A15: the timing caveat is said once, behind the stages' ⓘ, never again in a stage.
+        assertTrue("Timings are typical" in FastingScreenRules.STAGES_NOTE)
+        assertTrue(FastingScreenRules.STAGES.none { "timing" in it.body.lowercase() || "vary" in it.body.lowercase() || "varies" in it.body.lowercase() })
     }
 
     @Test
