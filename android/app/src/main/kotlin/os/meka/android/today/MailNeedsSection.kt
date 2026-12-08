@@ -6,6 +6,11 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.semantics.stateDescription
+import os.meka.core.domain.AiFeatureRules
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -165,7 +170,7 @@ internal fun MailNeedsSection(
                     MailSendAllBar(
                         draftLabel = if (draftingAll) MailSendAllRules.DRAFTING else draftAll, drafting = draftingAll,
                         draftSpoken = MailSendAllRules.draftSpoken(shownRows.size),
-                        sendLabel = sendAll?.label, sendSpoken = sendAll?.spoken, line = allLine ?: aiLine,
+                        sendLabel = sendAll?.label, sendSpoken = sendAll?.spoken, line = allLine, aiLine = aiLine,
                         onDraft = {
                             haptics.light()
                             draftingAll = true
@@ -643,16 +648,38 @@ internal fun MailNeedsRowView(
 private fun MailSendAllBar(
     draftLabel: String?, drafting: Boolean, draftSpoken: String, sendLabel: String?, sendSpoken: String?, line: String?,
     onDraft: () -> Unit, onSendAll: () -> Unit, modifier: Modifier = Modifier,
+    /**
+     * Walk-through 2026-12-06 A15 (g1a 3): while Navilife's AI can't draft, its line is help behind a quiet "No drafts ⓘ"
+     * where Draft replies would be; a tap unfolds it under the pills (expand spring; reduced motion: a fade), never open.
+     */
+    aiLine: String? = null,
     /** Walk-through 2026-12-06 A13 (g1b 6): in the Mail to answer box its line ("This device isn't connected…") reads in the thin rows' caption. */
     thin: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
+    val haptics = rememberMekaHaptics()
+    var aiInfo by rememberSaveable { mutableStateOf(false) }
+    val infoLabel = if (draftLabel == null) MailSendAllRules.aiInfoLabel(aiDown = aiLine != null) else null
     Column(modifier.fillMaxWidth().testTag("mail-send-all"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             AnimatedVisibility(sendLabel != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut()) {
                 MailCardPill(sendLabel ?: "", spoken = sendSpoken ?: "", onClick = onSendAll)
             }
             if (draftLabel != null) MailCardPill(draftLabel, quiet = true, enabled = !drafting, spoken = draftSpoken, onClick = onDraft)
+            if (infoLabel != null) Box(Modifier.testTag(MAIL_AI_INFO_TAG).semantics { stateDescription = if (aiInfo) "Shown" else "Hidden" }) {
+                MailCardPill(infoLabel, quiet = true, spoken = AiFeatureRules.infoSpoken(AiFeature.DRAFTS)) { haptics.tick(); aiInfo = !aiInfo }
+            }
+        }
+        AnimatedVisibility(
+            aiLine != null && infoLabel != null && aiInfo,
+            enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+            exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+        ) {
+            Text(needsShown(aiLine ?: ""), style = if (thin) MekaType.caption else MekaType.itemMeta, color = Meka.colors.textSecondary,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
+                    // In the box (filled with the surface) the raised fill shows its shape; on the raised card, the surface.
+                    .background(if (thin) Meka.colors.surfaceRaised else Meka.colors.surface)
+                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(MAIL_AI_LINE_TAG))
         }
         val shown = if (sendLabel != null) MailSendAllRules.LINE else line
         AnimatedContent(shown, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-send-all-line") { l ->
@@ -660,6 +687,10 @@ private fun MailSendAllBar(
         }
     }
 }
+
+/** Test tags on Mail to answer's "No drafts ⓘ" and the AI's line it unfolds (walk-through 2026-12-06 A15). */
+internal const val MAIL_AI_INFO_TAG = "mail-ai-info"
+internal const val MAIL_AI_LINE_TAG = "mail-ai-line"
 
 @Composable
 internal fun MailNeedsPill(

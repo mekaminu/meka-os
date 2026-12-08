@@ -28,6 +28,8 @@ struct MailNeedsView: View {
     @State private var seq = 0
     @State private var draftingAll = false
     @State private var allLine: String?
+    /// Walk-through 2026-12-06 A15: the AI's line for drafts, open in a popover from "No drafts ⓘ".
+    @State private var aiInfoOpen = false
     /// Needs you grouped and folding, slice 4b (the Mac's Mail to answer box): no card of its own (the box head says who
     /// and how many), every email a thin row (sender · time over the subject) that a click opens for Reply · Done · Task ·
     /// More, `page` of every email five at a time with "1–5 of 14" and ‹ ›, Draft replies at the foot.
@@ -196,7 +198,10 @@ extension MailNeedsView {
         let aiLine = AiFeatureRules.shared.line(feature: .drafts, view: model.aiStatus)
         // Walk-through A11: no Draft replies over the AI's "nothing is drafted" line.
         let draftLabel = MailSendAllRules.shared.draftLabel(rows: Int32(rows.count), aiDown: aiLine != nil)
-        let shown = all != nil ? MailSendAllRules.shared.LINE : (allLine ?? aiLine)
+        // Walk-through 2026-12-06 A15 (g1a 3): the AI's line is help behind a quiet "No drafts ⓘ" (a popover), never open
+        // lines at the foot of Mail to answer.
+        let shown = all != nil ? MailSendAllRules.shared.LINE : allLine
+        let infoLabel = draftLabel == nil ? MailSendAllRules.shared.aiInfoLabel(aiDown: aiLine != nil) : nil
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
                 if let all {
@@ -209,6 +214,13 @@ extension MailNeedsView {
                                   action: { draftAll(rows: rows) })
                         .disabled(draftingAll)
                 }
+                if let infoLabel, let aiLine {
+                    MailNeedsPill(label: infoLabel, palette: palette, quiet: true,
+                                  spoken: AiFeatureRules.shared.infoSpoken(feature: .drafts),
+                                  action: { MekaHaptics.tick(); aiInfoOpen = true })
+                        .popover(isPresented: $aiInfoOpen, arrowEdge: .bottom) { aiInfoPopover(aiLine) }
+                        .transition(.opacity)
+                }
             }
             if let shown {
                 Text(shown).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -217,6 +229,21 @@ extension MailNeedsView {
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: all?.label)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: shown)
+    }
+
+    /// The AI's line for drafts, behind "No drafts ⓘ" (as the Brief's and Fasting's ⓘ popovers).
+    fileprivate func aiInfoPopover(_ line: String) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            HStack {
+                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Spacer()
+                Button(MoneyTabs.shared.INFO_DONE) { aiInfoOpen = false }.keyboardShortcut(.defaultAction)
+            }
+            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(MekaSpace.m)
+        .frame(width: 340)
     }
 
     /// Draft it for each email whose editor is empty or still holds Navilife's draft (never over his words), one after

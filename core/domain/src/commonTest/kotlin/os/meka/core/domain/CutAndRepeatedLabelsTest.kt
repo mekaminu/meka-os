@@ -44,6 +44,18 @@ class CutAndRepeatedLabelsTest {
         assertTrue(off.contains("Nothing is drafted"), off)
     }
 
+    /** Walk-through 2026-12-06 A15 (g1a 3): the AI's line sits behind "No drafts ⓘ", only while the AI can't draft. */
+    @Test
+    fun theAisDraftLineSitsBehindNoDraftsInfo() {
+        assertEquals("No drafts ⓘ", MailSendAllRules.aiInfoLabel(aiDown = true))
+        assertNull(MailSendAllRules.aiInfoLabel(aiDown = false))
+        // Never both: where Draft replies is offered there is no ⓘ, and the other way round.
+        listOf(true, false).forEach { down ->
+            assertTrue((MailSendAllRules.draftLabel(2, aiDown = down) == null) == (MailSendAllRules.aiInfoLabel(down) != null))
+        }
+        assertEquals("Without Navilife's AI: Drafted replies", AiFeatureRules.infoSpoken(AiFeature.DRAFTS))
+    }
+
     @Test
     fun theRangeChipsNeverSitUnderNothing() {
         fun range(points: Int) = TradingRange(TradingEquity.MONTH, TradingEquity.MONTH, null, null,

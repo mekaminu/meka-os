@@ -59,6 +59,11 @@ import os.meka.core.domain.MailNeedsRules
 import os.meka.core.domain.MailRenewalRules
 import os.meka.core.domain.MailRowAction
 import os.meka.core.domain.MailRowActionRules
+import os.meka.core.domain.MailSendAllRules
+import os.meka.core.domain.AiFeature
+import os.meka.core.domain.AiFeatureRules
+import os.meka.android.today.MAIL_AI_LINE_TAG
+import androidx.compose.ui.test.hasText
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.FieldValue
 import os.meka.core.sync.HlcClock
@@ -177,6 +182,9 @@ class NeedsYouMailScreensTest {
         fun showing(t: String) = compose.onAllNodes(ScreenShots.plainText(t, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().isNotEmpty()
         if (showing("nothing is drafted") && showing("Draft replies to")) fail("$name: Draft replies sits over \"nothing is drafted\"")
+        // Walk-through 2026-12-06 A15 (g1a 3): the AI's "isn't connected… Nothing is drafted" line is help behind the bar's
+        // "No drafts ⓘ", never four open lines at the foot of Mail to answer.
+        if (showing("Navilife's AI") || showing("Nothing is drafted")) fail("$name: the AI's line is open on the page, not behind \"No drafts ⓘ\"")
         // Walk-through A22 (2026-11-14): beside Mail to answer and Renewals the empty line never says nothing needs him,
         // and the open Fold's header counts the renewals with the mail.
         if (showing(NeedsYouStackRules.EMPTY_LINE)) fail("$name: \"${NeedsYouStackRules.EMPTY_LINE}\" beside mail to answer and renewals")
@@ -437,6 +445,31 @@ class NeedsYouMailScreensTest {
         if (find(core, safeDrive) != null) fail("$name: ${drop.notNeededLabel} left Safe Drive on Renewals from your mail")
         assertTouchTargets(name)
     }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g1a 3): with no AI connected, Mail to answer's bar holds "No drafts ⓘ" where Draft
+     * replies would be; a tap unfolds how replies work without it, and a second tap folds it away.
+     */
+    private fun aiInfoByHand(core: MekaCore) {
+        val name = "cover-dark-mail-ai-info"
+        val info = hasContentDescription(AiFeatureRules.infoSpoken(AiFeature.DRAFTS)) and hasClickAction()
+        fun lineShown() = compose.onAllNodes(hasTestTag(MAIL_AI_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        reach(name, info, "\"${MailSendAllRules.aiInfoLabel(true)}\" on Mail to answer")
+        if (lineShown()) fail("$name: the AI's line is open before its ⓘ is tapped")
+        if (shows(hasText(MailSendAllRules.draftLabel(core.mailNeeds.value?.rows?.size ?: 0) ?: "Draft replies to", substring = true)))
+            fail("$name: Draft replies sits beside \"No drafts ⓘ\"")
+        tap(name, "No drafts ⓘ", info)
+        turns()
+        if (!lineShown()) fail("$name: tapping \"No drafts ⓘ\" didn't unfold the AI's line")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
+        if (!shows(hasText("Nothing is drafted", substring = true))) fail("$name: the unfolded line doesn't say nothing is drafted")
+        tap(name, "No drafts ⓘ", info)
+        turns()
+        if (lineShown()) fail("$name: a second tap on \"No drafts ⓘ\" didn't fold the AI's line away")
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun coverMailAiInfoByHand() { aiInfoByHand(shoot("cover-dark-mail-ai-info")) }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverMail() { shoot("cover-dark-mail") }

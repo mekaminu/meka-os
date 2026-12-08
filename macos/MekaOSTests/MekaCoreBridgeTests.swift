@@ -4869,6 +4869,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MailSendAllRules.shared.draftLabel(rows: 3), "Draft replies to 3")
         XCTAssertTrue(MailSendAllRules.shared.easy(text: "Thanks, sorted."))
         XCTAssertNil(MailSendAllRules.shared.sendAll(rows: [], texts: ["a": "Yes"]))
+        // Walk-through 2026-12-06 A15: the AI's draft line sits behind "No drafts ⓘ", only while the AI can't draft.
+        XCTAssertEqual(MailSendAllRules.shared.aiInfoLabel(aiDown: true), "No drafts ⓘ")
+        XCTAssertNil(MailSendAllRules.shared.aiInfoLabel(aiDown: false))
+        XCTAssertEqual(AiFeatureRules.shared.infoSpoken(feature: .drafts), "Without Navilife's AI: Drafted replies")
         try await core.undoMailItem()
         XCTAssertNil(core.mailNeeds.value)
         XCTAssertEqual(MailNeedsRules.shared.headline(n: 3), "3 emails need you")

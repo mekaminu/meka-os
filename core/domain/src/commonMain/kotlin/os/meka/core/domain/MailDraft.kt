@@ -78,8 +78,19 @@ object MailSendAllRules {
      */
     fun draftLabel(rows: Int, aiDown: Boolean): String? = if (rows >= 2 && !aiDown) "Draft replies to $rows" else null
 
-    /** Whether the bar shows at all: two or more emails showing (Send all and the AI's line live there too). */
+    /** Whether the bar shows at all: two or more emails showing (Send all and the AI's ⓘ live there too). */
     fun barShows(rows: Int): Boolean = rows >= 2
+
+    /**
+     * Walk-through 2026-12-06 A15 (g1a 3): while Navilife's AI can't draft, the AI's line ("This device isn't connected
+     * to Navilife's AI yet. Nothing is drafted, so …") is help, so it no longer stands as four open lines at the foot of
+     * Mail to answer: the bar holds a quiet "No drafts ⓘ" where Draft replies would be, and its tap unfolds the line
+     * under it (a popover on the Mac). Read aloud as [AiFeatureRules.infoSpoken] for [AiFeature.DRAFTS].
+     */
+    const val NO_DRAFTS = "No drafts"
+
+    /** "No drafts ⓘ" while the AI can't draft ([aiDown]); null while it can (Draft replies is there instead). */
+    fun aiInfoLabel(aiDown: Boolean): String? = if (aiDown) "$NO_DRAFTS ${MoneyTabs.INFO}" else null
 
     fun draftSpoken(rows: Int): String = "Let Navilife draft replies to the $rows emails for you to read; nothing is sent"
 
