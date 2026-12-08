@@ -35,6 +35,20 @@ class WorkPageGoldTest {
     }
 
     @Test
+    fun theHoursEditorFoldsUnderOneRowSayingTheHours() {
+        // Walk-through 2026-12-06 A15 (g8 4): nothing open on the page until tapped.
+        assertFalse(WorkPageGold.HOURS_EDITOR_STARTS_OPEN)
+        val row = WorkPageGold.hoursRow(WorkSchedule.DEFAULT)
+        assertEquals(WorkPageGold.HOURS_ROW_TITLE, row.title)
+        assertEquals("Mon–Fri · 09:00–17:30 · Thu 09:00–15:30", row.value)
+        assertTrue(row.spoken.endsWith("Opens the hours"), row.spoken)
+        assertTrue(WorkPageGold.hoursRow(WorkSchedule.DEFAULT, open = true).spoken.endsWith("Closes the hours"))
+        assertEquals(WorkPageGold.HOURS_SWITCH_ONLY, WorkPageGold.hoursRow(WorkSchedule.DEFAULT.copy(enabled = false)).value)
+        assertEquals("No set hours", WorkPageGold.hoursRow(WorkSchedule(emptySet(), 540, 1050)).value)
+        assertFalse(WorkPageGold.gold(WorkPageGold.HOURS_ROW_TITLE))
+    }
+
+    @Test
     fun theAddRowsCloseAndOutlinesAreInInkBesideTheSwitch() {
         // Walk-through 2026-12-06 A15: the switch is the only gold on Work mode.
         assertFalse(WorkPageGold.ADD_ROW_IS_GOLD)

@@ -58,6 +58,9 @@ import os.meka.core.domain.DiscordRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
+import os.meka.android.work.WORK_HOURS_ROW_TAG
+import os.meka.android.work.WORK_HOURS_EDITOR_TAG
 import os.meka.android.work.HOURS_OFF_LINE
 import os.meka.android.work.HOURS_ON_LINE
 import os.meka.android.work.WORK_COLUMN_MAX
@@ -189,13 +192,11 @@ class WorkScreensTest {
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(w.line))
         ScreenShots.assertNoLoneWords(compose, name, lines + callLine)
         ScreenShots.assertNoDotStartingALine(compose, name, lines + callLine)
-        ScreenShots.assertEachOneLine(compose, name, listOf("Stop work now", "Start work now", "Usual start", "Usual end"))
+        ScreenShots.assertEachOneLine(compose, name, listOf("Stop work now", "Start work now"))
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         // Walk-through A32: every tappable line, row and pill is a whole 48 dp tall target (Back to my hours, the hours
         // line, a day's row, Add from contacts, Remove, …); the day circles are 44 wide so the week fits the cover.
         ScreenShots.assertWholeTargets(compose, name, narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
-        // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
-        ScreenShots.assertSteppersEndOnTheEdge(compose, name, "work", if (w.atWork) "Stop work now" else "Start work now")
         // Walk-through 2026-12-01 A16: the switch is Work mode's one filled gold button; the hours line (and Back to my
         // hours, Let Navilife screen calls when shown) are not.
         val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true)
@@ -344,7 +345,39 @@ class WorkScreensTest {
                 ScreenShots.assertShows(compose, name, "Riley")
             }
         }
+        openHours(name, core)
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g8 4): the hours editor is closed on the page, under one card row saying the hours
+     * (`WorkPageGold.hoursRow`); a tap opens it in place, shot open, with its steppers whole and on the column's edge.
+     */
+    private fun openHours(name: String, core: MekaCore) {
+        val w = core.workMode.value
+        val row = os.meka.core.domain.WorkPageGold.hoursRow(w.schedule)
+        val rowNodes = compose.onAllNodes(hasTestTag(WORK_HOURS_ROW_TAG) and hasClickAction())
+        if (rowNodes.fetchSemanticsNodes().isEmpty()) fail("$name: no hours row")
+        if (compose.onAllNodes(hasContentDescription(row.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: the hours row doesn't say ${row.value}")
+        if (compose.onAllNodes(hasTestTag(WORK_HOURS_EDITOR_TAG)).fetchSemanticsNodes().isNotEmpty() ||
+            compose.onAllNodes(hasText("Usual start")).fetchSemanticsNodes().isNotEmpty() ||
+            compose.onAllNodes(hasText("EACH DAY")).fetchSemanticsNodes().isNotEmpty()
+        ) fail("$name: the hours editor is open on the page before a tap")
+        rowNodes[0].performScrollTo()
+        rowNodes[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (compose.onAllNodes(hasTestTag(WORK_HOURS_EDITOR_TAG)).fetchSemanticsNodes().isEmpty()) fail("$name: tapping the hours row didn't open the editor")
+        if (compose.onAllNodes(hasContentDescription(os.meka.core.domain.WorkPageGold.hoursRow(w.schedule, open = true).spoken)).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: the open hours row doesn't say it closes them")
+        }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("work", "$name-hours"))
+        ScreenShots.assertShows(compose, "$name-hours", "Usual start")
+        ScreenShots.assertEachOneLine(compose, "$name-hours", listOf("Usual start", "Usual end"))
+        ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
+        // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
+        compose.onAllNodes(hasText(if (w.atWork) "Stop work now" else "Start work now"))[0].performScrollTo()
+        turns(500)
+        ScreenShots.assertSteppersEndOnTheEdge(compose, "$name-hours", "work", if (w.atWork) "Stop work now" else "Start work now")
     }
 
     /** Works by hand: Stop work now stops work (Back to my hours appears); Saturday's chip adds Saturday to the hours. */

@@ -127,6 +127,9 @@ internal const val AT_WORK_NOTE =
 
 /** Work mode → Call assistant's rows (walk-through week 5, A17), for the screen tests. */
 const val CALL_ASSISTANT_TAG = "call-row:assistant"
+/** Walk-through 2026-12-06 A15: the hours' one card row and the editor it opens. */
+const val WORK_HOURS_ROW_TAG = "work-hours-row"
+const val WORK_HOURS_EDITOR_TAG = "work-hours-editor"
 const val SCREEN_UNKNOWN_TAG = "call-row:screen-unknown"
 
 /** Which of the call assistant's sheets is open. */
@@ -245,7 +248,21 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
 
         Spacer(Modifier.height(MekaSpace.m))
         Label("Hours", 2)
-        Row(Modifier.appear(rememberAppearance(2)).offset(x = -(DAY_CHIP_TARGET_WIDTH - 40.dp) / 2)) {
+        // Walk-through 2026-12-06 A15 (g8 4): the editor folds under one card row saying the hours; a tap opens it in
+        // place (expand spring, reduced motion: a cross-fade) and a second tap folds it away.
+        var hoursOpen by rememberSaveable { mutableStateOf(os.meka.core.domain.WorkPageGold.HOURS_EDITOR_STARTS_OPEN) }
+        NotifyChoiceRowView(os.meka.core.domain.WorkPageGold.hoursRow(schedule, hoursOpen),
+            Modifier.appear(rememberAppearance(2)).testTag(WORK_HOURS_ROW_TAG), stacked = true) {
+            haptics.tick(); hoursOpen = !hoursOpen
+        }
+        val reducedHours = Meka.reducedMotion
+        AnimatedVisibility(
+            hoursOpen,
+            enter = if (reducedHours) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+            exit = if (reducedHours) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+        ) {
+        Column(Modifier.fillMaxWidth().testTag(WORK_HOURS_EDITOR_TAG), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        Row(Modifier.offset(x = -(DAY_CHIP_TARGET_WIDTH - 40.dp) / 2)) {
             (1..7).forEach { d ->
                 DayChip(d, d in schedule.days) {
                     val days = if (d in schedule.days) schedule.days - d else schedule.days + d
@@ -253,9 +270,9 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
                 }
             }
         }
-        TimeStepper("Usual start", schedule.startMinute, Modifier.appear(rememberAppearance(2)), ink = true) { save(schedule.copy(startMinute = it)) }
-        TimeStepper("Usual end", schedule.endMinute, Modifier.appear(rememberAppearance(2)), ink = true) { save(schedule.copy(endMinute = it)) }
-        WorkDayHoursSection(schedule, Modifier.appear(rememberAppearance(2)),
+        TimeStepper("Usual start", schedule.startMinute, Modifier, ink = true) { save(schedule.copy(startMinute = it)) }
+        TimeStepper("Usual end", schedule.endMinute, Modifier, ink = true) { save(schedule.copy(endMinute = it)) }
+        WorkDayHoursSection(schedule, Modifier,
             onSet = { d, a, b -> scope.launch { core.setWorkDayHours(d, a, b) } },
             onClear = { d -> scope.launch { core.clearWorkDayHours(d) } })
         Text(
@@ -264,6 +281,8 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
             modifier = Modifier.clickable(role = Role.Button) { save(schedule.copy(enabled = !schedule.enabled)) }
                 .semantics { goldAction = false }.minTouch(),
         )
+        }
+        }
 
         Spacer(Modifier.height(MekaSpace.m))
         Label(CommuteRules.TITLE, 3)

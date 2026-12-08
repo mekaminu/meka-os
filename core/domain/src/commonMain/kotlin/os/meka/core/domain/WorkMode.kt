@@ -805,6 +805,19 @@ object WorkPageGold {
     /** Whether an [outlined] offer's border and words are gold. */
     const val OUTLINE_IS_GOLD = false
 
+    // Walk-through 2026-12-06 A15 (g8 4): the hours editor (the day pills, Usual start and end, EACH DAY and the hours
+    // line) was always open on the page. It now folds under one card row saying the hours, opened in place by a tap.
+    /** Whether the hours editor is open when the page opens (never: nothing is open until tapped). */
+    const val HOURS_EDITOR_STARTS_OPEN = false
+    const val HOURS_ROW_TITLE = "When you work"
+    const val HOURS_SWITCH_ONLY = "Switch only"
+
+    /** The closed hours row: "When you work" · "Mon–Fri · 09:00–17:30 · Thu 09:00–15:30" ("Switch only" when off). */
+    fun hoursRow(s: WorkSchedule, open: Boolean = false): NotifyChoiceRow {
+        val value = if (!s.enabled) HOURS_SWITCH_ONLY else s.summary
+        return NotifyChoiceRow(HOURS_ROW_TITLE, value, "$HOURS_ROW_TITLE, $value. ${if (open) "Closes" else "Opens"} the hours")
+    }
+
     /** The lower sections' links, each drawn in the page's ink (none is [gold] or [outlined]). */
     val LOWER_LINKS: List<String> = listOf(
         UNBLOCK, CallScreeningRules.OPEN_DEFAULT_APPS, SPAM_ON, KEEP_ON, WHATSAPP_SETTINGS, OPEN_WHATSAPP,

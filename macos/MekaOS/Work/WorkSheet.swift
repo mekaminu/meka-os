@@ -20,6 +20,8 @@ struct WorkSheet: View {
     /// Discord channel watch, slice 2: the person or word being typed under "Alert me straight away".
     @State private var discordAlertText = ""
     @State private var openDay: Int?
+    /// Walk-through 2026-12-06 A15: the hours editor, closed until its row is clicked.
+    @State private var hoursOpen = WorkPageGold.shared.HOURS_EDITOR_STARTS_OPEN
     @State private var commuteDay: Int64?
     /// Walk-through week 5, A17: "+ Block a number" opens its sheet (no open box on the page).
     @State private var blocking = false
@@ -61,26 +63,32 @@ struct WorkSheet: View {
             Text("HOURS").font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.m)
                 .staggeredAppear(2)
-            HStack(spacing: MekaSpace.xxs) {
-                ForEach(1...7, id: \.self) { d in
-                    Toggle(Self.dayNames[d - 1], isOn: Binding(
-                        get: { days.contains(d) },
-                        set: { on in
-                            if on { days.insert(d) } else { days.remove(d) }
-                            save()
+            // Walk-through 2026-12-06 A15 (g8 4): the hours editor folds under one row saying the hours
+            // (`WorkPageGold.hoursRow`); a click opens it in place and a second folds it away.
+            hoursRow.staggeredAppear(2)
+            if hoursOpen {
+                VStack(alignment: .leading, spacing: MekaSpace.m) {
+                    HStack(spacing: MekaSpace.xxs) {
+                        ForEach(1...7, id: \.self) { d in
+                            Toggle(Self.dayNames[d - 1], isOn: Binding(
+                                get: { days.contains(d) },
+                                set: { on in
+                                    if on { days.insert(d) } else { days.remove(d) }
+                                    save()
+                                }
+                            ))
+                            .toggleStyle(.button)
                         }
-                    ))
-                    .toggleStyle(.button)
+                    }
+                    // A16: the picked work days in ink, not the gold tint, so the switch stays the one gold.
+                    .tint(palette.textPrimary)
+                    stepper("Usual start", value: $start)
+                    stepper("Usual end", value: $end)
+                    eachDay
+                    Toggle("Use these hours (off: the switch only)", isOn: Binding(get: { enabled }, set: { enabled = $0; save() }))
                 }
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
-            // A16: the picked work days in ink, not the gold tint, so the switch stays the one gold.
-            .tint(palette.textPrimary)
-            .staggeredAppear(2)
-            stepper("Usual start", value: $start).staggeredAppear(2)
-            stepper("Usual end", value: $end).staggeredAppear(2)
-            eachDay.staggeredAppear(2)
-            Toggle("Use these hours (off: the switch only)", isOn: Binding(get: { enabled }, set: { enabled = $0; save() }))
-                .staggeredAppear(2)
 
             commute.staggeredAppear(3)
             leavingNow.staggeredAppear(3)
@@ -655,6 +663,33 @@ struct WorkSheet: View {
         .labelsHidden()
         .fixedSize()
         .help(LoneWordGlue.shared.kept(line: sheet.choices.first(where: { $0.lit })?.line ?? sheet.note))
+    }
+
+    /// Walk-through 2026-12-06 A15: Hours' one row ("When you work" · "Mon–Fri · 09:00–17:30"), opening the editor.
+    @ViewBuilder private var hoursRow: some View {
+        if let s = model.work?.schedule {
+            let row = WorkPageGold.shared.hoursRow(s: s, open: hoursOpen)
+            Button {
+                MekaHaptics.tick()
+                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { hoursOpen.toggle() }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                        Text(row.value).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .lineLimit(1).contentTransition(.opacity)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .rotationEffect(.degrees(hoursOpen ? 90 : 0))
+                }
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MekaPressStyle())
+            .accessibilityLabel(row.spoken)
+        }
     }
 
     /// Hours → each day (Places item 1): one row per work day, lit when it has its own hours; clicking a row unfolds
