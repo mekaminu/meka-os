@@ -287,10 +287,12 @@ struct StudySheet: View {
     var body: some View {
         let c = model.study?.course(id: courseId)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            // Walk-through 2026-12-06 A15: the page's one gold is the next session's button (StudyPageGold); the back
+            // link reads in the page's ink.
             Button("‹ Goals and habits", action: onClose)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel("Back to Goals and habits")
             if let c {
@@ -352,10 +354,10 @@ struct StudySheet: View {
                 Text(c.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
                 DotListText(text: c.line, style: .caption).foregroundStyle(palette.textSecondary)
                 if let next = c.next {
-                    DotListText(text: next, style: .captionStrong).foregroundStyle(c.allDone ? palette.success : palette.accent)
+                    DotListText(text: next, style: .captionStrong).foregroundStyle(c.allDone ? palette.success : studyInk(StudyPageGold.shared.NEXT_IS_GOLD))
                 }
                 if let status = p.status {
-                    Text(status).font(MekaType.caption).foregroundStyle(p.behind ? palette.accent : palette.success)
+                    Text(status).font(MekaType.caption).foregroundStyle(p.behind ? studyInk(StudyPageGold.shared.BEHIND_IS_GOLD) : palette.success)
                         .contentTransition(.opacity)
                 }
             }
@@ -389,7 +391,7 @@ struct StudySheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                 .accessibilityLabel("Undo: \(removed.line)")
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -484,7 +486,7 @@ struct StudySheet: View {
             Button(StudyRules.shared.CANCEL) { selecting = nil; picking = nil }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                 .accessibilityLabel("Stop selecting")
         }
         .padding(MekaSpace.xs)
@@ -548,7 +550,7 @@ struct StudySheet: View {
         Button(StudyRules.shared.ADD_MODULE) { addingModule.toggle() }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(palette.accent)
+            .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
             .padding(.top, MekaSpace.xs)
             .accessibilityLabel("Add a module")
         if addingModule {
@@ -605,7 +607,7 @@ struct StudySheet: View {
                     Button(StudyRules.shared.RESTORE) { model.restoreStudyLesson(id) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.captionStrong)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                         .accessibilityLabel("Restore \(d.title)")
                 }
                 .padding(.leading, MekaSpace.m)
@@ -645,18 +647,18 @@ struct StudySheet: View {
                 // Walk-through 2026-11-22 A12: the side line goes under "2 sessions a week", whole, when it doesn't fit beside it.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                        Text(perWeek).font(MekaType.nowTitle).foregroundStyle(palette.accent).contentTransition(.numericText())
+                        Text(perWeek).font(MekaType.nowTitle).foregroundStyle(studyInk(StudyPageGold.shared.PER_WEEK_IS_GOLD)).contentTransition(.numericText())
                         if let sub = p.perWeekSub { Text(sub).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize() }
                     }
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(perWeek).font(MekaType.nowTitle).foregroundStyle(palette.accent).contentTransition(.numericText())
+                        Text(perWeek).font(MekaType.nowTitle).foregroundStyle(studyInk(StudyPageGold.shared.PER_WEEK_IS_GOLD)).contentTransition(.numericText())
                         if let sub = p.perWeekSub { Text(sub).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                     }
                 }
             }
             if let fit = p.fit {
                 Text(fit).font(MekaType.caption)
-                    .foregroundStyle(p.fits ? palette.success : (p.perWeek == nil ? palette.textTertiary : palette.accent))
+                    .foregroundStyle(p.fits ? palette.success : (p.perWeek == nil ? palette.textTertiary : studyInk(StudyPageGold.shared.PER_WEEK_IS_GOLD)))
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
@@ -677,7 +679,8 @@ struct StudySheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.captionStrong)
-                .foregroundStyle(palette.accent)
+                // Walk-through 2026-12-06 A15: gold only while no session in the week waits to start.
+                .foregroundStyle(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGoldGold.fit))
                 .accessibilityLabel("\(label), so every lesson fits its session")
                 .transition(.opacity)
             }
@@ -705,6 +708,8 @@ struct StudySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Walk-through 2026-12-01 A15: "Next 7 days" once the rows run into next week.
             SectionLabel(label, palette)
+            // Walk-through 2026-12-06 A15: the page's one gold is the session on now, else the first to start.
+            let goldRow = Int(StudyPageGold.shared.sessionRowNamed(states: weekStates(rows)))
             ForEach(rows, id: \.key) { row in
                 let state = weekTap[row.key]?.state ?? row.state.name
                 let note: String? = state == "ON" ? (row.note ?? "On now") : nil
@@ -721,11 +726,11 @@ struct StudySheet: View {
                         DotListText(text: row.lessons, style: .body)
                             .foregroundStyle(row.catchUp ? palette.textTertiary : palette.textPrimary)
                         Text(note ?? row.place).font(MekaType.caption).lineLimit(1)
-                            .foregroundStyle(note != nil ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(note != nil ? studyInk(StudyPageGold.shared.NOTE_IS_GOLD) : palette.textSecondary)
                             .contentTransition(.opacity)
                     }
                     Spacer(minLength: 0)
-                    if row.button != nil { weekButton(row, state) }
+                    if row.button != nil { weekButton(row, state, gold: rows.firstIndex(where: { $0.key == row.key }) == goldRow) }
                 }
                 .frame(minHeight: 44)
                 .padding(.vertical, MekaSpace.xxs) // A15: a two-line row's place line isn't jammed against the next
@@ -743,7 +748,7 @@ struct StudySheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                     .accessibilityLabel("Undo: \(done.line)")
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -776,13 +781,7 @@ struct StudySheet: View {
                     Text(StudyNudgeRules.shared.TOGGLE_SUB).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
                 Spacer(minLength: 0)
-                Text(on ? "On" : "Off")
-                    .font(MekaType.captionStrong)
-                    .foregroundStyle(on ? palette.onAccent : palette.textSecondary)
-                    .padding(.horizontal, MekaSpace.m)
-                    .padding(.vertical, MekaSpace.xxs)
-                    .background(on ? palette.accent : palette.surfaceRaised, in: Capsule())
-                    .contentTransition(.opacity)
+                onPill(on)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -809,13 +808,7 @@ struct StudySheet: View {
                     Text(StudyCheckinRules.shared.TOGGLE_SUB).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
                 Spacer(minLength: 0)
-                Text(on ? "On" : "Off")
-                    .font(MekaType.captionStrong)
-                    .foregroundStyle(on ? palette.onAccent : palette.textSecondary)
-                    .padding(.horizontal, MekaSpace.m)
-                    .padding(.vertical, MekaSpace.xxs)
-                    .background(on ? palette.accent : palette.surfaceRaised, in: Capsule())
-                    .contentTransition(.opacity)
+                onPill(on)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -826,12 +819,35 @@ struct StudySheet: View {
         .accessibilityValue(on ? "On" : "Off")
     }
 
-    /// Start (accent on raised), Done while on (filled accent), Done once ticked (green, does nothing).
-    private func weekButton(_ row: StudyWeekRow, _ state: String) -> some View {
+    /// Walk-through 2026-12-06 A15: a Study mark is gold only if its rule says so (StudyPageGold); else the strong ink.
+    private func studyInk(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
+
+    /// Each week row's state as shown (a click's over the view's), "" for a row with no button, for StudyPageGold.
+    private func weekStates(_ rows: [StudyWeekRow]) -> [String] {
+        rows.map { r in r.button == nil ? "" : (weekTap[r.key]?.state ?? r.state.name) }
+    }
+
+    /// The nudge's and the check-in's On/Off pill; walk-through 2026-12-06 A15: On is the raised fill ringed in the
+    /// strong ink, not a gold fill beside the session's Start.
+    private func onPill(_ on: Bool) -> some View {
+        let gold = on && StudyPageGold.shared.PILL_IS_GOLD
+        return Text(on ? "On" : "Off")
+            .font(MekaType.captionStrong)
+            .foregroundStyle(gold ? palette.onAccent : (on ? palette.textPrimary : palette.textSecondary))
+            .padding(.horizontal, MekaSpace.m)
+            .padding(.vertical, MekaSpace.xxs)
+            .background(gold ? palette.accent : palette.surfaceRaised, in: Capsule())
+            .overlay(Capsule().stroke(on && !gold ? palette.textPrimary : .clear, lineWidth: 1.5))
+            .contentTransition(.opacity)
+    }
+
+    /// Start (accent on raised), Done while on (filled accent), Done once ticked (green, does nothing); walk-through
+    /// 2026-12-06 A15: only the [gold] row's button is in the accent, the others' words in the strong ink.
+    private func weekButton(_ row: StudyWeekRow, _ state: String, gold: Bool) -> some View {
         let key = row.key
         let ids = row.lessonIds
-        let bg: Color = state == "START" ? palette.surfaceRaised : (state == "ON" ? palette.accent : palette.success.opacity(0.16))
-        let fg: Color = state == "START" ? palette.accent : (state == "ON" ? palette.onAccent : palette.success)
+        let bg: Color = state == "START" ? palette.surfaceRaised : (state == "ON" ? (gold ? palette.accent : palette.surfaceRaised) : palette.success.opacity(0.16))
+        let fg: Color = state == "START" ? studyInk(gold) : (state == "ON" ? (gold ? palette.onAccent : palette.textPrimary) : palette.success)
         return Button {
             if state == "START" {
                 weekTap[key] = (state: "ON", ids: ids)
@@ -881,7 +897,7 @@ struct StudySheet: View {
                     Button("+ " + StudyScanRules.shared.ACTION_MAC, action: chooseScreenshot)
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
                         .accessibilityLabel(StudyScanRules.shared.ACTION_DESCRIPTION)
                     Button(StudyScanRules.shared.PASTE_MAC, action: pasteScreenshot)
                         .buttonStyle(MekaPressStyle())
@@ -914,7 +930,7 @@ struct StudySheet: View {
             } label: {
                 Text(StudyBesideRules.shared.ADD_ROW)
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1091,7 +1107,7 @@ struct StudySheet: View {
                 Button(StudyRules.shared.ADD_LESSON) { addText = ""; addInto = m.name }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
                     .padding(.leading, MekaSpace.m)
                     .accessibilityLabel("Add a lesson to \(m.name)")
             }

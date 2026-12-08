@@ -5591,6 +5591,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(HabitBoardRules.shared.BAR_IS_GOLD)
         XCTAssertFalse(HabitBoardRules.shared.RING_IS_GOLD)
         XCTAssertFalse(HabitBoardRules.shared.LINK_IS_GOLD)
+        // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
+        XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
+        XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGoldGold.fit)
+        XCTAssertFalse(StudyPageGold.shared.ADD_ROW_IS_GOLD)
+        XCTAssertFalse(StudyPageGold.shared.PILL_IS_GOLD)
         let biscuits = try await core.addHabitToList(title: "No biscuits", avoid: true, list: "All day", perWeek: 7, remindAt: nil)
         _ = try await core.addHabitToList(title: "Long walk", avoid: false, list: "Weekend", perWeek: 2, remindAt: KotlinInt(int: 540))
         let today = core.goalsView.value.today

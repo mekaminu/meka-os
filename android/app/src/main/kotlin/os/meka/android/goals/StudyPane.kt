@@ -138,6 +138,8 @@ import os.meka.core.domain.StudyWeekRules
 import os.meka.core.domain.StudyNudgeRules
 import os.meka.core.domain.StudyCheckinRules
 import os.meka.core.domain.StudyWeekState
+import os.meka.core.domain.StudyPageGold
+import os.meka.android.ask.litGold
 import os.meka.core.domain.TripRules
 import os.meka.core.facade.MekaCore
 
@@ -230,9 +232,9 @@ private fun UndoLine(r: StudyRemoved, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(studyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         Text(
-            "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
+            "Undo", style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onUndo)
-                .semantics { contentDescription = "Undo: ${r.line}" }.minTouch().padding(MekaSpace.xs),
+                .semantics { contentDescription = "Undo: ${r.line}" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs),
         )
     }
 }
@@ -476,8 +478,10 @@ internal fun StudyPane(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "back") {
-            Text("‹ Goals and habits", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.semantics { contentDescription = "Back to Goals and habits" }.minTouch())
+            // Walk-through 2026-12-06 A15: the page's one gold is the next session's button ([StudyPageGold]); the back link
+            // reads in the page's ink.
+            Text("‹ Goals and habits", style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.semantics { contentDescription = "Back to Goals and habits" }.minTouch().goldMark(StudyPageGold.LINK_IS_GOLD))
         }
         if (c == null) {
             item(key = "gone") { Text(studyShown(StudyRules.GONE), style = MekaType.body, color = Meka.colors.textSecondary) }
@@ -499,9 +503,9 @@ internal fun StudyPane(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(c.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
                     DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
-                    c.next?.let { DotListText(it, style = MekaType.captionStrong, color = if (c.allDone) Meka.colors.success else Meka.colors.accent, modifier = Modifier.testTag("study-head-next")) }
+                    c.next?.let { DotListText(it, style = MekaType.captionStrong, color = if (c.allDone) Meka.colors.success else studyInk(StudyPageGold.NEXT_IS_GOLD), modifier = Modifier.testTag("study-head-next").goldMark(StudyPageGold.NEXT_IS_GOLD && !c.allDone)) }
                     Crossfade(plan.status, animationSpec = MekaMotion.appear(reduced), label = "study-status") { st ->
-                        st?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.behind) Meka.colors.accent else Meka.colors.success, modifier = Modifier.testTag("study-status")) }
+                        st?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.behind) studyInk(StudyPageGold.BEHIND_IS_GOLD) else Meka.colors.success, modifier = Modifier.testTag("study-status").goldMark(plan.behind && StudyPageGold.BEHIND_IS_GOLD)) }
                     }
                 }
             }
@@ -517,6 +521,11 @@ internal fun StudyPane(
                 // goes the moment the plan is taken there (the tap shows at once, the write after).
                 fitsAll = c.fitsAll?.takeIf { it > input.sessionMins },
                 onFit = { mins -> choose(planTap.copy(session = mins)) { core.setStudySession(courseId, mins) } },
+                // Walk-through 2026-12-06 A15: gold only while no session in the week waits to start.
+                fitGold = StudyPageGold.gold(
+                    c.week.map { r -> if (r.button == null) null else weekTap[r.key]?.first ?: r.state },
+                    fitShown = c.fitsAll?.takeIf { it > input.sessionMins } != null,
+                ) == StudyPageGold.Gold.FIT,
             )
         }
         if (c.week.isNotEmpty()) item(key = "week") {
@@ -817,9 +826,9 @@ private fun SelectBar(n: Int, today: Long, onChoose: (String) -> Unit, onCancel:
             Crossfade(StudyRules.selectedLine(n), animationSpec = MekaMotion.appear(reduced), label = "study-selected", modifier = Modifier.weight(1f)) { line ->
                 Text(line, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.testTag("study-selected"))
             }
-            Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
-                    .semantics { contentDescription = "Stop selecting" }.minTouch().padding(MekaSpace.xs).testTag("study-select-cancel"))
+                    .semantics { contentDescription = "Stop selecting" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-select-cancel"))
         }
         NotifyChoiceRowView(StudyLessonChoiceRules.selectRow(n), Modifier.testTag("study-select-plan"), raised = true, enabled = n > 0) { open = true }
     }
@@ -845,6 +854,8 @@ private fun WeekCard(
     ) {
         // Walk-through 2026-12-01 A15: "Next 7 days" once the rows run into next week.
         SectionLabel(label)
+        // Walk-through 2026-12-06 A15: the page's one gold is the session on now, else the first to start.
+        val goldRow = StudyPageGold.sessionRow(rows.map { r -> if (r.button == null) null else taps[r.key]?.first ?: r.state })
         rows.forEach { row ->
             val state = taps[row.key]?.first ?: row.state
             val note = if (state == StudyWeekState.ON) row.note ?: "On now" else null
@@ -871,10 +882,10 @@ private fun WeekCard(
                         spoken = false,
                     )
                     Crossfade(note ?: row.place, animationSpec = MekaMotion.appear(reduced), label = "study-week-where") { line ->
-                        Text(line, style = MekaType.caption, color = if (note != null) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(line, style = MekaType.caption, color = if (note != null) studyInk(StudyPageGold.NOTE_IS_GOLD) else Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (row.button != null) WeekButton(state, row) { onTap(row, state) }
+                if (row.button != null) WeekButton(state, row, gold = rows.indexOf(row) == goldRow) { onTap(row, state) }
             }
         }
         AnimatedVisibility(done != null, enter = unfold(), exit = fold()) {
@@ -895,7 +906,10 @@ private fun NudgeRow(
     label: String = StudyNudgeRules.TOGGLE, sub: String = StudyNudgeRules.TOGGLE_SUB, tag: String = "study-nudge",
 ) {
     val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "study-nudge-pill")
+    // Walk-through 2026-12-06 A15: On is the raised fill ringed in the strong ink, not a gold fill beside the session's Start.
+    val gold = on && StudyPageGold.PILL_IS_GOLD
+    val bg by animateColorAsState(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "study-nudge-pill")
+    val ring by animateColorAsState(if (on && !gold) Meka.colors.textPrimary else Color.Transparent, MekaMotion.appear(reduced), label = "study-nudge-ring")
     Row(
         Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Switch, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$label. $sub"; stateDescription = if (on) "On" else "Off" }
@@ -909,26 +923,31 @@ private fun NudgeRow(
         }
         // The word changes in the tap's own frame (a Crossfade composed the new word a frame late now and then: the
         // nudge test's flake on ci run 43590269192); the pill's fill and the word's colour glide as before.
-        val fg by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "study-nudge-word")
+        val fg by animateColorAsState(if (gold) Meka.colors.onAccent else if (on) Meka.colors.textPrimary else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "study-nudge-word")
         Text(if (on) "On" else "Off", style = MekaType.captionStrong, color = fg,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
+            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg).border(1.5.dp, ring, RoundedCornerShape(MekaRadius.pill))
+                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).goldMark(gold))
     }
 }
 
-/** Start (accent text on a raised pill), Done while on (filled accent), and Done once ticked (green, does nothing). */
+/**
+ * Start (accent text on a raised pill), Done while on (filled accent), and Done once ticked (green, does nothing).
+ * Walk-through 2026-12-06 A15: only the [gold] row's button (the page's one gold) is in the accent; the others' words are
+ * in the strong ink on the raised pill.
+ */
 @Composable
-private fun WeekButton(state: StudyWeekState, row: StudyWeekRow, onClick: () -> Unit) {
+private fun WeekButton(state: StudyWeekState, row: StudyWeekRow, gold: Boolean, onClick: () -> Unit) {
     val reduced = Meka.reducedMotion
     val bg by animateColorAsState(
         when (state) {
             StudyWeekState.START -> Meka.colors.surfaceRaised
-            StudyWeekState.ON -> Meka.colors.accent
+            StudyWeekState.ON -> if (gold) Meka.colors.accent else Meka.colors.surfaceRaised
             StudyWeekState.DONE -> Meka.colors.success.copy(alpha = 0.16f)
         }, MekaMotion.appear(reduced), label = "study-week-button",
     )
     val fg = when (state) {
-        StudyWeekState.START -> Meka.colors.accent
-        StudyWeekState.ON -> Meka.colors.onAccent
+        StudyWeekState.START -> studyInk(gold)
+        StudyWeekState.ON -> if (gold) Meka.colors.onAccent else Meka.colors.textPrimary
         StudyWeekState.DONE -> Meka.colors.success
     }
     val label = if (state == StudyWeekState.START) StudyWeekRules.START else StudyWeekRules.DONE
@@ -937,7 +956,7 @@ private fun WeekButton(state: StudyWeekState, row: StudyWeekRow, onClick: () -> 
         Modifier.clip(RoundedCornerShape(MekaRadius.pill))
             .then(if (state == StudyWeekState.DONE) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .semantics(mergeDescendants = true) { contentDescription = if (state == StudyWeekState.START) "Start ${row.dayLabel}'s session" else if (state == StudyWeekState.ON) "Done, tick ${row.lessonIds.size} lessons" else "Session done" }
-            .minTouch().testTag("study-week-button-${row.day}"),
+            .goldMark(gold && state != StudyWeekState.DONE).minTouch().testTag("study-week-button-${row.day}"),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(label, animationSpec = MekaMotion.appear(reduced), label = "study-week-label") { l ->
@@ -977,7 +996,7 @@ internal data class PlanTap(val finish: Long? = null, val session: Int? = null, 
 @Composable
 private fun PlanCard(
     plan: StudyPlanView, input: StudyPlanInput, suggested: String?, modifier: Modifier, onOpen: (PlanSheet) -> Unit,
-    fitsAll: Int? = null, onFit: (Int) -> Unit = {},
+    fitsAll: Int? = null, onFit: (Int) -> Unit = {}, fitGold: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
     Column(modifier.fillMaxWidth().testTag("study-plan"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -996,12 +1015,12 @@ private fun PlanCard(
                 // Walk-through 2026-11-22 A12: beside "2 sessions a week" on the closed Fold the side line had ~100 dp, so its
                 // held "5 lessons left" broke mid-word ("5 lesso / ns left"); in a flow row it goes under, whole, when it doesn't fit.
                 if (big != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Text(big, style = MekaType.nowTitle, color = Meka.colors.accent, modifier = Modifier.align(Alignment.Bottom).testTag("study-per-week"))
+                    Text(big, style = MekaType.nowTitle, color = studyInk(StudyPageGold.PER_WEEK_IS_GOLD), modifier = Modifier.align(Alignment.Bottom).testTag("study-per-week").goldMark(StudyPageGold.PER_WEEK_IS_GOLD))
                     sub?.let { Text(studyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.align(Alignment.Bottom).padding(bottom = MekaSpace.xxs).testTag("study-per-week-sub")) }
                 }
             }
             Crossfade(plan.fit, animationSpec = MekaMotion.appear(reduced), label = "study-fit") { fit ->
-                fit?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.fits) Meka.colors.success else if (plan.perWeek == null) Meka.colors.textTertiary else Meka.colors.accent, modifier = Modifier.testTag("study-fit")) }
+                fit?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.fits) Meka.colors.success else if (plan.perWeek == null) Meka.colors.textTertiary else studyInk(StudyPageGold.PER_WEEK_IS_GOLD), modifier = Modifier.testTag("study-fit")) }
             }
             // Slice 2b: lessons he hasn't planned, suggested for his next sessions ("5 lessons suggested for your next 3 sessions · …").
             AnimatedVisibility(suggested != null, enter = unfold(), exit = fold()) {
@@ -1016,9 +1035,10 @@ private fun PlanCard(
                 val last = fitsAll ?: input.sessionMins
                 val label = StudyAutoRules.useLabel(last)
                 Text(
-                    label, style = MekaType.captionStrong, color = Meka.colors.accent,
+                    // Walk-through 2026-12-06 A15: gold only while no session waits to start ([StudyPageGold.gold]).
+                    label, style = MekaType.captionStrong, color = studyInk(fitGold),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onFit(last) }
-                        .semantics { contentDescription = "$label, so every lesson fits its session" }.minTouch()
+                        .semantics { contentDescription = "$label, so every lesson fits its session" }.goldMark(fitGold).minTouch()
                         .padding(vertical = MekaSpace.xxs).testTag("study-fit-all"),
                 )
             }
@@ -1047,9 +1067,9 @@ private fun PlanCard(
 @Composable
 private fun ScreenshotAction(onClick: () -> Unit) {
     Text(
-        "+ " + StudyScanRules.ACTION, style = MekaType.caption, color = Meka.colors.accent,
+        "+ " + StudyScanRules.ACTION, style = MekaType.caption, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }
-            .semantics { contentDescription = StudyScanRules.ACTION_DESCRIPTION }.minTouch()
+            .semantics { contentDescription = StudyScanRules.ACTION_DESCRIPTION }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch()
             .padding(vertical = MekaSpace.xxs).testTag("study-from-screenshot"),
     )
 }
@@ -1308,9 +1328,9 @@ private fun ConfirmRow(question: String, yes: String, tag: String, onYes: () -> 
         Text(yes, style = MekaType.itemMeta, color = Meka.colors.critical,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onYes)
                 .semantics { contentDescription = "$yes: $question" }.minTouch().padding(MekaSpace.xs).testTag("$tag-yes"))
-        Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = Meka.colors.accent,
+        Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onNo)
-                .minTouch().padding(MekaSpace.xs).testTag("$tag-no"))
+                .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("$tag-no"))
     }
 }
 
@@ -1362,9 +1382,9 @@ private fun LessonSheet(
             TripPill(if (done) StudyRules.MARK_UNDONE else StudyRules.MARK_DONE, tag = "study-lesson-mark") { onTick(!done) }
             TripPill(StudyRules.DELETE, on = confirming, tag = "study-lesson-delete", description = "Delete ${row.title}") { confirming = !confirming }
             Spacer(Modifier.weight(1f))
-            Text(StudyRules.DONE, style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text(StudyRules.DONE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDone)
-                    .minTouch().padding(MekaSpace.xs).testTag("study-lesson-done"))
+                    .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-lesson-done"))
         }
         AnimatedVisibility(confirming, enter = unfold(), exit = fold()) {
             ConfirmRow(StudyRules.confirmDelete(row.title), StudyRules.DELETE, "study-lesson-confirm", onYes = onDelete, onNo = { confirming = false })
@@ -1397,9 +1417,9 @@ private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String, (S
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TripPill(StudyRules.DELETE_MODULE, on = confirming, tag = "study-module-delete", description = "Delete ${m.name}") { confirming = !confirming }
             Spacer(Modifier.weight(1f))
-            Text(StudyRules.DONE, style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text(StudyRules.DONE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDone)
-                    .minTouch().padding(MekaSpace.xs).testTag("study-module-done"))
+                    .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-module-done"))
         }
         AnimatedVisibility(confirming, enter = unfold(), exit = fold()) {
             ConfirmRow(StudyRules.confirmDeleteModule(m.name, m.lessons.size), StudyRules.DELETE, "study-module-confirm", onYes = onDelete, onNo = { confirming = false })
@@ -1413,9 +1433,9 @@ private fun AddInto(m: StudyModule, modifier: Modifier, onAdd: (String) -> Unit)
     var open by rememberSaveable(m.key) { mutableStateOf(false) }
     var text by rememberSaveable(m.key) { mutableStateOf("") }
     Column(modifier.padding(start = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(StudyRules.ADD_LESSON, style = MekaType.itemMeta, color = Meka.colors.accent,
+        Text(StudyRules.ADD_LESSON, style = MekaType.itemMeta, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { open = !open }
-                .semantics { contentDescription = "Add a lesson to ${m.name}" }.minTouch().padding(MekaSpace.xs).testTag("study-add-into-${m.key}"))
+                .semantics { contentDescription = "Add a lesson to ${m.name}" }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-add-into-${m.key}"))
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             OutlineField(
                 text, { text = it }, { if (text.isNotBlank()) { onAdd(text); text = ""; open = false } },
@@ -1428,14 +1448,15 @@ private fun AddInto(m: StudyModule, modifier: Modifier, onAdd: (String) -> Unit)
 
 /**
  * Study beside its mockup: the dashed "+ Add lessons · paste the course outline" row closing LESSONS (the mockup's,
- * 1 dp dashed in the hairline colour, the app's 16 dp corners, the words in the accent, centred); a tap opens the outline field.
+ * 1 dp dashed in the hairline colour, the app's 16 dp corners, the words centred; walk-through 2026-12-06 A15: in the
+ * strong ink, not gold beside the next session's button); a tap opens the outline field.
  */
 @Composable
 private fun AddLessonsRow(onClick: () -> Unit) {
     val line = Meka.colors.hairline
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = StudyBesideRules.ADD_ROW_DESCRIPTION }
+            .semantics { contentDescription = StudyBesideRules.ADD_ROW_DESCRIPTION }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD)
             .drawBehind {
                 val inset = 0.5.dp.toPx()
                 drawRoundRect(
@@ -1447,7 +1468,7 @@ private fun AddLessonsRow(onClick: () -> Unit) {
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("study-add-lessons"),
         contentAlignment = Alignment.Center,
     ) {
-        Text(StudyBesideRules.ADD_ROW, style = MekaType.caption, color = Meka.colors.accent, maxLines = 2)
+        Text(StudyBesideRules.ADD_ROW, style = MekaType.caption, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD), maxLines = 2)
     }
 }
 
@@ -1458,9 +1479,9 @@ private fun AddModule(modifier: Modifier, onAdd: (String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var text by rememberSaveable { mutableStateOf("") }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(StudyRules.ADD_MODULE, style = MekaType.itemMeta, color = Meka.colors.accent,
+        Text(StudyRules.ADD_MODULE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { open = !open }
-                .semantics { contentDescription = "Add a module" }.minTouch().padding(MekaSpace.xs).testTag("study-add-module"))
+                .semantics { contentDescription = "Add a module" }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-add-module"))
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Field(StudyRules.ADD_MODULE_HINT, value = name, onValue = { name = it }, modifier = Modifier.testTag("study-add-module-name")) { }
@@ -1502,9 +1523,9 @@ private fun DeletedRow(d: StudyDeletedRow, modifier: Modifier, onRestore: () -> 
             Text(d.title, style = MekaType.body, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(studyShown(d.line), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Text(StudyRules.RESTORE, style = MekaType.itemMeta, color = Meka.colors.accent,
+        Text(StudyRules.RESTORE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRestore)
-                .semantics { contentDescription = "Restore ${d.title}" }.minTouch().padding(MekaSpace.xs).testTag("study-restore-${d.id}"))
+                .semantics { contentDescription = "Restore ${d.title}" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-restore-${d.id}"))
     }
 }
 
@@ -1514,3 +1535,10 @@ private fun DeletedRow(d: StudyDeletedRow, modifier: Modifier, onRestore: () -> 
  * whole and its last words together. Names (a course's, a lesson's, a module's) stay as typed.
  */
 private fun studyShown(line: String): String = LoneWordGlue.measured(line)
+
+/** Walk-through 2026-12-06 A15: a Study mark is gold only if its rule says so ([StudyPageGold]); else the strong ink. */
+@Composable
+private fun studyInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Marks a node checked for gold, so the screen tests can count the page's golds. */
+private fun Modifier.goldMark(gold: Boolean): Modifier = this.semantics { litGold = gold }

@@ -129,6 +129,7 @@ class StudyScreensTest {
         scrollTo(hasTestTag("study-module-${core.studyView.value.course(id)!!.modules[1].key}"))
         ScreenShots.assertShows(compose, name, "2 · Core skills")
         assertWraps(core, id, name)
+        assertOneGold(name)
         // Walk-through 2026-11-08 A13: each module's fold mark is drawn whole, never a bare "⌄".
         kotlin.test.assertTrue(ScreenShots.assertDrawnMarks(compose, name) > 0, "$name: no drawn fold marks")
     }
@@ -190,6 +191,18 @@ class StudyScreensTest {
             ScreenShots.assertNoLoneWords(compose, name, listOf(line))
         }
         assertWraps(core, id, name)
+        assertOneGold(name)
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15: the page's one gold is the next session's button (else "Use … sessions"); the back
+     * link, the next lesson, the week's number, the add rows and the links are checked and never gold.
+     */
+    private fun assertOneGold(name: String) {
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(gold <= 1, "$name: $gold things in gold on one Study page")
+        val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(checked >= 2, "$name: only $checked of the back link, the next lesson and the plan checked for gold")
     }
 
     /**
@@ -228,6 +241,10 @@ class StudyScreensTest {
         scrollTo(hasTestTag("study-week"))
         assertTrue(c.week.isNotEmpty(), "$name: no week rows")
         c.week.forEach { ScreenShots.assertShows(compose, name, it.lessons) }
+        // Walk-through 2026-12-06 A15: the first session's Start is the page's one gold; a later Start is not.
+        val first = c.week.first { it.button != null }
+        compose.onNode(hasTestTag("study-week-button-${first.day}") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).assertExists()
+        assertOneGold(name)
         ScreenShots.assertNoMidWordBreaks(compose, name)
         scrollTo(hasTestTag("study-fit-all"))
         ScreenShots.assertShows(compose, name, "Use 1 h sessions")
