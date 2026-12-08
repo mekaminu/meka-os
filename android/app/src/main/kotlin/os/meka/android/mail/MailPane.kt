@@ -79,6 +79,8 @@ import os.meka.core.domain.MailBacklogRules
 import os.meka.core.domain.MailAccountRules
 import os.meka.core.domain.MailAutoDraftRules
 import os.meka.core.domain.MailAccountsView
+import os.meka.core.domain.MailPageGold
+import os.meka.android.ask.litGold
 import os.meka.core.domain.MailAutopilotPanel
 import os.meka.core.domain.MailAutopilotPanelRules
 import os.meka.core.domain.MailTidyRow
@@ -104,7 +106,7 @@ import os.meka.core.facade.MekaCore
  * server keeps the sign-in encrypted. The list refreshes whenever MEKA comes back to the foreground, so it updates as
  * soon as Meka returns from the browser. Reading and tidying come in the next slices.
  *
- * Slice 1b: an account whose Google sign-in ends within the day says so (accent) with Reconnect; **Disconnect** on each
+ * Slice 1b: an account whose Google sign-in ends within the day says so (the strong ink) with Reconnect; **Disconnect** on each
  * account unfolds a question in place (expand spring, tick haptic) and Disconnect there (medium haptic) makes the server
  * forget the sign-in; the row leaves and the note says where to remove MEKA at the provider too. Reduced motion: fades.
  *
@@ -288,8 +290,9 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
             .verticalScroll(rememberScrollState()).padding(bottom = MekaSpace.gutter + MotionMath.FOOT_FADE_DP.dp),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (MailPageGold); Close reads in the strong ink.
+        Text("Close", style = MekaType.itemMeta, color = if (MailPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = MailPageGold.CLOSE_IS_GOLD }.minTouch())
         Text(MailAccountRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MAIL)))
         Text(LoneWordGlue.kept(MailAccountRules.HEADER), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
@@ -302,13 +305,13 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
             else -> {
                 val v = current.getOrThrow()
                 // Found and fixing week 5, A13: with nothing connected, the line and its two buttons are one card.
-                v.emptyLine?.let { line -> EmptyMailCard(line, v.connects, Modifier.appear(rememberAppearance(0))) { connect(it.provider, it.note) } }
+                v.emptyLine?.let { line -> EmptyMailCard(line, v, Modifier.appear(rememberAppearance(0))) { connect(it.provider, it.note) } }
                 // Drafted replies, slice 2: "3 emails need a reply · 2 drafted", or "No emails waiting on you ✓"
                 // (walk-through A16: not over the life audit's own "Nothing needs you from 60 days of mail ✓").
                 MailAutoDraftRules.shownLine(v.repliesLine, audit?.summary?.takeIf { v.rows.isNotEmpty() })?.let { line ->
                     Crossfade(line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-replies") { t ->
                         Text(LoneWordGlue.kept(t), style = MekaType.itemMeta,
-                            color = if (MailAutoDraftRules.calm(t)) Meka.colors.textSecondary else Meka.colors.accent,
+                            color = if (MailAutoDraftRules.calm(t)) Meka.colors.textSecondary else Meka.colors.textPrimary,
                             modifier = Modifier.appear(rememberAppearance(0)))
                     }
                 }
@@ -355,6 +358,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 v.rows.forEachIndexed { i, row ->
                     MailAccountCard(
                         row, Modifier.appear(rememberAppearance(i + 1)),
+                        reconnectGold = MailPageGold.reconnectIsGold(v, i), approveGold = MailPageGold.approveIsGold(v, i),
                         onReconnect = { v.connects.firstOrNull { it.provider == row.provider }?.let { connect(it.provider, it.note) } },
                         onLabel = { relabel(row, it) },
                         onDisconnect = { disconnect(row) },
@@ -369,7 +373,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 RulesCard(v, Modifier.appear(rememberAppearance(v.rows.size + 1))) { id, sets -> setRule(id, sets) }
                 v.toConnect?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 Spacer(Modifier.height(MekaSpace.l))
-                if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label, c.gold) { connect(c.provider, c.note) } }
+                if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { connect(c.provider, c.note) } }
             }
         }
         Crossfade(note, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-note") { n ->
@@ -377,12 +381,14 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         }
         // Slice 4: Undo on the last Chase waits change (light haptic).
         AnimatedVisibility(waitUndo, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
-            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { undoWait() }.semantics { contentDescription = "Undo the last chase wait change" }.minTouch())
+            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { undoWait() }
+                    .semantics { contentDescription = "Undo the last chase wait change"; litGold = MailPageGold.UNDO_IS_GOLD }.minTouch())
         }
         message?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.critical) }
-        Text("Refresh", style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.padding(top = MekaSpace.m).clickable(role = Role.Button) { reload++ }.minTouch())
+        Text("Refresh", style = MekaType.caption, color = Meka.colors.textPrimary,
+            modifier = Modifier.padding(top = MekaSpace.m).clickable(role = Role.Button) { reload++ }
+                .semantics { litGold = MailPageGold.REFRESH_IS_GOLD }.minTouch())
     }
 }
 
@@ -393,6 +399,7 @@ private fun MailAccountCard(
     row: MailAccountRow, modifier: Modifier, onReconnect: () -> Unit, onLabel: (MailLabel) -> Unit, onDisconnect: () -> Unit,
     onUndo: (String) -> Unit, onUnsubscribe: (String) -> Unit = {}, onApprove: (String, Boolean) -> Unit = { _, _ -> },
     onRule: (String, String) -> Unit = { _, _ -> }, onDeleteData: () -> Unit = {},
+    reconnectGold: Boolean = false, approveGold: Boolean = false,
 ) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -411,13 +418,15 @@ private fun MailAccountCard(
                 Text(row.email, style = MekaType.caption, color = Meka.colors.textSecondary)
             }
             if (row.needsReconnect) {
-                Text("Reconnect", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onReconnect() }.minTouch().padding(start = MekaSpace.m))
+                // Walk-through 2026-12-06 A15: gold only as the page's lead (the first ended sign-in), else the strong ink.
+                Text("Reconnect", style = MekaType.itemMeta, color = if (reconnectGold) Meka.colors.accent else Meka.colors.textPrimary,
+                    modifier = Modifier.clickable(role = Role.Button) { onReconnect() }.semantics { litGold = reconnectGold }
+                        .minTouch().padding(start = MekaSpace.m))
             }
         }
         Crossfade(row.line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-line") {
             Text(LoneWordGlue.kept(it), style = MekaType.caption, color = when {
-                row.ending -> Meka.colors.accent
+                row.ending -> Meka.colors.textPrimary
                 row.needsReconnect -> Meka.colors.critical
                 else -> Meka.colors.textTertiary
             })
@@ -451,7 +460,7 @@ private fun MailAccountCard(
             val shown = if (allSenders) row.senders else row.senders.take(SENDERS_FOLDED)
             shown.forEach { s -> SenderLine(s, onRule = { onRule(s.id, s.ruleSets) }) { onUnsubscribe(s.id) } }
             if (row.senders.size > SENDERS_FOLDED) {
-                Text(if (allSenders) "Show fewer" else "Show ${row.senders.size - SENDERS_FOLDED} more", style = MekaType.caption, color = Meka.colors.accent,
+                Text(if (allSenders) "Show fewer" else "Show ${row.senders.size - SENDERS_FOLDED} more", style = MekaType.caption, color = Meka.colors.textPrimary,
                     modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); allSenders = !allSenders }.minTouch())
             }
         }
@@ -477,8 +486,13 @@ private fun MailAccountCard(
                     Crossfade(action?.first, animationSpec = MekaMotion.appear(reduced), label = "mail-backlog-action") { label ->
                         if (label != null) {
                             Text(label, style = MekaType.itemMeta,
-                                color = if (label == MailBacklogRules.CANCEL) Meka.colors.textSecondary else Meka.colors.accent,
-                                modifier = Modifier.clickable(role = Role.Button) { action?.second?.invoke() }.minTouch())
+                                color = when {
+                                    label == MailBacklogRules.CANCEL -> Meka.colors.textSecondary
+                                    label == MailBacklogRules.APPROVE && approveGold -> Meka.colors.accent
+                                    else -> Meka.colors.textPrimary
+                                },
+                                modifier = Modifier.clickable(role = Role.Button) { action?.second?.invoke() }
+                                    .semantics { litGold = label == MailBacklogRules.APPROVE && approveGold }.minTouch())
                         }
                     }
                 }
@@ -512,7 +526,7 @@ private fun MailAccountCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
                     Text(MailAccountRules.DISCONNECT, style = MekaType.itemMeta, color = Meka.colors.critical,
                         modifier = Modifier.clickable(role = Role.Button) { asking = false; onDisconnect() }.minTouch())
-                    Text(MailAccountRules.KEEP, style = MekaType.itemMeta, color = Meka.colors.accent,
+                    Text(MailAccountRules.KEEP, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
                         modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); asking = false }.minTouch())
                 }
                 // Completeness: Delete mail data per account, the heavier choice, with what it clears and keeps.
@@ -595,10 +609,10 @@ private fun LifeAuditCard(review: LifeAuditReview, open: Boolean, modifier: Modi
             }
             Crossfade(if (open) LifeAuditReviewRules.CLOSE else LifeAuditReviewRules.OPEN, animationSpec = MekaMotion.appear(reduced), label = "audit-toggle") { label ->
                 Text(
-                    label, style = MekaType.itemMeta, color = Meka.colors.accent,
+                    label, style = MekaType.itemMeta, color = if (MailPageGold.REVIEW_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline)
                         .clickable(role = Role.Button) { onToggle() }
-                        .semantics { contentDescription = if (open) "Hide the life audit" else "Review the life audit" }
+                        .semantics { contentDescription = if (open) "Hide the life audit" else "Review the life audit"; litGold = MailPageGold.REVIEW_IS_GOLD }
                         .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                 )
             }
@@ -627,7 +641,7 @@ private fun AuditLine(l: LifeAuditReviewLine, modifier: Modifier) {
         Crossfade(l.line, animationSpec = MekaMotion.appear(reduced), label = "audit-line") {
             Text(it, style = MekaType.caption, color = if (l.clear) Meka.colors.textTertiary else Meka.colors.textSecondary)
         }
-        Text(l.place, style = MekaType.caption, color = Meka.colors.accent)
+        Text(l.place, style = MekaType.caption, color = Meka.colors.textPrimary)
     }
 }
 
@@ -688,12 +702,13 @@ private fun TidyLine(t: MailTidyRow, onUndo: () -> Unit) {
             Text("${t.time} · ${t.summary}", style = MekaType.caption, color = Meka.colors.textSecondary)
             t.detail?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
             Crossfade(t.state, animationSpec = MekaMotion.appear(reduced), label = "tidy-state") { st ->
-                st?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                st?.let { Text(it, style = MekaType.caption, color = Meka.colors.textPrimary) }
             }
         }
         if (t.canUndo) {
-            Text(MailAutopilotPanelRules.UNDO, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onUndo() }.minTouch().padding(start = MekaSpace.m))
+            Text(MailAutopilotPanelRules.UNDO, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onUndo() }.semantics { litGold = MailPageGold.UNDO_IS_GOLD }
+                    .minTouch().padding(start = MekaSpace.m))
         }
     }
 }
@@ -713,7 +728,7 @@ private fun RuleLine(r: MailRuleRow, onClear: () -> Unit) {
             Text(r.name, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        Text(r.action, style = MekaType.caption, color = Meka.colors.accent,
+        Text(r.action, style = MekaType.caption, color = Meka.colors.textPrimary,
             modifier = Modifier.padding(start = MekaSpace.xs).clickable(role = Role.Button) { onClear() }.minTouch())
     }
 }
@@ -727,7 +742,7 @@ private fun SenderLine(s: MailSenderRow, onRule: () -> Unit = {}, onUnsubscribe:
             Text(s.name, style = MekaType.body, color = if (s.done) Meka.colors.textTertiary else Meka.colors.textPrimary)
             if (s.line.isNotEmpty()) Text(s.line, style = MekaType.caption, color = Meka.colors.textTertiary)
             Crossfade(s.state, animationSpec = MekaMotion.appear(reduced), label = "sender-state") { st ->
-                st?.let { Text(it, style = MekaType.caption, color = if (s.done) Meka.colors.accent else Meka.colors.textSecondary) }
+                st?.let { Text(it, style = MekaType.caption, color = if (s.done) Meka.colors.textPrimary else Meka.colors.textSecondary) }
             }
             // Completeness: his rule for the sender ("Always kept in the inbox · …") cross-fades in, with the action
             // that sets or takes it off.
@@ -735,15 +750,15 @@ private fun SenderLine(s: MailSenderRow, onRule: () -> Unit = {}, onUnsubscribe:
                 r?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
             }
             Crossfade(s.ruleAction, animationSpec = MekaMotion.appear(reduced), label = "sender-rule-action") { a ->
-                Text(a, style = MekaType.caption, color = Meka.colors.accent,
+                Text(a, style = MekaType.caption, color = Meka.colors.textPrimary,
                     modifier = Modifier.clickable(role = Role.Button) { onRule() }.minTouch())
             }
         }
         val link = s.link
         when {
-            link != null -> Text(MailSenderPanelRules.OPEN, style = MekaType.itemMeta, color = Meka.colors.accent,
+            link != null -> Text(MailSenderPanelRules.OPEN, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
                 modifier = Modifier.clickable(role = Role.Button) { runCatching { uri.openUri(link) } }.minTouch().padding(start = MekaSpace.m))
-            s.canUnsubscribe -> Text(MailSenderPanelRules.UNSUBSCRIBE, style = MekaType.itemMeta, color = Meka.colors.accent,
+            s.canUnsubscribe -> Text(MailSenderPanelRules.UNSUBSCRIBE, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
                 modifier = Modifier.clickable(role = Role.Button) { onUnsubscribe() }.minTouch().padding(start = MekaSpace.m))
         }
     }
@@ -751,13 +766,13 @@ private fun SenderLine(s: MailSenderRow, onRule: () -> Unit = {}, onUnsubscribe:
 
 /** Nothing connected: the empty line and Connect Gmail · Connect Outlook in one raised card. */
 @Composable
-private fun EmptyMailCard(line: String, connects: List<MailConnect>, modifier: Modifier, onConnect: (MailConnect) -> Unit) {
+private fun EmptyMailCard(line: String, v: MailAccountsView, modifier: Modifier, onConnect: (MailConnect) -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        connects.forEach { c -> ConnectButton(c.label, c.gold) { onConnect(c) } }
+        v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { onConnect(c) } }
     }
 }
 
@@ -765,15 +780,18 @@ private fun EmptyMailCard(line: String, connects: List<MailConnect>, modifier: M
 internal val MailConnectGoldKey = SemanticsPropertyKey<Boolean>("MailConnectGold")
 internal var SemanticsPropertyReceiver.mailConnectGold by MailConnectGoldKey
 
-/** Filled gold when [gold] (the first, with nothing connected), otherwise outlined in gold: still one tap, not shouting. */
+/**
+ * Filled gold when [gold] (the first, with nothing connected), otherwise outlined: still one tap, not shouting. Walk-through
+ * 2026-12-06 A15: the outlined one's word and edge are the strong ink, so the page keeps one gold.
+ */
 @Composable
 private fun ConnectButton(label: String, gold: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.accent,
+        label, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
         modifier = Modifier.fillMaxWidth().clip(shape).background(if (gold) Meka.colors.accent else Meka.colors.surface)
-            .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, shape))
-            .clickable(role = Role.Button) { onClick() }.semantics { mailConnectGold = gold }
+            .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.textPrimary, shape))
+            .clickable(role = Role.Button) { onClick() }.semantics { mailConnectGold = gold; litGold = gold }
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     )
 }

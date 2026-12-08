@@ -308,6 +308,18 @@ class MailScreensTest {
         if (connectGold.count { it } > 1) fail("$name: ${connectGold.count { it }} gold Connect buttons")
         if (fill == Fill.EMPTY && connectGold != listOf(true, false)) fail("$name: the Connects read $connectGold, not Gmail gold and Outlook outlined")
         if (fill != Fill.EMPTY && connectGold.any { it }) fail("$name: a Connect is gold with an account connected")
+        // Walk-through 2026-12-06 A15 (mail finding 7): Close, Review, Undo, Reconnect, both Connects and Refresh were all
+        // gold. The page now keeps one gold, its lead (the first Connect with nothing connected, else the first ended
+        // sign-in's Reconnect, else a clean-up's Approve), and every other action is marked and drawn in the strong ink.
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        val wantGold = os.meka.core.domain.MailPageGold.goldCount(v)
+        if (gold != wantGold) fail("$name: $gold gold things, not the page's $wantGold lead")
+        if (fill == Fill.MANY && os.meka.core.domain.MailPageGold.leadKind(v) != os.meka.core.domain.MailPageGold.RECONNECT)
+            fail("$name: the ended sign-in's Reconnect doesn't lead the page")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < 3) fail("$name: only $marked things checked for gold")
         when (fill) {
             Fill.EMPTY -> {
                 if (v.rows.isNotEmpty() || v.autopilot != null) fail("$name: $v with nothing connected")

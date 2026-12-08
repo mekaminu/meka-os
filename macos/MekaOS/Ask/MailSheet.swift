@@ -11,7 +11,7 @@ import SwiftUI
 /// and line cross-fade; a label chip's fill blends with a tick haptic; Connect gives a light haptic; the note under the
 /// buttons cross-fades. Reduce Motion: cross-fades.
 ///
-/// Slice 1b: an account whose Google sign-in ends within the day says so in the accent with Reconnect; Disconnect on
+/// Slice 1b: an account whose Google sign-in ends within the day says so in the strong ink with Reconnect; Disconnect on
 /// each row unfolds a question in place (expand spring, tick haptic) and Disconnect there (medium haptic) has the
 /// server forget the sign-in; the row leaves and the note says where to remove MEKA at the provider as well.
 ///
@@ -43,7 +43,7 @@ struct MailSheet: View {
                 if let line = MailAutoDraftRules.shared.shownLine(line: view.repliesLine,
                                                                   auditSummary: view.rows.isEmpty ? nil : model.lifeAudit?.summary) {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta)
-                        .foregroundStyle(MailAutoDraftRules.shared.calm(line: line) ? palette.textSecondary : palette.accent)
+                        .foregroundStyle(MailAutoDraftRules.shared.calm(line: line) ? palette.textSecondary : palette.textPrimary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
                         .staggeredAppear(2)
@@ -107,7 +107,9 @@ struct MailSheet: View {
                     .staggeredAppear(2)
                 }
                 ForEach(Array(view.rows.enumerated()), id: \.element.email) { i, row in
-                    MailAccountRowView(row: row, palette: palette, onReconnect: {
+                    MailAccountRowView(row: row, palette: palette,
+                                       reconnectGold: MailPageGold.shared.reconnectIsGold(v: view, row: Int32(i)),
+                                       approveGold: MailPageGold.shared.approveIsGold(v: view, row: Int32(i)), onReconnect: {
                         guard let c = view.connects.first(where: { $0.provider == row.provider }) else { return }
                         let provider = c.provider, note = c.note
                         Task { await model.connectMail(provider, note: note) }
@@ -144,7 +146,7 @@ struct MailSheet: View {
                 }
                 if view.emptyLine == nil { HStack(spacing: MekaSpace.xs) {
                     ForEach(view.connects, id: \.provider) { c in
-                        MailConnectButton(connect: c, palette: palette) {
+                        MailConnectButton(connect: c, gold: MailPageGold.shared.connectIsGold(v: view, c: c), palette: palette) {
                             let provider = c.provider, note = c.note
                             Task { await model.connectMail(provider, note: note) }
                         }
@@ -165,7 +167,7 @@ struct MailSheet: View {
                 Button("Undo") { Task { await model.undoFollowUpWaitChange() } }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
                     .accessibilityLabel("Undo the last chase wait change")
                     .transition(.opacity)
             }
@@ -206,9 +208,10 @@ struct MailSheet: View {
 /// one line per finding (each saying where it lives) staggering in on the expand spring, clear lines quieter, and the
 /// foot. Read-only: nothing here acts. Reduce Motion: cross-fades.
 /// Walk-through 2026-12-01 A16: one Connect button is filled gold (the first, with nothing connected, `MailConnect.gold`);
-/// the others are outlined in gold, so Mail never shows two gold buttons side by side.
+/// the others are outlined. Walk-through 2026-12-06 A15: outlined in the strong ink, so the page keeps one gold.
 private struct MailConnectButton: View {
     let connect: MailConnect
+    let gold: Bool
     let palette: MekaPalette
     let action: () -> Void
 
@@ -216,10 +219,10 @@ private struct MailConnectButton: View {
         Button(connect.label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(connect.gold ? palette.onAccent : palette.accent)
+            .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(connect.gold ? palette.accent : palette.surface, in: Capsule())
-            .overlay(Capsule().stroke(palette.accent, lineWidth: connect.gold ? 0 : 1))
+            .background(gold ? palette.accent : palette.surface, in: Capsule())
+            .overlay(Capsule().stroke(palette.textPrimary, lineWidth: gold ? 0 : 1))
     }
 }
 
@@ -236,7 +239,7 @@ private struct EmptyMailPanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MekaSpace.xs) {
                 ForEach(connects, id: \.provider) { c in
-                    MailConnectButton(connect: c, palette: palette) { onConnect(c.provider, c.note) }
+                    MailConnectButton(connect: c, gold: c.gold, palette: palette) { onConnect(c.provider, c.note) }
                 }
             }
         }
@@ -269,7 +272,7 @@ private struct LifeAuditPanelView: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(MailPageGold.shared.REVIEW_IS_GOLD ? palette.accent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.xs)
                 .padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.hairline))
@@ -286,7 +289,7 @@ private struct LifeAuditPanelView: View {
                             Text(l.line).font(MekaType.caption).foregroundStyle(l.clear ? palette.textTertiary : palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .contentTransition(.opacity)
-                            Text(l.place).font(MekaType.caption).foregroundStyle(palette.accent)
+                            Text(l.place).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(l.spoken)
@@ -411,7 +414,7 @@ private struct RulesPanelView: View {
                     Button(r.action) { onRule(id, sets) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(palette.textPrimary)
                 }
                 .padding(.top, MekaSpace.xxs)
                 .transition(.opacity)
@@ -426,6 +429,9 @@ private struct RulesPanelView: View {
 private struct MailAccountRowView: View {
     let row: MailAccountRow
     let palette: MekaPalette
+    /// Walk-through 2026-12-06 A15: whether this account's Reconnect or Approve is the page's one gold (MailPageGold).
+    var reconnectGold = false
+    var approveGold = false
     let onReconnect: () -> Void
     let onLabel: (MailLabel) -> Void
     let onDisconnect: () -> Void
@@ -469,7 +475,7 @@ private struct MailAccountRowView: View {
                     Text(s.line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
                 if let state = s.state {
-                    Text(state).font(MekaType.caption).foregroundStyle(s.done ? palette.accent : palette.textSecondary)
+                    Text(state).font(MekaType.caption).foregroundStyle(s.done ? palette.textPrimary : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .transition(.opacity)
@@ -484,7 +490,7 @@ private struct MailAccountRowView: View {
                 Button(s.ruleAction) { onRule(id, sets) }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
                     .contentTransition(.opacity)
             }
             Spacer()
@@ -492,13 +498,13 @@ private struct MailAccountRowView: View {
                 Button(MailSenderPanelRules.shared.OPEN) { openURL(url) }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
             } else if s.canUnsubscribe {
                 let id = s.id
                 Button(MailSenderPanelRules.shared.UNSUBSCRIBE) { onUnsubscribe(id) }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
             }
         }
         .padding(.top, MekaSpace.xxs)
@@ -518,11 +524,11 @@ private struct MailAccountRowView: View {
                     Button("Reconnect", action: onReconnect)
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(reconnectGold ? palette.accent : palette.textPrimary)
                 }
             }
             Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.caption)
-                .foregroundStyle(row.ending ? palette.accent : row.needsReconnect ? palette.critical : palette.textTertiary)
+                .foregroundStyle(row.ending ? palette.textPrimary : row.needsReconnect ? palette.critical : palette.textTertiary)
                 .contentTransition(.opacity)
             // Slice 2a: what the rules made of the inbox, once the server has sorted the account.
             if let sorted = row.sortedLine {
@@ -546,7 +552,7 @@ private struct MailAccountRowView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let state = t.state {
-                            Text(state).font(MekaType.caption).foregroundStyle(palette.accent)
+                            Text(state).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                                 .contentTransition(.opacity)
                                 .transition(.opacity)
                         }
@@ -557,7 +563,7 @@ private struct MailAccountRowView: View {
                         Button(MailAutopilotPanelRules.shared.UNDO) { onUndo(id) }
                             .buttonStyle(MekaPressStyle())
                             .font(MekaType.itemMeta)
-                            .foregroundStyle(palette.accent)
+                            .foregroundStyle(palette.textPrimary)
                     }
                 }
                 .padding(.top, MekaSpace.xxs)
@@ -578,7 +584,7 @@ private struct MailAccountRowView: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
                 }
             }
             // Slice 8a: the backlog clean-up's plan for the older mail already in the inbox (nothing moves yet).
@@ -596,7 +602,8 @@ private struct MailAccountRowView: View {
                     // Slice 8b: Approve (the plan is final), Cancel (approved, nothing moved yet), Undo (the clean-up's tidy).
                     if let id = b.approveId {
                         Button(MailBacklogRules.shared.APPROVE) { onApprove(id, true) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta)
+                            .foregroundStyle(approveGold ? palette.accent : palette.textPrimary)
                             .padding(.top, MekaSpace.xxs).transition(.opacity)
                     } else if let id = b.cancelId {
                         Button(MailBacklogRules.shared.CANCEL) { onApprove(id, false) }
@@ -604,7 +611,7 @@ private struct MailAccountRowView: View {
                             .padding(.top, MekaSpace.xxs).transition(.opacity)
                     } else if let id = b.undoId {
                         Button(MailBacklogRules.shared.UNDO) { onUndo(id) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                             .padding(.top, MekaSpace.xxs).transition(.opacity)
                     }
                 }
@@ -648,7 +655,7 @@ private struct MailAccountRowView: View {
                         }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(palette.textPrimary)
                     }
                     // Completeness: Delete mail data per account, the heavier choice, with what it clears and keeps.
                     Text(MailAccountRules.shared.DELETE_DATA_LINE).font(MekaType.caption)

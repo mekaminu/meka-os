@@ -5613,6 +5613,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(RoutinesGold.shared.anyGoldBesideLead())
         XCTAssertTrue(RoutinesGold.shared.leadIsNew(runsGoing: 0))
         XCTAssertFalse(RoutinesGold.shared.leadIsNew(runsGoing: 1))
+        // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
+        XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())
+        let calmMail = MailAccountsView(header: "Mail", rows: [], emptyLine: "Nothing connected",
+                                        connects: [MailConnect(provider: "google", label: "Connect Gmail", note: "", gold: true)],
+                                        toConnect: nil, autopilot: nil, rules: [], rulesLine: nil, repliesLine: nil)
+        XCTAssertEqual(MailPageGold.shared.leadKind(v: calmMail), MailPageGold.shared.CONNECT)
+        XCTAssertEqual(MailPageGold.shared.goldCount(v: calmMail), 1)
+        XCTAssertEqual(MailPageGold.shared.leadRow(v: calmMail), -1)
         // Walk-through 2026-12-06 A15: To decide keeps gold to its first answer; the rest outlined in the strong ink.
         XCTAssertFalse(NeedsYouDecideGold.shared.anyGoldBesideLead())
         XCTAssertEqual(NeedsYouDecideGold.shared.goldCount(answers: 3), 1)
