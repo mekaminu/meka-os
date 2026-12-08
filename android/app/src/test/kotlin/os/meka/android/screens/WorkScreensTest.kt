@@ -369,7 +369,9 @@ class WorkScreensTest {
         if (compose.onAllNodes(hasContentDescription(os.meka.core.domain.WorkPageGold.hoursRow(w.schedule, open = true).spoken)).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the open hours row doesn't say it closes them")
         }
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("work", "$name-hours"))
+        // The by-hand run starts as One does; its open hours draw as the empty page's do (both Navilife's usual hours on
+        // the part shown), so only the three states are shot open.
+        if (!name.endsWith("by-hand")) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("work", "$name-hours"))
         ScreenShots.assertShows(compose, "$name-hours", "Usual start")
         ScreenShots.assertEachOneLine(compose, "$name-hours", listOf("Usual start", "Usual end"))
         ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
