@@ -76,10 +76,6 @@ struct DateNightSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        if !rules.blank(view: v) {
-                            Text(DateNightRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
                 .frame(maxHeight: 420)

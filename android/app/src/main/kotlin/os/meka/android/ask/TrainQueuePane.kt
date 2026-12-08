@@ -116,6 +116,7 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
     // Completeness: an article whose words couldn't be kept says it opens online (and whether the phone tries again).
     val online by core.queueOnline.collectAsState()
     var adding by rememberSaveable { mutableStateOf(false) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     var said by remember { mutableStateOf<QueueAdded?>(null) }
     val saidColor by animateColorAsState(
         if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "queue-said",
@@ -131,8 +132,14 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         }
         item(key = "title") {
-            Text("Train queue", style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TRAIN_QUEUE)).appear(rememberAppearance(0)))
+            // Walk-through 2026-12-06 A15: what the queue keeps offline is behind the title's ⓘ, not open under the rows.
+            // No + Add here: the "+ Add a link" row below is the page's one add.
+            LifePageHeader(
+                QueueRules.TITLE, QueueRules.INFO, infoOpen,
+                titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TRAIN_QUEUE)).appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                onAdd = null,
+            )
         }
         item(key = "summary") {
             Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "queue-summary") { s ->
@@ -177,10 +184,6 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
                 onPrimary = { haptics.tick(); scope.launch { runCatching { core.queueDone(r.id, false) } } },
                 onRemove = { haptics.tick(); scope.launch { runCatching { core.removeFromQueue(r.id) } } },
             )
-        }
-        item(key = "note") {
-            Text(LoneWordGlue.kept(QueueRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.animateItem().padding(top = MekaSpace.l))
         }
     }
     if (adding) {

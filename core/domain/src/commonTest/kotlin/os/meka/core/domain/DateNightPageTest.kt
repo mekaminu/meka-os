@@ -60,6 +60,8 @@ class DateNightPageTest {
         assertEquals(0, p.tileCount)
         assertEquals(0, p.cards.size)
         assertEquals(DateNightPageRules.INFO, p.info)
+        // Walk-through 2026-12-06 A15: skipping is said behind the ⓘ, not under the cards and again in the sheet.
+        assertTrue(DateNightPageRules.INFO.contains("Skip one and that evening is free to plan again."))
         assertFalse("+ Add" in DateNightPageRules.EMPTY_LINE)
         assertEquals("Pick the evening", DateNightPageRules.ADD_FIRST)
         assertTrue(ScreenSenseRules.problems(listOf(DateNightPageRules.EMPTY_LINE)).isEmpty())

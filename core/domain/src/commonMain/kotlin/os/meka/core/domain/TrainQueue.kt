@@ -120,7 +120,12 @@ object QueueRules {
     fun canAdd(text: String): Boolean = link(text) != null
     const val ALREADY = "Already in your train queue"
     const val ACTION = "For the train"
-    const val NOTE = "Saved on both apps. On Wi-Fi the Fold keeps each waiting article's words (up to ${ReaderRules.MAX_SAVED}) to read on the train without a signal, and lets them go once it's done; podcasts open in your podcast app, which keeps its downloads."
+    const val TITLE = "Train queue"
+    /**
+     * Walk-through 2026-12-06 A15: this sat open in grey under the rows on every Train queue page, with no ⓘ, and its
+     * "(up to 30)" read as 30 words. It is said here, behind the title's ⓘ, and nowhere else, and names what the 30 are.
+     */
+    const val INFO = "Links and podcasts for the commute, saved on both apps. On Wi-Fi the Fold keeps the words of up to ${ReaderRules.MAX_SAVED} waiting articles to read on the train without a signal, and lets each go once it's done; podcasts open in your podcast app, which keeps its downloads."
     /**
      * Below this width a row's Done (or Back) and Remove sit under its title and line, not beside them (quality gate
      * slice 51: on the cover screen they squeezed the podcast's line back to "opens in your …" and left titles' last

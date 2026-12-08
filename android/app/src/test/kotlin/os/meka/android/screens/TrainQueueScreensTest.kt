@@ -38,6 +38,7 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.QueueRow
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.QueueRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
@@ -190,6 +191,13 @@ class TrainQueueScreensTest {
             fail("$name: an open input box is on the page")
         }
         if (compose.onAllNodes(hasTestTag(QUEUE_ADD_ROW_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add a link row")
+        // Walk-through 2026-12-06 A15: what the Fold keeps offline is behind the title's ⓘ, never open on the page.
+        if (ScreenShots.texts(compose).any { it.contains("podcast app") || it.contains("without a signal") }) {
+            fail("$name: the queue's help sits open on the page instead of behind its ⓘ")
+        }
+        if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: no ⓘ beside the title")
+        }
         val rows = v.waiting + v.done
         val lines = listOf(v.summary) + rows.map { it.title } + rows.map { it.meta } + core.queuePages.value.values + core.queueOnline.value.values
         ScreenShots.assertNoLoneWords(compose, name, lines)

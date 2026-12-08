@@ -143,10 +143,6 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            if (!DateNightPageRules.blank(v)) item(key = "note") {
-                Text(DateNightRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-            }
         }
         // + Add → The evening (and the evening's row): the weekday, the start time, the first night and Turn off.
         LifeSheet(eveningOpen, DateNightPageRules.EVENING, DATE_NIGHT_EVENING_SHEET_TAG, onClose = { eveningOpen = false }) {
@@ -230,7 +226,6 @@ private fun EveningChooser(v: DateNightView, today: Long, set: (Int, Int, Long) 
             ChipLine { v.starts.forEach { s -> Chip(s.label, s.chosen) { set(v.weekday, v.startMin, s.day) } } }
         }
     }
-    Text(DateNightRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
     AnimatedVisibility(v.on, enter = unfold(), exit = fold()) {
         Text(
             DateNightRules.OFF_LABEL, style = MekaType.caption, color = Meka.colors.textTertiary,

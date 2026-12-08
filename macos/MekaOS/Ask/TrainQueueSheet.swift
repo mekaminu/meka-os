@@ -15,12 +15,17 @@ struct TrainQueueSheet: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     @State private var adding = false
+    @State private var infoOpen = false
     @State private var said: CoreModel.QueueSaid?
 
     var body: some View {
         let v = model.queue ?? QueueView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Train queue").font(MekaType.upNextTitle).staggeredAppear(0)
+            // Walk-through 2026-12-06 A15: what the queue keeps offline is behind the title's ⓘ, not under the rows. No
+            // + Add here: the "+ Add a link" row below is the page's one add.
+            LifePageHeader(title: QueueRules.shared.TITLE, info: QueueRules.shared.INFO, palette: palette, infoOpen: $infoOpen,
+                           showsAdd: false) {}
+                .staggeredAppear(0)
             Text(LoneWordGlue.shared.kept(line: v.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
@@ -59,8 +64,6 @@ struct TrainQueueSheet: View {
             }
             .frame(maxHeight: 420)
             .staggeredAppear(3)
-            Text(LoneWordGlue.shared.kept(line: QueueRules.shared.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)

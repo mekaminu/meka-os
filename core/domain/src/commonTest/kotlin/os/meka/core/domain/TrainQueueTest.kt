@@ -202,4 +202,13 @@ class TrainQueueTest {
         assertFalse(QueueRules.actionsUnder(420f))
         assertFalse(QueueRules.actionsUnder(760f))
     }
+
+    @Test
+    fun theHelpSaysWhatTheThirtyAreBehindTheInfo() {
+        // Walk-through 2026-12-06 A15: "(up to 30)" read as 30 words; the ⓘ now says 30 articles.
+        assertEquals("Train queue", QueueRules.TITLE)
+        assertTrue(QueueRules.INFO.contains("up to ${ReaderRules.MAX_SAVED} waiting articles"))
+        assertFalse(QueueRules.INFO.contains("("))
+        assertTrue(ScreenSenseRules.problems(listOf(QueueRules.INFO)).isEmpty())
+    }
 }

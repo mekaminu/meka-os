@@ -247,7 +247,7 @@ class KeptPlacesScreensTest {
                     // date night", "None / to book" or "Not set / the evening" tiles, no Coming up card, no note.
                     ScreenShots.assertShows(compose, name, DateNightPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
-                    listOf("to book", "Not set", "date night", DateNightPageRules.COMING_UP, "Off ·", "Off.", "tap + Add", DateNightRules.NOTE).forEach { w ->
+                    listOf("to book", "Not set", "date night", DateNightPageRules.COMING_UP, "Off ·", "Off.", "tap + Add", "Skip one and that evening").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank Date night page, beside \"${DateNightPageRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("Date night is off") }

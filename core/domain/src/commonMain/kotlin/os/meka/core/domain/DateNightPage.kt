@@ -12,7 +12,11 @@ package os.meka.core.domain
  */
 object DateNightPageRules {
     const val TITLE = DateNightRules.TITLE
-    const val INFO = "An evening every two weeks, kept clear: the planner and Gym bookings leave it free. A week before, Needs you asks once whether you've booked somewhere and arranged cover. Navilife books nothing and tells no one."
+    /**
+     * Walk-through 2026-12-06 A15: "The planner and Gym bookings leave the evening clear. Skip one…" sat open under the
+     * cards and again in the evening's sheet; skipping is said here, behind the title's ⓘ, and nowhere else.
+     */
+    const val INFO = "An evening every two weeks, kept clear: the planner and Gym bookings leave it free. Skip one and that evening is free to plan again. A week before, Needs you asks once whether you've booked somewhere and arranged cover. Navilife books nothing and tells no one."
     const val ADD_TITLE = "Add to Date night"
     const val COMING_UP = "Coming up"
     const val EVENING = "The evening"

@@ -103,7 +103,6 @@ object DateNightRules {
     val WEEKDAY_CHOICES: List<String> = LocalClock.DAY_SHORT
 
     const val OFF_LINE = "Off · pick an evening and Navilife keeps it clear every two weeks"
-    const val NOTE = "The planner and Gym bookings leave the evening clear. Skip one and that evening is free to plan again."
     const val OFF_LABEL = "Turn off"
     const val SKIP_LABEL = "Skip this one"
     const val KEEP_LABEL = "Keep it"
