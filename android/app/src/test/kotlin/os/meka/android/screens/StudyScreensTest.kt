@@ -241,8 +241,10 @@ class StudyScreensTest {
         scrollTo(hasTestTag("study-week"))
         assertTrue(c.week.isNotEmpty(), "$name: no week rows")
         c.week.forEach { ScreenShots.assertShows(compose, name, it.lessons) }
-        // Walk-through 2026-12-06 A15: the first session's Start is the page's one gold; a later Start is not.
-        val first = c.week.first { it.button != null }
+        // Walk-through 2026-12-06 A15: the first session to start is the page's one gold; a later Start is not.
+        val at = os.meka.core.domain.StudyPageGold.sessionRow(c.week.map { if (it.button == null) null else it.state })
+        assertTrue(at >= 0, "$name: no session to start: ${c.week.map { it.state }}")
+        val first = c.week[at]
         compose.onNode(hasTestTag("study-week-button-${first.day}") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).assertExists()
         assertOneGold(name)
         ScreenShots.assertNoMidWordBreaks(compose, name)
