@@ -168,6 +168,7 @@ class MoneyPlanMoreScreensTest {
         // Walk-through A11 (2026-11-08): the tiles' labels whole ("OUT / MONTH", never "OUT /").
         ScreenShots.assertNotCut(compose, "plan-forecast-tiles-cover", listOf(MoneyPlanMore.IN, MoneyPlanMore.OUT, MoneyPlanMore.LEFT, "LEFT BY OCT 2027"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-forecast-tiles-cover"))
+        assertChartsNotGold("plan-forecast-tiles-cover", atLeast = 3)
         // Found and fixing week 7, A5: the shots' October runs ahead of the average month the forecast uses, so the card
         // says so under its tiles (OUT / MONTH isn't read as this month's pace).
         val ahead = core.moneyView.value.forecast?.aheadLine ?: fail("October runs ahead of the average month, so the forecast should say so")
@@ -299,6 +300,17 @@ class MoneyPlanMoreScreensTest {
     }
 
     /**
+     * Walk-through 2026-12-06 A15: nothing on Plan's charts and tiles is gold (the sliders, the bars, a lit tile, the cut's
+     * figure, Stop counting, fun money's bar, Set ›), so Plan's lead button is its one gold; [atLeast] of them are checked.
+     */
+    private fun assertChartsNotGold(shot: String, atLeast: Int) {
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(gold == 0, "$shot: $gold of Plan's charts and tiles in gold")
+        val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(checked >= atLeast, "$shot: only $checked of Plan's charts and tiles checked for gold")
+    }
+
+    /**
      * The tile's own value is what's left of the week's £60 (walk-through 2026-12-06 A5: on the Money shots' month the week
      * already has spending, so it isn't "£60"); set means no "Not set" in it and "of £60" under it.
      */
@@ -317,6 +329,7 @@ class MoneyPlanMoreScreensTest {
         assertPlanOneGold(core, "plan-challenges-tiles-unfolded")
         // A12: the same untouched state as the cover's shot and the forecast's shots; the started one is by hand.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-challenges-tiles-unfolded"))
+        assertChartsNotGold("plan-challenges-tiles-unfolded", atLeast = 2)
         scrollTo("money-abroad-fees")
         assertTrue(showsText(MoneyPlanMore.FEES_LABEL))
         // Walk-through 2026-11-08 A23: scrolling only to the fees left PAYING ABROAD at the screen's bottom edge, so

@@ -43,7 +43,7 @@ struct MoneyClearCardView: View {
                 ),
                 in: Double(base.minPence) / 100 ... Double(base.maxPence) / 100
             )
-            .tint(palette.accent)
+            .tint(planInk(MoneyPlanChartGold.shared.SLIDER_IS_GOLD, palette)) // A15: the strong ink, not gold
             .accessibilityLabel("Total to pay off the cards each month, \(v.pay)")
             if !v.orders.isEmpty {
                 HStack(spacing: MekaSpace.xs) {

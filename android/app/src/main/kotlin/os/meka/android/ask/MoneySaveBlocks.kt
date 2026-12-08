@@ -51,6 +51,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.EvenRows
+import os.meka.core.domain.MoneyPlanChartGold
 import os.meka.core.domain.MoneySave
 import os.meka.core.domain.MoneySaveBase
 import os.meka.core.domain.MoneySaveBar
@@ -187,7 +188,7 @@ private fun SaveBar(b: MoneySaveBar, i: Int, reduced: Boolean, modifier: Modifie
 }
 
 /**
- * The mockup's slider (README item 6): a thin 4 dp track, brass up to the value, and a round 20 dp knob, inside the
+ * The mockup's slider (README item 6): a thin 4 dp track, the strong ink up to the value (brass until A15), and a round 20 dp knob, inside the
  * slider's own 48 dp drag area. The knob follows the finger with no animation of its own (direct manipulation).
  *
  * Walk-through A32 (2026-11-14): the track runs edge to edge of the card's content, like the text and bars above it.
@@ -197,11 +198,12 @@ private fun SaveBar(b: MoneySaveBar, i: Int, reduced: Boolean, modifier: Modifie
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MoneySlider(value: Float, onValueChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, tag: String, spoken: String) {
-    val accent = Meka.colors.accent
+    // Walk-through 2026-12-06 A15: the knob and filled track in the strong ink, not gold beside Plan's one gold button.
+    val accent = if (MoneyPlanChartGold.SLIDER_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
     val rail = Meka.colors.surfaceRaised
     Slider(
         value = value, onValueChange = onValueChange, valueRange = range,
-        modifier = Modifier.fillMaxWidth().overhang(SLIDER_KNOB / 2).testTag(tag).semantics { contentDescription = spoken },
+        modifier = Modifier.fillMaxWidth().overhang(SLIDER_KNOB / 2).testTag(tag).semantics { contentDescription = spoken; litGold = MoneyPlanChartGold.SLIDER_IS_GOLD },
         thumb = { Box(Modifier.size(SLIDER_KNOB).clip(CircleShape).background(accent)) },
         track = { st ->
             val span = (st.valueRange.endInclusive - st.valueRange.start).takeIf { it > 0f } ?: 1f

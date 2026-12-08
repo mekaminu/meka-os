@@ -57,6 +57,7 @@ import os.meka.core.domain.MoneyPlanMore
 import os.meka.core.domain.MoneyPlanTile
 import os.meka.core.domain.MoneyChallengeTiles
 import os.meka.core.domain.MoneyAbroadTiles
+import os.meka.core.domain.MoneyPlanChartGold
 
 /**
  * Plan's lower half (approved mockup `docs/design/money/Phone-PlanMore.dc.html`), slice 1: Goals' empty card with its
@@ -96,25 +97,36 @@ internal fun MoneyGoalsEmptyCard(e: MoneyGoalsEmpty, modifier: Modifier = Modifi
     }
 }
 
-/** A small-caps tile: the label, the figure (gold when [MoneyPlanTile.lit], the alarm tone when below zero). */
+/**
+ * Walk-through 2026-12-06 A15: Plan's charts and tiles in the page's ink ([MoneyPlanChartGold]): gold only if its rule
+ * says so, else the strong ink.
+ */
+@Composable
+internal fun planChartInk(gold: Boolean) = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/**
+ * A small-caps tile: the label, the figure (the strong ink when [MoneyPlanTile.lit], its label too; the alarm tone when
+ * below zero). Walk-through 2026-12-06 A15: a lit tile was gold on a gold tint beside Plan's one gold button.
+ */
 @Composable
 internal fun MoneyPlanTileView(t: MoneyPlanTile, modifier: Modifier = Modifier) {
     val reduced = Meka.reducedMotion
     val ink by animateColorAsState(
-        when { t.alarm -> Meka.colors.critical; t.lit -> Meka.colors.accent; else -> Meka.colors.textPrimary },
+        when { t.alarm -> Meka.colors.critical; t.lit -> planChartInk(MoneyPlanChartGold.TILE_IS_GOLD); else -> Meka.colors.textPrimary },
         MekaMotion.appear(reduced), label = "money-plan-tile-${t.label}",
     )
-    val fill = if (t.lit) Meka.colors.accent.copy(alpha = 0.10f) else Meka.colors.surfaceRaised
+    val fill = if (t.lit && MoneyPlanChartGold.TILE_IS_GOLD) Meka.colors.accent.copy(alpha = 0.10f) else Meka.colors.surfaceRaised
     Column(
         modifier.clip(RoundedCornerShape(MekaRadius.m)).background(fill)
             .semantics(mergeDescendants = true) { contentDescription = t.spoken }
+            .then(if (t.lit) Modifier.semantics { litGold = MoneyPlanChartGold.TILE_IS_GOLD } else Modifier)
             .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         // Walk-through A11 (2026-11-08): the label whole ("OUT / MONTH", never "OUT /") and the figure whole, stepping
         // down to fit three tiles on the closed Fold rather than cutting.
         BasicText(
-            t.label, style = MekaType.micro.copy(color = if (t.lit) Meka.colors.accent else Meka.colors.textSecondary), maxLines = 1, softWrap = false,
+            t.label, style = MekaType.micro.copy(color = if (t.lit) planChartInk(MoneyPlanChartGold.TILE_IS_GOLD) else Meka.colors.textSecondary), maxLines = 1, softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MekaType.micro.fontSize, stepSize = 0.5.sp), // type: ok (shrinks to fit, never below 9)
         )
         Crossfade(t.value, animationSpec = MekaMotion.appear(reduced), label = "money-plan-tile-value-${t.label}") { v ->
@@ -159,7 +171,8 @@ internal fun ColumnScope.MoneyForecastTilesBlock(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(MoneyPlanMore.CUT_HEAD, style = MekaType.captionStrong, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             Crossfade(t.cutLabel, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "money-cut-label") { l ->
-                Text(l, style = MekaType.captionStrong, color = Meka.colors.accent, modifier = Modifier.testTag("money-cut-label"))
+                Text(l, style = MekaType.captionStrong, color = planChartInk(MoneyPlanChartGold.CUT_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyPlanChartGold.CUT_IS_GOLD }.testTag("money-cut-label"))
             }
         }
         MoneySlider(
@@ -175,12 +188,16 @@ internal fun ColumnScope.MoneyForecastTilesBlock(
     }
 }
 
-/** One bar a month, growing from the floor in turn; the 6th and 12th in gold with their totals over them. */
+/**
+ * One bar a month, growing from the floor in turn; the 6th and 12th solid with their totals over them, in the strong ink
+ * (walk-through 2026-12-06 A15: they were gold beside Plan's one gold button).
+ */
 @Composable
 private fun ForecastBars(bars: List<MoneyPlanBar>) {
     val reduced = Meka.reducedMotion
+    val ink = planChartInk(MoneyPlanChartGold.BAR_IS_GOLD)
     Row(
-        Modifier.fillMaxWidth().height(140.dp).testTag("money-forecast-bars")
+        Modifier.fillMaxWidth().height(140.dp).testTag("money-forecast-bars").semantics { litGold = MoneyPlanChartGold.BAR_IS_GOLD }
             .semantics { contentDescription = "Month by month, " + bars.filter { it.key }.joinToString(", ") { "${it.month} ${it.tag}" } },
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs), verticalAlignment = Alignment.Bottom,
     ) {
@@ -191,7 +208,7 @@ private fun ForecastBars(bars: List<MoneyPlanBar>) {
             val last = i == bars.lastIndex
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs, Alignment.Bottom)) {
                 b.tag?.let { tag ->
-                    Text(tag, style = MekaType.micro, color = if (b.below) Meka.colors.critical else Meka.colors.accent, maxLines = 1, softWrap = false,
+                    Text(tag, style = MekaType.micro, color = if (b.below) Meka.colors.critical else ink, maxLines = 1, softWrap = false,
                         modifier = Modifier.wrapContentWidth(if (last) Alignment.End else Alignment.CenterHorizontally, unbounded = true))
                 }
                 Box(
@@ -201,8 +218,8 @@ private fun ForecastBars(bars: List<MoneyPlanBar>) {
                             when {
                                 b.below && b.key -> Meka.colors.critical
                                 b.below -> Meka.colors.critical.copy(alpha = 0.35f)
-                                b.key -> Meka.colors.accent
-                                else -> Meka.colors.accent.copy(alpha = 0.28f)
+                                b.key -> ink
+                                else -> ink.copy(alpha = 0.28f)
                             },
                         ),
                 )
@@ -260,7 +277,7 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
                 t.noSpend.dots.forEachIndexed { i, d ->
                     val fill by animateColorAsState(
                         when {
-                            d.noSpend -> Meka.colors.accent
+                            d.noSpend -> if (MoneyPlanChartGold.GOOD_DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
                             d.spent -> Meka.colors.surface
                             else -> Meka.colors.surfaceRaised
                         }, MekaMotion.appear(reduced), label = "money-week-dot-$i",
@@ -285,12 +302,14 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
             Text(
                 t.noSpend.button, style = MekaType.captionStrong, textAlign = TextAlign.Center, maxLines = 1,
                 // Walk-through 2026-12-01 A16: Start counting is gold only when nothing above it on Plan leads; else outlined.
-                color = if (t.noSpend.on || !gold) Meka.colors.accent else Meka.colors.onAccent,
+                // 2026-12-06 A15: Stop counting's words and the outline are the strong ink and the hairline, not gold.
+                color = if (t.noSpend.on || !gold) planChartInk(MoneyPlanChartGold.COUNT_IS_GOLD) else Meka.colors.onAccent,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
                     .background(if (t.noSpend.on || !gold) Meka.colors.surface else Meka.colors.accent)
-                    .then(if (!t.noSpend.on && !gold) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.m)) else Modifier)
+                    .then(if (!t.noSpend.on && !gold) Modifier.border(1.dp, if (MoneyPlanChartGold.COUNT_IS_GOLD) Meka.colors.accent else Meka.colors.hairline, RoundedCornerShape(MekaRadius.m)) else Modifier)
                     .clickable(role = Role.Switch) { onNoSpend(!t.noSpend.on) }
-                    .semantics { moneyPlanGold = gold && !t.noSpend.on }.testTag("money-nospend-toggle").minTouch().padding(horizontal = MekaSpace.xxs),
+                    .semantics { moneyPlanGold = gold && !t.noSpend.on }
+                    .then(if (gold && !t.noSpend.on) Modifier else Modifier.semantics { litGold = MoneyPlanChartGold.COUNT_IS_GOLD }).testTag("money-nospend-toggle").minTouch().padding(horizontal = MekaSpace.xxs),
             )
         }
         Column(
@@ -311,7 +330,9 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
             LaunchedEffect(f.share) { shown = f.share }
             val share by animateFloatAsState(shown, MekaMotion.appear(reduced), label = "money-fun-pot")
             Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)) {
-                Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+                // Walk-through 2026-12-06 A15: the strong ink, not gold beside Plan's one gold button.
+                Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(MekaRadius.pill))
+                    .background(planChartInk(MoneyPlanChartGold.FUN_BAR_IS_GOLD)).semantics { litGold = MoneyPlanChartGold.FUN_BAR_IS_GOLD }.testTag("money-fun-bar"))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 f.chips.forEach { c ->
@@ -337,7 +358,8 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
     ) {
         // Walk-through A28: "Cap a category for the / month" sat on the row's edge; it wraps whole with room above and below.
         Text(moneyShown(t.capRow), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(t.capSet, style = MekaType.body, color = Meka.colors.accent)
+        Text(t.capSet, style = MekaType.body, color = planChartInk(MoneyPlanChartGold.SET_IS_GOLD),
+            modifier = Modifier.semantics { litGold = MoneyPlanChartGold.SET_IS_GOLD })
     }
 }
 

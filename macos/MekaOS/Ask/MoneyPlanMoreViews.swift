@@ -55,14 +55,15 @@ struct MoneyPlanTileView: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Walk-through A11: the label and figure whole ("OUT / MONTH", never "OUT /"), stepping down to fit.
             Text(tile.label).font(MekaType.micro).tracking(MekaType.microTracking)
-                .foregroundStyle(tile.lit ? palette.accent : palette.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(tile.lit ? planInk(MoneyPlanChartGold.shared.TILE_IS_GOLD, palette) : palette.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
             Text(tile.value).font(MekaType.metaStrong)
-                .foregroundStyle(tile.alarm ? palette.critical : (tile.lit ? palette.accent : palette.textPrimary))
+                .foregroundStyle(tile.alarm ? palette.critical : (tile.lit ? planInk(MoneyPlanChartGold.shared.TILE_IS_GOLD, palette) : palette.textPrimary))
                 .lineLimit(1).minimumScaleFactor(0.8).contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xs)
-        .background(tile.lit ? palette.accent.opacity(0.10) : palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
+        // Walk-through 2026-12-06 A15: a lit tile is the plain fill with strong words, not gold beside Plan's one gold button.
+        .background(tile.lit && MoneyPlanChartGold.shared.TILE_IS_GOLD ? palette.accent.opacity(0.10) : palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tile.spoken)
     }
@@ -110,7 +111,7 @@ struct MoneyForecastTilesView: View {
                 HStack {
                     Text(MoneyPlanMore.shared.CUT_HEAD).font(MekaType.captionStrong).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text(t.cutLabel).font(MekaType.captionStrong).foregroundStyle(palette.accent).contentTransition(.numericText())
+                    Text(t.cutLabel).font(MekaType.captionStrong).foregroundStyle(planInk(MoneyPlanChartGold.shared.CUT_IS_GOLD, palette)).contentTransition(.numericText())
                 }
                 Slider(
                     value: Binding(
@@ -123,7 +124,7 @@ struct MoneyForecastTilesView: View {
                     ),
                     in: 0 ... Double(MoneyPlanMore.shared.CUT_MAX_POUNDS)
                 )
-                .tint(palette.accent)
+                .tint(planInk(MoneyPlanChartGold.shared.SLIDER_IS_GOLD, palette))
                 .controlSize(.small)
                 .accessibilityLabel("What if I cut, \(t.cutLabel)")
                 Text(t.cutNote).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
@@ -139,11 +140,11 @@ struct MoneyForecastTilesView: View {
                 VStack(spacing: MekaSpace.xxs) {
                     Spacer(minLength: 0)
                     if let tag = b.tag {
-                        Text(tag).font(MekaType.micro).foregroundStyle(b.below ? palette.critical : palette.accent)
+                        Text(tag).font(MekaType.micro).foregroundStyle(b.below ? palette.critical : planInk(MoneyPlanChartGold.shared.BAR_IS_GOLD, palette))
                             .lineLimit(1).fixedSize()
                     }
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(b.below ? palette.critical.opacity(b.key ? 1 : 0.35) : palette.accent.opacity(b.key ? 1 : 0.28))
+                        .fill(b.below ? palette.critical.opacity(b.key ? 1 : 0.35) : planInk(MoneyPlanChartGold.shared.BAR_IS_GOLD, palette).opacity(b.key ? 1 : 0.28))
                         .frame(height: max(3, 80 * CGFloat(grown || reduced ? b.share : 0)))
                         .animation(reduced ? nil : .easeOut(duration: 0.6).delay(Double(i) * 0.04), value: grown)
                         .animation(MekaMotion.appear(reduced: reduced), value: b.share)
@@ -188,7 +189,7 @@ struct MoneyChallengeTilesView: View {
                 HStack {
                     Text(t.capRow).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text(t.capSet).font(MekaType.body).foregroundStyle(palette.accent)
+                    Text(t.capSet).font(MekaType.body).foregroundStyle(planInk(MoneyPlanChartGold.shared.SET_IS_GOLD, palette))
                 }
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
@@ -208,7 +209,7 @@ struct MoneyChallengeTilesView: View {
         return HStack(spacing: dotGap) { // rhythm: ok (the week's dots are one mark)
             ForEach(Array(dots.enumerated()), id: \.offset) { _, d in
                 Circle()
-                    .fill(d.noSpend ? palette.accent : (d.spent ? palette.background : palette.surface))
+                    .fill(d.noSpend ? (MoneyPlanChartGold.shared.GOOD_DAY_IS_GOLD ? palette.accent : palette.textPrimary) : (d.spent ? palette.background : palette.surface))
                     .overlay(Circle().strokeBorder(d.pending ? palette.textTertiary.opacity(0.4) : Color.clear, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                     .frame(width: size, height: size)
                     .overlay(Text(d.letter).font(MekaType.micro).foregroundStyle(d.noSpend ? palette.onAccent : palette.textTertiary))
@@ -243,10 +244,10 @@ struct MoneyChallengeTilesView: View {
                 onNoSpend(!ns.on)
             } label: {
                 Text(ns.button).font(MekaType.captionStrong)
-                    .foregroundStyle(ns.on || !gold ? palette.accent : palette.onAccent)
+                    .foregroundStyle(ns.on || !gold ? planInk(MoneyPlanChartGold.shared.COUNT_IS_GOLD, palette) : palette.onAccent)
                     .frame(maxWidth: .infinity).padding(.vertical, MekaSpace.xs)
                     .background(ns.on || !gold ? palette.background : palette.accent, in: RoundedRectangle(cornerRadius: MekaRadius.s))
-                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(palette.accent, lineWidth: !ns.on && !gold ? 1 : 0))
+                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(MoneyPlanChartGold.shared.COUNT_IS_GOLD ? palette.accent : palette.hairline, lineWidth: !ns.on && !gold ? 1 : 0))
                     .contentShape(Rectangle())
             }
             .buttonStyle(MekaPressStyle())
@@ -271,7 +272,7 @@ struct MoneyChallengeTilesView: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.background)
-                    Capsule().fill(palette.accent).frame(width: g.size.width * CGFloat(min(max(f.share, 0), 1)))
+                    Capsule().fill(planInk(MoneyPlanChartGold.shared.FUN_BAR_IS_GOLD, palette)).frame(width: g.size.width * CGFloat(min(max(f.share, 0), 1)))
                 }
             }
             .frame(height: 8)
@@ -376,3 +377,7 @@ struct MoneyAbroadTilesView: View {
         .animation(MekaMotion.appear(reduced: reduced), value: open)
     }
 }
+
+/// Walk-through 2026-12-06 A15: Plan's charts and tiles in the page's ink (core MoneyPlanChartGold): gold only if its
+/// rule says so, else the strong ink, so Plan's lead button is its one gold.
+func planInk(_ gold: Bool, _ palette: MekaPalette) -> Color { gold ? palette.accent : palette.textPrimary }

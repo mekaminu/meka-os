@@ -42,7 +42,7 @@ struct MoneySaveCardView: View {
                 ),
                 in: Double(MoneySave.shared.MIN_PENCE) / 100 ... Double(MoneySave.shared.MAX_PENCE) / 100
             )
-            .tint(palette.accent)
+            .tint(planInk(MoneyPlanChartGold.shared.SLIDER_IS_GOLD, palette)) // A15: the strong ink, not gold
             .controlSize(.small) // README item 6: the mockup's thin track and round knob
             .accessibilityLabel("Amount to save each month, \(v.amount)")
             // Walk-through 2026-12-01 A19: how long and the rate are rows with a menu ("For · 6 months",
