@@ -131,9 +131,11 @@ jobs:
         env: { CI_RUN_WATCH_MIN: "45" }
         run: tools/ci-run.sh ./gradlew :core:sync:macosArm64Test :core:domain:macosArm64Test
       # From the optimised test binary (nightly run 1219, 2026-10-24: the debug one took ~20 s a test and passed
-      # 50 min at class H with nothing hung; core/facade/build.gradle.kts).
+      # 50 min at class H with nothing hung; core/facade/build.gradle.kts). Nightly run 48164722098 (2026-12-08) was
+      # stopped at 60 min in WeekBoardFacadeTest, near the last class, with no facade change since the 41 min green run
+      # the night before (a slower runner): leave room; the job's 150 still covers the steps after it.
       - name: Kotlin/Native tests (facade)
-        env: { CI_RUN_WATCH_MIN: "60" }
+        env: { CI_RUN_WATCH_MIN: "80" }
         run: tools/ci-run.sh ./gradlew :core:facade:macosArm64ReleaseTest
       # The release link alone took 21-22 min on 2026-11-27/28 and passed 30 min on a slower runner (run 46197576252,
       # linkReleaseFrameworkMacosArm64 still going, nothing hung): leave room.
