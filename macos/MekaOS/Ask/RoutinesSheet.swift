@@ -52,6 +52,11 @@ struct RoutinesSheet: View {
         .background(palette.surface)
     }
 
+    /// A15: whether + New is the list's one gold (no routine running).
+    private var newLeads: Bool {
+        RoutinesGold.shared.leadIsNew(runsGoing: Int32(model.routines?.running.count ?? 0))
+    }
+
     @ViewBuilder private var list: some View {
             HStack(alignment: .center) {
                 Text(RoutineRules.shared.TITLE).font(MekaType.upNextTitle)
@@ -64,9 +69,11 @@ struct RoutinesSheet: View {
                     making = true
                 }
                 .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta).foregroundStyle(palette.onAccent)
+                // Walk-through 2026-12-06 A15: + New leads while nothing runs; with a run going Carry on leads and
+                // + New steps back to a quiet pill.
+                .font(MekaType.itemMeta).foregroundStyle(newLeads ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(palette.accent, in: Capsule())
+                .background(newLeads ? palette.accent : palette.surfaceRaised, in: Capsule())
                 .accessibilityLabel(RoutineSentence.shared.NEW_SPOKEN)
             }
             .staggeredAppear(0)
@@ -279,7 +286,7 @@ struct RoutinesSheet: View {
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Button("‹ \(RoutineRules.shared.BACK)") { openId = nil }
                 .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                .font(MekaType.itemMeta).foregroundStyle((RoutinesGold.shared.BACK_IS_GOLD ? palette.accent : palette.textPrimary))
                 .accessibilityLabel("Back to \(RoutineRules.shared.BACK)")
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -288,7 +295,7 @@ struct RoutinesSheet: View {
                 }
                 Spacer(minLength: 0)
                 Toggle("", isOn: Binding(get: { isOn }, set: { model.setRoutineOn(id, on: $0) }))
-                    .toggleStyle(.switch).tint(palette.accent).labelsHidden()
+                    .toggleStyle(.switch).tint((RoutinesGold.shared.SWITCH_IS_GOLD ? palette.accent : palette.textPrimary)).labelsHidden()
                     .accessibilityLabel(isOn ? "Pause \(name)" : "Switch on \(name)")
             }
             .staggeredAppear(0)
@@ -352,18 +359,18 @@ struct RoutinesSheet: View {
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(RoutineRules.shared.RUNNING_NOW.uppercased()).font(MekaType.sectionLabel)
-                    .tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.accent)
+                    .tracking(MekaType.sectionLabelTracking).foregroundStyle((RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary))
                 Text(LoneWordGlue.shared.kept(line: c.name)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 Text(LoneWordGlue.shared.kept(line: c.stepTitle)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 Text("\(c.progress) · \(c.place) · \(c.state)").font(MekaType.caption)
-                    .foregroundStyle(c.waitingOnYou ? palette.accent : palette.textTertiary)
+                    .foregroundStyle(c.waitingOnYou ? (RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary) : palette.textTertiary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(c.spoken)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.hairline)
-                    Capsule().fill(palette.accent).frame(width: g.size.width * min(max(fraction, 0), 1))
+                    Capsule().fill((RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary)).frame(width: g.size.width * min(max(fraction, 0), 1))
                 }
             }
             .frame(height: 4)
@@ -410,7 +417,8 @@ struct RoutinesSheet: View {
     private func stepRow(_ id: String, _ st: RoutineStepRow) -> some View {
         let index = st.index
         let nextCode = st.nextCode
-        let ink: Color = st.modeCode == "ask" ? palette.accent : (st.modeCode == "does" ? palette.textPrimary : palette.textSecondary)
+        // Walk-through 2026-12-06 A15: "Asks you" in the strong ink; Run now is the page's one gold.
+        let ink: Color = st.modeCode == "ask" ? (RoutinesGold.shared.ASKS_YOU_IS_GOLD ? palette.accent : palette.textPrimary) : (st.modeCode == "does" ? palette.textPrimary : palette.textSecondary)
         return HStack(alignment: .center, spacing: MekaSpace.xs) {
             Text(st.number).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .frame(width: 28, height: 28)
@@ -443,7 +451,7 @@ struct RoutinesSheet: View {
     private func dayTile(_ day: String, _ time: String, on: Bool) -> some View {
         VStack(spacing: MekaSpace.xxs) {
             Text(day).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(on ? palette.accent : palette.smallInk(dark: scheme == .dark)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(on ? (RoutinesGold.shared.DAY_IS_GOLD ? palette.accent : palette.textPrimary) : palette.smallInk(dark: scheme == .dark)).lineLimit(1).minimumScaleFactor(0.7)
             Text(time).font(MekaType.itemMeta).foregroundStyle(on ? palette.textPrimary : palette.smallInk(dark: scheme == .dark)).lineLimit(1)
         }
         .frame(width: Self.dayTileWidth)
@@ -477,7 +485,7 @@ struct RoutinesSheet: View {
             Spacer(minLength: 0)
             Toggle("", isOn: Binding(get: { isOn }, set: { model.setRoutineOn(id, on: $0) }))
                 .toggleStyle(.switch)
-                .tint(palette.accent)
+                .tint((RoutinesGold.shared.SWITCH_IS_GOLD ? palette.accent : palette.textPrimary))
                 .labelsHidden()
                 .accessibilityLabel(r.switchSpoken)
         }
@@ -506,7 +514,7 @@ struct RoutinesSheet: View {
             Button(RoutineRules.shared.ADD) { add(key) }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle((RoutinesGold.shared.ADD_IS_GOLD ? palette.accent : palette.textPrimary))
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(palette.surface, in: Capsule())
                 .accessibilityLabel("\(RoutineRules.shared.ADD) \(s.name)")

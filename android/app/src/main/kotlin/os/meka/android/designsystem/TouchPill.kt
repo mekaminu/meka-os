@@ -94,10 +94,10 @@ fun SwitchPill(on: Boolean, fill: Color, modifier: Modifier = Modifier) {
  * around it is the 48 dp switch. Tagged `slide-switch` so the shots can find it.
  */
 @Composable
-fun SlideSwitch(on: Boolean, modifier: Modifier = Modifier) {
+fun SlideSwitch(on: Boolean, modifier: Modifier = Modifier, lit: androidx.compose.ui.graphics.Color = Meka.colors.accent) {
     val reduced = Meka.reducedMotion
     val track by androidx.compose.animation.animateColorAsState(
-        if (on) Meka.colors.accent else Meka.colors.hairline, MekaMotion.appear(reduced), label = "slide-switch",
+        if (on) lit else Meka.colors.hairline, MekaMotion.appear(reduced), label = "slide-switch",
     )
     val knobAt by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, MekaMotion.expand(reduced), label = "slide-knob")
     Box(

@@ -5609,6 +5609,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-06 A15: the Brief keeps gold to Got it; Close, Listen and Done read in ink.
         XCTAssertFalse(BriefGold.shared.anyGoldBesideLead())
         XCTAssertTrue(BriefGold.shared.GOT_IT_IS_GOLD)
+        // Walk-through 2026-12-06 A15: Routines keeps gold to its lead (+ New, Run now, or Carry on while a run waits).
+        XCTAssertFalse(RoutinesGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(RoutinesGold.shared.leadIsNew(runsGoing: 0))
+        XCTAssertFalse(RoutinesGold.shared.leadIsNew(runsGoing: 1))
         let biscuits = try await core.addHabitToList(title: "No biscuits", avoid: true, list: "All day", perWeek: 7, remindAt: nil)
         _ = try await core.addHabitToList(title: "Long walk", avoid: false, list: "Weekend", perWeek: 2, remindAt: KotlinInt(int: 540))
         let today = core.goalsView.value.today

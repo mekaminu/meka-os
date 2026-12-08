@@ -62,6 +62,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SlideSwitch
+import os.meka.core.domain.RoutinesGold
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
@@ -188,13 +189,18 @@ private fun RoutinesList(
             .let { if (reduced) it else it.animateContentSize(MekaMotion.expand(false)) },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        // Walk-through 2026-12-06 A15: Close in the strong ink; the list's one gold is its lead.
+        Text("Close", style = MekaType.itemMeta, color = (if (RoutinesGold.BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = RoutinesGold.BACK_IS_GOLD }.minTouch())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(MoreItem.ROUTINES.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
                 modifier = Modifier.weight(1f).sharedTitleInPane(SharedMotion.paneKey(MoreItem.ROUTINES)).appear(rememberAppearance(0)))
             // Slice 4: the mockup's brass + New beside the title opens New routine.
-            TouchPill(RoutineSentence.NEW, Meka.colors.accent, Meka.colors.onAccent, modifier = Modifier.testTag("routines-new"),
+            // A15: + New leads while nothing runs; with a run going Carry on leads and + New steps back to a quiet pill.
+            val newLeads = RoutinesGold.leadIsNew(v.running.size)
+            TouchPill(RoutineSentence.NEW, if (newLeads) Meka.colors.accent else Meka.colors.surfaceRaised,
+                if (newLeads) Meka.colors.onAccent else Meka.colors.textPrimary,
+                modifier = Modifier.testTag("routines-new").semantics { litGold = newLeads },
                 spoken = RoutineSentence.NEW_SPOKEN, onClick = onNew)
         }
         Text(LoneWordGlue.kept(v.summary), style = MekaType.body, color = Meka.colors.textSecondary,
@@ -286,7 +292,9 @@ private fun DayTile(day: String, time: String, on: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BasicText(
-            day, style = MekaType.sectionLabel.copy(color = if (on) Meka.colors.accent else offInk()), maxLines = 1, softWrap = false,
+            // A15: an on routine's day in the strong ink, not gold.
+            day, style = MekaType.sectionLabel.copy(color = if (on) (if (RoutinesGold.DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else offInk()), maxLines = 1, softWrap = false,
+            modifier = Modifier.semantics { litGold = on && RoutinesGold.DAY_IS_GOLD },
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MekaType.sectionLabel.fontSize, stepSize = 0.5.sp), // type: ok (shrinks to fit, never below 9)
         )
         Text(time, style = MekaType.itemMeta, color = if (on) Meka.colors.textPrimary else offInk(), maxLines = 1)
@@ -334,7 +342,7 @@ private fun RoutineCard(r: RoutineRow, modifier: Modifier, onOpen: () -> Unit, o
 }
 
 /**
- * The mockup's switch: a 44 × 26 track (brass when on, the hairline when off) with a round knob that slides on the
+ * The mockup's switch: a 44 × 26 track (the strong ink when on, A15; the hairline when off) with a round knob that slides on the
  * expand spring (jumps under reduced motion); its own 48 dp touch.
  */
 @Composable
@@ -343,9 +351,9 @@ private fun RoutineSwitch(on: Boolean, spoken: String, onToggle: () -> Unit) {
         Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Switch) { onToggle() }
             .semantics { contentDescription = spoken; selected = on }
             // Walk-through 2026-12-01 A21: the 44 dp switch takes a whole 48 × 48 tap, not only 48 tall.
-            .minTouchSquare().testTag("routine-switch"),
+            .minTouchSquare().testTag("routine-switch").semantics { litGold = on && RoutinesGold.SWITCH_IS_GOLD },
         contentAlignment = Alignment.Center,
-    ) { SlideSwitch(on) }
+    ) { SlideSwitch(on, lit = (if (RoutinesGold.SWITCH_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)) }
 }
 
 /**
@@ -362,8 +370,8 @@ private fun RoutinePage(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter).testTag("routine-page"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { contentDescription = "Back to ${RoutineRules.BACK}" })
+        Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = (if (RoutinesGold.BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
+            modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { litGold = RoutinesGold.BACK_IS_GOLD }.semantics { contentDescription = "Back to ${RoutineRules.BACK}" })
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(LoneWordGlue.kept(d.name), style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
@@ -379,7 +387,8 @@ private fun RoutinePage(
         d.running?.let { RunningCard(it, actions, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(1))) }
         d.runNow?.let { label ->
             Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).appear(rememberAppearance(1))) {
-                TouchPill(label, Meka.colors.accent, Meka.colors.onAccent, spoken = "$label: ${d.name}", onClick = onRunNow)
+                TouchPill(label, Meka.colors.accent, Meka.colors.onAccent, spoken = "$label: ${d.name}", onClick = onRunNow,
+                    modifier = Modifier.semantics { litGold = RoutinesGold.RUN_NOW_IS_GOLD })
             }
         }
         Text(RoutineRules.STEPS_LABEL.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
@@ -416,7 +425,7 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
     val ink by animateColorAsState(
         when (st.mode) {
             os.meka.core.domain.RoutineStepMode.SHOW -> Meka.colors.textSecondary
-            os.meka.core.domain.RoutineStepMode.ASK -> Meka.colors.accent
+            os.meka.core.domain.RoutineStepMode.ASK -> (if (RoutinesGold.ASKS_YOU_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)
             os.meka.core.domain.RoutineStepMode.DOES -> Meka.colors.textPrimary
         },
         MekaMotion.appear(Meka.reducedMotion), label = "routine-step-label",
@@ -434,9 +443,12 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
             Text(st.place, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         if (st.nextBadge != null) {
-            TouchPill(st.badge, Meka.colors.surfaceRaised, ink, spoken = st.spoken, onClick = onLabel)
+            TouchPill(st.badge, Meka.colors.surfaceRaised, ink, spoken = st.spoken, onClick = onLabel,
+                modifier = Modifier.semantics { litGold = st.mode == os.meka.core.domain.RoutineStepMode.ASK && RoutinesGold.ASKS_YOU_IS_GOLD })
         } else {
-            Text(st.badge, style = MekaType.caption, color = ink, modifier = Modifier.semantics { contentDescription = st.spoken })
+            Text(st.badge, style = MekaType.caption, color = ink, modifier = Modifier.semantics {
+                contentDescription = st.spoken; litGold = st.mode == os.meka.core.domain.RoutineStepMode.ASK && RoutinesGold.ASKS_YOU_IS_GOLD
+            })
         }
     }
 }
@@ -455,7 +467,9 @@ private fun StarterCard(s: RoutineStarterRow, modifier: Modifier, onAdd: () -> U
             Text(LoneWordGlue.kept(s.name), style = MekaType.body, color = Meka.colors.textPrimary)
             Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        TouchPill(RoutineRules.ADD, Meka.colors.surface, Meka.colors.accent, spoken = "${RoutineRules.ADD} ${s.name}", onClick = onAdd)
+        // A15: Add's word in the strong ink; the list's one gold is + New.
+        TouchPill(RoutineRules.ADD, Meka.colors.surface, (if (RoutinesGold.ADD_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary), spoken = "${RoutineRules.ADD} ${s.name}", onClick = onAdd,
+            modifier = Modifier.semantics { litGold = RoutinesGold.ADD_IS_GOLD })
     }
 }
 
@@ -476,17 +490,20 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Column(Modifier.semantics(mergeDescendants = true) { contentDescription = c.spoken }) {
-            Text(RoutineRules.RUNNING_NOW.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.accent)
+            // A15: RUNNING NOW, the waiting line and the bar in the strong ink; Carry on is the one gold.
+            Text(RoutineRules.RUNNING_NOW.uppercase(), style = MekaType.sectionLabel, color = (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
+                modifier = Modifier.semantics { litGold = RoutinesGold.RUN_MARKS_ARE_GOLD })
             Text(LoneWordGlue.kept(c.name), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             Text(LoneWordGlue.kept(c.stepTitle), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
             Text("${c.progress} · ${c.place} · ${c.state}", style = MekaType.caption,
-                color = if (c.waitingOnYou) Meka.colors.accent else Meka.colors.textTertiary)
+                color = if (c.waitingOnYou) (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textTertiary)
         }
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline)) {
-            Box(Modifier.fillMaxWidth(fill.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            Box(Modifier.fillMaxWidth(fill.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(MekaRadius.pill)).background((if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary)))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            TouchPill(RoutineRules.CARRY_ON, Meka.colors.accent, Meka.colors.onAccent, spoken = "${RoutineRules.CARRY_ON}: ${c.stepTitle}") { actions.carryOn(c.id) }
+            TouchPill(RoutineRules.CARRY_ON, Meka.colors.accent, Meka.colors.onAccent, spoken = "${RoutineRules.CARRY_ON}: ${c.stepTitle}",
+                modifier = Modifier.semantics { litGold = RoutinesGold.CARRY_ON_IS_GOLD }) { actions.carryOn(c.id) }
             TouchPill(RoutineRules.SKIP_STEP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${RoutineRules.SKIP_STEP}: ${c.stepTitle}") { actions.skip(c.id) }
             Box(Modifier.weight(1f))
             Text(RoutineRules.STOP, style = MekaType.caption, color = Meka.colors.textTertiary,

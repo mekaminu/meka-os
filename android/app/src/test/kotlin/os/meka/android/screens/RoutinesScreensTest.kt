@@ -154,6 +154,7 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         assertTouchTargets(name)
+        assertOneGold(name, atLeastMarked = 2)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         // Walk-through 2026-11-08 A12: every day tile one width (MON–FRI's no wider than DAILY's), so the names start
         // in one column, and no row's steps or tile's day drawn cut ("What came i…").
@@ -181,6 +182,21 @@ class RoutinesScreensTest {
             }
         }
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g9 6): Routines drew + New, the switches, the starters' Adds, the day labels, "Asks
+     * you" and the running card's marks all gold. Each screen now has exactly one gold thing, its lead (+ New, Run now,
+     * or Carry on while a run waits); the rest are marked and drawn in the strong ink.
+     */
+    private fun assertOneGold(name: String, atLeastMarked: Int) {
+        compose.waitForIdle()
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (gold != 1) fail("$name: $gold gold things, not the one lead")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < atLeastMarked) fail("$name: only $marked things checked for gold")
     }
 
     /** By hand: Add a starter, pause it with its switch and switch it back on, then Remove it from its page. */
@@ -233,6 +249,7 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, "$name-page", lines)
         ScreenShots.assertNoDotEndingALine(compose, "$name-page", lines)
         assertTouchTargets("$name-page")
+        assertOneGold("$name-page", atLeastMarked = 4)
         // Slice 3: Run now shows the Running now card; Carry on, Carry on (Tidy the inbox is Inbox autopilot's, so it
         // goes by), Skip this step, and Last time says what each step came to.
         fun page() = core.routinesView.value.detail(d.id)
@@ -247,6 +264,7 @@ class RoutinesScreensTest {
         ScreenShots.assertNoLoneWords(compose, "$name-running", runLines)
         ScreenShots.assertNoDotEndingALine(compose, "$name-running", runLines)
         assertTouchTargets("$name-running")
+        assertOneGold("$name-running", atLeastMarked = 4)
         if (!onScreen(RoutineRules.WAITING)) fail("$name: an Asks you step doesn't say it's waiting on you")
         if (page()!!.steps.first().badge != asked.badge) fail("$name: the run's step 1 isn't the mode the page shows")
         // Walk-through 2026-11-15 A8: LAST TIME never says it hasn't run while its first run is going.
@@ -269,6 +287,7 @@ class RoutinesScreensTest {
         if (!onScreen("3 done, 1 skipped")) fail("$name: Last time doesn't say how the run went")
         if (!onScreen(RoutineOutcome.LEFT.label)) fail("$name: Last time doesn't list the steps")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-last-time"))
+        assertOneGold("$name-last-time", atLeastMarked = 4)
         tap("Back to ${RoutineRules.BACK}")
         until { count("routine-page") == 0 && count("routine-row") == 1 }
         if (count("routine-page") != 0) fail("$name: ‹ Routines left the page open")
