@@ -195,6 +195,7 @@ internal fun MailNeedsSection(
                         },
                         // Walk-through A27: in the box, its pills and line start on the rows' text line.
                         modifier = if (boxed) Modifier.padding(horizontal = MekaSpace.m) else Modifier,
+                        thin = boxed,
                     )
                 }
                 }
@@ -635,6 +636,8 @@ internal fun MailNeedsRowView(
 private fun MailSendAllBar(
     draftLabel: String?, drafting: Boolean, draftSpoken: String, sendLabel: String?, sendSpoken: String?, line: String?,
     onDraft: () -> Unit, onSendAll: () -> Unit, modifier: Modifier = Modifier,
+    /** Walk-through 2026-12-06 A13 (g1b 6): in the Mail to answer box its line ("This device isn't connected…") reads in the thin rows' caption. */
+    thin: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
     Column(modifier.fillMaxWidth().testTag("mail-send-all"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -646,7 +649,7 @@ private fun MailSendAllBar(
         }
         val shown = if (sendLabel != null) MailSendAllRules.LINE else line
         AnimatedContent(shown, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-send-all-line") { l ->
-            if (l != null) Text(needsShown(l), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.testTag("mail-send-all-line"))
+            if (l != null) Text(needsShown(l), style = if (thin) MekaType.caption else MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.testTag("mail-send-all-line"))
         }
     }
 }
@@ -899,7 +902,10 @@ internal fun MailFindSection(
             Column(Modifier.weight(1f)) {
                 os.meka.core.domain.NeedsYouGroupRules.cardTitle(card.title, boxed)?.let { SectionLabel(it) }
                 AnimatedContent(card.headline, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-finds-headline") {
-                    Text(it, style = MekaType.body, color = Meka.colors.textPrimary)
+                    // Walk-through 2026-12-06 A13 (g1b 6): in its box the line is the box's lead, in the ten-minute
+                    // strip's type, not the body size that stood out beside the thin mail rows on the open Fold.
+                    if (boxed) Text(needsShown(it), style = MekaType.caption, color = Meka.colors.textSecondary)
+                    else Text(it, style = MekaType.body, color = Meka.colors.textPrimary)
                 }
             }
         }
@@ -909,6 +915,7 @@ internal fun MailFindSection(
                     androidx.compose.runtime.key(row.id) {
                         MailFindRowView(
                             row,
+                            thin = boxed,
                             onAdd = { haptics.medium(); gone(row.id, row.addLabel) { core.addMailFind(row.id) } },
                             onNotNeeded = { haptics.light(); gone(row.id, row.notNeededLabel) { core.notNeededMailFind(row.id) } },
                             onWait = { days -> haptics.tick(); answer { core.setFollowUpWait(row.id, days) } },
@@ -923,14 +930,23 @@ internal fun MailFindSection(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MailFindRowView(row: MailFindRow, onAdd: () -> Unit, onNotNeeded: () -> Unit, onWait: (Int) -> Unit) {
+private fun MailFindRowView(
+    row: MailFindRow,
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 6): inside the Renewals box a renewal reads in the thin mail rows' type (who in
+     * the strong caption, when and how much in the caption, where it came from in the micro size), so the renewals
+     * under Mail to answer on the open Fold no longer stand out in the bigger body type. Out of the box it keeps the card's.
+     */
+    thin: Boolean = false,
+    onAdd: () -> Unit, onNotNeeded: () -> Unit, onWait: (Int) -> Unit,
+) {
     // Follow-up radar, slice 3: "Wait 3 days ▾" unfolds the chips for how long he waits for this person's replies.
     var waitOpen by rememberSaveable(row.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().testTag("mail-find-${row.id}"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = row.spoken }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
+                Text(row.title, style = if (thin) MekaType.captionStrong else MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).testTag("mail-find-title-${row.id}"))
                 if (row.business) {
                     Text(
                         MailNeedsRules.BUSINESS_CHIP, style = MekaType.itemMeta, color = Meka.colors.accent,
@@ -939,8 +955,8 @@ private fun MailFindRowView(row: MailFindRow, onAdd: () -> Unit, onNotNeeded: ()
                     )
                 }
             }
-            Text(needsShown(row.line), style = MekaType.body, color = Meka.colors.textSecondary)
-            Text(row.from, style = MekaType.itemMeta, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(needsShown(row.line), style = if (thin) MekaType.caption else MekaType.body, color = Meka.colors.textSecondary)
+            Text(row.from, style = if (thin) MekaType.micro else MekaType.itemMeta, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         FlowRow(
             Modifier.padding(top = MekaSpace.xxs),

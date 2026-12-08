@@ -184,6 +184,7 @@ class NeedsYouMailScreensTest {
         assertEdges(name)
         if (name.startsWith("cover")) assertMailOneBox(name)
         assertWrapsWhole(name, core)
+        assertRenewalsInRowType(name)
         openRow(name, lunch)
         reach(name, hasContentDescription(spokenDone(core, lunch)), "Done on \"Are you free for lunch on Friday?\"")
         // Needs you bugs (2026-11-10): a mail row is its sender and subject; the body waits until he opens the email.
@@ -198,6 +199,32 @@ class NeedsYouMailScreensTest {
      * Walk-through A28 (2026-11-15): Needs you's hint ("… for the next ·") and the renewals' lines ("£10.99 a month ·")
      * never end or start a line on a dot or leave a word alone, wherever they wrap.
      */
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 6): on the open Fold "Streamly" and "Renews Tue 3 Nov · £10.99" were clearly larger
+     * than the mail rows beside them. In their box a renewal's name is no bigger than a mail row's sender, its line no
+     * bigger than the row's subject, and the box's lead no bigger than the ten-minute inbox's.
+     */
+    private fun assertRenewalsInRowType(name: String) {
+        fun size(m: SemanticsMatcher, what: String): Float {
+            val n = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: fail("$name: no $what on screen")
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            return results.firstOrNull()?.layoutInput?.style?.fontSize?.value ?: fail("$name: $what has no text layout")
+        }
+        val email = ShotMailToAnswer.emails[0]
+        val sender = size(ScreenShots.plainText(email.from), "mail row sender \"${email.from}\"")
+        val subject = size(ScreenShots.plainText(email.subject), "mail row subject \"${email.subject}\"")
+        val lead = size(ScreenShots.plainText("Ten-minute inbox", substring = true), "ten-minute inbox lead")
+        val title = hasTestTag("mail-find-title-$streamly")
+        reach(name, hasTestTag("mail-find-$streamly"), "Streamly on Renewals from your mail")
+        val t = size(title, "Streamly's name")
+        if (t > sender) fail("$name: Streamly's name is ${t} sp beside the mail rows' ${sender} sp senders")
+        val line = size(ScreenShots.plainText("Renews", substring = true), "Streamly's renewal line")
+        if (line > subject) fail("$name: Streamly's line is ${line} sp beside the mail rows' ${subject} sp subjects")
+        val head = size(ScreenShots.plainText("to add to Renewals", substring = true), "the Renewals box's lead")
+        if (head > lead) fail("$name: the Renewals box's lead is ${head} sp beside the ten-minute inbox's ${lead} sp")
+    }
+
     private fun assertWrapsWhole(name: String, core: MekaCore) {
         val lines = core.mailFinds.value?.rows.orEmpty().map { it.line } +
             core.mailNeeds.value?.rows.orEmpty().map { it.line }
