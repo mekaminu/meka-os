@@ -5604,6 +5604,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MoneyPlanChartGold.shared.GOOD_DAY_IS_GOLD)
         // Walk-through 2026-12-06 A15: Plan's clear and save cards keep gold to the lead.
         XCTAssertFalse(MoneyPlanCardGold.shared.anyGold())
+        // Walk-through 2026-12-06 A15: PAYING ABROAD's fee-free bar and Goals' empty card read in the page's ink.
+        XCTAssertFalse(MoneyPlanRestGold.shared.anyGold())
         let biscuits = try await core.addHabitToList(title: "No biscuits", avoid: true, list: "All day", perWeek: 7, remindAt: nil)
         _ = try await core.addHabitToList(title: "Long walk", avoid: false, list: "Weekend", perWeek: 2, remindAt: KotlinInt(int: 540))
         let today = core.goalsView.value.today

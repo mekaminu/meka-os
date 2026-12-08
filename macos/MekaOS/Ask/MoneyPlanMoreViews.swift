@@ -14,9 +14,12 @@ struct MoneyGoalsEmptyView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
-                Circle().strokeBorder(palette.accent.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                // Walk-through 2026-12-06 A15: the ring and ◎ in the faint ink, not gold beside Plan's one gold button.
+                Circle().strokeBorder(MoneyPlanRestGold.shared.EMPTY_MARK_IS_GOLD ? palette.accent.opacity(0.5) : palette.textTertiary,
+                                      style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
                     .frame(width: 36, height: 36)
-                    .overlay(Text("◎").font(MekaType.body).foregroundStyle(palette.accent))
+                    .overlay(Text("◎").font(MekaType.body)
+                        .foregroundStyle(MoneyPlanRestGold.shared.EMPTY_MARK_IS_GOLD ? palette.accent : palette.textSecondary))
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(empty.title).font(MekaType.upNextCardTitle).foregroundStyle(palette.textPrimary)
                     Text(empty.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -29,7 +32,8 @@ struct MoneyGoalsEmptyView: View {
                         onStart(t.key)
                     } label: {
                         VStack(spacing: MekaSpace.xxs) {
-                            Text(t.icon).font(MekaType.body).foregroundStyle(palette.accent)
+                            Text(t.icon).font(MekaType.body)
+                                .foregroundStyle(MoneyPlanRestGold.shared.START_ICON_IS_GOLD ? palette.accent : palette.textPrimary)
                             Text(t.name).font(MekaType.caption).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity, minHeight: 56)
@@ -300,7 +304,7 @@ struct MoneyChallengeTilesView: View {
 }
 
 /// Plan's lower half, slice 2, like the Fold's MoneyAbroadTilesBlock: the year's foreign fees in a big tile with what
-/// it could be, a bar per account (fees against the biggest; one with none is a full gold bar), and See the payments
+/// it could be, a bar per account (fees against the biggest; one with none is a full bar in the strong ink), and See the payments
 /// behind it, which unfolds each fee with what it was for. Changes on the appear spring; Reduce Motion fades.
 struct MoneyAbroadTilesView: View {
     let tiles: MoneyAbroadTiles
@@ -329,12 +333,14 @@ struct MoneyAbroadTilesView: View {
                     HStack {
                         Text(b.name).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         Spacer()
-                        Text(b.amount).font(MekaType.metaStrong).foregroundStyle(b.good ? palette.accent : palette.textPrimary)
+                        // Walk-through 2026-12-06 A15: a fee-free account's "No fees" and bar in the strong ink, not gold.
+                        Text(b.amount).font(MekaType.metaStrong)
+                            .foregroundStyle(b.good && MoneyPlanRestGold.shared.NO_FEES_IS_GOLD ? palette.accent : palette.textPrimary)
                     }
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(palette.surface)
-                            Capsule().fill(b.good ? palette.accent : palette.critical).frame(width: g.size.width * CGFloat(min(max(b.share, 0), 1)))
+                            Capsule().fill(b.good ? (MoneyPlanRestGold.shared.NO_FEES_IS_GOLD ? palette.accent : palette.textPrimary) : palette.critical).frame(width: g.size.width * CGFloat(min(max(b.share, 0), 1)))
                         }
                     }
                     .frame(height: 6)

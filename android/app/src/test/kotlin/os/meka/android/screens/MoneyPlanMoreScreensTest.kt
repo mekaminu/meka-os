@@ -199,6 +199,9 @@ class MoneyPlanMoreScreensTest {
         assertTrue(showsText(MoneyPlanMore.GOALS_EMPTY_TITLE), "no £ goal should show the start card")
         assertTrue(shows("money-goal-start-add"), "Add a £ goal should always be a tile")
         if (!goalsInSix) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-goals-empty-cover"))
+        // Walk-through 2026-12-06 A15: the empty card's ring and its start tiles' icons aren't gold beside Plan's lead.
+        assertTrue(shows("money-goals-empty-mark"), "Goals' empty card should have its ring")
+        assertChartsNotGold("plan-goals-empty-cover", atLeast = 2)
         tap("money-goal-start-add")
         assertTrue(shows("money-add-goal-sheet") && showsText(MoneyPlanMore.ADD_AMOUNT_HINT), "Add a £ goal should open its sheet")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-add-goal-cover"))
@@ -267,6 +270,8 @@ class MoneyPlanMoreScreensTest {
             "the last fee should be on Tue 20 Oct, the day the other Money shots' statements end")
         assertTrue(MoneyShotMonth.CURRENT.trimEnd().lines().last().startsWith(LAST_DAY), "the shots' month should end on $LAST_DAY too")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-abroad-tiles-cover"))
+        // Walk-through 2026-12-06 A15: PAYING ABROAD's bars are never gold beside Plan's lead (a fee-free one is the strong ink).
+        assertChartsNotGold("plan-abroad-tiles-cover", atLeast = 1)
         startedByHand(core, "plan-challenges-by-hand-cover")
     }
 
@@ -338,6 +343,7 @@ class MoneyPlanMoreScreensTest {
         if (!ScreenShots.wholeOnScreen(compose, "money-abroad-fees")) fail("PAYING ABROAD's fees tile isn't wholly in the shot")
         if (!ScreenShots.wholeOnScreen(compose, "money-abroad-payments-toggle")) fail("PAYING ABROAD's last row isn't wholly in the shot")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-abroad-tiles-unfolded"))
+        assertChartsNotGold("plan-abroad-tiles-unfolded", atLeast = 1)
         startedByHand(core, "plan-challenges-by-hand-unfolded")
     }
 

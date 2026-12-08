@@ -58,6 +58,7 @@ import os.meka.core.domain.MoneyPlanTile
 import os.meka.core.domain.MoneyChallengeTiles
 import os.meka.core.domain.MoneyAbroadTiles
 import os.meka.core.domain.MoneyPlanChartGold
+import os.meka.core.domain.MoneyPlanRestGold
 
 /**
  * Plan's lower half (approved mockup `docs/design/money/Phone-PlanMore.dc.html`), slice 1: Goals' empty card with its
@@ -70,9 +71,12 @@ internal fun MoneyGoalsEmptyCard(e: MoneyGoalsEmpty, modifier: Modifier = Modifi
     MoneyCard(modifier, tag = "money-goals-empty") {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Box(
-                Modifier.size(44.dp).border(BorderStroke(2.dp, Meka.colors.accent.copy(alpha = 0.5f)), CircleShape),
+                // Walk-through 2026-12-06 A15: the ring and ◎ in the faint ink, not gold beside Plan's one gold button.
+                Modifier.size(44.dp)
+                    .border(BorderStroke(2.dp, if (MoneyPlanRestGold.EMPTY_MARK_IS_GOLD) Meka.colors.accent.copy(alpha = 0.5f) else Meka.colors.textTertiary), CircleShape)
+                    .semantics { litGold = MoneyPlanRestGold.EMPTY_MARK_IS_GOLD }.testTag("money-goals-empty-mark"),
                 contentAlignment = Alignment.Center,
-            ) { Text("◎", style = MekaType.body, color = Meka.colors.accent) }
+            ) { Text("◎", style = MekaType.body, color = if (MoneyPlanRestGold.EMPTY_MARK_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary) }
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Text(e.title, style = MekaType.upNextCardTitle, color = Meka.colors.textPrimary)
                 Text(moneyShown(e.line), style = MekaType.caption, color = Meka.colors.textSecondary)
@@ -89,7 +93,8 @@ internal fun MoneyGoalsEmptyCard(e: MoneyGoalsEmpty, modifier: Modifier = Modifi
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
                 ) {
-                    Text(t.icon, style = MekaType.body, color = Meka.colors.accent)
+                    Text(t.icon, style = MekaType.body, color = planChartInk(MoneyPlanRestGold.START_ICON_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = MoneyPlanRestGold.START_ICON_IS_GOLD })
                     Text(t.name, style = MekaType.caption, color = Meka.colors.textPrimary, textAlign = TextAlign.Center)
                 }
             }
@@ -365,7 +370,7 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
 
 /**
  * Plan's lower half, slice 2: PAYING ABROAD's card — the year's foreign fees in a big tile with what it could be, a bar
- * per account (its fees against the biggest; one with no fees is a full gold bar), and See the payments behind it, which
+ * per account (its fees against the biggest; one with no fees is a full bar in the strong ink), and See the payments behind it, which
  * unfolds each fee with what it was for. Bars grow on the appear spring; the list unfolds on the expand spring (reduced
  * motion: fades).
  */
@@ -392,14 +397,16 @@ internal fun ColumnScope.MoneyAbroadTilesBlock(t: MoneyAbroadTiles, onTick: () -
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(b.name, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                Text(b.amount, style = MekaType.metaStrong, color = if (b.good) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1)
+                // Walk-through 2026-12-06 A15: a fee-free account's "No fees" and bar in the strong ink, not gold.
+                Text(b.amount, style = MekaType.metaStrong, color = if (b.good) planChartInk(MoneyPlanRestGold.NO_FEES_IS_GOLD) else Meka.colors.textPrimary, maxLines = 1)
             }
             var shown by remember { mutableStateOf(if (reduced) b.share else 0f) }
             LaunchedEffect(b.share) { shown = b.share }
             val share by animateFloatAsState(shown, MekaMotion.appear(reduced), label = "money-abroad-bar-${b.id}")
             Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
                 Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill))
-                    .background(if (b.good) Meka.colors.accent else Meka.colors.critical))
+                    .background(if (b.good) planChartInk(MoneyPlanRestGold.NO_FEES_IS_GOLD) else Meka.colors.critical)
+                    .semantics { litGold = b.good && MoneyPlanRestGold.NO_FEES_IS_GOLD }.testTag("money-abroad-bar-fill-${b.id}"))
             }
             Text(moneyShown(b.sub), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
