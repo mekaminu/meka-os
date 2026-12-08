@@ -342,8 +342,7 @@ fun CarPane(
             item(key = "card-${c.key}") {
                 LifePageCard(
                     c, Modifier.animateItem().appear(rememberAppearance(2 + i)),
-                    // Walk-through 2026-12-01 A16: + Add is the page's one gold action; All dates, Find my car, See all and Allow are in its ink.
-                    quietMore = !CarPageRules.gold(c.more.orEmpty(), CarPageRules.blank(cars, rows, timers)),
+                    // Walk-through 2026-12-01 A16: + Add is the page's one gold action; All dates, Find my car and See all are in its ink.
                     onMore = {
                         haptics.tick()
                         when (c.key) {

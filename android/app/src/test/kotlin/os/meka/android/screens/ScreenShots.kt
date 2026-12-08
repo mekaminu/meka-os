@@ -74,6 +74,15 @@ object ScreenShots {
         val quiet = count(os.meka.android.ask.LIFE_ADD_QUIET_TAG)
         if (empty && gold > 0) fail("$name: a gold + Add beside the empty card's gold button")
         if (!empty && quiet > 0) fail("$name: + Add is outlined though no empty card holds the gold action")
+        // Walk-through 2026-12-06 A15: + Add is the page's one gold; no tile number, row day or card link beside it is gold.
+        val litGold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (litGold > 0) fail("$name: $litGold tile numbers or row days in gold beside + Add")
+        val goldLinks = compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_CARD_MORE_TAG) and
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (goldLinks > 0) fail("$name: $goldLinks gold card links beside + Add")
+        val marked = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+        val tiles = count(os.meka.android.ask.LIFE_TILE_TAG)
+        if (tiles > 0 && marked < tiles) fail("$name: $tiles tiles but only $marked tile numbers or row days checked for gold")
     }
 
     /** Fails the test, naming each one, when the screen shows something a person would read as broken. */

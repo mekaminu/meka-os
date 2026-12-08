@@ -12,9 +12,12 @@ data class PageTile(
     val number: String,
     /** "to the MOT", "cheapest unleaded near", "parked · 08:10". */
     val label: String,
-    /** Brass: something is due soon or needs him. */
+    /** Something is due soon or needs him: its words read in the strong ink ([LifePageRules.tileWords]), never gold. */
     val lit: Boolean,
 )
+
+/** How a Life page draws a lit thing without gold: the primary ink (strong) or the grey (quiet). */
+enum class PageInk { STRONG, QUIET }
 
 data class PageRow(
     /** What the app opens on a tap ("date:car:mot", "parked:car2"). */
@@ -24,7 +27,7 @@ data class PageRow(
     val line: String,
     /** On the right: "Wed 2 Dec", "08:10", or "". */
     val whenText: String,
-    /** The right-hand text in brass (due within a week). */
+    /** The right-hand text in the strong ink (due within a week; [LifePageRules.rowDay]), never gold. */
     val lit: Boolean,
 )
 
@@ -35,7 +38,7 @@ data class PageCard(
     val count: Int,
     /** At most [LifePageRules.MAX_ROWS]. */
     val rows: List<PageRow>,
-    /** The gold link at the card's top right ("See all", "Find my car"), or null. */
+    /** The link at the card's top right ("See all", "Find my car"), in the page's ink ([LifePageRules.LINK_IS_GOLD]), or null. */
     val more: String?,
     /** What an empty card says ("No dates yet · + Add puts the MOT, tax, insurance and service here"). */
     val empty: String? = null,
@@ -87,6 +90,22 @@ object LifePageRules {
      * the same sheet).
      */
     fun addIsGold(blank: Boolean): Boolean = !blank
+
+    /**
+     * + Add (or a blank page's one button) is a Life page's only gold (walk-through 2026-12-06 A15: Gifts, Dinners,
+     * Leave, Appointments, Car and Date night lit their tiles' numbers, their rows' days and See all in gold beside the
+     * gold + Add). A card's link (See all, Find my car) is never gold: it reads in the page's ink.
+     */
+    const val LINK_IS_GOLD = false
+
+    /**
+     * A tile's words: [PageInk.STRONG] when the tile is lit (something due soon or needing him), else the quiet grey.
+     * Its number is always the strong ink, never gold.
+     */
+    fun tileWords(t: PageTile): PageInk = if (t.lit) PageInk.STRONG else PageInk.QUIET
+
+    /** A row's day or time on the right: [PageInk.STRONG] (the primary ink, semibold) when lit, else the grey. */
+    fun rowDay(r: PageRow): PageInk = if (r.lit) PageInk.STRONG else PageInk.QUIET
 
     /** The first words "None" reads with as a sentence ("None to book", "None booked yet"); before a noun it's "No". */
     private val NONE_READS_WITH = setOf("to", "booked", "done", "on", "up", "kept", "promised", "for", "due", "needed", "yet", "weekly", "coming", "placed", "finished", "waiting", "overdue", "joined")

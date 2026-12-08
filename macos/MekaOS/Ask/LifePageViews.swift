@@ -79,7 +79,8 @@ struct LifeAddButton: View {
     }
 }
 
-/// The three number tiles in a row: the number (brass when lit) over its words. Every tile fills the row's height, so
+/// The three number tiles in a row: the number in the strong ink over its words (strong when lit, else the quiet grey;
+/// walk-through 2026-12-06 A15: + Add is the page's one gold, so a lit number is no longer brass). Every tile fills the row's height, so
 /// a one-line label's tile is never shorter than its two-line neighbours (walk-through 2026-11-08 A19).
 struct LifeNumberTiles: View {
     let page: LifePageView
@@ -90,8 +91,9 @@ struct LifeNumberTiles: View {
             ForEach(0..<Int(page.tileCount), id: \.self) { i in
                 let t = page.tileAt(index: Int32(i))
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(t.number).font(MekaType.nowTitle).foregroundStyle(t.lit ? palette.accent : palette.textPrimary).lineLimit(1)
-                    Text(LifePageRules.shared.tileLabel(label: t.label)).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(2)
+                    Text(t.number).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
+                    Text(LifePageRules.shared.tileLabel(label: t.label)).font(MekaType.caption)
+                        .foregroundStyle(LifePageRules.shared.tileWords(t: t) == .strong ? palette.textPrimary : palette.textTertiary).lineLimit(2)
                 }
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -104,12 +106,11 @@ struct LifeNumberTiles: View {
     }
 }
 
-/// One card: its title and count, the gold link at the top right, then at most five rows (or the card's empty line).
+/// One card: its title and count, the link at the top right in the page's ink (walk-through 2026-12-06 A15: + Add is the
+/// page's one gold), then at most five rows (or the card's empty line).
 struct LifePageCardView: View {
     let card: PageCard
     let palette: MekaPalette
-    /// Walk-through 2026-12-01 A16: the link in the page's ink where + Add is the page's one gold action (Car).
-    var quietMore: Bool = false
     let onMore: () -> Void
     let onRow: (PageRow) -> Void
 
@@ -127,16 +128,11 @@ struct LifePageCardView: View {
                 }
                 Spacer(minLength: 0)
                 if let more = card.more {
-                    Group {
-                        if quietMore {
-                            Button(action: onMore) {
-                                Text("\(more) ›").font(MekaType.caption).foregroundStyle(palette.textPrimary)
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            Button("\(more) ›", action: onMore).buttonStyle(.link).font(MekaType.caption)
-                        }
+                    Button(action: onMore) {
+                        Text("\(more) ›").font(MekaType.caption)
+                            .foregroundStyle(LifePageRules.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                     }
+                    .buttonStyle(.plain)
                     .fixedSize().layoutPriority(1)
                 }
             }
@@ -163,7 +159,10 @@ struct LifePageCardView: View {
                         }
                         Spacer()
                         if !r.whenText.isEmpty {
-                            Text(r.whenText).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                            // A lit day reads in the strong ink, semibold, not gold (walk-through 2026-12-06 A15).
+                            let strong = LifePageRules.shared.rowDay(r: r) == .strong
+                            Text(r.whenText).font(strong ? MekaType.captionStrong : MekaType.caption)
+                                .foregroundStyle(strong ? palette.textPrimary : palette.textSecondary)
                         }
                     }
                     .padding(.vertical, MekaSpace.xs)

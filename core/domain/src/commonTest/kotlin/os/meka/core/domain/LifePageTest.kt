@@ -272,4 +272,15 @@ class LifePageTest {
         assertTrue(LifePageRules.addIsGold(blank = false))
         assertFalse(LifePageRules.addIsGold(blank = true))
     }
+
+    @Test
+    fun litThingsReadInTheStrongInkNotGold() {
+        // Walk-through 2026-12-06 A15: + Add is a Life page's one gold; a lit tile's words and a lit row's day read in
+        // the strong ink, the rest in the grey, and a card's link is never gold.
+        assertEquals(PageInk.STRONG, LifePageRules.tileWords(PageTile("Sat", "to Sam's birthday", true)))
+        assertEquals(PageInk.QUIET, LifePageRules.tileWords(PageTile("3 wks", "to the MOT", false)))
+        assertEquals(PageInk.STRONG, LifePageRules.rowDay(PageRow("r", "MOT", "line", "Sat 24 Oct", true)))
+        assertEquals(PageInk.QUIET, LifePageRules.rowDay(PageRow("r", "Tax", "line", "Mon 4 Jan", false)))
+        assertFalse(LifePageRules.LINK_IS_GOLD)
+    }
 }

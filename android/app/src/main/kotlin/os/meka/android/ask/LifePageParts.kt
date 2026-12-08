@@ -72,6 +72,7 @@ import os.meka.core.domain.AddChoice
 import os.meka.core.domain.DotBreak
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.PageCard
+import os.meka.core.domain.PageInk
 import os.meka.core.domain.PageRow
 import os.meka.core.domain.PageTile
 
@@ -214,6 +215,10 @@ internal fun LifeAddButton(quiet: Boolean, modifier: Modifier = Modifier, onClic
 internal val GoldActionKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("GoldAction")
 internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.goldAction by GoldActionKey
 
+/** Marks a Life page's tile number or row day as drawn in gold (true) or not, for the screen tests (walk-through 2026-12-06 A15). */
+internal val LitGoldKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("LitGold")
+internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.litGold by LitGoldKey
+
 /** + Add's tag while it is the gold action, and while it has stepped back for an empty card's button. */
 internal const val LIFE_ADD_GOLD_TAG = "life-add-gold"
 internal const val LIFE_ADD_QUIET_TAG = "life-add-quiet"
@@ -228,7 +233,8 @@ internal const val LIFE_CARD_MORE_TAG = "life-card-more"
 internal const val LIFE_ROW_LINE_TAG = "life-row-line"
 
 /**
- * The three number tiles in a row: the number (brass when lit) over its words. The row is as tall as its tallest
+ * The three number tiles in a row: the number in the strong ink over its words (in the strong ink when lit, else the
+ * quiet grey; walk-through 2026-12-06 A15: + Add is the page's one gold, so a lit number is no longer brass). The row is as tall as its tallest
  * tile and every tile fills it, so a one-line label's tile is never shorter than its neighbours (walk-through
  * 2026-11-08 A19: "7 days / to Seville" sat short beside two-line "None booked for Seville").
  */
@@ -244,22 +250,25 @@ internal fun LifeNumberTiles(tiles: List<PageTile>, modifier: Modifier = Modifie
             ) {
                 // One line, whole ("Not parked", "Level 3 · Row F"), stepping down on the closed Fold's narrow tiles.
                 BasicText(
-                    t.number, style = MekaType.metaStrong.copy(color = if (t.lit) Meka.colors.accent else Meka.colors.textPrimary),
-                    maxLines = 1, softWrap = false,
+                    t.number, style = MekaType.metaStrong.copy(color = Meka.colors.textPrimary),
+                    maxLines = 1, softWrap = false, modifier = Modifier.semantics { litGold = false },
                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MekaType.metaStrong.fontSize, stepSize = 0.5.sp), // type: ok (shrinks to fit, never below 10)
                 )
-                Text(LifePageRules.tileLabel(t.label), style = MekaType.caption, color = askQuietInk(), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(LifePageRules.tileLabel(t.label), style = MekaType.caption,
+                    color = if (LifePageRules.tileWords(t) == PageInk.STRONG) Meka.colors.textPrimary else askQuietInk(),
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 /**
- * One card: its title and count, the gold link at the top right ([PageCard.more], "See all", "Find my car"), then at
- * most five rows (name, grey line, the day or time on the right), or the card's empty line.
+ * One card: its title and count, the link at the top right in the page's ink ([PageCard.more], "See all", "Find my
+ * car"; walk-through 2026-12-06 A15: + Add is the page's one gold), then at most five rows (name, grey line, the day or
+ * time on the right, in the strong ink when lit), or the card's empty line.
  */
 @Composable
-internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, quietMore: Boolean = false, onMore: () -> Unit, onRow: (PageRow) -> Unit) {
+internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore: () -> Unit, onRow: (PageRow) -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
@@ -279,11 +288,12 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, quietMo
                 )
             }
             card.more?.let { m ->
-                // Walk-through 2026-12-01 A16: [quietMore] draws the link in the page's ink where + Add is the one gold action.
-                Text("$m ›", style = MekaType.caption, color = if (quietMore) Meka.colors.textPrimary else Meka.colors.accent, maxLines = 1, softWrap = false,
+                // Walk-through 2026-12-01 A16 / 2026-12-06 A15: + Add is the page's one gold action, so the link is in its ink.
+                val gold = LifePageRules.LINK_IS_GOLD
+                Text("$m ›", style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, softWrap = false,
                     modifier = Modifier.padding(start = MekaSpace.xs).testTag(LIFE_CARD_MORE_TAG)
                         .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
-                        .semantics { goldAction = !quietMore }
+                        .semantics { goldAction = gold }
                         .minTouch().padding(horizontal = MekaSpace.xs))
             }
         }
@@ -315,8 +325,11 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, quietMo
                     }
                 }
                 if (r.whenText.isNotEmpty()) {
-                    Text(r.whenText, style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary,
-                        maxLines = 1, softWrap = false, modifier = Modifier.padding(start = MekaSpace.xs))
+                    // A lit day (due within a week) reads in the strong ink, semibold, not gold (walk-through 2026-12-06 A15).
+                    val strong = LifePageRules.rowDay(r) == PageInk.STRONG
+                    Text(r.whenText, style = if (strong) MekaType.captionStrong else MekaType.caption,
+                        color = if (strong) Meka.colors.textPrimary else Meka.colors.textSecondary,
+                        maxLines = 1, softWrap = false, modifier = Modifier.padding(start = MekaSpace.xs).semantics { litGold = false })
                 }
             }
         }

@@ -114,9 +114,7 @@ struct CarSheet: View {
                 ForEach(0..<Int(view.cardCount), id: \.self) { i in
                     // Walk-through 2026-12-01 A16: + Add is Car's one gold action; All dates is in the page's ink.
                     let card = view.cardAt(index: Int32(i))
-                    LifePageCardView(card: card, palette: palette,
-                                     quietMore: !CarPageRules.shared.gold(action: card.more ?? "", blank: view.tileCount == 0),
-                                     onMore: openDates, onRow: { _ in openDates() })
+                    LifePageCardView(card: card, palette: palette, onMore: openDates, onRow: { _ in openDates() })
                         .staggeredAppear(2 + i)
                 }
             }
