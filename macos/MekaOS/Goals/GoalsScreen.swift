@@ -154,6 +154,7 @@ struct GoalsScreen: View {
 
 /// A habit: tick circle, title, pace, this week's dots and a rolling streak. Clicking the text unfolds its settings.
 private struct HabitRowView: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let habit: HabitItem
@@ -168,7 +169,7 @@ private struct HabitRowView: View {
         switch m.name {
         case HabitMark.done.name: palette.success
         case HabitMark.missed.name: palette.critical
-        default: palette.surfaceRaised
+        default: palette.emptyMark(dark: scheme == .dark)
         }
     }
 

@@ -421,7 +421,7 @@ private fun HabitLine(h: ReviewHabit, modifier: Modifier) {
         }
         Row(Modifier.padding(top = MekaSpace.xxs).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             h.days.forEach { on ->
-                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) Meka.colors.accent else Meka.colors.surfaceRaised))
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) Meka.colors.accent else os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark)).testTag("review-day-dot"))
             }
         }
     }
@@ -435,7 +435,8 @@ private fun GoalLine(g: ReviewGoal, modifier: Modifier) {
     LaunchedEffect(g.progressPct) { fill.animateTo(g.progressPct / 100f, MekaMotion.replan(reduced)) }
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) {}) {
         Text(g.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
-        Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
+        // Walk-through 2026-12-06 A14: the empty track in the bars' ink, seen in Light.
+        Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("review-goal-track")) {
             Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
         }
         Text(LoneWordGlue.kept(g.line), style = MekaType.itemMeta, color = Meka.colors.textTertiary)

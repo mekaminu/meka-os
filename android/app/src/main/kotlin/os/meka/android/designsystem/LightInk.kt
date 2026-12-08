@@ -18,12 +18,15 @@ import androidx.compose.ui.unit.dp
  *   edge in the `track` ink there; none in Dark.
  * - [cardEdge]: walk-through 2026-11-15, A21: a white card (the surface) or a raised tile on Light's off-white page
  *   (1.0–1.1:1) gets the same 1 dp `track` edge; none in Dark, where the surfaces already step up from the page.
+ * - [emptyMark]: walk-through 2026-12-06, A14: a day not ticked (a habit's week dot) is drawn in the bars' empty-track
+ *   ink, so in Light it reads as a shape on the page instead of near-white on off-white.
  */
 object LightInk {
     fun small(c: MekaColors, dark: Boolean): Color = if (dark) c.textTertiary else c.textSecondary
     fun barTrack(c: MekaColors, dark: Boolean): Color = if (dark) c.surfaceRaised else c.track
     fun pillEdge(c: MekaColors, dark: Boolean): Color? = if (dark) null else c.track
     fun cardEdge(c: MekaColors, dark: Boolean): Color? = pillEdge(c, dark)
+    fun emptyMark(c: MekaColors, dark: Boolean): Color = barTrack(c, dark)
 }
 
 /** Walk-through 2026-11-15, A21: a card's 1 dp edge in Light ([LightInk.cardEdge]); nothing in Dark. */

@@ -208,7 +208,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                     // A19: no empty track under "No habits yet"; the bar appears once a habit counts that day.
                     AnimatedVisibility(b.showsBar, enter = fadeIn(MekaMotion.appear(reduced)) + expandVertically(MekaMotion.expand(reduced)),
                         exit = fadeOut(MekaMotion.appear(reduced)) + shrinkVertically(MekaMotion.expand(reduced))) {
-                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised).testTag("habits-summary-bar")) {
+                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("habits-summary-bar")) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(share).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
                         }
                     }
@@ -429,7 +429,7 @@ private fun HistoryGrid(h: HabitHistory, avoid: Boolean, modifier: Modifier) {
                     val fill = when (c.mark) {
                         HabitMark.DONE -> green.copy(alpha = 0.7f)
                         HabitMark.MISSED -> red.copy(alpha = 0.7f)
-                        HabitMark.CLEAR -> Meka.colors.surfaceRaised
+                        HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark)
                         null -> Meka.colors.surfaceRaised.copy(alpha = 0.35f)
                     }
                     Box(
@@ -463,7 +463,7 @@ private fun HabitRow(r: HabitBoardRow, onOpen: () -> Unit, onMark: () -> Unit) {
                 Spacer(Modifier.width(MekaSpace.xs))
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { // rhythm: ok, the mockup's 3 px gap between the week's dots
                     r.week.forEachIndexed { i, m ->
-                        val c = when (m) { HabitMark.DONE -> green; HabitMark.MISSED -> red; HabitMark.CLEAR -> Meka.colors.surfaceRaised }
+                        val c = when (m) { HabitMark.DONE -> green; HabitMark.MISSED -> red; HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark) } // A14 (2026-12-06): seen in Light
                         // A19 (walk-through 2026-11-15): the picked day's ring sits outside the dot with a 1 dp gap (the
                         // mockup's outline-offset), so a day kept still shows its whole green dot; it was a border laid
                         // over the dot, which read as a grey dot and made a 7 day streak look like 6.

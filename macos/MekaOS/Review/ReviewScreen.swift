@@ -245,6 +245,7 @@ private struct TileView: View {
 
 /// A habit: name, "5 of 7 · met", and the week's days as dots.
 private struct HabitWeekRow: View {
+    @Environment(\.colorScheme) private var scheme
     let habit: ReviewHabit
     let palette: MekaPalette
 
@@ -257,7 +258,7 @@ private struct HabitWeekRow: View {
             }
             HStack(spacing: 4) { // rhythm: ok (the week's day ticks, one mark)
                 ForEach(Array(habit.days.enumerated()), id: \.offset) { _, on in
-                    Circle().fill(on.boolValue ? palette.accent : palette.surfaceRaised).frame(width: 8, height: 8)
+                    Circle().fill(on.boolValue ? palette.accent : palette.emptyMark(dark: scheme == .dark)).frame(width: 8, height: 8)
                 }
             }
             .accessibilityHidden(true)
@@ -269,6 +270,7 @@ private struct HabitWeekRow: View {
 
 /// A goal with a bar that fills on appear.
 private struct GoalWeekRow: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let goal: ReviewGoal
     let palette: MekaPalette
@@ -281,7 +283,7 @@ private struct GoalWeekRow: View {
             Text(goal.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(palette.surfaceRaised)
+                    Capsule().fill(palette.barTrack(dark: scheme == .dark))
                     Capsule().fill(palette.accent).frame(width: geo.size.width * shown)
                 }
             }

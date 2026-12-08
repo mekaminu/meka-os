@@ -37,6 +37,26 @@ class LightInkTest {
     }
 
     @Test
+    fun aDayNotTickedIsSeenInLight() {
+        // Walk-through 2026-12-06, A14 (g3a 6, g3b 7): Review's and Goals' unticked habit dots were surfaceRaised,
+        // near-white on Light's page and card; they now take the empty track's ink there, Dark unchanged.
+        pageAndCard.forEach { bg -> assertTrue(contrast(LightInk.emptyMark(light, dark = false), bg) >= 1.5, "an empty dot on $bg") }
+        assertEquals(MekaDarkColors.surfaceRaised, LightInk.emptyMark(MekaDarkColors, dark = true))
+    }
+
+    @Test
+    fun habitDotsAndTracksNoLongerDrawInTheRaisedSurface() {
+        // The screens the walk-through named: an empty week dot or bar track in surfaceRaised fades in Light.
+        val base = java.io.File("src/main/kotlin/os/meka/android")
+        listOf("review/ReviewRoute.kt", "review/BalanceSection.kt", "goals/GoalsRoute.kt", "goals/HabitsPage.kt").forEach { f ->
+            val src = java.io.File(base, f).readText()
+            assertTrue(!src.contains("HabitMark.CLEAR -> Meka.colors.surfaceRaised"), "$f draws a day not ticked in surfaceRaised")
+            assertTrue(!src.contains("Meka.colors.accent else Meka.colors.surfaceRaised))"), "$f draws an empty dot in surfaceRaised")
+            assertTrue(!Regex("height\\((5|6)\\.dp\\)\\.clip\\(RoundedCornerShape\\(MekaRadius\\.pill\\)\\)\\.background\\(Meka\\.colors\\.surfaceRaised\\)").containsMatchIn(src), "$f draws a bar's track in surfaceRaised")
+        }
+    }
+
+    @Test
     fun anUnchosenPillHasAnEdgeOnlyInLight() {
         assertTrue(contrast(light.surface, light.background) < 1.1) // the pill alone
         assertTrue(contrast(LightInk.pillEdge(light, dark = false)!!, light.background) >= 1.5)

@@ -534,7 +534,7 @@ private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
             val target = when (m) {
                 HabitMark.DONE -> Meka.colors.success
                 HabitMark.MISSED -> Meka.colors.critical
-                HabitMark.CLEAR -> Meka.colors.surfaceRaised
+                HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark) // A14 (2026-12-06): seen in Light
             }
             val c by animateColorAsState(target, MekaMotion.complete(Meka.reducedMotion), label = "dot")
             Box(Modifier.size(6.dp).clip(CircleShape).background(c).testTag("goals-dot-$id-$i-${m.name}"))

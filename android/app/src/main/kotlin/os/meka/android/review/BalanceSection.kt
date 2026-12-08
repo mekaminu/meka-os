@@ -131,7 +131,8 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
                 }
             }
         }
-        Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
+        // Walk-through 2026-12-06 A14 (g3a 6): Family's and Health's empty tracks were near-white on Light's page.
+        Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("balance-track")) {
             Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(barColor))
         }
         Text(shown(r.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)

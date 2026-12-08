@@ -14,6 +14,7 @@ import SwiftUI
 /// and a tick for missed and clear; a row's settings and the add form unfold on the expand spring; the toast rises.
 /// Clicks show at once (drawn over the core's goals until the call returns). Reduce Motion: cross-fades, no pop.
 struct HabitsSheet: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -147,7 +148,7 @@ struct HabitsSheet: View {
             }
             // A19: no empty track under "No habits yet"; the bar appears once a habit counts that day.
             if b.showsBar {
-                HabitBar(share: Double(b.pct) / 100, track: palette.surfaceRaised, fill: palette.accent)
+                HabitBar(share: Double(b.pct) / 100, track: palette.barTrack(dark: scheme == .dark), fill: palette.accent)
                     .frame(height: 5)
                     .animation(MekaMotion.replan(reduced: reduceMotion), value: b.pct)
                     .transition(.opacity)
@@ -347,6 +348,7 @@ private struct HabitTimeStepper: View {
 /// Slice 3: a habit's four weeks, Monday to Sunday: green done (kept off, for Avoid), red missed, grey not marked,
 /// faint before it was added or still to come; today outlined. Then the done line and the best run.
 private struct HabitHistoryGrid: View {
+    @Environment(\.colorScheme) private var scheme
     let history: HabitHistory
     let palette: MekaPalette
 
@@ -393,7 +395,7 @@ private struct HabitHistoryGrid: View {
         switch m.name {
         case HabitMark.done.name: return palette.success.opacity(0.7)
         case HabitMark.missed.name: return palette.critical.opacity(0.7)
-        default: return palette.surfaceRaised
+        default: return palette.emptyMark(dark: scheme == .dark)
         }
     }
 }
@@ -440,6 +442,7 @@ private struct HabitBar: View {
 
 /// One habit: Do or Avoid icon, name, "Do · 9 day streak" with the week's dots, and the circle.
 private struct HabitBoardRowView: View {
+    @Environment(\.colorScheme) private var scheme
     let row: HabitBoardRow
     let palette: MekaPalette
     let onOpen: () -> Void
@@ -480,7 +483,7 @@ private struct HabitBoardRowView: View {
         switch m.name {
         case HabitMark.done.name: palette.success
         case HabitMark.missed.name: palette.critical
-        default: palette.surfaceRaised
+        default: palette.emptyMark(dark: scheme == .dark)
         }
     }
 }

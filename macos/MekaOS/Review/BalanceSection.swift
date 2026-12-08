@@ -193,6 +193,7 @@ struct BalanceSection: View {
 }
 
 private struct BalanceRowView: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let row: BalanceRow
     let palette: MekaPalette
@@ -214,7 +215,8 @@ private struct BalanceRowView: View {
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(palette.surfaceRaised)
+                    // Walk-through 2026-12-06 A14: the empty track seen in Light.
+                    Capsule().fill(palette.barTrack(dark: scheme == .dark))
                     // Walk-through A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit).
                     Capsule().fill(row.barLit ? palette.accent : palette.textSecondary).frame(width: geo.size.width * shown)
                         .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: row.barLit)
