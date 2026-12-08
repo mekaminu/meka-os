@@ -286,6 +286,10 @@ class WorkScreensTest {
             fail("$name: no WhatsApp calls row saying ${CallChoiceRules.whatsAppRow(waOn).value}")
         }
         if (compose.onAllNodes(hasContentDescription(WhatsAppCallRules.SWITCH)).fetchSemanticsNodes().isNotEmpty()) fail("$name: WhatsApp calls still has a switch")
+        // Walk-through 2026-12-06 A15 (g8 2): WhatsApp calls' small print is said in its On · Off sheet, not on the page.
+        if (compose.onAllNodes(hasText("never to groups", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: WhatsApp calls' small print is still on the page, not in its sheet")
+        }
         if (compose.onAllNodes(hasContentDescription(WhatsAppCallRules.MESSAGE_LABEL) and SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText),
                 useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: WhatsApp calls still has an open message box")
         if (compose.onAllNodes(hasTestTag(WHATSAPP_MESSAGE_TAG) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {

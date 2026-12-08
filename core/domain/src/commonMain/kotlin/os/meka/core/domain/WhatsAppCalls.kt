@@ -59,9 +59,6 @@ object WhatsAppCallRules {
         "I'm at work and can't take WhatsApp calls. If it's urgent, please ring my mobile and my assistant will pick up. " +
             "Otherwise I'll call you back after work."
     const val MAX_MESSAGE = 400
-    const val NOTE =
-        "Only while Work mode is on. Family and Always notify still ring. The message goes once a day to each person who " +
-            "WhatsApp-calls you, never to groups, and only through WhatsApp's own Reply. Turning this on is your yes."
     const val OFF_LINE = "Off · WhatsApp calls ring as usual"
     const val ON_LINE = "On · at work, WhatsApp calls are declined and the caller gets your message"
     const val ASSISTANT_OFF_LINE =

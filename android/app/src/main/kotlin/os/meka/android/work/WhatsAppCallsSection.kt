@@ -81,7 +81,7 @@ internal fun WhatsAppCallsRowView(
         var editing by rememberSaveable { mutableStateOf(false) }
         GoalAddRowView(WhatsAppCallRules.messageRow(settings.message), Modifier.testTag(WHATSAPP_MESSAGE_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { editing = true }
         if (editing) WhatsAppMessageSheetView(settings.message, onSave = onMessage, onClose = { editing = false })
-        Text(LoneWordGlue.kept(WhatsAppCallRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Walk-through 2026-12-06 A15: no small print here; once a day, never groups and his yes are said in the row's sheet.
     }
 }
 

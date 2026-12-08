@@ -22,7 +22,13 @@ object CallChoiceRules {
     const val ASSISTANT_OFF_LINE = "Every call rings as usual; the assistant takes no messages"
     const val UNKNOWN_ON_LINE = "Numbers you don't know go to the assistant evenings and weekends too"
     const val UNKNOWN_OFF_LINE = "Outside work every call rings"
-    const val WHATSAPP_NOTE = "Only while Work mode is on; family and Always notify still ring. Choosing On is your yes to the message."
+    /**
+     * Walk-through 2026-12-06 A15 (g8 2): WhatsApp calls' five lines of small print under its message row were help on the
+     * page; what they said (once a day each, never groups, only WhatsApp's own Reply) is now said here, in the sheet where
+     * he chooses On, and nowhere on the page.
+     */
+    const val WHATSAPP_NOTE = "Only while Work mode is on; family and Always notify still ring. The message goes once a day " +
+        "to each caller, never to groups, and only through WhatsApp's own Reply. Choosing On is your yes to it."
     const val WHATSAPP_ON_LINE = "At work, WhatsApp calls are declined and the caller gets your message, once a day each"
     const val WHATSAPP_OFF_LINE = "WhatsApp calls ring as usual"
     const val UNKNOWN_NEEDS_ASSISTANT = "; needs the call assistant on"

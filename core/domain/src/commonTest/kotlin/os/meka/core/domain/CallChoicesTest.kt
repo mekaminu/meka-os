@@ -45,6 +45,8 @@ class CallChoicesTest {
         assertTrue("your message" in s.choices[0].line, s.choices[0].line)
         assertTrue("ring as usual" in s.choices[1].line, s.choices[1].line)
         assertTrue("your yes" in s.note, s.note)
+        // Walk-through 2026-12-06 A15 (g8 2): the page's small print is said here, in the sheet, and nowhere else.
+        assertTrue("once a day" in s.note && "never to groups" in s.note && "WhatsApp's own Reply" in s.note, s.note)
         assertEquals(listOf("On"), CallChoiceRules.whatsAppSheet(true).lit())
         assertEquals(true, CallChoiceRules.named(false, CallChoiceRules.ON))
     }
