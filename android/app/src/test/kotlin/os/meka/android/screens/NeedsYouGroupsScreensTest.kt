@@ -21,6 +21,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -186,6 +187,10 @@ class NeedsYouGroupsScreensTest {
                     // Walk-through 2026-11-22 A17 (g2a 8): an open group is one box as in the app (NeedsYouRoute), its
                     // rows on the head's surface and a rounded foot under the last, not a head over loose rows.
                     val box = needsYouBoxPieces()
+                    // Walk-through 2026-12-06 A15: one gold on the page, the first open group's lead (as NeedsYouRoute).
+                    val pageLead = os.meka.core.domain.NeedsYouPageGold.lead(
+                        decideLeads = NeedsYouGroup.DECIDE in shown && NeedsYouGroup.DECIDE in open,
+                        fyiLeads = NeedsYouGroup.FYI in shown && NeedsYouGroup.FYI in open, mailLeads = false)
                     shown.forEach { g ->
                         val o = g in open
                         NeedsYouGroupHeadView(
@@ -194,7 +199,8 @@ class NeedsYouGroupsScreensTest {
                         )
                         if (o && g == NeedsYouGroup.DECIDE) {
                             NeedsYouGroupLead(NeedsYouGroupRules.listsLead(listsCard.why), listsCard.yesLabel, { goThrough++ },
-                                box.inBox.testTag(NEEDS_YOU_LISTS_LEAD_TAG).padding(bottom = MekaSpace.xs))
+                                box.inBox.testTag(NEEDS_YOU_LISTS_LEAD_TAG).padding(bottom = MekaSpace.xs),
+                                gold = os.meka.core.domain.NeedsYouPageGold.isGold(pageLead, os.meka.core.domain.NeedsYouPageLead.DECIDE), markGold = true)
                             NeedsYouGroupFoot(foot, { footTaps++ }, box.inBox)
                             NeedsYouGroupBoxEnd()
                         }
@@ -203,7 +209,8 @@ class NeedsYouGroupsScreensTest {
                             NeedsYouGroupBoxEnd()
                         }
                         if (o && g == NeedsYouGroup.FYI) {
-                            NeedsYouGroupLead(NeedsYouGroupRules.FYI_LEAD, NeedsYouGroupRules.CLEAR_ALL, {}, box.inBox.padding(bottom = MekaSpace.xs))
+                            NeedsYouGroupLead(NeedsYouGroupRules.FYI_LEAD, NeedsYouGroupRules.CLEAR_ALL, {}, box.inBox.padding(bottom = MekaSpace.xs),
+                                gold = os.meka.core.domain.NeedsYouPageGold.isGold(pageLead, os.meka.core.domain.NeedsYouPageLead.FYI), markGold = true)
                             pg.of(fyi).forEachIndexed { i, f -> NeedsYouFyiRowView(f, {}, box.row(i == 0)) }
                             NeedsYouPager(pg, { page = it }, box.inBox)
                             NeedsYouGroupBoxEnd()
@@ -260,6 +267,22 @@ class NeedsYouGroupsScreensTest {
         }
     }
 
+    /**
+     * Walk-through 2026-12-06 A15 (g1b 2): the groups screen drew the filled gold All chip, the filled Go through and the
+     * gold "37 held for later ›", and opening FYI added a filled Clear all. Every one of them is marked; exactly one is
+     * gold, and it is [goldText]'s.
+     */
+    private fun assertOneGold(name: String, goldText: String, marked: Int) {
+        val lit = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (lit.size != 1) fail("$name: ${lit.size} gold things on the page, not one")
+        val goldAt = compose.onAllNodes(hasText(goldText), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.center }
+        if (goldAt.none { lit[0].boundsInRoot.contains(it) }) fail("$name: the gold one isn't $goldText")
+        val all = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (all < marked) fail("$name: only $all of the page's $marked chips, leads and links checked for gold")
+    }
+
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         listOf(NeedsYouGroup.DECIDE, NeedsYouGroup.MESSAGES).forEach { assertJoined(name, it) }
@@ -287,6 +310,8 @@ class NeedsYouGroupsScreensTest {
         messages.forEach { if (it.time >= until) fail("$name: ${it.name}'s ${it.time} is after work ends at $until, under \"$foot\"") }
         if (messages.map { it.line }.toSet().size != messages.size) fail("$name: two chats show the same preview")
         if (fyi.map { it.what }.toSet().size != fyi.size) fail("$name: two FYI rows say the same thing")
+        // The chips (each marked), Go through and the foot.
+        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer).size + 2)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name"))
         compose.onAllNodes(hasText("Go through"))[0].performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag(NEEDS_YOU_FOOT_TAG).performSemanticsAction(SemanticsActions.OnClick)
@@ -306,6 +331,8 @@ class NeedsYouGroupsScreensTest {
         if (pageLines != 1) fail("$name: \"1–5 of 7\" shows $pageLines times, not once")
         if (onScreen("Nothing here needs a reply")) fail("$name: FYI's lead says what FYI means again")
         if (!onScreen(NeedsYouGroupRules.FYI_LEAD)) fail("$name: FYI's lead is missing")
+        // FYI opened under To decide: its Clear all is outlined in the strong ink, Go through keeps the gold.
+        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer).size + 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name-fyi-open"))
         if (compose.onAllNodesWithTag(NEEDS_YOU_PAGER_TAG).fetchSemanticsNodes().isEmpty()) fail("$name: no pager under FYI")
         // Walk-through 2026-11-15 A20: the pager's ‹ › take the tap on a whole 48 × 48, not only their 32 dp circles.

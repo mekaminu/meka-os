@@ -672,6 +672,8 @@ struct MailNeedsPill: View {
     var quiet: Bool = false
     /// Junk fix slice 2: Bin & block on a possible scam wears the critical colour.
     var critical: Bool = false
+    /// Walk-through 2026-12-06 A15: the strong ink instead of gold (a renewal's Add, never Needs you's lead).
+    var strong: Bool = false
     let spoken: String
     let action: () -> Void
 
@@ -679,7 +681,7 @@ struct MailNeedsPill: View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
+            .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : (strong ? palette.textPrimary : palette.accent)))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(palette.surface, in: Capsule())
             .accessibilityLabel(spoken)
@@ -957,7 +959,7 @@ private struct MailFindRowView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(row.spoken)
             HStack(spacing: MekaSpace.xs) {
-                MailNeedsPill(label: row.addLabel, palette: palette,
+                MailNeedsPill(label: row.addLabel, palette: palette, strong: !NeedsYouPageGold.shared.RENEWAL_ADD_IS_GOLD,
                               spoken: row.addSpoken, action: add)
                 MailNeedsPill(label: row.notNeededLabel, palette: palette, quiet: true,
                               spoken: row.notNeededSpoken, action: notNeeded)

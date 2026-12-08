@@ -303,6 +303,10 @@ class NeedsYouMailScreensTest {
                 if ((lead.left - h.left) / dp < 7.5f || (h.right - lead.right) / dp < 7.5f)
                     fail("$name: the ten-minute inbox's strip isn't 8 dp in from Mail to answer's sides")
             }
+        // Walk-through 2026-12-06 A15 (g1a 2): Mail's filled Start sat under To decide's gold answer; the page keeps one gold.
+        val lit = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true),
+            useUnmergedTree = true).fetchSemanticsNodes().size
+        if (lit > 1) fail("$name: $lit gold things on Needs you around Mail to answer, not one")
         list.performScrollToKey("${NeedsYouGroup.MAIL.id}-box-end")
         turns()
         val top = head()?.bottom ?: Float.NEGATIVE_INFINITY

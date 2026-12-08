@@ -5616,6 +5616,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-06 A15: To decide keeps gold to its first answer; the rest outlined in the strong ink.
         XCTAssertFalse(NeedsYouDecideGold.shared.anyGoldBesideLead())
         XCTAssertEqual(NeedsYouDecideGold.shared.goldCount(answers: 3), 1)
+        // Walk-through 2026-12-06 A15: Needs you keeps one gold, the first open group's lead; chips, foot and Adds never.
+        XCTAssertFalse(NeedsYouPageGold.shared.anyGoldBesideLead())
+        let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
+        XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
+        XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))
         let biscuits = try await core.addHabitToList(title: "No biscuits", avoid: true, list: "All day", perWeek: 7, remindAt: nil)
         _ = try await core.addHabitToList(title: "Long walk", avoid: false, list: "Weekend", perWeek: 2, remindAt: KotlinInt(int: 540))
         let today = core.goalsView.value.today

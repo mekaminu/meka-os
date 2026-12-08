@@ -671,9 +671,11 @@ internal fun MailNeedsPill(
      * To a day… chips and every mail card's pills, through [MailCardPill]).
      */
     touch: Boolean = false,
+    /** Walk-through 2026-12-06 A15: the strong ink instead of gold (a renewal's Add, which is never Needs you's lead). */
+    strong: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val color = when { !enabled -> Meka.colors.textTertiary; critical -> Meka.colors.critical; quiet -> Meka.colors.textSecondary; else -> Meka.colors.accent }
+    val color = when { !enabled -> Meka.colors.textTertiary; critical -> Meka.colors.critical; quiet -> Meka.colors.textSecondary; strong -> Meka.colors.textPrimary; else -> Meka.colors.accent }
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.itemMeta, color = color,
@@ -702,8 +704,9 @@ internal fun MailNeedsPill(
 internal fun MailCardPill(
     label: String, spoken: String, quiet: Boolean = false, enabled: Boolean = true, critical: Boolean = false,
     fill: androidx.compose.ui.graphics.Color? = null,
+    strong: Boolean = false,
     onClick: () -> Unit,
-) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, fill = fill, touch = true, onClick = onClick)
+) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, fill = fill, touch = true, strong = strong, onClick = onClick)
 
 /**
  * Inbox autopilot, slice 6b-3: "Time to chase" in Needs you — each Waiting for item made from an email whose chase day
@@ -969,7 +972,8 @@ private fun MailFindRowView(
             Modifier.padding(top = MekaSpace.xxs),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            MailCardPill(row.addLabel, spoken = row.addSpoken, onClick = onAdd)
+            // Walk-through 2026-12-06 A15: Add in the strong ink; the page's one gold is a group's lead.
+            MailCardPill(row.addLabel, spoken = row.addSpoken, strong = !os.meka.core.domain.NeedsYouPageGold.RENEWAL_ADD_IS_GOLD, onClick = onAdd)
             MailCardPill(row.notNeededLabel, spoken = row.notNeededSpoken, quiet = true, onClick = onNotNeeded)
             row.waitPill?.let { pill ->
                 MailCardPill(pill, spoken = row.waitSpoken ?: pill, quiet = true, onClick = { waitOpen = !waitOpen })

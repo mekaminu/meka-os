@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import os.meka.android.ask.litGold
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +143,7 @@ internal fun NeedsYouHeaderAction(label: String, onClick: () -> Unit) {
     )
 }
 
-/** All · Decide 2 · Reply 4 · FYI 4 · Mail: the chips, the chosen one in gold; on a narrow screen the last ones wrap to a second line, never cut to "M". */
+/** All · Decide 2 · Reply 4 · FYI 4 · Mail: the chips, the chosen one filled with the strong ink; on a narrow screen the last ones wrap to a second line, never cut to "M". */
 @Composable
 internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, onPick: (NeedsYouFilter) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberMekaHaptics()
@@ -156,14 +157,17 @@ internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, on
     ) {
         chips.forEach { c ->
             val on = c.filter == chosen
-            val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surface, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-bg")
-            val fg by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-fg")
+            // Walk-through 2026-12-06 A15: the chosen chip is filled with the strong ink, not gold; the page's one gold is a lead.
+            val litFill = if (os.meka.core.domain.NeedsYouPageGold.CHIP_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+            val litInk = if (os.meka.core.domain.NeedsYouPageGold.CHIP_IS_GOLD) Meka.colors.onAccent else Meka.colors.surface
+            val bg by animateColorAsState(if (on) litFill else Meka.colors.surface, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-bg")
+            val fg by animateColorAsState(if (on) litInk else Meka.colors.textPrimary, MekaMotion.themeBlend(Meka.reducedMotion), label = "ny-chip-fg")
             // Walk-through 2026-12-01 A21: the 34 dp pill is drawn inside a whole 48 dp tap that bleeds into the gaps above
             // and below it, so the row keeps its height and nothing under it moves.
             Box(
                 Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.RadioButton) { if (!on) { haptics.light(); onPick(c.filter) } }
-                    .semantics { selected = on }
+                    .semantics { selected = on; litGold = on && os.meka.core.domain.NeedsYouPageGold.CHIP_IS_GOLD }
                     .testTag(needsYouChipTag(c.filter))
                     .wrapContentHeight(Alignment.CenterVertically)
                     .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg),

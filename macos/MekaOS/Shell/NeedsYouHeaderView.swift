@@ -93,7 +93,7 @@ struct NeedsYouHeaderView: View {
     }
 }
 
-/// All · Decide 2 · Reply 4 · FYI 4 · Mail: one line of chips, the chosen one gold (the colour blends on the theme
+/// All · Decide 2 · Reply 4 · FYI 4 · Mail: one line of chips, the chosen one filled with the strong ink (the colour blends on the theme
 /// spring; instant with reduced motion). Each shows only its section; All everything. ⌥⌘1–5 pick them in order.
 struct NeedsYouChipsView: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -113,9 +113,10 @@ struct NeedsYouChipsView: View {
                 } label: {
                     Text(chip.label)
                         .font(on ? MekaType.captionStrong : MekaType.caption).lineLimit(1)
-                        .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
+                        // Walk-through 2026-12-06 A15: the chosen chip is filled with the strong ink, not gold.
+                        .foregroundStyle(on ? (NeedsYouPageGold.shared.CHIP_IS_GOLD ? palette.onAccent : palette.surface) : palette.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .background(on ? palette.accent : palette.surface, in: Capsule())
+                        .background(on ? (NeedsYouPageGold.shared.CHIP_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surface, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(MekaPressStyle())

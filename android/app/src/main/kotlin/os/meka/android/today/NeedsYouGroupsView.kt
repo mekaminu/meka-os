@@ -80,6 +80,7 @@ internal const val NEEDS_YOU_LISTS_LEAD_TAG = "needs-you-lists-lead"
 internal const val NEEDS_YOU_MAIL_ROW_TAG = "needs-you-mail-row"
 internal const val NEEDS_YOU_SCHOOL_SUMMARY_TAG = "needs-you-school-summary"
 internal const val NEEDS_YOU_MAIL_LEAD_TAG = "needs-you-mail-lead"
+internal const val NEEDS_YOU_FYI_LEAD_TAG = "needs-you-fyi-lead"
 
 /** A group lead's line, laid at its dot. */
 internal const val NEEDS_YOU_GROUP_LEAD_LINE_TAG = "needs-you-group-lead-line"
@@ -211,9 +212,9 @@ internal fun NeedsYouGroupLead(
     line: String, button: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     /** A quiet second answer before the gold one (the ten-minute inbox's Not today), or null. */
     second: String? = null, onSecond: () -> Unit = {},
-    /** False while To decide holds an answer to give (`NeedsYouGroupRules.listsLeadGold`): the pill is outlined in gold. */
+    /** False while it is not the page's one gold (`NeedsYouGroupRules.listsLeadGold`, `NeedsYouPageGold`): outlined in the strong ink. */
     gold: Boolean = true,
-    /** True for To decide's From your lists row, whose pill the screen test checks for gold (A15). */
+    /** True for a lead whose pill the screen test checks for gold (A15): From your lists, FYI's Clear all, Mail's Start. */
     markGold: Boolean = false,
 ) {
     val haptics = rememberMekaHaptics()
@@ -256,7 +257,7 @@ internal fun NeedsYouGroupLead(
 }
 
 /**
- * A group's gold foot line (slice 2): To decide's "At work until 17:30 · 37 held for later ›", where the "While you were
+ * A group's foot line (slice 2; the strong ink since A15): To decide's "At work until 17:30 · 37 held for later ›", where the "While you were
  * at work" card was. A full 48 dp tap with a light haptic opens the after-work summary; nothing is cleared or marked read.
  */
 @Composable
@@ -267,7 +268,13 @@ internal fun NeedsYouGroupFoot(line: String, onClick: () -> Unit, modifier: Modi
             .clickable(role = Role.Button) { haptics.light(); onClick() }
             .padding(horizontal = MekaSpace.xxs),
         contentAlignment = Alignment.CenterStart,
-    ) { Text(needsShown(line), style = MekaType.caption, color = Meka.colors.accent, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    ) {
+        // Walk-through 2026-12-06 A15: the held-for-later line reads in the strong ink; the page's one gold is a lead.
+        Text(needsShown(line), style = MekaType.caption,
+            color = if (os.meka.core.domain.NeedsYouPageGold.FOOT_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { litGold = os.meka.core.domain.NeedsYouPageGold.FOOT_IS_GOLD })
+    }
 }
 
 /**

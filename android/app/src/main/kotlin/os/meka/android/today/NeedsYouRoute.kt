@@ -710,6 +710,14 @@ internal fun NeedsYouColumn(
     val schoolPg = NeedsYouGroupRules.page(schoolNeeds?.every?.size ?: 0, schoolPage)
     // Slice 2b: the ten-minute inbox is Mail to answer's lead line with Start while it is due and not under way.
     val mailLead = NeedsYouGroupRules.mailLead(mailMoment != null, mailMomentSession != null)
+    // Walk-through 2026-12-06 A15: one gold on the page (both columns of the open Fold are one screen): the first open
+    // group's lead, top to bottom; a lead under it is outlined in the strong ink.
+    fun openOnPage(g: NeedsYouGroup): Boolean = boxed && NeedsYouGroupRules.shows(filter, g) && g in openGroups
+    val pageLead = os.meka.core.domain.NeedsYouPageGold.lead(
+        decideLeads = openOnPage(NeedsYouGroup.DECIDE) && decideCount > 0,
+        fyiLeads = openOnPage(NeedsYouGroup.FYI) && fyiChats.isNotEmpty(),
+        mailLeads = openOnPage(NeedsYouGroup.MAIL) && mailLead != null,
+    )
     val toggleGroup: (NeedsYouGroup) -> Unit = { g -> openGroups = NeedsYouGroupRules.toggle(openGroups, g) }
     fun headOf(g: NeedsYouGroup): os.meka.core.domain.NeedsYouGroupHead {
         val open = g in openGroups
@@ -1282,7 +1290,8 @@ internal fun NeedsYouColumn(
             item(key = "fyi-lead") {
                 NeedsYouGroupLead(NeedsYouGroupRules.FYI_LEAD, NeedsYouGroupRules.CLEAR_ALL, {
                     fyiChats.forEach { moves.onTriageChat(it, ChatFinishTap.DONE) }
-                }, Modifier.animateItem().then(inBoxLead).padding(bottom = MekaSpace.xs))
+                }, Modifier.animateItem().then(inBoxLead).testTag(NEEDS_YOU_FYI_LEAD_TAG).padding(bottom = MekaSpace.xs),
+                    gold = os.meka.core.domain.NeedsYouPageGold.isGold(pageLead, os.meka.core.domain.NeedsYouPageLead.FYI), markGold = true)
             }
             fyiPg.of(fyiChats).forEachIndexed { i, chat ->
                 item(key = "fyi-${chat.key}") {
@@ -1335,6 +1344,7 @@ internal fun NeedsYouColumn(
                 NeedsYouGroupLead(mailLead, NeedsYouGroupRules.MAIL_START, {
                     mailScope.launch { runCatching { core.startMailMoment() } }
                 }, Modifier.animateItem().then(inBox).testTag(NEEDS_YOU_MAIL_LEAD_TAG).padding(bottom = MekaSpace.xs),
+                    gold = os.meka.core.domain.NeedsYouPageGold.isGold(pageLead, os.meka.core.domain.NeedsYouPageLead.MAIL), markGold = true,
                     second = os.meka.core.domain.MailMomentRules.NOT_TODAY, onSecond = {
                         mailScope.launch {
                             val said = runCatching { core.notTodayMailMoment() }.getOrNull() ?: return@launch

@@ -307,7 +307,21 @@ struct NeedsYouView: View {
         .padding(.bottom, MekaSpace.xs)
     }
 
+    /// Walk-through 2026-12-06 A15: Needs you's one gold, the first open group's lead, top to bottom; a lead under it is
+    /// outlined in the strong ink.
+    private func pageLead(_ f: NeedsYouGroupFacts) -> NeedsYouPageLead? {
+        let present = NeedsYouGroupRules.shared.present(facts: f, filter: filter)
+        let open = openGroups
+        func opened(_ g: NeedsYouGroup) -> Bool { present.contains(g) && open.contains(g) }
+        let mailDue = NeedsYouGroupRules.shared.mailLead(momentDue: model.mailMoment != nil,
+                                                         running: model.mailMomentSession != nil) != nil
+        return NeedsYouPageGold.shared.lead(decideLeads: opened(.decide) && f.decideCount > 0,
+                                            fyiLeads: opened(.fyi) && !f.fyi.isEmpty,
+                                            mailLeads: opened(.mail) && mailDue)
+    }
+
     @ViewBuilder private func contents(_ group: NeedsYouGroup, facts f: NeedsYouGroupFacts, chats: [TriageChat]) -> some View {
+        let lead = pageLead(f)
         switch group {
         case .school:
             // School emails first, slice 1b: the school's emails as Mail to answer's thin rows, five a page.
@@ -322,7 +336,8 @@ struct NeedsYouView: View {
         case .fyi:
             let fyi = NeedsYouLayoutRules.shared.fyi(chats: chats)
             NeedsYouGroupLeadView(line: NeedsYouGroupRules.shared.FYI_LEAD, button: NeedsYouGroupRules.shared.CLEAR_ALL,
-                                  palette: palette) { model.clearFyiChats(fyi) }
+                                  palette: palette, action: { model.clearFyiChats(fyi) },
+                                  gold: NeedsYouPageGold.shared.isGold(lead: lead, group: .fyi))
             let page = NeedsYouGroupRules.shared.page(total: Int32(fyi.count), page: Int32(fyiPage),
                                                       size: NeedsYouGroupRules.shared.PAGE_SIZE)
             NeedsYouFyiRowsView(palette: palette, chats: needsYouPageRows(fyi, page), firstIndex: 0, boxed: true)
@@ -338,7 +353,8 @@ struct NeedsYouView: View {
                                                              running: model.mailMomentSession != nil) {
                 NeedsYouGroupLeadView(line: lead, button: NeedsYouGroupRules.shared.MAIL_START, palette: palette,
                                       action: { model.startMailMoment() },
-                                      second: MailMomentRules.shared.NOT_TODAY, onSecond: { model.notTodayMailMoment() })
+                                      second: MailMomentRules.shared.NOT_TODAY, onSecond: { model.notTodayMailMoment() },
+                                      gold: NeedsYouPageGold.shared.isGold(lead: lead, group: .mail))
                     .accessibilityIdentifier("needs-you-mail-lead")
             }
             if model.mailMomentSession != nil { MailMomentView(palette: palette, firstIndex: 0) }

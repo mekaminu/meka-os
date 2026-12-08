@@ -114,7 +114,7 @@ struct NeedsYouGroupLeadView: View {
     let action: () -> Void
     var second: String? = nil
     var onSecond: () -> Void = {}
-    /// False while To decide holds an answer to give (`NeedsYouGroupRules.listsLeadGold`): the pill is outlined in gold.
+    /// False while it isn't the page's one gold (`NeedsYouGroupRules.listsLeadGold`, `NeedsYouPageGold`): outlined in the strong ink.
     var gold: Bool = true
 
     var body: some View {
@@ -151,7 +151,7 @@ struct NeedsYouGroupLeadView: View {
     }
 }
 
-/// To decide's gold foot line, where the "While you were at work" card was: a click opens the after-work summary;
+/// To decide's foot line (the strong ink since A15), where the "While you were at work" card was: a click opens the after-work summary;
 /// nothing is cleared or marked read.
 struct NeedsYouGroupFootView: View {
     let line: String
@@ -163,7 +163,9 @@ struct NeedsYouGroupFootView: View {
             MekaHaptics.light()
             action()
         } label: {
-            Text(line).font(MekaType.caption).foregroundStyle(palette.accent).lineLimit(2)
+            // Walk-through 2026-12-06 A15: the held-for-later line reads in the strong ink; the page's one gold is a lead.
+            Text(line).font(MekaType.caption)
+                .foregroundStyle(NeedsYouPageGold.shared.FOOT_IS_GOLD ? palette.accent : palette.textPrimary).lineLimit(2)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 .contentShape(Rectangle())
         }
