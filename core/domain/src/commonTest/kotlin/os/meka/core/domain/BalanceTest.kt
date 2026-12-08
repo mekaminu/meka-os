@@ -107,10 +107,11 @@ class BalanceTest {
         // Walk-through 2026-12-01 A9 (g4b 3): the part inside his hours isn't "Your work hours" under "… of your 40 h 30".
         assertTrue(row(v, BalanceArea.WORK).items.none { it.startsWith("Your work hours") })
         assertEquals(listOf("Inside your hours · 39 h 30", "Client call · Mon · 30 min"), row(v, BalanceArea.WORK).items)
-        // Over his target, the bar is lit with the status.
+        // Over his target: said in strong ink, never gold (walk-through 2026-12-06 A14: gold is only a good week).
         val over = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, mapOf(BalanceArea.WORK to 35 * 60), childOf)
-        assertTrue(row(over, BalanceArea.WORK).lit)
-        assertTrue(row(over, BalanceArea.WORK).barLit)
+        assertTrue(row(over, BalanceArea.WORK).over)
+        assertFalse(row(over, BalanceArea.WORK).lit)
+        assertFalse(row(over, BalanceArea.WORK).barLit)
     }
 
     @Test
@@ -130,7 +131,8 @@ class BalanceTest {
         val w = row(v, BalanceArea.WORK)
         assertEquals("40 h of 35 h", w.line)
         assertEquals("5 h over", w.status)
-        assertTrue(w.lit)
+        assertTrue(w.over)
+        assertFalse(w.lit)
         assertFalse(w.defaultTarget)
         assertEquals("2 of 3 targets met · work 5 h over", v.line)
         assertEquals("6 h of 10 h", row(v, BalanceArea.FAMILY).line)
@@ -180,6 +182,15 @@ class BalanceTest {
         val w = row(v, BalanceArea.WORK)
         assertEquals("Last 4 weeks · never over · about 40 h a week", w.trendLine)
         assertTrue(w.spoken.endsWith("Last 4 weeks · never over · about 40 h a week"))
+        // Walk-through 2026-12-06 A14 (g3a 4): with a 35 h target work is over every week; those weeks are over, not lit,
+        // while Health's met weeks stay the only gold.
+        val tight = BalanceRules.view(mon, at(mon + 7, 9), cal, work, events, habits, mapOf(BalanceArea.WORK to 35 * 60), childOf, weeks)
+        val tw = row(tight, BalanceArea.WORK)
+        assertTrue(tw.trend.any { tw.weekOver(it) })
+        assertTrue(tw.trend.none { tw.weekLit(it) })
+        val th = row(tight, BalanceArea.HEALTH)
+        assertEquals(listOf(false, true, false, true), th.trend.map { th.weekLit(it) })
+        assertTrue(th.trend.none { th.weekOver(it) })
     }
 
     @Test

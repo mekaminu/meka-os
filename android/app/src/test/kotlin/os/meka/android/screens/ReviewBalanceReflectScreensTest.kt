@@ -384,7 +384,11 @@ class ReviewBalanceReflectScreensTest {
         }
         // Walk-through 2026-12-01 A9 (g4b 3): "Your work hours" is never the split's name under "… of your 40 h 30".
         if (onScreen("Your work hours")) fail("$name: \"Your work hours\" names the split under \"${workRow.line}\"")
-        if (!workRow.lit && workRow.barLit) fail("$name: work's bar is gold within his hours")
+        if (workRow.barLit) fail("$name: work's bar is gold")
+        // Walk-through 2026-12-06 A14 (g3a 4): gold is only ever a good week, so no work status or over week is gold.
+        if (workRow.lit) fail("$name: work's \"${workRow.status}\" is gold")
+        if (workRow.trend.any { workRow.weekLit(it) }) fail("$name: a work week is gold in the trend")
+        b.rows.forEach { r -> if (r.trend.any { r.weekLit(it) && r.weekOver(it) }) fail("$name: ${r.label} draws a week both met and over") }
         scrollTo("Targets")
         // A11: a part already on screen shoots the same picture as the shot before it, which shows it; no copy is kept.
         var last = "$name-balance"

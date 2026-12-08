@@ -7,7 +7,7 @@ private func balanceShown(_ line: String) -> String {
 }
 
 /// Balance view in Review on the Mac (V2, slice 1), like the Fold's: the reviewed week's time across Work, Family,
-/// Health and Self, each with its bar against his target, a status ("Met" or work's "3 h over" in the accent) and what
+/// Health and Self, each with its bar against his target, a status ("Met" in the accent, work's "3 h over" in strong ink) and what
 /// counted; "Targets ›" unfolds a row per area with a menu of its choices (synced with the Fold;
 /// week 5 A17, they were chips). Only Strings and Ints cross to the core.
 ///
@@ -208,7 +208,8 @@ private struct BalanceRowView: View {
                 Spacer()
                 if let s = row.status {
                     Text(s).font(MekaType.itemMeta)
-                        .foregroundStyle(row.lit ? palette.accent : palette.textSecondary)
+                        // Walk-through 2026-12-06 A14: gold is only a met target; work over says so in strong ink.
+                        .foregroundStyle(row.lit ? palette.accent : row.over ? palette.textPrimary : palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: s)
                 }
@@ -218,7 +219,8 @@ private struct BalanceRowView: View {
                     // Walk-through 2026-12-06 A14: the empty track seen in Light.
                     Capsule().fill(palette.barTrack(dark: scheme == .dark))
                     // Walk-through A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit).
-                    Capsule().fill(row.barLit ? palette.accent : palette.textSecondary).frame(width: geo.size.width * shown)
+                    Capsule().fill(row.barLit ? palette.accent : row.over ? palette.textPrimary : palette.textSecondary)
+                        .frame(width: geo.size.width * shown)
                         .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: row.barLit)
                 }
             }
@@ -246,7 +248,8 @@ private struct BalanceRowView: View {
     }
 }
 
-/// Slice 2: the last four weeks as four small bars (oldest first), the met ones (work: over) in the accent, a hairline
+/// Slice 2: the last four weeks as four small bars (oldest first), the met ones in the accent (work's over weeks in
+/// strong ink, walk-through 2026-12-06 A14: gold never means over), a hairline
 /// at the target and each week's Monday under its bar. Bars rise one after another on appear and glide to a new week;
 /// Reduce Motion sets them. Quality gate slice 64: a week with any time keeps a 2 pt sliver, as on the Fold.
 private struct BalanceTrendView: View {
@@ -266,7 +269,7 @@ private struct BalanceTrendView: View {
                         Rectangle().fill(palette.textTertiary.opacity(0.5)).frame(height: 1)
                             .offset(y: -barHeight * CGFloat(row.trendTargetPct) / 100)
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(w.met ? palette.accent : palette.textTertiary)
+                            .fill(row.weekLit(w: w) ? palette.accent : row.weekOver(w: w) ? palette.textPrimary : palette.textTertiary)
                             .frame(width: 18, height: risen ? max(barHeight * CGFloat(w.pct) / 100, w.pct > 0 ? 2 : 0) : 0)
                             .animation(
                                 reduceMotion ? nil : MekaMotion.replan(reduced: false).delay(0.04 * Double(i)),

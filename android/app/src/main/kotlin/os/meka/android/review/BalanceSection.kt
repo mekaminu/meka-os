@@ -67,7 +67,7 @@ private fun shown(line: String): String = LoneWordGlue.kept(DurationGlue.kept(li
 
 /**
  * Balance view in the weekly review (V2, slice 1): the reviewed week's time across Work, Family, Health and Self, each
- * with its bar against his target, a status ("Met" in the accent, "2 h short", "3 h over" for work in the accent) and
+ * with its bar against his target, a status ("Met" in the accent, "2 h short", "3 h over" for work in strong ink) and
  * what counted; "Targets ›" unfolds a card row per area ("Family" · "8 h a week") opening a sheet of its choices
  * (synced; week 5 A17, they were chips). The sources line says what is counted.
  *
@@ -115,12 +115,15 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
     val fill = remember(r.area) { Animatable(if (reduced) r.pct / 100f else 0f) }
     LaunchedEffect(r.pct) { fill.animateTo(r.pct / 100f, MekaMotion.replan(reduced)) }
     val statusColor by animateColorAsState(
-        if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "balance-status",
+        // Walk-through 2026-12-06 A14 (g3a 4): gold is only a met target; work over its target says so in strong ink.
+        when { r.lit -> Meka.colors.accent; r.over -> Meka.colors.textPrimary; else -> Meka.colors.textSecondary },
+        MekaMotion.appear(reduced), label = "balance-status",
     )
     // Walk-through 2026-11-22 A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit), as a full
     // gold bar read as met beside "0 of 3 targets met".
     val barColor by animateColorAsState(
-        if (r.barLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.themeBlend(reduced), label = "balance-bar",
+        when { r.barLit -> Meka.colors.accent; r.over -> Meka.colors.textPrimary; else -> Meka.colors.textSecondary },
+        MekaMotion.themeBlend(reduced), label = "balance-bar",
     )
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +155,8 @@ internal val TREND_BAR_CORNER = 2.dp
 internal val TREND_BAR_MIN = 2.dp
 
 /**
- * Slice 2: the last four weeks as four small bars (oldest first), the met ones (work: over) in the accent, a hairline at
+ * Slice 2: the last four weeks as four small bars (oldest first), the met ones in the accent (work's over weeks in strong
+ * ink, walk-through 2026-12-06 A14: gold never means over), a hairline at
  * the target, each week's Monday under its bar. Bars rise one after another on appear and glide to a new week; reduced
  * motion sets them.
  */
@@ -168,7 +172,8 @@ private fun TrendBars(r: BalanceRow) {
                 rise.animateTo(w.pct / 100f, MekaMotion.replan(reduced))
             }
             val color by animateColorAsState(
-                if (w.met) Meka.colors.accent else Meka.colors.textTertiary, MekaMotion.themeBlend(reduced), label = "trend-bar",
+                when { r.weekLit(w) -> Meka.colors.accent; r.weekOver(w) -> Meka.colors.textPrimary; else -> Meka.colors.textTertiary },
+                MekaMotion.themeBlend(reduced), label = "trend-bar",
             )
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.BottomCenter) {

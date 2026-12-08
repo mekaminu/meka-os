@@ -130,7 +130,11 @@ data class BalanceRow(
     val line: String,
     /** "Met", "1 h 30 to go", "2 h short", "3 h over", "Within your hours"; null with nothing to say. */
     val status: String?,
-    /** The status in the accent: a target met, or work over its target. */
+    /**
+     * The status in the accent: a target met. Walk-through 2026-12-06 A14 (g3a 4, g3b 11): work over its target was lit
+     * too, so gold meant "over" on Work and "met" on the rows beside it; gold is now only ever a good week, and work
+     * over says so in strong ink ([over]).
+     */
     val lit: Boolean,
     /** Up to [BalanceRules.MAX_ITEMS] of what counted, biggest first: "Football U10s · Sat · 1 h 30". */
     val items: List<String>,
@@ -151,7 +155,16 @@ data class BalanceRow(
      * not anything is met, so it stays neutral unless he went over; a full gold bar beside "0 of 3 targets met" read as met.
      */
     val barLit: Boolean = true,
-)
+) {
+    /** A14: work over its target (the status, the bar and the over weeks in strong ink, never the accent). */
+    val over: Boolean get() = area == BalanceArea.WORK && targetMin > 0 && minutes > targetMin
+
+    /** A14: [w] of this row's trend in the accent: a met week; work's over weeks never are (see [weekOver]). */
+    fun weekLit(w: BalanceWeek): Boolean = w.met && area != BalanceArea.WORK
+
+    /** A14: [w] is a week work went over its target, drawn in strong ink. */
+    fun weekOver(w: BalanceWeek): Boolean = w.met && area == BalanceArea.WORK
+}
 
 data class BalanceView(
     val weekStart: Long,
@@ -517,7 +530,7 @@ object BalanceRules {
             val n = minutes.getValue(a)
             val pct = if (target <= 0) (if (n > 0) 100 else 0) else (n * 100 / target).coerceIn(0, 100)
             val (status, lit) = when {
-                a == BalanceArea.WORK && target > 0 && n > target -> "${hours(n - target)} over" to true
+                a == BalanceArea.WORK && target > 0 && n > target -> "${hours(n - target)} over" to false
                 a == BalanceArea.WORK -> (if (target == 0) null else if (isCurrent) "Within your hours so far" else "Within your hours") to false
                 n >= target -> "Met" to true
                 isCurrent -> "${hours(target - n)} to go" to false
@@ -540,7 +553,7 @@ object BalanceRules {
                 "${a.label}: ${spokenHours(n)} of ${spokenHours(target)}" + (status?.let { ", ${it.lowercase()}" } ?: "") +
                     (trendLine?.let { ". $it" } ?: ""),
                 weeks, targetPct, trendLine,
-                barLit = a != BalanceArea.WORK || lit,
+                barLit = a != BalanceArea.WORK,
             )
         }
         val others = rows.filter { it.area != BalanceArea.WORK }
@@ -548,7 +561,7 @@ object BalanceRules {
         val workRow = rows.first { it.area == BalanceArea.WORK }
         val line = listOfNotNull(
             "$met of ${others.size} targets met" + if (isCurrent) " so far" else "",
-            workRow.status?.takeIf { workRow.lit }?.let { "work $it" },
+            workRow.status?.takeIf { workRow.over }?.let { "work $it" },
         ).joinToString(" · ")
         val notCounted = uncounted.takeIf { it > 0 }?.let { ShutdownRules.count(it, "event") + " not counted · no clear area" }
         val unclear = unclear(weekStart, nowMs, cal, events, childOf, chosen).take(MAX_UNCLEAR)
