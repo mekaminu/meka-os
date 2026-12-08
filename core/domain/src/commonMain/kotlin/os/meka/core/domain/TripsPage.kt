@@ -48,6 +48,13 @@ object TripsPageRules {
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: TripsView): Boolean = !blank(view)
 
+    /**
+     * Week 7 A15: "Next: Spain · Sat 24 Oct · 3 days" / "On a trip: Spain · day 2 of 5" said the first tile again (and the
+     * Trips card's first row the date), so no line sits under the header while the three numbers show
+     * ([LifePageRules.headerLine]); what an add or Undo did still says itself there.
+     */
+    fun headerLine(view: TripsView): String? = LifePageRules.headerLine(view.summary, showsTiles(view), blank(view))
+
     /** Whether the typed-times note sits under the cards: not on a blank page, where the card's one line says it. */
     fun showsNote(view: TripsView): Boolean = !blank(view)
 

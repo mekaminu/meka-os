@@ -143,4 +143,17 @@ class BinsPageTest {
         assertNull(BinsPageRules.binId("move:m1"))
         assertEquals("No black bin 29 Dec", BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF))
     }
+
+    /** Found and fixing, week 7, A15: "Next: Garden waste · Fri 23 Oct" said the first tile again word for word. */
+    @Test
+    fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {
+        val v = view(mon, bin("Green bin", 5, 1, d(10, 16)))
+        assertTrue(BinsPageRules.showsTiles(v))
+        assertEquals("Next: Green bin · Fri 16 Oct", v.summary)
+        assertNull(BinsPageRules.headerLine(v))
+        // A blank page says its one line in its raised card, not under the header.
+        val blank = view(mon)
+        assertFalse(BinsPageRules.showsTiles(blank))
+        assertNull(BinsPageRules.headerLine(blank))
+    }
 }

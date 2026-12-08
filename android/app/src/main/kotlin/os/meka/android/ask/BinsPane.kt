@@ -149,10 +149,13 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                         }
                     }
                 } else {
-                    val line = said?.takeIf { !it.refused && !addOpen }?.line ?: v.summary
+                    // Week 7 A15: the tiles are the numbers, said once; only what an add did says itself here.
+                    val line = said?.takeIf { !it.refused && !addOpen }?.line ?: BinsPageRules.headerLine(v)
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "bins-summary") { s ->
-                        Text(s, style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.appear(rememberAppearance(1)).semantics { liveRegion = LiveRegionMode.Polite })
+                        s?.let {
+                            Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
+                                modifier = Modifier.appear(rememberAppearance(1)).semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                     }
                 }
             }

@@ -117,12 +117,21 @@ struct PeopleSheet: View {
         .transition(.opacity)
     }
 
-    /// The summary always stays ("7 people · 1 to chase"); what an add did sits under it, with Undo for a promise or a
-    /// waiting-for (walk-through 2026-11-22 A6: the line used to take the summary's place, with no Undo).
+    /// The view's own line with no one yet; nil while the tiles count the people (week 7 A15).
+    private var headerLine: String? {
+        guard let people = model.people else { return PeopleRules.shared.EMPTY_LINE }
+        return PeoplePageRules.shared.headerLine(view: people)
+    }
+
+    /// What an add did sits under the header, with Undo for a promise or a waiting-for (walk-through 2026-11-22 A6);
+    /// the summary line shows only with no one yet (week 7 A15).
+
     private var summaryLines: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(model.people?.summary ?? PeopleRules.shared.EMPTY_LINE)
-                .font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            // Week 7 A15: with anyone on the page the tiles are the numbers, said once; no line repeats them here.
+            if let line = headerLine {
+                Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            }
             if let said {
                 HStack(spacing: MekaSpace.xs) {
                     Text(said).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)

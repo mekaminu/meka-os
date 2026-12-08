@@ -118,8 +118,9 @@ struct BinsSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        } else {
-            Text(said?.line ?? v?.summary ?? BinRules.shared.EMPTY_LINE)
+        } else if let line = said?.line ?? v.flatMap({ rules.headerLine(view: $0) }) {
+            // Week 7 A15: the tiles are the numbers, said once; only what an add did says itself here.
+            Text(line)
                 .font(MekaType.caption).foregroundStyle(said?.refused == true ? palette.accent : palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)

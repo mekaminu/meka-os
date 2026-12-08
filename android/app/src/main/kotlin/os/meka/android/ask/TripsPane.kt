@@ -218,8 +218,9 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                             haptics.tick(); addChosen = TripsPageRules.ADD_TRIP; said = null; addOpen = true
                         }
                     } else {
-                        Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "trips-summary") { s ->
-                            Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
+                        // Week 7 A15: the tiles are the numbers, said once; no line repeats them here.
+                        Crossfade(TripsPageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "trips-summary") { s ->
+                            s?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                         }
                     }
                     val line = if (addOpen) null else said

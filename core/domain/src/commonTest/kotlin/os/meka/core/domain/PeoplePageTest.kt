@@ -124,4 +124,14 @@ class PeoplePageTest {
         assertEquals("Added to Waiting for: The drill back, from Alex", PeoplePageRules.addedLine("waiting", PeoplePageRules.Owed("Alex", "The drill back")))
         assertEquals("Added your promise: Tidy up", PeoplePageRules.addedLine("promise", PeoplePageRules.Owed(null, "Tidy up")))
     }
+
+    /** Found and fixing, week 7, A15: "4 people · 1 promise due" sat over the tiles "4 people" and "1 due or to chase". */
+    @Test
+    fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {
+        val v = view()
+        assertTrue(v.rows.isNotEmpty())
+        assertNull(PeoplePageRules.headerLine(v))
+        // With no one yet, the view's own line stays.
+        assertEquals(PeopleView.EMPTY.summary, PeoplePageRules.headerLine(PeopleView.EMPTY))
+    }
 }

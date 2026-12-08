@@ -50,6 +50,13 @@ object PeoplePageRules {
         else -> "Alex: the drill back"
     }
 
+    /**
+     * Week 7 A15: "7 people · 1 promise due · 1 to chase" sat over the tiles "7 people" and "2 due or to chase", so with
+     * anyone on the page no line sits under the header ([LifePageRules.headerLine]); what an add did still says itself
+     * there, with its Undo. With no one yet the view's own line stays.
+     */
+    fun headerLine(view: PeopleView): String? = LifePageRules.headerLine(view.summary, view.rows.isNotEmpty(), false)
+
     /** The key a person's row carries ("person:theo"); [personKey] gives it back. */
     fun rowKey(personKey: String): String = "person:$personKey"
     fun personKey(rowKey: String): String? = rowKey.takeIf { it.startsWith("person:") }?.removePrefix("person:")

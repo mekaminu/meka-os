@@ -46,6 +46,15 @@ object BinsPageRules {
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: BinsView): String = if (blank(view)) EMPTY_LINE else view.summary
 
+    /** Whether the three numbers show: not on a blank page. */
+    fun showsTiles(view: BinsView): Boolean = !blank(view)
+
+    /**
+     * Week 7 A15: "Next: Garden waste · Fri 23 Oct" said the first tile again word for word, so no line sits under the
+     * header while the three numbers show ([LifePageRules.headerLine]); what an add did still says itself there.
+     */
+    fun headerLine(view: BinsView): String? = LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
+
     const val ADD_BIN = "bin"
     const val ADD_ONE_OFF = "one-off"
     /** No field: the app opens its file picker for the council's bin calendar. */

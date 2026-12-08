@@ -209,4 +209,17 @@ class TripsPageTest {
         val on = page(listOf(bcn), d(11, 16)).cardAt(0).rowAt(0)
         assertEquals("Day 3 of 5", on.whenText)
     }
+
+    /** Found and fixing, week 7, A15: "Next: Barcelona · Sat 14 Nov · 5 days" sat over the tile "5 days to Barcelona". */
+    @Test
+    fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {
+        val v = TripRules.view(listOf(bcn), today, docs)
+        assertTrue(TripsPageRules.showsTiles(v))
+        assertNull(TripsPageRules.headerLine(v))
+        // On the trip, and with only past trips, the tiles say it too.
+        assertNull(TripsPageRules.headerLine(TripRules.view(listOf(bcn), d(11, 16), docs)))
+        assertNull(TripsPageRules.headerLine(TripRules.view(listOf(rome), today, docs)))
+        // A blank page says its one line in its raised card, not under the header.
+        assertNull(TripsPageRules.headerLine(TripRules.view(emptyList(), today, docs)))
+    }
 }

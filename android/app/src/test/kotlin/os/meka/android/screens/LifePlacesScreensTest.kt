@@ -165,7 +165,9 @@ class LifePlacesScreensTest {
         when (place) {
             Place.PEOPLE -> {
                 val v = core.peopleView.value
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 7 A15: with anyone in, the tiles are the numbers; no line under the header says them again.
+                if (v.rows.isEmpty()) ScreenShots.assertShows(compose, name, v.summary)
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' numbers said again under the header")
                 if (fill == Fill.EMPTY && v.summary != PeopleRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nobody in")
                 if (fill != Fill.EMPTY && v.rows.isEmpty()) fail("$name: no person shown with a promise in")
                 // The page shape (slice 2): the three numbers, and Coming up's first row (or Everyone's when nothing's coming).
@@ -394,9 +396,9 @@ class LifePlacesScreensTest {
         if (added.to != "Jordan") fail("$name: the promise went to \"${added.to}\", not Jordan")
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         ScreenShots.assertShows(compose, name, "Added your promise to Jordan: Lend the ladder")
-        // Walk-through 2026-11-22 A6: the summary stays over the added line (Casey's count fell with the Kept above, not
-        // with Jordan's promise), and the line has Undo, as Reading's does.
-        ScreenShots.assertShows(compose, name, core.peopleView.value.summary)
+        // Walk-through 2026-11-22 A6: the added line has Undo, as Reading's does; week 7 A15: no summary line repeats the
+        // tiles over it.
+        ScreenShots.assertNotDrawn(compose, name, core.peopleView.value.summary, "the tiles' numbers said again under the header")
         val undo = hasText("Undo") and hasClickAction()
         if (!shows(undo)) fail("$name: the added promise has no Undo")
         tap(p, name, "Undo", undo)

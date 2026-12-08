@@ -107,11 +107,12 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                 )
             }
             item(key = "summary") {
-                // Walk-through 2026-11-22 A6: the summary ("7 people · 1 to chase") always stays; what an add did sits under
-                // it, with Undo for a promise or a waiting-for, so the counts read against the line that changed them.
+                // Walk-through 2026-11-22 A6: what an add did sits under the header, with Undo for a promise or a
+                // waiting-for; the summary line shows only with no one yet (week 7 A15).
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "people-summary") { s ->
-                        Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
+                    // Week 7 A15: with anyone on the page the tiles are the numbers, said once; no line repeats them here.
+                    Crossfade(PeoplePageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "people-summary") { s ->
+                        s?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                     }
                     val line = if (addOpen || refused) null else said
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "people-said-line") { l ->

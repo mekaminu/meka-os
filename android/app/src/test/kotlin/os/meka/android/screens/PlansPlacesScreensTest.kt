@@ -193,7 +193,9 @@ class PlansPlacesScreensTest {
         when (place) {
             Place.TRIPS -> {
                 val v = core.tripsView.value
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 7 A15: a blank page says its line in its raised card; with trips, no line repeats the tiles.
+                if (TripsPageRules.blank(v)) ScreenShots.assertShows(compose, name, v.summary)
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the first tile said again under the header")
                 if (fill == Fill.EMPTY && v.summary != TripRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with no trips")
                 if (fill == Fill.MANY && v.rows.size != 3) fail("$name: ${v.rows.size} rows for three trips")
                 if (fill == Fill.MANY && v.rows.none { it.name == "Seville" }) fail("$name: Seville, the trip Trip lists packs for, isn't on Trips")
@@ -283,7 +285,9 @@ class PlansPlacesScreensTest {
             Place.BINS -> {
                 val v = core.binsView.value
                 ScreenShots.assertReadable(compose, name, v.rows.flatMap { listOf(it.name, it.line) }, mustShow = false)
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 7 A15: a blank page says its line in its raised card; with bins, no line repeats the first tile.
+                if (BinsPageRules.blank(v)) ScreenShots.assertShows(compose, name, BinsPageRules.summary(v))
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the first tile said again under the header")
                 if (fill == Fill.EMPTY && v.summary != BinRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with no bins")
                 if (fill == Fill.MANY && v.rows.size != 4) fail("$name: ${v.rows.size} rows for four bins")
                 // Slice 19: a start date just gone is this year's, so a Tuesday bin stays a Tuesday bin.
