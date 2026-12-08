@@ -70,6 +70,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/bins/cover-light-many.png](docs/screens/fold/bins/cover-light-many.png)
 - [fold/bins/inner-dark-empty.png](docs/screens/fold/bins/inner-dark-empty.png)
 - [fold/bins/inner-dark-many.png](docs/screens/fold/bins/inner-dark-many.png)
+- [fold/brief/cover-dark-ai-info.png](docs/screens/fold/brief/cover-dark-ai-info.png)
 - [fold/brief/cover-dark-empty.png](docs/screens/fold/brief/cover-dark-empty.png)
 - [fold/brief/cover-dark-got-it.png](docs/screens/fold/brief/cover-dark-got-it.png)
 - [fold/brief/cover-dark-many-foot.png](docs/screens/fold/brief/cover-dark-many-foot.png)
