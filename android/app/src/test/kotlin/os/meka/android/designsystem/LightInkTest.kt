@@ -26,8 +26,6 @@ class LightInkTest {
             val r = contrast(LightInk.small(light, dark = false), bg)
             assertTrue(r >= 4.5, "a small grey word is $r:1")
         }
-        // Why: the tertiary ink was under 4.5:1 on the page.
-        assertTrue(contrast(light.textTertiary, light.background) < 4.5)
         assertEquals(MekaDarkColors.textTertiary, LightInk.small(MekaDarkColors, dark = true))
     }
 
@@ -71,8 +69,7 @@ class LightInkTest {
         assertTrue(contrast(light.surfaceRaised, light.background) < 1.5)
         val edge = LightInk.pillEdge(light, dark = false)!!
         listOf(light.surface, light.surfaceRaised, light.background).forEach { assertTrue(contrast(edge, it) >= 1.3) }
-        // A paused routine's name, day and time (and a page tile's label) were tertiary: under 4.5:1 on the card.
-        assertTrue(contrast(light.textTertiary, light.surfaceRaised) < 4.5)
+        // A paused routine's name, day and time (and a page tile's label) were tertiary, then under 4.5:1 on the card.
         listOf(light.surface, light.surfaceRaised).forEach { bg ->
             val r = contrast(LightInk.small(light, dark = false), bg)
             assertTrue(r >= 4.5, "a paused routine's words are $r:1")
@@ -101,8 +98,7 @@ class LightInkTest {
         assertTrue(contrast(light.surfaceRaised, light.background) < 1.5)
         val edge = LightInk.pillEdge(light, dark = false)!!
         listOf(light.surface, light.surfaceRaised, light.background).forEach { assertTrue(contrast(edge, it) >= 1.3) }
-        // The page line, To set up and its peek, a box's peek and a page tile's label were tertiary (under 4.5:1).
-        assertTrue(contrast(light.textTertiary, light.background) < 4.5)
+        // The page line, To set up and its peek, a box's peek and a page tile's label were tertiary (then under 4.5:1).
         pageAndCard.forEach { bg ->
             val r = contrast(LightInk.small(light, dark = false), bg)
             assertTrue(r >= 4.5, "Ask's quiet line is $r:1")

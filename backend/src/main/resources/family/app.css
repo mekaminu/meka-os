@@ -1,7 +1,7 @@
 /* MEKA's family page (family sharing, slice 2; dinners: meal plan slice 3). Dark by default, light with the phone; the tokens' colours. */
 :root {
   --bg: #000000; --surface: #0E0E10; --raised: #17171A; --hairline: #26262B;
-  --text: #F4F4F5; --text2: #A1A1AA; --text3: #63636B;
+  --text: #F4F4F5; --text2: #A1A1AA; --text3: #80808A;
   --accent: #C9B37E; --on-accent: #14120C; --critical: #F2766B;
   --spring: cubic-bezier(.2, 1.3, .4, 1); --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark;
@@ -9,7 +9,7 @@
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #FAFAF7; --surface: #FFFFFF; --raised: #F2F1EC; --hairline: #E4E2DA;
-    --text: #111113; --text2: #5B5B63; --text3: #7E7E86;
+    --text: #111113; --text2: #5B5B63; --text3: #6B6B73;
     --accent: #8A6F2F; --on-accent: #FFFFFF; --critical: #B4372C;
     color-scheme: light;
   }

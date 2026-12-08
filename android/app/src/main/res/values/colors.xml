@@ -2,7 +2,7 @@
 <resources>
     <!-- Home-screen widget only (it follows the phone's light/dark setting, not MEKA's). Values from design/tokens. -->
     <color name="widget_surface">#FFF2F1EC</color>
-    <color name="widget_hint">#FF7E7E86</color>
+    <color name="widget_hint">#FF6B6B73</color>
     <color name="widget_accent">#FF8A6F2F</color>
     <color name="widget_on_accent">#FFFFFFFF</color>
     <color name="widget_text">#FF111113</color>

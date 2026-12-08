@@ -10,8 +10,9 @@ import androidx.compose.ui.unit.dp
 /**
  * Walk-through 2026-11-08, A31 (Light contrast): inks for the quiet things that read in Dark but fade on Light's
  * off-white page. Dark keeps its approved look; Light gets the next ink up ([LightInkTest] measures each):
- * - [small]: small grey words (a caption's "34%"): the tertiary ink is 3.9:1 on Light's page, under the 4.5:1 small
- *   text needs, so Light uses the secondary ink.
+ * - [small]: small grey words (a caption's "34%"): the tertiary ink was 3.9:1 on Light's page, under the 4.5:1 small
+ *   text needs, so Light uses the secondary ink (since walk-through 2026-12-06, A14, the tertiary token itself reads
+ *   at 4.5:1 in both themes, [TertiaryInkTest]; these words keep the secondary ink they were given).
  * - [barTrack]: a thin bar's empty track: surfaceRaised is 1.1:1 on Light's page, so Light uses the `track` token.
  * - [pillEdge]: a pill or chip filled with the surface on the page (an unchosen tab): 1.0:1 in Light, so it gets a 1 dp
  *   edge in the `track` ink there; none in Dark.
