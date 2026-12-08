@@ -218,6 +218,8 @@ class LifePlacesScreensTest {
                 page.cards.firstOrNull()?.let { waiting ->
                     if (waiting.showsCount && "${waiting.count}" != page.tiles.first().number) fail("$name: Waiting ${waiting.count} beside \"${page.tiles.first().number} ${page.tiles.first().label}\"")
                 }
+                // Walk-through 2026-12-06 A15: no Done lately card saying only what "None done this week" says.
+                if (v.done.isEmpty()) ScreenShots.assertNotDrawn(compose, name, ErrandsPageRules.DONE_EMPTY, "an empty Done lately card under \"None done this week\"")
                 if (fill == Fill.EMPTY) {
                     // Walk-through 2026-11-22 A15: said once, with one button; no "None" tiles, no Waiting card naming
                     // "+ Add", no colon note.

@@ -45,6 +45,12 @@ object ErrandsPageRules {
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: ErrandView): Boolean = !blank(view)
 
+    /**
+     * Whether the Done lately card shows: only with something ticked off in the last week. Empty, it said again what
+     * the "None done this week" tile says (walk-through 2026-12-06 A15).
+     */
+    fun showsDone(view: ErrandView): Boolean = view.done.isNotEmpty()
+
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: ErrandView): String = if (blank(view)) EMPTY_LINE else view.summary
 
@@ -133,7 +139,10 @@ object ErrandsPageRules {
             // Found and fixing, week 5, A6: Waiting's pill counted places ("Waiting 3") beside "6 errands waiting"; it
             // counts the errands, the sum of its rows' "n to do".
             add(LifePageRules.card(WAITING, WAITING, allRows(view, WAITING), empty = WAITING_EMPTY, count = waiting))
-            add(LifePageRules.card(DONE, DONE, allRows(view, DONE), empty = DONE_EMPTY))
+            // Found and fixing, week 7, A15: with nothing ticked off lately the card only said "Nothing ticked off in
+            // the last week" under the "None done this week" tile, the one empty card on the page; it comes with the
+            // first errand done.
+            if (showsDone(view)) add(LifePageRules.card(DONE, DONE, allRows(view, DONE), empty = DONE_EMPTY))
             if (near != null) {
                 add(LifePageRules.settings(NEAR, NEAR, listOf(PageRow(KEY_NEAR, NEAR_ROW, nearLine(near), if (nearOn(near)) "On" else "Off", near.lit))))
             }

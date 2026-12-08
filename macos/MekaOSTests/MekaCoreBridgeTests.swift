@@ -3317,6 +3317,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(errandsPage.blank(view: ErrandView.companion.EMPTY))
         XCTAssertEqual(errandsPage.ADD_FIRST, "Add an errand")
         XCTAssertEqual(errandsPage.page(view: ErrandView.companion.EMPTY, near: nil).tileCount, 0)
+        // Week 7 A15: no Done lately card while nothing was ticked off lately.
+        XCTAssertFalse(errandsPage.showsDone(view: ErrandView.companion.EMPTY))
         // Week 7 A7: the last add's line goes once its errand no longer waits; a refused add keeps its line.
         XCTAssertNil(errandsPage.saidLine(view: ErrandView.companion.EMPTY, line: "At Butcher: lamb chops", ids: ["x"], refused: false))
         XCTAssertEqual(errandsPage.saidLine(view: ErrandView.companion.EMPTY, line: "Add a place first", ids: [], refused: true), "Add a place first")

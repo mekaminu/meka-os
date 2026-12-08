@@ -87,8 +87,22 @@ class ErrandsPageTest {
         assertEquals(3, p.tileCount)
         assertEquals(ErrandsPageRules.WAITING_EMPTY, p.cardAt(0).empty)
         assertEquals(ErrandRules.EMPTY_SUMMARY, ErrandsPageRules.summary(v))
-        val done = ErrandsPageRules.page(view.copy(done = emptyList()))
-        assertEquals(ErrandsPageRules.DONE_EMPTY, done.cardAt(1).empty)
+    }
+
+    @Test
+    fun noDoneLatelyCardSayingTheNoneTileAgain() {
+        // Walk-through 2026-12-06 A15: "None done this week" over a Done lately card saying only "Nothing ticked off in
+        // the last week", the one empty card on the page.
+        val v = view.copy(done = emptyList())
+        assertFalse(ErrandsPageRules.showsDone(v))
+        val p = ErrandsPageRules.page(v)
+        assertEquals("None", p.tileAt(2).number)
+        assertEquals(listOf("Waiting"), p.cards.map { it.title })
+        val off = ErrandPlaceRules.setting(false, false, false, 0)
+        assertEquals(listOf("Waiting", "Near-me reminders"), ErrandsPageRules.page(v, off).cards.map { it.title })
+        // The first errand ticked off brings it back.
+        assertTrue(ErrandsPageRules.showsDone(view))
+        assertEquals(listOf("Waiting", "Done lately"), ErrandsPageRules.page(view).cards.map { it.title })
     }
 
     @Test
