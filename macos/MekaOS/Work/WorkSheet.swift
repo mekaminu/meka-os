@@ -674,7 +674,7 @@ struct WorkSheet: View {
                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { hoursOpen.toggle() }
             } label: {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                         Text(row.value).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                             .lineLimit(1).contentTransition(.opacity)

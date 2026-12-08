@@ -58,7 +58,6 @@ import os.meka.core.domain.DiscordRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.performScrollTo
 import os.meka.android.work.WORK_HOURS_ROW_TAG
 import os.meka.android.work.WORK_HOURS_EDITOR_TAG
 import os.meka.android.work.HOURS_OFF_LINE
@@ -323,6 +322,8 @@ class WorkScreensTest {
         if (compose.onAllNodes(hasContentDescription(": Digest", substring = true)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: Messages still has a group's chip row")
         }
+        // Opened before any scroll (shootBelow), so the row and Start / Stop work now are on screen without scrolling.
+        openHours(name, core)
         when (fill) {
             Fill.EMPTY -> {
                 ScreenShots.assertShows(compose, name, "Add from contacts")
@@ -345,7 +346,6 @@ class WorkScreensTest {
                 ScreenShots.assertShows(compose, name, "Riley")
             }
         }
-        openHours(name, core)
         return core
     }
 
@@ -363,7 +363,6 @@ class WorkScreensTest {
             compose.onAllNodes(hasText("Usual start")).fetchSemanticsNodes().isNotEmpty() ||
             compose.onAllNodes(hasText("EACH DAY")).fetchSemanticsNodes().isNotEmpty()
         ) fail("$name: the hours editor is open on the page before a tap")
-        rowNodes[0].performScrollTo()
         rowNodes[0].performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
         if (compose.onAllNodes(hasTestTag(WORK_HOURS_EDITOR_TAG)).fetchSemanticsNodes().isEmpty()) fail("$name: tapping the hours row didn't open the editor")
@@ -375,8 +374,6 @@ class WorkScreensTest {
         ScreenShots.assertEachOneLine(compose, "$name-hours", listOf("Usual start", "Usual end"))
         ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
         // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
-        compose.onAllNodes(hasText(if (w.atWork) "Stop work now" else "Start work now"))[0].performScrollTo()
-        turns(500)
         ScreenShots.assertSteppersEndOnTheEdge(compose, "$name-hours", "work", if (w.atWork) "Stop work now" else "Start work now")
     }
 
