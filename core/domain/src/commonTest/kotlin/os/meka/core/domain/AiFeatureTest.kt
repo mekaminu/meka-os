@@ -91,4 +91,11 @@ class AiFeatureTest {
             AiFeatureRules.line(AiFeature.BRIEF, AskRules.STATUS_NOT_CONNECTED),
         )
     }
+
+    /** Walk-through 2026-12-06 A15: the line sits behind an ⓘ, which names the feature when read aloud. */
+    @Test
+    fun theInfoNamesTheFeature() {
+        assertEquals("Without Navilife's AI: Morning brief", AiFeatureRules.infoSpoken(AiFeature.BRIEF))
+        AiFeature.entries.forEach { assertTrue(AiFeatureRules.infoSpoken(it).startsWith(AiFeatureRules.INFO_TITLE)) }
+    }
 }

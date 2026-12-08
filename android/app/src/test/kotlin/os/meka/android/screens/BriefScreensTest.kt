@@ -41,6 +41,9 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.BriefPane
 import os.meka.android.today.BRIEF_TOPICS_ROW_TAG
+import os.meka.android.today.BRIEF_AI_INFO_TAG
+import os.meka.android.today.BRIEF_AI_LINE_TAG
+import androidx.compose.ui.test.performClick
 import os.meka.core.domain.NewsChoiceRules
 import os.meka.core.domain.NewsTopics
 import os.meka.core.domain.AboutField
@@ -249,6 +252,10 @@ class BriefScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         if (atTop) assertGoldOnlyOnGotIt(name, atLeastMarked = 2)
+        // Walk-through 2026-12-06 A15 (g5 11, g7 12): how the brief is read without the AI is help behind Listen's ⓘ,
+        // never two open sentences on the page.
+        if (compose.onAllNodes(hasText("Navilife's AI", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: the AI line is open on the page, not behind Listen's ⓘ")
         val v = core.briefView.value
         // The greeting by the core's clock (07:40), at the top; a shot scrolled to the foot has left it behind.
         if (atTop) ScreenShots.assertShows(compose, name, "Good morning")
@@ -493,6 +500,26 @@ class BriefScreensTest {
         tap(name, "Fix the gate latch's circle", hasContentDescription("Complete Fix the gate latch"))
         until { shown().isEmpty() }
         if (shown().isNotEmpty()) fail("$name: the ticked task is still in the brief")
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15: with no AI connected, an ⓘ sits beside Listen; tapping it unfolds how the brief is
+     * read instead, and tapping again folds it away.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theAiLineUnfoldsFromListensInfoByHand() {
+        val name = "cover-dark-ai-info"
+        setUp(ThemeChoice.DARK, Fill.ONE)
+        until { compose.onAllNodes(hasTestTag(BRIEF_AI_INFO_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(BRIEF_AI_LINE_TAG, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(BRIEF_AI_INFO_TAG).performClick()
+        turns()
+        compose.onNodeWithTag(BRIEF_AI_LINE_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
+        ScreenShots.assertShows(compose, name, "read from your day as it is")
+        compose.onNodeWithTag(BRIEF_AI_INFO_TAG).performClick()
+        turns()
+        compose.onNodeWithTag(BRIEF_AI_LINE_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     /** Got it marks the brief read; the check shows and Done is left to close it. */

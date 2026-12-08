@@ -14,6 +14,7 @@ struct BriefSheet: View {
     @Environment(\.openURL) private var openURL
     let palette: MekaPalette
     @State private var closing = false
+    @State private var aiInfoOpen = false
     /// When the sheet appeared: closing it after `BriefRules.READ_AFTER_MS` counts as read (Calm Today).
     @State private var openedAt = Date()
     /// Listen (Weather and a voice, slice 8): MEKA reads the brief aloud in its voice, else the Mac's own.
@@ -45,29 +46,48 @@ struct BriefSheet: View {
                     Text(LoneWordGlue.shared.kept(line: school.text)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .accessibilityLabel(school.spoken).staggeredAppear(0)
                 }
-                Button { toggleListen(v) } label: {
-                    Text(speaker.speaking ? "■  Stop" : preparing != nil ? "One moment…" : "▶  Listen")
-                        // Walk-through 2026-12-06 A15: Listen's word in the strong ink; Got it is the one gold.
-                        .font(MekaType.itemMeta).foregroundStyle(BriefGold.shared.LISTEN_IS_GOLD ? palette.accent : palette.textPrimary)
-                        .contentTransition(.opacity)
+                // Walk-through 2026-12-06 A15: how the brief is read without the AI is help, behind an ⓘ beside Listen
+                // (a popover, as on Fasting and Money), shown only while there is a line, never open sentences on the page.
+                HStack(spacing: MekaSpace.xs) {
+                    Button { toggleListen(v) } label: {
+                        Text(speaker.speaking ? "■  Stop" : preparing != nil ? "One moment…" : "▶  Listen")
+                            // Walk-through 2026-12-06 A15: Listen's word in the strong ink; Got it is the one gold.
+                            .font(MekaType.itemMeta).foregroundStyle(BriefGold.shared.LISTEN_IS_GOLD ? palette.accent : palette.textPrimary)
+                            .contentTransition(.opacity)
+                    }
+                    .buttonStyle(.borderless)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: speaker.speaking)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: preparing != nil)
+                    .help(speaker.speaking || preparing != nil ? "Stop reading" : "Read the brief aloud")
+                    .accessibilityLabel(speaker.speaking ? "Stop reading the brief" : "Read the brief aloud")
+                    if let aiLine = AiFeatureRules.shared.line(feature: .brief, view: model.aiStatus) {
+                        Button { MekaHaptics.tick(); aiInfoOpen = true } label: {
+                            Text(MoneyTabs.shared.INFO).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                        }
+                        .buttonStyle(MekaPressStyle())
+                        .accessibilityLabel(AiFeatureRules.shared.infoSpoken(feature: .brief))
+                        .popover(isPresented: $aiInfoOpen, arrowEdge: .trailing) {
+                            VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                                HStack {
+                                    Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                    Spacer()
+                                    Button(MoneyTabs.shared.INFO_DONE) { aiInfoOpen = false }.keyboardShortcut(.defaultAction)
+                                }
+                                Text(LoneWordGlue.shared.kept(line: aiLine)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(MekaSpace.m)
+                            .frame(width: 340)
+                        }
+                        .transition(.opacity)
+                    }
                 }
-                .buttonStyle(.borderless)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: speaker.speaking)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: preparing != nil)
-                .help(speaker.speaking || preparing != nil ? "Stop reading" : "Read the brief aloud")
-                .accessibilityLabel(speaker.speaking ? "Stop reading the brief" : "Read the brief aloud")
                 .staggeredAppear(0)
                 // Slice 3: how long the spoken brief is (synced): Short ~45 s · Standard ~90 s · Full ~3 min.
                 // Walk-through week 5, A17: a "Length" row with a menu of the same choices the Fold's sheet has, each
                 // saying how long it runs and what it names, not an open segmented row.
                 lengthRow(v)
                     .staggeredAppear(0)
-                // AI layer completeness slice 3: while Navilife's AI can't write it, how the brief is read instead.
-                if let aiLine = AiFeatureRules.shared.line(feature: .brief, view: model.aiStatus) {
-                    Text(LoneWordGlue.shared.kept(line: aiLine)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .transition(.opacity)
-                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         // Walk-through 2026-11-22, A17 (g3b 10): the Brief was plain stacked text. Focus, Waiting on

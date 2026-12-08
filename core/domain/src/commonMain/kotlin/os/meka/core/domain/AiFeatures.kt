@@ -40,6 +40,14 @@ data class AiFallbackLine(val label: String, val detail: String)
  * nothing is stored. While the AI answers there is no line at all.
  */
 object AiFeatureRules {
+    /**
+     * Walk-through 2026-12-06 A15: a feature's line is help, so it sits behind an ⓘ beside the feature (unfolding under it
+     * on the Fold, a popover on the Mac), never as open sentences on the page. The ⓘ shows only while there is a line.
+     */
+    const val INFO_TITLE = "Without Navilife's AI"
+    /** The ⓘ read aloud: "Without Navilife's AI: Morning brief". */
+    fun infoSpoken(feature: AiFeature): String = "$INFO_TITLE: ${feature.label}"
+
     /** The mode from the server's status: [state] on · off · anything else failing; [level] over when the budget's spent. */
     fun mode(state: String, level: String?, keyRefused: Boolean): AiMode = when {
         state == "off" -> AiMode.OFF

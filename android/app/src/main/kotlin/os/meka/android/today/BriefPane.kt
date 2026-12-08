@@ -2,6 +2,10 @@ package os.meka.android.today
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import os.meka.android.designsystem.minTouchSquare
+import os.meka.core.domain.AiFeatureRules
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -155,6 +159,7 @@ fun BriefPane(
     }
     var aiLine by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { aiLine = runCatching { core.aiFeatureLine(AiFeature.BRIEF) }.getOrNull() }
+    var aiInfo by rememberSaveable { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     var topicsOpen by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -186,17 +191,41 @@ fun BriefPane(
                 // School rhythm, slice 2: "Theo: PE today".
                 v.school?.let { Text(LoneWordGlue.kept(it.text), style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.padding(top = MekaSpace.xxs).semantics { contentDescription = it.spoken }) }
-                ListenPill(speaking = speaker.speaking, preparing = preparing != null, modifier = Modifier.padding(top = MekaSpace.m)) {
-                    when {
-                        speaker.speaking -> { haptics.tick(); speaker.stop() }
-                        preparing != null -> { haptics.tick(); preparing?.cancel(); preparing = null }
-                        else -> { haptics.light(); listen() }
+                Row(Modifier.padding(top = MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
+                    ListenPill(speaking = speaker.speaking, preparing = preparing != null) {
+                        when {
+                            speaker.speaking -> { haptics.tick(); speaker.stop() }
+                            preparing != null -> { haptics.tick(); preparing?.cancel(); preparing = null }
+                            else -> { haptics.light(); listen() }
+                        }
+                    }
+                    // Walk-through 2026-12-06 A15: how the brief is read without the AI is help, behind an ⓘ beside
+                    // Listen (shown only while there is a line), never two open sentences under it.
+                    AnimatedVisibility(aiLine != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
+                        Text(
+                            os.meka.core.domain.MoneyTabs.INFO, style = MekaType.body, color = Meka.colors.textTertiary,
+                            modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
+                                .clickable(role = Role.Button) { haptics.tick(); aiInfo = !aiInfo }
+                                .semantics {
+                                    contentDescription = AiFeatureRules.infoSpoken(AiFeature.BRIEF)
+                                    stateDescription = if (aiInfo) "Shown" else "Hidden"
+                                }
+                                .minTouchSquare().testTag(BRIEF_AI_INFO_TAG),
+                        )
                     }
                 }
-                // AI layer completeness slice 3: while Navilife's AI can't write it, the brief says how it's read instead.
-                AnimatedVisibility(aiLine != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
+                // AI layer completeness slice 3: while Navilife's AI can't write it, the ⓘ says how it's read instead,
+                // unfolding under Listen on the expand spring (a fade in reduced motion).
+                val reduced = Meka.reducedMotion
+                AnimatedVisibility(
+                    aiLine != null && aiInfo,
+                    enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+                    exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+                ) {
                     Text(LoneWordGlue.kept(aiLine ?: ""), style = MekaType.caption, color = Meka.colors.textSecondary,
-                        modifier = Modifier.padding(top = MekaSpace.xs).testTag("brief-ai-line"))
+                        modifier = Modifier.padding(top = MekaSpace.xs).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
+                            .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+                            .testTag(BRIEF_AI_LINE_TAG))
                 }
                 // Slice 3: how long the spoken brief is (synced): Short ~45 s · Standard ~90 s · Full ~3 min.
                 // Walk-through week 5, A17: a "Length" · "Standard" row opening its sheet, not an open chip row; each
@@ -399,6 +428,8 @@ private fun BriefSection(modifier: Modifier, content: @Composable () -> Unit) =
 
 /** Test tag on each of the brief's Today rows (BriefDayRowTest). */
 internal const val BRIEF_DAY_ROW_TAG = "brief-day-row"
+internal const val BRIEF_AI_INFO_TAG = "brief-ai-info"
+internal const val BRIEF_AI_LINE_TAG = "brief-ai-line"
 internal const val BRIEF_LENGTH_ROW_TAG = "brief-length-row"
 internal const val BRIEF_TOPICS_ROW_TAG = "brief-topics-row"
 
