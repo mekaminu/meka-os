@@ -198,6 +198,14 @@ class NeedsYouScreensTest {
         val outlined = compose.onAllNodes(hasTestTag(os.meka.android.today.DECIDE_OUTLINED_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         if (outlined.none { o -> lead.any { l -> l.boundsInRoot.contains(o.boundsInRoot.center) } })
             fail("$name: Go through isn't outlined while the stack's Done → waits")
+        // Walk-through 2026-12-06 A15 (g1a 2): the old check counted only filled pills, so a gold outline, gold words
+        // and the gold "To a day…" passed. Every answer and To a day… is now marked: exactly one is gold.
+        val lit = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (lit != 1) fail("$name: To decide draws $lit gold things, not the one lead")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < 2) fail("$name: only $marked of To decide's answers checked for gold")
         if (compose.onAllNodes(hasText("Done →"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Done → on the stack")
     }
 

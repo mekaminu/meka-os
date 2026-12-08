@@ -51,6 +51,7 @@ import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.NeedsYouDecideCard
 import os.meka.core.domain.NeedsYouDecideIcon
 import os.meka.android.designsystem.lightCardEdge
+import os.meka.android.ask.litGold
 
 internal const val NEEDS_YOU_DECIDE_TAG = "needs-you-decide"
 
@@ -64,6 +65,11 @@ internal val LocalDecideGold = androidx.compose.runtime.compositionLocalOf { tru
 /** A yes pill's tag while it is the gold one, and while it is outlined (the screen tests count them). */
 internal const val DECIDE_GOLD_TAG = "decide-gold"
 internal const val DECIDE_OUTLINED_TAG = "decide-outlined"
+
+/** Walk-through 2026-12-06 A15: the ink of an answer that isn't To decide's lead (outline and words): the strong ink. */
+@Composable
+internal fun decideOutlineInk(): Color =
+    if (os.meka.core.domain.NeedsYouDecideGold.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
 
 /**
  * A TO DECIDE card in the approved look (`docs/design/needs-you/needs-you.dc.html`): a 34 dp icon tile, what it is
@@ -143,7 +149,9 @@ private enum class DecideTone { FILLED, OUTLINED, PLAIN, QUIET }
 @Composable
 private fun DecidePill(label: String, tone: DecideTone, spoken: String, onClick: () -> Unit) {
     val bg = when (tone) { DecideTone.FILLED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.surfaceRaised; DecideTone.OUTLINED, DecideTone.QUIET -> Color.Transparent }
-    val fg = when (tone) { DecideTone.FILLED -> Meka.colors.onAccent; DecideTone.OUTLINED -> Meka.colors.accent; DecideTone.PLAIN -> Meka.colors.textPrimary; DecideTone.QUIET -> Meka.colors.textSecondary }
+    // Walk-through 2026-12-06 A15: an answer after the first is outlined in the strong ink, not gold.
+    val outline = decideOutlineInk()
+    val fg = when (tone) { DecideTone.FILLED -> Meka.colors.onAccent; DecideTone.OUTLINED -> outline; DecideTone.PLAIN -> Meka.colors.textPrimary; DecideTone.QUIET -> Meka.colors.textSecondary }
     val shape = RoundedCornerShape(MekaRadius.pill)
     // Walk-through 2026-12-01 A21: the 36 dp pill is drawn inside a whole 48 dp tap that bleeds into the gaps round it,
     // so the card keeps its height.
@@ -151,9 +159,14 @@ private fun DecidePill(label: String, tone: DecideTone, spoken: String, onClick:
         Modifier.minTouchInPlace().clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
+            .then(when (tone) {
+                DecideTone.FILLED -> Modifier.semantics { litGold = true }
+                DecideTone.OUTLINED -> Modifier.semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.OUTLINE_IS_GOLD }
+                else -> Modifier
+            })
             .wrapContentHeight(Alignment.CenterVertically)
             .heightIn(min = 36.dp).clip(shape).background(bg)
-            .then(if (tone == DecideTone.OUTLINED) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .then(if (tone == DecideTone.OUTLINED) Modifier.border(1.dp, outline, shape) else Modifier)
             .then(when (tone) { DecideTone.FILLED -> Modifier.testTag(DECIDE_GOLD_TAG); DecideTone.OUTLINED -> Modifier.testTag(DECIDE_OUTLINED_TAG); else -> Modifier })
             .padding(horizontal = if (tone == DecideTone.QUIET) MekaSpace.xs else MekaSpace.m),
         contentAlignment = Alignment.Center,

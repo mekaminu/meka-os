@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import os.meka.android.ask.litGold
+
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -211,6 +213,8 @@ internal fun NeedsYouGroupLead(
     second: String? = null, onSecond: () -> Unit = {},
     /** False while To decide holds an answer to give (`NeedsYouGroupRules.listsLeadGold`): the pill is outlined in gold. */
     gold: Boolean = true,
+    /** True for To decide's From your lists row, whose pill the screen test checks for gold (A15). */
+    markGold: Boolean = false,
 ) {
     val haptics = rememberMekaHaptics()
     Row(
@@ -238,12 +242,15 @@ internal fun NeedsYouGroupLead(
             contentAlignment = Alignment.Center,
         ) {
             val pill = RoundedCornerShape(MekaRadius.pill)
+            val outline = decideOutlineInk()
             Box(
+                // Walk-through 2026-12-06 A15: while To decide holds an answer, Go through is outlined in the strong ink.
                 Modifier.heightIn(min = 32.dp).clip(pill).background(if (gold) Meka.colors.accent else Color.Transparent)
-                    .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.accent, pill).testTag(DECIDE_OUTLINED_TAG))
+                    .then(if (gold) Modifier else Modifier.border(1.dp, outline, pill).testTag(DECIDE_OUTLINED_TAG))
+                    .then(if (markGold) Modifier.semantics { litGold = gold || os.meka.core.domain.NeedsYouDecideGold.OUTLINE_IS_GOLD } else Modifier)
                     .padding(horizontal = MekaSpace.m),
                 contentAlignment = Alignment.Center,
-            ) { Text(button, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else Meka.colors.accent, maxLines = 1) }
+            ) { Text(button, style = MekaType.captionStrong, color = if (gold) Meka.colors.onAccent else outline, maxLines = 1) }
         }
     }
 }

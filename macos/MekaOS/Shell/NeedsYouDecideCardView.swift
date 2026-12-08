@@ -89,15 +89,21 @@ struct NeedsYouDecideCardView: View {
             .foregroundStyle(Self.ink(tone, palette))
             .padding(.horizontal, tone == .quiet ? MekaSpace.xs : MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(tone == .filled ? palette.accent : (tone == .plain ? palette.surfaceRaised : Color.clear), in: Capsule())
-            .overlay(Capsule().stroke(tone == .outlined ? palette.accent : Color.clear, lineWidth: 1))
+            // Walk-through 2026-12-06 A15: an answer after the first is outlined in the strong ink, not gold.
+            .overlay(Capsule().stroke(tone == .outlined ? Self.outlineInk(palette) : Color.clear, lineWidth: 1))
             .accessibilityLabel("\(label): \(card.what)\(spokenSuffix)")
     }
 
-    /// A pill's words: dark on the gold fill, gold on the outline, then primary and secondary text.
+    /// A15: the outline and words of an answer that isn't To decide's lead: the strong ink.
+    static func outlineInk(_ palette: MekaPalette) -> Color {
+        NeedsYouDecideGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.textPrimary
+    }
+
+    /// A pill's words: dark on the gold fill, the strong ink on the outline (A15), then primary and secondary text.
     static func ink(_ tone: Tone, _ palette: MekaPalette) -> Color {
         switch tone {
         case .filled: palette.onAccent
-        case .outlined: palette.accent
+        case .outlined: outlineInk(palette)
         case .plain: palette.textPrimary
         case .quiet: palette.textSecondary
         }

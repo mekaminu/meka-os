@@ -1074,7 +1074,7 @@ internal fun NeedsYouColumn(
             item(key = "lists-lead") {
                 NeedsYouGroupLead(NeedsYouGroupRules.listsLead(lc.why), lc.yesLabel, { moves.onMove(lc, DecisionMove.YES) },
                     Modifier.animateItem().then(inBoxLead).testTag(NEEDS_YOU_LISTS_LEAD_TAG).padding(bottom = MekaSpace.xs),
-                    gold = NeedsYouGroupRules.listsLeadGold(decisions))
+                    gold = NeedsYouGroupRules.listsLeadGold(decisions), markGold = true)
             }
         }
         // The approvals inbox (V1, slice 1) first: time-limited, and nothing happens until Meka answers.

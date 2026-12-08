@@ -57,6 +57,8 @@ import os.meka.android.lists.Chip
 import os.meka.android.lists.Field
 import os.meka.core.domain.AppointmentBookRules
 import os.meka.core.domain.AppointmentBookSheet
+import os.meka.core.domain.NeedsYouDecideGold
+import os.meka.android.ask.litGold
 
 /** The tag the screen tests find Booked…'s sheet by. */
 const val APPOINTMENT_BOOK_SHEET_TAG = "appointment-book-sheet"
@@ -121,15 +123,18 @@ internal fun AppointmentBookSheetView(
                 Text(sheet.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 Text(sheet.question, style = MekaType.body, color = Meka.colors.textSecondary)
                 Text(sheet.dayLabel, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
+                // Walk-through 2026-12-06 A15: a chosen day or time is filled with the strong ink; Save is the sheet's one gold.
+                val chipFill = if (NeedsYouDecideGold.SHEET_CHIP_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+                val chipInk = if (NeedsYouDecideGold.SHEET_CHIP_IS_GOLD) Meka.colors.onAccent else Meka.colors.surface
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     sheet.days.forEach { d ->
-                        Chip(d.label, day == d.day) { haptics.tick(); day = if (day == d.day) null else d.day; typed = "" }
+                        Chip(d.label, day == d.day, chipFill, chipInk) { haptics.tick(); day = if (day == d.day) null else d.day; typed = "" }
                     }
                 }
                 Text(sheet.timeLabel, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     sheet.times.forEach { t ->
-                        Chip(t.label, minute == t.minute) { haptics.tick(); minute = if (minute == t.minute) null else t.minute }
+                        Chip(t.label, minute == t.minute, chipFill, chipInk) { haptics.tick(); minute = if (minute == t.minute) null else t.minute }
                     }
                 }
                 Field(sheet.typeHint, value = typed, onValue = { typed = it; if (it.isNotBlank()) day = null }, keep = true,
@@ -142,8 +147,10 @@ internal fun AppointmentBookSheetView(
                 Text(needsShown(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
+                    Text("Close", style = MekaType.metaStrong,
+                        color = if (NeedsYouDecideGold.SHEET_CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
+                            .semantics { litGold = NeedsYouDecideGold.SHEET_CLOSE_IS_GOLD }
                             .minTouch().padding(horizontal = MekaSpace.m))
                     val lit = AppointmentBookRules.canSave(day, typed)
                     Text(
@@ -151,7 +158,7 @@ internal fun AppointmentBookSheetView(
                         color = if (lit) Meka.colors.onAccent else Meka.colors.textTertiary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                             .clickable(role = Role.Button, enabled = lit, onClick = save)
-                            .semantics { contentDescription = "${sheet.saveLabel}, ${sheet.title}" }
+                            .semantics { contentDescription = "${sheet.saveLabel}, ${sheet.title}"; litGold = lit && NeedsYouDecideGold.SHEET_SAVE_IS_GOLD }
                             .minTouch().clip(RoundedCornerShape(MekaRadius.pill))
                             .background(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised)
                             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),

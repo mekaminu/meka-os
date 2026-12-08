@@ -364,8 +364,10 @@ struct AppointmentBookSheetView: View {
             Text(sheet.note).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             HStack(spacing: MekaSpace.xs) {
                 Spacer()
+                // Walk-through 2026-12-06 A15: Close in the strong ink; Save is the sheet's one gold.
                 Button("Close", action: onClose).buttonStyle(MekaPressStyle())
-                    .font(MekaType.metaStrong).foregroundStyle(palette.accent)
+                    .font(MekaType.metaStrong)
+                    .foregroundStyle(NeedsYouDecideGold.shared.SHEET_CLOSE_IS_GOLD ? palette.accent : palette.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 Button(action: save) {
                     Text(sheet.saveLabel).font(MekaType.metaStrong)
@@ -390,12 +392,15 @@ struct AppointmentBookSheetView: View {
         onSave(w)
     }
 
+    private var chipGold: Bool { NeedsYouDecideGold.shared.SHEET_CHIP_IS_GOLD }
+
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: { MekaHaptics.tick(); action() }) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                // A15: a chosen day or time is filled with the strong ink, not gold.
+                .foregroundStyle(lit ? (chipGold ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? (chipGold ? palette.accent : palette.textPrimary) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

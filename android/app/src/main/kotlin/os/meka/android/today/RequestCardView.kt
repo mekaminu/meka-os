@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import os.meka.android.ask.litGold
+
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,15 +86,20 @@ internal fun RequestCardView(card: RequestCard, onChoice: (RequestChoice) -> Uni
 private fun RequestPill(label: String, filled: Boolean, spoken: String, quiet: Boolean = false, outlined: Boolean = false, onClick: () -> Unit) {
     // Walk-through 2026-12-01 A16: an Add after To decide's first answer is outlined in gold, not filled.
     val gold = filled && !outlined
+    // Walk-through 2026-12-06 A15: an outlined Add and Change read in the strong ink; the filled Add is the one gold.
+    val ink = decideOutlineInk()
     Text(
         label, style = MekaType.itemMeta,
-        color = when { gold -> Meka.colors.onAccent; quiet -> Meka.colors.textSecondary; else -> Meka.colors.accent },
+        color = when { gold -> Meka.colors.onAccent; quiet -> Meka.colors.textSecondary; filled -> ink
+            else -> if (os.meka.core.domain.NeedsYouDecideGold.CHANGE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary },
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken }
+            .semantics { if (gold) litGold = true else if (filled) litGold = os.meka.core.domain.NeedsYouDecideGold.OUTLINE_IS_GOLD
+                else if (!quiet) litGold = os.meka.core.domain.NeedsYouDecideGold.CHANGE_IS_GOLD }
             // Walk-through 2026-11-22 A21: the pill is drawn as before, its tap a whole 48 dp in place.
             .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(if (gold) Meka.colors.accent else Meka.colors.surface)
-            .then(if (filled && outlined) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+            .then(if (filled && outlined) Modifier.border(1.dp, ink, RoundedCornerShape(MekaRadius.pill)) else Modifier)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }

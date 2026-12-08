@@ -62,9 +62,10 @@ struct NeedsYouStackView: View {
                             .tint(palette.accent)
                             .help("Right arrow")
                     } else {
+                        // A15 (2026-12-06): the bordered Done → in the strong ink, not gold.
                         Button("\(top.yesLabel) →") { perform(top, .yes) }
                             .buttonStyle(.bordered)
-                            .tint(palette.accent)
+                            .tint(NeedsYouDecideCardView.outlineInk(palette))
                             .help("Right arrow")
                     }
                 }
@@ -78,7 +79,9 @@ struct NeedsYouStackView: View {
                             MekaHaptics.tick()
                             choosingDay = choosingDay == top.id ? nil : top.id
                         }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.itemMeta)
+                        // A15: "To a day…" in the strong ink; the stack's lead is its Done →.
+                        .buttonStyle(MekaPressStyle())
+                        .foregroundStyle(NeedsYouDecideGold.shared.TO_DAY_IS_GOLD ? palette.accent : palette.textPrimary).font(MekaType.itemMeta)
                         .accessibilityLabel(BoardFeedRules.shared.needsSpoken(title: top.title))
                         if choosingDay == top.id {
                             VStack(alignment: .leading, spacing: MekaSpace.xxs) {

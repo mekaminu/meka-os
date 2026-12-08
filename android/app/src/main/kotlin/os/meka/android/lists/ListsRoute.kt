@@ -498,12 +498,17 @@ private fun KindChoices(current: SomedayKind, choose: (SomedayKind) -> Unit) {
 }
 
 @Composable
-internal fun Chip(label: String, lit: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "chip")
+internal fun Chip(
+    label: String, lit: Boolean,
+    /** The chosen chip's fill and words: gold by default; a page whose one gold is elsewhere passes the strong ink (A15). */
+    litFill: androidx.compose.ui.graphics.Color = Meka.colors.accent, litInk: androidx.compose.ui.graphics.Color = Meka.colors.onAccent,
+    onClick: () -> Unit,
+) {
+    val bg by animateColorAsState(if (lit) litFill else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "chip")
     // Works by hand (quality gate): a slim pill drawn inside its 48 dp touch target (the touch is outside the drawn
     // pill, as TouchPill), so a chip row stays light and every chip answers a finger.
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
+        label, style = MekaType.caption, color = if (lit) litInk else Meka.colors.textPrimary, maxLines = 1,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
             .semantics { selected = lit }
             .clickable(role = Role.Button) { onClick() }

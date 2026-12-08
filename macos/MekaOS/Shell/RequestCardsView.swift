@@ -85,11 +85,13 @@ struct RequestCardRow: View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(filled ? palette.onAccent : (quiet ? palette.textSecondary : palette.accent))
+            // Walk-through 2026-12-06 A15: an outlined Add and Change read in the strong ink; the filled Add is the one gold.
+            .foregroundStyle(filled ? palette.onAccent : (quiet ? palette.textSecondary
+                : (outlined ? NeedsYouDecideCardView.outlineInk(palette) : (NeedsYouDecideGold.shared.CHANGE_IS_GOLD ? palette.accent : palette.textPrimary))))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(filled ? palette.accent : palette.surface, in: Capsule())
-            // Walk-through 2026-12-01 A16: an Add after To decide's first answer is outlined in gold, not filled.
-            .overlay(Capsule().stroke(outlined ? palette.accent : Color.clear, lineWidth: 1))
+            // Walk-through 2026-12-01 A16: an Add after To decide's first answer is outlined, not filled.
+            .overlay(Capsule().stroke(outlined ? NeedsYouDecideCardView.outlineInk(palette) : Color.clear, lineWidth: 1))
             .accessibilityLabel(spoken)
     }
 }
@@ -190,7 +192,8 @@ struct DoneForYouRow: View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(quiet ? palette.textSecondary : palette.accent)
+            // A15: Undo and Change in the strong ink, as on the Fold.
+            .foregroundStyle(quiet ? palette.textSecondary : (NeedsYouDecideGold.shared.CHANGE_IS_GOLD ? palette.accent : palette.textPrimary))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(palette.surface, in: Capsule())
             .accessibilityLabel(spoken)

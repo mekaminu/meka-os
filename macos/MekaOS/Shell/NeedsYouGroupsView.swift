@@ -137,10 +137,11 @@ struct NeedsYouGroupLeadView: View {
                 MekaHaptics.light()
                 action()
             } label: {
-                Text(button).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : palette.accent)
+                // Walk-through 2026-12-06 A15: while To decide holds an answer, Go through is outlined in the strong ink.
+                Text(button).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : NeedsYouDecideCardView.outlineInk(palette))
                     .padding(.horizontal, MekaSpace.m).frame(minHeight: 28)
                     .background(gold ? palette.accent : Color.clear, in: Capsule())
-                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                    .overlay(Capsule().stroke(gold ? palette.accent : NeedsYouDecideCardView.outlineInk(palette), lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(MekaPressStyle())

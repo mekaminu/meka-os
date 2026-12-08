@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import os.meka.android.ask.litGold
+
 import os.meka.android.designsystem.containerOrigin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -258,8 +260,11 @@ private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: 
     var choosing by rememberSaveable(card.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Text(
-            BoardFeedRules.TO_DAY, style = MekaType.itemMeta, color = Meka.colors.accent,
+            // Walk-through 2026-12-06 A15: "To a day…" in the strong ink; the stack's lead is its Done →.
+            BoardFeedRules.TO_DAY, style = MekaType.itemMeta,
+            color = if (os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                .semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD }
                 .clickable(role = Role.Button) { haptics.tick(); choosing = !choosing }
                 .padding(horizontal = MekaSpace.xs).wrapContentHeight(Alignment.CenterVertically)
                 .semantics { contentDescription = BoardFeedRules.needsSpoken(card.title) },
@@ -346,19 +351,23 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
 @Composable
 private fun StackButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
     // Walk-through 2026-12-01 A16: under another of To decide's answers the stack's Done → is outlined in gold, not filled.
+    // A15 (2026-12-06): outlined in the strong ink, not gold.
     val outlined = primary && !LocalDecideGold.current
     val gold = primary && !outlined
+    val outline = decideOutlineInk()
     Text(
         label,
         style = MekaType.itemMeta,
-        color = when { gold -> Meka.colors.onAccent; outlined -> Meka.colors.accent; else -> Meka.colors.textPrimary },
+        color = when { gold -> Meka.colors.onAccent; outlined -> outline; else -> Meka.colors.textPrimary },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = modifier.clip(RoundedCornerShape(MekaRadius.m))
             .background(when { gold -> Meka.colors.accent; outlined -> Color.Transparent; else -> Meka.colors.surfaceRaised })
-            .then(if (outlined) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.m)) else Modifier)
+            .then(if (outlined) Modifier.border(1.dp, outline, RoundedCornerShape(MekaRadius.m)) else Modifier)
             .then(if (gold) Modifier.testTag(DECIDE_GOLD_TAG) else if (outlined) Modifier.testTag(DECIDE_OUTLINED_TAG) else Modifier)
+            .then(if (gold) Modifier.semantics { litGold = true }
+                else if (outlined) Modifier.semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.OUTLINE_IS_GOLD } else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .minTouch().padding(horizontal = MekaSpace.xs),
     )

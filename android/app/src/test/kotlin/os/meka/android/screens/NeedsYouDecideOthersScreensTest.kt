@@ -1,6 +1,10 @@
 package os.meka.android.screens
 
 import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +25,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.APPOINTMENT_BOOK_SHEET_TAG
 import os.meka.android.today.AppointmentDecideView
 import os.meka.android.today.DateNightDecideView
+import os.meka.android.today.LocalDecideGold
 import os.meka.android.today.NEEDS_YOU_DECIDE_TAG
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.SchoolCoverDecideView
@@ -30,6 +35,7 @@ import os.meka.core.domain.AppointmentRules
 import os.meka.core.domain.CivilDate
 import os.meka.core.domain.DateNightNudge
 import os.meka.core.domain.DateNightRules
+import os.meka.core.domain.NeedsYouGroupRules
 import os.meka.core.domain.NeedsYouLayoutRules
 import os.meka.core.domain.SchoolCover
 import kotlin.test.fail
@@ -89,10 +95,18 @@ class NeedsYouDecideOthersScreensTest {
             MekaTheme {
                 NeedsYouDecideShotPage {
                     NeedsYouHead(NeedsYouLayoutRules.head(NeedsYouLayoutRules.DECIDE_HEAD, 3))
-                    SchoolCoverDecideView(cover, { home -> taps += if (home) "home" else "covered" })
-                    DateNightDecideView(night, onBooked = { taps += "booked" }, onSkip = { taps += "skip" })
-                    AppointmentDecideView(dentist, book, null, onBooked = { taps += "when:$it" }, onWent = { taps += "went" },
-                        onNotYet = { taps += "not yet" }, onCall = { taps += "call" }, onEmail = { taps += "email" })
+                    // Walk-through 2026-12-06 A15 (g1a 2): the shot drew all three yes answers filled gold, which Needs you
+                    // never does; each card now gets the gold the route gives it, only the first answer's.
+                    CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(0)) {
+                        SchoolCoverDecideView(cover, { home -> taps += if (home) "home" else "covered" })
+                    }
+                    CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(1)) {
+                        DateNightDecideView(night, onBooked = { taps += "booked" }, onSkip = { taps += "skip" })
+                    }
+                    CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(2)) {
+                        AppointmentDecideView(dentist, book, null, onBooked = { taps += "when:$it" }, onWent = { taps += "went" },
+                            onNotYet = { taps += "not yet" }, onCall = { taps += "call" }, onEmail = { taps += "email" })
+                    }
                 }
             }
         }
@@ -114,7 +128,23 @@ class NeedsYouDecideOthersScreensTest {
             "Call to book", "Copy email"))
         ScreenShots.assertNothingCutUnder(compose, name, NEEDS_YOU_DECIDE_TAG)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)
+        assertOneGold(name, atLeastMarked = 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15: one gold thing on the screen (or the open sheet), its lead; everything checked for
+     * gold is marked, and at least [atLeastMarked] things were.
+     */
+    private fun assertOneGold(name: String, atLeastMarked: Int, within: String? = null) {
+        compose.waitForIdle()
+        fun inside(m: SemanticsMatcher) = if (within == null) m else m and hasAnyAncestor(hasTestTag(within))
+        val gold = compose.onAllNodes(inside(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (gold != 1) fail("$name: $gold gold things, not the one lead")
+        val marked = compose.onAllNodes(inside(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey)), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < atLeastMarked) fail("$name: only $marked things checked for gold")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun decideOthersCoverDark() = shoot("decide-others-cover-dark")
@@ -152,6 +182,8 @@ class NeedsYouDecideOthersScreensTest {
         compose.onNodeWithText("09:30", useUnmergedTree = true).performClick()
         turns(500)
         if (!shown("Tue 15 Dec · 09:30")) fail("the chosen day and time aren't said above Save")
+        // A15: the chosen Tomorrow and 09:30 in the strong ink and Close too; Save is the sheet's one gold.
+        assertOneGold("decide-others-booked-open", atLeastMarked = 2, within = APPOINTMENT_BOOK_SHEET_TAG)
         compose.onNodeWithTag(APPOINTMENT_BOOK_SHEET_TAG).captureRoboImage(ScreenShots.path("needs-you", "decide-others-booked-open"))
         compose.onNodeWithText("Save", useUnmergedTree = true).performClick()
         turns(1_000)
