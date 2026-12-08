@@ -406,17 +406,8 @@ struct MailNeedsRowView: View {
                     SchoolSummaryCardView(lines: row.summary, palette: palette).transition(.opacity)
                 }
                 }
-                // Slice 4b: under a thin row, the whole email opens from its own line (a full-height click).
-                if !head, read != nil {
-                    Button { MekaHaptics.light(); reading = true } label: {
-                        Text("\(MailReaderRules.shared.READ_WHOLE) ›").font(MekaType.itemMeta).foregroundStyle(palette.accent)
-                            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MekaPressStyle())
-                    .accessibilityLabel("\(row.spoken). \(MailReaderRules.shared.READ_WHOLE)")
-                    .accessibilityIdentifier("mail-read-\(row.id)")
-                }
+                // Slice 4b: under a thin row the whole email opens from its own line, under the answers (walk-through
+                // 2026-12-06 A13: between the subject and Reply it was the open row's dead space).
                 // Slice 3: an answer turning his times down says so in its own line instead.
                 if row.asksToMeet, row.pickedLine == nil {
                     Text(MeetingRequestRules.shared.ASKS).font(MekaType.itemMeta).foregroundStyle(palette.accent)
@@ -505,7 +496,9 @@ struct MailNeedsRowView: View {
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
                 }
             }
-            .padding(.top, MekaSpace.xxs)
+            // Walk-through 2026-12-06 A13: under a thin row the answers sit straight under it.
+            .padding(.top, head ? MekaSpace.xxs : 0)
+            if !head, read != nil { readWholeLine }
             // Week board item (5): the days To a day… offers unfold under the answers; a click on one sends it there.
             if choosingDay, let toDay {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -544,6 +537,18 @@ struct MailNeedsRowView: View {
 }
 
 extension MailNeedsRowView {
+    /// Slice 4b: under a thin row, the whole email opens from its own line (a full-height click), under the answers.
+    fileprivate var readWholeLine: some View {
+        Button { MekaHaptics.light(); reading = true } label: {
+            Text("\(MailReaderRules.shared.READ_WHOLE) ›").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel("\(row.spoken). \(MailReaderRules.shared.READ_WHOLE)")
+        .accessibilityIdentifier("mail-read-\(row.id)")
+    }
+
     /// Drafted replies: the draft (four lines, click for all of it), its line, and Send · Edit · Not needed · Remind me later.
     @ViewBuilder
     fileprivate func autoDraftBox(_ auto: String) -> some View {

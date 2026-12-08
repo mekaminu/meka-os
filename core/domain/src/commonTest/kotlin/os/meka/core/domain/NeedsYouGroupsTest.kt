@@ -289,4 +289,17 @@ class NeedsYouGroupsTest {
         assertFalse(R.decisionGold(before = 1))
         assertFalse(R.decisionGold(before = 4))
     }
+
+    // Walk-through 2026-12-06 A13: an open thin row with nothing of its own to add puts its answers straight under it.
+    @Test fun anOpenThinRowAddsOnlyItsOwnLines() {
+        val plain = MailNeedsRow(id = "m1", from = "Alex", line = "Personal · 09:41", subject = "Lunch on Friday?", preview = null, business = false, spoken = "Alex, Lunch on Friday?")
+        assertFalse(MailThinRowRules.hasLines(plain))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(warning = "Log in yourself, not from the email's link")))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(asksToMeet = true)))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(pickedLine = "They picked Fri 12:30")))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(notice = "Didn't send")))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(wants = "A yes or no")))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(note = "Note to self · a link")))
+        assertTrue(MailThinRowRules.hasLines(plain.copy(security = "From the real bank")))
+    }
 }

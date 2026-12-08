@@ -347,7 +347,9 @@ internal fun MailNeedsRowView(
     // The card reads each open editor's words for Send all.
     LaunchedEffect(replying, text) { onEditor?.invoke(if (replying) text else null) }
     Column(modifier.fillMaxWidth().testTag("mail-item-${row.id}"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Column(
+        // Walk-through 2026-12-06 A13: under a thin row with no line of its own to add, no empty block (and its gap)
+        // stands between the subject and the answers.
+        if (head || os.meka.core.domain.MailThinRowRules.hasLines(row)) Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
                 .then(if (onRead != null && head) Modifier.clickable(role = Role.Button) { haptics.light(); reading = true } else Modifier)
                 .then(if (head) Modifier.semantics(mergeDescendants = true) { contentDescription = if (onRead != null) "${row.spoken}. ${MailReaderRules.READ_WHOLE}" else row.spoken } else Modifier),
@@ -391,15 +393,8 @@ internal fun MailNeedsRowView(
             if (head) AnimatedVisibility(row.summary.isNotEmpty(), enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
                 SchoolSummaryCard(row.summary, Modifier.padding(top = MekaSpace.xxs).testTag("mail-school-summary-${row.id}"))
             }
-            // Slice 2b: under a thin row, the whole email opens from its own line (a full 48 dp tap).
-            if (!head && onRead != null) {
-                Text(
-                    "${MailReaderRules.READ_WHOLE} ›", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.s))
-                        .clickable(role = Role.Button) { haptics.light(); reading = true }
-                        .wrapContentHeight(Alignment.CenterVertically).testTag("mail-read-${row.id}"),
-                )
-            }
+            // Slice 2b: under a thin row the whole email opens from its own line, now under the answers (walk-through
+            // 2026-12-06 A13: between the subject and Reply its 48 dp line was the open row's dead space).
             // Slice 3: an answer turning his times down says so in its own line instead.
             if (row.asksToMeet && row.pickedLine == null) Text(MeetingRequestRules.ASKS, style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.testTag("mail-asks-to-meet"))
             // Scheduling assistant, slice 2: the time they picked, then "Booked · …" (cross-fades in place).
@@ -578,8 +573,11 @@ internal fun MailNeedsRowView(
         // Walk-through 2026-12-06 A3 (g1a 5): under a thin row the box's fill is the surface, so the pills (the surface
         // too) read as bare words; there they take the raised fill and show their shape.
         val pillFill = if (head) null else Meka.colors.surfaceRaised
+        // Walk-through 2026-12-06 A13: under a thin row the answers sit straight under it, the pills' own 48 dp taps
+        // giving the gap (the extra 4 dp, the empty block's 4 dp and the read line's 48 dp were 33 dp of dead space).
         FlowRow(
-            Modifier.padding(top = MekaSpace.xxs).animateContentSize(MekaMotion.expand(reduced)),
+            Modifier.padding(top = if (head) MekaSpace.xxs else 0.dp).animateContentSize(MekaMotion.expand(reduced))
+                .then(if (head) Modifier else Modifier.testTag("mail-answers-${row.id}")),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             actions.shown.filter(::offered).forEach { a ->
@@ -597,6 +595,15 @@ internal fun MailNeedsRowView(
             if (more) actions.more.forEach { a ->
                 MailCardPill(pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a), fill = pillFill, onClick = { perform(a) })
             }
+        }
+        // Slice 2b: under a thin row, the whole email opens from its own line (a full 48 dp tap) under the answers.
+        if (!head && onRead != null) {
+            Text(
+                "${MailReaderRules.READ_WHOLE} ›", style = MekaType.itemMeta, color = Meka.colors.accent,
+                modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.s))
+                    .clickable(role = Role.Button) { haptics.light(); reading = true }
+                    .wrapContentHeight(Alignment.CenterVertically).testTag("mail-read-${row.id}"),
+            )
         }
         // The days unfold on the expand spring (reduced motion: cross-fade); the email leaves once one is tapped.
         AnimatedVisibility(choosingDay && onToDay != null, enter = unfold(), exit = fold()) {

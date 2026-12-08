@@ -423,3 +423,16 @@ object NeedsYouGroupRules {
 
     private fun plural(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
 }
+
+/**
+ * Walk-through 2026-12-06 A13 (g1b 4): an email opened under its thin row in the Mail to answer box. The thin row already
+ * says who, when and the subject, so the open email adds only its own lines (a note, an account-security or scam warning,
+ * a meeting it asks for or the time they picked, a reply that didn't send, what they want); with none of them, the
+ * answers sit straight under the subject and "Read the whole email ›" under the answers, with no empty block between.
+ */
+object MailThinRowRules {
+    /** True when the open email has a line of its own to show above its answers. */
+    fun hasLines(row: MailNeedsRow): Boolean =
+        row.note != null || row.security != null || row.warning != null || row.asksToMeet || row.pickedLine != null ||
+            row.notice != null || row.wants != null
+}

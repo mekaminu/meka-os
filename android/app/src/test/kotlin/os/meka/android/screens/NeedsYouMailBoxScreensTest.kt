@@ -121,6 +121,8 @@ class NeedsYouMailBoxScreensTest {
                                 MailNeedsRowView(
                                     row, onDone = { done++ }, onTask = {}, onWaiting = {}, onSnooze = {},
                                     onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = false,
+                                    // As the list passes it, so the shot shows "Read the whole email ›" where the app does.
+                                    onRead = { error("the reader isn't opened in this shot") },
                                     modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs),
                                 )
                             }
@@ -159,6 +161,21 @@ class NeedsYouMailBoxScreensTest {
         val label = compose.onAllNodes(hasText("1–5 of ${ShotMailToAnswer.toAnswer}"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
         val sender = compose.onAllNodes(hasText(NeedsYouGroupRules.mailRow(every[0]).from), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
         if (kotlin.math.abs(label.left - sender.left) / d > 1f) fail("$name: the page line starts ${(label.left - sender.left) / d} dp off the senders' text line")
+    }
+
+    /**
+     * Walk-through 2026-12-06 A13 (g1b 4): the open row had about 33 dp of dead space between its subject and Reply ·
+     * Done · Task · More. The answers now sit straight under the thin row (its own 8 dp foot, then the pills' 48 dp taps)
+     * and "Read the whole email ›" under them, never between.
+     */
+    private fun noDeadSpace(name: String) {
+        val d = compose.onNodeWithTag("screen").fetchSemanticsNode().layoutInfo.density.density
+        val subject = compose.onAllNodes(hasText(every[0].subject), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        val answers = bounds("mail-answers-${every[0].id}")
+        val read = bounds("mail-read-${every[0].id}")
+        val gap = (answers.top - subject.bottom) / d
+        if (gap > MAX_GAP_DP) fail("$name: ${gap.toInt()} dp between the open row's subject and its answers (at most $MAX_GAP_DP)")
+        if (read.top < answers.bottom - 1) fail("$name: Read the whole email sits above the answers, not under them")
     }
 
     private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
@@ -204,6 +221,7 @@ class NeedsYouMailBoxScreensTest {
         if (!onScreen("Reply") || !onScreen("Done") || !onScreen("Task")) fail("$name: a tapped row doesn't unfold Reply · Done · Task")
         if (!onScreen("More")) fail("$name: More is missing under a tapped row")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name-open"))
+        noDeadSpace(name)
         // Reply · Done · Task · More under the open row, each a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, "mail-box-$name-open", everyTap = true)
         compose.onAllNodes(hasContentDescription("archive ${subjects[0]}", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
@@ -221,4 +239,9 @@ class NeedsYouMailBoxScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() = shoot("cover-dark")
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverLight() = shoot("cover-light", ThemeChoice.LIGHT)
+
+    private companion object {
+        /** The thin row's 8 dp foot and a pixel of its 52 dp height to spare; before, 4 + 4 (+ the read line's 48) more. */
+        const val MAX_GAP_DP = 12
+    }
 }
