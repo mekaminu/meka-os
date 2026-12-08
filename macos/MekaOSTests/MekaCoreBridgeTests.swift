@@ -5621,6 +5621,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(RoutinesGold.shared.anyGoldBesideLead())
         XCTAssertTrue(RoutinesGold.shared.leadIsNew(runsGoing: 0))
         XCTAssertFalse(RoutinesGold.shared.leadIsNew(runsGoing: 1))
+        // Walk-through 2026-12-06 A15: Countdowns keeps gold to + Add (and its full-screen view to Done).
+        XCTAssertFalse(CountdownsGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(CountdownsGold.shared.DONE_IS_GOLD)
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
         XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())
         let calmMail = MailAccountsView(header: "Mail", rows: [], emptyLine: "Nothing connected",

@@ -63,7 +63,7 @@ struct CountdownsSheet: View {
                             Button("Show hidden · \(n)") { model.showHiddenCountdowns() }
                                 .buttonStyle(MekaPressStyle())
                                 .font(MekaType.itemMeta)
-                                .foregroundStyle(palette.accent)
+                                .foregroundStyle(CountdownsGold.shared.SHOW_HIDDEN_IS_GOLD ? palette.accent : palette.textPrimary)
                         }
                     }
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: all.map(\.key))
@@ -140,7 +140,8 @@ private struct UnitSwitch: View {
     }
 }
 
-/// The ring: a track and the accent arc from the top, sweeping to `fill` (shown at once with Reduce Motion).
+/// The ring: a track and the arc from the top, sweeping to `fill` (shown at once with Reduce Motion). The arc is in the
+/// strong ink (walk-through 2026-12-06 A15: + Add is the page's one gold).
 private struct CountdownRing: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let fill: Double
@@ -151,7 +152,7 @@ private struct CountdownRing: View {
         ZStack {
             Circle().stroke(palette.hairline, lineWidth: 7)
             Circle().trim(from: 0, to: shown)
-                .stroke(palette.accent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .stroke(CountdownsGold.shared.RING_IS_GOLD ? palette.accent : palette.textPrimary, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .onAppear {
@@ -184,7 +185,7 @@ private struct HeroCard: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(onToday ? "NEXT UP · ON TODAY" : "NEXT UP")
                         .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(CountdownsGold.shared.NEXT_UP_IS_GOLD ? palette.accent : palette.textSecondary)
                     Text(row.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
                     Text(row.dateLine).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     if let extra = row.extra {
@@ -192,15 +193,16 @@ private struct HeroCard: View {
                     }
                     // Its spending plan ("Christmas gifts plan · £185 to go"), on this screen only.
                     if let plan = row.planLine {
-                        Text(plan).font(MekaType.caption).foregroundStyle(palette.accent)
+                        Text(plan).font(MekaType.caption).foregroundStyle(CountdownsGold.shared.PLAN_IS_GOLD ? palette.accent : palette.textPrimary)
                             .accessibilityIdentifier("countdown-plan")
                     }
                 }
                 Spacer(minLength: 0)
             }
             .padding(MekaSpace.m)
-            .background(palette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(palette.accent.opacity(0.18), lineWidth: 1))
+            // Walk-through 2026-12-06 A15: the raised surface and the light card edge, no gold tint or border.
+            .background(CountdownsGold.shared.HERO_EDGE_IS_GOLD ? palette.accent.opacity(0.06) : palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
+            .lightCardEdge(palette, radius: 20)
             .contentShape(Rectangle())
         }
         .buttonStyle(MekaPressStyle())
@@ -231,7 +233,7 @@ private struct SmallCard: View {
                 HStack {
                     Image(systemName: countdownSymbol(row.icon))
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(CountdownsGold.shared.ICON_IS_GOLD ? palette.accent : palette.textSecondary)
                         .frame(width: 26, height: 26)
                         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 8))
                     Spacer()
@@ -289,7 +291,8 @@ private struct BigCountdown: View {
                     }
                 }
                 VStack(spacing: MekaSpace.xs) {
-                    Text(row.name.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.accent)
+                    Text(row.name.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                        .foregroundStyle(CountdownsGold.shared.BIG_NAME_IS_GOLD ? palette.accent : palette.textSecondary)
                     Text(row.number).font(row.number.count > 3 ? MekaType.clock : .system(size: 120, weight: .bold)) // type: ok, the design's huge number
                         .foregroundStyle(palette.textPrimary)
                     if !row.unit.isEmpty {
@@ -300,7 +303,7 @@ private struct BigCountdown: View {
                         Button(onToday ? "Take off Today" : "Show on Today", action: onShow)
                             .buttonStyle(MekaPressStyle())
                             .font(MekaType.itemMeta)
-                            .foregroundStyle(palette.accent)
+                            .foregroundStyle(CountdownsGold.shared.SHOW_ON_TODAY_IS_GOLD ? palette.accent : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                             .background(palette.surface, in: Capsule())
                         Button("Done", action: onDone)

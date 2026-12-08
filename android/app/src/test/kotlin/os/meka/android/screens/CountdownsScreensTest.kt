@@ -146,7 +146,22 @@ class CountdownsScreensTest {
         if (i.size != 1) fail("$name: ${i.size} ⓘ by the title")
         if (i[0].config.getOrNull(SemanticsProperties.StateDescription) != "Hidden") fail("$name: the ⓘ's words are open before it's tapped")
         if (compose.onAllNodes(hasText("on their own", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the help is open on the page")
+        assertGoldOnlyOnAdd(name)
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g12b 3): Countdowns drew a gold NEXT UP, a gold ring, a gold-edged hero card and gold
+     * icons beside + Add. Each of them is now marked and none is gold; the hero is always there to check.
+     */
+    private fun assertGoldOnlyOnAdd(name: String) {
+        compose.waitForIdle()
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (gold != 0) fail("$name: $gold gold things beside + Add")
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (marked < 3) fail("$name: only $marked things checked for gold (the hero card, its NEXT UP and its ring)")
     }
 
     private fun byHand(core: MekaCore) {

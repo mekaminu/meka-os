@@ -77,6 +77,7 @@ import os.meka.core.domain.CountdownAddRules
 import os.meka.core.domain.CountdownIcon
 import os.meka.core.domain.CountdownRow
 import os.meka.core.domain.CountdownRules
+import os.meka.core.domain.CountdownsGold
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.lightCardEdge
 
@@ -85,6 +86,7 @@ const val COUNTDOWNS_LIST_TAG = "countdowns-list"
 
 /** The line under the title saying what the sheet added. */
 const val COUNTDOWNS_ADDED_TAG = "countdowns-added"
+const val COUNTDOWNS_HERO_TAG = "countdowns-hero"
 
 /**
  * Ask → Life → Countdowns (Countdowns, slice 1; walk-through 2026-12-01 A18: Close, and the title's ⓘ holds the help
@@ -160,8 +162,10 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
             if (v.hiddenCount > 0) {
                 item(key = "hidden") {
                     Text(
-                        "Show hidden · ${v.hiddenCount}", style = MekaType.itemMeta, color = Meka.colors.accent,
+                        "Show hidden · ${v.hiddenCount}", style = MekaType.itemMeta,
+                        color = if (CountdownsGold.SHOW_HIDDEN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                         modifier = Modifier.animateItem().clip(RoundedCornerShape(MekaRadius.m))
+                            .semantics { litGold = CountdownsGold.SHOW_HIDDEN_IS_GOLD }
                             .clickable(role = Role.Button) { haptics.light(); scope.launch { runCatching { core.showHiddenCountdowns() } } }
                             .minTouch().padding(vertical = MekaSpace.xs),
                     )
@@ -232,7 +236,10 @@ private fun UnitSwitch(sleeps: Boolean, modifier: Modifier, onChange: (Boolean) 
     }
 }
 
-/** The ring: a track and the accent arc from the top, sweeping to [fill] (shown at once with reduced motion). */
+/**
+ * The ring: a track and the arc from the top, sweeping to [fill] (shown at once with reduced motion). The arc is in the
+ * strong ink (walk-through 2026-12-06 A15: + Add is the page's one gold).
+ */
 @Composable
 private fun Ring(fill: Double, modifier: Modifier, stroke: Float) {
     val reduced = Meka.reducedMotion
@@ -240,8 +247,8 @@ private fun Ring(fill: Double, modifier: Modifier, stroke: Float) {
     val sweep by animateFloatAsState(if (started) fill.toFloat() else 0f, MekaMotion.replan(reduced), label = "countdown-ring")
     androidx.compose.runtime.LaunchedEffect(Unit) { started = true }
     val track = Meka.colors.hairline
-    val accent = Meka.colors.accent
-    Canvas(modifier) {
+    val accent = if (CountdownsGold.RING_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+    Canvas(modifier.semantics { litGold = CountdownsGold.RING_IS_GOLD }) {
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)
         drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
@@ -253,9 +260,14 @@ private fun Ring(fill: Double, modifier: Modifier, stroke: Float) {
 private fun HeroCard(row: CountdownRow, onToday: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val reduced = Meka.reducedMotion
     Row(
+        // Walk-through 2026-12-06 A15: the raised surface and the light card edge, no gold tint or border.
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .border(1.dp, Meka.colors.accent.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
-            .background(Meka.colors.accent.copy(alpha = 0.06f))
+            .then(
+                if (CountdownsGold.HERO_EDGE_IS_GOLD) Modifier.border(1.dp, Meka.colors.accent.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+                    .background(Meka.colors.accent.copy(alpha = 0.06f))
+                else Modifier.lightCardEdge(RoundedCornerShape(20.dp)).background(Meka.colors.surfaceRaised),
+            )
+            .testTag(COUNTDOWNS_HERO_TAG).semantics { litGold = CountdownsGold.HERO_EDGE_IS_GOLD }
             .clickable(role = Role.Button, onClick = onTap)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken + (row.planLine?.let { ". $it" } ?: "") + if (onToday) ". On Today" else "" }
             .padding(MekaSpace.m),
@@ -272,12 +284,17 @@ private fun HeroCard(row: CountdownRow, onToday: Boolean, modifier: Modifier, on
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(if (onToday) "NEXT UP · ON TODAY" else "NEXT UP", style = MekaType.sectionLabel, color = Meka.colors.accent)
+            Text(if (onToday) "NEXT UP · ON TODAY" else "NEXT UP", style = MekaType.sectionLabel,
+                color = if (CountdownsGold.NEXT_UP_IS_GOLD) Meka.colors.accent else askQuietInk(),
+                modifier = Modifier.semantics { litGold = CountdownsGold.NEXT_UP_IS_GOLD })
             Text(row.name, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
             Text(row.dateLine, style = MekaType.caption, color = Meka.colors.textSecondary)
             row.extra?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
             // Its spending plan ("Christmas gifts plan · £185 to go"), on this screen only.
-            row.planLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.testTag("countdown-plan")) }
+            row.planLine?.let {
+                Text(it, style = MekaType.caption, color = if (CountdownsGold.PLAN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                    modifier = Modifier.testTag("countdown-plan").semantics { litGold = CountdownsGold.PLAN_IS_GOLD })
+            }
         }
     }
 }
@@ -294,7 +311,7 @@ private fun SmallCard(row: CountdownRow, modifier: Modifier, onTap: () -> Unit) 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
-                CountdownGlyph(row.icon, Modifier.size(14.dp))
+                CountdownGlyph(row.icon, Modifier.size(14.dp).semantics { litGold = CountdownsGold.ICON_IS_GOLD })
             }
             Spacer(Modifier.weight(1f))
             Text(row.dateLine, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 1)
@@ -312,7 +329,7 @@ private fun SmallCard(row: CountdownRow, modifier: Modifier, onTap: () -> Unit) 
 /** The card's small outline icon, drawn like the Life tiles' (LifeIcon.kt). */
 @Composable
 private fun CountdownGlyph(icon: CountdownIcon, modifier: Modifier) {
-    val c = Meka.colors.accent
+    val c = if (CountdownsGold.ICON_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary
     Canvas(modifier) {
         val w = size.width
         val s = Stroke(w * 0.12f, cap = StrokeCap.Round)
@@ -375,7 +392,8 @@ private fun BigCountdown(row: CountdownRow, onToday: Boolean, onShow: () -> Unit
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.CenterVertically),
         ) {
-            Text(row.name.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.accent, textAlign = TextAlign.Center)
+            Text(row.name.uppercase(), style = MekaType.sectionLabel,
+                color = if (CountdownsGold.BIG_NAME_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary, textAlign = TextAlign.Center)
             // The approved design's kid-sized number, read across the room; "Today" on the day sits smaller.
             val bigStyle = if (row.number.length > 3) MekaType.clock else MekaType.clock.copy(fontSize = 140.sp, fontWeight = FontWeight.Bold, lineHeight = 150.sp) // type: ok, the design's huge number
             Text(row.number, style = bigStyle, color = Meka.colors.textPrimary, maxLines = 1)
@@ -383,7 +401,8 @@ private fun BigCountdown(row: CountdownRow, onToday: Boolean, onShow: () -> Unit
             Text(row.dateLine + (row.extra?.let { " · $it" } ?: ""), style = MekaType.caption, color = Meka.colors.textSecondary)
             Row(Modifier.padding(top = MekaSpace.m), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(
-                    if (onToday) "Take off Today" else "Show on Today", style = MekaType.itemMeta, color = Meka.colors.accent,
+                    if (onToday) "Take off Today" else "Show on Today", style = MekaType.itemMeta,
+                    color = if (CountdownsGold.SHOW_ON_TODAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
                         .clickable(role = Role.Button, onClick = onShow).minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                 )
