@@ -47,7 +47,6 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
-import os.meka.android.goals.GoalAddRowView
 import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.security.FoldBiometric
 import os.meka.core.domain.DocumentAdded
@@ -66,7 +65,8 @@ import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.lightCardEdge
 
 /**
- * The Vault's documents (V2, slice 1), above Your data: "+ Add a document" opening a sheet with one line — "Passport
+ * The Vault's documents (V2, slice 1), above Your data: the page's + Add (walk-through 2026-12-06 A15: in its header,
+ * [adding] held by the page) opening a sheet with one line — "Passport
  * expires 3 Mar 2029", "Theo passport 20 May 2027", "Railcard 05/2027" (walk-through week 5, A17: no open box on the
  * page; the sheet stays open while the line is read, a refusal said in it in the critical colour) — and a row per document with how long is left, the ones to renew first (their status
  * lit). Tap a row for Remove. The expiry dates reach the plan as heads-ups (six months before a passport…).
@@ -87,7 +87,7 @@ import os.meka.android.designsystem.lightCardEdge
  * scales in. Reduced motion: cross-fades.
  */
 @Composable
-fun VaultDocuments(core: MekaCore, firstIndex: Int) {
+fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -113,7 +113,6 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int) {
             copySaid = docId to said
         }
     }
-    var adding by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     fun add(text: String) {
         if (!DocumentRules.canAdd(text, busy)) return
@@ -122,12 +121,12 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int) {
             try {
                 val r = runCatching { core.addDocument(text) }.getOrNull()
                     ?: DocumentAdded(DocumentRules.NOT_READ, refused = true)
-                if (!r.refused) { haptics.light(); adding = false } else haptics.tick()
+                if (!r.refused) { haptics.light(); onAdding(false) } else haptics.tick()
                 said = r
             } finally { busy = false }
         }
     }
-    if (adding) DocumentAddSheetView(v.addHint, DocumentRules.sheetProblem(said), busy, onAdd = ::add, onClose = { adding = false; said = said?.takeIf { !it.refused } })
+    if (adding) DocumentAddSheetView(v.addHint, DocumentRules.sheetProblem(said), busy, onAdd = ::add, onClose = { onAdding(false); said = said?.takeIf { !it.refused } })
     Column(
         Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced)),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -137,11 +136,8 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int) {
         Crossfade(v.pageLine, animationSpec = MekaMotion.appear(reduced), label = "docs-summary") { s ->
             Text(LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(firstIndex + 1)))
         }
-        // Walk-through week 5, A17: "+ Add a document" is a card row opening the line's sheet, not an open box on the page.
-        GoalAddRowView(DocumentRules.addRow(v.rows.size), Modifier.testTag(VAULT_ADD_ROW_TAG).appear(rememberAppearance(firstIndex + 2)), gold = VaultGold.ADD_ROW_IS_GOLD) {
-            said = null; adding = true
-        }
-        // What was kept, under the row; a refusal is said in the sheet, under the line it's about (A11).
+        // Walk-through 2026-12-06 A15: the page's + Add (its header, [VaultPage.ADD_IN_HEADER]) opens the line's sheet;
+        // no "+ Add a document" row here. What was kept shows under the line; a refusal is said in the sheet (A11).
         Crossfade(DocumentRules.pageSaid(said), animationSpec = MekaMotion.appear(reduced), label = "docs-added") { line ->
             line?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
         }
@@ -196,9 +192,7 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int) {
                 )
             }
         }
-        Text(LoneWordGlue.kept(DocumentRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
-        if (v.rows.any { it.hasCopy }) Text(VaultFileRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
-        VaultLockRules.note(v.rows)?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
+        // Walk-through 2026-12-06 A15: the notes (names and dates only, copies, the lock) are in the Vault's ⓘ ([VaultPage.info]).
         // Slice 2a: the household's Vault key, and the devices asking for it.
         VaultKeySection(core, firstIndex + 3 + v.rows.size)
     }
@@ -299,9 +293,6 @@ private fun CopyAction(label: String, spoken: String, lit: Boolean, onClick: () 
             .minTouch().padding(MekaSpace.xs),
     )
 }
-
-/** The tag the screen tests find the Vault's "+ Add a document" row by. */
-const val VAULT_ADD_ROW_TAG = "vault-add-row"
 
 /**
  * The Vault's add sheet (walk-through week 5, A17): the line with an example of a kind not on the list yet, what

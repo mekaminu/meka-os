@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.text.AnnotatedString
-import os.meka.android.export.VAULT_ADD_ROW_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -42,6 +41,9 @@ import os.meka.android.export.YourData
 import os.meka.core.domain.DataExport
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DocumentRules
+import os.meka.core.domain.DatabaseProtectionRules
+import os.meka.core.domain.LifePageRules
+import os.meka.core.domain.VaultPage
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
@@ -102,7 +104,7 @@ class VaultScreensTest {
             MekaTheme {
                 Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
                     when (place) {
-                        Place.VAULT -> YourData(core, vaultLine = DocumentRules.VAULT_LINE)
+                        Place.VAULT -> YourData(core, onClose = {}, vaultLine = DocumentRules.VAULT_LINE)
                         Place.YOUR_DATA -> YourData(core, onClose = {})
                     }
                 }
@@ -140,7 +142,7 @@ class VaultScreensTest {
             ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.pageLine))
             // Week 5, A17: no open box on the page; "+ Add a document" is a row opening the line's sheet.
             if (editableBoxes().isNotEmpty()) fail("$name: an open input box on the Vault's page")
-            ScreenShots.assertShows(compose, name, DocumentRules.addRow(v.rows.size).label)
+            assertPageShape(name)
             // Week 5, A15: no document is named again by the page's line.
             if (v.rows.size == 1) {
                 val title = v.rows.single().title
@@ -148,10 +150,7 @@ class VaultScreensTest {
                 if (v.rows.single().status.startsWith("Expires in")) fail("$name: the card says \"Expires\" twice")
             }
             ScreenShots.assertReadable(compose, name, v.rows.flatMap { listOf(it.title, it.line, it.status) }, mustShow = false)
-            ScreenShots.assertNoLoneWords(compose, name, listOf(DocumentRules.NOTE, DocumentRules.VAULT_LINE, v.pageLine))
-            // The line under the title and the summary under DOCUMENTS never say the same thing twice.
-            val tail = DocumentRules.VAULT_LINE.substringAfter(";", "").trim()
-            if (tail.isNotEmpty() && tail in v.pageLine) fail("$name: the Vault's line and its summary both say \"$tail\"")
+            ScreenShots.assertNoLoneWords(compose, name, listOf(v.pageLine))
             if (fill == Fill.EMPTY && v.pageLine != DocumentRules.EMPTY_LINE) fail("$name: \"${v.pageLine}\" with no documents")
             // Week 6, A17: the page says things in plain words, each once.
             if (shown.any { "SQLCipher" in it || "Keystore" in it }) fail("$name: developer words on the Vault")
@@ -161,6 +160,32 @@ class VaultScreensTest {
             assertGoldOnlyOnAdd(name, atLeast = if (fill == Fill.MANY) 2 else 1)
         }
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-06 A15 (g12b 5): the Vault in the shared page shape: Close, the title's ⓘ and the one gold
+     * + Add in its header, no "+ Add a document" row; no line under the title and no help on the page ("encrypted" said
+     * nowhere on it), every word of that in the ⓘ, which a tap opens and closes.
+     */
+    private fun assertPageShape(name: String) {
+        ScreenShots.assertShows(compose, name, VaultPage.CLOSE)
+        if (compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+            fail("$name: no gold + Add in the Vault's header")
+        }
+        val shown = ScreenShots.texts(compose)
+        val gone = listOf(DocumentRules.ADD_ROW, DocumentRules.ADD_ANOTHER_ROW, DocumentRules.VAULT_LINE, DocumentRules.NOTE,
+            VaultPage.EXPORT_FILE, DatabaseProtectionRules.PHONE_LINE)
+        gone.firstOrNull { g -> shown.any { DateGlue.plain(g) in DateGlue.plain(it) } }?.let { fail("$name: \"$it\" still on the page") }
+        if (shown.any { "encrypted" in it }) fail("$name: the page says \"encrypted\" outside its ⓘ")
+        val info = compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction(), useUnmergedTree = true)
+        if (info.fetchSemanticsNodes().size != 1) fail("$name: no ⓘ by the Vault's title")
+        info[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { false }
+        val words = LifePageRules.shown(VaultPage.info(DatabaseProtectionRules.PHONE_LINE))
+        if (compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the ⓘ doesn't unfold the Vault's help")
+        info[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { false }
+        if (compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the ⓘ's help stayed open")
     }
 
     /**
@@ -273,7 +298,7 @@ class VaultScreensTest {
 
     /** Opens the sheet from "+ Add a document" and types [line] into it; Add is dark until then. */
     private fun openSheetAndType(name: String, line: String) {
-        compose.onNodeWithTag(VAULT_ADD_ROW_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag(os.meka.android.ask.LIFE_ADD_GOLD_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         until { false }
         if (!sheetOpen()) fail("$name: + Add a document opened no sheet")
         if (addLit()) fail("$name: Add is lit with nothing typed")

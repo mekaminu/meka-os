@@ -57,6 +57,8 @@ import os.meka.core.domain.DatabaseProtectionRules
 import os.meka.core.domain.ExportSummary
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.VaultGold
+import os.meka.core.domain.VaultPage
+import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.litGold
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
@@ -131,21 +133,32 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
 
     val reduced = Meka.reducedMotion
     val onVault = vaultLine != null
+    var infoOpen by remember { mutableStateOf(false) }
+    var adding by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         if (onClose != null) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text(VaultPage.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
         }
         // Over Ask the title arrives from its More row; as the Vault it arrives across the shell from Ask's Vault row.
-        Text(if (vaultLine != null) "Vault" else "Your data", style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.YOUR_DATA)).sharedPlace(LocalPlaceTitleKey.current)
-                .appear(rememberAppearance(0)))
-        vaultLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0))) }
-        // The Vault (V2, slice 1): the documents and when they run out, above the export.
-        if (vaultLine != null) VaultDocuments(core, firstIndex = 1)
+        val titleMotion = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.YOUR_DATA)).sharedPlace(LocalPlaceTitleKey.current)
+            .appear(rememberAppearance(0))
+        if (onVault) {
+            // Walk-through 2026-12-06 A15 (g12b 5): the Vault in the shared page shape, its ⓘ holding what the line under
+            // the title and the help on the page said ([VaultPage.info]), + Add the one gold, opening the document sheet.
+            LifePageHeader(
+                VaultPage.TITLE, VaultPage.info(DatabaseProtectionRules.PHONE_LINE), infoOpen, titleModifier = titleMotion,
+                onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                onAdd = { haptics.light(); adding = true },
+            )
+            // The Vault (V2, slice 1): the documents and when they run out, above the export.
+            VaultDocuments(core, firstIndex = 1, adding = adding, onAdding = { adding = it })
+        } else {
+            Text("Your data", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = titleMotion)
+        }
 
         Spacer(Modifier.height(MekaSpace.m))
         Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
@@ -178,14 +191,17 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                 }
             }
         }
-        Text(
-            "The file isn't encrypted: keep it somewhere only you can open. It's JSON, readable without Navilife.",
-            style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(3)),
-        )
-        Text(
-            DatabaseProtectionRules.PHONE_LINE,
-            style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(4)),
-        )
+        // On the Vault these are in its ⓘ ([VaultPage.helpOnPage]).
+        if (VaultPage.helpOnPage(onVault)) {
+            Text(
+                VaultPage.EXPORT_FILE,
+                style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(3)),
+            )
+            Text(
+                DatabaseProtectionRules.PHONE_LINE,
+                style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(4)),
+            )
+        }
     }
 }
 

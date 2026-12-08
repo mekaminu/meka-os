@@ -406,9 +406,9 @@ private fun Destination(
         ShellDestination.GOALS -> BehindAsk(go) { GoalsRoute(core) }
         ShellDestination.REVIEW -> BehindAsk(go) { ReviewRoute(core) }
         // The Vault: the documents and when they run out (V2, slice 1), then the export of everything (build plan M1).
-        ShellDestination.VAULT -> BehindAsk(go) {
-            YourData(core, vaultLine = os.meka.core.domain.DocumentRules.VAULT_LINE)
-        }
+        // Walk-through 2026-12-06 A15: the Vault's own Close (the shared page shape) takes it back to Ask, as "‹ Ask" did.
+        ShellDestination.VAULT ->
+            YourData(core, onClose = { go(ShellDestination.ASK) }, vaultLine = os.meka.core.domain.DocumentRules.VAULT_LINE)
     }
 }
 

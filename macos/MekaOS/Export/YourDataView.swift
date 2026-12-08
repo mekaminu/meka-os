@@ -11,6 +11,8 @@ struct YourDataSection: View {
     let palette: MekaPalette
     /// Index the section's stagger starts at (the Vault's title comes first).
     var firstIndex = 0
+    /// On the Vault the file's and the database's lines are in its ⓘ (walk-through 2026-12-06 A15, `VaultPage.helpOnPage`).
+    var onVault = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -59,11 +61,13 @@ struct YourDataSection: View {
                 Spacer()
             }
             .staggeredAppear(firstIndex + 2)
-            Text("The file isn't encrypted: keep it somewhere only you can open. It's JSON, readable without Navilife.")
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .staggeredAppear(firstIndex + 2)
-            if let line = model.databaseLine {
+            if VaultPage.shared.helpOnPage(onVault: onVault) {
+                Text(VaultPage.shared.EXPORT_FILE)
+                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .staggeredAppear(firstIndex + 2)
+            }
+            if VaultPage.shared.helpOnPage(onVault: onVault), let line = model.databaseLine {
                 Text(line)
                     .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -99,23 +103,26 @@ struct YourDataSheet: View {
     }
 }
 
-/// The Vault: the documents and when they run out (V2, slice 1), then the export of everything.
+/// The Vault: the documents and when they run out (V2, slice 1), then the export of everything. Walk-through 2026-12-06
+/// A15: in the shared page shape, the title's ⓘ holding the line and the help that sat on the page (`VaultPage.info`),
+/// + Add the one gold, opening the document sheet; the sidebar is its way out.
 struct VaultScreen: View {
+    @Environment(CoreModel.self) private var model
     let palette: MekaPalette
+    @State private var infoOpen = false
+    @State private var adding = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.m) {
-                Text(ShellDestination.vault.label)
-                    .font(MekaType.greeting).tracking(MekaType.greetingTracking)
-                    .foregroundStyle(palette.textPrimary)
-                    .staggeredAppear(0)
-                Text(ShellNav.upcomingLine(.vault) ?? "")
-                    .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .staggeredAppear(1)
-                VaultDocumentsSection(palette: palette, firstIndex: 2)
-                    .padding(.top, MekaSpace.m)
-                YourDataSection(palette: palette, firstIndex: 6)
+                LifePageHeader(
+                    title: VaultPage.shared.TITLE, info: VaultPage.shared.info(deviceLine: model.databaseLine ?? ""),
+                    palette: palette, infoOpen: $infoOpen
+                ) { adding = true }
+                .staggeredAppear(0)
+                VaultDocumentsSection(palette: palette, firstIndex: 1, adding: $adding)
+                    .padding(.top, MekaSpace.xs)
+                YourDataSection(palette: palette, firstIndex: 6, onVault: true)
                     .padding(.top, MekaSpace.l)
             }
             .frame(maxWidth: 520, alignment: .leading)

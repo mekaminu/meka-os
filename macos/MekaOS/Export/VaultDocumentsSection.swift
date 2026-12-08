@@ -2,7 +2,7 @@ import AppKit
 @preconcurrency import MekaKit
 import SwiftUI
 
-/// The Vault's documents on the Mac (V2, slice 1), like the Fold's VaultDocuments: "+ Add a document" opening a sheet
+/// The Vault's documents on the Mac (V2, slice 1), like the Fold's VaultDocuments: the header's + Add opening a sheet
 /// with one line ("Passport expires 3 Mar 2029", "Theo passport 20 May 2027", "Railcard 05/2027"; walk-through week 5,
 /// A17: no open box on the page) and a row per document with how long is left, the ones to
 /// renew first (status lit). Click a row for Remove. Only Strings cross to the core.
@@ -21,7 +21,8 @@ struct VaultDocumentsSection: View {
     let palette: MekaPalette
     /// Index the section's stagger starts at.
     var firstIndex = 0
-    @State private var adding = false
+    /// Walk-through 2026-12-06 A15: the page's + Add (in the Vault's header, `VaultPage.ADD_IN_HEADER`) opens the sheet.
+    @Binding var adding: Bool
     @State private var said: CoreModel.TripSaid?
     @State private var open: String?
     /// Slice 2b: what the last copy action said, by row, and the opened copy.
@@ -41,18 +42,13 @@ struct VaultDocumentsSection: View {
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v?.pageLine)
                 .staggeredAppear(firstIndex + 1)
-            // Walk-through week 5, A17: "+ Add a document" is a row opening the line's sheet, not an open box.
-            GoalAddRowButton(row: DocumentRules.shared.addRow(kept: Int32(rows.count)), palette: palette) {
-                said = nil
-                adding = true
-            }
-            .staggeredAppear(firstIndex + 2)
-            .sheet(isPresented: $adding) {
-                DocumentAddSheet(palette: palette, hint: v?.addHint ?? DocumentRules.shared.ADD_HINT) { kept in
-                    said = kept
-                    adding = false
-                } close: { adding = false }
-            }
+                // Walk-through 2026-12-06 A15: no "+ Add a document" row; the header's + Add opens the line's sheet.
+                .sheet(isPresented: $adding) {
+                    DocumentAddSheet(palette: palette, hint: v?.addHint ?? DocumentRules.shared.ADD_HINT) { kept in
+                        said = kept
+                        adding = false
+                    } close: { adding = false }
+                }
             // What was kept, under the row; a refusal is said in the sheet, under the line it's about (A11).
             if let said, !said.refused {
                 Text(said.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -95,16 +91,7 @@ struct VaultDocumentsSection: View {
             .animation(MekaMotion.expand(reduced: reduceMotion), value: rows.map(\.id))
             .animation(MekaMotion.expand(reduced: reduceMotion), value: open)
             .staggeredAppear(firstIndex + 3)
-            Text(DocumentRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            if rows.contains(where: { $0.hasCopy }) {
-                Text(VaultFileRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let note = VaultLockRules.shared.note(rows: rows) {
-                Text(note).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // Walk-through 2026-12-06 A15: the notes (names and dates only, copies, the lock) are in the Vault's ⓘ.
             // Slice 2a: the household's Vault key, and the devices asking for it.
             VaultKeySection(palette: palette, firstIndex: firstIndex + 4)
         }

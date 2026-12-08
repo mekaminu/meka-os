@@ -5628,6 +5628,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(VaultGold.shared.anyGoldBesideLead())
         XCTAssertFalse(VaultGold.shared.exportIsGold(onVault: true))
         XCTAssertTrue(VaultGold.shared.exportIsGold(onVault: false))
+        // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.
+        XCTAssertTrue(VaultPage.shared.info(deviceLine: "").hasPrefix(DocumentRules.shared.VAULT_LINE))
+        XCTAssertFalse(VaultPage.shared.helpOnPage(onVault: true))
+        XCTAssertTrue(VaultPage.shared.ADD_IN_HEADER)
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
         XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())
         let calmMail = MailAccountsView(header: "Mail", rows: [], emptyLine: "Nothing connected",
