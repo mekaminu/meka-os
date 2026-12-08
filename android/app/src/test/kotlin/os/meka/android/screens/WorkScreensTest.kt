@@ -212,6 +212,18 @@ class WorkScreensTest {
             ).fetchSemanticsNodes()
             if (inInk.isEmpty()) fail("$name: \"$link\" isn't drawn in the page's ink")
         }
+        // Walk-through 2026-12-06 A15: the switch is the only gold; Close, + Block a number and each + Add from contacts
+        // are marked in the page's ink (LitGoldKey false), and nothing on the page is marked gold.
+        for (label in listOf("Close", os.meka.core.domain.BlockedCallerRules.ADD_ROW, os.meka.core.domain.RequestWatchRules.ADD_PERSON_ROW)) {
+            val inInk = compose.onAllNodes(
+                androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes()
+            if (inInk.isEmpty()) fail("$name: \"$label\" isn't drawn in the page's ink beside the switch")
+        }
+        val lit = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (lit.isNotEmpty()) fail("$name: ${lit.size} things marked gold beside the switch")
         // Unfolded, the column keeps to Fasting's 600 dp, centred, so Stop work now and the steppers don't sit at the far edge.
         val pane = compose.onNodeWithTag("work-pane").fetchSemanticsNode().boundsInRoot
         val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot

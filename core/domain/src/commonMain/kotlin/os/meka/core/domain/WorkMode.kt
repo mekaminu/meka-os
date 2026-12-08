@@ -779,7 +779,7 @@ object WorkPageGold {
     /** Whether the action labelled [label] is the page's one filled gold button. */
     fun gold(label: String): Boolean = label == START || label == STOP
 
-    /** Whether [label] is outlined in gold (an offer that waits on a setup step), not filled and not in ink. */
+    /** Whether [label] is outlined (an offer that waits on a setup step), not filled; the outline is the hairline ([OUTLINE_IS_GOLD]). */
     fun outlined(label: String): Boolean = label == SCREEN_CALLS
 
     // A16's rest (Work mode's lower sections): every link below the hours is in the page's ink too, and a lit
@@ -793,6 +793,17 @@ object WorkPageGold {
     const val OPEN_DISCORD = "Open Discord's notification settings"
     const val PICK_ANOTHER = "Pick another entry"
     const val REMOVE = "Remove"
+
+    // Walk-through 2026-12-06 A15 (g8 1): four gold things on the page, the filled switch plus "+ Block a number" and
+    // Family's and Always notify's "+ Add from contacts" in gold. The page's add rows (those two, "+ Add a group chat"
+    // and WhatsApp calls' message row) read in the strong ink; Close is in ink; an outlined offer (Let Navilife screen
+    // calls, Allow notification access, Allow urgent alerts) is outlined in the hairline with words in ink.
+    /** Whether Work mode's add rows read gold (never: the switch is the one gold). */
+    const val ADD_ROW_IS_GOLD = false
+    /** Whether Work mode's Close reads gold. */
+    const val CLOSE_IS_GOLD = false
+    /** Whether an [outlined] offer's border and words are gold. */
+    const val OUTLINE_IS_GOLD = false
 
     /** The lower sections' links, each drawn in the page's ink (none is [gold] or [outlined]). */
     val LOWER_LINKS: List<String> = listOf(

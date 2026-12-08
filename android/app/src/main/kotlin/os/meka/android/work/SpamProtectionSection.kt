@@ -161,7 +161,7 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
             }
         }
         // Walk-through week 5, A17: "+ Block a number" is a card row opening the number's sheet, not an open box on the page.
-        GoalAddRowView(BlockedCallerRules.addRow, Modifier.testTag(BLOCK_ADD_ROW_TAG)) { refused = false; adding = true }
+        GoalAddRowView(BlockedCallerRules.addRow, Modifier.testTag(BLOCK_ADD_ROW_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { refused = false; adding = true }
         Text(CallScreeningRules.OPEN_DEFAULT_APPS, style = MekaType.caption, color = Meka.colors.textPrimary,
             modifier = Modifier.inkAction().clickable(role = Role.Button) {
                 haptics.tick()

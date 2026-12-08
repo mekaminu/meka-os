@@ -101,7 +101,7 @@ internal fun RequestWatchSection(
             WatchRow(name, null, action = "Remove", notify = now(name), handle = handle(name)) { haptics.tick(); setWatch(RequestWatchRules.removePerson(watch, name)) }
         }
         // Walk-through week 5, A17: a card row, not a bare link.
-        GoalAddRowView(RequestWatchRules.addPersonRow, Modifier.testTag(WATCH_ADD_PERSON_TAG)) {
+        GoalAddRowView(RequestWatchRules.addPersonRow, Modifier.testTag(WATCH_ADD_PERSON_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) {
             runCatching { pick.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }
         }
 
@@ -113,7 +113,7 @@ internal fun RequestWatchSection(
         }
         // Walk-through week 5, A17: "+ Add a group chat" opens a sheet with the name, not an open box on the page; a
         // group already watched is said in the sheet, the name still there.
-        GoalAddRowView(RequestWatchRules.addGroupRow, Modifier.testTag(WATCH_ADD_GROUP_TAG)) { addingGroup = true }
+        GoalAddRowView(RequestWatchRules.addGroupRow, Modifier.testTag(WATCH_ADD_GROUP_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { addingGroup = true }
         if (addingGroup) {
             CheckedLineSheetView(
                 RequestWatchRules.groupSheet, initial = "", canSave = RequestWatchRules::canAddGroup,

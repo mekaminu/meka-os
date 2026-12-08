@@ -410,7 +410,8 @@ struct WorkSheet: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
             // Walk-through week 5, A17: "+ Block a number" is a row opening the number's sheet, not an open box.
-            GoalAddRowButton(row: BlockedCallerRules.shared.addRow, palette: palette) { blocking = true }
+            // Walk-through 2026-12-06 A15: the switch is the one gold; the add row reads in the strong ink.
+            GoalAddRowButton(row: BlockedCallerRules.shared.addRow, palette: palette, gold: WorkPageGold.shared.ADD_ROW_IS_GOLD) { blocking = true }
                 .sheet(isPresented: $blocking) {
                     BlockAddSheet(palette: palette) { blocking = false }
                 }

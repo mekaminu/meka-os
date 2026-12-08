@@ -33,4 +33,15 @@ class WorkPageGoldTest {
             assertFalse(WorkPageGold.outlined(it), it)
         }
     }
+
+    @Test
+    fun theAddRowsCloseAndOutlinesAreInInkBesideTheSwitch() {
+        // Walk-through 2026-12-06 A15: the switch is the only gold on Work mode.
+        assertFalse(WorkPageGold.ADD_ROW_IS_GOLD)
+        assertFalse(WorkPageGold.CLOSE_IS_GOLD)
+        assertFalse(WorkPageGold.OUTLINE_IS_GOLD)
+        listOf(BlockedCallerRules.ADD_ROW, RequestWatchRules.ADD_PERSON_ROW, RequestWatchRules.ADD_GROUP_ROW).forEach {
+            assertFalse(WorkPageGold.gold(it), it)
+        }
+    }
 }

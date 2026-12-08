@@ -5387,6 +5387,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(WorkPageGold.shared.outlined(label: WorkPageGold.shared.SCREEN_CALLS))
         // A16's rest: the lower sections' links (Unblock, Open default apps, …) are in ink, never gold.
         XCTAssertFalse(WorkPageGold.shared.LOWER_LINKS.contains { WorkPageGold.shared.gold(label: $0) })
+        // Walk-through 2026-12-06 A15: Work mode's add rows, Close and outlines are in ink beside the switch.
+        XCTAssertFalse(WorkPageGold.shared.ADD_ROW_IS_GOLD)
+        XCTAssertFalse(WorkPageGold.shared.CLOSE_IS_GOLD)
+        XCTAssertFalse(WorkPageGold.shared.OUTLINE_IS_GOLD)
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))

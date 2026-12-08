@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import os.meka.android.ask.goldAction
+import os.meka.android.ask.litGold
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -220,8 +221,11 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
             .padding(MekaSpace.gutter).testTag("work-pane"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        // Walk-through 2026-12-06 A15: Close in the page's ink; the switch is the one gold (WorkPageGold.CLOSE_IS_GOLD).
+        Text("Close", style = MekaType.itemMeta,
+            color = if (os.meka.core.domain.WorkPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }
+                .semantics { litGold = os.meka.core.domain.WorkPageGold.CLOSE_IS_GOLD }.minTouch())
         Text("Work mode", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WORK)).appear(rememberAppearance(0)))
         Text(LoneWordGlue.kept(work.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
@@ -726,7 +730,8 @@ private fun PeopleSection(kind: ListKind, lists: PeopleLists, set: (PeopleLists)
         }
     }
     // Walk-through week 5, A17: a card row, not a bare link.
-    GoalAddRowView(RequestWatchRules.addToListRow, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(index))) { onAdd() }
+    GoalAddRowView(RequestWatchRules.addToListRow, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(index)),
+        gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { onAdd() }
 }
 
 @Composable
@@ -779,12 +784,16 @@ internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, ink: Bo
 @Composable
 private fun PillButton(label: String, filled: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
+    // Walk-through 2026-12-06 A15: beside the one gold switch an unfilled pill's words are in the page's ink and its
+    // outline is the hairline (WorkPageGold.OUTLINE_IS_GOLD).
+    val inkGold = os.meka.core.domain.WorkPageGold.OUTLINE_IS_GOLD
     Text(
-        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else Meka.colors.accent,
+        label, style = MekaType.itemTitle,
+        color = if (filled) Meka.colors.onAccent else if (inkGold) Meka.colors.accent else Meka.colors.textPrimary,
         modifier = Modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
             // Walk-through 2026-12-01 A16: an offer beside the one gold switch is outlined in gold, not a second fill.
-            .then(if (outlined && !filled) Modifier.border(1.dp, Meka.colors.accent, shape) else Modifier)
+            .then(if (outlined && !filled) Modifier.border(1.dp, if (inkGold) Meka.colors.accent else Meka.colors.hairline, shape) else Modifier)
             .clickable(role = Role.Button) { onClick() }
             .semantics { goldAction = filled }
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),

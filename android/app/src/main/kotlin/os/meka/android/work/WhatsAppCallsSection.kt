@@ -79,7 +79,7 @@ internal fun WhatsAppCallsRowView(
         // The message itself, always shown so he sees what would go before turning it on. Walk-through week 5, A17: a
         // card row ("Your at-work message" over the message) opening the message's sheet, not an open box on the page.
         var editing by rememberSaveable { mutableStateOf(false) }
-        GoalAddRowView(WhatsAppCallRules.messageRow(settings.message), Modifier.testTag(WHATSAPP_MESSAGE_TAG)) { editing = true }
+        GoalAddRowView(WhatsAppCallRules.messageRow(settings.message), Modifier.testTag(WHATSAPP_MESSAGE_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { editing = true }
         if (editing) WhatsAppMessageSheetView(settings.message, onSave = onMessage, onClose = { editing = false })
         Text(LoneWordGlue.kept(WhatsAppCallRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
