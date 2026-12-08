@@ -30,4 +30,14 @@ class ReviewPageGoldTest {
             assertFalse(ReviewPageGold.outlined(it, r), it)
         }
     }
+
+    /** Walk-through 2026-12-06 A15: the add row, Undo, the open dates and Obi's asking lines sit beside the one gold. */
+    @Test
+    fun onlyTheFinishButtonIsGold() {
+        assertTrue(ReviewPageGold.UNDO in ReviewPageGold.INK)
+        assertFalse(ReviewPageGold.ADD_WIN_IS_GOLD)
+        assertFalse(ReviewPageGold.UNDO_IS_GOLD)
+        assertFalse(ReviewPageGold.OPEN_DATE_IS_GOLD)
+        assertFalse(ReviewPageGold.ASKING_IS_GOLD)
+    }
 }

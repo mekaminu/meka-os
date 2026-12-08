@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.testTag
 import os.meka.android.ask.goldAction
+import os.meka.android.ask.litGold
 import os.meka.core.domain.ReviewPageGold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -407,7 +408,10 @@ private fun Line(title: String, detail: String, index: Int, lit: Boolean = false
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(detail, style = MekaType.caption, color = if (lit) Meka.colors.accent else Meka.colors.textTertiary, modifier = Modifier.padding(start = MekaSpace.xs))
+        // Walk-through 2026-12-06 A15: a still-open row's date reads in the strong ink, not gold beside Done reviewing.
+        Text(detail, style = MekaType.caption,
+            color = if (!lit) Meka.colors.textTertiary else if (ReviewPageGold.OPEN_DATE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.padding(start = MekaSpace.xs).semantics { litGold = lit && ReviewPageGold.OPEN_DATE_IS_GOLD })
     }
 }
 

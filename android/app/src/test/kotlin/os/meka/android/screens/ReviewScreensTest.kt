@@ -208,6 +208,10 @@ class ReviewScreensTest {
         // A11: when the wins were on screen already the scroll does nothing; the opening shot shows them, so no copy is kept.
         val last = if (ScreenShots.shootUnlessSame(compose, "review", "$name-wins", name)) "$name-wins" else name
         assertLines("$name-wins", fill)
+        // Walk-through 2026-12-06 A15: "+ Add a win" reads in the strong ink beside the page's one gold.
+        if (compose.onAllNodes(hasTestTag(REVIEW_ADD_WIN_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        ) fail("$name: + Add a win isn't marked as drawn in the ink")
         // The north star's last line: the rows never counted, said once (A18 g4b 13).
         val pendingLine = v.northStarPendingLine ?: fail("$name: the fixture has no north-star pending line")
         scrollTo(pendingLine.substringBefore(":").substringBefore("."))
@@ -248,6 +252,11 @@ class ReviewScreensTest {
                 if (!onScreen("about 17 min")) fail("$name: Time returned doesn't follow what was handled")
                 scrollTo("and 2 more")
                 if (!onScreen("and 2 more")) fail("$name: still open's \"and 2 more\" isn't shown")
+                // Walk-through 2026-12-06 A15: the still-open dates read in the ink; Done reviewing is the page's one gold.
+                val lit = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (lit > 0) fail("$name: $lit still-open dates or lines in gold beside Done reviewing")
+                val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (checked == 0) fail("$name: no still-open date checked for gold")
                 // A18 g4b 14: fasting and Lists each under their own heading; the week ahead headed as on a quiet week.
                 scrollTo(ReviewRules.FASTING_TITLE.uppercase())
                 if (!onScreen(ReviewRules.FASTING_TITLE.uppercase())) fail("$name: the fasts have no Fasting heading")

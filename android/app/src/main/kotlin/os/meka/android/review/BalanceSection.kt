@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
+import os.meka.core.domain.ReviewPageGold
 import androidx.compose.ui.unit.dp
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -224,8 +226,10 @@ private fun CountAs(balance: BalanceView, said: String?, onCountAs: (String, Str
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(shown(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                     Text(
-                        "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClickLabel = "Undo") { onUndo() }
+                        // Walk-through 2026-12-06 A15: Undo in the strong ink; Review's one gold is Save or Done reviewing.
+                        ReviewPageGold.UNDO, style = MekaType.itemMeta, color = if (ReviewPageGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                        modifier = Modifier.semantics { litGold = ReviewPageGold.UNDO_IS_GOLD }
+                            .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClickLabel = "Undo") { onUndo() }
                             .minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs),
                     )
                 }

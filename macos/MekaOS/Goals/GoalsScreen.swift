@@ -935,13 +935,16 @@ struct GoalAddRowButton: View {
     @Environment(\.isEnabled) private var isEnabled
     let row: GoalAddRow
     let palette: MekaPalette
+    /// Walk-through 2026-12-06 A15: false on a page whose one gold is another button; the label then reads in the strong ink.
+    var gold: Bool = true
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // A row that can't open yet (Watch with no server) is dimmed, not lit gold (walk-through week 6, A13).
-                Text(row.label).font(MekaType.itemTitle).foregroundStyle(isEnabled ? palette.accent : palette.textTertiary)
+                Text(row.label).font(MekaType.itemTitle)
+                    .foregroundStyle(!isEnabled ? palette.textTertiary : gold ? palette.accent : palette.textPrimary)
                 Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

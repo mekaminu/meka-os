@@ -41,6 +41,7 @@ import os.meka.android.goals.GoalAddRowView
 import os.meka.android.goals.LineAddSheetView
 import androidx.compose.ui.platform.testTag
 import os.meka.android.today.SectionLabel
+import os.meka.core.domain.ReviewPageGold
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.WinAdded
 import os.meka.core.domain.WinRow
@@ -69,7 +70,8 @@ internal fun LazyListScope.winsItems(
     item(key = "h-wins") {
         val reduced = Meka.reducedMotion
         val color by animateColorAsState(
-            if (wins.asking) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "wins-line",
+            // Walk-through 2026-12-06 A15: Obi's asking line reads in the strong ink; the finish button is the page's one gold.
+            if (wins.asking) askingInk() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "wins-line",
         )
         Column(Modifier.padding(top = MekaSpace.l).appear(rememberAppearance(index))) {
             SectionLabel("Wins")
@@ -89,7 +91,7 @@ internal fun LazyListScope.winsItems(
         var adding by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             // Walk-through week 5, A17: "+ Add a win" is a card row opening a sheet, not an open box on the page.
-            GoalAddRowView(wins.addRow, Modifier.testTag(REVIEW_ADD_WIN_TAG)) { adding = true }
+            GoalAddRowView(wins.addRow, Modifier.testTag(REVIEW_ADD_WIN_TAG), gold = ReviewPageGold.ADD_WIN_IS_GOLD) { adding = true }
             Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "win-said-line") { l ->
                 l?.let { Text(it, style = MekaType.caption, color = color) }
             }
@@ -162,3 +164,7 @@ private fun WinsQuarter(wins: WinsView, modifier: Modifier, onToggle: () -> Unit
         }
     }
 }
+
+/** Walk-through 2026-12-06 A15: a Review line while Obi asks, gold only if [ReviewPageGold.ASKING_IS_GOLD]; else the strong ink. */
+@Composable
+internal fun askingInk() = if (ReviewPageGold.ASKING_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary

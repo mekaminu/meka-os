@@ -607,8 +607,8 @@ class WeeklyReview(
  * them. Now the page has one gold button: while the reflection's form is open, its [SAVE] is gold and "Done reviewing"
  * is outlined in gold (still one tap); otherwise "Done reviewing" is the gold one. "Also keep in Wins" and an added
  * suggestion are filled in the page's ink when lit; the week's ‹ ›, Reflect now, Edit, Skip this week, the journal,
- * Targets and Forget are written in the page's ink. A lit title or line stays gold: it says "now", it isn't a button.
- * Undo stays a gold link: it shows only for a few seconds after a tap. Shared by the Fold and the Mac.
+ * Targets and Forget are written in the page's ink. Since 2026-12-06 A15 the asking lines, the open dates, Undo and the
+ * "+ Add a win" label are in the ink too ([ADD_WIN_IS_GOLD]). Shared by the Fold and the Mac.
  */
 object ReviewPageGold {
     const val SAVE = "Save"
@@ -625,5 +625,27 @@ object ReviewPageGold {
     fun outlined(label: String, reflecting: Boolean): Boolean = label == ReviewRules.DONE_REVIEWING && reflecting
 
     /** The links and lit pills written or filled in the page's ink: never [gold] or [outlined]. */
-    val INK: List<String> = listOf(KEEP_WINS, "Reflect now", "Edit", "Skip this week", ReflectionRules.JOURNAL, "Targets", "Forget")
+    val INK: List<String> = listOf(KEEP_WINS, "Reflect now", "Edit", "Skip this week", ReflectionRules.JOURNAL, "Targets", "Forget", UNDO)
+
+    /** Balance's Undo after a "count as" choice. */
+    const val UNDO = "Undo"
+
+    /**
+     * Walk-through 2026-12-06 A15 (g3a 3, g3a 8): Review still drew gold beside its one gold button: the "+ Add a win"
+     * row's label, Balance's Undo, the still-open rows' "Was due / Was planned / Planned today" dates, and the Wins and
+     * Reflect lines while Obi asks (so an empty week's "Nothing yet. A line or two…" read in gold). Now those read in the
+     * page's ink: the Add a win label and Undo in the strong ink, the open dates and Obi's asking line in the strong ink
+     * (still the line that changes), so the finish button alone is gold. A met habit or target keeps its gold: gold
+     * means a good week (A14), it isn't a second action.
+     */
+    const val ADD_WIN_IS_GOLD = false
+
+    /** Balance's Undo is never gold ([ADD_WIN_IS_GOLD]). */
+    const val UNDO_IS_GOLD = false
+
+    /** A still-open row's date ("Was due Sun 18 Oct") is never gold ([ADD_WIN_IS_GOLD]). */
+    const val OPEN_DATE_IS_GOLD = false
+
+    /** The Wins line and the Reflect title while Obi asks are never gold ([ADD_WIN_IS_GOLD]). */
+    const val ASKING_IS_GOLD = false
 }

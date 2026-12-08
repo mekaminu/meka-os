@@ -5489,6 +5489,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(ReviewPageGold.shared.gold(label: done, reflecting: false))
         XCTAssertFalse(ReviewPageGold.shared.gold(label: save, reflecting: false))
         XCTAssertFalse(ReviewPageGold.shared.gold(label: ReviewPageGold.shared.KEEP_WINS, reflecting: true))
+        // Walk-through 2026-12-06 A15: + Add a win, Undo, the open dates and Obi's asking lines read in the ink.
+        XCTAssertFalse(ReviewPageGold.shared.ADD_WIN_IS_GOLD)
+        XCTAssertFalse(ReviewPageGold.shared.UNDO_IS_GOLD)
+        XCTAssertFalse(ReviewPageGold.shared.OPEN_DATE_IS_GOLD)
+        XCTAssertFalse(ReviewPageGold.shared.ASKING_IS_GOLD)
+        XCTAssertFalse(ReviewPageGold.shared.gold(label: ReviewPageGold.shared.UNDO, reflecting: false))
     }
 
     func testTripListsBesideOnTheMac() {

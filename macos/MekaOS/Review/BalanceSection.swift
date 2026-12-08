@@ -86,10 +86,12 @@ struct BalanceSection: View {
             HStack {
                 Text(balanceShown(s)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 Spacer()
-                Button("Undo") {
+                Button(ReviewPageGold.shared.UNDO) {
                     Task { if await model.balanceUndoCountAs() { countSaid = nil } }
                 }
-                .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                // Walk-through 2026-12-06 A15: Undo in the strong ink; Review's one gold is Save or Done reviewing.
+                .buttonStyle(.plain).font(MekaType.itemMeta)
+                .foregroundStyle(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
             }
             .transition(.opacity)
         }

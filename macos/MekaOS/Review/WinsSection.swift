@@ -23,7 +23,8 @@ struct WinsSection: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             SectionLabel("Wins", palette)
             Text(LoneWordGlue.shared.kept(line: wins.weekLine)).font(MekaType.itemMeta)
-                .foregroundStyle(wins.asking ? palette.accent : palette.textSecondary)
+                // Walk-through 2026-12-06 A15: Obi's asking line in the strong ink; the finish button is the one gold.
+                .foregroundStyle(wins.asking ? (ReviewPageGold.shared.ASKING_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: wins.weekLine)
@@ -33,7 +34,7 @@ struct WinsSection: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
             // Walk-through week 5, A17: "+ Add a win" is a row opening a sheet, not an open box on the page.
-            GoalAddRowButton(row: wins.addRow, palette: palette) { adding = true }
+            GoalAddRowButton(row: wins.addRow, palette: palette, gold: ReviewPageGold.shared.ADD_WIN_IS_GOLD) { adding = true }
             if let s = said, s.week == weekStart {
                 Text(s.said.line).font(MekaType.caption)
                     .foregroundStyle(s.said.refused ? palette.accent : palette.textSecondary)

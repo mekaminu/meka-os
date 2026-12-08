@@ -101,7 +101,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
     var editing by rememberSaveable(r.weekStart) { mutableStateOf(false) }
     val formShown = (open || r.asking) && (!r.saved || editing) && !r.skipped
     LaunchedEffect(formShown) { act.formShown(formShown) }
-    val titleColor by animateColorAsState(if (r.asking) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "reflect-title")
+    val titleColor by animateColorAsState(if (r.asking) askingInk() else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "reflect-title")
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.l).clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
             .padding(MekaSpace.m),

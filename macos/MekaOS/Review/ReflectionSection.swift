@@ -154,7 +154,8 @@ struct ReflectionSection: View {
             .accessibilityLabel(open ? "Fold the reflection" : "Reflect now")
         } else {
             Text(r.title).font(MekaType.itemTitle)
-                .foregroundStyle(r.asking ? palette.accent : palette.textPrimary)
+                // Walk-through 2026-12-06 A15: the asking title stays in the strong ink, never a second gold.
+                .foregroundStyle(r.asking && ReviewPageGold.shared.ASKING_IS_GOLD ? palette.accent : palette.textPrimary)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: r.asking)
         }
     }

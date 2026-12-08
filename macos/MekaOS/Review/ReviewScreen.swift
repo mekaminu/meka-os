@@ -215,7 +215,9 @@ struct ReviewScreen: View {
         HStack {
             Text(title).font(MekaType.body).foregroundStyle(palette.textPrimary)
             Spacer()
-            Text(detail).font(MekaType.caption).foregroundStyle(lit ? palette.accent : palette.textTertiary)
+            // Walk-through 2026-12-06 A15: a still-open date in the strong ink, not gold beside Done reviewing.
+            Text(detail).font(MekaType.caption)
+                .foregroundStyle(!lit ? palette.textTertiary : ReviewPageGold.shared.OPEN_DATE_IS_GOLD ? palette.accent : palette.textPrimary)
         }
         .padding(.vertical, MekaSpace.xxs)
         .accessibilityElement(children: .combine)
