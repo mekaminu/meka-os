@@ -124,7 +124,9 @@ class HabitsScreensTest {
         ScreenShots.assertOneGoldAdd(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "Habits")
-        ScreenShots.assertShows(compose, name, "+ Add")
+        // Walk-through 2026-12-06 A15: a blank board's empty card holds the one add; + Add comes with the first habit.
+        if (full) ScreenShots.assertShows(compose, name, "+ Add")
+        else if (ScreenShots.texts(compose).contains("+ Add")) fail("$name: + Add beside the empty card's Add a habit, two adds")
         if (full) {
             ScreenShots.assertShows(compose, name, "Wed")
             ScreenShots.assertShows(compose, name, "3 of 8 done today")

@@ -229,7 +229,10 @@ class LifeAdminScreensTest {
             if (words.any { it.contains(w) }) fail("$name: \"$w\" is still on the page")
         }
         if (!shows(hasContentDescription(LifePageRules.INFO_LABEL))) fail("$name: no ⓘ beside the title")
-        if (!shows(hasContentDescription("Add"))) fail("$name: no + Add")
+        // Walk-through 2026-12-06 A15: off, the empty card's Pick the day is the page's one add; + Add comes with the hour.
+        if (fill == Fill.EMPTY) {
+            if (shows(hasContentDescription("Add"))) fail("$name: + Add beside the empty card's Pick the day, two adds")
+        } else if (!shows(hasContentDescription("Add"))) fail("$name: no + Add")
         when (fill) {
             Fill.EMPTY -> {
                 if (v.on) fail("$name: the hour is on with nothing set ($v)")
