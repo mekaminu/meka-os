@@ -211,7 +211,7 @@ struct MealsSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(meal.title)")
             } else {
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)

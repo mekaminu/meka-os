@@ -327,7 +327,7 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(e.label, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
                             Text(
-                                "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                                "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { act.remove(e) }
                                     .semantics { contentDescription = "Remove ${e.label}'s reflection" }
                                     .minTouch().padding(horizontal = MekaSpace.xs),

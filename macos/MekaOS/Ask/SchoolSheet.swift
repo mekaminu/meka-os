@@ -182,7 +182,7 @@ struct SchoolSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(title)")
             } else {
                 // Removed (here or on the Fold) while it was open.
@@ -334,7 +334,7 @@ struct SchoolSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove all of \(f.name)'s holidays")
             } else if !card.choices.isEmpty {
                 Text(SchoolTerms.shared.NOT_LISTED).font(MekaType.caption).foregroundStyle(palette.textTertiary)

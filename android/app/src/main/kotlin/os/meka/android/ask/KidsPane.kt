@@ -373,7 +373,7 @@ internal const val KIDS_SIZE_FIELD_TAG = "kids-size-field"
 /** A filled size field's Clear, inside the field's end. */
 @Composable
 private fun KidClearButton(name: String, label: String, onClear: () -> Unit) {
-    Text("Clear", style = MekaType.caption, color = Meka.colors.textTertiary,
+    Text("Clear", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClear)
             .semantics { contentDescription = "Clear $name's ${label.lowercase()} size" }
             .minTouch().padding(MekaSpace.xs))
@@ -558,7 +558,7 @@ private fun KidChoreRowView(chore: KidChoreRow, onTick: (Long) -> Unit, onRemove
                     Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
                     .semantics { contentDescription = "Remove ${chore.title}" }.minTouch().padding(MekaSpace.xs))
         }
@@ -613,7 +613,7 @@ private fun KidFeeRowView(fee: KidFeeRow, onPaid: () -> Unit, onRemove: () -> Un
         Text("Paid", style = MekaType.caption, color = Meka.colors.accent,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
                 .semantics { contentDescription = "${fee.title} paid" }.minTouch().padding(MekaSpace.xs))
-        Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+        Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
                 .semantics { contentDescription = "Remove ${fee.title}" }.minTouch().padding(MekaSpace.xs))
     }

@@ -122,7 +122,7 @@ struct DateNightSheet: View {
                     Button(rules.skipLabel(r: night)) { model.skipDateNight(day: day, skip: !skipped) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(skipped ? palette.accent : palette.textTertiary)
+                        .foregroundStyle(skipped ? palette.accent : palette.textSecondary)
                         .accessibilityLabel(skipped ? "Keep \(label)" : "Skip \(label)")
                 }
                 if let said = model.dateNightSaid {
@@ -179,7 +179,7 @@ struct DateNightSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .transition(.opacity)
             }
         }

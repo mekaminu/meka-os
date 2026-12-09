@@ -169,7 +169,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
                     Text(c.name, style = MekaType.body, color = Meka.colors.textPrimary)
                     Text(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button) { scope.launch { runCatching { core.removeAboutYouChild(c.index) }.getOrNull()?.let { react("children", it) } } }
                         .semantics { contentDescription = "Remove ${c.name}" }

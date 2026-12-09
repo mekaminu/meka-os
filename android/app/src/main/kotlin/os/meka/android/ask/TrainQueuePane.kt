@@ -266,7 +266,7 @@ internal fun QueueRowView(
                     .padding(horizontal = side, vertical = MekaSpace.xs),
             )
             Text(
-                "Remove", style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 1, softWrap = false,
+                "Remove", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClick = onRemove).minTouch()
                     .semantics { contentDescription = "Remove ${row.title}" }

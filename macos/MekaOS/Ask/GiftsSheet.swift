@@ -200,7 +200,7 @@ private struct GiftOccasionView: View {
                     Spacer()
                     Button("×") { model.removeGiftIdea(i.id) }
                         .buttonStyle(MekaPressStyle())
-                        .foregroundStyle(palette.textTertiary)
+                        .foregroundStyle(palette.textSecondary)
                         .accessibilityLabel("Remove the idea \(i.text)")
                 }
             }
@@ -223,7 +223,7 @@ private struct GiftOccasionView: View {
                 Button("Remove") { model.removeOccasion(row.id); onRemoved() }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
+                    .foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(row.title)")
             }
         }

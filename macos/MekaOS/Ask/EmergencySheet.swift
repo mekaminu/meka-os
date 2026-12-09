@@ -157,7 +157,7 @@ struct EmergencySheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(title)")
             } else {
                 // Removed (here or on the Fold) while it was open.

@@ -413,7 +413,7 @@ private fun BigCountdown(row: CountdownRow, onToday: Boolean, onShow: () -> Unit
                 )
             }
             Text(
-                if (row.canRemove) "Remove" else "Hide", style = MekaType.caption, color = Meka.colors.textTertiary,
+                if (row.canRemove) "Remove" else "Hide", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
                     .semantics { contentDescription = (if (row.canRemove) "Remove " else "Hide ") + row.name }
                     .minTouch().padding(MekaSpace.xs),

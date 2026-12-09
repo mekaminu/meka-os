@@ -183,7 +183,7 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                     }
                     val skip = DateNightPageRules.skipLabel(night)
                     Text(
-                        skip, style = MekaType.caption, color = if (night.skipped) Meka.colors.accent else Meka.colors.textTertiary,
+                        skip, style = MekaType.caption, color = if (night.skipped) Meka.colors.accent else Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                             .clickable(role = Role.Button) {
                                 haptics.tick()
@@ -228,7 +228,7 @@ private fun EveningChooser(v: DateNightView, today: Long, set: (Int, Int, Long) 
     }
     AnimatedVisibility(v.on, enter = unfold(), exit = fold()) {
         Text(
-            DateNightRules.OFF_LABEL, style = MekaType.caption, color = Meka.colors.textTertiary,
+            DateNightRules.OFF_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onOff).minTouch(),
         )
     }

@@ -266,7 +266,7 @@ private fun DocumentRowView(
                     CopyAction(VaultFileRules.ADD, "Add a photo or PDF of ${row.title}", lit = true, onClick = onAddCopy)
                 }
                 Text(
-                    "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                    "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button, onClick = onRemove)
                         .semantics { contentDescription = "Remove ${row.title}" }

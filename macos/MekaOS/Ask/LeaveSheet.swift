@@ -136,7 +136,7 @@ struct LeaveSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(row.title)")
             } else if let h = rules.holiday(view: v, key: key) {
                 let id = h.id

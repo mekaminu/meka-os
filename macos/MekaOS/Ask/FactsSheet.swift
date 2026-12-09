@@ -164,7 +164,7 @@ struct FactsSheet: View {
                     Button(row.aiButton) { model.setFactAi(id, use: kept) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.textTertiary)
+                        .foregroundStyle(palette.textSecondary)
                         .accessibilityLabel("\(row.aiButton): \(label)")
                     Button("Remove") {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
@@ -172,7 +172,7 @@ struct FactsSheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
+                    .foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(label)")
                 }
             } else {

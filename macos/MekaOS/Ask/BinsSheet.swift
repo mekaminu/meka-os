@@ -198,7 +198,7 @@ struct BinsSheet: View {
         }
         .buttonStyle(MekaPressStyle())
         .font(MekaType.caption)
-        .foregroundStyle(palette.textTertiary)
+        .foregroundStyle(palette.textSecondary)
         .accessibilityLabel(label)
     }
 

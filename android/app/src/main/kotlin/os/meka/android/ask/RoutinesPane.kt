@@ -506,7 +506,7 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
                 modifier = Modifier.semantics { litGold = RoutinesGold.CARRY_ON_IS_GOLD }) { actions.carryOn(c.id) }
             TouchPill(RoutineRules.SKIP_STEP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${RoutineRules.SKIP_STEP}: ${c.stepTitle}") { actions.skip(c.id) }
             Box(Modifier.weight(1f))
-            Text(RoutineRules.STOP, style = MekaType.caption, color = Meka.colors.textTertiary,
+            Text(RoutineRules.STOP, style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clickable(role = Role.Button) { actions.stop(c.id) }.minTouch()
                     .semantics { contentDescription = "${RoutineRules.STOP} ${c.name}" })
         }

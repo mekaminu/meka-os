@@ -227,7 +227,7 @@ private fun OccasionDetails(
     for (idea in row.ideas) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(idea.text, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text("×", style = MekaType.body, color = Meka.colors.textTertiary,
+            Text("×", style = MekaType.body, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button) { onRemoveIdea(idea.id) }
                     .semantics { contentDescription = "Remove the idea ${idea.text}" }
@@ -243,7 +243,7 @@ private fun OccasionDetails(
                 .clickable(role = Role.Button) { onSorted(!row.sorted) }.minTouch().padding(MekaSpace.xs),
         )
         Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                 .clickable(role = Role.Button, onClick = onRemove)
                 .semantics { contentDescription = "Remove ${row.title}" }

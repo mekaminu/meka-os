@@ -144,7 +144,7 @@ struct AboutYouSheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
+                    .foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(c.name)")
                 }
                 .padding(.horizontal, MekaSpace.m)

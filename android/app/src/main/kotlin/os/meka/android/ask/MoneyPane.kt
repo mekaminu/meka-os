@@ -1832,7 +1832,7 @@ private fun TradingAddressesBlock(t: TradingView, onAdd: () -> Unit, onRemove: (
                     color = if (w.lit) Meka.colors.accent else Meka.colors.textSecondary,
                     modifier = Modifier.testTag("money-address-line-${w.id}"), glue = ::moneyShown)
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(w.id) }
                     .semantics { contentDescription = "Stop following ${w.name}" }.minTouch().padding(MekaSpace.xs))
         }
@@ -2269,7 +2269,7 @@ internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
             Crossfade(b.line, animationSpec = MekaMotion.appear(reduced), label = "money-chal-line-${b.key}", modifier = Modifier.weight(1f)) { l ->
                 Text(moneyShown(l), style = MekaType.caption, color = if (b.lit) Meka.colors.accent else Meka.colors.textSecondary)
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(b.key) }
                     .semantics { contentDescription = "Remove ${b.title}" }.minTouch().padding(MekaSpace.xs))
         }
@@ -2329,7 +2329,7 @@ private fun SharedBlock(
                     Text(moneyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
                 Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
-                Text("Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(r.id) }
                         .semantics { contentDescription = "Remove ${r.name} from what was paid" }.minTouch().padding(MekaSpace.xs))
             }
@@ -2689,7 +2689,7 @@ private fun WorthRow(r: MoneyWorthRow, onRemove: () -> Unit) {
         }
         if (r.amount.isNotEmpty()) Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
         if (r.removable) {
-            Text(MoneyWorthOther.REMOVE, style = MekaType.caption, color = Meka.colors.textTertiary,
+            Text(MoneyWorthOther.REMOVE, style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
                     .semantics { contentDescription = "Remove ${r.name} from your net worth" }.minTouch().padding(MekaSpace.xs)
                     .testTag("money-worth-remove-${r.id}"))

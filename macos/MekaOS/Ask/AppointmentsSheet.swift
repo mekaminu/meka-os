@@ -171,7 +171,7 @@ struct AppointmentsSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(title)")
             } else {
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)

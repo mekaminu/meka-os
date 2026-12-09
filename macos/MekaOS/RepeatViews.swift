@@ -324,7 +324,7 @@ private struct StepRow: View {
             Button("Remove") { model.removeStep(step.id, step.text) }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
         }
         .padding(.horizontal, MekaSpace.xxs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(dropTarget ? palette.surfaceRaised : .clear))

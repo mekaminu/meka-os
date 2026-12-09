@@ -254,7 +254,7 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     }
                     Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs)) {
                         Text(
-                            "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                                 .clickable(role = Role.Button) {
                                     haptics.tick()

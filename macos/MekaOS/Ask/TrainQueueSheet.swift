@@ -126,7 +126,7 @@ private struct QueueRowView: View {
             Button("Remove", action: onRemove)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(row.title)")
         }
         .padding(.horizontal, MekaSpace.m)

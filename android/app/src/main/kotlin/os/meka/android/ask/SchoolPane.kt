@@ -262,7 +262,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                     } else null,
                 )
                 Text(
-                    "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                    "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button) {
                             haptics.tick()
@@ -390,7 +390,7 @@ private fun TermsCard(
         }
         card.filled?.let { f ->
             Text(
-                "Remove all", style = MekaType.caption, color = Meka.colors.textTertiary,
+                "Remove all", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button) { onRemove(f.id) }
                     .semantics { contentDescription = "Remove all of ${f.name}'s holidays" }

@@ -234,7 +234,7 @@ internal fun OnThisDaySection(modifier: Modifier = Modifier) {
                         .minTouch().padding(vertical = MekaSpace.xs),
                 )
                 Text(
-                    OnThisDayRules.NOT_NOW, style = MekaType.caption, color = Meka.colors.textTertiary,
+                    OnThisDayRules.NOT_NOW, style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clickable(role = Role.Button) {
                         haptics.tick(); OnThisDayStore.dismissOffer(context); offerGone = true
                     }.minTouch(),

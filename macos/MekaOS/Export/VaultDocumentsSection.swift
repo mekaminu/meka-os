@@ -313,7 +313,7 @@ private struct DocumentRowView: View {
                     Button("Remove") { model.removeDocument(row.id) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.textTertiary)
+                        .foregroundStyle(palette.textSecondary)
                         .accessibilityLabel("Remove \(row.title)")
                 }
                 .transition(.opacity)

@@ -612,7 +612,7 @@ private fun BluetoothRow(
                     }
                 }
                 if (link != null) {
-                    Text(CarBluetoothRules.NONE, style = MekaType.caption, color = Meka.colors.textTertiary,
+                    Text(CarBluetoothRules.NONE, style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(null) }.minTouch().padding(MekaSpace.xs))
                 }
             }
@@ -761,7 +761,7 @@ private fun ParkedCard(
                 enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
                 exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
             ) {
-                Text(ParkingRules.REMOVE_PHOTO, style = MekaType.caption, color = Meka.colors.textTertiary,
+                Text(ParkingRules.REMOVE_PHOTO, style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { big = false; onRemovePhoto() }
                         .semantics { contentDescription = "${ParkingRules.REMOVE_PHOTO}: ${row.title}" }.minTouch().padding(MekaSpace.xs))
             }
@@ -780,7 +780,7 @@ private fun ParkedCard(
             Text(ParkingRules.photoAction(row.spot), style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPhoto)
                     .semantics { contentDescription = "${ParkingRules.photoAction(row.spot)}: ${row.title}" }.minTouch().padding(MekaSpace.xs))
-            Text(ParkingRules.DROVE_OFF, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 1, softWrap = false,
+            Text(ParkingRules.DROVE_OFF, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDroveOff)
                     .semantics { contentDescription = "${ParkingRules.DROVE_OFF}: ${row.title}" }.minTouch().padding(MekaSpace.xs))
         }

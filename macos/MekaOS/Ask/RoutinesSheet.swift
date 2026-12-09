@@ -391,7 +391,7 @@ struct RoutinesSheet: View {
                 Spacer(minLength: 0)
                 Button(RoutineRules.shared.STOP) { model.stopRoutineRun(id) }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("\(RoutineRules.shared.STOP) \(c.name)")
             }
         }

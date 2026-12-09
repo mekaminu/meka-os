@@ -282,7 +282,7 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
 @Composable
 private fun RemoveLink(label: String, onRemove: () -> Unit) {
     Text(
-        "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+        "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onRemove)
             .semantics { contentDescription = label }

@@ -218,7 +218,7 @@ struct KidsSheet: View {
             Button("Remove") {
                 Task { if let r = await model.removeKidFee(id: id) { feeLine = r } }
             }
-            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             .accessibilityLabel("Remove \(fee.title)")
         }
         Text(KidsRules.shared.FEE_FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -383,7 +383,7 @@ struct KidsSheet: View {
                 Button("Remove") {
                     Task { if let r = await model.removeKidFee(id: id) { feeSaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
         }
         TextField(KidsRules.shared.FEE_HINT, text: Binding(get: { feeTexts[name] ?? "" }, set: { feeTexts[name] = $0 }))
@@ -514,7 +514,7 @@ struct KidsSheet: View {
                 Button("Remove") {
                     Task { if let r = await model.removeKidChore(id: id) { moneySaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             HStack(spacing: MekaSpace.xs) {
                 ForEach(chore.days, id: \.day) { d in

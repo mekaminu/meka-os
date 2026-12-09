@@ -198,7 +198,7 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
                                     }.minTouch())
                             }
                         }
-                        else -> Text("Turn spam protection off…", style = MekaType.caption, color = Meka.colors.textTertiary,
+                        else -> Text("Turn spam protection off…", style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); confirming = true }.minTouch())
                     }
                 }

@@ -117,7 +117,7 @@ private struct WinRowView: View {
             Button("Remove", action: onRemove)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(win.text)")
         }
         .padding(.horizontal, MekaSpace.m)

@@ -1153,7 +1153,7 @@ struct MoneySheet: View {
                     let key = b.key
                     Task { said = await model.moneyChallengeRemove(key: key) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(b.title)")
             }
         }
@@ -1214,7 +1214,7 @@ struct MoneySheet: View {
                         let id = r.id
                         Task { said = await model.moneySharedRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(r.name) from what was paid")
                 }
                 .transition(.opacity)
@@ -1427,7 +1427,7 @@ struct MoneySheet: View {
                         MekaHaptics.tick()
                         Task { said = await model.moneyWorthRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(r.name) from your net worth")
                 }
                 .transition(.opacity)
@@ -1596,7 +1596,7 @@ struct MoneySheet: View {
                     Task { said = await model.moneyIdeaRemind(id: id) }
                 }
                 Button(MoneyCheck.shared.NOT_FOR_ME) { MekaHaptics.tick(); Task { said = await model.moneyIdeaNotFor(id: id) } }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
         }
         .moneyCard(palette)
@@ -1684,7 +1684,7 @@ struct MoneySheet: View {
                 Button(MoneyCheck.shared.REMIND) { ideaOpenId = nil; Task { said = await model.moneyIdeaRemind(id: id) } }
                     .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                 Button(MoneyCheck.shared.NOT_FOR_ME) { ideaOpenId = nil; Task { said = await model.moneyIdeaNotFor(id: id) } }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 Spacer()
                 Button(MoneyCards.shared.DONE) { ideaOpenId = nil }.keyboardShortcut(.defaultAction)
             }
@@ -2743,7 +2743,7 @@ struct MoneySheet: View {
                         let id = w.id
                         Task { said = await model.tradingWalletRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Stop following \(w.name)")
                 }
                 .transition(.opacity)

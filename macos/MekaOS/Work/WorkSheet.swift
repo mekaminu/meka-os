@@ -507,7 +507,7 @@ struct WorkSheet: View {
                     }
                 } else {
                     Button("Turn spam protection off…") { spamConfirming = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
             }
         }

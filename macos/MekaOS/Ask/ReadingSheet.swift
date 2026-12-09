@@ -167,7 +167,7 @@ struct ReadingSheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
+                    .foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Remove \(item.title)")
                 }
                 if let said { saidLine(said) }
@@ -202,7 +202,7 @@ struct ReadingSheet: View {
                     Button("Clear the goal") { act { m in await m.setReadingGoal("none") } }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.textTertiary)
+                        .foregroundStyle(palette.textSecondary)
                 }
                 if let said {
                     Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)

@@ -310,7 +310,7 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
                         Text(
-                            "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+                            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                                 .clickable(role = Role.Button) { rowKey = null; removeBooking(booking.bookingId) }
                                 .semantics { contentDescription = "Remove ${booking.text}" }
@@ -398,7 +398,7 @@ private fun TripSheetContent(
                         Text(line.lead, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.width(56.dp))
                         Text(line.text, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                     }
-                    Text("×", style = MekaType.body, color = Meka.colors.textTertiary,
+                    Text("×", style = MekaType.body, color = Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                             .clickable(role = Role.Button) { onRemoveBooking(line.bookingId) }
                             .semantics { contentDescription = "Remove ${line.text}" }
@@ -421,7 +421,7 @@ private fun TripSheetContent(
         }
     }
     Text(
-        "Remove trip", style = MekaType.caption, color = Meka.colors.textTertiary,
+        "Remove trip", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onRemove)
             .semantics { contentDescription = "Remove ${row.name} and its bookings" }

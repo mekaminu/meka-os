@@ -221,7 +221,7 @@ private struct ErrandRowView: View {
             Button("Remove", action: onRemove)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.textTertiary)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityLabel("Remove \(row.shown)")
         }
         .padding(.horizontal, MekaSpace.m)

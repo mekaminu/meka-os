@@ -113,7 +113,7 @@ private fun ShoppingRow(s: ShoppingItem, core: MekaCore, act: (suspend () -> Uni
             s.meta?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         }
         Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textTertiary,
+            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { act { core.removeShopping(s.id) } }
                 .semantics { contentDescription = "Remove ${s.title}" }
                 .minTouch().padding(horizontal = MekaSpace.xs),
