@@ -63,7 +63,7 @@ struct BinsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.binsPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: v.map { rules.blank(view: $0) } ?? true) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: v.map { rules.blank(view: $0) } ?? true) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil; said = nil }
                 }
                 .staggeredAppear(0)

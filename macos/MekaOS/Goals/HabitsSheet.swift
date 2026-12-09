@@ -64,8 +64,12 @@ struct HabitsSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 // Walk-through 2026-12-01 A16: on a blank board the empty card's "Add a habit" is the one gold action.
-                LifeAddButton(quiet: HabitBoardRules.shared.blank(board: b), palette: palette) { adding = adding == false ? nil : false }
-                    .accessibilityLabel("Add a habit")
+                // Walk-through 2026-12-06 A15: a blank board's empty card holds the one add, so + Add isn't drawn beside it.
+                if LifePageRules.shared.addShown(emptyCardAdds: HabitBoardRules.shared.blank(board: b)) {
+                    LifeAddButton(quiet: false, palette: palette) { adding = adding == false ? nil : false }
+                        .accessibilityLabel("Add a habit")
+                        .transition(.opacity)
+                }
             }
             .staggeredAppear(0)
             if let newList = adding {

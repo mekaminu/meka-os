@@ -274,6 +274,13 @@ class LifePageTest {
     }
 
     @Test
+    fun aBlankPagesEmptyCardIsItsOnlyAdd() {
+        // Walk-through 2026-12-06 A15: Errands, Dinners, Gifts … blank showed + Add beside "Add an errand"; two adds.
+        assertTrue(LifePageRules.addShown(emptyCardAdds = false))
+        assertFalse(LifePageRules.addShown(emptyCardAdds = true))
+    }
+
+    @Test
     fun litThingsReadInTheStrongInkNotGold() {
         // Walk-through 2026-12-06 A15: + Add is a Life page's one gold; a lit tile's words and a lit row's day read in
         // the strong ink, the rest in the grey, and a card's link is never gold.

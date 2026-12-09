@@ -162,7 +162,7 @@ class CarScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("car", name))
         ScreenShots.assertSensible(compose, name)
-        ScreenShots.assertOneGoldAdd(compose, name)
+        ScreenShots.assertOneGoldAdd(compose, name, addKept = true)
         // Walk-through 2026-12-01 A16: Car many had about nine gold things to tap; + Add is now its one gold action, and
         // All dates, Find my car, See all, Allow and Stop timer are in the page's ink.
         if (fill != Fill.EMPTY) {

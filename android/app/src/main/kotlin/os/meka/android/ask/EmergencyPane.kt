@@ -106,7 +106,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.EMERGENCY)).appear(rememberAppearance(0)),
-                    quietAdd = EmergencyPageRules.blank(v),
+                    emptyCardAdds = EmergencyPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); said = null; addOpen = true },
                 )

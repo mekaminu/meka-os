@@ -106,7 +106,7 @@ fun LifeAdminPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.LIFE_ADMIN)).appear(rememberAppearance(0)),
-                    quietAdd = LifeAdminPageRules.blank(v),
+                    emptyCardAdds = LifeAdminPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); said = null; hourOpen = true },
                 )

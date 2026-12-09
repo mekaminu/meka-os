@@ -92,6 +92,15 @@ object LifePageRules {
     fun addIsGold(blank: Boolean): Boolean = !blank
 
     /**
+     * Whether the header's + Add is drawn (walk-through 2026-12-06 A15: Errands, Emergency, Dinners, Gifts, Kids, Facts,
+     * Appointments, Trips and Life admin, blank, offered the outlined + Add beside the empty card's "Add an errand" /
+     * "Add a birthday" …, two ways to do the same thing). While the page's empty card holds its one button, that button
+     * is the page's only add and + Add isn't drawn; it appears with the first thing added. A page whose + Add steps back
+     * for another reason (Family not connected) keeps it outlined ([addIsGold]).
+     */
+    fun addShown(emptyCardAdds: Boolean): Boolean = !emptyCardAdds
+
+    /**
      * + Add (or a blank page's one button) is a Life page's only gold (walk-through 2026-12-06 A15: Gifts, Dinners,
      * Leave, Appointments, Car and Date night lit their tiles' numbers, their rows' days and See all in gold beside the
      * gold + Add). A card's link (See all, Find my car) is never gold: it reads in the page's ink.

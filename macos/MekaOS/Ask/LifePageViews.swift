@@ -15,6 +15,9 @@ struct LifePageHeader: View {
     /// True while the page is blank: its empty card's button is the one gold action, so + Add is outlined (walk-through
     /// 2026-12-01 A16, `LifePageRules.addIsGold`).
     var quietAdd: Bool = false
+    /// True while the page is blank and its empty card's button is its one add: + Add isn't drawn beside it, and fades
+    /// in with the first thing added (walk-through 2026-12-06 A15, `LifePageRules.addShown`).
+    var emptyCardAdds: Bool = false
     /// False on a page added to from elsewhere (Voice notes, from the capture field or Talk): no + Add (walk-through
     /// 2026-12-01 A18).
     var showsAdd: Bool = true
@@ -39,9 +42,10 @@ struct LifePageHeader: View {
                 .accessibilityLabel(LifePageRules.shared.INFO_LABEL)
                 .accessibilityValue(infoOpen ? "Shown" : "Hidden")
                 Spacer()
-                if showsAdd {
+                if showsAdd && LifePageRules.shared.addShown(emptyCardAdds: emptyCardAdds) {
                     LifeAddButton(quiet: quietAdd, palette: palette, action: onAdd)
                         .layoutPriority(1)
+                        .transition(.opacity)
                 }
             }
             if infoOpen {

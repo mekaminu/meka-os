@@ -91,12 +91,15 @@ internal val LIFE_INFO_SPACE = 6.dp
 
 /**
  * The title row: the page's title (with [titleModifier]'s shared motion), the ⓘ and + Add; the ⓘ's words under it.
- * [quietAdd] while the page is blank: its empty card's button is then the one gold action, so + Add is outlined.
+ * [quietAdd] while + Add can't do its job yet (Family not connected): it is outlined. [emptyCardAdds] while the page is
+ * blank and its empty card's button is the one add: + Add isn't drawn ([LifePageRules.addShown], walk-through 2026-12-06
+ * A15), fading in on the appear timing with the first thing added.
  */
 @Composable
 internal fun LifePageHeader(
     title: String, info: String, infoOpen: Boolean, titleModifier: Modifier = Modifier,
     quietAdd: Boolean = false,
+    emptyCardAdds: Boolean = false,
     onInfo: () -> Unit, onAdd: (() -> Unit)?,
 ) {
     val reduced = Meka.reducedMotion
@@ -174,7 +177,12 @@ internal fun LifePageHeader(
                 }
             }
             // A page added to from elsewhere (Voice notes, from Capture) has no + Add (walk-through 2026-12-01 A18).
-            if (onAdd != null) LifeAddButton(quiet = quietAdd, onClick = onAdd)
+            if (onAdd != null) {
+                AnimatedVisibility(
+                    LifePageRules.addShown(emptyCardAdds),
+                    enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced)),
+                ) { LifeAddButton(quiet = quietAdd, onClick = onAdd) }
+            }
         }
         AnimatedVisibility(
             infoOpen,

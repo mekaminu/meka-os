@@ -65,7 +65,7 @@ struct AppointmentsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.appointmentsPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: rules.blank(view: v)) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil; choice = nil }
                 }
                 .staggeredAppear(0)

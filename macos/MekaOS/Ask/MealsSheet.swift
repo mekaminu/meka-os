@@ -62,7 +62,7 @@ struct MealsSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.mealsPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, quietAdd: rules.blank(view: v)) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil }
                 }
                 .staggeredAppear(0)

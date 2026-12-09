@@ -118,7 +118,7 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.DINNERS)).appear(rememberAppearance(0)),
-                    quietAdd = MealsPageRules.blank(v),
+                    emptyCardAdds = MealsPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = MealsPageRules.ADD_CHOICES.singleOrNull()?.key; said = null; addOpen = true },
                 )

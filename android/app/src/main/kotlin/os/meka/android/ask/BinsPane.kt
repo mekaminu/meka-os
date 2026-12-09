@@ -129,7 +129,7 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.BINS)).appear(rememberAppearance(0)),
-                    quietAdd = BinsPageRules.blank(v),
+                    emptyCardAdds = BinsPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = null; said = null; addOpen = true },
                 )

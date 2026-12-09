@@ -63,16 +63,25 @@ object ScreenShots {
         return out
     }
 
-    /**
-     * Walk-through 2026-12-01 A16, one gold action per screen: while a page's empty card (with its one gold button) is
-     * shown, + Add is outlined, never a second gold pill; and + Add is outlined only then.
-     */
-    fun assertOneGoldAdd(compose: ComposeContentTestRule, name: String) {
+    /** Whether a blank page's empty card (with its one button) is on screen. */
+    fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
-        val empty = count(os.meka.android.ask.LIFE_EMPTY_TAG) + count(os.meka.android.ask.KIDS_EMPTY_TAG) > 0
+        return count(os.meka.android.ask.LIFE_EMPTY_TAG) + count(os.meka.android.ask.KIDS_EMPTY_TAG) > 0
+    }
+
+    /**
+     * Walk-through 2026-12-01 A16, one gold action per screen, and 2026-12-06 A15, one add: while a page's empty card
+     * (with its one gold button) is shown, + Add isn't drawn at all; otherwise + Add is the gold pill. [addKept] for a
+     * page whose empty card's button does only part of + Add's job (Car's opens the dates; + Add also parks): + Add
+     * stays beside it, outlined, never gold.
+     */
+    fun assertOneGoldAdd(compose: ComposeContentTestRule, name: String, addKept: Boolean = false) {
+        fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
+        val empty = emptyCardShown(compose)
         val gold = count(os.meka.android.ask.LIFE_ADD_GOLD_TAG)
         val quiet = count(os.meka.android.ask.LIFE_ADD_QUIET_TAG)
         if (empty && gold > 0) fail("$name: a gold + Add beside the empty card's gold button")
+        if (empty && !addKept && quiet > 0) fail("$name: + Add drawn beside the empty card's button, two adds")
         if (!empty && quiet > 0) fail("$name: + Add is outlined though no empty card holds the gold action")
         // Walk-through 2026-12-06 A15: + Add is the page's one gold; no tile number, row day or card link beside it is gold.
         val litGold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
@@ -742,7 +751,9 @@ object ScreenShots {
     fun assertHeaderWhole(compose: ComposeContentTestRule, name: String) {
         val add = compose.onAllNodes(androidx.compose.ui.test.hasText(LifePageRules.ADD), useUnmergedTree = true).fetchSemanticsNodes()
         if (add.isEmpty()) {
-            if (compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNodes().isNotEmpty()) {
+            // Walk-through 2026-12-06 A15: a blank page's empty card holds its one add, so + Add isn't drawn then.
+            if (compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNodes().isNotEmpty() &&
+                !emptyCardShown(compose)) {
                 fail("$name: the page's header has no ${LifePageRules.ADD}")
             }
             return

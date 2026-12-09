@@ -148,7 +148,7 @@ fun ErrandsPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ERRANDS)).appear(rememberAppearance(0)),
-                    quietAdd = ErrandsPageRules.blank(v),
+                    emptyCardAdds = ErrandsPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = ErrandsPageRules.ADD_CHOICES.singleOrNull()?.key; said = null; addOpen = true },
                 )
