@@ -349,9 +349,9 @@ struct NeedsYouView: View {
         case .mail:
             // Slice 4b: the due ten-minute inbox is the box's lead line (Start, Not today with Undo on the bar); once
             // under way it takes the box, one email at a time. Every email that needs him is a thin row, five a page.
-            if let lead = NeedsYouGroupRules.shared.mailLead(momentDue: model.mailMoment != nil,
-                                                             running: model.mailMomentSession != nil) {
-                NeedsYouGroupLeadView(line: lead, button: NeedsYouGroupRules.shared.MAIL_START, palette: palette,
+            if let mailLine = NeedsYouGroupRules.shared.mailLead(momentDue: model.mailMoment != nil,
+                                                                 running: model.mailMomentSession != nil) {
+                NeedsYouGroupLeadView(line: mailLine, button: NeedsYouGroupRules.shared.MAIL_START, palette: palette,
                                       action: { model.startMailMoment() },
                                       second: MailMomentRules.shared.NOT_TODAY, onSecond: { model.notTodayMailMoment() },
                                       gold: NeedsYouPageGold.shared.isGold(lead: lead, group: .mail))

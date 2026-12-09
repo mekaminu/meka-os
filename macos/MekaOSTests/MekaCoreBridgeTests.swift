@@ -5604,7 +5604,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(HabitBoardRules.shared.LINK_IS_GOLD)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
-        XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGoldGold.fit)
+        XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)
         XCTAssertFalse(StudyPageGold.shared.ADD_ROW_IS_GOLD)
         XCTAssertFalse(StudyPageGold.shared.PILL_IS_GOLD)
         // Walk-through 2026-12-06 A15: nothing on Obi's money check is gold; Plan's lead button is its one gold.

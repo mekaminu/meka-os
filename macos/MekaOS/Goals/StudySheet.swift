@@ -680,7 +680,7 @@ struct StudySheet: View {
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.captionStrong)
                 // Walk-through 2026-12-06 A15: gold only while no session in the week waits to start.
-                .foregroundStyle(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGoldGold.fit))
+                .foregroundStyle(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGold.Gold.fit))
                 .accessibilityLabel("\(label), so every lesson fits its session")
                 .transition(.opacity)
             }
