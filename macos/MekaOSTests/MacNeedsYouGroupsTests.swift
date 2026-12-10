@@ -114,7 +114,7 @@ final class MacNeedsYouGroupsTests: XCTestCase {
     }
 
     /// Walk-through 2026-12-01 A16: To decide has one gold button. Go through steps back while anything waits for an
-    /// answer, and only the first answer is gold; the outlined pill still draws its yes in the gold.
+    /// answer, and only the first answer is gold. Week 7 A15: a later, outlined answer reads in the strong ink, not gold.
     @MainActor
     func testToDecideHasOneGoldButton() {
         XCTAssertTrue(NeedsYouGroupRules.shared.listsLeadGold(decisions: 0))
@@ -122,7 +122,9 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertTrue(NeedsYouGroupRules.shared.decisionGold(before: 0))
         XCTAssertFalse(NeedsYouGroupRules.shared.decisionGold(before: 1))
         let palette = MekaPalette.dark
-        XCTAssertEqual(NeedsYouDecideCardView.ink(.outlined, palette), palette.accent)
+        XCTAssertFalse(NeedsYouDecideGold.shared.OUTLINE_IS_GOLD)
+        XCTAssertEqual(NeedsYouDecideCardView.ink(.outlined, palette), palette.textPrimary)
+        XCTAssertEqual(NeedsYouDecideCardView.outlineInk(palette), palette.textPrimary)
         XCTAssertEqual(NeedsYouDecideCardView.ink(.filled, palette), palette.onAccent)
     }
 }
