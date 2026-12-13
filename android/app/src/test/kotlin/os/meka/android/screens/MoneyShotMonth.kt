@@ -166,9 +166,12 @@ internal object MoneyShotMonth {
 
     /**
      * Imports the month into [core] (Money already open), the savings account with it, and marks both cards cards; [pension] adds the £42,000 pension
-     * net worth counts (Accounts' shots that start from an empty total leave it out).
+     * net worth counts (Accounts' shots that start from an empty total leave it out). Both cards' statements are typed
+     * ([CARD_STATEMENTS]) unless [cards] is false. Found and fixing week 8, A3 (g2b 2): Clear my cards showed Platinum
+     * £4,200 and Rewards £1,800 while Accounts' and Bills' shots of the same month asked to "Add balance" for both, so
+     * every shot of this month now owes the same on its cards.
      */
-    suspend fun fill(core: MekaCore, pension: Boolean = true) {
+    suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true) {
         check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
         check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
         core.tick()
@@ -178,6 +181,7 @@ internal object MoneyShotMonth {
         check(!core.importMoneyStatement(SAVINGS_NAME, SAVINGS).refused)
         if (pension) check(!core.moneyWorthAdd("Pension £42,000").refused)
         core.tick()
+        if (cards) typeCardStatements(core)
     }
 
     /** Imports [REWARDS] as [REWARDS_NAME] and marks it a card (for shots that import their own current account). */

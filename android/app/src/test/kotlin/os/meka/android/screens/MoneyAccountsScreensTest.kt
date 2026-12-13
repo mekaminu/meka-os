@@ -70,7 +70,8 @@ class MoneyAccountsScreensTest {
         const val SETTLE_MS = 3_000L
     }
 
-    private fun open(): MekaCore {
+    /** [cards] false starts with no card statements typed, for the shot of the empty total card. */
+    private fun open(cards: Boolean = true): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
@@ -82,7 +83,7 @@ class MoneyAccountsScreensTest {
             core.tick()
             core.openMoney()
             // Walk-through 2026-11-15 A13: the same month as Spending's shots, so 2026 SO FAR reads one way everywhere.
-            MoneyShotMonth.fill(core, pension = false)
+            MoneyShotMonth.fill(core, pension = false, cards = cards)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -144,6 +145,11 @@ class MoneyAccountsScreensTest {
         assertTrue(items.size == 2 + MoneyShotMonth.CARD_NAMES.size, "expected the current account, both cards and Savings, got ${items.map { it.name }}")
         assertTrue(items.any { it.name == MoneyShotMonth.SAVINGS_NAME }, "Savings, which Plan's Holiday goal follows, isn't in the list")
         items.forEach { assertTrue(showsText(it.name), "\"${it.name}\" isn't in the list") }
+        // Found and fixing week 8, A3 (g2b 2): both cards owe what Plan's Clear my cards clears, never "Add balance".
+        val cardRows = items.filter { it.sub.startsWith("Card") }
+        assertEquals(MoneyShotMonth.CARD_NAMES.size, cardRows.size, "expected both cards, got ${items.map { it.name to it.sub }}")
+        cardRows.forEach { assertTrue(!it.addBalance && it.owes, "${it.name} says ${it.amount}, not what Clear my cards says it owes") }
+        assertEquals(setOf("−£4,200", "−£1,800"), cardRows.map { it.amount }.toSet(), "the cards don't owe Clear my cards' amounts")
         // A13 (g1b 6): the current account says how far its statement reaches, the day Challenges counts to, not the
         // day it was imported (a second, later date beside it).
         assertTrue(showsText(MoneyAccountList.STATEMENT_TO + "Tue 20 Oct"), "the current account should say Statement to Tue 20 Oct")
@@ -280,7 +286,7 @@ class MoneyAccountsScreensTest {
     fun accountsOpensOnTheMockupsTotalCard() {
         // Money's mockup check, item 7: "Across N accounts" over the total and one breakdown line, no NET WORTH label or
         // "You have … · you owe …"; before anything counts, one short line says what to do.
-        val core = open()
+        val core = open(cards = false)
         pick(MoneyTab.ACCOUNTS)
         assertTrue(shows("money-total"), "no total card on Accounts")
         assertTrue(showsText(MoneyTotal.EMPTY), "the empty total card doesn't say what to do")

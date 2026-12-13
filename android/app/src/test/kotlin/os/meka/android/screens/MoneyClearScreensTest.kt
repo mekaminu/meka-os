@@ -77,7 +77,6 @@ class MoneyClearScreensTest {
             core.tick()
             core.openMoney()
             MoneyShotMonth.fill(core)
-            MoneyShotMonth.typeCardStatements(core)
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
