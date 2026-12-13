@@ -40,7 +40,7 @@ data class MoneyIdea(
     val behind: List<MoneyIdeaPay>, val act: String?, val actKey: String?, val lit: Boolean, val spoken: String,
     /** The rules' own title and why (what goes to Obi, and what [MoneyCheckWords.check] reads); [byObi] when he worded it. */
     val ruleTitle: String = title, val ruleWhy: String = why, val byObi: Boolean = false,
-    /** "and 6 more" under [behind] when there were more payments than the sheet lists ([MoneyCheck.BEHIND_MAX]); null otherwise. */
+    /** "and 6 more · £20.40" under [behind] when there were more payments than the sheet lists ([MoneyCheck.BEHIND_MAX]); null otherwise. */
     val behindMore: String? = null,
 )
 
@@ -96,6 +96,17 @@ object MoneyCheck {
     /** The line under the payments when [n] were behind the idea and only [BEHIND_MAX] are listed (walk-through A26). */
     fun more(n: Int): String? = (n - BEHIND_MAX).takeIf { it > 0 }?.let { "and $it more" }
 
+    /**
+     * Found and fixing week 8, A3 (g2a 2, g2b 5): the line under the payments with what the unlisted ones came to, so the
+     * sheet adds up to its headline. "Coffee 14× · £50.65" over six £3.40 Costa Coffees (£20.40) and "and 8 more" fit no
+     * price; now "and 8 more · £30.25", and £20.40 + £30.25 is the £50.65 above. Null when every payment is listed.
+     */
+    fun more(ls: List<MoneyLine>): String? {
+        val rest = ls.sortedByDescending { it.day }.drop(BEHIND_MAX)
+        if (rest.isEmpty()) return null
+        return "and ${rest.size} more · ${fmt(-rest.sumOf { it.pence })}"
+    }
+
     private fun behind(ls: List<MoneyLine>) = ls.sortedByDescending { it.day }.take(BEHIND_MAX).map(::pay)
 
     /** Interest and fees charged in the last [INTEREST_DAYS] days, a year of it at that pace. */
@@ -109,7 +120,7 @@ object MoneyCheck {
         val n = ls.size
         val why = "${fmt(total)} in interest and fees in the last 3 months, $n charge${if (n == 1) "" else "s"}. Clear my cards on this tab shows how to clear what the cards owe."
         return MoneyIdea("interest", MoneyIdeaKind.INTEREST.key, title, yearly(save), save, why, behind(ls), ACT_CLEAR_LABEL, ACT_CLEAR,
-            lit = true, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. $why")
+            lit = true, behindMore = more(ls), spoken = "$title, about ${fmt(save)} a year. $why")
     }
 
     /** A regular payment that went up: the rise over a year. */
@@ -120,7 +131,7 @@ object MoneyCheck {
             val why = "${fmt(r.monthly)} a month from ${CivilDate.shortLabel(r.lastDay)}, up from ${fmt(r.monthly - r.rise)}. Asking for the old price may bring it back down."
             val paid = lines.filter { it.merchant == r.key && it.pence < 0 }
             MoneyIdea("rise-${r.key}", MoneyIdeaKind.RISE.key, title, yearly(save), save, why,
-                behind(paid), null, null, lit = true, behindMore = more(paid.size),
+                behind(paid), null, null, lit = true, behindMore = more(paid),
                 spoken = "$title, ${fmt(save)} a year. $why")
         }
 
@@ -163,7 +174,7 @@ object MoneyCheck {
             val why = habitWhy(total, save)
             val shown = habitShown(total, habitPlaces(ls))
             MoneyIdea("habit-${c.key}", MoneyIdeaKind.HABIT.key, title, yearly(save), save, shown, behind(ls), ACT_CAP_LABEL, ACT_CAP,
-                lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. $shown", ruleWhy = why)
+                lit = false, behindMore = more(ls), spoken = "$title, about ${fmt(save)} a year. $shown", ruleWhy = why)
         }.sortedByDescending { it.savePence }.take(MoneyTips.MAX_PER_KIND)
     }
 
@@ -192,7 +203,7 @@ object MoneyCheck {
         val by = MoneySpending.whole(o.pence - o.avg)
         val why = overWhy(c.label, by, o.avgName, o.avg, o.line)
         MoneyIdea("over-${c.key}", MoneyIdeaKind.OVER.key, overTitle(c.label), "$by over", 0, why,
-            behind(ls), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(ls.size), spoken = "${c.label} $by over usual this month. ${o.line}")
+            behind(ls), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(ls), spoken = "${c.label} $by over usual this month. ${o.line}")
     }
 
     /** "Groceries over usual" (the card's one line; "this month" is in why). */
@@ -222,7 +233,7 @@ object MoneyCheck {
             val why = habitWhy(total, save)
             val shown = habitShown(total, habitPlaces(ls))
             MoneyIdea("habit-" + MoneyOwnPlan.ideaKey(c), MoneyIdeaKind.HABIT.key, title, yearly(save), save, shown, behind(ls),
-                ACT_CAP_LABEL, ACT_CAP, lit = false, behindMore = more(ls.size), spoken = "$title, about ${fmt(save)} a year. $shown",
+                ACT_CAP_LABEL, ACT_CAP, lit = false, behindMore = more(ls), spoken = "$title, about ${fmt(save)} a year. $shown",
                 ruleWhy = why)
         }.sortedByDescending { it.savePence }.take(MoneyTips.MAX_PER_KIND)
     }
@@ -250,7 +261,7 @@ object MoneyCheck {
             val line = "${fmt(p)} so far in $monthName · " + when (left) { 0 -> "last day of the month"; 1 -> "1 day to go"; else -> "$left days to go" }
             val cur = ls.filter { MoneyRules.monthOf(it.day) == month }
             Triple(p - avg, c, MoneyIdea("over-" + MoneyOwnPlan.ideaKey(c), MoneyIdeaKind.OVER.key, overTitle(c.name), "$by over", 0,
-                overWhy(c.name, by, avgName, avg, line), behind(cur), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(cur.size),
+                overWhy(c.name, by, avgName, avg, line), behind(cur), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(cur),
                 spoken = "${c.name} $by over usual this month. $line"))
         }.sortedByDescending { it.first }.take(MoneyTips.MAX_PER_KIND).map { it.third }
     }

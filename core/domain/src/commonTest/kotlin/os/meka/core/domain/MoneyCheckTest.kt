@@ -58,7 +58,9 @@ class MoneyCheckTest {
         assertEquals(MoneyCheck.ACT_CAP, habit.actKey)
         // Walk-through A26: twelve behind it, six listed, and the sheet says the rest.
         assertEquals(MoneyCheck.BEHIND_MAX, habit.behind.size)
-        assertEquals("and 6 more", habit.behindMore)
+        // Found and fixing week 8, A3 (g2b 5): the line says what the six not listed came to, so the sheet adds up to £48.
+        assertEquals("and 6 more · £24", habit.behindMore)
+        assertNull(MoneyCheck.more(coffees.take(MoneyCheck.BEHIND_MAX)), "six are all listed")
         assertNull(rise.behindMore, "five behind it are all listed")
         assertNull(MoneyCheck.more(MoneyCheck.BEHIND_MAX))
         val subs = assertNotNull(MoneyCheck.subs(regular))

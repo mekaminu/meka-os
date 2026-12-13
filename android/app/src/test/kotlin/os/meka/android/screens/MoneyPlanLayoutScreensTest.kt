@@ -22,6 +22,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.Rule
@@ -202,6 +203,11 @@ class MoneyPlanLayoutScreensTest {
         assertTrue(kotlin.math.abs(amount.right - figure.right) <= 1f, "the amounts end ${figure.right - amount.right} px short of the figure")
         if (idea.behindMore == null) fail("twelve coffees list six: the sheet should say how many more")
         assertTrue(shows("money-idea-more") && showsText(idea.behindMore!!), "the sheet should say ${idea.behindMore} under the payments")
+        // Found and fixing week 8, A3 (g2b 5): the payments listed and "and 8 more · £30.25" add up to the idea's own total.
+        fun pence(s: String) = s.substringAfter('£').takeWhile { it.isDigit() || it == '.' || it == ',' }.replace(",", "")
+            .let { if ('.' in it) it.replace(".", "").toLong() else it.toLong() * 100 }
+        val listed = idea.behind.sumOf { pence(it.amount) } + pence(idea.behindMore!!.substringAfter('·'))
+        assertEquals(pence(idea.why), listed, "the sheet's payments (${idea.behind.map { it.amount }}, ${idea.behindMore}) don't add up to \"${idea.why}\"")
         // Its step: Set a cap opens Set a challenge.
         tap("money-idea-act")
         if (shows("money-idea-sheet")) fail("the idea's step should close its sheet")
