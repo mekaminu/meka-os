@@ -198,7 +198,7 @@ class TodayScreensTest {
             .maxOfOrNull { it.boundsInRoot.height / density }
     }
 
-    private enum class Fill { EMPTY, ONE, MANY, FASTING, SCHEDULE }
+    private enum class Fill(val fasting: Boolean = false) { EMPTY, ONE, MANY(true), FASTING(true), SCHEDULE }
 
     /** Today's open tasks in each fill (the done one and yesterday's are checked for nonsense, not for their cut). */
     private fun titles(fill: Fill): List<String> = when (fill) {
@@ -227,7 +227,9 @@ class TodayScreensTest {
         ScreenShots.assertShows(compose, name, "Good afternoon")
         // The re-shot after that (2026-10-22): the greeting on one line beside the watch face, on both screens.
         ScreenShots.assertOneLine(compose, name, "Good afternoon")
-        if (fill == Fill.FASTING) {
+        // Found and fixing week 8, A1 (g5a 7): the brief's "many" morning has the shots' one fast (from 03:45) and Today's
+        // "many" afternoon is the same Wednesday, so both fasting and many show the live card.
+        if (fill.fasting) {
             // The live card reads like the design: the stage, when it ends, End; and the strip has no second fast tile.
             ScreenShots.assertShows(compose, name, "Switching to fat")
             // The first shots (c3582a9): on the cover screen the stage wrapped "Switching to / fat"; it reads on one line.
@@ -253,7 +255,7 @@ class TodayScreensTest {
         } else if (compose.onAllNodesWithTag(FASTING_TODAY_TAG).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: a Fasting card with no fast running")
         }
-        check(core.fastingView.value.current != null == (fill == Fill.FASTING))
+        check(core.fastingView.value.current != null == fill.fasting)
         if (name.startsWith("inner") && fill != Fill.EMPTY) assertDayLeadsInner(name, timeline = fill == Fill.ONE)
         if (fill == Fill.MANY) {
             // A16: the full day has the Calendar's coming days, so Coming up never says there's nothing ahead.
@@ -440,6 +442,9 @@ class TodayScreensTest {
                     core.setHabitDone(core.addHabit("Stretch", 7, HabitTiming.MORNING, 10, null), true)
                     core.addHabit("Run", 3, HabitTiming.EVENING, 40, null)
                     done?.let { core.complete(it) }
+                    // Found and fixing week 8, A1 (g5a 7): the brief's "many" day runs the shots' one fast from 03:45; Today's
+                    // is the same Wednesday at 17:15, so it runs too (13½ hours in, ends 19:45, as the fasting state's).
+                    core.startFast(ShotLife.fastMinutesAt(17 * 60 + 15))
                 }
                 // An office day, 09:00–17:30 Mon–Fri: Work's one dim line and the commute home. Walk-through 2026-12-01,
                 // A13 (g3a 4): this state set 50 min each way ("Home about 18:20", not even one of the commute's
