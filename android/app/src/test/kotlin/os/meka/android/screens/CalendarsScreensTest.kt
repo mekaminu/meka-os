@@ -134,18 +134,34 @@ class CalendarsScreensTest {
         if (fill == Fill.EMPTY) return
         var n = 0
         val mirror = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "seed${n++}" }
-        fun event(id: String, title: String, start: Long, end: Long, calendar: String, provider: String = "google", account: String = personalEmail) =
+        fun event(
+            id: String, title: String, start: Long, end: Long, calendar: String, provider: String = "google",
+            account: String = personalEmail, allDay: Boolean = false,
+        ) =
             mirror.commitLocal(EntityTypes.EVENT, id, buildMap {
                 put(EventFields.TITLE, title.fv()); put(EventFields.START_AT, start.fv()); put(EventFields.END_AT, end.fv())
                 put(EventFields.PROVIDER, provider.fv()); put(EventFields.ACCOUNT, account.fv())
                 put(EventFields.CALENDAR, calendar.fv())
+                if (allDay) put(EventFields.ALL_DAY, true.fv())
             })
-        event("ev1", "Swimming lesson", at(22, 18, 30), at(22, 19, 15), "Kids")
-        event("ev2", "Dentist", at(23, 9, 30), at(23, 10, 0), "Personal")
-        if (fill != Fill.MANY) return
-        event("ev3", "Quarterly planning", at(26, 10, 0), at(26, 11, 30), "Calendar", provider = "microsoft", account = workEmail)
-        event("ev4", "Football training", at(24, 10, 0), at(24, 11, 0), "Kids")
+        if (fill == Fill.ONE) {
+            event("ev1", "Swimming lesson", at(22, 18, 30), at(22, 19, 15), "Kids")
+            event("ev2", "Dentist", at(23, 9, 30), at(23, 10, 0), "Personal")
+            return
+        }
+        // Found and fixing week 8, A1 (g4a 6): the Google account holds the Calendar shot's nine events, so its line says
+        // what the Calendar's summary says, not "3 events in the next 30 days" from a week of its own.
+        ShotLife.CALENDAR_WEEK.forEach { e ->
+            if (e.allDay) event(e.id, e.title, utcMidnight(e.day), utcMidnight(e.day + 1), e.calendar, allDay = true)
+            else event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar)
+        }
+        event("ev3", "Team stand-up", at(26, 9, 30), at(26, 9, 45), "Calendar", provider = "microsoft", account = workEmail)
     }
+
+    private fun utcMidnight(day: Int) = LocalDateTime(2026, 10, day, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
+
+    /** The Google account's line in the many shots: the Calendar's count of the same nine events. */
+    private val manyGoogleLine = "${ShotLife.CALENDAR_WEEK.size} events in the next 30 days, across its 2 calendars"
 
     private fun setUp(theme: ThemeChoice, fill: Fill): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
@@ -264,6 +280,10 @@ class CalendarsScreensTest {
                 // Quality gate slice 34: the feed is titled by what it brings, its source under it.
                 ScreenShots.assertShows(compose, name, "Bank holidays")
                 if (list.none { it.title == "Bank holidays" }) fail("$name: the bank holidays feed is titled ${list.map { it.title }}")
+                ScreenShots.assertShows(compose, name, manyGoogleLine)
+                list.first { it.provider == "google" }.eventsLine.let {
+                    if (it != manyGoogleLine) fail("$name: the Google account says \"$it\", the Calendar \"$manyGoogleLine\"")
+                }
                 everyCalendarOnToday(name, core)
             }
         }

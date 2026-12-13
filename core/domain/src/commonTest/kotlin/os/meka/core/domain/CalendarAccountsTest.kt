@@ -98,6 +98,33 @@ class CalendarAccountsTest {
     }
 
     @Test
+    fun anAccountCountsTheDaysTheCalendarCounts() {
+        // Found and fixing week 8, A1 (g4a 6): Calendars "3 events in the next 30 days" beside the Calendar's 9. At 17:15
+        // on Wed 21 Oct (BST) the morning's meeting and the dentist are over but still today's, and the book fair is all day.
+        val bst = LocalCalendar.fixedOffset(3_600_000L)
+        val now = 1_792_599_300_000L
+        val today = bst.epochDayOf(now)
+        fun at(dayOffset: Int, min: Int) = bst.toEpochMs(today + dayOffset, min)
+        fun ev(id: String, from: Long, to: Long, allDay: Boolean = false, cal: String = "Personal") =
+            CalendarEvent(id, id, from, to, allDay, null, "google", "alex@example.com", cal)
+        val dayMs = 86_400_000L
+        val events = listOf(
+            ev("meeting", at(0, 600), at(0, 690)), // 10:00, over
+            ev("dentist", at(0, 825), at(0, 855)), // 13:45, over
+            ev("swim", at(0, 1110), at(0, 1155), cal = "Kids"),
+            ev("fair", today * dayMs, (today + 1) * dayMs, allDay = true, cal = "Kids"),
+            ev("inset", (today + 2) * dayMs, (today + 3) * dayMs, allDay = true, cal = "Kids"),
+            ev("day30", at(29, 600), at(29, 660)), // the 30th day, still in
+            ev("day31", at(30, 600), at(30, 660)), // the 31st, out
+            ev("yesterday", at(-1, 600), at(-1, 660)),
+        )
+        assertEquals("6 events in the next 30 days, across its 2 calendars",
+            CalendarAccountRules.eventsLine("google", "alex@example.com", "ok", true, events, now, bst))
+        val agenda = CalendarAgenda.build(emptyList(), events, now, bst)
+        assertEquals("6 events in the next 30 days", agenda.summary)
+    }
+
+    @Test
     fun syncedAtReadsTheCoresZoneNotTheDevices() {
         // Quality gate slice 33: Calendars wrote the time in the device's own zone. Wed 21 Oct 2026, 17:15 BST (UTC+1).
         val bst = LocalCalendar.fixedOffset(3_600_000L)

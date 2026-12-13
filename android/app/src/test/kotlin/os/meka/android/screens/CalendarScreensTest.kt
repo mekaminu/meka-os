@@ -112,12 +112,10 @@ class CalendarScreensTest {
         if (fill != Fill.MANY) return
         // The shots' one week (ShotLife, walk-through A8): the planning meeting on Wednesday morning as the brief and the
         // bedside have it (it was on Thursday here), Thursday's parents' evening as the bedside has it.
-        ShotLife.WEEK.drop(1).forEach(::weekEvent)
         // Walk-through 2026-12-06, A1 (g4a 2): Wednesday as Today, the brief and the Day list have it, the book fair all
-        // day and the dinner with Grandma Rose too (it ended at the swim here, with "7 events" short by two).
-        listOf(ShotLife.BOOK_FAIR, ShotLife.DINNER).forEach(::weekEvent)
-        event("ev5", "Inset day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
-        event("ev6", "Football training", at(24, 10, 0), at(24, 11, 0), "Kids", place = "Oakfield Rec")
+        // day and the dinner with Grandma Rose too (it ended at the swim here, with "7 events" short by two). Week 8, A1
+        // (g4a 6): the same nine as the Calendars shot's Google account ([ShotLife.CALENDAR_WEEK]).
+        ShotLife.CALENDAR_WEEK.drop(1).forEach(::weekEvent)
         if (!hand) return
         // Works by hand: four all-day things on Friday, so "+1 more" shows under the first three.
         event("ev7", "Cake sale", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)

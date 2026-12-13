@@ -9009,7 +9009,7 @@ class MekaCore(
             it.copy(
                 title = titles[os.meka.core.domain.CalendarAccountRules.key(it.provider, it.email)]
                     ?: os.meka.core.domain.CalendarAccountRules.title(it.provider, it.email, names),
-                eventsLine = os.meka.core.domain.CalendarAccountRules.eventsLine(it.provider, it.email, it.status, it.lastSyncAtMs != null, mirrored, now),
+                eventsLine = os.meka.core.domain.CalendarAccountRules.eventsLine(it.provider, it.email, it.status, it.lastSyncAtMs != null, mirrored, now, ZoneCalendar(timeZone)),
                 syncedAt = os.meka.core.domain.CalendarAccountRules.syncedAt(it.lastSyncAtMs, now, ZoneCalendar(timeZone)),
             )
         }

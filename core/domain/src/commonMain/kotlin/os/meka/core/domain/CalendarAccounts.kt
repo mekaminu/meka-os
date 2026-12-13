@@ -78,16 +78,29 @@ object CalendarAccountRules {
      * Whether a signed-in account's events are coming through (Meka's 10:48 screenshots, 2026-10-09: his Hotmail
      * calendar is connected but nothing of it showed, so nothing said whether it was empty or broken): "12 events in the
      * next 30 days" · "1 event in the next 30 days" · "No events in the next 30 days". Counts the account's mirrored
-     * events (any of its calendars, hidden ones too) that end after [nowMs] and start within [EVENTS_AHEAD_DAYS], and
-     * says "across its 2 calendars" when the account has more than one. Null
-     * for a feed, an account that needs reconnecting or hasn't synced yet (its status line says so).
+     * events (any of its calendars, hidden ones too) on today or the [EVENTS_AHEAD_DAYS] − 1 days after it, the days the
+     * Calendar's own "9 events in the next 30 days" counts ([CalendarAgenda.build]), and says "across its 2 calendars"
+     * when the account has more than one. Null for a feed, an account that needs reconnecting or hasn't synced yet (its
+     * status line says so). Without a [LocalCalendar] the days are UTC's.
      */
-    fun eventsLine(provider: String, email: String, status: String, synced: Boolean, events: List<CalendarEvent>, nowMs: Long): String? {
+    fun eventsLine(provider: String, email: String, status: String, synced: Boolean, events: List<CalendarEvent>, nowMs: Long): String? =
+        eventsLine(provider, email, status, synced, events, nowMs, LocalCalendar.fixedOffset(0L))
+
+    /**
+     * [eventsLine] on [calendar]'s days. Found and fixing week 8, A1 (g4a 6): Calendars said "3 events in the next 30
+     * days" while the Calendar said 9 for the same account, partly because this counted only what hadn't ended by now
+     * (Wednesday's planning meeting and dentist at 17:15 were gone) while the Calendar counts the whole of today.
+     */
+    fun eventsLine(
+        provider: String, email: String, status: String, synced: Boolean, events: List<CalendarEvent>, nowMs: Long,
+        calendar: LocalCalendar,
+    ): String? {
         if (!isMailAccount(provider, email) || status == "needs_reconnect" || !synced) return null
         val account = email.trim()
-        val until = nowMs + EVENTS_AHEAD_DAYS * 86_400_000L
+        val today = calendar.epochDayOf(nowMs)
+        val days = (today until today + EVENTS_AHEAD_DAYS).map { CalendarAgenda.window(it, calendar) }
         val its = events.filter { e -> e.provider == provider && e.account?.trim().equals(account, ignoreCase = true) }
-        val n = its.count { e -> e.endAtMs > nowMs && e.startAtMs < until }
+        val n = its.count { e -> days.any { e.overlaps(it) } }
         // Walk-through week 7, A11: an account with two calendars read "2 events in the next 30 days" with nothing saying
         // they were both calendars' together; it says so ("…, across its 2 calendars") when it has more than one.
         val calendars = its.mapNotNull { it.calendarName?.trim()?.takeIf(String::isNotEmpty) }.distinct().size

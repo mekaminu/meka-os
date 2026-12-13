@@ -164,6 +164,17 @@ object ShotLife {
     val BOOK_FAIR = WeekEvent("ev-bookfair", "Book fair week", 21, 0, 24 * 60, "Kids", allDay = true)
     val DINNER = WeekEvent("ev-dinner", "Dinner with Grandma Rose", 21, 20 * 60, 21 * 60 + 30, "Personal")
 
+    /** Friday's inset day and Saturday's football, the rest of the Calendar's "many" days. */
+    val INSET_DAY = WeekEvent("ev-inset", "Inset day", 23, 0, 24 * 60, "Kids", allDay = true)
+    val FOOTBALL = WeekEvent("ev-football", "Football training", 24, 10 * 60, 11 * 60, "Kids", "Oakfield Rec")
+
+    /**
+     * Every event on the Google account in the Calendar's and Calendars' "many" shots (found and fixing week 8, A1 g4a 6:
+     * Calendars said "3 events in the next 30 days" from a fixture of its own beside the Calendar's 9): [WEEK], the book
+     * fair, the dinner, the inset day and the football, nine in all.
+     */
+    val CALENDAR_WEEK: List<WeekEvent> = WEEK + listOf(BOOK_FAIR, DINNER, INSET_DAY, FOOTBALL)
+
     /**
      * Wednesday as Today and the brief both show it (the walk-through 2026-11-22, A2: the brief had the planning
      * meeting, the dentist, the call and the swimming lesson while Today's Schedule had a "Training" at Oakfield Rec in
