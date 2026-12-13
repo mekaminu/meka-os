@@ -318,6 +318,27 @@ class MoneyChatScreensTest {
         }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-all-categories"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-all-categories")
+        // Found and fixing week 8, A3 (g2a 1, g2b 1): the ring's "£N over usual by the 21st" is the sum of the rows'
+        // own "£N over …" and "£N under …" figures (a new category's included, "£58 over usual · new this month"), and
+        // the rows below the fold are shot too, so the sum can be checked by eye.
+        val figure = Regex("^£([0-9,]+) (over|under) ")
+        fun pounds(text: String?): Long? = text?.let { figure.find(it) }?.let { mt ->
+            mt.groupValues[1].replace(",", "").toLong() * (if (mt.groupValues[2] == "over") 1 else -1)
+        }
+        val ring = pounds(m.spending!!.centre.sub)
+        assertTrue(ring != null, "the ring's middle says no figure: ${m.spending!!.centre.sub}")
+        val sum = rows.sumOf { pounds(it.note) ?: 0L }
+        assertEquals(ring, sum, "the ring says ${m.spending!!.centre.sub}, the rows say ${rows.map { it.note }}")
+        val fuel = rows.first { it.key == MoneyCategory.FUEL.key }
+        assertEquals("£58 over usual · new this month", fuel.note)
+        compose.mainClock.autoAdvance = true
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(ScreenShots.plainText(rows.last().label))
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        settle()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-all-categories-rest"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-all-categories-rest")
+        assertTrue(showsText(fuel.note) || showsText(rows.last().note), "Spending's last rows don't show their notes")
     }
 
     /**

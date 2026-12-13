@@ -84,7 +84,7 @@ object MoneySpendNote {
         if (avg == null) return count
         val one = usual != "usual"
         val same = Note(if (one) "about the same as $usual" else "as usual", MoneyTone.QUIET) to 0L
-        if (avg <= 0L) return Note(if (one) "none in $usual" else "new this month", MoneyTone.QUIET) to roundPounds(pence.coerceAtLeast(0))
+        if (avg <= 0L) return newNote(pence, one, usual, partial)
         if (tooEarly(partial, dayOfMonth)) return count
         val lumpy = lumpy(category, own)
         val against = against(category, own, pence, avg, partial, dayOfMonth, daysInMonth)
@@ -97,6 +97,21 @@ object MoneySpendNote {
             -diff >= MoneyRules.OVER_MIN_PENCE -> Note("${MoneySpending.whole(-diff)} under $usual", MoneyTone.GOOD) to -roundPounds(-diff)
             else -> same
         }
+    }
+
+    /**
+     * Found and fixing week 8, A3 (g2a 1, g2b 1, g2b 6): a category with nothing in the usual months said only "new this
+     * month" while the ring's middle counted its whole amount as over, so "£284 over usual by the 21st" sat over rows
+     * whose "over usual" figures added to £154, and Plan called the same Fuel "£58 over usual". A new category now says
+     * its figure the way the middle counts it and Plan names it: "£58 over usual · new this month" (lit), "£58 over
+     * September · none in September" with one month before, "£58 over usual · new" for a finished month. One under
+     * [MoneyRules.OVER_MIN_PENCE] stays a quiet "new this month" and counts nothing, like a small over that says "as usual".
+     */
+    private fun newNote(pence: Long, one: Boolean, usual: String, partial: Boolean): Pair<Note, Long> {
+        val p = pence.coerceAtLeast(0)
+        val why = if (one) "none in $usual" else if (partial) "new this month" else "new"
+        if (p < MoneyRules.OVER_MIN_PENCE) return Note(if (one) why else "new this month", MoneyTone.QUIET) to 0L
+        return Note("${MoneySpending.whole(p)} over $usual · $why", MoneyTone.OVER) to roundPounds(p)
     }
 
     /** The whole pounds a note shows, in pence, so the middle's sum is the sum of the figures on the rows. */
