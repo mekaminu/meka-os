@@ -7,8 +7,10 @@ package os.meka.core.domain
  * lit, each saying what it does; a choice writes what the chip wrote and closes the sheet.
  *
  * The To sheet's names are the Family and always-notify lists ([names]), with the name in use first when it is on
- * neither (typed on the Mac, or About you's partner); one is lit as the chip was ([lit]). With nobody to choose the To row
- * says "No one yet" and opens nothing; the line above it says to add someone. The Mac already sets these with a toggle,
+ * neither (typed on the Mac, or About you's partner); one is lit as the chip was ([lit]). With no one in use the To row
+ * says "No one yet" whether or not there are names to choose (walk-through week 8, A6: one phrase for one state, not
+ * "Choose someone" beside it), and the switch row says "On · no one yet" so On never reads as working; with nobody to
+ * choose the To row opens nothing and says to add someone. The Mac already sets these with a toggle,
  * a text field and a toggle. Reuses Notifications' row and sheet shapes ([NotifyChoiceRow], [NotifyChoice],
  * [NotifyChoiceSheet]). Pure; nothing stored.
  */
@@ -20,7 +22,7 @@ object LeavingChoiceRules {
     const val TO = "To"
     const val WHEN = "When"
     const val NO_ONE_YET = "No one yet"
-    const val CHOOSE = "Choose someone"
+    const val ON_NO_ONE = "On · no one yet"
     const val WORK_ENDS = "work-ends"
     const val LEAVE_AREA = "leave-area"
     const val WORK_ENDS_LABEL = "When work ends"
@@ -31,9 +33,9 @@ object LeavingChoiceRules {
     const val TO_NOTE = "From your Family and Always notify lists. Nothing is sent until you tap Send."
     const val WHEN_NOTE = "Office days only. Synced, so the Mac has the same."
 
-    /** The switch's row: "Leaving now" · "On". */
+    /** The switch's row: "Leaving now" · "On", or "On · no one yet" while it has no one to send to. */
     fun switchRow(v: LeavingView): NotifyChoiceRow {
-        val value = if (v.on) ON_LABEL else OFF_LABEL
+        val value = if (!v.on) OFF_LABEL else if (v.to.isBlank()) ON_NO_ONE else ON_LABEL
         return NotifyChoiceRow(LeavingRules.TITLE, value, "${LeavingRules.TITLE}, $value. Opens the choices")
     }
 
@@ -63,12 +65,12 @@ object LeavingChoiceRules {
         LeavingRules.samePerson(v.to, name) && (name == v.to || names.none { it == v.to })
 
     /**
-     * The To row: "To" · the lit name (the name in use), "Choose someone" with no one in use yet, or "No one yet" with
-     * nobody to choose (no sheet then).
+     * The To row: "To" · the lit name (the name in use), or "No one yet" with no one in use (no sheet with nobody to
+     * choose; the spoken tail says to add someone then, else that it opens the choices).
      */
     fun toRow(v: LeavingView, lists: PeopleLists): NotifyChoiceRow {
         val names = names(v, lists)
-        val value = names.firstOrNull { lit(v, names, it) } ?: v.to.takeIf { it.isNotBlank() } ?: if (names.isEmpty()) NO_ONE_YET else CHOOSE
+        val value = names.firstOrNull { lit(v, names, it) } ?: v.to.takeIf { it.isNotBlank() } ?: NO_ONE_YET
         val tail = if (names.isEmpty()) "Add someone to Family in Work mode first" else "Opens the choices"
         return NotifyChoiceRow(TO, value, "Send the draft to, $value. $tail")
     }

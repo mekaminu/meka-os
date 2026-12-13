@@ -100,8 +100,11 @@ object LeavingRules {
     /** Who the draft goes to when no one is typed: About you's partner; "" with none. */
     fun defaultTo(): String = Household.names.partner.orEmpty()
 
-    /** Work mode's line when there's no one to send it to. */
-    const val NO_ONE = "On · add your partner in About you (or type a name) and Navilife drafts it when work ends"
+    /**
+     * Work mode's line when there's no one to send it to (walk-through week 8, A6): it says plainly that On drafts
+     * nothing yet, in the To row's own words ("No one yet"), and where a name comes from.
+     */
+    const val NO_ONE = "On · no one yet, so nothing is drafted · choose someone below or add your partner in About you"
 
     fun read(fields: Map<String, FieldValue>?): LeavingSetting {
         if (fields == null) return LeavingSetting.DEFAULT

@@ -62,8 +62,14 @@ class LeavingChoicesTest {
         val r = LeavingChoiceRules.toRow(none, PeopleLists())
         assertEquals(LeavingChoiceRules.NO_ONE_YET, r.value)
         assertTrue("Add someone" in r.spoken)
-        // Someone on the lists but no one in use yet (no partner in About you): the row asks to choose.
-        assertEquals(LeavingChoiceRules.CHOOSE, LeavingChoiceRules.toRow(none, lists).value)
+        // Someone on the lists but no one in use yet (no partner in About you): the same "No one yet", opening the names.
+        val r2 = LeavingChoiceRules.toRow(none, lists)
+        assertEquals(LeavingChoiceRules.NO_ONE_YET, r2.value)
+        assertTrue("Opens the choices" in r2.spoken)
+        // Walk-through week 8, A6: the switch row never says a bare "On" while nothing can be drafted.
+        assertEquals("On · no one yet", LeavingChoiceRules.switchRow(none).value)
+        assertEquals("Off", LeavingChoiceRules.switchRow(view(on = false, to = "")).value)
+        assertTrue("no one yet" in LeavingRules.summary(LeavingSetting(true, "", 70)))
         assertTrue(LeavingChoiceRules.toSheet(none, lists).lit().isEmpty())
         assertEquals("Alex", LeavingChoiceRules.toNamed(none, lists, "Alex"))
     }
