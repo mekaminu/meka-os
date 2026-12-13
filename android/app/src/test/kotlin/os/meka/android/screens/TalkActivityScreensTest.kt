@@ -138,8 +138,14 @@ class TalkActivityScreensTest {
         // Walk-through 2026-11-22, A22 (g5a 14): "A quiet chime marks listening. Say nothing / for 6 seconds…" and "Opening
         // Navilife from a notification never / starts listening." broke early; one short sentence a step, these fit a line.
         val short = listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.NOTIFICATION_NEVER).map { os.meka.core.domain.LoneWordGlue.kept(it) }
-        short.forEach { t -> if (compose.onAllNodes(hasText(t), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$t\" isn't on the page") }
-        ScreenShots.assertEachOneLine(compose, name, short)
+        val shown = short.filter { t -> listenOnOpen || t != os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.CHIME) }
+        shown.forEach { t -> if (compose.onAllNodes(hasText(t), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$t\" isn't on the page") }
+        // Walk-through week 8, A6 (g9b 2): the notification line shows once, and Off shows no On steps.
+        val never = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.NOTIFICATION_NEVER)), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (never != 1) fail("$name: \"${TalkOnOpenRules.NOTIFICATION_NEVER}\" shows $never times")
+        if (!listenOnOpen && compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.CHIME)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: When I open Navilife is Off but says how it listens")
+        ScreenShots.assertEachOneLine(compose, name, shown)
     }
 
     /**

@@ -1129,6 +1129,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(on.lit)
         XCTAssertTrue(on.status.contains("Dock"))
         XCTAssertEqual(TalkOnOpenRules.shared.section(on: false, mac: true).action, "Turn on")
+        // Walk-through week 8, A6: Off shows only its Off line, never how it listens when on.
+        XCTAssertTrue(TalkOnOpenRules.shared.section(on: false, mac: true).steps.isEmpty)
         XCTAssertEqual(TalkOnOpenRules.shared.macOpenStart(plainOpen: true, listenOnOpen: true, micAllowed: true)?.name, "OPEN")
         XCTAssertNil(TalkOnOpenRules.shared.macOpenStart(plainOpen: true, listenOnOpen: false, micAllowed: true))
         XCTAssertNil(TalkOnOpenRules.shared.macOpenStart(plainOpen: true, listenOnOpen: true, micAllowed: false))

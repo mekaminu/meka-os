@@ -156,12 +156,14 @@ class TalkOnOpenTest {
         assertFalse(off.lit)
         assertEquals("Turn on", off.action)
         assertTrue(off.status.startsWith("Off"))
-        assertTrue(off.steps.any { "Too noisy — tap to talk" in it })
-        assertTrue(off.steps.any { "notification" in it })
+        // Walk-through week 8, A6 (g9b 2): Off says only that it's off, never how it listens when on.
+        assertEquals(emptyList(), off.steps)
+        assertEquals(emptyList(), TalkOnOpenRules.section(on = false, mac = true).steps)
         val on = TalkOnOpenRules.section(on = true)
         assertTrue(on.lit)
         assertEquals("Turn off", on.action)
         assertTrue(on.status.startsWith("On"))
+        assertTrue(on.steps.any { "Too noisy — tap to talk" in it })
         // The shared setup is unchanged; the Fold adds this section itself.
         assertFalse(TalkStartRules.setup(mac = false).sections.any { it.label == "When I open Navilife" })
     }
@@ -257,7 +259,13 @@ class TalkOnOpenTest {
             assertTrue(step.length <= 48, step)
             assertEquals(1, step.count { it == '.' }, step)
         }
-        assertEquals(listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.QUIET_RETURNS, TalkOnOpenRules.NOTIFICATION_NEVER), fold.drop(1))
+        assertEquals(listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.QUIET_RETURNS), fold.drop(1))
+        // Walk-through week 8, A6 (g9b 2): the Fold's page says "A notification never starts listening." once, under
+        // Headphones and the car, whichever way When I open Navilife is set.
+        for (on in listOf(true, false)) {
+            val page = TalkStartRules.setup(mac = false).sections + TalkOnOpenRules.section(on)
+            assertEquals(1, page.flatMap { it.steps }.count { it == TalkOnOpenRules.NOTIFICATION_NEVER }, "on=$on")
+        }
         // The Mac keeps its chime and quiet lines too, and its own longer notification line on its wider sheet.
         val mac = TalkOnOpenRules.section(on = true, mac = true).steps
         assertTrue(TalkOnOpenRules.CHIME in mac && TalkOnOpenRules.QUIET_RETURNS in mac)

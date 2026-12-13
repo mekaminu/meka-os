@@ -285,7 +285,11 @@ object TalkOnOpenRules {
             else -> "Off: opening Navilife shows Today and waits for you."
         },
         lit = on,
-        steps = listOf(
+        // Walk-through week 8, A6 (g9b 2): Off read "When I open Navilife · Off" over four lines saying how it listens,
+        // and the Fold said "A notification never starts listening." here and under Headphones and the car. Off now shows
+        // only its Off line (the sheet's On choice says what On does); On says how it listens, and the Fold leaves the
+        // notification line to Headphones and the car, so the page says it once.
+        steps = if (!on) emptyList() else listOfNotNull(
             "It checks the room first: if it's noisy it says “${if (mac) TalkProblem.TOO_NOISY.macLine else TalkProblem.TOO_NOISY.line}” instead of listening.",
             // Walk-through 2026-11-22, A22 (g5a 14): as one step the two sentences broke "Say nothing / for 6 seconds…"
             // with a fifth of the cover's line empty, and "… never / starts listening." the same; one sentence a step,
@@ -294,7 +298,7 @@ object TalkOnOpenRules {
             QUIET_RETURNS,
             if (mac) "Opening Navilife from a notification or a link never starts listening, and it never asks for the " +
                 "microphone: allow it once by clicking the mic."
-            else NOTIFICATION_NEVER,
+            else null,
         ),
         action = if (on) TURN_OFF else TURN_ON,
     )
