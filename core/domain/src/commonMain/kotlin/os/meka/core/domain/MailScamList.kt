@@ -8,7 +8,7 @@ import os.meka.core.sync.fv
  * under Mail to answer; and 2026-11-19 00:52, the same email had become a task). An email Navilife flags as a possible
  * scam ([MailScamRules.scamLine] on its warning) leaves Mail to answer, the ten-minute inbox and every "n emails need
  * you" count, and waits instead in its own **Possible scams to check** box ([NeedsYouGroup.SCAMS]; walk-through
- * 2026-12-06 A3: it was inside the Mail tidied today box), counted as waiting on him (the header, the Mail chip, the foot),
+ * 2026-12-06 A3: it was inside the Mail tidied today box), counted as waiting on him (the header's own "1 possible scam", the foot),
  * never as tidied.
  * Tapped, its row opens on **Junk it & block** (Junk, and the sender's later emails to Trash) · **Move to Trash** (just
  * this email, no block; [MailScamTrashRules]) · **Not a scam** · Done.
@@ -82,8 +82,13 @@ object MailScamListRules {
     @Suppress("UNUSED_PARAMETER")
     fun tidiedCount(tidiedToday: Int, scams: MailNeedsCard?): Int = tidiedToday
 
-    /** The Mail chip's number: mail to answer plus the possible scams to check (both shown under that chip). */
-    fun mailChip(toAnswer: Int, scams: Int): Int = toAnswer + scams
+    /**
+     * The Mail chip's number: the mail to answer, the same figure as the header's "6 mail" and Mail to answer's 6
+     * (found and fixing week 8, A4, g1b 1: the open Fold's chip said "Mail 7" beside both, the scam added in). The
+     * possible scams still show under the chip, and the header counts them on their own ("1 possible scam").
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun mailChip(toAnswer: Int, scams: Int): Int = toAnswer
 
     /** "1 possible scam" / "2 possible scams" for the header's summary. */
     fun short(n: Int): String = if (n == 1) "1 possible scam" else "$n possible scams"

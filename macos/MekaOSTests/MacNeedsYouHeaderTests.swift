@@ -57,13 +57,13 @@ final class MacNeedsYouHeaderTests: XCTestCase {
         XCTAssertEqual(counts.chips.map(\.label), ["All", "Decide", "Reply", "FYI", "Mail"])
     }
 
-    /// Walk-through 2026-12-01, A6: the possible scam is counted where it waits (the header and the Mail chip), as the
-    /// foot names it, and never as tidied mail.
+    /// Walk-through 2026-12-01, A6: the possible scam is counted where it waits (the header's own "1 possible scam"), as
+    /// the foot names it, and never as tidied mail. Week 8, A4: the Mail chip reads the header's "1 mail", not 2.
     @MainActor
     func testThePossibleScamIsCountedWhereItWaits() {
         let counts = NeedsYouHeaderCounts(decide: 0, chats: [], mail: 1, scams: 1)
         XCTAssertEqual(counts.subtitle, "1 mail · 1 possible scam")
-        XCTAssertEqual(counts.chips.map(\.label).last, "Mail 2")
+        XCTAssertEqual(counts.chips.map(\.label).last, "Mail 1")
         XCTAssertEqual(MailScamListRules.shared.tidiedCount(tidiedToday: 0, scams: nil), 0)
     }
 

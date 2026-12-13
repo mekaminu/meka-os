@@ -220,9 +220,25 @@ object MailSortRules {
      * [MailSort] order, zeros left out; "Inbox clear" when nothing is there; null before the server has sorted
      * anything (an older server, or headers still being read).
      */
-    fun summary(counts: Map<String, Int>?): String? {
+    fun summary(counts: Map<String, Int>?): String? = summary(counts, 0)
+
+    /**
+     * Found and fixing week 8, A4 (g7a 1): the server sorts a possible scam as Needs you (it reads like a person), but
+     * Needs you, the ten-minute inbox and Mail's Life audit keep it out of mail to answer ([MailScamListRules]), so
+     * Personal said "7 need you" over the audit's "6 emails waiting on you". [scams] (this account's possible scams
+     * still showing) come out of Needs you's number and are said on their own: "In the inbox · 6 need you · 1 possible
+     * scam · …".
+     */
+    fun summary(counts: Map<String, Int>?, scams: Int): String? {
         if (counts == null) return null
-        val parts = MailSort.entries.mapNotNull { s -> counts[s.name]?.takeIf { it > 0 }?.let { n -> "$n ${if (n == 1) s.one else s.many}" } }
+        val held = scams.coerceIn(0, counts[MailSort.NEEDS_YOU.name] ?: 0)
+        val parts = MailSort.entries.flatMap { s ->
+            val n = (counts[s.name] ?: 0) - if (s == MailSort.NEEDS_YOU) held else 0
+            listOfNotNull(
+                n.takeIf { it > 0 }?.let { "$it ${if (it == 1) s.one else s.many}" },
+                if (s == MailSort.NEEDS_YOU && held > 0) MailScamListRules.short(held) else null,
+            )
+        }
         return if (parts.isEmpty()) INBOX_CLEAR else "In the inbox · " + parts.joinToString(" · ")
     }
 

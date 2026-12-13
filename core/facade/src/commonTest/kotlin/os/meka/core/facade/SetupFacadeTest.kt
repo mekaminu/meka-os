@@ -160,7 +160,7 @@ class SetupFacadeTest {
         // Disconnecting the business Gmail: the pane loses it and Setup's step is to do again, without asking afresh.
         val asked = server.healthAsked
         val after = c.disconnectMail("gmail", "shop@example.com")!!
-        assertEquals(listOf("Personal · Gmail", "Outlook · Outlook"), after.rows.map { it.title })
+        assertEquals(listOf("Personal · Gmail", "Outlook"), after.rows.map { it.title })
         val reopened = c.setupView.value!!.steps.first { it.key == os.meka.core.domain.MailAccountRules.SETUP_KEY }
         assertEquals(SetupState.TODO, reopened.state)
         assertEquals(os.meka.core.domain.SetupFix.MAIL, reopened.fix)

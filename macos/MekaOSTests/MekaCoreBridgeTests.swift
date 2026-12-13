@@ -4706,6 +4706,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         ], nowMs: 0)
         XCTAssertEqual(v.rows.map(\.title), ["Personal · Gmail", "Business · Gmail"])
         XCTAssertTrue(v.rows[0].needsReconnect)
+        // Found and fixing week 8, A4 (g7a 2): the Outlook card is "Outlook", never "Outlook · Outlook".
+        XCTAssertEqual(rules.title(label: .outlook, provider: MailProviders.shared.OUTLOOK), "Outlook")
         // Slice 2a: a sorted account's inbox counts.
         XCTAssertNil(v.rows[0].sortedLine)
         XCTAssertEqual(v.rows[1].sortedLine, "In the inbox · 2 need you")

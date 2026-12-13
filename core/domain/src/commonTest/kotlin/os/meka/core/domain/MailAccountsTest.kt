@@ -44,7 +44,7 @@ class MailAccountsTest {
             ),
             now,
         )
-        assertEquals(listOf("Personal · Gmail", "Business · Gmail", "Outlook · Outlook"), v.rows.map { it.title })
+        assertEquals(listOf("Personal · Gmail", "Business · Gmail", "Outlook"), v.rows.map { it.title })
         assertEquals("Connected · checked 4 min ago · sorting comes in the next update", v.rows[0].line)
         assertEquals("Connected · checked 2 h ago · sorting comes in the next update", v.rows[2].line)
         assertEquals(listOf(MailLabel.BUSINESS, MailLabel.PERSONAL, MailLabel.OUTLOOK), v.rows[1].labels)
@@ -115,7 +115,7 @@ class MailAccountsTest {
     @Test
     fun aDisconnectedAccountIsGoneFromThePane() {
         val v = MailAccountRules.view(listOf(gmail("alex@example.com", "PERSONAL", status = SignInRules.DISCONNECTED), outlook), now)
-        assertEquals(listOf("Outlook · Outlook"), v.rows.map { it.title })
+        assertEquals(listOf("Outlook"), v.rows.map { it.title })
         val row = MailAccountRules.view(listOf(gmail("alex@example.com", "PERSONAL")), now).rows[0]
         assertEquals(
             "Disconnect Personal · Gmail (alex@example.com)? Navilife stops reading it and forgets the sign-in. Nothing in the mailbox changes.",

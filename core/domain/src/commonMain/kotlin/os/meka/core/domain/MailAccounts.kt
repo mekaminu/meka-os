@@ -201,7 +201,7 @@ object MailAccountRules {
         val endsAt = signIn?.takeIf { it.state == SignInState.ENDING && a.status != "needs_reconnect" }?.untilMs?.takeIf { it > nowMs }
         return MailAccountRow(
             provider = a.provider, email = a.email, label = label,
-            title = "${label.label} · ${MailProviders.name(a.provider)}",
+            title = title(label, a.provider),
             line = endsAt?.let { endingLine(it, nowMs) } ?: line(a.status, a.lastSyncAtMs, nowMs, sorting = a.sorted != null, provider = a.provider, why = a.why),
             needsReconnect = a.status == "needs_reconnect" || endsAt != null,
             labels = listOf(label) + MailLabel.entries.filter { it != label },
@@ -210,6 +210,32 @@ object MailAccountRules {
             sortedLine = MailSortRules.summary(a.sorted),
             tidyLine = MailTidyRules.dryRunLine(a.wouldTidy),
         )
+    }
+
+    /**
+     * The card's title: "Personal · Gmail", "Business · Gmail", and plain "Outlook" when the label is the provider's own
+     * name (found and fixing week 8, A4, g7a 2: "Outlook · Outlook").
+     */
+    fun title(label: MailLabel, provider: String): String {
+        val name = MailProviders.name(provider)
+        return if (label.label.equals(name, ignoreCase = true)) name else "${label.label} · $name"
+    }
+
+    /**
+     * Week 8, A4 (g7a 1): each card's "In the inbox · …" line with its own possible scams said apart from Needs you
+     * ([MailSortRules.summary]). [items] are the synced emails; a scam counts for the card its label names while it
+     * still shows on Needs you.
+     */
+    fun withScams(view: MailAccountsView, accounts: List<MailAccountFacts>, items: List<MailItem>, nowMs: Long): MailAccountsView {
+        val scams = items.filter { MailNeedsRules.showing(it, nowMs) && MailScamListRules.possibleScam(it) }
+        if (scams.isEmpty()) return view
+        return view.copy(rows = view.rows.map { r ->
+            val n = scams.count { it.account.equals(r.label.label, ignoreCase = true) }
+            if (n == 0) r else {
+                val a = accounts.firstOrNull { it.provider == r.provider && it.email == r.email }
+                r.copy(sortedLine = MailSortRules.summary(a?.sorted, n))
+            }
+        })
     }
 
     /** "Sign-in ends in 5 h · Reconnect to keep MEKA reading it" (no clock time: the rules have no time zone). */
@@ -267,6 +293,7 @@ object MailAccountRules {
                     autopilot, paused, a?.wouldTidy, MailAutopilotPanelRules.todays(mine, label, nowMs, cal),
                     // Completeness: a revoked or expired sign-in (not one merely ending today) pauses it.
                     signInEnded = a?.status == "needs_reconnect",
+                    checkFailing = a?.status == "error",
                 ),
                 tidies = MailAutopilotPanelRules.rows(mine, nowMs, cal),
                 senders = MailSenderPanelRules.rows(ownSenders, label, nowMs, cal),

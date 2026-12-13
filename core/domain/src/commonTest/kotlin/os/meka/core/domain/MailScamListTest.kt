@@ -79,7 +79,9 @@ class MailScamListTest {
         assertEquals(84, MailScamListRules.tidiedCount(84, scams))
         assertEquals(84, MailScamListRules.tidiedCount(84, null))
         assertEquals(0, MailScamListRules.tidiedCount(0, scams))
-        assertEquals(2, MailScamListRules.mailChip(1, 1))
+        // Week 8, A4: the chip counts the mail to answer, as the header's "1 mail" and the box do; the scam is its own.
+        assertEquals(1, MailScamListRules.mailChip(1, 1))
+        assertEquals(0, MailScamListRules.mailChip(0, 1))
         assertEquals("1 possible scam", MailScamListRules.short(1))
         assertEquals("3 possible scams", MailScamListRules.short(3))
     }

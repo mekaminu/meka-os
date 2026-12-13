@@ -295,6 +295,12 @@ class MailScreensTest {
             val tidy = v.rows.first { it.label == MailLabel.PERSONAL }.tidyLine.orEmpty()
             if ("nothing tidied today" in tidy || (tidy.startsWith("Autopilot · on") && "tidied ${ShotMailTidied.TOTAL} today" !in tidy))
                 fail("$name: Personal reads \"$tidy\" under a Needs you tile of ${ShotMailTidied.TOTAL} tidied")
+            // Found and fixing week 8, A4 (g7a 1): Personal's "need you" leaves the possible scam out, as the audit does
+            // ("7 need you" over "6 emails waiting on you").
+            val sorted = v.rows.first { it.label == MailLabel.PERSONAL }.sortedLine.orEmpty()
+            Regex("(\\d+) need you").find(sorted)?.groupValues?.get(1)?.toInt()?.let { n ->
+                if (n > ShotMailToAnswer.toAnswer) fail("$name: Personal says \"$n need you\" over the audit's ${ShotMailToAnswer.toAnswer} waiting")
+            }
         }
         // Found and fixing week 4, A16: the all-clear is said once, not "No emails waiting on you ✓" over the life
         // audit's "Nothing needs you from 60 days of mail ✓".

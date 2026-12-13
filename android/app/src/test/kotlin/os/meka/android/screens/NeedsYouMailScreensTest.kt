@@ -189,6 +189,9 @@ class NeedsYouMailScreensTest {
         // and the open Fold's header counts the renewals with the mail.
         if (showing(NeedsYouStackRules.EMPTY_LINE)) fail("$name: \"${NeedsYouStackRules.EMPTY_LINE}\" beside mail to answer and renewals")
         if (name.startsWith("inner") && !showing("$toAnswer mail · 2 renewals")) fail("$name: the header doesn't count the renewals with the mail")
+        // Found and fixing week 8, A4 (g1b 1): the Mail chip reads the header's mail figure, not the scam added in ("Mail 7"
+        // beside "6 mail" and Mail to answer 6 on the open Fold).
+        if (showing("Mail ${toAnswer + 1}")) fail("$name: the Mail chip counts the possible scam as mail to answer")
         assertEdges(name)
         if (name.startsWith("cover")) assertMailOneBox(name)
         assertWrapsWhole(name, core)

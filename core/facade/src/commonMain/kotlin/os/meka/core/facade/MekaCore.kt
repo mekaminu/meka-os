@@ -10702,8 +10702,11 @@ class MekaCore(
                 list, nowMs(), signIns.all(), mailAutopilotSetting(), autonomy.paused(), activity.mailTidyBatches(), ZoneCalendar(timeZone),
                 activity.mailSenders(), activity.mailBacklogs(),
             ).let { v ->
+                val items = activity.mailItems()
                 // Drafted replies, slice 2: "3 emails need a reply · 2 drafted", or "No emails waiting on you ✓".
-                v.copy(repliesLine = os.meka.core.domain.MailAutoDraftRules.paneLine(activity.mailItems(), nowMs(), v.rows.isNotEmpty()))
+                // Week 8, A4: each card's possible scams said apart from its "need you" (as Needs you and Life audit count).
+                os.meka.core.domain.MailAccountRules.withScams(v, list, items, nowMs())
+                    .copy(repliesLine = os.meka.core.domain.MailAutoDraftRules.paneLine(items, nowMs(), v.rows.isNotEmpty()))
             }
         }
     }

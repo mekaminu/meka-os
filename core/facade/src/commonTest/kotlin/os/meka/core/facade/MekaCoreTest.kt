@@ -1593,7 +1593,7 @@ class MekaCoreTest {
         // Calendars: the Google Calendar account only.
         assertEquals(listOf("google"), fold.connectedAccounts().map { it.provider })
         val mail = assertNotNull(fold.mailAccounts())
-        assertEquals(listOf("Personal · Gmail", "Business · Gmail", "Outlook · Outlook"), mail.rows.map { it.title })
+        assertEquals(listOf("Personal · Gmail", "Business · Gmail", "Outlook"), mail.rows.map { it.title })
         assertTrue(mail.rows[2].needsReconnect)
         // Meka relabels the business Gmail; the server keeps it.
         val after = assertNotNull(fold.setMailLabel("gmail", "shop@example.com", os.meka.core.domain.MailLabel.BUSINESS))

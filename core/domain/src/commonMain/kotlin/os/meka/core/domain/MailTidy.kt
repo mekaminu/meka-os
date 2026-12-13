@@ -474,8 +474,13 @@ object MailAutopilotPanelRules {
     fun hasMore(short: String, full: String): Boolean = full != short
 
     const val PUTTING_BACK = "Putting back at the next check…"
-    /** An account whose sign-in ended: Autopilot waits for Reconnect (Setup and Today say so too). */
-    const val SIGN_IN_ENDED_LINE = "Autopilot · paused · the sign-in ended · Reconnect and it carries on"
+    /**
+     * An account whose sign-in ended: Autopilot waits for Reconnect. The card's own line above it already says "Sign-in
+     * ended · Reconnect …" (found and fixing week 8, A4, g7a 3: Business said it twice), so this says only what it means.
+     */
+    const val SIGN_IN_ENDED_LINE = "Autopilot · paused until you reconnect"
+    /** Week 8, A4 (g7a 3): while the account's checks fail, no mail arrives to tidy, so it never says "as it arrives". */
+    const val CHECK_FAILING_TAIL = "carries on at the next good check"
     /** How many of an account's tidies Mail lists (the last [SHOWN_DAYS] days); Activity keeps 30 days. */
     const val SHOWN = 5
     const val SHOWN_DAYS = 7
@@ -548,15 +553,22 @@ object MailAutopilotPanelRules {
      * on, "Autopilot · on · tidied 12 today" (what still stands, put-back ones not counted) or "Autopilot · on ·
      * nothing tidied today · new mail is tidied as it arrives". Completeness: on, but the account's sign-in has ended
      * (revoked or expired, [signInEnded]): nothing can move until he reconnects, so it says so ([SIGN_IN_ENDED_LINE]).
+     * [checkFailing]: the account's last check failed (busy, unreachable), so it carries on at the next good one.
      */
     fun accountLine(
         setting: MailAutopilotSetting, paused: Boolean, wouldTidy: Map<String, Int>?, todays: List<MailTidyBatch>,
         signInEnded: Boolean = false,
+        checkFailing: Boolean = false,
     ): String? {
         if (!setting.on || paused) return MailTidyRules.dryRunLine(wouldTidy)
         if (signInEnded) return SIGN_IN_ENDED_LINE
         val n = todays.filter { it.undoneAtMs == null && it.undoAskedAtMs == null }.sumOf { it.count }
-        return if (n > 0) "Autopilot · on · tidied $n today" else "Autopilot · on · nothing tidied today · new mail is tidied as it arrives"
+        val done = if (n > 0) "Autopilot · on · tidied $n today" else "Autopilot · on · nothing tidied today"
+        return when {
+            checkFailing -> "$done · $CHECK_FAILING_TAIL"
+            n > 0 -> done
+            else -> "$done · new mail is tidied as it arrives"
+        }
     }
 
     /** The account's tidies, newest first: the last [SHOWN_DAYS] days, at most [SHOWN]. */
