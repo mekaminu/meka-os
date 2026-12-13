@@ -374,7 +374,7 @@ object TimelineRules {
                     else -> "At work $until"
                 })
             }
-            tl.rows.count { it.kind == TimelineKind.EVENT }.takeIf { it > 0 }?.let { add(if (it == 1) "1 event" else "$it events") }
+            tl.rows.count { it.kind == TimelineKind.EVENT }.takeIf { it > 0 }?.let { add(eventsPart(it, tl.earlier.isNotEmpty())) }
             tl.rows.filter { it.kind == TimelineKind.SESSION }.forEach { s ->
                 add("${s.title.substringBefore(" · ")} ${s.time.substringBefore('–')}")
             }
@@ -382,6 +382,17 @@ object TimelineRules {
         }
         return parts.take(SUMMARY_PARTS).joinToString(" · ").ifEmpty { null }
     }
+
+    /**
+     * The label's count of events still ahead (or on now): "3 events", or "3 events left" once some have ended and sit
+     * folded under "2 earlier" (walk-through 2026-12-13, A1, g5a 1: "3 EVENTS" over "2 earlier" read as the day's
+     * count while the Brief said "6 events" for the same Wednesday; all day, earlier and left now add up to the Brief's).
+     */
+    fun eventsPart(ahead: Int, someEarlier: Boolean): String =
+        (if (ahead == 1) "1 event" else "$ahead events") + if (someEarlier) " $LEFT" else ""
+
+    /** The word after the count of events still ahead once some have ended: "3 events left". */
+    const val LEFT = "left"
 
     /**
      * The now line's words when nothing else is planned today but something is on: "Nothing else planned after 17:30"

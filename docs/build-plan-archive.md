@@ -9314,3 +9314,8 @@ g3a 11: `review/cover-dark-one-reflect.png` showed last week's (week of 12 Oct) 
 ### Weekly walk-through, week 8 (2026-12-13)
 
 Quality gate (5) of "a quality gate so Meka stops being the tester", Sunday's run (00:25 UTC, nothing else buildable). The 666 shots changed since 6 Dec (screens 730e849b → 21ce5b78, CI run 2592 → 2709) in twenty-two groups of 22–43, each read in full by a fresh reviewer against docs/design/, the look's six rules and last week's section A. 15 ranked items filed as "Found and fixing, week 8" in docs/reviews/2026-12-13-walkthrough.md (section A; each reviewer's findings condensed in C). Design only, no code.
+
+
+## Found and fixing, week 8
+
+- **Slice 1 (2026-12-13, A1 g5a 1): Today's count agrees with the Brief.** Confirmed in the fixture: on Wednesday 21 Oct at 17:15 Today's Schedule read "1 ALL DAY · AT WORK UNTIL 17:30 · 3 EVENTS" over "2 earlier ›" while the Brief said "6 events"; both hold the same six (Book fair week, the planning meeting, the dentist, the call, the swim, the dinner), but "3 events" read as the day's count. `TimelineRules.eventsPart`: once some events have ended and fold under "N earlier", the label says "3 events left" (1 all day + 2 earlier + 3 left = the Brief's 6). Both apps draw the core label. Test `TodaySectionTest.onceSomeEventsHaveEndedTheLabelCountsTheOnesLeft`.

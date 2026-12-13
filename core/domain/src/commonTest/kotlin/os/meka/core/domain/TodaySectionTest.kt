@@ -76,6 +76,25 @@ class TodaySectionTest {
     }
 
     @Test
+    fun onceSomeEventsHaveEndedTheLabelCountsTheOnesLeft() {
+        // Walk-through 2026-12-13, A1 (g5a 1): "3 EVENTS" over "2 earlier" read as the day's count; the Brief said 6.
+        val tl = build(
+            at(17, 15),
+            events = listOf(
+                ev("Book fair week", start + hour, start + 25 * hour, allDay = true),
+                ev("Planning", at(10), at(11)), ev("Dentist", at(13, 45), at(14, 15)),
+                ev("Call", at(17), at(17, 45)), ev("Swimming", at(18, 30), at(19, 15)), ev("Dinner", at(20), at(21, 30)),
+            ),
+        )
+        assertEquals("2 earlier", tl.earlierLabel)
+        assertEquals("1 all day · At work until 17:30 · 3 events left", tl.summary)
+        // All day, earlier and left add up to the day's events, the Brief's count.
+        assertEquals(6, tl.allDayItems.size + tl.earlier.size + 3)
+        assertEquals("1 event left", TimelineRules.eventsPart(1, someEarlier = true))
+        assertEquals("2 events", TimelineRules.eventsPart(2, someEarlier = false))
+    }
+
+    @Test
     fun nothingAtAllHasNoHead() {
         val tl = build(at(10), work = emptyList())
         assertNull(tl.head)
