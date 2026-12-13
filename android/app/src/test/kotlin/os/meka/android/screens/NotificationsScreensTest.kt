@@ -231,7 +231,7 @@ class NotificationsScreensTest {
         if (switches.isNotEmpty()) fail("$name: ${switches.size} open switches on the page; they belong in a sheet")
         val onOff = listOf(NotifyQuietChoiceRules.quietRow(s.quiet.enabled, s.quiet.summary)) +
             listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).map { NotifyQuietChoiceRules.digestRow(it, s.hasDigest(it)) }
-        (listOf(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", canPost)) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
+        (listOf(NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = canPost)) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
             if (compose.onAllNodes(hasContentDescription(r.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
                 fail("$name: no row reading \"${r.title} · ${r.value}\"")
         }
@@ -317,17 +317,18 @@ class NotificationsScreensTest {
         }
         if (core.notificationSettings.value.tierFor(first) != NoticeTier.DIGEST) fail("$name: Digest left ${first.label} at ${core.notificationSettings.value.tierFor(first)}")
         if (compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()) fail("$name: the sheet stayed open after a choice")
-        if (!onScreen("Digest")) fail("$name: ${first.label}'s row doesn't say Digest")
+        // Walk-through week 8, A6 (g8b 2): both digests are off here, so a Digest kind says it stays in the app.
+        if (!onScreen(NotifyRules.DIGEST_OFF)) fail("$name: ${first.label}'s row doesn't say ${NotifyRules.DIGEST_OFF} with both digests off")
 
         // This phone: Digests only from its sheet, then back to Everything.
         val governor = ApplicationProvider.getApplicationContext<ShotApplication>().governor
         val canPost = os.meka.android.work.WorkAlerts.canPost(ApplicationProvider.getApplicationContext<ShotApplication>())
-        tap(NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", canPost).spoken)
+        tap(NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = canPost).spoken)
         until { compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty() }
         tap(NotifyRules.deviceSheet(DeviceAlerts.ALL, "This phone").choices.first { it.name == DeviceAlerts.DIGESTS.name }.spoken)
         until { governor.device.value == DeviceAlerts.DIGESTS && compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty() }
         if (governor.device.value != DeviceAlerts.DIGESTS) fail("$name: This phone's sheet left it at ${governor.device.value}")
-        tap(NotifyRules.deviceRow(DeviceAlerts.DIGESTS, "This phone", canPost).spoken)
+        tap(NotifyRules.deviceRow(DeviceAlerts.DIGESTS, allowed = canPost).spoken)
         until { compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty() }
         tap(NotifyRules.deviceSheet(DeviceAlerts.DIGESTS, "This phone").choices.first { it.name == DeviceAlerts.ALL.name }.spoken)
         until { governor.device.value == DeviceAlerts.ALL && compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty() }

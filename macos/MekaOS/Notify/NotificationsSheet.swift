@@ -156,7 +156,9 @@ struct NotificationsSheet: View {
                             set: { model.setNoticeTier(source, $0) }
                         )) {
                             ForEach(NotifyRules.shared.tierChoices(s: source), id: \.self) { t in
-                                Text(NotifyRules.shared.tierLabel(t: t)).tag(t)
+                                // Walk-through week 8, A6: Digest reads "App only, digests off" while both digests are off.
+                                Text(model.notifySettings.map { NotifyRules.shared.tierLabelFor(settings: $0, t: t) }
+                                     ?? NotifyRules.shared.tierLabel(t: t)).tag(t)
                             }
                         }
                         .labelsHidden().fixedSize()

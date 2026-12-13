@@ -150,7 +150,7 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         Label("This phone", 1)
         // Walk-through week 5, A17: no open chip rows on a page; one row says what's chosen and opens the choices.
         var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
-        NotifyChoiceRowView(NotifyRules.deviceRow(device, DEVICE_TITLE, allowed), Modifier.appear(rememberAppearance(1))) { sheetFor = DEVICE_SHEET }
+        NotifyChoiceRowView(NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1))) { sheetFor = DEVICE_SHEET }
         if (!allowed && device != DeviceAlerts.OFF) {
             PillButton("Allow notifications") {
                 if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)

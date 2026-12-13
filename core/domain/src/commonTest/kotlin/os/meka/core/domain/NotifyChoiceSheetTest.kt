@@ -44,4 +44,30 @@ class NotifyChoiceSheetTest {
             assertEquals(sheet.choices.single { it.lit }.label, NotifyRules.tierRow(NotificationSettings.DEFAULT, s).value)
         }
     }
+
+    /** Walk-through week 8, A6 (g8b 2): with both digests off, a Digest kind never posts, so it doesn't say "Digest". */
+    @Test
+    fun aDigestKindSaysAppOnlyWhileBothDigestsAreOff() {
+        val off = NotificationSettings.DEFAULT.copy(digestMinutes = emptyList(), tiers = mapOf(NoticeSource.BRIEF to NoticeTier.DIGEST))
+        assertEquals("App only, digests off", NotifyRules.tierRow(off, NoticeSource.BRIEF).value)
+        assertEquals("Heads-up", NotifyRules.tierRow(off, NoticeSource.WEEKLY_REVIEW).value)
+        val line = NotifyRules.tierSheet(off, NoticeSource.BRIEF).choices.single { it.name == NoticeTier.DIGEST.name }.line
+        assertTrue(line.startsWith("Digests are off"), line)
+        assertEquals("App only, digests off", NotifyRules.tierLabelFor(off, NoticeTier.DIGEST))
+        assertEquals("App only", NotifyRules.tierLabelFor(off, NoticeTier.SILENT))
+        // One digest back on: Digest again, in the row, the sheet and the Mac's menu.
+        val one = off.copy(digestMinutes = listOf(NotificationSettings.EVENING))
+        assertEquals("Digest", NotifyRules.tierRow(one, NoticeSource.BRIEF).value)
+        assertEquals("Digest", NotifyRules.tierLabelFor(one, NoticeTier.DIGEST))
+        assertEquals(NotifyRules.tierLine(NoticeTier.DIGEST), NotifyRules.tierSheet(one, NoticeSource.BRIEF).choices.single { it.lit }.line)
+    }
+
+    /** Week 8, A6 (g8b 3): the device row isn't "This phone" again under its label, and blocked says so plainly. */
+    @Test
+    fun theDeviceRowIsAlertsAndSaysNotAllowedWhileBlocked() {
+        assertEquals("Alerts", NotifyRules.deviceRow(DeviceAlerts.ALL).title)
+        assertEquals("Everything", NotifyRules.deviceRow(DeviceAlerts.ALL).value)
+        assertEquals("Not allowed yet", NotifyRules.deviceRow(DeviceAlerts.DIGESTS, allowed = false).value)
+        assertEquals("Off", NotifyRules.deviceRow(DeviceAlerts.OFF, allowed = false).value)
+    }
 }

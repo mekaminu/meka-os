@@ -1239,19 +1239,41 @@ object NotifyRules {
         NoticeTier.SILENT -> "Never a notification, only in the app"
     }
 
+    /** [tierLine], true while both digests are off (week 8, A6): a Digest choice then says it stays in the app. */
+    fun tierLine(t: NoticeTier, digestsOn: Boolean): String =
+        if (t == NoticeTier.DIGEST && !digestsOn) "Digests are off, so only in the app until you turn one on" else tierLine(t)
+
     private fun row(title: String, value: String) = NotifyChoiceRow(title, value, "$title, $value. Opens the choices")
     private fun choice(name: String, label: String, line: String, lit: Boolean) =
         NotifyChoice(name, label, line, lit, "$label, $line" + if (lit) ", chosen" else "")
 
-    /** The device row: [title] is "This phone" on the Fold, "This Mac" on the Mac. */
-    fun deviceRow(device: DeviceAlerts, title: String, allowed: Boolean = true): NotifyChoiceRow =
-        row(title, if (!allowed && device != DeviceAlerts.OFF) "${device.label} $ONCE_ALLOWED" else device.label)
+    /**
+     * The device row under the page's "This phone" label. Walk-through week 8, A6 (g8b 3): its title said "This phone"
+     * again under that label, so the row is [DEVICE_ROW_TITLE]; the device's own name stays the sheet's title.
+     */
+    fun deviceRow(device: DeviceAlerts, title: String = DEVICE_ROW_TITLE, allowed: Boolean = true): NotifyChoiceRow =
+        row(title, if (!allowed && device != DeviceAlerts.OFF) NOT_ALLOWED else device.label)
+
+    /** The device row's title (the section label above it names the device). */
+    const val DEVICE_ROW_TITLE = "Alerts"
 
     /**
      * Walk-through week 6, A13 (g5b 1): while the system blocks Navilife's notifications, "This phone · Everything" read
-     * as if everything arrived; it says "Everything once allowed" until it can.
+     * as if everything arrived. Week 8, A6 (g8b 3): "Everything once allowed" read as a promise; the row says plainly
+     * nothing is allowed yet (the red line above says why, the sheet still lights the choice that applies once allowed).
      */
-    const val ONCE_ALLOWED = "once allowed"
+    const val NOT_ALLOWED = "Not allowed yet"
+
+    /**
+     * A tier as a kind of notice's row and the Mac's menu say it. Walk-through week 8, A6 (g8b 2): with both digests off
+     * a Digest notice never posts (the governor has no round-up to put it in), yet Cancel-by dates read "Digest"; it
+     * says [DIGEST_OFF] until a digest is on again.
+     */
+    fun tierShown(t: NoticeTier, digestsOn: Boolean): String =
+        if (t == NoticeTier.DIGEST && !digestsOn) DIGEST_OFF else t.label
+
+    /** A Digest tier while both digests are off: only in the app. */
+    const val DIGEST_OFF = "App only, digests off"
 
     /**
      * Send a test shows only when a test can arrive: not while the system blocks Navilife's notifications (Allow is the
@@ -1265,12 +1287,13 @@ object NotifyRules {
     )
 
     /** A kind of notice's row: its name over the tier it uses ("Morning brief" · "Digest"). */
-    fun tierRow(settings: NotificationSettings, s: NoticeSource): NotifyChoiceRow = row(s.label, settings.tierFor(s).label)
+    fun tierRow(settings: NotificationSettings, s: NoticeSource): NotifyChoiceRow =
+        row(s.label, tierShown(settings.tierFor(s), settings.digestsOn))
 
     /** A kind of notice's sheet: its default tier and anything lower ([tierChoices]), the one it uses lit. */
     fun tierSheet(settings: NotificationSettings, s: NoticeSource): NotifyChoiceSheet {
         val current = settings.tierFor(s)
-        return NotifyChoiceSheet(s.label, TIER_SHEET_NOTE, tierChoices(s).map { choice(it.name, it.label, tierLine(it), it == current) })
+        return NotifyChoiceSheet(s.label, TIER_SHEET_NOTE, tierChoices(s).map { choice(it.name, it.label, tierLine(it, settings.digestsOn), it == current) })
     }
 
     /** A sheet's choice back to its enum (null if unknown). */
@@ -1313,6 +1336,8 @@ object NotifyRules {
     /** The tiers [s] can be set to: its default and anything lower. */
     fun tierChoices(s: NoticeSource): List<NoticeTier> = NoticeSource.CHOICES.filter { it.ordinal >= s.defaultTier.ordinal }
     fun tierLabel(t: NoticeTier): String = t.label
+    /** The Mac's menu item for [t]: "App only, digests off" for Digest while both digests are off (week 8, A6). */
+    fun tierLabelFor(settings: NotificationSettings, t: NoticeTier): String = tierShown(t, settings.digestsOn)
     fun tierOf(settings: NotificationSettings, s: NoticeSource): NoticeTier = settings.tierFor(s)
     fun hasDigest(settings: NotificationSettings, minute: Int): Boolean = settings.hasDigest(minute)
     val deviceCount: Int get() = DeviceAlerts.entries.size

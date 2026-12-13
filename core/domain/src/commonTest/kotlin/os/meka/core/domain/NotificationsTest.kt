@@ -236,7 +236,7 @@ class NotificationsTest {
         assertNull(NotifyRules.phoneOffLine(true, false))
         // Walk-through week 6, A13: blocked by the system, This phone doesn't read as if everything arrives, and Send a
         // test waits until a test can arrive.
-        assertEquals("Everything once allowed", NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", allowed = false).value)
+        assertEquals("Not allowed yet", NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone", allowed = false).value)
         assertEquals("Off", NotifyRules.deviceRow(DeviceAlerts.OFF, "This phone", allowed = false).value)
         assertEquals("Everything", NotifyRules.deviceRow(DeviceAlerts.ALL, "This phone").value)
         assertEquals(false, NotifyRules.canSendTest(allowed = false, deviceOff = false))
