@@ -47,7 +47,7 @@ class GiftsFacadeTest {
         fun gifts(g: os.meka.core.domain.GovernorResult) = g.post.filter { it.source == NoticeSource.GIFTS }
         // Two weeks ahead, 10:00 (past 09:00): the heads-up.
         val first = mac.governNotifications(null, DeviceAlerts.ALL)
-        assertEquals(listOf("Mum's birthday in 2 weeks · Sat 24 Oct" to "Ideas: Silk scarf · order by Tue 20 Oct"), gifts(first).map { it.title to it.text })
+        assertEquals(listOf("Mum's birthday in 2 weeks · Sat 24 Oct" to "Idea: Silk scarf · order by Tue 20 Oct"), gifts(first).map { it.title to it.text })
 
         // Tuesday 20 Oct, 10:00: the order-by day, on Today and in a heads-up.
         now += 10 * day

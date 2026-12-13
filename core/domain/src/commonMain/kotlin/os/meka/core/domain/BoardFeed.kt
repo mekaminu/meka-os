@@ -130,7 +130,7 @@ object BoardFeedRules {
     /** The gift task's notes: the order-by day and his ideas, so the task holds what Gifts knows. */
     fun giftNotes(orderBy: Long, today: Long, ideas: List<String>): String = listOfNotNull(
         if (orderBy >= today) "Order by ${CivilDate.longLabel(orderBy)} for delivery in time" else "The order-by day has passed",
-        ideas.map { it.trim() }.filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Ideas: "),
+        GiftRules.ideaList(ideas).takeIf { it.isNotEmpty() }?.let { "Ideas: $it" },
         "From Gifts",
     ).joinToString("\n")
 

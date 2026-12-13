@@ -103,23 +103,30 @@ object GiftsPageRules {
         )
     }
 
-    /** "Idea: Lego" · "Ideas: Lego, A ball" · "Ideas: Lego, A ball +1 more" · null with none. */
+    /**
+     * "Idea: Lego" · "Ideas: Lego, A ball" · "Ideas: Lego, A ball +1 more" · null with none. Found and fixing, week 8, A6:
+     * an idea with a comma in it no longer reads as two ("Ideas: Football boots, size 13; A bike helmet", the
+     * [GiftRules.ideaSeparator]), and an idea shows whole up to [IDEA_CHARS] (it was cut at 26, "A space Lego set with
+     * the…", even on the open Fold where the row's line has room); a longer one is cut on a word.
+     */
     fun ideasLine(r: GiftRow): String? {
         val i = r.ideas
         if (i.isEmpty()) return null
-        val named = i.take(2).joinToString(", ") { short(it.text) }
+        val shown = i.take(2).map { short(it.text) }
+        val named = shown.joinToString(GiftRules.ideaSeparator(i.take(2).map { it.text }))
         return (if (i.size == 1) "Idea: " else "Ideas: ") + named + if (i.size > 2) " +${i.size - 2} more" else ""
     }
 
-    /** An idea cut at [IDEA_CHARS] on a word ("A space Lego set with the…"), whole in the occasion's sheet. */
+    /** An idea cut at [IDEA_CHARS] on a word, whole in the occasion's sheet. */
     private fun short(t: String): String {
         val w = t.trim()
         if (w.length <= IDEA_CHARS) return w
-        val cut = w.take(IDEA_CHARS).substringBeforeLast(' ').trimEnd(',', ' ')
+        val cut = w.take(IDEA_CHARS).substringBeforeLast(' ').trimEnd(',', ';', ' ')
         return (cut.ifEmpty { w.take(IDEA_CHARS) }) + "…"
     }
 
-    const val IDEA_CHARS = 26
+    /** An idea this long shows whole on its occasion's row (two lines of caption on the cover at most). */
+    const val IDEA_CHARS = 48
 
     /** The occasion behind a row's key, or null when it's gone (removed while the sheet was opening). */
     fun occasion(view: GiftsView, rowKey: String): GiftRow? = occasionId(rowKey)?.let { id -> view.rows.firstOrNull { it.id == id } }

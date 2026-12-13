@@ -33,9 +33,25 @@ class GiftsPageTest {
         assertTrue("Idea" !in all.first { it.name == "Mum's birthday" }.line)
         val many = GiftsPageRules.page(view(occ("a", "Theo", 10, 17, ideas = listOf("Lego", "A ball", "Kite", "Bike"))), today)
         assertTrue(many.cardAt(1).rows.single().line.endsWith(" · Ideas: Lego, A ball +2 more"))
+        // Week 8 A6: a 47-character idea shows whole; one past IDEA_CHARS is cut on a word.
         val long = GiftsPageRules.page(view(occ("a", "Theo", 10, 17, ideas = listOf("A space Lego set with the rocket and launch pad"))), today)
-        assertTrue(long.cardAt(1).rows.single().line.endsWith(" · Idea: A space Lego set with the…"))
+        assertTrue(long.cardAt(1).rows.single().line.endsWith(" · Idea: A space Lego set with the rocket and launch pad"))
+        val longer = GiftsPageRules.page(view(occ("a", "Theo", 10, 17, ideas = listOf("A space Lego set with the rocket, the launch pad and the crew"))), today)
+        assertTrue(longer.cardAt(1).rows.single().line.endsWith(" · Idea: A space Lego set with the rocket, the launch…"))
         assertEquals(listOf("birthday", "anniversary"), p.addChoices.map { it.key })
+    }
+
+    /** Found and fixing, week 8, A6: "Football boots, size 13, A bike helmet" read as three ideas. */
+    @Test
+    fun anIdeaWithACommaReadsAsOne() {
+        val p = GiftsPageRules.page(view(occ("a", "Alex", 10, 17, ideas = listOf("Football boots, size 13", "A bike helmet"))), today)
+        assertTrue(p.cardAt(1).rows.single().line.endsWith(" · Ideas: Football boots, size 13; A bike helmet"))
+        assertEquals("Scarf, Book", GiftRules.ideaList(listOf("Scarf", " ", "Book ")))
+        assertEquals("Football boots, size 13; A bike helmet", GiftRules.ideaList(listOf("Football boots, size 13", "A bike helmet")))
+        assertEquals(
+            "Order by Tuesday 27 October for delivery in time\nIdeas: Football boots, size 13; A bike helmet\nFrom Gifts",
+            BoardFeedRules.giftNotes(today + 15, today, listOf("Football boots, size 13", "A bike helmet")),
+        )
     }
 
     @Test

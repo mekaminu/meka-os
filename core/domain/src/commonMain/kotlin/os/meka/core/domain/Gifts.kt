@@ -107,6 +107,19 @@ object GiftRules {
     const val ADD_HINT = "Mum's birthday 3 Nov"
     const val ADD_DESCRIPTION = "Add a birthday or anniversary, for example Mum's birthday 3 Nov, or Wedding anniversary 20 Aug 2015"
     const val IDEA_HINT = "Add a gift idea…"
+
+    /**
+     * Found and fixing, week 8, A6: ideas joined with commas read as more ideas than there are when one holds a comma
+     * ("Football boots, size 13, A bike helmet" read as three). Ideas are joined with ", " while none has a comma
+     * ("Scarf, Book"), and with "; " once any does ("Football boots, size 13; A bike helmet"), everywhere ideas are listed.
+     */
+    fun ideaList(ideas: List<String>): String {
+        val i = ideas.map { it.trim() }.filter { it.isNotEmpty() }
+        return i.joinToString(ideaSeparator(i))
+    }
+
+    /** ", " while no idea holds a comma, else "; ". */
+    fun ideaSeparator(ideas: List<String>): String = if (ideas.any { ',' in it }) "; " else ", "
     /** Walk-through 2026-11-22 A15: said once, in one raised card with [GiftsPageRules.ADD_FIRST] under it. */
     const val EMPTY_LINE = "No birthdays or anniversaries yet. Add each once; Navilife reminds you two weeks ahead and on the day to order."
     const val NOT_READ = "Navilife couldn't read that. Try \"Mum's birthday 3 Nov\" or \"Wedding anniversary 20 Aug 2015\"."
@@ -315,7 +328,11 @@ object GiftRules {
     }
 
     private fun ideasLine(o: Occasion): String? =
-        o.ideas.takeIf { it.isNotEmpty() }?.let { i -> "Ideas: " + i.take(3).joinToString(", ") { it.text } + if (i.size > 3) " and ${i.size - 3} more" else "" }
+        o.ideas.takeIf { it.isNotEmpty() }?.let { i ->
+            val shown = i.take(3).map { it.text }
+            val sep = GiftRules.ideaSeparator(i.map { it.text })
+            (if (i.size == 1) "Idea: " else "Ideas: ") + shown.joinToString(sep) + if (i.size > 3) " and ${i.size - 3} more" else ""
+        }
 
     private fun Map<String, FieldValue>.f(field: String): FieldValue = this[field] ?: FieldValue.Null
 
