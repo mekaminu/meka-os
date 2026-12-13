@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -602,6 +603,8 @@ const val APPEARANCE_TICKER_ROW_TAG = "appearance-ticker-row"
 const val APPEARANCE_MOTION_LINE_TAG = "appearance-motion-line"
 const val APPEARANCE_DONE_LINE_TAG = "appearance-done-line"
 const val APPEARANCE_TICKER_LINE_TAG = "appearance-ticker-line"
+/** Walk-through week 8, A5: the folding "About this phone" row at the foot of Appearance. */
+const val APPEARANCE_ABOUT_ROW_TAG = "appearance-about-row"
 /** A Life tile's live line (A22), for the screen tests that check it breaks at its dot. */
 internal const val TILE_LINE_TAG = "life-tile-line"
 internal const val SET_UP_LABEL_TAG = "life-setup-label"
@@ -739,7 +742,8 @@ internal fun AppearanceRow(
                 os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
                     modifier = Modifier.testTag(APPEARANCE_MOTION_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
             }
-            MotionCheckSection(motion, playOpening)
+            // Walk-through week 8, A5: the Motion check folds under About this phone; only a fix to tap stays here.
+            MotionFixOnCard(motion)
             if (core != null) DoneTodayChoiceSection(core)
             // News ticker (news ticker, slice 2): how the strip under Today's header moves, on this device; Topics
             // opens News (the topics and their sources).
@@ -785,24 +789,73 @@ internal fun AppearanceRow(
                     onClose = { sheet = null },
                 )
             }
-            // How the Fold reports it is held (bedside clock slice 1), live, so the bedside clock's trigger can be seen.
-            os.meka.android.fold.FoldPostureLines(Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xxs))
-            // The name and tagline (the rename to Navilife, 2026-10-13), over the build line.
-            Text(AppUpdateRules.TAGLINE, style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m))
-            // The build on this phone (Meka, 2026-10-08), so we can tell whether it has the latest motion work.
-            val app = context as? MekaApplication
-            if (app != null) {
-                val latest by app.updater.latestCode.collectAsState()
-                LaunchedEffect(Unit) { runCatching { app.updater.check() } }
-                AnimatedContent(
-                    targetState = AppUpdateRules.versionLine(app.updater.installedName, app.updater.installedCode, latest),
-                    transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-                    label = "build-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs),
-                ) { line -> Text(line, style = MekaType.caption, color = Meka.colors.textTertiary) }
-            }
+            AboutThisPhone(motion, playOpening)
         }
     }
+}
+
+/**
+ * Walk-through week 8, A5 (g10 1): the fold's hinge line, the tagline, the build and the Motion check were developer
+ * output inside Appearance. They fold under one last row, "About this phone" ›, closed until tapped. Motion: the row's
+ * chevron turns and the details unfold with the card's expand; reduced motion, they appear in place.
+ */
+@Composable
+private fun AboutThisPhone(motion: MotionControl, playOpening: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val reduced = Meka.reducedMotion
+    val haptics = rememberMekaHaptics()
+    var about by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = MekaSpace.xs)
+            .clickable(role = Role.Button) { haptics.tick(); about = !about }
+            .semantics { stateDescription = AppearanceChoiceRules.aboutSpoken(mac = false, open = about) }
+            .testTag(APPEARANCE_ABOUT_ROW_TAG)
+            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(AppearanceChoiceRules.aboutHead(mac = false), style = MekaType.caption, color = Meka.colors.textSecondary)
+            Text(AppearanceChoiceRules.aboutLine(mac = false), style = MekaType.caption, color = Meka.colors.textTertiary)
+        }
+        val turn by animateFloatAsState(if (about) 90f else 0f, MekaMotion.appear(reduced), label = "about-chevron")
+        Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
+            modifier = Modifier.padding(start = MekaSpace.xs).rotate(turn))
+    }
+    if (!about) { Spacer(Modifier.height(MekaSpace.xs)); return }
+    MotionCheckSection(motion, playOpening)
+    // How the Fold reports it is held (bedside clock slice 1), live, so the bedside clock's trigger can be seen.
+    os.meka.android.fold.FoldPostureLines(Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.xxs))
+    // The name and tagline (the rename to Navilife, 2026-10-13), over the build line.
+    Text(AppUpdateRules.TAGLINE, style = MekaType.caption, color = Meka.colors.textSecondary,
+        modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m))
+    // The build on this phone (Meka, 2026-10-08), so we can tell whether it has the latest motion work.
+    val app = context as? MekaApplication
+    if (app != null) {
+        val latest by app.updater.latestCode.collectAsState()
+        LaunchedEffect(Unit) { runCatching { app.updater.check() } }
+        AnimatedContent(
+            targetState = AppUpdateRules.versionLine(app.updater.installedName, app.updater.installedCode, latest),
+            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
+            label = "build-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs),
+        ) { line -> Text(line, style = MekaType.caption, color = Meka.colors.textTertiary) }
+    } else {
+        Spacer(Modifier.height(MekaSpace.xs))
+    }
+}
+
+/** Walk-through week 8, A5: with animations off, the Motion check's "tap to turn them on" stays on the card itself. */
+@Composable
+private fun MotionFixOnCard(motion: MotionControl) {
+    val context = LocalContext.current.applicationContext
+    val haptics = rememberMekaHaptics()
+    val scale = remember { MotionPrefs.animatorScale(context) }
+    val saving = remember { MotionPrefs.powerSave(context) }
+    val check = MotionCheckRules.phone(motion.stored, scale, saving)
+    val line = AppearanceChoiceRules.motionFixOnCard(check) ?: return
+    val fix = check.fix ?: return
+    Text(line, style = MekaType.caption, color = Meka.colors.accent,
+        modifier = Modifier.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs).clip(RoundedCornerShape(MekaRadius.m))
+            .clickable(role = Role.Button) { haptics.tick(); motion.set(fix) }.minTouch())
 }
 
 /**

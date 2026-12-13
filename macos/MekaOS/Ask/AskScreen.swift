@@ -487,6 +487,8 @@ private struct AppearanceRow: View {
     /// Motion (motion pass 2): MEKA's own motion on this Mac; "" until chosen (then Reduce Motion decides).
     @AppStorage(MotionSetting.key) private var motion = ""
     @State private var hovering = false
+    /// Walk-through week 8, A5: About this Mac (the Motion check, tagline and build) is folded until clicked.
+    @State private var about = false
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduce
 
@@ -534,7 +536,8 @@ private struct AppearanceRow: View {
                 }
                 .onChange(of: motion) { MekaHaptics.tick() }
             }
-            MotionCheckView(motion: $motion, palette: palette)
+            // Walk-through week 8, A5: the Motion check folds under About this Mac; only a fix to click stays here.
+            MotionFixOnCard(motion: $motion, palette: palette)
             // Calmer Today, slice 1: how Today shows the day's done tasks, synced with the Fold.
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -585,12 +588,38 @@ private struct AppearanceRow: View {
                         FloatingTicker.shared.refresh()
                     }
             }
-            // The name and tagline (the rename to Navilife, 2026-10-13), over the build line.
-            Text(AppUpdateRules.shared.TAGLINE)
-                .font(MekaType.caption).foregroundStyle(palette.textSecondary)
-            // The build on this Mac (Meka, 2026-10-08), so we can tell which build is running.
-            Text(AppUpdateRules.shared.versionLine(versionName: MacBuild.version, versionCode: MacBuild.number, latestCode: nil))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            // Walk-through week 8, A5 (g10 1): the tagline, the build and the Motion check were developer output on
+            // the card; they fold under one last row, About this Mac, closed until clicked.
+            Button {
+                MekaHaptics.tick()
+                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { about.toggle() }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                        Text(choices.aboutHead(mac: true)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        Text(choices.aboutLine(mac: true)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .rotationEffect(.degrees(about ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MekaPressStyle())
+            .accessibilityValue(choices.aboutSpoken(mac: true, open: about))
+            if about {
+                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                    MotionCheckView(motion: $motion, palette: palette)
+                    // The name and tagline (the rename to Navilife, 2026-10-13), over the build line.
+                    Text(AppUpdateRules.shared.TAGLINE)
+                        .font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    // The build on this Mac (Meka, 2026-10-08), so we can tell which build is running.
+                    Text(AppUpdateRules.shared.versionLine(versionName: MacBuild.version, versionCode: MacBuild.number, latestCode: nil))
+                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                }
+                .transition(.opacity)
+            }
         }
         .padding(.horizontal, MekaSpace.m)
         .padding(.vertical, MekaSpace.xs)
@@ -609,6 +638,28 @@ enum DoneTodayChoiceMac {
 enum MacBuild {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
     static var number: Int64 { Int64(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 1 }
+}
+
+/// Walk-through week 8, A5: with animations off, the Motion check's "click to turn them on" stays on the card itself.
+private struct MotionFixOnCard: View {
+    @Binding var motion: String
+    let palette: MekaPalette
+    @Environment(\.accessibilityReduceMotion) private var systemReduce
+
+    var body: some View {
+        let check = MotionCheckRules.shared.mac(
+            stored: MotionSetting.stored(motion), reduceMotion: systemReduce,
+            lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
+        )
+        if let line = AppearanceChoiceRules.shared.motionFixOnCard(check: check), let fix = check.fix {
+            Button(line) {
+                MekaHaptics.tick()
+                motion = fix.id
+            }
+            .buttonStyle(MekaPressStyle())
+            .font(MekaType.caption).foregroundStyle(palette.accent)
+        }
+    }
 }
 
 /// Motion check (Meka, 2026-10-08: "the animation is something I have not seen work"): what MEKA sees on this Mac (its

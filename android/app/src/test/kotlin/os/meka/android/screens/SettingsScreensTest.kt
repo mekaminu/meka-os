@@ -58,6 +58,8 @@ import os.meka.android.ask.APPEARANCE_MOTION_ROW_TAG
 import os.meka.android.ask.APPEARANCE_THEME_ROW_TAG
 import os.meka.android.ask.APPEARANCE_TICKER_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.ask.APPEARANCE_ABOUT_ROW_TAG
+import os.meka.core.domain.AppUpdateRules
 import os.meka.core.domain.AppearanceChoiceRules
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -261,14 +263,15 @@ class SettingsScreensTest {
     /**
      * Walk-through 2026-11-15 A12 ("settings appearance = connected"): Appearance sits low on the list, so its unfolded
      * choices were under the cover's shot and Appearance open drew the connected shot byte for byte. Swipe down to the
-     * choices' last line (Play the opening) and shoot that as `<name>-below`; when none of the choices was on the opening
+     * choices' last line (About this phone) and shoot that as `<name>-below`; when none of the choices was on the opening
      * screen, its top (a copy of the connected shot) is dropped.
      */
     private fun shootAppearance(name: String) {
-        val differs = listOf(MotionCheckRules.PLAY_OPENING, "Topics ›", AppearanceChoiceRules.TICKER_HEAD, DoneShow.entries.first().label)
+        val differs = listOf(AppearanceChoiceRules.ABOUT_PHONE, "Topics ›", AppearanceChoiceRules.TICKER_HEAD, DoneShow.entries.first().label)
         turns(1_000) // the AI row's line may still be changing (connected phones): let the list's sizes settle
         val topIsCopy = !ScreenShots.anyOnScreen(compose, differs)
-        val below = ScreenShots.shootBelow(compose, "settings", name, MotionCheckRules.PLAY_OPENING, settle = { turns(1_000) })
+        // Walk-through week 8, A5: the card ends on its folded About this phone row (the build and Motion check inside).
+        val below = ScreenShots.shootBelow(compose, "settings", name, AppearanceChoiceRules.ABOUT_PHONE, settle = { turns(1_000) })
         if (!below && topIsCopy) fail("$name: Appearance's choices aren't on screen")
         if (below && topIsCopy) java.io.File(ScreenShots.path("settings", name)).delete()
     }
@@ -538,6 +541,16 @@ class SettingsScreensTest {
         tap(t, name, "Topics ›", hasText("Topics ›"))
         until(300) { topics == 1 }
         if (topics != 1) fail("$name: Topics › opened nothing")
+        // Walk-through week 8, A5 (g10 1): no developer output on the card: the hinge line, the tagline, the build and
+        // the Motion check stay folded under About this phone until it is tapped.
+        val devLines = listOf(AppUpdateRules.TAGLINE, "Motion check", MotionCheckRules.PLAY_OPENING, "Fold:")
+        devLines.forEach { if (shows(hasText(it, substring = true))) fail("$name: \"$it\" shows on Appearance before About this phone is opened") }
+        if (shows(hasText("· build ", substring = true))) fail("$name: the build line shows on Appearance before About this phone is opened")
+        tap(t, name, AppearanceChoiceRules.ABOUT_PHONE, hasTestTag(APPEARANCE_ABOUT_ROW_TAG))
+        until { shows(hasText(MotionCheckRules.PLAY_OPENING)) }
+        reach(t, name, hasText(AppUpdateRules.TAGLINE), "the tagline under About this phone")
+        if (!shows(hasText("Fold:", substring = true))) fail("$name: About this phone doesn't say how the phone is held")
+        assertTouchTargets(name)
         tap(t, name, MotionCheckRules.PLAY_OPENING, hasText(MotionCheckRules.PLAY_OPENING))
         until(300) { opening == 1 }
         if (opening != 1) fail("$name: ${MotionCheckRules.PLAY_OPENING} played nothing")

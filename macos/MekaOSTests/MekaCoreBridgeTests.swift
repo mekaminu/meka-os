@@ -1638,6 +1638,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(on.fix)
         XCTAssertEqual(MotionCheckRules.shared.PLAY_OPENING, "Play the opening")
         XCTAssertEqual(AppUpdateRules.shared.versionLine(versionName: "0.1.0", versionCode: 1, latestCode: nil), "Navilife 0.1.0 · build 1")
+        // Walk-through week 8, A5: the check and the build fold under About this Mac; only a fix stays on the card.
+        XCTAssertEqual(AppearanceChoiceRules.shared.aboutHead(mac: true), "About this Mac")
+        XCTAssertEqual(AppearanceChoiceRules.shared.motionFixOnCard(check: off), off.result)
+        XCTAssertNil(AppearanceChoiceRules.shared.motionFixOnCard(check: on))
     }
 
     /// The task detail's When row (Fold review 2026-10-08, item 8): labels, steps and the undo line reach Swift.

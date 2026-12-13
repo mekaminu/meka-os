@@ -60,4 +60,24 @@ class AppearanceChoicesTest {
         assertEquals(TickerMode.OFF, AppearanceChoiceRules.tickerNamed(TickerMode.CALM, "off"))
         assertNull(AppearanceChoiceRules.tickerNamed(TickerMode.CALM, "calm"))
     }
+
+    @Test
+    fun theDeviceDetailsFoldUnderOneRowAndOnlyAFixStaysOnTheCard() {
+        assertEquals("About this phone", AppearanceChoiceRules.aboutHead(mac = false))
+        assertEquals("About this Mac", AppearanceChoiceRules.aboutHead(mac = true))
+        assertEquals("About this phone, Version · motion check · how it's held, collapsed",
+            AppearanceChoiceRules.aboutSpoken(mac = false, open = false))
+        assertTrue(AppearanceChoiceRules.aboutSpoken(mac = true, open = true).endsWith("expanded"))
+        // No numbers or build words on the row itself.
+        listOf(false, true).forEach { mac ->
+            val line = AppearanceChoiceRules.aboutLine(mac)
+            assertTrue(line.none { it.isDigit() } && "build" !in line.lowercase(), line)
+        }
+        val off = MotionCheckRules.phone(MotionChoice.OFF, 1f, powerSave = false)
+        assertEquals(off.result, AppearanceChoiceRules.motionFixOnCard(off))
+        assertNull(AppearanceChoiceRules.motionFixOnCard(MotionCheckRules.phone(MotionChoice.EXPRESSIVE, 1f, powerSave = false)))
+        assertNull(AppearanceChoiceRules.motionFixOnCard(MotionCheckRules.mac(MotionChoice.SUBTLE, false, false)))
+        assertTrue(FoldPostureRules.NOT_READ.startsWith("Fold:") && "open" !in FoldPostureRules.NOT_READ)
+        assertTrue("Motion check" !in AppearanceChoiceRules.MOTION_NOTE)
+    }
 }

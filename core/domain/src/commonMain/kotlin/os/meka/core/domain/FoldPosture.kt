@@ -49,6 +49,9 @@ enum class PostureSource { WINDOW, LANDSCAPE, HINGE_SENSOR, NONE }
 data class PostureCall(val posture: FoldPosture, val source: PostureSource)
 
 object FoldPostureRules {
+    /** The fold line before the phone has reported how it is held (walk-through week 8, A5: not "open Navilife…" inside it). */
+    const val NOT_READ = "Fold: not read yet"
+
     /** The hinge angle that reads as a table stand, inclusive. */
     const val TABLE_MIN_DEG = 60f
     const val TABLE_MAX_DEG = 130f

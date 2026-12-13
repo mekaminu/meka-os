@@ -20,7 +20,7 @@ object AppearanceChoiceRules {
     const val SYSTEM = "system"
 
     const val THEME_NOTE = "On this device only. Every colour blends across as it changes."
-    const val MOTION_NOTE = "On this device only. The Motion check under the row says what plays."
+    const val MOTION_NOTE = "On this device only. The line under the row says what plays."
     const val DONE_NOTE = "The same on the Fold and the Mac."
     const val TICKER_NOTE = "On this device only. Topics picks what it carries."
 
@@ -96,4 +96,28 @@ object AppearanceChoiceRules {
 
     fun tickerNamed(mode: TickerMode, name: String): TickerMode? =
         TickerMode.entries.firstOrNull { it.id == name }?.takeIf { it != mode }
+
+    // ---- About this device (walk-through week 8, A5) ----
+
+    /**
+     * Walk-through week 8, A5 (g10 1): Settings' Appearance card showed developer output among his choices — the fold's
+     * hinge line, the tagline, "Navilife 0.1.1 · build 1" and the Motion check's table. They now sit folded under one
+     * last row, "About this phone" (the Mac: "About this Mac"), closed until he opens it. The Motion check's result
+     * stays on the card only when it is something to do (animations off: tap to turn them on).
+     */
+    const val ABOUT_PHONE = "About this phone"
+    const val ABOUT_MAC = "About this Mac"
+    const val ABOUT_PHONE_LINE = "Version · motion check · how it's held"
+    const val ABOUT_MAC_LINE = "Version · motion check"
+
+    fun aboutHead(mac: Boolean): String = if (mac) ABOUT_MAC else ABOUT_PHONE
+
+    fun aboutLine(mac: Boolean): String = if (mac) ABOUT_MAC_LINE else ABOUT_PHONE_LINE
+
+    /** The row's spoken state: "About this phone, Version · motion check · how it's held, collapsed". */
+    fun aboutSpoken(mac: Boolean, open: Boolean): String =
+        "${aboutHead(mac)}, ${aboutLine(mac)}, ${if (open) "expanded" else "collapsed"}"
+
+    /** The Motion check's result shown on the card itself, outside the folded details: only a fix to tap. */
+    fun motionFixOnCard(check: MotionCheck): String? = check.result.takeIf { check.fix != null }
 }
