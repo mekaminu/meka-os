@@ -2097,7 +2097,7 @@ final class MekaCoreBridgeTests: XCTestCase {
     /// Places item 1: each weekday's own hours (Thursday's short day) reach Swift.
     func testWorkDayHoursReachSwift() {
         let s = WorkSchedule.companion.DEFAULT
-        XCTAssertEqual(s.summary, "Mon–Fri · 09:00–17:30 · Thu 09:00–15:30")
+        XCTAssertEqual(s.summary, "Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30")
         let rows = s.weekRows
         XCTAssertEqual(rows.map { $0.dayShort }, ["Mon", "Tue", "Wed", "Thu", "Fri"])
         XCTAssertTrue(rows[3].own)
@@ -5407,7 +5407,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(WorkPageGold.shared.OUTLINE_IS_GOLD)
         // Walk-through 2026-12-06 A15 (g8 4): the hours editor is closed under one row saying the hours.
         XCTAssertFalse(WorkPageGold.shared.HOURS_EDITOR_STARTS_OPEN)
-        XCTAssertEqual(WorkPageGold.shared.hoursRow(s: WorkSchedule.companion.DEFAULT, open: false).value, "Mon–Fri · 09:00–17:30 · Thu 09:00–15:30")
+        XCTAssertEqual(WorkPageGold.shared.hoursRow(s: WorkSchedule.companion.DEFAULT, open: false).value, "Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30")
         XCTAssertEqual(CarPageRules.shared.macPage(cars: CarsView.companion.EMPTY, timers: TimersView.companion.EMPTY, today: 0).tileCount, 0)
         XCTAssertTrue(LifePageRules.shared.tileLabel(label: "to the Golf's MOT").hasSuffix("Golf's\(nb)MOT"))
         XCTAssertTrue(LifePageRules.shared.shown(text: MealsPageRules.shared.EMPTY_SUMMARY).hasSuffix(" in\(nb)one\(nb)tap."))

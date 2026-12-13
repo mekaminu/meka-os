@@ -24,8 +24,8 @@ class WorkDayHoursTest {
         assertFalse(meka.isScheduled(clock(4, 15, 30)))
         assertTrue(meka.isScheduled(clock(3, 17, 29)))
         assertFalse(meka.isScheduled(clock(6, 10)))
-        assertEquals("Mon–Fri · 09:00–17:30 · Thu 09:00–15:30", meka.summary)
-        assertEquals("Mon–Fri 09:00–17:30, Thu 09:00–15:30", meka.plainLine)
+        assertEquals("Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30", meka.summary)
+        assertEquals("Mon–Wed, Fri 09:00–17:30, Thu 09:00–15:30", meka.plainLine)
         assertEquals(listOf("Mon", "Tue", "Wed", "Thu", "Fri"), meka.weekRows.map { it.dayShort })
         assertEquals(listOf(false, false, false, true, false), meka.weekRows.map { it.own })
         assertEquals("09:00–15:30 · own hours", meka.weekRows[3].line)
@@ -60,6 +60,25 @@ class WorkDayHoursTest {
         assertEquals(1050, ShutdownRules.startMinute(meka, fri9))
         val busy = SessionRules.busyOn(thu8, emptyList(), meka, HolidayCalendar.NONE, cal)
         assertEquals(cal.toEpochMs(thu8, 930) + SessionRules.BUFFER_MIN * 60_000L, busy.single().endMs)
+    }
+
+    @Test
+    fun eachDayIsSaidOnceInTheHoursLine() {
+        // Walk-through 2026-12-13 A6 (g8a 1): "Mon–Thu · 09:00–17:30 · Thu 09:00–15:30" gave Thursday two sets of hours.
+        val monThu = meka.copy(days = setOf(1, 2, 3, 4))
+        assertEquals("Mon–Wed · 09:00–17:30 · Thu 09:00–15:30", monThu.summary)
+        assertEquals("Mon–Wed 09:00–17:30, Thu 09:00–15:30", monThu.plainLine)
+        // Days sharing their own hours are said together; the usual hours come first.
+        val two = meka.withDayHours(1, DayHours(540, 930))
+        assertEquals("Tue, Wed, Fri · 09:00–17:30 · Mon, Thu 09:00–15:30", two.summary)
+        // Every day with its own hours: no usual group at all.
+        val allOwn = WorkSchedule(setOf(4), 540, 1050, dayHours = mapOf(4 to DayHours(540, 930)))
+        assertEquals("Thu · 09:00–15:30", allOwn.summary)
+        // No day appears twice, whatever the hours.
+        for (s in listOf(meka, monThu, two, allOwn, WorkSchedule.WEEKDAYS)) {
+            val said = s.dayGroups.flatMap { (d, _) -> d.split(", ") }
+            assertEquals(said.distinct(), said, s.summary)
+        }
     }
 
     @Test
@@ -110,6 +129,6 @@ class WorkDayHoursTest {
         assertEquals(WorkSchedule.WEEKDAYS, macWork.schedule())
         macWork.setSchedule(macWork.schedule().withDayHours(4, DayHours(540, 930)))
         mac.sync(); fold.sync()
-        assertEquals("Mon–Fri · 09:00–17:30 · Thu 09:00–15:30", foldWork.schedule().summary)
+        assertEquals("Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30", foldWork.schedule().summary)
     }
 }

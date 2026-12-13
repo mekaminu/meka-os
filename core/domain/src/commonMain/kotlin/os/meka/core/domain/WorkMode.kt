@@ -172,19 +172,29 @@ data class WorkSchedule(
         return null
     }
 
-    /** "Mon–Fri · 09:00–17:30"; with a short day "Mon–Fri · 09:00–17:30 · Thu 09:00–15:30"; "No set hours" when disabled. */
-    val summary: String get() {
-        if (!enabled || days.isEmpty()) return "No set hours"
-        val own = ownHours.entries.sortedBy { it.key }.joinToString("") { (d, h) -> " · ${LocalClock.DAY_SHORT[d - 1]} ${h.label}" }
-        return "${describeDays(days)} · ${usual.label}$own"
+    /**
+     * The week's hours, each day said once (walk-through 2026-12-13 A6, g8a 1: "Mon–Thu · 09:00–17:30 · Thu
+     * 09:00–15:30" gave Thursday two sets of hours): the usual hours' days first, then each other set of hours with
+     * its days, in the order their first day falls. "Mon–Wed, Fri" + "09:00–17:30", "Thu" + "09:00–15:30".
+     */
+    val dayGroups: List<Pair<String, String>> get() {
+        if (!enabled || days.isEmpty()) return emptyList()
+        val own = ownHours
+        val groups = days.sorted().groupBy { d -> own[d] ?: usual }
+        return groups.entries.sortedWith(compareBy({ it.key != usual }, { it.value.first() }))
+            .map { (h, ds) -> describeDays(ds.toSet()) to h.label }
     }
 
-    /** One line for MEKA's AI and plain text: "Mon–Fri 09:00–17:30, Thu 09:00–15:30"; "" when there are no set hours. */
-    val plainLine: String get() {
-        if (!enabled || days.isEmpty()) return ""
-        return (listOf("${describeDays(days)} ${usual.label}") +
-            ownHours.entries.sortedBy { it.key }.map { (d, h) -> "${LocalClock.DAY_SHORT[d - 1]} ${h.label}" }).joinToString(", ")
+    /** "Mon–Fri · 09:00–17:30"; with a short day "Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30"; "No set hours" when disabled. */
+    val summary: String get() {
+        val groups = dayGroups
+        if (groups.isEmpty()) return "No set hours"
+        // The first group's days and hours are split by "·" as before; each later group reads "Thu 09:00–15:30".
+        return "${groups[0].first} · ${groups[0].second}" + groups.drop(1).joinToString("") { (d, h) -> " · $d $h" }
     }
+
+    /** One line for MEKA's AI and plain text: "Mon–Wed, Fri 09:00–17:30, Thu 09:00–15:30"; "" when there are no set hours. */
+    val plainLine: String get() = dayGroups.joinToString(", ") { (d, h) -> "$d $h" }
 
     /**
      * "days;start;end;on" with no days of their own (as before 2026-10-09); "days;start;end;on;4=540-930,…" with them.
