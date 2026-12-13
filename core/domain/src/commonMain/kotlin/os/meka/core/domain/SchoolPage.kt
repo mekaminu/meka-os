@@ -89,16 +89,17 @@ object SchoolPageRules {
 
     /**
      * Walk-through 2026-12-06, A9: a day off whose other work days need no cover says which day is left and why, so
-     * "2 office days to cover" beside a five-day half term adds up: "Mon 26 only · leave booked 27–30" (or "Mon 26 only ·
-     * Who's covering?" when the reason doesn't fit the line); null when every work day in it still needs cover.
+     * "2 office days to cover" beside a five-day half term adds up: "Cover Mon 26 · leave booked 27–30" (or "Mon 26 needs
+     * cover" when the reason doesn't fit the line; never "Mon 26 only", which read as a one-day half term); null when every work day in it still needs cover.
      */
     fun partLine(cover: SchoolCover): String? {
         val reason = cover.freeReason ?: return null
         if (cover.days.isEmpty() || cover.freeDays.isEmpty()) return null
         val office = officeWords(cover.days) ?: return null
         val free = dayNumbers(cover.freeDays)
-        return free?.let { "$office only · $reason $it" }?.takeIf { it.length <= SHORT_LINE }
-            ?: "$office only · $COVER_ASK".takeIf { it.length <= SHORT_LINE }
+        // Walk-through 2026-12-13, A6: "Mon 26 only · …" read as a one-day half term; the line leads with what's asked.
+        return free?.let { "Cover $office · $reason $it" }?.takeIf { it.length <= SHORT_LINE }
+            ?: "$office ${if (cover.days.size == 1) "needs" else "need"} cover".takeIf { it.length <= SHORT_LINE }
     }
 
     /** The row's sheet: "Leave booked Tue 27 – Fri 30 Oct, so only Mon 26 Oct needs cover."; null as [partLine]. */

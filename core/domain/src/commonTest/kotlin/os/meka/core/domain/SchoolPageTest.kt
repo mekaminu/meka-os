@@ -187,7 +187,8 @@ class SchoolPageTest {
         val p = SchoolPageRules.page(v, wed)
         assertEquals(PageTile("2", "office days to cover", true), p.tiles[1])
         val half = p.cards.first { it.key == SchoolPageRules.OFF }.rows.first()
-        assertEquals("Mon 26 only · leave booked 27–30", half.line)
+        assertEquals("Cover Mon 26 · leave booked 27–30", half.line)
+        assertFalse("only" in half.line, "reads as a one-day half term")
         assertTrue(half.line.length <= SchoolPageRules.SHORT_LINE)
         assertTrue(half.lit)
         assertEquals("Leave booked Tue 27 – Fri 30 Oct, so only Mon 26 Oct needs cover.", SchoolPageRules.freeLine(cover))
@@ -215,7 +216,11 @@ class SchoolPageTest {
             WorkHours(WorkSchedule.DEFAULT, away = mapOf(d(10, 29) to "Rome", d(10, 30) to "Rome")))
         val t = trip.covers.single()
         assertEquals(SchoolRules.FREE_AWAY, t.freeReason)
-        assertEquals("Mon, Tue, Wed only · away 29–30", SchoolPageRules.page(trip, mon).cards.first().rows.single().line)
+        assertEquals("Cover Mon, Tue, Wed · away 29–30", SchoolPageRules.page(trip, mon).cards.first().rows.single().line)
         assertEquals("Away Thu 29 – Fri 30 Oct, so only 3 days need cover.", SchoolPageRules.freeLine(t))
+        // Free days across two months have no short numbers: the line still says what's left to cover.
+        val across = SchoolRules.view(listOf(item(SchoolKind.OFF, "Half term", d(10, 29), d(11, 3))), d(10, 26),
+            WorkHours(WorkSchedule.DEFAULT, leaveDays = setOf(d(10, 30), d(11, 2))))
+        assertEquals("Thu, Tue need cover", SchoolPageRules.page(across, d(10, 26)).cards.first().rows.single().line)
     }
 }
