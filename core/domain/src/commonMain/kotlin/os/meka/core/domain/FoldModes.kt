@@ -129,6 +129,13 @@ object FoldModeRules {
         return "Alarm $at · in ${inWords(minutes)}"
     }
 
+    /**
+     * The alarm the bedside clock names: the sooner of the phone's own next alarm ([phoneMs]) and Navilife's next
+     * ([ownMs]: the wake alarm Shut down sets, or a quick alarm), leaving out one that has already gone off. Walk-through
+     * week 8 A1 (g6 5): Shut down set 06:00 for the gym while the clock said the phone's 06:30 for the same night.
+     */
+    fun soonestAlarm(nowMs: Long, phoneMs: Long?, ownMs: Long?): Long? = listOfNotNull(phoneMs, ownMs).filter { it > nowMs }.minOrNull()
+
     /** "45 min", "7 h", "7 h 48". */
     fun inWords(minutes: Int): String = when {
         minutes < 60 -> "$minutes min"

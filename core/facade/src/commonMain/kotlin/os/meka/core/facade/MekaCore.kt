@@ -8274,7 +8274,10 @@ class MekaCore(
      */
     fun bedside(nextAlarmMs: Long?): os.meka.core.domain.BedsideView =
         os.meka.core.domain.FoldModeRules.bedside(
-            nowMs(), ZoneCalendar(timeZone), nextAlarmMs, _notifySettings.value.quiet, _today.value, _brief.value, _shutdown.value,
+            nowMs(), ZoneCalendar(timeZone),
+            // Walk-through week 8 A1 (g6 5): the wake alarm Shut down set counts even before the phone lists it.
+            os.meka.core.domain.FoldModeRules.soonestAlarm(nowMs(), nextAlarmMs, _nextAlarm.value?.ringAtMs),
+            _notifySettings.value.quiet, _today.value, _brief.value, _shutdown.value,
         )
 
     /** The bedside clock as the charging screen saver (bedside clock, slice 3): the same view, nothing to tap, drifting. */

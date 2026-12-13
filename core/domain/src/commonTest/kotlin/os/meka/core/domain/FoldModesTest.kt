@@ -54,6 +54,19 @@ class FoldModesTest {
     }
 
     @Test
+    fun theClockNamesTheSoonerOfThePhonesAlarmAndTheWakeAlarm() {
+        val now = at(wed, 20, 30)
+        // Walk-through week 8 A1 (g6 5): Shut down's 06:00 for the gym comes before the phone's daily 06:30.
+        assertEquals(at(wed + 1, 6, 0), FoldModeRules.soonestAlarm(now, at(wed + 1, 6, 30), at(wed + 1, 6, 0)))
+        assertEquals(at(wed + 1, 6, 30), FoldModeRules.soonestAlarm(now, at(wed + 1, 6, 30), at(wed + 1, 7, 0)))
+        assertEquals(at(wed + 1, 6, 0), FoldModeRules.soonestAlarm(now, null, at(wed + 1, 6, 0)))
+        assertEquals(at(wed + 1, 6, 30), FoldModeRules.soonestAlarm(now, at(wed + 1, 6, 30), null))
+        // One already gone (ringing now) doesn't hide the next.
+        assertEquals(at(wed + 1, 6, 30), FoldModeRules.soonestAlarm(now, at(wed + 1, 6, 30), now - minMs))
+        assertEquals(null, FoldModeRules.soonestAlarm(now, null, null))
+    }
+
+    @Test
     fun theAlarmLineSaysWhenAndHowLongUntil() {
         val now = at(wed, 22, 42)
         assertEquals("Alarm 06:30 · in 7 h 48", FoldModeRules.alarmLine(now, at(wed + 1, 6, 30), cal))

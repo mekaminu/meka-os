@@ -679,6 +679,22 @@ class MekaCoreTest {
     }
 
     @Test
+    fun theBedsideClockNamesTheWakeAlarmShutDownSetWhenItIsSoonerThanThePhones() = runTest {
+        // Walk-through week 8 A1 (g6 5): Shut down suggested 06:00 while the clock said the phone's 06:30.
+        val london = TimeZone.of("Europe/London")
+        now = kotlinx.datetime.LocalDateTime(2026, 10, 21, 20, 30).toInstant(london).toEpochMilliseconds() // Wed, BST
+        val a = core("android")
+        a.tick()
+        val phone = kotlinx.datetime.LocalDateTime(2026, 10, 22, 6, 30).toInstant(london).toEpochMilliseconds()
+        assertEquals("Alarm 06:30 · in 10 h", a.bedside(phone).alarmLine)
+        assertTrue(a.setWake(6 * 60))
+        assertEquals("Alarm 06:00 · in 9 h 30", a.bedside(phone).alarmLine)
+        assertEquals("Alarm 06:00 · in 9 h 30", a.bedside(null).alarmLine)
+        a.wakeOff()
+        assertEquals("Alarm 06:30 · in 10 h", a.bedside(phone).alarmLine)
+    }
+
+    @Test
     fun theNowCardFollowsUpNextAndClearsWhenItIsDoneOnTheOtherDevice() = runTest {
         val london = TimeZone.of("Europe/London")
         now = kotlinx.datetime.LocalDateTime(2026, 10, 7, 16, 30).toInstant(london).toEpochMilliseconds() // Wed, BST

@@ -74,7 +74,7 @@ import kotlin.test.fail
  * The quality gate, slice 63 (build plan: "the rest of Ask's places", Bedside the last): the bedside clock on the Fold's
  * inner screen standing half folded on a table (landscape, the hinge across the middle), at the four parts of the day
  * it reads differently — the morning with the brief unread (07:40), the day with what's next (13:00), the evening with
- * tomorrow (20:30), and quiet hours dimmed (23:30), each with the phone's daily 06:30 alarm — plus nothing on at all, Dark and Light; and the
+ * tomorrow (20:30), and quiet hours dimmed (23:30), each with the phone's daily 06:30 alarm (the evening's two with Shut down's earlier wake alarm set too, week 8 A1) — plus nothing on at all, Dark and Light; and the
  * charging screen saver on both screens. Saved under `bedside/` and read for nonsense, cut lines, broken words, split
  * dates, times and numbers, a word left alone and a dot starting a line, with ‹ Back a 48 dp touch. By hand: ‹ Back
  * leaves the clock, the morning's section opens the brief, the evening's opens the shutdown, and the watch face springs
@@ -188,6 +188,13 @@ class BedsideScreensTest {
                 // Walk-through 2026-11-15 A13: tomorrow as Tomorrow and Week ahead show it (ShotLife's Thursday), so the
                 // evening's "first thing" is the gym at 07:40, never the parents' evening (18:00).
                 ShotLife.addThursday(core, today + 1)
+                // Found and fixing week 8, A1 (g6 5): Shut down's "many" evening suggests 06:00 for the 07:00 gym while
+                // this clock said the phone's 06:30 for the same night. By the evening the wake alarm is set from Shut
+                // down's own suggestion, and the clock names it as the sooner alarm.
+                if (scene.section == BedsideSection.EVENING) {
+                    core.tick()
+                    if (!core.useSuggestedWake()) error("Shut down has no wake time to suggest for Thursday")
+                }
             }
             core.tick()
         }
@@ -246,6 +253,14 @@ class BedsideScreensTest {
         lines.filter { " · " in it }.forEach { line -> assertWrapsAtDots(name, line) }
     }
 
+    /** Week 8 A1 (g6 5): the evening clock names the wake alarm Shut down set from its suggestion, not the phone's 06:30. */
+    private fun assertWakeAlarm(name: String, core: MekaCore, alarmLine: String) {
+        val w = core.wakeView.value
+        val set = w.setMinute ?: fail("$name: the wake alarm isn't set")
+        if (set != w.suggestion?.minute) fail("$name: the wake alarm is ${LocalClock.formatMinute(set)}, not Shut down's ${w.suggestion?.minute}")
+        if (!alarmLine.startsWith("Alarm ${LocalClock.formatMinute(set)} ")) fail("$name: the clock says \"$alarmLine\" with the wake alarm at ${LocalClock.formatMinute(set)}")
+    }
+
     /** A " · " line that takes more than one line breaks only between its parts (A22). */
     private fun assertWrapsAtDots(name: String, line: String) {
         val drawn = ScreenShots.texts(compose).firstOrNull { DotBreak.plain(it) == DateGlue.plain(line) } ?: return
@@ -295,14 +310,21 @@ class BedsideScreensTest {
             Scene.DAY -> if (v.lines.none { "Dentist" in it }) fail("$name: the dentist at 13:45 isn't what's next (${v.lines})")
             Scene.EVENING -> {
                 ScreenShots.assertShows(compose, name, "See tomorrow ›")
+                assertWakeAlarm(name, core, v.alarmLine)
                 // A13: tomorrow's first thing is the one Tomorrow leads with ("first 07:00 Gym before work").
                 val first = "First thing ${LocalClock.formatMinute(ShotLife.GYM_MIN)} ${ShotLife.GYM}"
                 if (v.lines.none { it.startsWith(first) }) fail("$name: tomorrow doesn't start with the gym (${v.lines})")
             }
-            Scene.QUIET -> if (!v.dim) fail("$name: 23:30 is in quiet hours, but the clock isn't dimmed")
+            Scene.QUIET -> {
+                if (!v.dim) fail("$name: 23:30 is in quiet hours, but the clock isn't dimmed")
+                assertWakeAlarm(name, core, v.alarmLine)
+            }
         }
-        // A19: one alarm through the day: every shot with the daily alarm says the same 06:30.
-        if (scene.alarm && (!v.alarmSet || !v.alarmLine.startsWith("Alarm 06:30"))) fail("$name: the alarm reads \"${v.alarmLine}\"")
+        // A19: one alarm through the day: every daytime shot with the daily alarm says the same 06:30 (the evening's
+        // wake alarm, set in Shut down, comes before it: week 8 A1).
+        if (scene.alarm && scene.section != BedsideSection.EVENING && (!v.alarmSet || !v.alarmLine.startsWith("Alarm 06:30"))) {
+            fail("$name: the alarm reads \"${v.alarmLine}\"")
+        }
     }
 
     private fun assertInCard(name: String, words: List<String>, opens: Boolean) {
