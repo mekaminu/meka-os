@@ -439,6 +439,18 @@ object CalendarWeekRules {
         return (ev + tasks).filter { (s, e) -> e > s && s >= EARLIEST_HOUR * 60 }
     }
 
+    /**
+     * The open tasks of [day] with no time of their own, and the start the Day list (Times on, as on the open Board)
+     * pencils each in at: id → "about 16:50".
+     */
+    fun pencilledTimes(day: BoardDay?, nowMinute: Int): Map<String, String> {
+        if (day == null || day.cards.none { !it.done && it.time == null }) return emptyMap()
+        return DayListRules.view(day, nowMinute, timesOn = true).rows
+            .filter { !it.done && !it.timeIsSet }
+            .mapNotNull { r -> r.lineTime?.let { r.id to it } }
+            .toMap()
+    }
+
     private fun taskMinutes(c: BoardCard): Int =
         c.task.estimateMinutes?.takeIf { it > 0 } ?: c.suggestedMinutes?.takeIf { it > 0 } ?: BoardTimelineRules.DEFAULT_TASK_MIN
 
@@ -527,9 +539,14 @@ object CalendarWeekRules {
         val taskBlocks = laid.filter { it.kind == DayBlockKind.TASK }.map { b ->
             WeekTaskBlock(b.key, b.taskId!!, b.title, b.label, b.startMinute, b.endMinute, b.column, b.columns, firstHour, endHour)
         }
+        // A task with no time of its own says where the Day list pencils it in ("about 16:50 Ring the school…"), so the
+        // strip never reads it as all day while the open Board puts it at 16:50 (walk-through 2026-12-13, A1, g4a 3).
+        val pencilled = pencilledTimes(board?.day(d), calendar.minuteOfDay(nowMs))
         val tasks = open.filter { it.id !in gridded }.map { c ->
-            val text = listOfNotNull(c.time, c.title).joinToString(" ")
-            WeekChip("t:${c.id}", text, WeekChipKind.TASK, 0, taskId = c.id, spoken = "Task ${c.title}" + (c.time?.let { ", at $it" } ?: ""))
+            val about = if (c.time == null) pencilled[c.id] else null
+            val text = listOfNotNull(c.time ?: about, c.title).joinToString(" ")
+            val spoken = "Task ${c.title}" + (c.time?.let { ", at $it" } ?: about?.let { ", pencilled in $it" } ?: "")
+            WeekChip("t:${c.id}", text, WeekChipKind.TASK, 0, taskId = c.id, spoken = spoken)
         }
         val chips = (allDay + outside.sortedBy { it.first }.map { it.second } + tasks)
         val band = workBlocks.lastOrNull { calendar.epochDayOf(it.startMs) == d }

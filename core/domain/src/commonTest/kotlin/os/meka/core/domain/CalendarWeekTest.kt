@@ -247,11 +247,29 @@ class CalendarWeekTest {
         assertEquals(8, g.firstHour)
         assertEquals(21, g.endHour)
         assertTrue(d.blocks.isEmpty())
-        assertEquals(listOf("Half term", "04:00 Night ferry", "05:30 Flight", "Cancel a subscription", "14:30 Call the garage"), d.chips.map { it.text })
+        assertEquals(listOf("Half term", "04:00 Night ferry", "05:30 Flight", "about 09:00 Cancel a subscription", "14:30 Call the garage"), d.chips.map { it.text })
         assertEquals(listOf(WeekChipKind.ALL_DAY, WeekChipKind.OUTSIDE, WeekChipKind.OUTSIDE, WeekChipKind.TASK, WeekChipKind.TASK), d.chips.map { it.kind })
         assertEquals("Monday 9 November, today, 3 events, 2 tasks", d.spoken)
         val shown = CalendarWeekRules.shownChips(d.chips)
         assertEquals(listOf("Half term", "04:00 Night ferry", "+3 more"), shown.map { it.text })
+    }
+
+    @Test
+    fun aTaskWithNoTimeSaysWhereTheDayListPencilsItIn() {
+        // Walk-through 2026-12-13, A1 (g4a 3): Thursday's school call sat in the week grid's "all day" strip as if it took
+        // the day, while the open Board pencilled it in "about 16:50". The chip now carries the Board's own start.
+        val thu = mon + 3
+        val t = task("s", "Ring the school")
+        val b = board(thu, BoardCard(t, t.title, null, null, false, false))
+        val g = CalendarWeekRules.build(mon, 5, emptyList(), b, null, ms(mon, 12 * 60), cal)
+        val chip = g.days[3].chips.single()
+        val about = DayListRules.view(b.day(thu)!!, 12 * 60, timesOn = true).rows.single().lineTime!!
+        assertTrue(about.startsWith(DayListRow.ABOUT), about)
+        assertEquals("$about Ring the school", chip.text)
+        assertEquals("Task Ring the school, pencilled in $about", chip.spoken)
+        // A task with its own time keeps it, never "about".
+        val set = board(thu, BoardCard(t, t.title, "22:30", null, false, false))
+        assertEquals("22:30 Ring the school", CalendarWeekRules.build(mon, 5, emptyList(), set, null, ms(mon, 12 * 60), cal).days[3].chips.single().text)
     }
 
     @Test
@@ -318,8 +336,8 @@ class CalendarWeekTest {
         assertEquals(2, noonBlock.columns)
         assertEquals(2, d.blocks.single().columns)
         assertEquals(1, d.taskBlocks[2].columns)
-        // With no time it stays a chip.
-        assertEquals(listOf("Call the garage"), d.chips.map { it.text })
+        // With no time it stays a chip, with where the Day list pencils it in (walk-through 2026-12-13, A1).
+        assertEquals(listOf("about 09:00 Call the garage"), d.chips.map { it.text })
         assertEquals("Thursday 12 November, 1 event, 4 tasks", d.spoken)
         assertEquals(5, d.load)
         assertEquals(200f, noonBlock.topDp(40f))
