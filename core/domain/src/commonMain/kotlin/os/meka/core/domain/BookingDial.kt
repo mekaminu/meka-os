@@ -118,6 +118,28 @@ object BookingDialRules {
         append("Calls end after ${BookingCallRules.MAX_MINUTES} minutes; when told time is nearly up, wrap up politely.")
     }
 
+    private val AM_PM = Regex("""\b(1[0-2]|0?[1-9])(?:[:.]([0-5]\d))?\s?([ap])\.?m\b\.?""", RegexOption.IGNORE_CASE)
+    private val BARE_AT = Regex("""\b(at|from|after|before|until)\s+(1[0-2]|[1-9])\b(?![:.]\d)(?!\s*(?:people|guests|of|o'?clock\s+in\s+the\s+morning)\b)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Walk-through 2026-12-13 A6 (g7b 8): the result says times one way, the 24-hour clock the rest of the app uses
+     * ("full at 19:00 · they offered 21:00", never "full at 7 · they offered 21:00"). "7pm" / "7.30 am" become "19:00" /
+     * "07:30"; a bare "at 7" becomes whichever of 07:00 and 19:00 lies nearer the card's asked-for time (left as said
+     * when the card has no time). Times already on the 24-hour clock are untouched.
+     */
+    fun clockTimes(text: String, c: BookingCall?): String {
+        val pm = AM_PM.replace(text) { m ->
+            val h = m.groupValues[1].toInt() % 12 + if (m.groupValues[3].equals("p", ignoreCase = true)) 12 else 0
+            LocalClock.formatMinute(h * 60 + (m.groupValues[2].toIntOrNull() ?: 0))
+        }
+        val asked = c?.fromMin ?: return pm
+        return BARE_AT.replace(pm) { m ->
+            val h = m.groupValues[2].toInt() % 12
+            val t = listOf(h * 60, (h + 12) * 60).minBy { kotlin.math.abs(it - asked) }
+            "${m.groupValues[1]} ${LocalClock.formatMinute(t)}"
+        }
+    }
+
     /** What came of the call ([BOOKING_RESULT]'s arguments, cleaned). The business's words: display only. */
     data class Outcome(
         val booked: Boolean, val agreed: String?, val reference: String?, val offered: String?, val reason: String?,
@@ -149,10 +171,10 @@ object BookingDialRules {
         o ?: return BookingCallState.NOT_BOOKED to NOTHING_AGREED
         val line = if (o.booked) {
             val fallback = c?.let { listOfNotNull(CivilDate.shortLabel(it.day) + (it.fromMin?.let { m -> " " + LocalClock.formatMinute(m) } ?: ""), it.people?.let { p -> "for $p" }).joinToString(" ") }
-            listOfNotNull("Booked", o.agreed ?: fallback, o.reference?.let { "ref $it" }).joinToString(" · ")
+            listOfNotNull("Booked", o.agreed?.let { clockTimes(it, c) } ?: fallback, o.reference?.let { "ref $it" }).joinToString(" · ")
         } else {
-            val why = when (o.reason?.lowercase()) { null -> null; "voicemail" -> "it went to voicemail"; else -> o.reason }
-            listOfNotNull("Not booked", why, o.offered?.let { "they offered $it" }).joinToString(" · ").let { if (why == null && o.offered == null) "$it · nothing was agreed" else it }
+            val why = when (o.reason?.lowercase()) { null -> null; "voicemail" -> "it went to voicemail"; else -> clockTimes(o.reason, c) }
+            listOfNotNull("Not booked", why, o.offered?.let { "they offered ${clockTimes(it, c)}" }).joinToString(" · ").let { if (why == null && o.offered == null) "$it · nothing was agreed" else it }
         }
         return (if (o.booked) BookingCallState.BOOKED else BookingCallState.NOT_BOOKED) to line.take(MAX_LINE)
     }

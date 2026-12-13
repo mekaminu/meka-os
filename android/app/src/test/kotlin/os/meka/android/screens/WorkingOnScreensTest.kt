@@ -257,7 +257,7 @@ class WorkingOnScreensTest {
 
     /**
      * Try again: a booking call that wasn't booked, as the server leaves it (written here as Navilife's server would):
-     * Rosa's Kitchen full at 7 on Saturday, with what they offered. Invented data only.
+     * Rosa's Kitchen full at 19:00 on Saturday, with what they offered (walk-through 2026-12-13 A6: one clock). Invented data only.
      */
     private fun seedNotBooked(store: ReplicaStore) {
         var k = 0
@@ -269,7 +269,7 @@ class WorkingOnScreensTest {
             BookingCallFields.STATE to BookingCallState.NOT_BOOKED.code.fv(), BookingCallFields.ASKED_AT to (now - 7_200_000L).fv(),
             BookingCallFields.APPROVED_AT to (now - 7_000_000L).fv(), BookingCallFields.CALLED_AT to (now - 3_700_000L).fv(),
             BookingCallFields.ENDED_AT to (now - 3_600_000L).fv(), BookingCallFields.SECONDS to 95L.fv(),
-            BookingCallFields.RESULT to "Not booked · they're full at 7 on Saturday · they offered 21:00".fv(),
+            BookingCallFields.RESULT to "Not booked · they're full at 19:00 on Saturday · they offered 21:00".fv(),
             // Recordings with both voices, slice 2: the server kept the call's recording.
             BookingCallFields.AUDIO to true.fv(),
         ))

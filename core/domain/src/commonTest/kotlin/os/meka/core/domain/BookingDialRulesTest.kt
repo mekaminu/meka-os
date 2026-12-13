@@ -76,6 +76,24 @@ class BookingDialRulesTest {
     }
 
     @Test
+    fun theResultSaysTimesOnTheTwentyFourHourClock() {
+        // Walk-through 2026-12-13 A6 (g7b 8): never "full at 7 on Saturday · they offered 21:00".
+        val full = BookingDialRules.outcome(mapOf("booked" to "false", "reason" to "they're full at 7 on Saturday", "offered" to "21:00"))
+        assertEquals("Not booked · they're full at 19:00 on Saturday · they offered 21:00", BookingDialRules.result(true, full, card()).second)
+        val pm = BookingDialRules.outcome(mapOf("booked" to "false", "reason" to "full", "offered" to "6.30pm or 9 p.m."))
+        assertEquals("Not booked · full · they offered 18:30 or 21:00", BookingDialRules.result(true, pm, card()).second)
+        val booked = BookingDialRules.outcome(mapOf("booked" to "true", "agreed" to "Sat 14 Nov at 7.30pm for 4"))
+        assertEquals("Booked · Sat 14 Nov at 19:30 for 4", BookingDialRules.result(true, booked, card()).second)
+        // A bare hour takes the side of the clock nearer what the card asked for; with no time asked it stays as said.
+        assertEquals("open from 11:00", BookingDialRules.clockTimes("open from 11", card(from = 12 * 60 + 30, to = 13 * 60 + 30)))
+        assertEquals("full at 13:00", BookingDialRules.clockTimes("full at 1", card(from = 12 * 60 + 30, to = 13 * 60 + 30)))
+        assertEquals("full at 7", BookingDialRules.clockTimes("full at 7", card(from = null, to = null)))
+        assertEquals("a table at 7 people max", BookingDialRules.clockTimes("a table at 7 people max", card()))
+        assertEquals("they offered 21:30 or 18:00", BookingDialRules.clockTimes("they offered 21:30 or 18:00", card()))
+        assertEquals("full till 10:00", BookingDialRules.clockTimes("full till 10am", null))
+    }
+
+    @Test
     fun theResultLineSaysWhatCameOfIt() {
         val booked = BookingDialRules.outcome(mapOf("booked" to "true", "agreed" to "Sat 14 Nov, 19:30 for 4 under Alex.", "reference" to "RK-204"))
         assertEquals(BookingCallState.BOOKED to "Booked · Sat 14 Nov, 19:30 for 4 under Alex · ref RK-204", BookingDialRules.result(true, booked, card()))

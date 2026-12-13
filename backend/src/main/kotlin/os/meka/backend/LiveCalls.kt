@@ -694,12 +694,12 @@ class LiveCallSession(
                 putJsonObject("properties") {
                     fun s(name: String, d: String) = putJsonObject(name) { put("type", "STRING"); put("description", d) }
                     putJsonObject("booked") { put("type", "BOOLEAN"); put("description", "True only if they confirmed the booking.") }
-                    s("agreed", "What was booked, briefly: day, time, party size and the name it's under.")
+                    s("agreed", "What was booked, briefly: day, time (24-hour HH:MM), party size and the name it's under.")
                     s("reference", "A booking reference they gave, if any.")
                     s("time", "The time booked, 24-hour HH:MM (for example 19:30), if it was booked.")
                     s("name", "The name the booking is under, if it was booked.")
-                    s("offered", "Other times or options they offered, if it wasn't booked.")
-                    s("reason", "Why it wasn't booked, in a few words (\"voicemail\" for a voicemail or recorded menu).")
+                    s("offered", "Other times or options they offered, if it wasn't booked; times on the 24-hour clock, HH:MM (for example 21:00).")
+                    s("reason", "Why it wasn't booked, in a few words (\"voicemail\" for a voicemail or recorded menu); any time on the 24-hour clock, HH:MM.")
                 }
                 putJsonArray("required") { add("booked") }
             }
