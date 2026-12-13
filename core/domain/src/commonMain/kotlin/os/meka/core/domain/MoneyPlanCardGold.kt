@@ -13,6 +13,14 @@ object MoneyPlanCardGold {
     /** Clear my cards' chosen order: the raised fill ringed in the strong ink, never a gold fill. */
     const val ORDER_CHIP_IS_GOLD = false
 
+    /**
+     * Walk-through 2026-12-13 A3 (g2b 4): with both order chips on the raised fill, the one NOT chosen read as the
+     * filled, chosen one, so the cover (Smallest balance first ringed) and the open Fold (Highest interest first ringed)
+     * seemed to pick opposite ways. Now only the chosen chip has a fill: the raised fill, ringed in the strong ink with
+     * strong words; the other is clear, ringed in the hairline with the secondary words. One look on every size.
+     */
+    const val ORDER_CHIP_UNCHOSEN_IS_FILLED = false
+
     /** A Plan button that isn't the lead (Make it a goal, Use this plan): outlined in the hairline, strong words. */
     const val OUTLINE_IS_GOLD = false
 

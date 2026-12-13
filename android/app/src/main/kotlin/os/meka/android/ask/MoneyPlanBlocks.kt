@@ -42,6 +42,7 @@ import os.meka.core.domain.MoneyCheckGold
 import os.meka.core.domain.MoneyCheckWords
 import os.meka.core.domain.MoneyCheckView
 import os.meka.core.domain.MoneyIdea
+import os.meka.core.domain.MoneyPlanCardGold
 
 /**
  * Money's layout rules on Plan (Meka 2026-10-26 22:18: "it's sentences and text, not segmented, boxed, grouped… make it
@@ -270,9 +271,12 @@ private fun IdeaPill(label: String, color: Color, tag: String, onClick: () -> Un
 @Composable
 internal fun MoneyChip(label: String, on: Boolean, tag: String, description: String = label, gold: Boolean = true, onClick: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (on && gold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "$tag-fill")
-    val ink by animateColorAsState(if (on && gold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "$tag-ink")
-    val ring by animateColorAsState(if (on && !gold) Meka.colors.textPrimary else Meka.colors.textPrimary.copy(alpha = 0f), MekaMotion.appear(reduced), label = "$tag-ring")
+    // Walk-through 2026-12-13 A3: with [gold] false only the chosen chip is filled; the other is clear, hairline-ringed,
+    // in the secondary words, so a filled chip never reads as chosen when it isn't.
+    val clearOff = !gold && !on && !MoneyPlanCardGold.ORDER_CHIP_UNCHOSEN_IS_FILLED
+    val fill by animateColorAsState(when { on && gold -> Meka.colors.accent; clearOff -> Meka.colors.surfaceRaised.copy(alpha = 0f); else -> Meka.colors.surfaceRaised }, MekaMotion.appear(reduced), label = "$tag-fill")
+    val ink by animateColorAsState(when { on && gold -> Meka.colors.onAccent; clearOff -> Meka.colors.textSecondary; else -> Meka.colors.textPrimary }, MekaMotion.appear(reduced), label = "$tag-ink")
+    val ring by animateColorAsState(when { on && !gold -> Meka.colors.textPrimary; clearOff -> Meka.colors.hairline; else -> Meka.colors.textPrimary.copy(alpha = 0f) }, MekaMotion.appear(reduced), label = "$tag-ring")
     Box(Modifier.testTag(tag).clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = description; if (on) stateDescription = "Selected" }
         .then(if (gold) Modifier else Modifier.semantics { litGold = false }).minTouch(),

@@ -16,6 +16,12 @@ class MoneyPlanCardGoldTest {
     }
 
     @Test
+    fun onlyTheChosenOrderChipIsFilled() {
+        // Walk-through 2026-12-13 A3: a filled unchosen chip read as the chosen one.
+        assertFalse(MoneyPlanCardGold.ORDER_CHIP_UNCHOSEN_IS_FILLED)
+    }
+
+    @Test
     fun theLeadIsStillOneButton() {
         assertEquals(MoneyPlanLayout.LEAD_SAVE, MoneyPlanLayout.lead(save = true, clear = true))
     }

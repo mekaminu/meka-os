@@ -122,6 +122,25 @@ struct MoneyClearCardView: View {
         .accessibilityLabel("\(label), \(value)")
     }
 
+    private func chipClearOff(_ c: MoneyClearChip) -> Bool {
+        !c.on && !MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD && !MoneyPlanCardGold.shared.ORDER_CHIP_UNCHOSEN_IS_FILLED
+    }
+
+    private func chipInk(_ c: MoneyClearChip) -> Color {
+        if c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD { return palette.onAccent }
+        return chipClearOff(c) ? palette.textSecondary : palette.textPrimary
+    }
+
+    private func chipFill(_ c: MoneyClearChip) -> Color {
+        if c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD { return palette.accent }
+        return chipClearOff(c) ? Color.clear : palette.surfaceRaised
+    }
+
+    private func chipRing(_ c: MoneyClearChip) -> Color {
+        if c.on && !MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD { return palette.textPrimary }
+        return chipClearOff(c) ? palette.hairline : Color.clear
+    }
+
     private func pill(_ c: MoneyClearChip) -> some View {
         Button(c.label) {
             guard !c.on else { return }
@@ -131,11 +150,12 @@ struct MoneyClearCardView: View {
         .buttonStyle(MekaPressStyle())
         .font(MekaType.caption)
         .lineLimit(1)
-        .foregroundStyle(c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? palette.onAccent : palette.textPrimary)
+        .foregroundStyle(chipInk(c))
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         // Walk-through 2026-12-06 A15: the chosen order is the raised fill ringed in the strong ink, not a gold fill.
-        .background(c.on && MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
-        .overlay(Capsule().stroke(palette.textPrimary, lineWidth: c.on && !MoneyPlanCardGold.shared.ORDER_CHIP_IS_GOLD ? 1 : 0))
+        // 2026-12-13 A3: only the chosen chip is filled; the other is clear, hairline-ringed, in the secondary words.
+        .background(chipFill(c), in: Capsule())
+        .overlay(Capsule().stroke(chipRing(c), lineWidth: 1))
         .animation(MekaMotion.appear(reduced: reduced), value: c.on)
         .accessibilityLabel(c.spoken)
         .accessibilityAddTraits(c.on ? .isSelected : [])

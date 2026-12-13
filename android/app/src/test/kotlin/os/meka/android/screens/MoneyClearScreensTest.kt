@@ -142,6 +142,16 @@ class MoneyClearScreensTest {
         assertTrue(checked >= atLeast, "$shot: only $checked of Clear my cards' chips, tiles and outlines checked for gold")
     }
 
+    /** The order chips: [key] alone says Selected; the others don't. */
+    private fun assertOnlyChosen(key: String) {
+        for (k in listOf(MoneyClear.BY_RATE, MoneyClear.BY_SMALL)) {
+            val state = compose.onNodeWithTag("money-clear-order-$k", useUnmergedTree = true).fetchSemanticsNode()
+                .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription)
+            if (k == key) assertTrue(state == "Selected", "$k should be the chosen order")
+            else assertTrue(state == null, "$k isn't chosen but says $state")
+        }
+    }
+
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun planClearsTheCardsInEitherOrderAndMakesItAGoal() {
         val core = open()
@@ -151,10 +161,14 @@ class MoneyClearScreensTest {
         assertTrue(shows("money-clear-free") && shows("money-clear-interest"))
         assertTrue(showsText("Paying only the minimums"))
         assertTrue(showsText("first saves about"), "highest interest first should say what it saves")
-        tap("money-clear-order-${MoneyClear.BY_SMALL}")
-        assertTrue(showsText("Smallest-first clears"), "smallest first should say it costs more")
+        // Walk-through 2026-12-13 A3 (g2b 4): the cover's shot picks the same order as the open Fold's, so the two read
+        // alike; only the chosen chip says Selected (and only it is filled).
+        assertOnlyChosen(MoneyClear.BY_RATE)
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-clear-cover.png")
         assertCardNotGold("money-plan-clear-cover", atLeast = 3)
+        tap("money-clear-order-${MoneyClear.BY_SMALL}")
+        assertTrue(showsText("Smallest-first clears"), "smallest first should say it costs more")
+        assertOnlyChosen(MoneyClear.BY_SMALL)
         // Walk-through 2026-11-15, A15: the Debt-free tile never leaves "mo" alone ("Dec 2027 · 14 / mo").
         // 2026-11-22, A22: nor ends a line on its dot ("Dec 2027 · / 14 mo"); the tile is laid by DotListText.
         compose.onAllNodesWithTag("money-clear-free", useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
@@ -177,6 +191,7 @@ class MoneyClearScreensTest {
         val core = open()
         plan(core)
         assertTrue(showsText("Rewards card") && showsText("Platinum card"))
+        assertOnlyChosen(MoneyClear.BY_RATE)
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-clear-unfolded.png")
         assertCardNotGold("money-plan-clear-unfolded", atLeast = 3)
     }
