@@ -34,6 +34,7 @@ import os.meka.android.ask.TeamPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.core.domain.CallSignals
 import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.CapturedItem
@@ -141,6 +142,9 @@ class TeamScreensTest {
                     CapturedItem("v1", CaptureApp.WHATSAPP, CaptureKind.MESSAGE, ShotLife.PARTNER, "Voice message (0:12)", null, now - 30 * 60_000L),
                     PeopleLists(), setOf(ShotLife.PARTNER),
                 )
+                // Week 8's walk-through (A6, g9b 5): the call Activity's shot shows blocked today is on Calls' line too.
+                check(core.blockCaller("01632 960691", "Scam call claiming to be the police"))
+                core.screenIncomingCall("+441632960691", PeopleLists(), emptyList(), CallSignals.NONE)
             }
             core.tick()
         }
@@ -178,10 +182,15 @@ class TeamScreensTest {
         if (count("team-helpers") != 1) fail("$name: no Helpers box")
         if (count("team-unfolded") != 0) fail("$name: a helper is unfolded before any tap")
         when (fill) {
-            Fill.QUIET -> if (!onScreen(TeamRules.NOTHING_YET)) fail("$name: a quiet day doesn't say so")
+            Fill.QUIET -> {
+                if (!onScreen(TeamRules.NOTHING_YET)) fail("$name: a quiet day doesn't say so")
+                // Week 8's walk-through (A6, g9b 8): Money not set up says so, never "Nothing yet today".
+                if (!onScreen(TeamRules.MONEY_SET_UP)) fail("$name: Money not set up doesn't say how to start")
+            }
             Fill.BUSY -> {
                 if (!onScreen("2 reminders")) fail("$name: Obi's reminders aren't counted")
                 if (!onScreen("1 heads-up")) fail("$name: Money's heads-up isn't counted")
+                if (!onScreen("1 call stopped")) fail("$name: the call blocked today isn't on Calls' line, as Activity counts it")
                 // Week 3's walk-through (A4): the tiles agree with the cards below them.
                 if (onScreen(TeamStatus.NOT_SET_UP.label)) fail("$name: Money says Not set up beside a heads-up today")
                 if (v.waiting.isEmpty()) fail("$name: nothing waits on a busy day, so the Waiting on you box isn't drawn")

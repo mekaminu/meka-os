@@ -38,7 +38,8 @@ class TeamFacadeTest {
         val mac = core("mac")
         val quiet = mac.teamView()
         assertEquals(listOf("Obi", "Inbox", "Calls", "Money", "Kestrel"), quiet.cards.map { it.title })
-        assertTrue(quiet.cards.filter { it.title != "Kestrel" }.all { it.today == TeamRules.NOTHING_YET })
+        assertTrue(quiet.cards.filter { it.title != "Kestrel" && it.title != "Money" }.all { it.today == TeamRules.NOTHING_YET })
+        assertEquals(TeamRules.MONEY_SET_UP, quiet.card("money")!!.today, "never Not set up over Nothing yet today")
         assertEquals(TeamStatus.NOT_SET_UP, quiet.card("money")!!.status)
         fold.notificationsPosted(listOf(
             notice("t1", NoticeSource.TASK_REMINDER, "Call the garage"),

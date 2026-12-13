@@ -187,6 +187,12 @@ object TeamRules {
     const val FOOT = "Each one shows what it did. None sends messages, pays or trades by itself."
     const val KESTREL_FOOT = "Kestrel runs outside Navilife. Navilife never approves a trade: you answer in Needs you, with your fingerprint."
     const val LOG_MAX = 8
+    const val CALLS_SOURCE = "calls"
+    /**
+     * Week 8's walk-through (A6, g9b 8): Money's line while it has no account, no idea and no heads-up, so its row
+     * never reads "Not set up" over "Nothing yet today", as if it were set up and quiet.
+     */
+    const val MONEY_SET_UP = "No account yet · add one in Money"
 
     private val MAIL_SOURCES = setOf(ActivityRules.MAIL_TIDY_SOURCE, ActivityRules.UNSUBSCRIBE_SOURCE, MailSentActivityRules.SOURCE)
     private val MONEY_SOURCES = setOf(NoticeSource.MONEY, NoticeSource.BILLS, NoticeSource.CARDS).map { "notice:${it.name}" }.toSet()
@@ -202,6 +208,9 @@ object TeamRules {
     fun agentOf(i: ActivityItem): TeamAgent? = when {
         i.mailTidy || i.source in MAIL_SOURCES -> TeamAgent.INBOX
         i.kind == ActivityKind.SCREENED || i.kind == ActivityKind.CALL -> TeamAgent.CALLS
+        // Week 8's walk-through (A6, g9b 5): a number spam protection blocked by itself is an automatic change with
+        // Undo, but it is Calls' work: never Obi's "1 change" beside Calls' "Nothing yet today".
+        isCalls(i.source) -> TeamAgent.CALLS
         i.kind == ActivityKind.APPROVAL -> if (i.why.startsWith("Kestrel")) TeamAgent.KESTREL else null
         i.source in MONEY_SOURCES -> TeamAgent.MONEY
         i.kind == ActivityKind.REMINDED || i.kind == ActivityKind.DIGEST || i.kind == ActivityKind.SPOKE ||
@@ -248,10 +257,14 @@ object TeamRules {
         }
         val calls = run {
             val a = TeamAgent.CALLS
-            val screened = count(a) { it.kind == ActivityKind.SCREENED }
+            // Week 8's walk-through (A6, g9b 5): Activity's own words, "1 call stopped", and a number it blocked by
+            // itself, "1 number blocked", so the two pages count the same calls the same way.
+            val stopped = count(a) { it.kind == ActivityKind.SCREENED }
+            val blocked = count(a) { it.kind == ActivityKind.CHANGED && it.source == AutoBlockRules.SOURCE }
             val messages = count(a) { it.kind == ActivityKind.CALL }
             val today = joined(listOfNotNull(
-                screened.takeIf { it > 0 }?.let { "$it screened" },
+                stopped.takeIf { it > 0 }?.let { plural(it, "call stopped", "calls stopped") },
+                blocked.takeIf { it > 0 }?.let { plural(it, "number blocked", "numbers blocked") },
                 messages.takeIf { it > 0 }?.let { plural(it, "message") },
             ))
             card(a, busy(items(a)), today, null, null, null, log(a))
@@ -272,7 +285,7 @@ object TeamRules {
                 accounts == 0 && n == 0 -> TeamStatus.NOT_SET_UP
                 else -> TeamStatus.IDLE
             }
-            card(a, status, today, n.takeIf { it > 0 }?.let { plural(it, "idea") },
+            card(a, status, if (status == TeamStatus.NOT_SET_UP) MONEY_SET_UP else today, n.takeIf { it > 0 }?.let { plural(it, "idea") },
                 n.takeIf { it > 0 }?.let { plural(it, "idea") + " in Obi's money check" }, TeamTarget.MONEY, log(a))
         }
         val kestrel = run {
@@ -317,6 +330,9 @@ object TeamRules {
         onItsOwn == 1 -> "Does 1 thing on its own · asks before the rest"
         else -> "Does $onItsOwn things on its own · asks before the rest"
     }
+
+    /** The call helpers' activity sources: "calls", and "calls:autoblock" ([AutoBlockRules.SOURCE]). */
+    fun isCalls(source: String?): Boolean = source == CALLS_SOURCE || source?.startsWith("$CALLS_SOURCE:") == true
 
     /** A helper that did something today is Working (a breathing dot); one that hasn't is Ready. */
     private fun busy(items: List<ActivityItem>) = if (items.isNotEmpty()) TeamStatus.WORKING else TeamStatus.READY

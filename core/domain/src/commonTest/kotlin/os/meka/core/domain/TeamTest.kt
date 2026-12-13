@@ -62,7 +62,7 @@ class TeamTest {
         assertEquals("2 emails", inbox.wait)
         assertEquals("2 emails need you", inbox.waitLine)
         val calls = v.card("calls")!!
-        assertEquals("1 screened · 1 message", calls.today)
+        assertEquals("1 call stopped · 1 message", calls.today, "Activity's own words for a stopped call")
         assertFalse(calls.waits)
         assertEquals(TeamRules.NOTHING, calls.wait)
         assertNull(calls.review)
@@ -86,13 +86,45 @@ class TeamTest {
 
     @Test fun aQuietDayAndNothingSetUp() {
         val v = TeamRules.view(TeamInputs(emptyList()), now, cal)
-        assertTrue(v.cards.all { it.today == TeamRules.NOTHING_YET || it.agent == TeamAgent.KESTREL })
+        assertTrue(v.cards.all { it.today == TeamRules.NOTHING_YET || it.agent == TeamAgent.KESTREL || it.agent == TeamAgent.MONEY })
         assertTrue(v.cards.none { it.waits })
         assertEquals(TeamStatus.NOT_SET_UP, v.card("money")!!.status)
+        // Week 8's walk-through (A6, g9b 8): never "Not set up" over "Nothing yet today".
+        assertEquals(TeamRules.MONEY_SET_UP, v.card("money")!!.line)
         assertEquals(listOf("0", "0", "0"), v.tiles.map { it.value }, "nobody working while every card says Ready or Not set up")
         assertTrue(v.cards.none { it.status.live })
         assertFalse(v.tiles[1].lit)
         assertEquals("Nobody needs you", v.tiles[1].spoken)
+    }
+
+    /**
+     * Week 8's walk-through (A6, g9b 5): a number spam protection blocked by itself (an automatic change with Undo, in
+     * Activity as "Blocked 01632 960691 · it won't ring again") is Calls' work, never Obi's "1 change" beside Calls'
+     * "Nothing yet today"; stopped calls read as Activity counts them.
+     */
+    @Test fun aCallBlockedByItselfIsCallsWorkInActivitysWords() {
+        val day = listOf(
+            item("s1", at(9), ActivityKind.SCREENED, "Blocked a call from 01632 960691", "calls"),
+            item("s2", at(9, 1), ActivityKind.SCREENED, "Blocked a call from 01632 960691", "calls"),
+            item("ab", at(10), ActivityKind.CHANGED, AutoBlockRules.blockedLine("01632 960692"), AutoBlockRules.SOURCE),
+            item("ob", at(11), ActivityKind.CHANGED, "Added “Call the garage” to Friday", "ask"),
+        )
+        assertEquals(TeamAgent.CALLS, TeamRules.agentOf(day[2]))
+        assertEquals(TeamAgent.OBI, TeamRules.agentOf(day[3]), "his other changes stay Obi's")
+        assertEquals(TeamAgent.OBI, TeamRules.agentOf(item("x", at(9), ActivityKind.CHANGED, "Something", "callsheet")), "only calls and calls:… are Calls'")
+        val v = TeamRules.view(TeamInputs(day), now, cal)
+        assertEquals("2 calls stopped · 1 number blocked", v.card("calls")!!.today)
+        assertEquals(TeamStatus.WORKING, v.card("calls")!!.status)
+        assertEquals("1 change", v.card("obi")!!.today)
+        assertEquals(3, v.card("calls")!!.log.size)
+        // Activity's line under its title counts the same two stopped calls.
+        val one = TeamRules.view(TeamInputs(day.take(1)), now, cal)
+        assertEquals("1 call stopped", one.card("calls")!!.today)
+    }
+
+    @Test fun moneyWithAnAccountOrAnIdeaKeepsItsOwnLine() {
+        assertEquals(TeamRules.NOTHING_YET, TeamRules.view(TeamInputs(emptyList(), moneyIdeas = 1), now, cal).card("money")!!.today)
+        assertEquals("2 accounts", TeamRules.view(TeamInputs(emptyList(), moneyAccounts = 2), now, cal).card("money")!!.today)
     }
 
     @Test fun kestrelsWaitingTradeIsReadOnlyAndAnsweredInNeedsYou() {
