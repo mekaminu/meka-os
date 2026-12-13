@@ -23,6 +23,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.Rule
@@ -89,9 +90,11 @@ class MoneyGoalsScreensTest {
             core.openMoney()
             // Found and fixing week 5, A5 (g1a 2): the goal follows the Money shots' own Savings, the account every
             // Accounts shot lists, not a Savings only this shot imported.
+            // Found and fixing week 8, A3 (g2b 3): the month types Savings' £800 balance and the Holiday goal follows it
+            // from the start, so the goals card's "£800 of £3,000" is the sheet's, not "£0 of £3,000" beside it.
             MoneyShotMonth.fill(core)
             val savings = core.moneyView.value.accounts.first { it.name == MoneyShotMonth.SAVINGS_NAME }
-            check(!core.moneyBalance(savings.id, MoneyShotMonth.SAVINGS_BALANCE).refused)
+            check(!core.moneyGoalFollow(holiday, savings.id).refused)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -147,16 +150,24 @@ class MoneyGoalsScreensTest {
         assertTrue(showsText("£240 of £600"), "Christmas should show what's in")
         assertTrue(showsText("a month to 15 Dec"), "Christmas should say what it needs a month")
         assertTrue(showsText("no date yet"), "the goal with no date should say so")
+        assertTrue(showsText("£800 of £3,000"), "Holiday should show Savings' £800, as its sheet does")
+        if (showsText("£0 of £3,000")) fail("Holiday reads £0 beside the £800 it follows")
         assertTrue(!showsText(MoneyGoals.FOOT), "the foot lives in the sheet, not on the page")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-goals-cover.png")
         tap("money-goal-$holiday")
         assertTrue(shows("money-goal-sheet"), "a tap should open the goal's sheet")
-        assertTrue(showsText(MoneyGoals.NOT_FOLLOWING))
         val savings = core.moneyView.value.accounts.first { it.name == MoneyShotMonth.SAVINGS_NAME }.id
-        tap("money-goal-follow-$savings")
         fun follows() = core.moneyView.value.goals?.rows?.firstOrNull { it.id == holiday }?.followsName == "Savings"
+        assertTrue(follows(), "the goal should open following Savings")
+        // The chip stops following and follows again.
+        tap("money-goal-follow-$savings")
+        repeat(40) { if (follows()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
+        assertTrue(!follows() && showsText(MoneyGoals.NOT_FOLLOWING), "tapping the chosen chip should stop following")
+        tap("money-goal-follow-$savings")
         repeat(40) { if (!follows()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
         assertTrue(follows(), "the chip should make the goal follow Savings")
+        val day = core.moneyView.value.goals!!.rows.first { it.id == holiday }.follows
+        assertEquals("Follows Savings · up to date with its balance on Wed 21 Oct", day)
         // Walk-through A19: "£800 of £3,000" is said once, on the sheet's line, not again by the follows line or the toast.
         val sheetFigures = compose.onAllNodes(ScreenShots.plainText("£800", substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().count { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "of £3,000" in it.text || "balance £800" in it.text } }

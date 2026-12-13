@@ -150,6 +150,10 @@ class MoneyAccountsScreensTest {
         assertEquals(MoneyShotMonth.CARD_NAMES.size, cardRows.size, "expected both cards, got ${items.map { it.name to it.sub }}")
         cardRows.forEach { assertTrue(!it.addBalance && it.owes, "${it.name} says ${it.amount}, not what Clear my cards says it owes") }
         assertEquals(setOf("−£4,200", "−£1,800"), cardRows.map { it.amount }.toSet(), "the cards don't owe Clear my cards' amounts")
+        // Found and fixing week 8, A3 (g2b 3): Savings has the £800 balance Plan's Holiday goal follows, never "Add balance".
+        val savingsRow = items.first { it.name == MoneyShotMonth.SAVINGS_NAME }
+        assertTrue(!savingsRow.addBalance && savingsRow.amount == MoneyShotMonth.SAVINGS_BALANCE,
+            "Savings says ${savingsRow.amount}, not the ${MoneyShotMonth.SAVINGS_BALANCE} its goal follows")
         // A13 (g1b 6): the current account says how far its statement reaches, the day Challenges counts to, not the
         // day it was imported (a second, later date beside it).
         assertTrue(showsText(MoneyAccountList.STATEMENT_TO + "Tue 20 Oct"), "the current account should say Statement to Tue 20 Oct")

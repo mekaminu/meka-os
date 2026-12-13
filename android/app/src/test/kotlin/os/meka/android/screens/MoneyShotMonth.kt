@@ -90,7 +90,12 @@ internal object MoneyShotMonth {
         "01/10/2026,TRANSFER FROM CURRENT,200.00\n" +
         "12/10/2026,TRANSFER FROM CURRENT,200.00\n"
 
-    /** Savings' balance, as the shots that type balances type it (the goal it follows reads "£800 of £3,000"). */
+    /**
+     * Savings' balance, typed on every shot of this month that types balances ([fill]), so the Holiday goal that follows
+     * it reads "£800 of £3,000" on Plan's goals card, its sheet and Accounts alike. Found and fixing week 8, A3 (g2b 3):
+     * only the goal sheet's shot and Accounts' total typed it, so the sheet said "up to date with its balance on Wed
+     * 21 Oct" beside Accounts' shots with no Savings balance and the goals card's "£0 of £3,000".
+     */
     const val SAVINGS_BALANCE = "£800"
 
     /**
@@ -169,7 +174,8 @@ internal object MoneyShotMonth {
      * net worth counts (Accounts' shots that start from an empty total leave it out). Both cards' statements are typed
      * ([CARD_STATEMENTS]) unless [cards] is false. Found and fixing week 8, A3 (g2b 2): Clear my cards showed Platinum
      * £4,200 and Rewards £1,800 while Accounts' and Bills' shots of the same month asked to "Add balance" for both, so
-     * every shot of this month now owes the same on its cards.
+     * every shot of this month now owes the same on its cards. Savings' balance ([SAVINGS_BALANCE]) is typed with them
+     * (week 8, A3, g2b 3), so a goal following Savings reads the same £800 everywhere.
      */
     suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true) {
         check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
@@ -181,7 +187,17 @@ internal object MoneyShotMonth {
         check(!core.importMoneyStatement(SAVINGS_NAME, SAVINGS).refused)
         if (pension) check(!core.moneyWorthAdd("Pension £42,000").refused)
         core.tick()
-        if (cards) typeCardStatements(core)
+        if (cards) {
+            typeCardStatements(core)
+            typeSavingsBalance(core)
+        }
+    }
+
+    /** Types [SAVINGS_BALANCE] as Savings' balance (after [fill]). */
+    suspend fun typeSavingsBalance(core: MekaCore) {
+        val savings = core.moneyView.value.accounts.firstOrNull { it.name == SAVINGS_NAME } ?: error("no $SAVINGS_NAME")
+        check(!core.moneyBalance(savings.id, SAVINGS_BALANCE).refused)
+        core.tick()
     }
 
     /** Imports [REWARDS] as [REWARDS_NAME] and marks it a card (for shots that import their own current account). */
