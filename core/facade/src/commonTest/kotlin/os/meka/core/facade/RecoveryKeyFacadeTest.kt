@@ -61,6 +61,7 @@ class RecoveryKeyFacadeTest {
         assertTrue(first.lit)
         assertEquals("Make a recovery key", first.action)
         assertNull(first.warning)
+        assertTrue(first.canMake)
 
         val draft = c.makeRecoveryKey()
         assertEquals(24, draft.words.size)
@@ -99,13 +100,21 @@ class RecoveryKeyFacadeTest {
         val c = core()
         val v = c.refreshRecoveryKey()
         assertEquals(RecoveryKeyRules.OFFLINE, v.problem)
-        assertEquals("Can't check right now · Navilife's server didn't answer", v.line)
+        // One reason, said once: the row says it can't check, the problem line says why, and Make waits.
+        assertEquals(RecoveryKeyRules.CANT_CHECK, v.line)
+        assertEquals(RecoveryKeyRules.OFFLINE, v.pageProblem)
+        assertFalse(v.canMake)
         val draft = c.makeRecoveryKey()
         assertFalse(c.saveRecoveryKey(draft, draft.confirmPositions.map { draft.words[it] }))
         assertEquals(RecoveryKeyRules.OFFLINE, c.recoveryKeyView.value!!.problem)
 
         val alone = core(transport = null)
-        assertEquals(RecoveryKeyRules.NOT_CONNECTED, alone.refreshRecoveryKey().problem)
+        val unconnected = alone.refreshRecoveryKey()
+        assertEquals(RecoveryKeyRules.NOT_CONNECTED, unconnected.problem)
+        // Walk-through week 8 A6 (g10 2): not two reasons; the row says it and Make can't be pressed.
+        assertEquals(RecoveryKeyRules.NOT_CONNECTED_LINE, unconnected.line)
+        assertNull(unconnected.pageProblem)
+        assertFalse(unconnected.canMake)
     }
 
     @Test

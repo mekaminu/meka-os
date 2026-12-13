@@ -1,5 +1,6 @@
 package os.meka.android.screens
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -360,17 +361,26 @@ class FamilyRecoveryScreensTest {
         ScreenShots.assertShows(compose, name, "Recovery key")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.line))
         ScreenShots.assertEachOneLine(compose, name, listOf(v.action))
-        val lines = listOfNotNull(v.line, RecoveryKeyRules.HOW, v.warning, v.problem)
+        val lines = listOfNotNull(v.line, RecoveryKeyRules.HOW, v.pageProblem)
         ScreenShots.assertNoLoneWords(compose, name, lines)
+        // The replace warning comes with the new words, not on the page (walk-through week 8 A6, g10 3).
+        v.warning?.let { if (ScreenShots.anyOnScreen(compose, listOf(it))) fail("$name: the replace warning sits on the page") }
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         when {
-            !connected -> if (v.problem != RecoveryKeyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+            !connected -> {
+                if (v.problem != RecoveryKeyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
+                // One reason, not two, and Make can't be pressed (walk-through week 8 A6, g10 2).
+                if (v.line != RecoveryKeyRules.NOT_CONNECTED_LINE) fail("$name: not connected, but the row says \"${v.line}\"")
+                if (ScreenShots.anyOnScreen(compose, listOf(RecoveryKeyRules.NOT_CONNECTED))) fail("$name: not connected is said twice")
+                compose.onNode(androidx.compose.ui.test.hasText(v.action) and androidx.compose.ui.test.hasClickAction()).assertIsNotEnabled()
+                if (v.canMake) fail("$name: not connected, yet Make can be pressed")
+            }
             fill == Fill.EMPTY -> if (!v.line.startsWith("Not made yet")) fail("$name: no key, but \"${v.line}\"")
             fill == Fill.ONE -> {
                 if (v.line != "Made Sat 10 Oct on the Fold · gets you back in if you lose both devices") fail("$name: a key made on the Fold reads \"${v.line}\"")
                 if (v.warning == null) fail("$name: a key exists, but no warning that a new one replaces it")
             }
-            fill == Fill.MANY -> if (v.line != "Used Mon 19 Oct to connect the Mac · make a new one and put the old paper away") fail("$name: a used key reads \"${v.line}\"")
+            fill == Fill.MANY -> if (v.line != "Used Mon 19 Oct to connect the Mac · it no longer works, so make a new one") fail("$name: a used key reads \"${v.line}\"")
         }
         return core
     }

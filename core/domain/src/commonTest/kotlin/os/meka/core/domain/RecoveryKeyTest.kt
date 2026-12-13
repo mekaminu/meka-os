@@ -110,7 +110,8 @@ class RecoveryKeyTest {
         assertFalse(ready.lit)
         assertEquals("Make a new one", ready.action)
         val used = RecoveryKeyRules.view(RecoveryKeyRules.Status(RecoveryKeyRules.Status.USED, now - 86_400_000, "Fold", now - 86_400_000, "Mac"), now, cal)
-        assertTrue(used.line.startsWith("Used yesterday to connect the Mac"))
+        // Walk-through week 8 A6 (g10 3): no "put the old paper away"; it says why to make a new one.
+        assertEquals("Used yesterday to connect the Mac · it no longer works, so make a new one", used.line)
         assertTrue(used.lit)
         assertFalse(RecoveryKeyRules.view(null, now, cal).lit)
         assertEquals("The old key stops working once the new one is saved", RecoveryKeyRules.replaceWarning(RecoveryKeyRules.Status(RecoveryKeyRules.Status.READY)))
@@ -135,6 +136,18 @@ class RecoveryKeyTest {
         val made = RecoveryKeyRules.pane(RecoveryKeyRules.Status(RecoveryKeyRules.Status.READY, createdAtMs = 0), 0, cal, null)
         assertEquals("The old key stops working once the new one is saved", made.warning)
         assertEquals(RecoveryKeyRules.OFFLINE, RecoveryKeyRules.pane(null, 0, cal, RecoveryKeyRules.OFFLINE).problem)
+        val offline = RecoveryKeyRules.pane(null, 0, cal, RecoveryKeyRules.OFFLINE)
+        assertEquals(RecoveryKeyRules.CANT_CHECK, offline.line)
+        assertEquals(RecoveryKeyRules.OFFLINE, offline.pageProblem)
+        assertFalse(offline.canMake)
+        val unconnected = RecoveryKeyRules.pane(null, 0, cal, RecoveryKeyRules.NOT_CONNECTED)
+        assertEquals(RecoveryKeyRules.NOT_CONNECTED_LINE, unconnected.line)
+        assertNull(unconnected.pageProblem)
+        assertFalse(unconnected.canMake)
+        assertTrue(made.canMake)
+        // A problem while making (words that don't match) still shows under the page.
+        val mismatch = RecoveryKeyRules.pane(RecoveryKeyRules.Status(RecoveryKeyRules.Status.NONE), 0, cal, RecoveryKeyRules.NOT_MATCHING)
+        assertEquals(RecoveryKeyRules.NOT_MATCHING, mismatch.pageProblem)
     }
 
     @Test

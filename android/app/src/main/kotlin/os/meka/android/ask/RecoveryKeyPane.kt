@@ -135,11 +135,12 @@ fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
                     answers.indices.forEach { answers[it] = "" }
                     draft = core.makeRecoveryKey()
                 }
-                s == 1 -> WordsSection(d, onWritten = { haptics.light(); confirming = true }, onCancel = { haptics.tick(); draft = null })
+                s == 1 -> WordsSection(d, view?.warning, onWritten = { haptics.light(); confirming = true }, onCancel = { haptics.tick(); draft = null })
                 else -> ConfirmSection(d, answers, busy, onSave = { save() }, onBack = { haptics.tick(); confirming = false })
             }
         }
-        val problem = view?.problem
+        // Said once: while not connected the row already says so (walk-through week 8 A6, g10 2).
+        val problem = view?.pageProblem
         AnimatedVisibility(problem != null, enter = enter, exit = exit) {
             Text(LoneWordGlue.kept(problem.orEmpty()), style = MekaType.caption, color = Meka.colors.accent)
         }
@@ -162,16 +163,18 @@ private fun StatusSection(view: os.meka.core.domain.RecoveryKeyView?, saved: Boo
             Text(LoneWordGlue.kept(l), style = MekaType.body, color = color, modifier = Modifier.appear(rememberAppearance(1)))
         }
         Text(LoneWordGlue.kept(RecoveryKeyRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
-        view.warning?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(2))) }
-        Pill(view.action, enabled = !busy, modifier = Modifier.appear(rememberAppearance(2)), onClick = onMake)
+        // Greyed while Make can't work (not connected, or the server hasn't answered); the replace warning shows with
+        // the new words, where it matters, not on the page (walk-through week 8 A6, g10 2–3).
+        Pill(view.action, enabled = !busy && view.canMake, modifier = Modifier.appear(rememberAppearance(2)), onClick = onMake)
     }
 }
 
 @Composable
-private fun WordsSection(draft: RecoveryKeyDraft, onWritten: () -> Unit, onCancel: () -> Unit) {
+private fun WordsSection(draft: RecoveryKeyDraft, warning: String?, onWritten: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text("Your 24 words", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         Text(LoneWordGlue.kept(RecoveryKeyRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary)
+        warning?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),

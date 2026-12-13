@@ -38,7 +38,8 @@ struct RecoveryKeySheet: View {
                 }
             }
             .transition(.opacity)
-            if let problem = model.recoveryKey?.problem {
+            // Said once: while not connected the row already says so (walk-through week 8 A6, g10 2).
+            if let problem = model.recoveryKey?.pageProblem {
                 Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.accent)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -54,7 +55,7 @@ struct RecoveryKeySheet: View {
         .background(palette.surface)
         .background(HiddenFromCapture(hidden: draft != nil))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: stage)
-        .animation(MekaMotion.expand(reduced: reduceMotion), value: model.recoveryKey?.problem)
+        .animation(MekaMotion.expand(reduced: reduceMotion), value: model.recoveryKey?.pageProblem)
         .task { await model.refreshRecoveryKey() }
         .onDisappear { forget() }
     }
@@ -72,10 +73,8 @@ struct RecoveryKeySheet: View {
             Text(LoneWordGlue.shared.kept(line: RecoveryKeyRules.shared.HOW)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .staggeredAppear(1)
-            if let warning = view.warning {
-                Text(LoneWordGlue.shared.kept(line: warning)).font(MekaType.caption).foregroundStyle(palette.textSecondary).staggeredAppear(2)
-            }
-            pill(view.action, enabled: !model.recoveryBusy, action: make).staggeredAppear(2)
+            // Greyed while Make can't work; the replace warning shows with the new words (walk-through week 8 A6).
+            pill(view.action, enabled: !model.recoveryBusy && view.canMake, action: make).staggeredAppear(2)
         } else {
             Text("Checking…").font(MekaType.body).foregroundStyle(palette.textSecondary)
             SkeletonRows(count: 1, palette: palette)
@@ -88,6 +87,10 @@ struct RecoveryKeySheet: View {
             Text("Your 24 words").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
             Text(LoneWordGlue.shared.kept(line: RecoveryKeyRules.shared.HOW)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let warning = model.recoveryKey?.warning {
+                Text(LoneWordGlue.shared.kept(line: warning)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
                     // Each row fades in after the last (the stagger); Reduce Motion: all at once.

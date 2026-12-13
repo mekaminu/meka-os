@@ -4615,6 +4615,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(core.recoveryKeyView.value?.problem, RecoveryKeyRules.shared.NOT_MATCHING)
         let offline = try await core.refreshRecoveryKey()
         XCTAssertEqual(offline.problem, RecoveryKeyRules.shared.NOT_CONNECTED)
+        // One reason, in the row; Make greyed (walk-through week 8 A6).
+        XCTAssertEqual(offline.line, RecoveryKeyRules.shared.NOT_CONNECTED_LINE)
+        XCTAssertNil(offline.pageProblem)
+        XCTAssertFalse(offline.canMake)
         let rules = RecoveryKeyRules.shared
         XCTAssertEqual(rules.typedLine(text: ""), "Type the 24 words")
         XCTAssertFalse(rules.readable(text: "abandon ability"))

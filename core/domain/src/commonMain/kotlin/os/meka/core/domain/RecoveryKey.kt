@@ -152,7 +152,8 @@ object RecoveryKeyRules {
 
     /** The row in Settings; null [status] while it can't be read (offline). */
     fun view(status: Status?, nowMs: Long, cal: LocalCalendar): StatusView = when (status?.state) {
-        null -> StatusView("Can't check right now · Navilife's server didn't answer", "Make a recovery key", lit = false)
+        // The reason is the pane's problem line (offline, not connected …), said once there, never twice.
+        null -> StatusView(CANT_CHECK, "Make a recovery key", lit = false)
         Status.READY -> StatusView(
             "Made ${day(status.createdAtMs, nowMs, cal)}" + (status.createdBy?.let { " on the $it" } ?: "") +
                 " · gets you back in if you lose both devices",
@@ -160,7 +161,7 @@ object RecoveryKeyRules {
         )
         Status.USED -> StatusView(
             "Used ${day(status.usedAtMs, nowMs, cal)}" + (status.usedBy?.let { " to connect the $it" } ?: "") +
-                " · make a new one and put the old paper away",
+                " · it no longer works, so make a new one",
             "Make a new one", lit = true,
         )
         else -> StatusView("Not made yet · 24 words on paper get you back in if both devices are lost", "Make a recovery key", lit = true)
@@ -200,6 +201,10 @@ object RecoveryKeyRules {
     const val NOT_MATCHING = "Those words don't match · check the paper and try again"
     const val SAVED = "Saved · keep the paper somewhere safe"
     const val NOT_CONNECTED = "Connect this device to your server first."
+    /** The row while the server's answer is missing; the why is the problem line under it. */
+    const val CANT_CHECK = "Can't check right now"
+    /** The one line while this device isn't connected: the reason and what to do, with Make greyed out. */
+    const val NOT_CONNECTED_LINE = "Not connected yet · connect this device to your server, then make a key here"
     const val NO_ROUTE = "Navilife's server can't keep a recovery key yet · it arrives with the next deploy"
     const val NO_KEY = "This device's key isn't registered with Navilife's server yet · try again in a minute"
     const val OFFLINE = "Couldn't reach Navilife's server · try again"
@@ -211,7 +216,15 @@ object RecoveryKeyRules {
     /** The pane's state: the row, a warning before replacing a key, and the last problem (null when none). */
     fun pane(status: Status?, nowMs: Long, cal: LocalCalendar, problem: String?): RecoveryKeyView {
         val v = view(status, nowMs, cal)
-        return RecoveryKeyView(v.line, v.action, v.lit, replaceWarning(status), problem)
+        // Walk-through week 8 A6 (g10 2): not connected says one reason, in the row, and Make can't be pressed; with
+        // no answer from the server Make waits too (a key can't be saved until it answers), and the problem says why.
+        if (status == null && problem == NOT_CONNECTED) {
+            return RecoveryKeyView(NOT_CONNECTED_LINE, v.action, v.lit, null, problem, canMake = false, pageProblem = null)
+        }
+        return RecoveryKeyView(
+            v.line, v.action, v.lit, replaceWarning(status), problem,
+            canMake = status != null, pageProblem = problem ?: if (status == null) OFFLINE else null,
+        )
     }
 
     /** Activity's line when a key was made ("Made a new recovery key"), one per save. */
@@ -254,5 +267,17 @@ class RecoveryKeyDraft(
     fun rowsIn(columns: Int): List<List<String>> = RecoveryKeyRules.rows(words, columns)
 }
 
-/** Settings → Recovery key: the status row, [warning] before replacing a key, and the last [problem]. */
-data class RecoveryKeyView(val line: String, val action: String, val lit: Boolean, val warning: String?, val problem: String?)
+/**
+ * Settings → Recovery key: the status row, [warning] before replacing a key (shown with the new words, not on the
+ * page), the last [problem], whether Make can be pressed ([canMake]) and the problem line the page shows under it
+ * ([pageProblem]: null when the row already says it).
+ */
+data class RecoveryKeyView(
+    val line: String,
+    val action: String,
+    val lit: Boolean,
+    val warning: String?,
+    val problem: String?,
+    val canMake: Boolean = true,
+    val pageProblem: String? = problem,
+)
