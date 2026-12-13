@@ -129,7 +129,7 @@ class InterruptionsTest {
         assertTrue(metric.line.startsWith("1 heads-up"))
         assertEquals(1, v.northStar.size) // the five never counted are one line
         assertEquals(
-            "Not counted yet: handled without you, prevented misses, approval rate, not relevant, time returned",
+            "Not counted yet: handled without you, prevented misses, approval rate, suggestions you dismissed and time returned",
             v.northStarPendingLine,
         )
     }

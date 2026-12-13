@@ -65,9 +65,9 @@ object ShotReviewWeek {
             ReviewRules.NORTH_STAR_PENDING.map {
                 when (it.key) {
                     InterruptionRules.KEY -> InterruptionRules.metric(weekStart, countingSince, interruptions)
-                    NorthStarRules.HANDLED -> NorthStarRules.handled(weekStart, countingSince, handled)
-                    NorthStarRules.TIME -> NorthStarRules.time(weekStart, countingSince, handled)
-                    NorthStarRules.APPROVAL -> NorthStarRules.approval(weekStart, countingSince, approved, answered)
+                    NorthStarRules.HANDLED -> NorthStarRules.handled(weekStart, countingSince, handled, weekStart == ws)
+                    NorthStarRules.TIME -> NorthStarRules.time(weekStart, countingSince, handled, weekStart == ws)
+                    NorthStarRules.APPROVAL -> NorthStarRules.approval(weekStart, countingSince, approved, answered, weekStart == ws)
                     else -> it
                 }
             },

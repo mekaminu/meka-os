@@ -306,7 +306,7 @@ object ReviewRules {
         NorthStarMetric(PreventedMissRules.KEY, PreventedMissRules.LABEL, null, PreventedMissRules.PENDING_LINE),
         NorthStarMetric("interruptions", "Interruptions", null, "Counted once Navilife can notify you on a device"),
         NorthStarMetric("approval", "Approval rate", null, "Counted once Navilife asks you to approve things"),
-        NorthStarMetric("false-positive", "Not relevant", null, "Suggestions you dismissed; counted with the assistant"),
+        NorthStarMetric("false-positive", "Suggestions you dismissed", null, "Counted with the assistant"),
         NorthStarMetric("time", "Time returned", null, "An estimate, once Navilife acts for you"),
     )
 }
@@ -487,14 +487,15 @@ class WeeklyReview(
             add(ReviewTile("Lists", received + decided + renewed, "closed"))
         }
 
-        val (handled, time) = counts.handledAndTime(ws)
+        val thisWeek = off == 0
+        val (handled, time) = counts.handledAndTime(ws, thisWeek)
         val northStar = NorthStarRules.split(
             ReviewRules.NORTH_STAR_PENDING.map {
                 when (it.key) {
                     InterruptionRules.KEY -> interruptions.metric(ws)
-                    PreventedMissRules.KEY -> prevented.metric(ws, all)
+                    PreventedMissRules.KEY -> prevented.metric(ws, all, thisWeek)
                     NorthStarRules.HANDLED -> handled
-                    NorthStarRules.APPROVAL -> counts.approval(ws)
+                    NorthStarRules.APPROVAL -> counts.approval(ws, thisWeek)
                     NorthStarRules.TIME -> time
                     else -> it
                 }

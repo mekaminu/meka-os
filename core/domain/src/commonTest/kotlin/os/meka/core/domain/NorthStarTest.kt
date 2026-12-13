@@ -26,8 +26,8 @@ class NorthStarTest {
 
     private fun at(day: Long, h: Int) = day * dayMs + h * hourMs
 
-    private fun view(r: os.meka.core.sync.Replica = a.replica) =
-        WeeklyReview(r, ::now).view(0, emptyList(), emptyList(), GoalsView.EMPTY, emptyList()) { DayWindow(it * dayMs, (it + 1) * dayMs) }
+    private fun view(r: os.meka.core.sync.Replica = a.replica, offset: Int = 0) =
+        WeeklyReview(r, ::now).view(offset, emptyList(), emptyList(), GoalsView.EMPTY, emptyList()) { DayWindow(it * dayMs, (it + 1) * dayMs) }
 
     private fun logged(id: String, kind: ActivityKind, atMs: Long, undone: Boolean = false) {
         a.replica.commitLocal(
@@ -94,7 +94,11 @@ class NorthStarTest {
         assertEquals("75%", r.value)
         assertEquals("3 of 4 requests approved", r.line)
         assertEquals("1 of 1 request approved", NorthStarRules.approval(monday, monday, 1, 1).line)
-        assertEquals("No requests to answer this week", NorthStarRules.approval(monday, monday - 3, 0, 0).line)
+        assertEquals("No requests answered this week", NorthStarRules.approval(monday, monday - 3, 0, 0).line)
+        // Last week's view says "that week" (found and fixing week 8, A6 g3b 2).
+        assertEquals("No requests answered that week", NorthStarRules.approval(monday - 7, monday - 30, 0, 0, thisWeek = false).line)
+        assertEquals("Nothing done for you that week", NorthStarRules.handled(monday - 7, monday - 30, NorthStarRules.Handled(0, 0, 0), thisWeek = false).line)
+        assertEquals("None that week: nothing was handled for you", NorthStarRules.time(monday - 7, monday - 30, NorthStarRules.Handled(0, 0, 0), thisWeek = false).line)
         assertTrue(NorthStarRules.isPending(NorthStarRules.approval(monday, null, 0, 0)))
     }
 
@@ -107,7 +111,7 @@ class NorthStarTest {
             ReviewRules.NORTH_STAR_PENDING.map { if (it.key == NorthStarRules.HANDLED) it.copy(value = "2", line = "2 changes you kept") else it },
         )
         assertEquals(listOf(NorthStarRules.HANDLED), some.rows.map { it.key })
-        assertEquals("Not counted yet: prevented misses, interruptions, approval rate, not relevant, time returned", some.pendingLine)
+        assertEquals("Not counted yet: prevented misses, interruptions, approval rate, suggestions you dismissed and time returned", some.pendingLine)
         assertNull(NorthStarRules.split(some.rows).pendingLine)
     }
 
@@ -134,9 +138,23 @@ class NorthStarTest {
         val rate = v.northStar.single { it.key == NorthStarRules.APPROVAL }
         assertEquals("50%", rate.value)
         assertEquals("1 of 2 requests approved", rate.line)
-        assertEquals("Not counted yet: prevented misses, interruptions, not relevant", v.northStarPendingLine)
+        assertEquals("Not counted yet: prevented misses, interruptions and suggestions you dismissed", v.northStarPendingLine)
 
         a.sync(); m.sync()
         assertEquals(v.northStar, view(m.replica).northStar)
+    }
+
+    /** Found and fixing week 8, A6 g3b 2: last week's view said "No requests to answer this week". */
+    @Test
+    fun lastWeeksViewSaysThatWeek() {
+        logged("c1", ActivityKind.CHANGED, at(monday - 30, 9))
+        answered("a1", at(monday - 30, 12), approved = true)
+        val last = view(offset = -1).northStar
+        assertEquals("No requests answered that week", last.single { it.key == NorthStarRules.APPROVAL }.line)
+        assertEquals("Nothing done for you that week", last.single { it.key == NorthStarRules.HANDLED }.line)
+        assertEquals("None that week: nothing was handled for you", last.single { it.key == NorthStarRules.TIME }.line)
+        val now = view().northStar
+        assertEquals("No requests answered this week", now.single { it.key == NorthStarRules.APPROVAL }.line)
+        assertEquals("Nothing done for you this week", now.single { it.key == NorthStarRules.HANDLED }.line)
     }
 }

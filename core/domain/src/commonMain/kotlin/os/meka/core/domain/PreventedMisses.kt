@@ -78,13 +78,13 @@ object PreventedMissRules {
      * The review's metric for the week starting [weekStart]; [since] is the local day counting began (null: no reminder
      * logged with its subject yet). "3" with "2 tasks done before they were due · 1 renewal sorted by its cancel-by date".
      */
-    fun metric(weekStart: Long, since: Long?, week: Week): NorthStarMetric {
+    fun metric(weekStart: Long, since: Long?, week: Week, thisWeek: Boolean = true): NorthStarMetric {
         if (since == null) return NorthStarMetric(KEY, LABEL, null, PENDING_LINE)
         if (since > weekStart + 6) return NorthStarMetric(KEY, LABEL, null, "Counted from ${CivilDate.shortLabel(since)}")
         val parts = listOfNotNull(
             week.tasks.takeIf { it > 0 }?.let { ShutdownRules.count(it, "task") + if (it == 1) " done before it was due" else " done before they were due" },
             week.renewals.takeIf { it > 0 }?.let { (if (it == 1) "1 renewal" else "$it renewals") + " sorted by the cancel-by date" },
-        ).ifEmpty { listOf("Nothing a reminder caught in time this week") }
+        ).ifEmpty { listOf("Nothing a reminder caught in time ${NorthStarRules.weekWord(thisWeek)}") }
         val counting = if (since > weekStart) listOf("counting since ${CivilDate.shortLabel(since)}") else emptyList()
         return NorthStarMetric(KEY, LABEL, week.total.toString(), (parts + counting).joinToString(" · "))
     }
@@ -114,11 +114,11 @@ class PreventedMisses(private val replica: Replica, private val calendar: LocalC
         return done + renewals
     }
 
-    fun metric(weekStart: Long, tasks: List<Task>): NorthStarMetric {
+    fun metric(weekStart: Long, tasks: List<Task>, thisWeek: Boolean = true): NorthStarMetric {
         val rs = reminders()
         val week = PreventedMissRules.count(
             rs, finished(tasks), calendar.toEpochMs(weekStart, 0), calendar.toEpochMs(weekStart + 7, 0), calendar,
         )
-        return PreventedMissRules.metric(weekStart, since(rs), week)
+        return PreventedMissRules.metric(weekStart, since(rs), week, thisWeek)
     }
 }
