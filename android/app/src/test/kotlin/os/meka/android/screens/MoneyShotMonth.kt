@@ -25,13 +25,24 @@ internal object MoneyShotMonth {
     const val CURRENT = "Date,Description,Amount\n" +
         "01/08/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
         "05/08/2026,SALARY OAKFIELD LTD,2500.00\n" +
+        "05/08/2026,TESCO STORES 2041,-61.30\n" +
+        "09/08/2026,ARGOS LTD,-27.99\n" +
+        "12/08/2026,COSTA COFFEE,-3.20\n" +
         "15/08/2026,NETFLIX.COM,-10.99\n" +
+        "16/08/2026,JUST EAT,-19.40\n" +
+        "19/08/2026,TESCO STORES 2041,-57.80\n" +
+        "22/08/2026,TRAINLINE,-36.40\n" +
+        "27/08/2026,BOOTS 1043,-14.60\n" +
         "01/09/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
         "04/09/2026,TESCO STORES 2041,-62.40\n" +
         "05/09/2026,SALARY OAKFIELD LTD,2500.00\n" +
+        "08/09/2026,AMAZON MARKETPLACE,-34.50\n" +
         "11/09/2026,TESCO STORES 2041,-58.10\n" +
+        "13/09/2026,DELIVEROO,-23.10\n" +
         "15/09/2026,NETFLIX.COM,-10.99\n" +
         "18/09/2026,TFL TRAVEL CH,-38.50\n" +
+        "20/09/2026,ODEON CINEMAS,-16.80\n" +
+        "23/09/2026,BOOTS 1043,-11.25\n" +
         "25/09/2026,COSTA COFFEE,-3.20\n" +
         "01/10/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
         "01/10/2026,TRANSFER TO SAVINGS,-200.00\n" +
@@ -85,18 +96,23 @@ internal object MoneyShotMonth {
     /**
      * Walk-through 2026-11-15 A13 (g1b 4): Forecast's OUT / MONTH read £230 on the open Fold's Plan, £280 on Plan's
      * layout shots and £270 on the plan-* shots, each from its own statement. Plan's shots import [CURRENT] (the plan-*
-     * shots a statement whose months average the same), so the forecast is August and September averaged: £234 out,
-     * shown as £230.
+     * shots a statement whose months average the same), so the forecast is August and September averaged.
+     * Found and fixing week 8, A3 (g2a 3, g2b 1): August and September held only the council tax, Netflix and a few
+     * shops (£153 and £315 out), so the average month read "OUT £230" under October's £583 by the 21st and fed the
+     * what-if, Obi's spare and Clear my cards. They are ordinary months now, the everyday shops October has (the card's
+     * Amazon, takeaway and cinema bought on the current account, a train, Boots) at other shops' names so nothing looks
+     * like a monthly bill: £374 and £401 out, £387 a month shown as £390. October stays as it was: its Groceries and its
+     * new Fuel are what put it above an average month, as the ring and Obi's check say.
      */
-    const val FORECAST_OUT_PENCE = 23_000L
+    const val FORECAST_OUT_PENCE = 39_000L
 
     /**
      * Found and fixing week 5, A5 (g1a 4, 5): what [CURRENT]'s average month leaves over, as Plan rounds it (£2,500 in less
-     * £234.09 out, shown as £2,270). Plan's What if I save said "Once two whole months are in" (its own statement started
+     * £387.25 out, shown as £2,110; it was £2,270 while August and September were thin). Plan's What if I save said "Once two whole months are in" (its own statement started
      * on 1 Sep) beside an account sheet reading 1 Aug–20 Oct, and Obi's "spare in an average month" read £2,220 (Ask
      * Obi's own July–September) against Plan's £2,270; both now open on this month, so every "spare" is worked from this.
      */
-    const val FORECAST_LEFT_PENCE = 227_000L
+    const val FORECAST_LEFT_PENCE = 211_000L
 
     /**
      * Walk-through 2026-12-06 A5 (g2b 1): Obi's money check said "2 ideas" on Plan's shots, "Nothing to look at just now"

@@ -194,7 +194,7 @@ class MoneyChatScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun askObiAnswersAWhatIfAndMakesTheGoal() {
         // Found and fixing week 5, A5 (g1a 5): this shot's own July–September left £2,220 a month, so Obi's "spare in an
-        // average month" was £50 under Plan's (£2,270 on the shared month); it opens on the shared month too.
+        // average month" was £50 under Plan's (£2,110 on the shared month); it opens on the shared month too.
         val core = open(shotMonth = true)
         assertTrue(shows("money-ask-bar"), "the Ask Obi bar isn't on Spending")
         // Walk-through 2026-11-15 A14: on the cover the bar stopped at "“What"; it shows its first question whole instead.

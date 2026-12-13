@@ -69,7 +69,7 @@ class MoneyPlanLayoutScreensTest {
     private companion object {
         const val SETTLE_MS = 3_000L
         /**
-         * The Money shots' month ([MoneyShotMonth], so OUT / MONTH is the same £230 as on every Plan shot; walk-through
+         * The Money shots' month ([MoneyShotMonth], so OUT / MONTH is the same £390 as on every Plan shot; walk-through
          * 2026-11-15 A13: this statement's own months made it £280) with nine more coffees in October, so twelve Costa
          * Coffees in the last 30 days make Obi's habit idea and its sheet lists six with "more" under them.
          * Walk-through 2026-12-06 A5 (g2b 1): that is a different month from every other Plan shot's (whose money check
