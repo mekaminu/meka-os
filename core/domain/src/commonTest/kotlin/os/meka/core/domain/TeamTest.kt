@@ -240,4 +240,20 @@ class TeamTest {
         assertEquals("1 thing waits on you · 4 helpers on", one.subtitle, "Money, not set up, isn't counted as on")
         assertEquals("1 email to answer", one.waiting.single().what)
     }
+
+    /** Week 8's walk-through (A6, g9b 4): Obi's level agrees with What Navilife may do's count. */
+    @Test fun obiLevelFollowsWhatNavilifeMayDo() {
+        val none = TeamRules.view(TeamInputs(emptyList()), now, cal).card("obi")!!
+        assertEquals("Asks before acting", none.level, "nothing lit: it asks first")
+        val six = TeamRules.view(TeamInputs(emptyList(), onItsOwn = 6), now, cal)
+        val obi = six.card("obi")!!
+        assertEquals("Does 6 things on its own · asks before the rest", obi.level)
+        assertEquals("Your assistant · the orb and Ask · Does 6 things on its own · asks before the rest", obi.roleLine)
+        assertTrue(AutonomyRules.onItsOwnLine(6).contains("does 6 things on its own"), "the same number as the page")
+        assertEquals("Does 1 thing on its own · asks before the rest", TeamRules.obiLevel(1, false))
+        assertEquals(TeamRules.OBI_PAUSED_LEVEL, TeamRules.view(TeamInputs(emptyList(), onItsOwn = 6, autonomyPaused = true), now, cal).card("obi")!!.level)
+        assertEquals("Sorts and tidies your mail · Tidies by itself · Undo in Activity", six.card("inbox")!!.roleLine, "the others keep theirs")
+        val paused = TeamRules.view(TeamInputs(emptyList(), onItsOwn = 3, paused = setOf(TeamAgent.OBI)), now, cal).card("obi")!!
+        assertEquals("Does 3 things on its own · asks before the rest", paused.level, "pausing Obi for today keeps its level line")
+    }
 }

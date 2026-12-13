@@ -2332,6 +2332,8 @@ class MekaCore(
                 kestrel = _tradingKestrel.value,
                 tradesWaiting = _approvals.value.count { it.kind == os.meka.core.domain.ApprovalKind.TRADE },
                 paused = teamPaused(),
+                onItsOwn = os.meka.core.domain.AutonomyRules.lit(_autonomy.value.sections),
+                autonomyPaused = _autonomy.value.paused,
             ),
             nowMs(), ZoneCalendar(timeZone),
         )

@@ -91,11 +91,16 @@ data class TeamCard(
     val paused: Boolean = false,
     /** "Team, simpler": its Waiting on you row, null with nothing waiting. */
     val waitRow: TeamWaitRow? = null,
+    /**
+     * Week 8's walk-through (A6, g9b 4): how much it may do by itself. Obi's follows What Navilife may do
+     * ([TeamRules.obiLevel]); the others' are their fixed [TeamAgent.level].
+     */
+    val levelLine: String = agent.level,
 ) {
     /** "Team, simpler": the helper's one line under its name: what it did today, or that it's paused. */
     val line: String get() = if (paused) TeamSimplerRules.PAUSED_LINE else today
     /** "Team, simpler": the unfolded row's role line ("Sorts and tidies your mail · Tidies by itself · Undo in Activity"). */
-    val roleLine: String get() = "${agent.role} · ${agent.level}"
+    val roleLine: String get() = "${agent.role} · $levelLine"
     /** "Team, simpler": the unfolded row's last three things, newest first. */
     val recent: List<TeamLogRow> get() = log.takeLast(TeamSimplerRules.RECENT_MAX).reversed()
     /** "Team, simpler": where the unfolded row's Open goes, and its words. */
@@ -113,7 +118,7 @@ data class TeamCard(
     val pauseAction: String? get() = if (!pausable) null else if (paused) TeamPauseRules.RESUME else TeamPauseRules.PAUSE
     val title: String get() = agent.title
     val role: String get() = agent.role
-    val level: String get() = agent.level
+    val level: String get() = levelLine
     val readOnly: Boolean get() = agent == TeamAgent.KESTREL
 }
 
@@ -157,6 +162,13 @@ data class TeamInputs(
     val tradesWaiting: Int = 0,
     /** Slice 2: the helpers paused for today ([TeamPauseRules.read]). */
     val paused: Set<TeamAgent> = emptySet(),
+    /**
+     * Week 8's walk-through (A6, g9b 4): how many rows of What Navilife may do are lit (it does them on its own), so
+     * Obi's line never says "Asks before acting" over "Navilife does 6 things on its own" ([AutonomyRules.lit]).
+     */
+    val onItsOwn: Int = 0,
+    /** What Navilife may do is paused: Obi asks before everything. */
+    val autonomyPaused: Boolean = false,
 )
 
 object TeamRules {
@@ -280,6 +292,7 @@ object TeamRules {
             if (c.agent !in input.paused || c.agent !in TeamPauseRules.PAUSABLE) c
             else c.copy(status = TeamStatus.PAUSED, paused = true, spoken = c.spoken.replace(". ${c.status.label}. ", ". ${TeamStatus.PAUSED.label}. "))
         }.map { c -> c.copy(waitRow = TeamSimplerRules.waitRow(c, input)) }
+            .map { c -> if (c.agent == TeamAgent.OBI) c.copy(levelLine = obiLevel(input.onItsOwn, input.autonomyPaused)) else c }
         val need = cards.count { it.waits }
         val done = cards.sumOf { by[it.agent].orEmpty().size }
         val working = workingCount(cards)
@@ -289,6 +302,20 @@ object TeamRules {
             TeamTile(DONE_TODAY.lowercase(), SpeechRules.grouped(done.toLong()), false, "${plural(done, "thing")} done today"),
         )
         return TeamView(tiles, cards, TeamSimplerRules.subtitle(need, TeamSimplerRules.onCount(cards)), need)
+    }
+
+    const val OBI_PAUSED_LEVEL = "Asks before everything while Navilife is paused"
+
+    /**
+     * Week 8's walk-through (A6, g9b 4): Obi's level says what What Navilife may do says: "Asks before acting" only
+     * while nothing there is lit; with [onItsOwn] lit rows, "Does 6 things on its own · asks before the rest" (the
+     * page's own words and number); paused, it asks before everything.
+     */
+    fun obiLevel(onItsOwn: Int, paused: Boolean): String = when {
+        paused -> OBI_PAUSED_LEVEL
+        onItsOwn <= 0 -> TeamAgent.OBI.level
+        onItsOwn == 1 -> "Does 1 thing on its own · asks before the rest"
+        else -> "Does $onItsOwn things on its own · asks before the rest"
     }
 
     /** A helper that did something today is Working (a breathing dot); one that hasn't is Ready. */
