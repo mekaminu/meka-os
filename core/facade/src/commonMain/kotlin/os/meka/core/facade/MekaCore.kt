@@ -3277,7 +3277,7 @@ class MekaCore(
      * The days a work-tied task ("Gym before work") may move to on Tired/Stretched: his Work mode days less bank
      * holidays and booked leave; null (Mon–Fri) while Work mode has no days set. Walk-through 2026-12-13, A6 (g6 3).
      */
-    private suspend fun feelingWorkDay(): ((Long) -> Boolean)? {
+    private fun feelingWorkDay(): ((Long) -> Boolean)? {
         val schedule = work.state(localClock(), todayEpochDay()).schedule
         if ((1..7).none { schedule.worksOn(it) }) return null
         val hours = os.meka.core.domain.WorkHours(schedule, bankHolidays.calendar(), leaveDays = leave.days())
