@@ -284,7 +284,9 @@ class RoutinesScreensTest {
         tap("${RoutineRules.SKIP_STEP}: ${page()!!.running!!.stepTitle}")
         until { page()?.running == null && count("routine-running") == 0 }
         if (count("routine-running") != 0) fail("$name: the card stayed after the last step")
-        if (!onScreen("3 done, 1 skipped")) fail("$name: Last time doesn't say how the run went")
+        if (!onScreen("1 done, 1 shown, 1 left to autopilot, 1 skipped")) fail("$name: Last time doesn't say how the run went")
+        // Walk-through 2026-12-13 A6 (g9a 7): the count's "done" is the Done rows under it, never more.
+        if (onScreen("3 done")) fail("$name: Last time counts 3 done over one Done row")
         if (!onScreen(RoutineOutcome.LEFT.label)) fail("$name: Last time doesn't list the steps")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-last-time"))
         assertOneGold("$name-last-time", atLeastMarked = 4)

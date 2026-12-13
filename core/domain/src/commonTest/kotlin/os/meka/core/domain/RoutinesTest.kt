@@ -239,7 +239,8 @@ class RoutinesTest {
         assertFalse(r.carryOn(id))
         val page = r.view().detail(id)!!
         assertEquals("Today 20:05", page.lastRun)
-        assertEquals("Today at 20:05 · 3 done, 1 skipped", page.history)
+        // Walk-through 2026-12-13 A6 (g9a 7): each kind counted as its row names it, never "3 done" over one Done row.
+        assertEquals("Today at 20:05 · 1 done, 1 shown, 1 left to autopilot, 1 skipped", page.history)
         assertEquals(
             listOf(RoutineOutcome.SHOWN, RoutineOutcome.DONE, RoutineOutcome.LEFT, RoutineOutcome.SKIPPED),
             page.lastSteps.map { it.outcome },
@@ -267,7 +268,8 @@ class RoutinesTest {
         val page = routines(mac).view().detail(id)!!
         assertNull(page.running)
         assertEquals(listOf(RoutineOutcome.SHOWN, RoutineOutcome.NOT_REACHED, RoutineOutcome.NOT_REACHED), page.lastSteps.map { it.outcome })
-        assertEquals("Today at 20:00 · 1 done", page.history)
+        // A stopped run says where it stopped, not "1 done" over a Shown row and two Not reached.
+        assertEquals("Today at 20:00 · 1 shown, stopped at step 2", page.history)
     }
 
     @Test

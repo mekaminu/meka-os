@@ -236,7 +236,7 @@ data class RoutineDetail(
     /** The LAST RUN tile: "Not yet", "First run" (while its first run goes), "Today 19:02", "Yesterday", "Sun 1 Nov". */
     val lastRun: String,
     val steps: List<RoutineStepRow>,
-    /** LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 3 done, 1 skipped"). */
+    /** LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 1 done, 1 shown, 1 skipped"). */
     val history: String,
     val on: Boolean,
     /** The labels' note under the steps. */
@@ -658,16 +658,33 @@ object RoutineRules {
         }
     }
 
-    /** LAST TIME's line: "Today at 19:02 · 3 done, 1 skipped", "Sun 1 Nov at 19:02 · stopped at step 3". */
+    /**
+     * LAST TIME's line: "Today at 19:02 · 1 done, 1 shown, 1 left to autopilot, 1 skipped", "Sun 1 Nov at 19:02 · 1 shown,
+     * stopped at step 2". Walk-through 2026-12-13 A6 (g9a 7): it counts each kind as the step rows under it name it, so
+     * "done" is only the Done rows (never "3 done" over one Done row, a Shown one and Inbox autopilot's), and a run
+     * stopped part way says where it stopped rather than counting the steps it never reached.
+     */
     fun historyLine(last: RoutineLastRun, today: Long, cal: LocalCalendar): String {
         val day = cal.epochDayOf(last.atMs)
         val dayWord = when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> CivilDate.shortLabel(day) }
         val at = "$dayWord at ${LocalClock.formatMinute(cal.minuteOfDay(last.atMs))}"
-        val done = last.log.count { it.outcome != RoutineOutcome.SKIPPED && it.outcome != RoutineOutcome.NOT_REACHED }
-        val skipped = last.log.count { it.outcome == RoutineOutcome.SKIPPED }
-        val parts = listOfNotNull("$done done", skipped.takeIf { it > 0 }?.let { "$it skipped" })
+        fun n(o: RoutineOutcome) = last.log.count { it.outcome == o }
+        val stoppedAt = last.log.indexOfFirst { it.outcome == RoutineOutcome.NOT_REACHED }
+        val parts = listOfNotNull(
+            n(RoutineOutcome.DONE).takeIf { it > 0 }?.let { "$it done" },
+            n(RoutineOutcome.SHOWN).takeIf { it > 0 }?.let { "$it shown" },
+            n(RoutineOutcome.LEFT).takeIf { it > 0 }?.let { "$it $LEFT_COUNT" },
+            n(RoutineOutcome.SKIPPED).takeIf { it > 0 }?.let { "$it skipped" },
+            stoppedAt.takeIf { it >= 0 }?.let { "stopped at step ${it + 1}" },
+        ).ifEmpty { listOf(NOTHING_DONE) }
         return "$at · ${parts.joinToString(", ")}"
     }
+
+    /** LAST TIME's count of the steps Inbox autopilot did ("1 left to autopilot"), as their rows' "Left to Inbox autopilot". */
+    const val LEFT_COUNT = "left to autopilot"
+
+    /** LAST TIME's count when a run went by with no step to count (a routine with no steps). */
+    const val NOTHING_DONE = "nothing to do"
 
     /**
      * Ask's Daily row: the next routine to run, "Study night · tonight" (lit when it runs today), "All paused", or
