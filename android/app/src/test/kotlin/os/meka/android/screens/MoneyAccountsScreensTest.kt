@@ -249,8 +249,9 @@ class MoneyAccountsScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun whatHeTypedIntoNetWorthLivesInASheet() {
-        // Money review, layout rule (e): no field on the page; one "Outside these accounts" row opens a sheet.
-        val core = open()
+        // Money review, layout rule (e): no field on the page; one "Outside these accounts" row opens a sheet. No card
+        // statements typed, so the pension is all the total counts (A14's Change below).
+        val core = open(cards = false)
         pick(MoneyTab.ACCOUNTS)
         scrollTo("money-worth-other")
         assertTrue(showsText(MoneyWorthOther.ADD), "no Add… on the empty row")
