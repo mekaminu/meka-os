@@ -70,6 +70,28 @@ class DayListFacadeTest {
         assertEquals(1, two.ids.size)
     }
 
+    /**
+     * Found and fixing week 8, A2 (g4a 1): an add moved rows already on the list with no word. A timed add that pushes a
+     * row on now names it on the add bar's line; an add that moves nothing says only what it added.
+     */
+    @Test
+    fun anAddThatMovesARowSaysSo() = runTest {
+        val fold = core("android")
+        fold.tick()
+        val day = fold.weekBoard.value.todayEpochDay + 2
+        assertEquals("Added “Complete feedbacks” · 30 min", fold.addToDayList("Complete feedbacks 30m #work", day)!!.line)
+        now += 1_000L
+        assertEquals("Added “Pay the nursery” · 15 min", fold.addToDayList("Pay the nursery 15m", day)!!.line)
+        now += 1_000L
+        val vet = fold.addToDayList("Ring the vet 9:00 30m", day)!!
+        assertEquals("Added “Ring the vet” · 30 min · 2 others moved", vet.line)
+        now += 1_000L
+        assertEquals("Added “Pay the window cleaner”", fold.addToDayList("Pay the window cleaner", day)!!.line)
+        val v = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
+        assertEquals(listOf("09:00", "09:30", "10:00", "10:15"), v.rows.map { it.time })
+        assertNull(v.rows.single { it.title == "Pay the window cleaner" }.length, "a guess from \"pay\" alone")
+    }
+
     @Test
     fun dragToReorderMovesOnTheBoardUndoesAndTheMacSeesTheOrder() = runTest {
         val fold = core("android"); val mac = core("mac")

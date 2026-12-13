@@ -72,6 +72,16 @@ object TaskEstimateRules {
         "put", "out", "off", "back", "new", "all", "any",
     )
 
+    /**
+     * Found and fixing week 8, A2 (g4a 1): the doing words a title starts with. They say what kind of job it is, not how
+     * long it takes ("Pay the nursery" and "Pay the window cleaner" share only "pay"), so a guess needs a shared word
+     * beyond these: typing "Pay the nursery 15m" no longer hands the window cleaner a 15 min guess it didn't have.
+     */
+    val ACTIONS = setOf(
+        "pay", "call", "ring", "phone", "text", "email", "send", "book", "buy", "order", "check", "fix", "make", "sort",
+        "reply", "ask", "pick", "drop", "take", "write", "read", "tell", "chase", "renew", "cancel", "clean", "tidy",
+    )
+
     /** "15 min", "1 h", "1 h 30", "0 min": the one way a length reads across the app ([DurationLabel]). */
     fun label(minutes: Int): String = DurationLabel.of(minutes)
 
@@ -84,8 +94,8 @@ object TaskEstimateRules {
 
     /**
      * Navilife's guess for [task]: of his other tasks with an estimate, those sharing the most title words (at least
-     * one); the middle of their estimates (the lower middle for an even count), snapped to a choice. Null when none
-     * share a word, or when [task] already has an estimate.
+     * one that isn't only a doing word, [ACTIONS]); the middle of their estimates (the lower middle for an even count),
+     * snapped to a choice. Null when none share such a word, or when [task] already has an estimate.
      */
     fun suggest(task: Task, others: List<Task>): Int? = suggest(task, Sized.of(others))
 
@@ -99,6 +109,7 @@ object TaskEstimateRules {
             if (id == task.id) continue
             val shared = ws.count { it in mine }
             if (shared == 0 || shared < best) continue
+            if (ws.none { it in mine && it !in ACTIONS }) continue
             if (shared > best) { best = shared; hits.clear() }
             hits += min
         }

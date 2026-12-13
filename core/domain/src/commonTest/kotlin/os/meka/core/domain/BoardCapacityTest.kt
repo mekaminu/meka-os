@@ -54,6 +54,11 @@ class BoardCapacityTest {
         assertNull(TaskEstimateRules.suggest(task("x", "Plan the party"), history))
         assertNull(TaskEstimateRules.suggest(task("x", "Book MOT", estimate = 15), history), "already sized")
         assertNull(TaskEstimateRules.suggest(task("b", "Book MOT at the garage"), listOf(task("b", "Book MOT at the garage", estimate = 60))), "not from itself")
+        // Found and fixing week 8, A2: a doing word alone ("book", "pay") says nothing about how long; "Book MOT" still
+        // matches on "mot", "Book the dentist" matches nothing.
+        assertNull(TaskEstimateRules.suggest(task("x", "Book the dentist"), history), "a guess from \"book\" alone")
+        assertNull(TaskEstimateRules.suggest(task("x", "Pay the window cleaner"), listOf(task("n", "Pay the nursery", estimate = 15))))
+        assertEquals(30, TaskEstimateRules.suggest(task("x", "Book MOT"), history))
     }
 
     @Test

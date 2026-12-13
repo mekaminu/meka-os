@@ -51,7 +51,7 @@ class BoardBlockTest {
         val tasks = listOf(
             task("mot", "Book MOT", estimate = 60, scheduled = at(sat, 12)),
             task("gate", "Fix the gate", scheduled = at(sat, 12)),
-            task("old", "Fix the fence", estimate = 120, lifecycle = Lifecycle.DONE, completed = at(today - 30, 9)),
+            task("old", "Paint the gate", estimate = 120, lifecycle = Lifecycle.DONE, completed = at(today - 30, 9)),
         )
         val board = WeekBoardRules.build(tasks, emptyList(), now, cal, work)
         val mot = BoardBlockRules.offer(board, "mot", now, emptyList(), cal, work, "google", hasBlock = false)!!
@@ -61,7 +61,8 @@ class BoardBlockTest {
         assertEquals("09:00–10:00", mot.slots.first().label)
         assertTrue(mot.canBlock)
         assertEquals("Adds it to Google as busy time when you tap a start", mot.line)
-        // "Fix the gate" shares "fix" with the 2h fence: Navilife's guess is the length.
+        // "Fix the gate" shares "gate" with the 2h painting: Navilife's guess is the length (a doing word like "fix"
+        // alone no longer gives one, week 8 A2).
         assertEquals(120, BoardBlockRules.offer(board, "gate", now, emptyList(), cal, work, "google", false)!!.lengthMin)
         val plain = WeekBoardRules.build(listOf(task("x", "Read", scheduled = at(sat, 12))), emptyList(), now, cal, work)
         assertEquals(30, BoardBlockRules.offer(plain, "x", now, emptyList(), cal, work, "google", false)!!.lengthMin)

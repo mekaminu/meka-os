@@ -3900,8 +3900,12 @@ class MekaCore(
         val entries = os.meka.core.domain.DayListRules.pasted(text)
         if (entries.isEmpty()) return null
         return onCore {
-            val today = ZoneCalendar(timeZone).epochDayOf(nowMs())
+            val cal = ZoneCalendar(timeZone)
+            val today = cal.epochDayOf(nowMs())
             val target = maxOf(day, today)
+            // Found and fixing week 8, A2: the list as it read before the add, so the line can say what moved.
+            fun listNow() = boardNow().day(target)?.let { os.meka.core.domain.DayListRules.view(it, cal.minuteOfDay(nowMs()), timesOn = true) }
+            val before = runCatching { listNow() }.getOrNull()
             val made = tasks.createInOrder(entries.map { NewTask(it.title) })
             val ids = entries.zip(made).map { (e, id) ->
                 if (target > today || e.startMinute != null) tasks.setWhen(id, target, e.startMinute)
@@ -3909,7 +3913,8 @@ class MekaCore(
                 e.area?.let { tasks.setArea(id, os.meka.core.domain.BoardAreaRules.raw(it)) }
                 id
             }
-            os.meka.core.domain.DayListAdded(ids, os.meka.core.domain.DayListRules.addedLine(entries))
+            val moved = runCatching { os.meka.core.domain.DayListRules.moved(before, listNow(), ids) }.getOrDefault(emptyList())
+            os.meka.core.domain.DayListAdded(ids, os.meka.core.domain.DayListRules.addedLine(entries, moved))
         }
     }
 

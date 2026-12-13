@@ -213,6 +213,28 @@ object DayListRules {
         return if (mins > 0) "$head · ${TaskEstimateRules.label(mins)}" else head
     }
 
+    /**
+     * Found and fixing week 8, A2 (g4a 1): what the add did to the rows already there. "Complete feedbacks" went from
+     * 21:30 to 19:30 and "Call the school" from 22:00 to 21:30 after an add, with no word. The open rows in both [before]
+     * and [after] (other than the [added] ones) whose time on the list changed, as (title, the time it now reads).
+     */
+    fun moved(before: DayListView?, after: DayListView?, added: Collection<String>): List<Pair<String, String>> {
+        if (before == null || after == null) return emptyList()
+        val was = before.rows.filter { !it.done }.associate { it.id to it.time }
+        return after.rows.filter { !it.done && it.id !in added && it.id in was && was[it.id] != it.time }
+            .mapNotNull { r -> r.lineTime?.let { r.title to it } }
+    }
+
+    /**
+     * The add bar's line with what moved ([moved]): "Added “Pay the nursery” · 15 min · “Complete feedbacks” now about
+     * 19:30" for one, "… · 2 others moved" for more, so a row never changes place unsaid.
+     */
+    fun addedLine(entries: List<DayListEntry>, moved: List<Pair<String, String>>): String = addedLine(entries) + when (moved.size) {
+        0 -> ""
+        1 -> " · “${moved[0].first}” now ${moved[0].second}"
+        else -> " · ${moved.size} others moved"
+    }
+
     private fun minuteOf(time: String?): Int? = time?.let { TIME.matchEntire(it) }?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
 
     /**

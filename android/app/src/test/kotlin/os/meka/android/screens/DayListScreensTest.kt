@@ -165,6 +165,14 @@ class DayListScreensTest {
         assertTrue(shows("2 of 5 done").not() && shows("1 of 5 done"), "$name: the header didn't count the new task")
         val after = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!
         assertTrue(after.total != before.total, "$name: adding 15 min left the total at ${after.total}")
+        // Found and fixing week 8, A2 (g4a 1): "1 h" became "1 h 30" for a 15 min add, because the window cleaner took a
+        // 15 min guess from the word "pay", and Complete feedbacks and Call the school moved with no word. The total moves
+        // by exactly the 15 min, the window cleaner still shows no length, and no row already there changes its time.
+        val shownBefore = before.rows.sumOf { it.card.let(DayListRules::shownMinutesOf) ?: 0 }
+        assertEquals(TaskEstimateRules.label(shownBefore + 15), after.total, "$name: a 15 min add moved the total by more")
+        assertEquals(null, after.rows.single { it.title == ShotLife.WINDOW_CLEANER }.length, "$name: the window cleaner took a guess from the add")
+        val timesBefore = before.rows.associate { it.id to it.time }
+        assertEquals(timesBefore, after.rows.filter { it.id in timesBefore }.associate { it.id to it.time }, "$name: rows moved with no word")
         until { shows(after.total) }
         assertTrue(shows(after.total), "$name: the new total ${after.total} isn't drawn")
         // Found and fixing week 6, A14 (g4a 7): the times jumped from 19:45 to 21:30 with nothing said; the row after the

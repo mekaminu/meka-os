@@ -24,6 +24,47 @@ class DayListTest {
 
     private fun hm(h: Int, m: Int = 0) = h * 60 + m
 
+    /**
+     * Found and fixing week 8, A2 (g4a 1): "Added “Pay the nursery” · 15 min" took Wednesday from 1 h to 1 h 30 (the
+     * window cleaner took a 15 min guess from the word "pay") and moved two rows with no word. A doing word alone gives
+     * no guess, so the add moves the total by exactly its 15 min and nothing else; a row an add does move is named.
+     */
+    @Test
+    fun anAddMovesTheTotalByItsOwnLengthAndSaysWhatMoved() {
+        val busy = listOf(DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"), DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"))
+        val cleaner = task("c", "Pay the window cleaner")
+        val feedbacks = task("w", "Complete feedbacks", 30, area = "work")
+        val school = task("s", "Call the school about Friday", 15, area = "family")
+        val nursery = task("n", "Pay the nursery", 15, area = "money")
+        fun cardsOf(ts: List<Task>) = ts.map { t -> card(t, suggested = TaskEstimateRules.suggest(t, ts)) }
+        val beforeTasks = listOf(cleaner, feedbacks, school)
+        val before = DayListRules.view(day(cardsOf(beforeTasks), today = true, busy = busy), hm(19, 10), timesOn = true)
+        val after = DayListRules.view(day(cardsOf(beforeTasks + nursery), today = true, busy = busy), hm(19, 10), timesOn = true)
+        assertNull(after.rows.single { it.id == "c" }.length, "the window cleaner took a guess from \"pay\" alone")
+        assertEquals("45 min", before.total)
+        assertEquals("1 h", after.total)
+        assertEquals(emptyList(), DayListRules.moved(before, after, listOf("n")))
+        assertEquals("Added “Pay the nursery” · 15 min", DayListRules.addedLine(listOf(DayListRules.parse("Pay the nursery 15m #money")!!), emptyList()))
+
+        // A timed add holds its time, and the rows it pushes on are named.
+        val timed = task("t", "Ring the vet", 30)
+        val pushed = DayListRules.view(
+            day(cardsOf(beforeTasks).let { it + card(timed, time = "19:15") }, today = true, busy = busy), hm(19, 10), timesOn = true,
+        )
+        val moved = DayListRules.moved(before, pushed, listOf("t"))
+        assertEquals(listOf("Pay the window cleaner" to "about 21:30"), moved.take(1))
+        val line = DayListRules.addedLine(listOf(DayListRules.parse("Ring the vet 30m 19:15")!!), moved)
+        assertTrue(line.startsWith("Added “Ring the vet” · 30 min · "), line)
+        assertEquals(
+            "Added “Ring the vet” · 30 min · “Pay the window cleaner” now about 21:30",
+            DayListRules.addedLine(listOf(DayListRules.parse("Ring the vet 30m 19:15")!!), moved.take(1)),
+        )
+        assertEquals(
+            "Added “Ring the vet” · 30 min · 2 others moved",
+            DayListRules.addedLine(listOf(DayListRules.parse("Ring the vet 30m 19:15")!!), listOf("a" to "19:00", "b" to "20:00")),
+        )
+    }
+
     /** Walk-through 2026-11-22 A3 (g4a 2): 19:10 tasks sat on top of the 18:30–19:15 swimming lesson. */
     @Test
     fun theTimesStepRoundTheDaysEvents() {
