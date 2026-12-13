@@ -53,7 +53,9 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import androidx.compose.foundation.layout.wrapContentHeight
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SkeletonRows
 import os.meka.android.designsystem.appear
@@ -330,8 +332,21 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+        val label = row.fixLabel
+        val pillShown = showFix && label != null
         Column(Modifier.weight(1f)) {
-            Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            // Walk-through 2026-12-13, A7 (g8b 1): beside the lines the pill left the cover's line too little room, so a
+            // part broke inside itself ("Off / switch it / on in Work mode", "… / not updating / since …"). The pill
+            // sits on the title's line instead and the line and detail take the row's whole width under it; its 48 dp
+            // target bleeds into the row's padding, so the title's line keeps its height.
+            if (pillShown && label != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                    HealthFixPill(label, onFix)
+                }
+            } else {
+                Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            }
             Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "health-line") { l ->
                 // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
                 os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary,
@@ -345,21 +360,21 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
                 }
             }
         }
-        if (onOpen != null && !(showFix && row.fixLabel != null)) {
+        if (onOpen != null && !pillShown) {
             Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
         }
-        val label = row.fixLabel
-        if (showFix && label != null) {
-            Box(
-                // Walk-through A32: the pill is drawn inside a whole 48 dp tall target.
-                Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-                    .clickable(role = Role.Button, onClick = onFix)
-                    .minTouch().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-            ) {
-                Text(label, style = MekaType.itemMeta, color = Meka.colors.accent)
-            }
-        }
+    }
+}
+
+/** A Health row's Reconnect / Fix pill: drawn its own size, inside a whole 48 dp tall target (walk-through A32). */
+@Composable
+private fun HealthFixPill(label: String, onFix: () -> Unit) {
+    Box(
+        Modifier.minTouchInPlace().clickable(role = Role.Button, onClick = onFix)
+            .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+    ) {
+        Text(label, style = MekaType.itemMeta, color = Meka.colors.accent)
     }
 }
 

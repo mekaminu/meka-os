@@ -398,6 +398,10 @@ class WatchHealthScreensTest {
         val details = v.rows.mapNotNull { it.detail }
         ScreenShots.assertNoDotEndingALine(compose, name, details)
         ScreenShots.assertNoDotStartingALine(compose, name, details)
+        // Walk-through 2026-12-13, A7 (g8b 1): on the cover a part still broke inside itself beside the pill ("Off /
+        // switch it / on in Work mode", "Outlook sign-in expired / not updating / since …"); the pill sits on the
+        // title's line now, so each part of a line and detail stays whole.
+        ScreenShots.assertPartsWhole(compose, name, v.rows.map { it.line } + details)
         v.rows.forEach { r ->
             if (compose.onAllNodes(hasTestTag("health-line-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                 fail("$name: ${r.title}'s line isn't laid at its dots")
