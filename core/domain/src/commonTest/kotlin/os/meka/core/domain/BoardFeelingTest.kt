@@ -101,4 +101,34 @@ class BoardFeelingTest {
         assertEquals(mapOf(today to Feeling.GOOD), FeelingRules.decode("x;$today:GOOD;5:NOPE"))
         assertEquals("Tired · kept on this device for a week", FeelingRules.pickedLine(Feeling.TIRED))
     }
+
+    @Test
+    fun aTaskTiedToWorkOnlyMovesToAWorkDay() {
+        // Walk-through 2026-12-13, A6 (g6 3): "Gym before work" was offered Saturday. Friday has two already, so the
+        // weekend is lighter, but work-tied things go to the next work day; the other one still goes to Saturday.
+        val tasks = listOf(
+            task("gym", "Gym before work", scheduled = at(thu, 7)),
+            task("call", "Call bank", scheduled = at(thu, 12)),
+            task("f1", scheduled = at(fri, 9)), task("f2", scheduled = at(fri, 11)),
+        )
+        val o = FeelingRules.offer(board(tasks), Feeling.TIRED, today, cal)
+        val gym = o.moves.first { it.taskId == "gym" }
+        assertEquals("Mon", gym.dayLabel)
+        assertEquals(sat, o.moves.first { it.taskId == "call" }.toDay)
+        // His own work days decide when given: working Saturdays, it may go there.
+        val sats = FeelingRules.offer(board(tasks), Feeling.TIRED, today, cal, workDay = { CivilDate.isoDayOfWeek(it) == 6 })
+        assertEquals(sat, sats.moves.first { it.taskId == "gym" }.toDay)
+        // No work day ahead at all: it isn't offered, and the next thing is.
+        val none = FeelingRules.offer(board(tasks), Feeling.TIRED, today, cal, workDay = { false })
+        assertTrue(none.moves.none { it.taskId == "gym" }, none.line)
+        assertTrue(none.line.contains("Call bank"), none.line)
+    }
+
+    @Test
+    fun workTiedReadsTheTitle() {
+        listOf("Gym before work", "Run after work", "Drop the bike at work", "Book the commute pass", "Post at the office", "Work call prep")
+            .forEach { assertTrue(FeelingRules.workTied(it), it) }
+        listOf("Gym", "Complete feedbacks", "Fix the homework folder", "Order an office chair", "Workout")
+            .forEach { assertTrue(!FeelingRules.workTied(it), it) }
+    }
 }

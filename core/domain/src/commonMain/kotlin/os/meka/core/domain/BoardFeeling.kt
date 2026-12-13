@@ -39,6 +39,10 @@ data class FeelingOffer(
  *   then the lowest priority, then the last in his order — each to the lightest of the [AHEAD_DAYS] days after it that
  *   isn't stacking up and isn't past its due day (fewest open cards, counting the ones already offered; then the
  *   earliest). A proposal: nothing moves until he taps, with Undo.
+ * - **A task tied to work only moves to a work day** (walk-through 2026-12-13, A6, g6 3: "Gym before work" was offered
+ *   Saturday): a title that says "before work", "after work", "at work", the commute or the office ([workTied]) goes
+ *   only to a day [offer]'s `workDay` says he works (his Work mode days less bank holidays and leave; Mon–Fri when he
+ *   has none set), or isn't offered at all.
  * - **Stretched** offers the same, and also names one task that could wait on Someday (no due date, lowest priority).
  * - **Kept on this device only**, never synced or sent anywhere, and forgotten after [KEEP_DAYS] days ([encode]).
  */
@@ -61,8 +65,9 @@ object FeelingRules {
      */
     fun offer(
         board: WeekBoard, feeling: Feeling, today: Long, calendar: LocalCalendar,
-        nowMs: Long? = null, holding: Boolean = false,
+        nowMs: Long? = null, holding: Boolean = false, workDay: ((Long) -> Boolean)? = null,
     ): FeelingOffer {
+        val works: (Long) -> Boolean = workDay ?: { CivilDate.isoDayOfWeek(it) <= 5 }
         if (feeling == Feeling.GOOD) return FeelingOffer(feeling, "Good to hear. Tomorrow stays as it is.", emptyList())
         val tomorrow = today + 1
         val column = board.day(tomorrow)
@@ -74,6 +79,7 @@ object FeelingRules {
             val due = c.task.dueAtMs?.let(calendar::epochDayOf)
             val target = (tomorrow + 1..tomorrow + AHEAD_DAYS)
                 .filter { due == null || it <= due }
+                .filter { !workTied(c.title) || works(it) }
                 .mapNotNull { board.day(it) }
                 .filter { it.pressure == null && it.canDrop }
                 .minWithOrNull(compareBy<BoardDay>({ it.openCards.size + (added[it.epochDay] ?: 0) }, { it.epochDay }))
@@ -96,6 +102,14 @@ object FeelingRules {
             holdLine = if (hold) AlertHoldRules.offerLine(nowMs!!, calendar) else null,
         )
     }
+
+    private val WORK_TIED = Regex(
+        "\\b(before|after|at|to|for|from|during) work\\b|\\bcommut(e|ing)\\b|\\b(at|to|from|in) the office\\b|\\bwork (meeting|call|shift)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "Gym before work", "Run after work", "Pick up the post at the office": only on a day he works. */
+    fun workTied(title: String): Boolean = WORK_TIED.containsMatchIn(title)
 
     /** Tomorrow's movable cards, the first to go first. */
     fun candidates(day: BoardDay, tomorrow: Long, calendar: LocalCalendar): List<BoardCard> {

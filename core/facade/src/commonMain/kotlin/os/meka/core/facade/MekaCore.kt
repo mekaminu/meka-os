@@ -3270,12 +3270,23 @@ class MekaCore(
         val today = todayEpochDay()
         val log = os.meka.core.domain.FeelingRules.record(feelingLog(), today, feeling)
         runCatching { localStore.transaction { localStore.setLocalValue(os.meka.core.domain.FeelingRules.KEY, os.meka.core.domain.FeelingRules.encode(log)) } }
-        os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, today, ZoneCalendar(timeZone), nowMs(), holdingNow())
+        os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, today, ZoneCalendar(timeZone), nowMs(), holdingNow(), feelingWorkDay())
+    }
+
+    /**
+     * The days a work-tied task ("Gym before work") may move to on Tired/Stretched: his Work mode days less bank
+     * holidays and booked leave; null (Mon–Fri) while Work mode has no days set. Walk-through 2026-12-13, A6 (g6 3).
+     */
+    private suspend fun feelingWorkDay(): ((Long) -> Boolean)? {
+        val schedule = work.state(localClock(), todayEpochDay()).schedule
+        if ((1..7).none { schedule.worksOn(it) }) return null
+        val hours = os.meka.core.domain.WorkHours(schedule, bankHolidays.calendar(), leaveDays = leave.days())
+        return hours::isWorkDay
     }
 
     /** What Navilife offers for [feeling] now (the pane reopened), without keeping anything. */
     suspend fun feelingOffer(feeling: os.meka.core.domain.Feeling): os.meka.core.domain.FeelingOffer = onCore {
-        os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, todayEpochDay(), ZoneCalendar(timeZone), nowMs(), holdingNow())
+        os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, todayEpochDay(), ZoneCalendar(timeZone), nowMs(), holdingNow(), feelingWorkDay())
     }
 
     /**
@@ -3286,7 +3297,7 @@ class MekaCore(
     suspend fun lightenTomorrow(feeling: os.meka.core.domain.Feeling): String? = onCore {
         val cal = ZoneCalendar(timeZone)
         val today = cal.epochDayOf(nowMs())
-        val offer = os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, today, cal)
+        val offer = os.meka.core.domain.FeelingRules.offer(boardNow(), feeling, today, cal, workDay = feelingWorkDay())
         val undos = mutableListOf<os.meka.core.domain.BoardUndo>()
         val moved = mutableListOf<os.meka.core.domain.FeelingMove>()
         for (m in offer.moves) {
