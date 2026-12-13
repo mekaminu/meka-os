@@ -730,6 +730,25 @@ class TodayScreensTest {
         }
     }
 
+    /**
+     * Found and fixing week 8, A1 (g5a 3): the quiet day's NEXT tile said "18:30 · Swimming lesson" at 17:15 while its
+     * timeline's next row was "17:30 Commute home", and the empty and fasting days said the commute. The tile names
+     * whichever comes first on the timeline, here the commute home before the swim.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theQuietDaysNextTileIsTheCommuteBeforeTheSwim() {
+        val core = show(Fill.ONE)
+        val rows = core.today.value.timeline.rows
+        val home = rows.firstOrNull { it.id == "c-home" }
+        if (home == null) { fail("one: no commute home on the timeline"); return }
+        val swim = rows.indexOfFirst { it.kind == os.meka.core.domain.TimelineKind.EVENT }
+        if (swim in 0 until rows.indexOf(home)) fail("one: the fixture's swim comes before the commute home")
+        val node = compose.onNodeWithTag("header-tile-next", useUnmergedTree = true).fetchSemanticsNode("one: no NEXT tile")
+        val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+        val want = "Next: ${home.title} at ${home.time.substringBefore("–").trim()}."
+        if (said != want) fail("one: the NEXT tile said \"$said\", the timeline's next row is \"$want\"")
+    }
+
     /** The Today rebuild, slice 2b: TASKS · NEXT · MAIL under the greeting, with what the core says (no mail counted yet: two). */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theHeaderTilesSayTheDayAtAGlance() {

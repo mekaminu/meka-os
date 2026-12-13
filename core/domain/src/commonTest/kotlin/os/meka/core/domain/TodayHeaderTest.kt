@@ -60,6 +60,36 @@ class TodayHeaderTest {
         )))
         assertEquals("17:30", home.value)
         assertEquals("Commute home", home.line)
+        assertEquals("r-Commute home", TodayHeaderRules.nextRow(DayTimeline.EMPTY.copy(rows = listOf(row(TimelineKind.COMMUTE, "17:30–18:50", "Commute home"))))?.id)
+    }
+
+    /**
+     * Found and fixing week 8, A1 (g5a 3): on the quiet day at 17:15 the tile said "18:30 · Swimming lesson" over a
+     * timeline whose next row was "17:30 Commute home", while the empty day said "17:30 · Commute home". Whichever
+     * comes first on the timeline is next; an event before the commute still leads.
+     */
+    @Test
+    fun theCommuteHomeIsNextWhenItComesBeforeTheNextEvent() {
+        val quiet = DayTimeline.EMPTY.copy(rows = listOf(
+            row(TimelineKind.WORK, "09:00–17:30", "Work", running = true),
+            row(TimelineKind.NOW, "17:15", "Now"),
+            row(TimelineKind.COMMUTE, "17:30–18:50", "Commute home"),
+            row(TimelineKind.GAP, "18:50", "Free at home"),
+            row(TimelineKind.EVENT, "18:30–19:15", "Swimming lesson"),
+        ))
+        val t = TodayHeaderRules.nextTile(quiet)
+        assertEquals("17:30", t.value)
+        assertEquals("Commute home", t.line)
+        assertEquals("Next: Commute home at 17:30.", t.spoken)
+        assertEquals("r-Commute home", TodayHeaderRules.nextRow(quiet)?.id)
+        // A call on now still leads the commute after it.
+        val call = TodayHeaderRules.nextTile(DayTimeline.EMPTY.copy(rows = listOf(
+            row(TimelineKind.EVENT, "17:00–17:45", "Call with Priya", running = true),
+            row(TimelineKind.NOW, "17:15", "Now"),
+            row(TimelineKind.COMMUTE, "17:30–18:50", "Commute home"),
+        )))
+        assertEquals("Now", call.value)
+        assertEquals("Call with Priya", call.line)
     }
 
     /**

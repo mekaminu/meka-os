@@ -56,16 +56,21 @@ object TodayHeaderRules {
     }
 
     /**
-     * The row the NEXT tile names and opens: the first timed event or booked session still on the timeline (not a
-     * planned task, work or the commute); null when nothing else is on today. Both apps open its event from the tile.
+     * The row the NEXT tile names and opens: the first timed event, booked session or commute still on the timeline, in
+     * the timeline's own order (not a planned task or work); null when nothing else is on today. Both apps open its event
+     * from the tile (a commute has none, so it opens nothing).
+     *
+     * Found and fixing week 8, A1 (g5a 3): the commute counted only once no event was left, so a quiet day at 17:15 said
+     * "18:30 · Swimming lesson" over a timeline whose next row was "17:30 Commute home", while the empty and fasting days
+     * said "17:30 · Commute home". Whichever comes first is next.
      */
     fun nextRow(timeline: DayTimeline): TimelineRow? =
-        timeline.rows.firstOrNull { it.kind == TimelineKind.EVENT || it.kind == TimelineKind.SESSION }
+        timeline.rows.firstOrNull { it.kind == TimelineKind.EVENT || it.kind == TimelineKind.SESSION || it.kind == TimelineKind.COMMUTE }
 
     fun nextTile(timeline: DayTimeline): HeaderTile {
         // With no event left, the commute home still on the schedule is next (walk-through 2026-11-15, A5: "Free ·
-        // nothing else today" sat over "17:30 Commute home").
-        val row = nextRow(timeline) ?: timeline.rows.firstOrNull { it.kind == TimelineKind.COMMUTE }
+        // nothing else today" sat over "17:30 Commute home"); and with one later, the commute still comes first.
+        val row = nextRow(timeline)
             ?: return HeaderTile(HeaderTileKind.NEXT, NEXT, FREE, NOTHING_ELSE, "Next: nothing else today.")
         val title = row.title.trim().ifEmpty { "Your next event" }
         if (row.running) return HeaderTile(HeaderTileKind.NEXT, NEXT, NOW, title, "Now: $title.")
