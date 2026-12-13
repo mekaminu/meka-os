@@ -58,18 +58,52 @@ class DayListTest {
         )
         val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = true)
         assertEquals(listOf("19:15", "19:30", "21:30"), v.rows.map { it.time })
-        assertEquals(listOf(null, null, "Dinner with Grandma Rose 20:00–21:30"), v.rows.map { it.breakBefore })
+        // Week 8 A1 (g4a 2): the first row names the lesson it waits for, however short the wait ("Fit times from
+        // 19:15" is explained); rows that run straight on say nothing.
+        assertEquals(listOf("Swimming lesson 18:30–19:15", null, "Dinner with Grandma Rose 20:00–21:30"), v.rows.map { it.breakBefore })
         // A time already gone today (the 12:00 window cleaner at 19:10) runs from now in the plan, so the rows after it
-        // follow on: only the dinner is named, not the swimming lesson (CI's DayListScreensTest caught this).
+        // follow on: only the first row's wait and the dinner are named (CI's DayListScreensTest caught this).
         val withPast = DayListRules.view(
             day(listOf(card(task("c", "Pay the window cleaner", 15), time = "12:00")) + cards, today = true, busy = busy), hm(19, 7), timesOn = true,
         )
-        assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), withPast.rows.mapNotNull { it.breakBefore })
+        assertEquals(listOf("Swimming lesson 18:30–19:15", "Dinner with Grandma Rose 20:00–21:30"), withPast.rows.mapNotNull { it.breakBefore })
         // Times off: no times, so no jumps to explain.
         assertTrue(DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = false).rows.all { it.breakBefore == null })
         // A gap nothing busy explains (a task of his own at 22:30) says nothing.
         val held = DayListRules.view(day(listOf(card(task("r", "Read", 30), time = "22:30")), today = true), hm(19, 7), timesOn = true)
         assertNull(held.rows.single().breakBefore)
+    }
+
+    /**
+     * Found and fixing week 8, A1 (g4a 2): Wednesday at 19:10 showed only the dinner, never work, the commute, the call
+     * or the swimming lesson, yet offered "Fit times from 19:15". The first row now says what was on earlier and what it
+     * waits for; another day says nothing about "earlier".
+     */
+    @Test
+    fun todaysFirstRowSaysWhatWasOnEarlierAndWhatItWaitsFor() {
+        val busy = listOf(
+            DayBusy(hm(8, 10), hm(9), title = DayListRules.TO_WORK),
+            DayBusy(hm(9), hm(17, 30), work = true, title = DayListRules.WORK),
+            DayBusy(hm(14), hm(14, 30), title = "Call with Priya"),
+            DayBusy(hm(17, 30), hm(18, 20), title = DayListRules.HOME),
+            DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"),
+            DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"),
+        )
+        val cards = listOf(card(task("n", "Pay the nursery", 15, area = "money")), card(task("s", "Call the school", 15, area = "family")))
+        val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = true)
+        assertEquals(hm(19, 15), v.fitFrom)
+        assertEquals(
+            "Earlier: Journey to work, Work, Call with Priya + 1 more · Swimming lesson 18:30–19:15",
+            v.rows.first().breakBefore,
+        )
+        assertNull(v.rows[1].breakBefore)
+        // Nothing over yet and nothing in the way: nothing said.
+        assertNull(DayListRules.view(day(cards, today = true), hm(7), timesOn = true).rows.first().breakBefore)
+        // Another day: no "Earlier".
+        val other = DayListRules.view(day(cards, busy = busy), hm(19, 7), timesOn = true)
+        assertTrue(other.rows.mapNotNull { it.breakBefore }.none { it.startsWith("Earlier") })
+        assertEquals(null, DayListRules.earlierLine(emptyList()))
+        assertEquals("Earlier: Work", DayListRules.earlierLine(listOf(DayBusy(hm(9), hm(17), title = "Work"), DayBusy(hm(10), hm(11)))))
     }
 
     /** A14 (g4a 7): on an office day the first task after work names work and the journey home, and Work tasks don't. */

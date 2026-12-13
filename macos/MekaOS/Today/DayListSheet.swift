@@ -285,7 +285,8 @@ struct DayListRowView: View {
             // Found and fixing week 6, A14 (g4a 7): a jump in the times says what is in the way, above the row it holds
             // back ("Dinner with Grandma Rose 20:00–21:30").
             if let b = row.breakBefore {
-                Text(b).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(2)
+                // Week 8 A1 (g4a 2): the first row's line also says what was on earlier today, so up to three lines.
+                Text(b).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(3)
                     .padding(.leading, 22 + MekaSpace.xs + MekaSpace.xxs)
                     .padding(.top, MekaSpace.xs)
             }

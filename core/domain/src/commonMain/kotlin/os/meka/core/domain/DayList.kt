@@ -267,6 +267,18 @@ object DayListRules {
         }.sortedBy { it.startMinute }
     }
 
+    /** How many of the day's earlier stretches [earlierLine] names before "+ N more". */
+    const val EARLIER_MAX = 3
+
+    /** "Earlier: Journey to work, Work, Call with Priya + 1 more"; null when nothing named is over yet. */
+    fun earlierLine(earlier: List<DayBusy>): String? {
+        val titles = earlier.sortedBy { it.startMinute }.mapNotNull { it.title }.distinct()
+        if (titles.isEmpty()) return null
+        val shown = titles.take(EARLIER_MAX).joinToString(", ")
+        val more = titles.size - EARLIER_MAX
+        return "Earlier: $shown" + if (more > 0) " + $more more" else ""
+    }
+
     /** [from] pushed past every busy stretch it falls in (for [area]; null area: past all of them). */
     internal fun pastBusy(from: Int, busy: List<DayBusy>, area: BoardArea? = null, all: Boolean = true): Int {
         var at = from
@@ -341,8 +353,11 @@ object DayListRules {
             )
         }
         // With times showing, the open rows read as the day runs (stable for ties); done ones stay at the foot.
+        // Found and fixing week 8, A1 (g4a 2): today the first open row also says what has already been on (work, the
+        // commute, the call), so the list doesn't read as an empty day that only starts at 19:15.
+        val earlier = if (day.isToday) busy.filter { it.title != null && it.endMinute <= base } else emptyList()
         val rows = if (!timesOn) built else withBreaks(
-            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy, starts,
+            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy, starts, earlier,
         ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)
@@ -373,23 +388,36 @@ object DayListRules {
      * with nothing on the list between 19:45 and 21:30: the dinner at 20:00 was in the way, but the Day list didn't say.
      * Each open row (in time order, from [from]) whose start comes [GAP_MIN] or more after the row before it ends gets the
      * busy stretches in that gap that hold it back as its [DayListRow.breakBefore] (at most two, then "+ N more").
+     *
+     * Found and fixing week 8, A1 (g4a 2): at 19:10 on Wednesday the list offered "Fit times from 19:15" and its first
+     * row sat at 19:15 with nothing said: the swimming lesson running to 19:15 was a 5 minute gap, under [GAP_MIN]. The
+     * first row now names whatever holds it back from [from] however short the wait, and, after "Earlier:", the
+     * [earlier] stretches already over today ([earlierLine]), so work, the commute and the call aren't hidden either.
      */
-    internal fun withBreaks(open: List<DayListRow>, from: Int, busy: List<DayBusy>, starts: Map<String, Int?> = emptyMap()): List<DayListRow> {
+    internal fun withBreaks(
+        open: List<DayListRow>, from: Int, busy: List<DayBusy>, starts: Map<String, Int?> = emptyMap(),
+        earlier: List<DayBusy> = emptyList(),
+    ): List<DayListRow> {
         // The plan's own starts: a time already gone today (the 12:00 window cleaner at 19:10) still shows 12:00 but runs
         // in the plan from now, so it fills that slot rather than leaving a gap the swimming lesson seems to explain.
         fun at(r: DayListRow): Int? = starts[r.id] ?: minuteOf(r.time)
         var clock = from
         val breaks = mutableMapOf<String, String>()
-        open.filter { at(it) != null }.sortedBy { at(it) }.forEach { r ->
+        val timed = open.filter { at(it) != null }.sortedBy { at(it) }
+        timed.forEachIndexed { i, r ->
             val start = at(r)!!
-            if (start - clock >= GAP_MIN) {
+            val first = i == 0
+            val parts = mutableListOf<String>()
+            if (first) earlierLine(earlier)?.let(parts::add)
+            if (start - clock >= GAP_MIN || (first && start > clock)) {
                 val gap = busy.filter { it.label != null && it.blocks(r.area) && it.startMinute < start && it.endMinute > clock }
                 if (gap.isNotEmpty()) {
                     val shown = gap.take(2).mapNotNull { it.label }
                     val more = gap.size - shown.size
-                    breaks[r.id] = (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
+                    parts += (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
                 }
             }
+            if (parts.isNotEmpty()) breaks[r.id] = parts.joinToString(" · ")
             clock = maxOf(clock, start + lengthOf(r.card))
         }
         return open.map { r -> breaks[r.id]?.let { r.copy(breakBefore = it) } ?: r }

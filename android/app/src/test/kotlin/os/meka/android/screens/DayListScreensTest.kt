@@ -171,9 +171,14 @@ class DayListScreensTest {
         // jump now names the dinner that is in the way, and only that row does.
         val view = core.dayList(core.weekBoard.value, core.weekBoard.value.todayEpochDay, timesOn = true)!!
         val breaks = view.rows.mapNotNull { it.breakBefore }
-        assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), breaks, "$name: the jump to 21:30 isn't explained")
-        until { shows(breaks.single()) }
-        assertTrue(shows(breaks.single()), "$name: the dinner's line isn't drawn above the row after it")
+        // Found and fixing week 8, A1 (g4a 2): the first row also says what was on earlier (the call with Priya among it) and
+        // the swimming lesson it waits for, so "Fit times from 19:15" is explained; after it, only the dinner.
+        val opening = view.rows.first().breakBefore
+        assertTrue(opening != null && opening.startsWith("Earlier:") && "Swimming lesson 18:30–19:15" in opening, "$name: the first row doesn't say what was on: $opening")
+        assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), breaks.drop(1), "$name: the jump to 21:30 isn't explained")
+        until { shows(breaks.last()) }
+        assertTrue(shows(breaks.last()), "$name: the dinner's line isn't drawn above the row after it")
+        assertTrue(shows("Swimming lesson 18:30–19:15"), "$name: the first row's line isn't drawn")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))
         assertWordsWhole("$name-added")
 

@@ -521,10 +521,11 @@ private fun DayListRowView(
             .graphicsLayer { translationY = grip?.dy ?: 0f; scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift },
     ) {
     // Found and fixing week 6, A14 (g4a 7): a jump in the times (19:45 to 21:30) says what is in the way, in one quiet
-    // line above the row it holds back, lined up with the titles.
+    // line above the row it holds back, lined up with the titles. Week 8 A1 (g4a 2): the first row's line also says
+    // what was on earlier today, so it may take a third line.
     r.breakBefore?.let { b ->
         Text(
-            b, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            b, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = MekaSpace.touch, top = MekaSpace.xs, end = MekaSpace.xs).testTag(DAY_LIST_BREAK_TAG),
         )
     }
