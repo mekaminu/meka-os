@@ -310,6 +310,7 @@ class CarScreensTest {
         val name = "car-by-hand"
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         val car = CarRules.ENTITY_ID
+        val startBay = ParkingStore.spots(context)[car]?.label ?: fail("$name: no bay to start with")
         assertTouchTargets(name)
 
         // The timer: +15 min, then Stop timer and Undo.
@@ -359,6 +360,13 @@ class CarScreensTest {
         until { ParkingStore.spots(context)[car]?.label == "Level 2 · Row B" }
         if (ParkingStore.spots(context)[car]?.label != "Level 2 · Row B") fail("$name: Done on the bay field kept \"${ParkingStore.spots(context)[car]?.label}\"")
         ScreenShots.assertShows(compose, name, "Level 2 · Row B")
+        // Walk-through 2026-12-13 A8 (g13a 5, "Car by-hand parks on another level"): the bay is tried, then the start's
+        // bay is typed back, so the shot's car is parked where One's is and differs only by +15 min and Diesel.
+        reach(name, bay, "bay field")[0].performTextInput(startBay.lowercase().replace(" · ", " "))
+        until { false }
+        compose.onAllNodes(bay)[0].performImeAction()
+        until { ParkingStore.spots(context)[car]?.label == startBay }
+        if (ParkingStore.spots(context)[car]?.label != startBay) fail("$name: typing the bay back kept \"${ParkingStore.spots(context)[car]?.label}\"")
 
         // Drove off, then Undo.
         reach(name, hasContentDescription("${ParkingRules.DROVE_OFF}: ", substring = true) and hasClickAction(), "Drove off")[0]
@@ -369,6 +377,7 @@ class CarScreensTest {
         reach(name, undo, "Undo after Drove off")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { ParkingStore.spots(context)[car] != null }
         if (ParkingStore.spots(context)[car] == null) fail("$name: Undo didn't put the spot back")
+        if (ParkingStore.spots(context)[car]?.label != startBay) fail("$name: the shot's car is parked at \"${ParkingStore.spots(context)[car]?.label}\", not One's $startBay")
 
         // The Dates card's All dates opens the dates.
         val tapsBefore = datesTapped
