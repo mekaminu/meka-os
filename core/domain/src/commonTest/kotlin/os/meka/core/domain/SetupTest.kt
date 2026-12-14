@@ -189,10 +189,11 @@ class SetupTest {
 
     @Test
     fun whatCouldntBeReadIsNeverTicked() {
-        val v = SetupRules.view(facts(server = null, accounts = null, ai = null, connected = false, device = fold.copy(notificationsAllowed = null)))
+        // Connected, but the server didn't answer: "Couldn't check", never a tick.
+        val v = SetupRules.view(facts(server = null, accounts = null, ai = null, device = fold.copy(notificationsAllowed = null)))
         listOf("calendar.google", "calendar.outlook", "calendar.editing", "calls.number", "messages.ai", "voice.natural", "weather", "trains.status", "mac", "device.notifications")
             .forEach { k -> assertEquals(SetupState.UNKNOWN, v.step(k).state, k) }
-        assertEquals(SetupState.TODO, v.step("device.connected").state)
+        assertEquals(SetupState.TODO, SetupRules.view(facts(connected = false)).step("device.connected").state)
         assertEquals(SetupState.UNKNOWN, SetupRules.view(facts(ai = AskRules.STATUS_UNKNOWN)).step("messages.ai").state)
         // An older server that doesn't count Macs.
         assertEquals(SetupState.UNKNOWN, SetupRules.view(facts(server = server.copy(macs = null))).step("mac").state)
@@ -205,6 +206,32 @@ class SetupTest {
         assertEquals(SetupState.LATER, off.step("messages.ai").state)
         // The device's own voice counts as chosen.
         assertEquals("The device's own voice", SetupRules.view(facts(voiceChosen = MekaVoiceRules.DEVICE)).step("voice.picked").line)
+    }
+
+    @Test
+    fun aDeviceNotYetConnectedWaitsOnConnectingNotAnOutage() {
+        // Walk-through 2026-12-13 A8 (g10 5): a fresh phone, not connected yet, read "17 couldn't be checked" as if
+        // Navilife's server were down. What only the server can answer waits on connecting, as the recovery key does.
+        val fresh = SetupDevice(mac = false, notificationsAllowed = false, batteryExempt = false, notificationAccess = false, callRoleHeld = false,
+            people = PeopleLists(), watch = RequestWatch())
+        val v = SetupRules.view(
+            facts(device = fresh, server = null, accounts = null, ai = null, connected = false, callAssistantOn = false, voiceMessageSeen = false, voiceChosen = null),
+            SetupRecovery(null), SetupScreenSaver(false), CommuteSetting(80, 80),
+        )
+        listOf("calendar.google", "calendar.outlook", "calendar.editing", "calls.number", "messages.ai", "voice.natural", "weather", "trains.status", SetupRules.TRAVEL_KEY, "mac", SetupRules.RECOVERY_KEY)
+            .forEach { k ->
+                assertEquals(SetupState.LATER, v.step(k).state, k)
+                assertEquals(SetupRules.AFTER_CONNECTING, v.step(k).line, k)
+            }
+        assertTrue(v.steps.none { it.state == SetupState.UNKNOWN }, v.steps.filter { it.state == SetupState.UNKNOWN }.joinToString { it.key })
+        assertFalse(v.summary.contains("couldn't"), v.summary)
+        assertTrue(v.summary.startsWith("${v.toDo} steps left"), v.summary)
+        assertEquals(SetupState.TODO, v.step("device.connected").state)
+        // The same rows as a connected phone.
+        assertEquals(SetupRules.view(facts(), SetupRecovery(null), SetupScreenSaver(false), CommuteSetting(80, 80)).steps.map { it.key }, v.steps.map { it.key })
+        // The Mac too: its server steps wait on connecting.
+        val mac = SetupRules.view(facts(device = this.mac, server = null, accounts = null, ai = null, connected = false))
+        assertTrue(mac.steps.none { it.state == SetupState.UNKNOWN }, mac.summary)
     }
 
     @Test

@@ -94,6 +94,16 @@ object SetupRules {
     const val TRAVEL_TITLE = "Travel times"
     const val TRAVEL_ADD_KEY = "Add the Google key · save it on Navilife's server as meka-os-dev/maps/google (steps on the build board)"
     private const val COULDNT = "Couldn't check"
+    const val AFTER_CONNECTING = "After connecting this device"
+
+    /**
+     * A step only Navilife's server can answer, with no answer (walk-through 2026-12-13 A8, g10 5): before this device is
+     * connected there was nothing to ask, so it waits on connecting ([SetupState.LATER], "After connecting this device"),
+     * as the recovery key's step does; "Couldn't check" is kept for a connected device whose server didn't answer. The
+     * empty page read "17 couldn't be checked", an outage, on a phone that simply hadn't connected yet.
+     */
+    private fun unanswered(f: SetupFacts, key: String, title: String): SetupStep =
+        if (f.connected) SetupStep(key, title, COULDNT, SetupState.UNKNOWN) else SetupStep(key, title, AFTER_CONNECTING, SetupState.LATER)
 
     fun view(f: SetupFacts): SetupView = view(f, null)
 
@@ -206,9 +216,9 @@ object SetupRules {
     private fun calendars(f: SetupFacts): List<SetupStep> {
         val accounts = f.accounts
             ?: return listOf(
-                SetupStep("calendar.google", "Google calendar", COULDNT, SetupState.UNKNOWN),
-                SetupStep("calendar.outlook", "Outlook calendar", COULDNT, SetupState.UNKNOWN),
-                SetupStep("calendar.editing", "Calendar editing", COULDNT, SetupState.UNKNOWN),
+                unanswered(f, "calendar.google", "Google calendar"),
+                unanswered(f, "calendar.outlook", "Outlook calendar"),
+                unanswered(f, "calendar.editing", "Calendar editing"),
             )
         fun account(provider: String, key: String, title: String): SetupStep {
             val signed = accounts.filter { it.provider == provider }
@@ -245,7 +255,7 @@ object SetupRules {
     private fun calls(f: SetupFacts): List<SetupStep> {
         val number = CallScreeningRules.assistantNumber ?: "Navilife's number"
         val service = when (f.server?.calls) {
-            null -> SetupStep("calls.number", "Navilife's number", COULDNT, SetupState.UNKNOWN)
+            null -> unanswered(f, "calls.number", "Navilife's number")
             // Walk-through A29: with no number known the line read "Navilife's number takes messages for you" under its own label.
             true -> SetupStep("calls.number", "Navilife's number", numberLine(CallScreeningRules.assistantNumber), SetupState.DONE)
             false -> SetupStep("calls.number", "Navilife's number", "The phone service isn't set up on Navilife's server yet", SetupState.LATER)
@@ -289,7 +299,7 @@ object SetupRules {
             false -> SetupStep("messages.access", "WhatsApp and texts", "Give Navilife notification access so it can read them", SetupState.TODO, SetupFix.NOTIFICATION_ACCESS, "Allow")
         }
         val ai = when {
-            f.ai == null || f.ai == AskRules.STATUS_UNKNOWN -> SetupStep("messages.ai", "Navilife's AI", COULDNT, SetupState.UNKNOWN)
+            f.ai == null || f.ai == AskRules.STATUS_UNKNOWN -> unanswered(f, "messages.ai", "Navilife's AI")
             f.ai.canAsk -> SetupStep("messages.ai", "Navilife's AI", "On · drafts replies and spots requests", SetupState.DONE)
             else -> SetupStep("messages.ai", "Navilife's AI", f.ai.line, SetupState.LATER)
         }
@@ -308,7 +318,7 @@ object SetupRules {
 
     private fun voice(f: SetupFacts): List<SetupStep> {
         val natural = when (f.server?.speech) {
-            null -> SetupStep("voice.natural", "Natural voice", COULDNT, SetupState.UNKNOWN)
+            null -> unanswered(f, "voice.natural", "Natural voice")
             true -> SetupStep("voice.natural", "Natural voice", naturalVoiceLine(f.server), SetupState.DONE)
             false -> SetupStep("voice.natural", "Natural voice", "Not set up on Navilife's server · the device's own voice speaks", SetupState.LATER)
         }
@@ -335,13 +345,13 @@ object SetupRules {
     private fun places(f: SetupFacts): List<SetupStep> {
         val accounts = f.accounts
         val weather = when {
-            accounts == null -> SetupStep("weather", "Weather", COULDNT, SetupState.UNKNOWN)
+            accounts == null -> unanswered(f, "weather", "Weather")
             accounts.any { it.provider == "weather" } -> SetupStep("weather", "Weather", weatherLine(f.homePlace, f.workPlace), SetupState.DONE)
             else -> SetupStep("weather", "Weather", "Not fetched yet · it starts with Navilife's server", SetupState.LATER)
         }
         val route = RouteRules.route()
         val lines = when {
-            accounts == null -> SetupStep("trains.status", "Train lines", COULDNT, SetupState.UNKNOWN)
+            accounts == null -> unanswered(f, "trains.status", "Train lines")
             // Rule 13, release 2 slice 6: the lines are About you's Train route, never the code's.
             route == null -> SetupStep("trains.status", "Train lines", RouteRules.NO_ROUTE, SetupState.LATER)
             accounts.any { it.provider == "lines" } -> SetupStep("trains.status", "Train lines", RouteRules.setupLine(route), SetupState.DONE)
@@ -351,7 +361,7 @@ object SetupRules {
         // Weekend football, slice 2b: drive times with traffic once the server has its Google key.
         val travel = accounts?.firstOrNull { it.provider == TravelRules.PROVIDER }
         val drive = when {
-            accounts == null -> SetupStep(TRAVEL_KEY, TRAVEL_TITLE, COULDNT, SetupState.UNKNOWN)
+            accounts == null -> unanswered(f, TRAVEL_KEY, TRAVEL_TITLE)
             travel == null -> SetupStep(TRAVEL_KEY, TRAVEL_TITLE, "Not on Navilife's server yet · football keeps the time you set last", SetupState.LATER)
             travel.status == TravelRules.STATUS_OFF -> SetupStep(TRAVEL_KEY, TRAVEL_TITLE, TRAVEL_ADD_KEY, SetupState.TODO)
             else -> SetupStep(TRAVEL_KEY, TRAVEL_TITLE, "Drive times to football with traffic, from Google", SetupState.DONE)
@@ -382,7 +392,7 @@ object SetupRules {
     /** The recovery key's step: made, used (make a new one), not made, or couldn't be read. */
     fun recoveryStep(connected: Boolean, status: RecoveryKeyRules.Status?): SetupStep {
         val title = "Recovery key"
-        if (!connected) return SetupStep(RECOVERY_KEY, title, "After connecting this device", SetupState.LATER)
+        if (!connected) return SetupStep(RECOVERY_KEY, title, AFTER_CONNECTING, SetupState.LATER)
         return when (status?.state) {
             null -> SetupStep(RECOVERY_KEY, title, COULDNT, SetupState.UNKNOWN)
             RecoveryKeyRules.Status.READY -> SetupStep(RECOVERY_KEY, title, "Made · 24 words on paper get you back in if both devices are lost", SetupState.DONE)
@@ -394,7 +404,7 @@ object SetupRules {
     private fun mac(f: SetupFacts): SetupStep {
         if (f.device.mac) return SetupStep("mac", "Mac", "This Mac", SetupState.DONE)
         return when (val macs = f.server?.macs) {
-            null -> SetupStep("mac", "Mac", COULDNT, SetupState.UNKNOWN)
+            null -> unanswered(f, "mac", "Mac")
             0 -> SetupStep("mac", "Mac", "Install Navilife on your Mac (tools/install-mac.sh) and connect it", SetupState.TODO)
             else -> SetupStep("mac", "Mac", if (macs == 1) "Connected" else "$macs Macs connected", SetupState.DONE)
         }

@@ -31,7 +31,6 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.AiStatusView
-import os.meka.core.domain.BedsideDreamRules
 import os.meka.core.domain.CommuteSetting
 import os.meka.core.domain.DotBreak
 import os.meka.core.domain.HealthAccount
@@ -78,13 +77,20 @@ class SetupScreensTest {
     private val ai = AiStatusView("On · £1.20 of £20 this month", lit = false, canAsk = true)
 
     private fun view(fill: Fill): SetupView = when (fill) {
+        // Walk-through 2026-12-13 A8 (g10 5): empty is a fresh Fold not connected yet. The phone reads its own settings
+        // (nothing allowed yet), and what only Navilife's server can say waits on connecting; it read "17 couldn't be
+        // checked", an outage, from settings the app always reads.
         Fill.EMPTY -> SetupRules.view(
             SetupFacts(
-                device = SetupDevice(mac = false), connected = false, server = null, accounts = null, ai = null,
+                device = SetupDevice(
+                    mac = false, notificationsAllowed = false, batteryExempt = false, notificationAccess = false, callRoleHeld = false,
+                    people = PeopleLists(), watch = RequestWatch(),
+                ),
+                connected = false, server = null, accounts = null, ai = null,
                 callAssistantOn = false, voiceMessageSeen = false, voiceChosen = null, nowMs = now,
             ),
             // The app always passes the commute (MEKA's guess until set), so the empty page has it too (walk-through A11).
-            SetupRecovery(null), SetupScreenSaver(null), CommuteSetting(80, 80),
+            SetupRecovery(null), SetupScreenSaver(false), CommuteSetting(80, 80),
         )
         Fill.ONE -> SetupRules.view(
             SetupFacts(
@@ -205,11 +211,12 @@ class SetupScreensTest {
         if (onScreen(SetupRules.ON_THE_FOLD)) fail("$name: says \"${SetupRules.ON_THE_FOLD}\" on the Fold")
         when (fill) {
             Fill.EMPTY -> {
-                // Of the steps that couldn't be checked only the screen saver's (Android's own setting) has a button;
-                // the ones done in Navilife (Work mode, the voice) keep theirs.
-                val unknown = v.steps.filter { it.state == SetupState.UNKNOWN && SetupRules.hasButton(it) }.map { it.key }
-                if (unknown != listOf(BedsideDreamRules.SETUP_KEY)) fail("$name: buttons on unchecked steps $unknown")
-                if (!onScreen("Couldn't check")) fail("$name: doesn't say what couldn't be checked")
+                // Walk-through 2026-12-13 A8 (g10 5): not connected yet is never an outage: no "couldn't check" anywhere,
+                // the head leads with what's left, and the server's steps wait on connecting.
+                if (onScreen("Couldn't check") || v.summary.contains("couldn't")) fail("$name: reads as an outage (${v.summary})")
+                if (!v.summary.startsWith("${v.toDo} steps left")) fail("$name: the head doesn't lead with what's left (${v.summary})")
+                if (!onScreen(SetupRules.AFTER_CONNECTING)) fail("$name: doesn't say the server's steps wait on connecting")
+                if (!onScreen("Connect this device to Navilife's server")) fail("$name: doesn't say to connect")
             }
             Fill.ONE -> {
                 if (v.toDo < 8) fail("$name: a fresh Fold has only ${v.toDo} steps to do")
