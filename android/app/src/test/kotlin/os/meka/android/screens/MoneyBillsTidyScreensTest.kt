@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -173,10 +174,29 @@ class MoneyBillsTidyScreensTest {
         assertTrue(showsText("Statement balance, e.g."), "the card's sheet has no fields")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet")
+        // Walk-through 2026-12-13 A7: the heading sits above the form and Done whole at the sheet's foot, on screen,
+        // with only the form between them scrolling; no placeholder takes a second line.
+        run {
+            val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+            val sheet = compose.onNodeWithTag("money-card-sheet").fetchSemanticsNode().boundsInRoot
+            val title = compose.onNodeWithTag("money-card-sheet-title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val body = compose.onNodeWithTag("money-card-sheet-body").fetchSemanticsNode().boundsInRoot
+            val done = compose.onNodeWithTag("money-card-sheet-done", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue(title.bottom <= body.top + 1f, "the heading overlaps the form ($title vs $body)")
+            assertTrue(done.top >= body.bottom - 1f, "Done sits inside the scrolling form ($done vs $body)")
+            assertTrue(done.bottom <= sheet.bottom + 1f && done.bottom <= screen.bottom + 1f, "Done is cut at the foot ($done, sheet $sheet)")
+            assertTrue(done.height >= 47f * compose.density.density, "Done isn't whole: ${done.height}")
+            val lineH = with(compose.density) { os.meka.android.designsystem.MekaType.body.lineHeight.toPx() }
+            cv.rows.first().fields.forEach { f ->
+                val n = compose.onNode(hasText(os.meka.android.ask.moneyShown(f.shown)) and hasAnyAncestor(hasTestTag("money-card-sheet")), useUnmergedTree = true)
+                    .fetchSemanticsNode().boundsInRoot
+                assertTrue(n.height < lineH * 1.5f, "\"${f.shown}\" wraps in its field (${n.height} px)")
+            }
+        }
         // Walk-through A28: the card sheet's lines and hints wrap whole (no lone "due", "one)" or "on Plan)", no "0% / ends").
         val card = cv.rows.first()
         val sheetLines = listOfNotNull(card.dueLine, card.kindLine, card.paidLine, card.statementLine, card.useLine, card.promoLine,
-            card.feesLine, MoneyCards.FOOT) + card.fields.map { if (it.value.isEmpty()) it.hint else "${it.label} · now ${it.value}" }
+            card.feesLine, MoneyCards.FOOT) + card.fields.map { it.shown }
         ScreenShots.assertNoLoneWords(compose, "cover-dark-card-sheet", sheetLines)
         ScreenShots.assertNoDotEndingALine(compose, "cover-dark-card-sheet", sheetLines)
         // Walk-through A32: Charge card and Not a card are pills inside whole 48 dp targets; Charge card says if it's on.

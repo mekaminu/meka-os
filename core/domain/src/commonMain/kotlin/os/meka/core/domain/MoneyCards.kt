@@ -51,7 +51,18 @@ data class MoneyCard(
 }
 
 /** A typed field on a card ([MoneyCards.FIELDS]): its key, label, hint and what's kept now ([value], blank for nothing). */
-data class MoneyCardField(val key: String, val label: String, val hint: String, val value: String)
+data class MoneyCardField(val key: String, val label: String, val hint: String, val value: String) {
+    /**
+     * Walk-through 2026-12-13 A7 (the card sheet's placeholders wrapped on the cover): what the empty field shows, its
+     * [hint] while nothing is saved, else "Statement balance · £640". Kept to [MoneyCards.FIELD_SHOWN_MAX] characters so
+     * it stays on the field's one line at the cover's width (the field is a one-line pill).
+     */
+    val shown: String get() = when {
+        value.isEmpty() -> hint
+        label.endsWith(" the") -> "$label $value"
+        else -> "$label · $value"
+    }
+}
 
 /**
  * One card on the Money screen: [dueLine] (lit when due within three days and not paid), [statementLine],
@@ -97,6 +108,9 @@ object MoneyCards {
     const val CREDIT = "credit"
     const val CHARGE = "charge"
     const val HEAD = "CARDS"
+    /** The longest a card field's [MoneyCardField.shown] may be: one line of the field at the cover's width. */
+    const val FIELD_SHOWN_MAX = 29
+
     const val FOOT = "From what you type off each statement · a reminder 3 days before each payment and before 0% ends · Navilife never pays anything"
     const val OFFER_FIRST = "Is one of these a card? Mark it to keep its due date, minimum and limit here:"
     const val OFFER_MORE = "Another card:"
@@ -256,10 +270,10 @@ object MoneyCards {
         MoneyCardField(STATEMENT, "Statement balance", "Statement balance, e.g. £640", c.statementPence?.let(::fmt).orEmpty()),
         MoneyCardField(MINIMUM, "Minimum payment", "Minimum payment, e.g. £25", c.minPence?.let(::fmt).orEmpty()),
         MoneyCardField(DUE, "Due on the", "Due on the… e.g. 23rd", c.dueDayOfMonth?.let { ordinal(it) }.orEmpty()),
-        MoneyCardField(LIMIT, "Credit limit", if (c.charge) "Spending limit, if it has one" else "Credit limit, e.g. £2,000", c.limitPence?.let(::fmt).orEmpty()),
-        MoneyCardField(PROMO, "0% ends", "0% ends, e.g. 1 Feb 2027 (if it has one)", c.promoEndDay?.let { MoneyRules.dayMonth(it) }.orEmpty()),
+        MoneyCardField(LIMIT, "Credit limit", if (c.charge) "Spending limit (if any)" else "Credit limit, e.g. £2,000", c.limitPence?.let(::fmt).orEmpty()),
+        MoneyCardField(PROMO, "0% ends", "0% ends, e.g. 1 Feb 2027", c.promoEndDay?.let { MoneyRules.dayMonth(it) }.orEmpty()),
     ) + if (c.charge) emptyList() else listOf(
-        MoneyCardField(APR, "APR", "APR, e.g. 24.9% (for Clear my cards)", c.aprBp?.let(::aprText).orEmpty()),
+        MoneyCardField(APR, "APR", "APR, e.g. 24.9%", c.aprBp?.let(::aprText).orEmpty()),
     )
 
     fun ordinal(n: Int): String = "$n" + when {

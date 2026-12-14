@@ -234,22 +234,32 @@ internal fun <T : Any> MoneyDetailSheet(
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
                     .then(if (floats) Modifier else Modifier.navigationBarsPadding())
-                    .padding(MekaSpace.m)
                     .testTag(tag),
-                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                Text(name, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                content(it)
+                // Walk-through 2026-12-13 A7 (the card sheet's heading crowded its form and its Done was cut at the foot):
+                // the heading stays at the top and Done at the foot, and only the form between them scrolls, so a long
+                // sheet (a card's six fields) always shows what it is and how to finish it.
+                Text(name, style = MekaType.nowTitle, color = Meka.colors.textPrimary,
+                    modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = MekaSpace.xs)
+                        .semantics { heading() }.testTag("$tag-title"))
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        .padding(horizontal = MekaSpace.m).testTag("$tag-body"),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                ) {
+                    content(it)
+                }
                 if (quietDone) Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
+                    Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs, bottom = MekaSpace.xs).fillMaxWidth()
+                        .clip(RoundedCornerShape(MekaRadius.pill))
                         .clickable(role = Role.Button, onClick = onClose).minTouch().padding(MekaSpace.xs).testTag("$tag-done"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(done, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 } else Box(
-                    Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                    Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.s, bottom = MekaSpace.m).fillMaxWidth()
+                        .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                         .clickable(role = Role.Button, onClick = onClose).minTouch().padding(MekaSpace.xs).testTag("$tag-done"),
                     contentAlignment = Alignment.Center,
                 ) {

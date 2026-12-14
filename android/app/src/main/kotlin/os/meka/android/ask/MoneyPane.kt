@@ -2423,8 +2423,9 @@ private fun CardDetails(
         }
         SheetSaid(said)
         c.fields.forEach { f ->
-            val hint = if (f.value.isEmpty()) f.hint else "${f.label} · now ${f.value}"
-            // Walk-through A28: a hint wraps whole ("(if it has one)", "(for Clear my cards)" never leave a word alone).
+            // Walk-through 2026-12-13 A7: the core keeps what a field shows to its one line at the cover's width
+            // ("0% ends, e.g. 1 Feb 2027", "Statement balance · £640"), so a placeholder never wraps inside its pill.
+            val hint = f.shown
             Field(moneyShown(hint), description = hint, value = texts[f.key] ?: "", onValue = { t -> texts = texts + (f.key to t) }) { t ->
                 texts = texts - f.key
                 onField(f.key, t)

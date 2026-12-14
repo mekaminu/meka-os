@@ -753,7 +753,7 @@ struct MoneySheet: View {
     /// One of a card's typed fields (split out of `card` so the type checker keeps up, 2026-10-17 nightly).
     private func cardField(cardId: String, _ f: MoneyCardField) -> some View {
         let key: String = cardId + "|" + f.key
-        let prompt: String = f.value.isEmpty ? f.hint : f.label + " · now " + f.value
+        let prompt: String = f.shown
         let text: Binding<String> = Binding(get: { cardTexts[key] ?? "" }, set: { cardTexts[key] = $0 })
         return TextField(prompt, text: text)
             .textFieldStyle(.roundedBorder)

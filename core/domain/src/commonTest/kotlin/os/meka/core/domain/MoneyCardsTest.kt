@@ -192,4 +192,21 @@ class MoneyCardsTest {
         assertEquals(listOf(MoneyBill("Credit card", d(10, 19), 64_000)), MoneyCards.bills(listOf(credit), today))
         assertTrue(MoneyCards.bills(listOf(credit.copy(statementPence = 0)), today).isEmpty())
     }
+
+    /** Walk-through 2026-12-13 A7: the card sheet's placeholders wrapped on the cover; each now fits the field's one line. */
+    @Test
+    fun everyFieldShowsOneShortLineEmptyOrSaved() {
+        val empty = MoneyCard("a-new", "Platinum Card", MoneyCards.CREDIT)
+        val full = credit.copy(statementPence = 1_234_56, limitPence = 12_000_00, aprBp = 2490, promoEndDay = d(12, 30))
+        val shown = listOf(empty, empty.copy(kind = MoneyCards.CHARGE), full, charge)
+            .flatMap { MoneyCards.row(it, today, emptyList()).fields.map { f -> f.shown } }
+        shown.forEach { assertTrue(it.length <= MoneyCards.FIELD_SHOWN_MAX, "\"$it\" is ${it.length} characters") }
+        assertTrue("0% ends, e.g. 1 Feb 2027" in shown)
+        assertTrue("APR, e.g. 24.9%" in shown)
+        assertTrue("Spending limit (if any)" in shown)
+        val saved = MoneyCards.row(credit, today, emptyList()).fields.associate { it.key to it.shown }
+        assertEquals("Statement balance · £640", saved[MoneyCards.STATEMENT])
+        assertEquals("Due on the 19th", saved[MoneyCards.DUE])
+        assertEquals("APR, e.g. 24.9%", saved[MoneyCards.APR])
+    }
 }
