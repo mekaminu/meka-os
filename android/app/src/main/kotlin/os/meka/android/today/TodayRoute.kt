@@ -1635,11 +1635,11 @@ private fun SplitToday(
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 val half = MekaSpace.gutter / 2
                 val leftClip by remember {
-                    derivedStateOf<Int?> {
+                    derivedStateOf<os.meka.core.domain.TopWhole.Clip?> {
                         if (leftState.isScrollInProgress || !leftState.canScrollBackward) return@derivedStateOf null
                         val info = leftState.layoutInfo
                         val spans = info.visibleItemsInfo.map { os.meka.core.domain.PinnedHead.Span(it.offset, it.offset + it.size, false) }
-                        os.meka.core.domain.TopWhole.rest(spans, 0, fadePx, info.viewportEndOffset - info.viewportStartOffset).clipAt
+                        os.meka.core.domain.TopWhole.rest(spans, 0, fadePx, info.viewportEndOffset - info.viewportStartOffset).clip
                     }
                 }
                 val leftHide = topHideAlpha(leftClip, reduced)
@@ -1647,7 +1647,9 @@ private fun SplitToday(
                     state = leftState,
                     modifier = Modifier.weight(TodayColumnsRules.LEFT_SHARE).fillMaxHeight()
                         .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
-                            topHide = { leftClip?.toFloat() ?: 0f }, topHideAlpha = { leftHide.value }) { leftState.canScrollBackward }
+                            topHide = { leftClip?.at?.toFloat() ?: 0f }, topHideAlpha = { leftHide.value },
+                            topFadeOff = { if (leftClip?.fade == false) leftHide.value else 0f }) { leftState.canScrollBackward }
+                        .topWholeClip(leftClip?.takeIf { leftHide.value >= 1f })
                         .testTag(TODAY_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = MekaSpace.gutter, end = half, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -1674,7 +1676,7 @@ private fun SplitToday(
                     }
                 }
                 val headTop = rightRest.headTop
-                val rightClip = rightRest.clipAt
+                val rightClip = rightRest.clip
                 val rightHide = topHideAlpha(rightClip, reduced)
                 Box(Modifier.weight(1f - TodayColumnsRules.LEFT_SHARE).fillMaxHeight().clipToBounds()) {
                 LazyColumn(
@@ -1682,7 +1684,9 @@ private fun SplitToday(
                     modifier = Modifier.fillMaxSize()
                         .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
                             topInset = { os.meka.core.domain.PinnedHead.fadeStart(rightRest.headTop, headPx).toFloat() },
-                            topHide = { rightRest.clipAt?.toFloat() ?: 0f }, topHideAlpha = { rightHide.value }) { rightState.canScrollBackward }
+                            topHide = { rightRest.clip?.at?.toFloat() ?: 0f }, topHideAlpha = { rightHide.value },
+                            topFadeOff = { if (rightRest.clip?.fade == false) rightHide.value else 0f }) { rightState.canScrollBackward }
+                        .topWholeClip(rightClip?.takeIf { rightHide.value >= 1f })
                         .testTag(TODAY_RIGHT_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = half, end = MekaSpace.gutter, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -1718,13 +1722,19 @@ private fun SplitToday(
  * catalogue's plain fade.
  */
 @Composable
-private fun topHideAlpha(clip: Int?, reduced: Boolean): androidx.compose.runtime.State<Float> {
+private fun topHideAlpha(clip: os.meka.core.domain.TopWhole.Clip?, reduced: Boolean): androidx.compose.runtime.State<Float> {
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(clip) {
         if (clip == null) alpha.snapTo(0f) else alpha.animateTo(1f, MekaMotion.appear(reduced))
     }
     return alpha.asState()
 }
+
+/** Week 8 A7 (g5a 4): the line (px from the column's top) a column at rest leaves undrawn above, for the shot checks. */
+internal val TopWholeClipKey = androidx.compose.ui.semantics.SemanticsPropertyKey<os.meka.core.domain.TopWhole.Clip>("TopWholeClip")
+
+private fun Modifier.topWholeClip(clip: os.meka.core.domain.TopWhole.Clip?): Modifier =
+    if (clip == null) this else semantics { this[TopWholeClipKey] = clip }
 
 /** The Schedule's rows in the open Fold's right column (the keys TodaySlot.TIMELINE lays). */
 private fun isScheduleKey(key: Any): Boolean = (key as? String)?.let {

@@ -44,7 +44,8 @@ fun Modifier.footFade(): Modifier = this
  * Found and fixing week 8, A7 (g5a 2): [topInset] (px) clears a band at the top for a label pinned over the list (core
  * PinnedHead) and starts the fade under it, so rows dissolve below the label, never through it. 0 for none.
  * Found and fixing week 8, A7 (g5a 4): [topHide] (px) clears everything above it, at [topHideAlpha] (0–1), so a column
- * at rest starts on a whole item (core TopWhole). 0 for none.
+ * at rest starts on a whole item (core TopWhole). 0 for none. [topFadeOff] (0–1) turns the top fade off at rest when a
+ * tall card is kept whole (TopWhole.Clip.fade false). 0 keeps the fade.
  */
 fun Modifier.edgeFades(
     more: () -> Boolean = { true },
@@ -53,6 +54,7 @@ fun Modifier.edgeFades(
     topInset: () -> Float = { 0f },
     topHide: () -> Float = { 0f },
     topHideAlpha: () -> Float = { 1f },
+    topFadeOff: () -> Float = { 0f },
     scrolled: () -> Boolean,
 ): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -63,14 +65,17 @@ fun Modifier.edgeFades(
             val inset = topInset().coerceIn(0f, size.height / 2)
             if (inset > 0f) drawRect(Color.Transparent, topLeft = Offset.Zero, size = Size(size.width, inset), blendMode = BlendMode.Clear)
             val topFade = topDp.dp.toPx().coerceAtMost(size.height / 2)
+            // Week 8 A7 (g5a 4): [topFadeOff] (0–1) lifts the fade toward none, so a tall card kept at rest is crisp.
+            val off = topFadeOff().coerceIn(0f, 1f)
+            fun lift(a: Float) = a.coerceIn(0f, 1f) + (1f - a.coerceIn(0f, 1f)) * off
             val brush = if (topStops != null && topStops.size >= 2) {
                 val last = (topStops.size - 1).toFloat()
                 Brush.verticalGradient(
-                    *Array(topStops.size) { i -> (i / last) to Color.Black.copy(alpha = topStops[i].coerceIn(0f, 1f)) },
+                    *Array(topStops.size) { i -> (i / last) to Color.Black.copy(alpha = lift(topStops[i])) },
                     startY = inset, endY = inset + topFade,
                 )
             } else {
-                Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = inset, endY = inset + topFade)
+                Brush.verticalGradient(0f to Color.Black.copy(alpha = lift(0f)), 1f to Color.Black, startY = inset, endY = inset + topFade)
             }
             drawRect(
                 brush = brush,

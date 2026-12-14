@@ -310,17 +310,18 @@ class TodayScreensTest {
         // Found and fixing week 5, A12: on the open Fold each column, scrolled to its end, dissolves what slid under the
         // header's habit chips instead of slicing it ("Fix the gate latch", Up next's buttons, 09:00 Work).
         if (compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().isNotEmpty()) {
-            assertTrue("$name: the left column never scrolled, so nothing was checked",
-                ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG))
-            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, pinnedTag = PINNED_HEAD_TAG)
-            // Slice 44: the eased fade leaves no dim stub ("60 min") in the first 24 dp of a column at rest.
-            ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG, bandDp = 24f, maxDiff = 64)
-            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = 24f, maxDiff = 64, pinnedTag = PINNED_HEAD_TAG)
-            // Found and fixing week 8, A7 (g5a 4): at rest no ghost half-card sits across the fade's lower edge: the whole
-            // band (under the pinned label on the right) is the page's colour, the first card below it whole (core TopWhole).
-            val band = os.meka.core.domain.TodayColumnsRules.TOP_FADE_DP.toFloat()
-            ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG, bandDp = band, maxDiff = 24)
-            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = band, maxDiff = 24, pinnedTag = PINNED_HEAD_TAG)
+            // Found and fixing week 8, A7 (g5a 4): at rest a scrolled column starts on a whole item (core TopWhole): what sat
+            // in the fade's band is undrawn, the page's colour down to the line; where a column keeps its fade (nothing in
+            // the band, or a tall card cut at its top), the fade's checks below hold as before.
+            listOf(TODAY_LIST_TAG, TODAY_RIGHT_LIST_TAG).forEach { tag ->
+                if (assertClearAbove(name, tag)) return@forEach
+                if (tag == TODAY_LIST_TAG) assertTrue("$name: the left column never scrolled, so nothing was checked",
+                    ScreenShots.assertTopDissolves(compose, name, tag))
+                else ScreenShots.assertTopDissolves(compose, name, tag, pinnedTag = PINNED_HEAD_TAG)
+                // Slice 44: the eased fade leaves no dim stub ("60 min") in the first 24 dp of a column at rest.
+                ScreenShots.assertTopDissolves(compose, name, tag, bandDp = 24f, maxDiff = 64,
+                    pinnedTag = PINNED_HEAD_TAG.takeIf { tag == TODAY_RIGHT_LIST_TAG })
+            }
         }
         val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
         val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -564,8 +565,10 @@ class TodayScreensTest {
         if (rows.size < 3) fail("$name: only ${rows.size} Schedule rows on screen")
         // Week 8 A7 (g5a 4): at rest a scrolled column leaves its fade's band undrawn (core TopWhole); the rows drawn start
         // below it, so the gaps are read between those.
-        val bandEnd = if (pinnedBottom > 0f) pinnedBottom + os.meka.core.domain.TodayColumnsRules.TOP_FADE_DP *
-            ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density else 0f
+        val bandEnd = if (name.startsWith("inner")) {
+            val list = compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNode()
+            list.config.getOrNull(os.meka.android.today.TopWholeClipKey)?.let { list.boundsInRoot.top + it.at } ?: 0f
+        } else 0f
         rows.filter { it.top >= bandEnd }.zipWithNext().filter { (a, b) -> b.top - a.bottom >= 4f && kotlin.math.abs(a.left - b.left) < 1f }.forEach { (a, b) ->
             val y = (a.bottom + (b.top - a.bottom) / 4f).toInt()
             val inGap = shot.getPixel((a.left + 4f).toInt(), y)
@@ -609,6 +612,37 @@ class TodayScreensTest {
         if (pinned == null) return fail("$name: the Schedule's label scrolled away and nothing is pinned in its place")
         val head = pinned.boundsInRoot
         if (head.top < column.top - 0.5f) fail("$name: the pinned Schedule label is cut at the column's top")
+    }
+
+    /**
+     * Found and fixing week 8, A7 (g5a 4): a column at rest that leaves its top undrawn (core TopWhole) shows only the
+     * page's colour from its top (or from under the pinned label) down to that line, so no ghost half-card sits there.
+     * False when the column keeps its fade (nothing was left undrawn).
+     */
+    private fun assertClearAbove(name: String, tag: String): Boolean {
+        val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        val clip = node.config.getOrNull(os.meka.android.today.TopWholeClipKey) ?: return false
+        val shot = compose.onNodeWithTag("screen").captureToImage().asAndroidBitmap()
+        val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
+        val b = node.boundsInRoot
+        val pinned = compose.onAllNodesWithTag(PINNED_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.boundsInRoot?.takeIf { tag == TODAY_RIGHT_LIST_TAG }
+        val from = (pinned?.bottom ?: b.top).toInt().coerceAtLeast(0)
+        val to = (b.top + clip.at).toInt().coerceAtMost(shot.height)
+        val left = b.left.toInt().coerceAtLeast(0)
+        val right = b.right.toInt().coerceAtMost(shot.width)
+        for (y in from until to) {
+            val bg = shot.getPixel(left + 1, y)
+            for (x in left until right) {
+                val p = shot.getPixel(x, y)
+                val d = maxOf(kotlin.math.abs(android.graphics.Color.red(p) - android.graphics.Color.red(bg)),
+                    kotlin.math.abs(android.graphics.Color.green(p) - android.graphics.Color.green(bg)),
+                    kotlin.math.abs(android.graphics.Color.blue(p) - android.graphics.Color.blue(bg)))
+                if (d > 24) fail("$name: $tag draws something ${(y - b.top) / density} dp from its top, above the whole item it " +
+                    "starts on at rest (${clip.at / density} dp; x $x differs from the background by $d)")
+            }
+        }
+        return true
     }
 
     private fun assertScheduleLabelWrapsAtDots(name: String, label: String) {
