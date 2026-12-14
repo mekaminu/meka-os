@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.border
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,7 +174,9 @@ private fun AutonomyRowView(row: AutonomyRow, modifier: Modifier, onAction: () -
                 .then(if (!row.onItsOwn && !row.locked) Modifier.border(1.5.dp, Meka.colors.textTertiary, CircleShape) else Modifier),
         )
         Column(Modifier.weight(1f)) {
-            Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = Meka.colors.textPrimary)
+            // Found and fixing week 8, A7 (g9b 1): laid for its width, so "Renewals / and promises from mail" reads
+            // "Renewals and promises / from mail".
+            EasedText(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "autonomy-line") { l ->
                 Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
             }

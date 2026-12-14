@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
@@ -93,11 +94,13 @@ internal fun NotifyChoiceRowView(
             // beside "Not written · 4 ideas") was squeezed to a four-line column; stacked, the title has the row's width
             // and what's written reads under it.
             Column(Modifier.weight(1f)) {
-                Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
+                EasedText(row.title, style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
                 Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
-            Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
+            // Found and fixing week 8, A7 (g10 6): the title is laid for its width, so a hold never leaves its first word alone
+            // ("Weekends / and bank holidays" reads "Weekends and bank / holidays").
+            EasedText(row.title, style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
             Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1)
         }
         // A row that can't be chosen now (Family's reminder whose task is off) is dimmed, with no › and no sheet.

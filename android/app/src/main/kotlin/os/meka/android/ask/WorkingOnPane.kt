@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -351,7 +352,8 @@ internal fun JobCard(
             .testTag("errand-card"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        Text(LoneWordGlue.kept(j.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+        // Found and fixing week 8, A7: laid for its width, so a hold never leaves an errand's first word alone on its line.
+        EasedText(j.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(LoneWordGlue.kept(j.status), style = MekaType.caption,
             color = if (j.needsYou) Meka.colors.accent else Meka.colors.textSecondary)
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,

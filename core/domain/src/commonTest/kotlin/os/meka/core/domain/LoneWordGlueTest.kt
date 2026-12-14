@@ -372,6 +372,42 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aRowTitleNeverBreaksAfterItsFirstWordWhenPlainWordsFitTwoLines() {
+        // Found and fixing week 8, A7 (g9b 1, g10 6): "Renewals / and promises from mail", "Weekends / and bank holidays":
+        // a hold took every word but the first down, so the top line was one word.
+        // Eased for the width, each reads as plain words wrap.
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        val cases = listOf(
+            "Renewals and promises from mail" to 22,
+            "Weekends and bank holidays" to 18,
+        )
+        for ((title, width) in cases) {
+            val held = LoneWordGlue.kept(title)
+            // Kept alone, the top line is the first word or two and the rest one held run.
+            assertEquals(2, lines(width)(held), "$title: $held")
+            val eased = LoneWordGlue.eased(title, lines(width))
+            assertEquals(2, lines(width)(eased), "$title: $eased")
+            assertTrue(eased != held, "$title at $width: $held")
+            assertEquals(title, DateGlue.plain(eased))
+            // Its top line holds more than its first word, as plain words would lay it.
+            var top = ""
+            for (w in eased.split(' ')) {
+                if (top.isEmpty()) top = w else if (top.length + 1 + w.length <= width) top = "$top $w" else break
+            }
+            assertTrue(DateGlue.plain(top).count { it == ' ' } >= 1, "$title at $width: top line \"$top\" (held: $held)")
+            // Wide enough for one line: exactly as kept.
+            assertEquals(held, LoneWordGlue.eased(title, lines(60)))
+        }
+    }
+
+    @Test
     fun aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot() {
         // Walk-through 2026-12-01, A20 (g3b 12): "3 office days · Alex and Sam off Fri ·" over "8 events · 1 due".
         val line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"

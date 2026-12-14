@@ -149,8 +149,8 @@ struct WorkingOnSheet: View {
         // Answer ("or tell me what to change") the quiet one after it.
         let copyLeads = j.copyLeads && canCopy && draft != nil
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(LoneWordGlue.shared.kept(line: j.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Found and fixing week 8, A7, as the Fold: laid for its width, so a hold never leaves the first word alone.
+            EasedText(text: j.title, font: MekaType.itemTitle, baseSize: 15).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(LoneWordGlue.shared.kept(line: j.status)).font(MekaType.caption)
                 .foregroundStyle(j.needsYou ? palette.accent : palette.textSecondary)

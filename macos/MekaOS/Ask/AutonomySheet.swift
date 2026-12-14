@@ -78,7 +78,9 @@ struct AutonomySheet: View {
                 .overlay { if off { Circle().strokeBorder(palette.textTertiary, lineWidth: 1.5) } }
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: row.onItsOwn)
             VStack(alignment: .leading, spacing: 0) {
-                Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                // Found and fixing week 8, A7 (g9b 1), as the Fold: the title is laid for its width, so a hold never leaves
+                // its first word alone ("Renewals / and promises from mail").
+                EasedText(text: row.title).foregroundStyle(palette.textPrimary)
                 Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
