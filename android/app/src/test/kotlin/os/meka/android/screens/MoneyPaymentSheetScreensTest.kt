@@ -352,6 +352,7 @@ class MoneyPaymentSheetScreensTest {
         settle()
         compose.onNode(field, useUnmergedTree = true).performImeAction()
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.cap != null }
+        settle()
         val cap = core.moneyView.value.ownRows.single().cap ?: fail("the cap didn't land")
         assertEquals("£10 of £15", cap.amount)
         assertTrue(shows("money-own-cap"), "the cap's bar didn't show in the sheet")
@@ -372,6 +373,12 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(bodyAfter.height >= bodyBefore.height - 1f,
             "the line with Undo took its room from the sheet's body: ${bodyBefore.height} px before, ${bodyAfter.height} px after")
         assertTrue(mergeChipsWholeInBody().isNotEmpty(), "no Merge chip shows whole in the sheet once the line with Undo shows")
+        // Found and fixing week 8, A7: with the line with Undo up, the body's lower edge cuts no row beside it: every Merge
+        // chip and Delete is drawn wholly inside the body or wholly beyond it (measured unclipped, so a chip sliced by the
+        // edge fails), and the cap's bar is drawn whole above them.
+        val targets = MoneyOwnCategories.mergeTargets(core.moneyView.value.ownCategories, own.id).map { "money-own-merge-${it.key}" }
+        for (tag in targets + "money-own-delete") assertNotCutByBody(tag, "cover-dark-own-category-cap")
+        assertDrawnWholeInBody("money-own-cap", "cover-dark-own-category-cap")
         // Found and fixing week 5, A12: the cap's line with Undo is a bar above Cancel · Save, not a line mid-sheet.
         val bar = compose.onNodeWithTag("money-own-said-bar").fetchSemanticsNode().boundsInRoot
         val foot = compose.onNodeWithTag("money-own-foot").fetchSemanticsNode().boundsInRoot
@@ -450,6 +457,27 @@ class MoneyPaymentSheetScreensTest {
         return compose.onAllNodes(chip, useUnmergedTree = true).fetchSemanticsNodes()
             .filter { it.boundsInRoot.height > 0f && it.boundsInRoot.top >= body.top - 1f && it.boundsInRoot.bottom <= body.bottom + 1f }
             .mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.toSet()
+    }
+
+    /** [tag]'s whole, unclipped box lies inside the sheet's body: nothing of it cut by the body's edges (week 8, A7). */
+    private fun assertDrawnWholeInBody(tag: String, shot: String) {
+        val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val top = node.positionInRoot.y
+        val bottom = top + node.size.height
+        assertTrue(node.size.height > 0 && top >= body.top - 1f && bottom <= body.bottom + 1f,
+            "$shot: $tag (top $top, bottom $bottom) isn't drawn whole in the sheet's body $body")
+    }
+
+    /** [tag] is drawn wholly inside the sheet's body or wholly beyond its edges, never sliced by one (week 8, A7). */
+    private fun assertNotCutByBody(tag: String, shot: String) {
+        val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val top = node.positionInRoot.y
+        val bottom = top + node.size.height
+        val inside = top >= body.top - 1f && bottom <= body.bottom + 1f
+        val beyond = bottom <= body.top + 1f || top >= body.bottom - 1f
+        assertTrue(inside || beyond, "$shot: the body's edge cuts $tag (top $top, bottom $bottom) in $body")
     }
 
     private fun assertWholeInBody(tag: String, shot: String) {

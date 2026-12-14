@@ -322,6 +322,18 @@ object MotionMath {
     fun footClear(bottomPaddingDp: Float): Boolean = bottomPaddingDp >= FOOT_FADE_DP
 
     /**
+     * Found and fixing week 8, A7: how far a scrolled body glides so its lower [edge] doesn't cut a row in two beside a
+     * bar (the Edit category sheet's line with Undo). [pieces] are the rows' (top, bottom), in the same pixels as [edge].
+     * A row the edge cuts comes into full view and the edge falls [gap] under it, in the space before the next row; never
+     * further than the body has left to scroll ([room]). 0 when the edge already falls between rows.
+     */
+    fun settleEdge(edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float): Float {
+        val cut = pieces.filter { (top, bottom) -> top < edge - 0.5f && bottom > edge + 0.5f }.maxOfOrNull { it.second }
+            ?: return 0f
+        return (cut - edge + gap).coerceIn(0f, room.coerceAtLeast(0f))
+    }
+
+    /**
      * Swipe actions (motion pass 2, feedback motion; catalogue "Swipe actions"): how far a row (or Needs you's card)
      * swiped [dxDp] sideways is towards arming, 0 → 1 at [MekaChoreography.swipeArmDistanceDp].
      */

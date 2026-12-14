@@ -317,6 +317,23 @@ class MotionMathTest {
         assertFalse(MotionMath.footClear(MekaSpace.s.value))
     }
 
+    /** Found and fixing week 8, A7: a body's lower edge beside the line with Undo never cuts a row in two. */
+    @Test
+    fun aBodysEdgeGlidesPastTheRowItCuts() {
+        // Merge chips rows 400–448 and 456–504; the hint 360–392.
+        val rows = listOf(360f to 392f, 400f to 448f, 456f to 504f)
+        // The edge at 420 cuts the first chips row: it glides 28 + the 4 px gap, so the edge falls between the rows.
+        assertEquals(32f, MotionMath.settleEdge(420f, rows, gap = 4f, room = 500f))
+        // Already in a gap: nothing moves; on a row's very edge counts as not cut.
+        assertEquals(0f, MotionMath.settleEdge(396f, rows, gap = 4f, room = 500f))
+        assertEquals(0f, MotionMath.settleEdge(448f, rows, gap = 4f, room = 500f))
+        // Never past what's left to scroll, and never backwards.
+        assertEquals(10f, MotionMath.settleEdge(420f, rows, gap = 4f, room = 10f))
+        assertEquals(0f, MotionMath.settleEdge(420f, rows, gap = 4f, room = -3f))
+        // Nothing to cut.
+        assertEquals(0f, MotionMath.settleEdge(420f, emptyList(), gap = 4f, room = 500f))
+    }
+
     @Test
     fun swipeColourDeepensAndIconPopsAtTheArmPoint() {
         assertEquals(96, MekaChoreography.swipeArmDistanceDp)

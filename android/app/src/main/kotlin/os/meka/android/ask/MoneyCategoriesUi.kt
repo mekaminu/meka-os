@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.toSize
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -53,6 +60,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -165,9 +173,26 @@ internal fun OwnCategorySheet(
                 // the body fades into the Cancel · Save foot too (walk-through week 5, A12: the name field's "Treats" showed
                 // its lower half under the head, the cap field's hint its top half over the foot, both with a hard edge).
                 val body = rememberScrollState()
+                // Found and fixing week 8, A7: when a write's line with Undo rises (the cap, Hide), the body's lower edge
+                // never cuts a row in two beside it. Once the cap's bar has finished growing, a row the edge cuts (a Merge
+                // chips row, Delete, the hint) glides up into full view, so the edge falls in the gap under it; while the
+                // bar shows, the body drops its bottom fade, so no half-faded chips sit against the bar (that read as the
+                // bar covering them). Reduced motion jumps rather than glides. His own scrolling is never taken over.
+                val pieces = remember { mutableMapOf<String, Rect>() }
+                val viewport = remember { arrayOf(Rect.Zero) }
+                val gapPx = with(LocalDensity.current) { MekaSpace.xs.toPx() } / 2f
+                fun Modifier.piece(key: String) = onGloballyPositioned { pieces[key] = Rect(it.positionInRoot(), it.size.toSize()) }
+                LaunchedEffect(said) {
+                    if (said == null) return@LaunchedEffect
+                    delay(MekaMotion.expandDurationMs.toLong() + OWN_SETTLE_EXTRA_MS)
+                    val by = MotionMath.settleEdge(viewport[0].bottom, pieces.values.map { it.top to it.bottom }, gapPx,
+                        (body.maxValue - body.value).toFloat())
+                    if (by > 0f) { if (reduced) body.scrollBy(by) else body.animateScrollBy(by) }
+                }
                 Column(
-                    Modifier.weight(1f, fill = false).fillMaxWidth().clipToBounds()
-                        .edgeFades(scrolled = { body.value > 0 }, more = { body.value < body.maxValue }).verticalScroll(body)
+                    Modifier.weight(1f, fill = false).fillMaxWidth()
+                        .onGloballyPositioned { viewport[0] = Rect(it.positionInRoot(), it.size.toSize()) }.clipToBounds()
+                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue }).verticalScroll(body)
                         .padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.m, top = MekaSpace.xs)
                         .testTag("money-own-body"),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -177,15 +202,15 @@ internal fun OwnCategorySheet(
                         title = MoneyOwnCategories.EDIT_TITLE, action = MoneyOwnCategories.SAVE,
                         startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, buttons = false, lookFolded = true,
                     )
-                    FlowRow(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    FlowRow(Modifier.padding(top = MekaSpace.xs).piece("hide"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         TripPill(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide",
                             description = MoneyOwnCategories.HIDE + if (r.hidden) ", on" else ", off") { onHide(!r.hidden) }
                     }
                     // Money, his categories in caps (2026-10-27): a monthly cap on this one, counting its payees.
                     Text(MoneyChallenges.OWN_CAP_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs))
+                        modifier = Modifier.padding(top = MekaSpace.xs).piece("cap-label"))
                     AnimatedContent(
-                        r.cap, label = "money-own-cap",
+                        r.cap, modifier = Modifier.piece("cap"), label = "money-own-cap",
                         transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
                         contentKey = { it != null },
                     ) { cap ->
@@ -197,15 +222,18 @@ internal fun OwnCategorySheet(
                         ) { onCap(it) }
                     }
                     Text(MoneyOwnCategories.MERGE_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs))
-                    Text(moneyShown(MoneyOwnCategories.MERGE_HINT), style = MekaType.caption, color = Meka.colors.textTertiary)
+                        modifier = Modifier.padding(top = MekaSpace.xs).piece("merge-label"))
+                    Text(moneyShown(MoneyOwnCategories.MERGE_HINT), style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.piece("merge-hint"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         for (t in MoneyOwnCategories.mergeTargets(own, r.id)) {
-                            TripPill(t.label, tag = "money-own-merge-${t.key}", description = "Merge ${r.name} into ${t.label}") { onMerge(t.key) }
+                            Box(Modifier.piece("merge-${t.key}")) {
+                                TripPill(t.label, tag = "money-own-merge-${t.key}", description = "Merge ${r.name} into ${t.label}") { onMerge(t.key) }
+                            }
                         }
                     }
                     AnimatedContent(
-                        asking, label = "money-own-delete",
+                        asking, modifier = Modifier.piece("delete"), label = "money-own-delete",
                         transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
                     ) { ask ->
                         if (!ask) Text(MoneyOwnCategories.DELETE, style = MekaType.itemMeta, color = Meka.colors.accent,
@@ -261,6 +289,9 @@ internal fun OwnCategorySheet(
         }
     }
 }
+
+/** After the cap's bar has grown, a frame or two more before the body settles its lower edge (week 8, A7). */
+private const val OWN_SETTLE_EXTRA_MS = 80L
 
 /** The Edit category sheet's tallest height without its undo bar; the bar adds its own height on top (week 7, A6). */
 private val OWN_SHEET_MAX = 680.dp
