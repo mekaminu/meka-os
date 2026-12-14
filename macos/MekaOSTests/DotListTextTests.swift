@@ -44,6 +44,20 @@ final class DotListTextTests: XCTestCase {
         }
     }
 
+    /// Found and fixing week 8, A7 (g4b 2): Study's "Welcome / and setup / 30 min" lets the small-word hold go so the
+    /// length joins the title's last line where it fits; it reads back whole and no line starts or ends on a dot.
+    func testAStudyRowsLengthJoinsItsTitlesLastLine() {
+        let line = "Welcome and setup · 30 min"
+        for width in stride(from: CGFloat(70), through: 240, by: 10) {
+            let laid = DotListLayout.laid(line, width: width, size: 15, glue: { LoneWordGlue.shared.measured(line: $0) })
+            XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+            for l in laid.components(separatedBy: "\n") {
+                let t = l.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "\u{00A0}")))
+                XCTAssertFalse(t.hasSuffix("·") || t.hasPrefix("·"), "\(width): \(laid)")
+            }
+        }
+    }
+
     /// Week 6, A20 (g3b 12): Shut down's tomorrow work line read "Work 09:00–15:30 · leave / 07:40 · home about 16:50";
     /// laid at its dots with each part held, "leave 07:40" never splits and no line ends or starts on a dot.
     func testTheWorkLineBreaksOnlyAtItsDots() {

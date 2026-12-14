@@ -277,6 +277,22 @@ object LoneWordGlue {
         return loose
     }
 
+    /**
+     * Found and fixing week 8, A7 (g4b 2): [glued] ([plain] as a glue drew it) with its small-word holds let go, one at a
+     * time from the end, then all of them: for a dot line whose next part only fits on this part's last line once a hold
+     * lets go (Study's "Welcome / and setup / 30 min" reads "Welcome and / setup · 30 min"). Dates, numbers, durations
+     * and quotes stay held. Empty when it holds no small word.
+     */
+    fun leadsLetGo(glued: String, plain: String): List<String> {
+        if (glued.length != plain.length) return emptyList()
+        val free = PhraseGlue.kept(plain)
+        if (free.length != glued.length) return emptyList()
+        val leads = glued.indices.filter { i -> glued[i] == NBSP && free[i] == ' ' && leadEnds(glued, i) }
+        if (leads.isEmpty()) return emptyList()
+        fun let(at: List<Int>) = glued.toCharArray().also { c -> at.forEach { c[it] = ' ' } }.concatToString()
+        return (leads.reversed().map { let(listOf(it)) } + let(leads)).distinct()
+    }
+
     /** True when the word ending just before [at] in [s] is a small leading word [leadsHeld] holds to the next ("+" never). */
     private fun leadEnds(s: String, at: Int): Boolean {
         val start = s.lastIndexOfAny(charArrayOf(' ', NBSP), at - 1) + 1
@@ -613,6 +629,8 @@ object EvenRows {
  */
 object DotBreak {
     const val BREAK = "\n"
+    /** The longest last part ([laid]) that may join a wrapped part's last line by letting a small-word hold go. */
+    const val SHORT_LAST = 10
     private val NBSP = LifeTileRules.GLUE[0]
 
     fun laid(line: String, lineCount: (String) -> Int, glue: (String) -> String = LoneWordGlue::measured): String {
@@ -621,12 +639,30 @@ object DotBreak {
         if (lineCount(whole) <= 1) return whole
         if (parts.size < 2) return eased(line, whole, lineCount)
         val lines = mutableListOf(mutableListOf(parts[0]))
-        fun drawn(ls: List<List<String>>) = ls.joinToString(BREAK) { l -> l.joinToString("$NBSP·$NBSP") { glue(it) } }
+        // A line's first part drawn with a small-word hold let go, so the part after it fits on its last line (A7, g4b 2).
+        val firsts = mutableMapOf<Int, String>()
+        fun drawn(ls: List<List<String>>, own: Map<Int, String> = firsts) = ls.withIndex().joinToString(BREAK) { (i, l) ->
+            l.withIndex().joinToString("$NBSP·$NBSP") { (j, part) -> own[i]?.takeIf { j == 0 } ?: glue(part) }
+        }
         for (p in parts.drop(1)) {
             val before = lineCount(drawn(lines))
             val trial = lines.map { it.toMutableList() }.also { it.last() += p }
             if (lineCount(drawn(trial)) == before) {
                 lines.last() += p
+                continue
+            }
+            // Found and fixing week 8, A7 (g4b 2): Study's "Welcome / and setup / 30 min" beside "Spreadsheets / refresher ·
+            // 45 min": a part alone on its line that wraps lets a small-word hold go when that puts the next part on its
+            // last line with no extra line ("Welcome and / setup · 30 min"), so a row's length sits where its sibling's does.
+            // Only a short last part (a length, a count): a place or a line of words still starts its own line.
+            val at = lines.lastIndex
+            val alone = lines[at].singleOrNull()
+            val short = p.length <= SHORT_LAST && p == parts.last()
+            val freed = if (!short || alone == null || firsts.containsKey(at) || lineCount(glue(alone)) < 2) null
+            else LoneWordGlue.leadsLetGo(glue(alone), alone).firstOrNull { f -> lineCount(drawn(trial, firsts + (at to f))) == before }
+            if (freed != null) {
+                lines.last() += p
+                firsts[at] = freed
             } else {
                 lines += mutableListOf(p)
             }
@@ -639,8 +675,9 @@ object DotBreak {
         // Found and fixing week 8, A7 (g5b 1): a part alone on its line that wraps is laid for its width as a title is, so
         // Week ahead's "Quarterly planning with / the design / and engineering leads" reads "Quarterly planning with the /
         // design and engineering leads".
-        return lines.joinToString(BREAK) { l ->
-            if (l.size == 1) eased(l[0], glue(l[0]), lineCount) else l.joinToString("$NBSP·$NBSP") { glue(it) }
+        return lines.withIndex().joinToString(BREAK) { (i, l) ->
+            if (l.size == 1) eased(l[0], glue(l[0]), lineCount)
+            else l.withIndex().joinToString("$NBSP·$NBSP") { (j, part) -> firsts[i]?.takeIf { j == 0 } ?: glue(part) }
         }
     }
 

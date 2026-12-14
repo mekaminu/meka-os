@@ -562,4 +562,41 @@ class LoneWordGlueTest {
         val title = "Quarterly planning with the design and engineering leads"
         assertEquals(LoneWordGlue.eased(title, lines(30)), DotBreak.laid(title, lines(30)))
     }
+
+    @Test
+    fun aWrappedPartLetsASmallWordGoSoItsShortLengthJoinsItsLastLine() {
+        // Found and fixing week 8, A7 (g4b 2): Study's Next 7 days read "Welcome / and setup / 30 min" over three lines
+        // beside "Spreadsheets / refresher · 45 min"; the length now sits on the title's last line in both.
+        fun lines(width: Int) = { s: String ->
+            s.split(DotBreak.BREAK).sumOf { l ->
+                var n = 1
+                var at = 0
+                for (w in l.split(' ')) {
+                    at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+                }
+                n
+            }
+        }
+        val welcome = "Welcome and setup · 30 min"
+        val laid = DotBreak.laid(welcome, lines(16))
+        assertEquals(2, lines(16)(laid), laid)
+        assertFalse(laid.contains(DotBreak.BREAK), laid)
+        assertEquals(welcome, DotBreak.plain(laid))
+        assertTrue(laid.endsWith("setup$nb·${nb}30${nb}min"), laid)
+        // The sibling row reads as before.
+        val sheets = "Spreadsheets refresher · 45 min"
+        assertEquals(2, lines(16)(DotBreak.laid(sheets, lines(16))))
+        // Wide enough for one line: exactly as the glue makes it.
+        assertEquals(LoneWordGlue.measured(welcome), DotBreak.laid(welcome, lines(40)))
+        // A place, a longer last part, still starts its own line.
+        val week = "Quarterly planning with the design and engineering leads · Harbour House"
+        assertTrue(DotBreak.laid(week, lines(30)).contains("${DotBreak.BREAK}Harbour House"))
+        // At every width it never takes more lines than before and reads back whole.
+        for (w in 10..40) {
+            val l = DotBreak.laid(welcome, lines(w))
+            assertEquals(welcome, DotBreak.plain(l), "$w")
+            assertTrue(lines(w)(l) <= 3, "$w: $l")
+        }
+        assertEquals(emptyList(), LoneWordGlue.leadsLetGo("Spreadsheets refresher", "Spreadsheets refresher"))
+    }
 }

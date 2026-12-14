@@ -560,6 +560,10 @@ class StudyScreensTest {
         compose.onAllNodes(ScreenShots.plainText("THIS WEEK")).assertCountEquals(0)
         ScreenShots.assertShows(compose, "cover-dark-this-week", "Welcome and setup · 30 min")
         ScreenShots.assertShows(compose, "cover-dark-this-week", "Evening · 1 h session")
+        // Found and fixing week 8, A7 (g4b 2): "Welcome / and setup / 30 min" took three lines beside "Spreadsheets /
+        // refresher · 45 min"; the length now sits on the title's last line, never on a line of its own.
+        val welcome = ScreenShots.texts(compose).filter { os.meka.core.domain.DotBreak.plain(it) == "Welcome and setup · 30 min" }
+        assertTrue(welcome.isNotEmpty() && welcome.none { it.contains(os.meka.core.domain.DotBreak.BREAK) }, "Welcome row: $welcome")
         // A15 (g4b 9): each row's lesson and place lines are never cut.
         val week = core.studyView.value.course(id)!!.week
         ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { os.meka.core.domain.LoneWordGlue.measured(it.lessons) } + week.map { it.place })
