@@ -62,7 +62,7 @@ import kotlin.test.fail
  * each on the Fold's cover and inner screens, Dark (and the full one in Light). Saved under `life-admin/` and read for
  * nonsense, cut lines, broken words, split dates, times and numbers, the pane's own lines leaving a word alone or
  * starting a line with a dot, every chip whole on one line and in view (they wrap, never scroll off the edge), and every
- * button answering a 48 dp touch. By hand: Sun moves the hour to Sunday; Skip this week skips it and Keep it keeps it;
+ * button answering a 48 dp touch. By hand: Skip this week skips it (the shot) and Keep it keeps it; Sun moves the hour to Sunday;
  * Turn off turns it off. Invented data only (rule 13).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -280,8 +280,9 @@ class LifeAdminScreensTest {
     }
 
     /**
-     * Works by hand: See all shows every job and Fewer folds it; the setting's row opens the chooser, where Sun moves the
-     * hour to Sunday; this week's row opens Skip this week, which skips it, and Keep it keeps it; a task's row opens Done,
+     * Works by hand: See all shows every job and Fewer folds it; this week's row opens Skip this week, which skips it (the
+     * shot, on Many's Saturday), and Keep it keeps it; the setting's row opens the chooser, where Sun moves the hour to
+     * Sunday; a task's row opens Done,
      * which ticks it off; Turn off in the chooser turns it off and the page is one blank card again.
      */
     private fun byHand(core: MekaCore) {
@@ -302,15 +303,10 @@ class LifeAdminScreensTest {
         tap(name, LifeAdminPageRules.FEWER, hasText("${LifeAdminPageRules.FEWER} ›"))
         turns()
 
-        tap(name, "the hour's setting", hasText(LifeAdminRules.everyLine(LifeAdminSetting(v().weekday, v().startMin))))
-        until { shows(hasTestTag(LIFE_ADMIN_HOUR_SHEET_TAG)) }
-        assertTouchTargets(name)
-        tap(name, "Sun", hasText("Sun") and hourSheet)
-        until { v().weekday == 7 }
-        if (v().weekday != 7) fail("$name: Sun left the hour on day ${v().weekday}")
-        closeSheet(hourSheet)
-
-        val week = v().thisWeek ?: fail("$name: no hour this week once it's on Sunday")
+        // Week 8 A8: the by-hand shot differs from Many only by what the hand did to this week's hour (skipped), so the
+        // hour stays on Many's Saturday for the shot; Sun is tried after it, once the shot is taken.
+        val manyDay = v().weekday
+        val week = v().thisWeek ?: fail("$name: no hour this week")
         tap(name, week.whenLine, hasText(week.whenLine) and !weekSheet)
         until { shows(hasTestTag(LIFE_ADMIN_WEEK_SHEET_TAG)) }
         tap(name, LifeAdminRules.SKIP_LABEL, hasText(LifeAdminRules.SKIP_LABEL) and weekSheet)
@@ -318,10 +314,11 @@ class LifeAdminScreensTest {
         if (!v().skipped) fail("$name: Skip this week left the hour booked")
         ScreenShots.awaitShows(compose, name, LifeAdminRules.KEEP_LABEL)
         closeSheet(weekSheet)
-        // Week 5 A11: the by-hand shot shows what the hand did (the hour moved to Sunday, this week skipped, the next
-        // hour beside it), not the one state again.
+        // Week 5 A11: the by-hand shot shows what the hand did (this week skipped, the next hour beside it), not the one
+        // state again.
         ScreenShots.awaitShows(compose, name, LifeAdminPageRules.SKIPPED_LINE)
-        // Week 6 A11: skipped, the next hour is Sun 1 Nov; car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct)
+        if (v().weekday != manyDay) fail("$name: skipping moved the hour from day $manyDay to day ${v().weekday}")
+        // Week 6 A11: skipped, the next hour is Sat 31 Oct; car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct)
         // fall due first, and the page says so on their rows and the next hour's.
         if (v().dueFirstCount != 2) fail("$name: ${v().dueFirstCount} jobs due before the next hour, not the two insurances")
         ScreenShots.awaitShows(compose, name, LifeAdminRules.dueFirstLine(2)!!)
@@ -333,6 +330,14 @@ class LifeAdminScreensTest {
         until { !v().skipped }
         if (v().skipped) fail("$name: Keep it left the hour skipped")
         closeSheet(weekSheet)
+
+        tap(name, "the hour's setting", hasText(LifeAdminRules.everyLine(LifeAdminSetting(v().weekday, v().startMin))))
+        until { shows(hasTestTag(LIFE_ADMIN_HOUR_SHEET_TAG)) }
+        assertTouchTargets(name)
+        tap(name, "Sun", hasText("Sun") and hourSheet)
+        until { v().weekday == 7 }
+        if (v().weekday != 7) fail("$name: Sun left the hour on day ${v().weekday}")
+        closeSheet(hourSheet)
 
         val task = v().jobs.first { it.kind == LifeAdminJobKind.TASK }
         tap(name, task.title, hasText(LoneWordGlue.kept(task.title)) and !jobSheet)
