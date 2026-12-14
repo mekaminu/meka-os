@@ -15,6 +15,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -166,7 +169,11 @@ fun BriefPane(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = MekaSpace.gutter, vertical = MekaSpace.l),
+        // Walk-through 2026-12-13 A7 (g5a 6): the foot clears the navigation bar, so Done never sits at the screen's edge.
+        contentPadding = PaddingValues(
+            start = MekaSpace.gutter, end = MekaSpace.gutter, top = MekaSpace.l,
+            bottom = MekaSpace.l + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
@@ -369,6 +376,8 @@ fun BriefPane(
 
         item(key = "got-it") {
             Column(Modifier.padding(top = MekaSpace.xl).animateItem().appear(rememberAppearance(6)), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Walk-through 2026-12-13 A7 (g5a 6): once read, one quiet "✓ Read for today" line over Done (as on the Mac),
+                // not a second ✓ pill that read as another button.
                 GotItCheck(visible = closing || v.seenToday)
                 Spacer(Modifier.height(MekaSpace.m))
                 if (!v.seenToday && !closing) {
@@ -387,6 +396,8 @@ fun BriefPane(
                 }
             }
         }
+        // The page's end: a whole gap under Done, which the screen test scrolls to so the foot is seen whole.
+        item(key = "end") { Spacer(Modifier.fillMaxWidth().height(MekaSpace.xl).testTag(BRIEF_END_TAG)) }
     }
 }
 
@@ -432,6 +443,11 @@ internal const val BRIEF_AI_INFO_TAG = "brief-ai-info"
 internal const val BRIEF_AI_LINE_TAG = "brief-ai-line"
 internal const val BRIEF_LENGTH_ROW_TAG = "brief-length-row"
 internal const val BRIEF_TOPICS_ROW_TAG = "brief-topics-row"
+internal const val BRIEF_READ_LINE_TAG = "brief-read-line"
+internal const val BRIEF_END_TAG = "brief-end"
+
+/** The line over Done once the brief is read (the Mac's sheet says the same). */
+internal const val BRIEF_READ_LINE = "Read for today"
 
 /** The lead slot every brief row's title follows: a task's tick circle or an event's dot. */
 private val BRIEF_LEAD = 22.dp
@@ -496,7 +512,7 @@ private fun AttentionLine(a: BriefLine, modifier: Modifier) {
     }
 }
 
-/** The check that pops when the brief is read (reduced motion: fades in). */
+/** "✓ Read for today", popping in when the brief is read (reduced motion: fades in). */
 @Composable
 private fun GotItCheck(visible: Boolean) {
     val reduced = Meka.reducedMotion
@@ -507,8 +523,13 @@ private fun GotItCheck(visible: Boolean) {
             fadeIn(MekaMotion.appear(false)),
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
-        Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent).padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)) {
-            Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent)
+        Row(
+            Modifier.testTag(BRIEF_READ_LINE_TAG).semantics(mergeDescendants = true) { contentDescription = BRIEF_READ_LINE },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("✓", style = MekaType.itemTitle, color = Meka.colors.accent)
+            Spacer(Modifier.width(MekaSpace.xs))
+            Text(BRIEF_READ_LINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,6 +44,8 @@ import os.meka.android.today.BriefPane
 import os.meka.android.today.BRIEF_TOPICS_ROW_TAG
 import os.meka.android.today.BRIEF_AI_INFO_TAG
 import os.meka.android.today.BRIEF_AI_LINE_TAG
+import os.meka.android.today.BRIEF_END_TAG
+import os.meka.android.today.BRIEF_READ_LINE_TAG
 import androidx.compose.ui.test.performClick
 import os.meka.core.domain.NewsChoiceRules
 import os.meka.core.domain.NewsTopics
@@ -534,10 +537,20 @@ class BriefScreensTest {
         // The shot waits for the page to show it read (Done in place of Got it, the check over it) and brings that into
         // view: once it was taken first and was byte for byte the unread cover-dark-one (ci run 45898873718).
         until { compose.onAllNodes(hasText("Done") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-        scrollTo(hasText("Done"))
+        // Walk-through 2026-12-13 A7 (g5a 6): the shot scrolls to the page's end, so Done is seen whole with its gap
+        // under it, never cut at the screen's edge.
+        scrollTo(hasTestTag(BRIEF_END_TAG))
         turns()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("brief", name))
         ScreenShots.assertShows(compose, name, "Done")
+        // One "✓ Read for today" line over Done, not a second ✓ pill that reads as another button.
+        compose.onNodeWithTag(BRIEF_READ_LINE_TAG, useUnmergedTree = true).assertExists()
+        val ticks = compose.onAllNodes(hasText("✓"), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (ticks != 1) fail("$name: $ticks ✓ marks at the foot, want 1")
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        val done = compose.onAllNodes(hasText("Done") and hasClickAction()).fetchSemanticsNodes().first().boundsInRoot
+        val gap = with(compose.density) { 16.dp.toPx() }
+        if (done.bottom > screen.bottom - gap) fail("$name: Done ends ${screen.bottom - done.bottom}px from the screen's edge, want at least 16 dp")
         // Walk-through 2026-12-06 A15: once read, the ✓ is the one gold; Done is quiet.
         assertGoldOnlyOnGotIt(name, atLeastMarked = 1)
     }
