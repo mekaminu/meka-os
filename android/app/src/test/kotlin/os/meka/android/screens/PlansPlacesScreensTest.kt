@@ -605,10 +605,15 @@ class PlansPlacesScreensTest {
     }
 
     /**
-     * Works by hand, Reading (the page shape, slice 6): a book's row opens its sheet and how far moves it on; in Dune's
-     * sheet Start, Finished, Undo, Put down and Pick up each move it (the sheet stays on it); the long book's sheet
-     * Removes it; the Reading goal row's sheet sets the year's goal and Clear takes it off; + Add → A book, podcast or
-     * course adds one up next.
+     * Works by hand, Reading (the page shape, slice 6): a book's row opens its sheet and how far moves it on, and the
+     * sheet's Undo takes it back; in the book on the go's sheet Finished, Undo, Put down and Pick up each move it (the
+     * sheet stays on it); Dune's Start puts it on the go and Undo puts it back up next; the long book's sheet Removes it
+     * and the page's Undo brings it back; the Reading goal row's sheet sets the year's goal, Clear takes it off and the
+     * year's 12 is typed again; + Add → A book, podcast or course adds one up next.
+     *
+     * Walk-through 2026-12-13 A8 (g11 3): the shot after the walk once showed Atomic Habits at 63% not 38%, the long
+     * book gone and no year's goal beside the Many shot. Every move the walk tries is now taken back, so the shot differs
+     * from Many only by the book just added and its "Added" line; the end checks that.
      */
     private fun readingByHand(core: MekaCore) {
         val name = "reading-by-hand"
@@ -616,16 +621,45 @@ class PlansPlacesScreensTest {
         assertTouchTargets(name)
         fun v() = core.readingView.value
         val book = v().onTheGo.firstOrNull() ?: fail("$name: nothing on the go")
+        val startProgress = book.progress
+        val startUpNext = v().upNext.map { it.id }
+        val startGoal = v().goalTarget
         val sheet = hasAnyAncestor(hasTestTag(READING_ROW_SHEET_TAG))
         fun closeSheet() {
             tap(p, name, "the sheet's Close", hasText("Close") and sheet)
             until { !shows(hasAnyAncestor(hasTestTag(READING_ROW_SHEET_TAG))) }
         }
+        fun undo(line: String) {
+            val m = hasContentDescription("Undo: $line", substring = true)
+            until { shows(m) }
+            if (!shows(m)) fail("$name: \"$line\" didn't offer Undo")
+            if (compose.onAllNodes(hasContentDescription("Undo:", substring = true)).fetchSemanticsNodes().size != 1)
+                fail("$name: more than one Undo showed after \"$line\"")
+            tap(p, name, "Undo", m)
+        }
+        fun progressOf() = v().onTheGo.firstOrNull { it.id == book.id }?.progress
         tap(p, name, book.title, hasText(book.title))
         type(p, name, ReadingRules.PROGRESS_HINT, "200")
-        until { v().onTheGo.first { it.id == book.id }.progress.contains("200") }
-        if (!v().onTheGo.first { it.id == book.id }.progress.contains("200")) fail("$name: how far left \"${book.title}\" at ${book.progress}")
+        until { progressOf()?.contains("200") == true }
+        if (progressOf()?.contains("200") != true) fail("$name: how far left \"${book.title}\" at ${book.progress}")
         assertTouchTargets(name)
+        undo("${book.title} · ") // "Atomic Habits · p 200 of 320"
+        until { progressOf() == startProgress }
+        if (progressOf() != startProgress) fail("$name: Undo left \"${book.title}\" at ${progressOf()}, not $startProgress")
+        tap(p, name, "Finished", hasContentDescription("Finished: ${book.title}"))
+        until { v().finished.any { it.id == book.id } }
+        if (v().finished.none { it.id == book.id }) fail("$name: Finished didn't finish \"${book.title}\"")
+        // The view can show the book finished a frame before the line under it says so; Undo then still belonged to the
+        // command before (the flake on ci run 43545220211). Wait for Finished's own Undo and tap that one.
+        undo("Finished ${book.title}")
+        until { v().onTheGo.any { it.id == book.id } }
+        if (v().onTheGo.none { it.id == book.id }) fail("$name: Undo didn't put \"${book.title}\" back on the go")
+        tap(p, name, "Put down", hasContentDescription("Put down: ${book.title}"))
+        until { v().putDown.any { it.id == book.id } }
+        if (v().putDown.none { it.id == book.id }) fail("$name: Put down didn't put \"${book.title}\" down")
+        tap(p, name, "Pick up", hasContentDescription("Pick up: ${book.title}"))
+        until { v().onTheGo.any { it.id == book.id } }
+        if (v().onTheGo.none { it.id == book.id }) fail("$name: Pick up didn't put \"${book.title}\" on the go")
         closeSheet()
         val dune = v().upNext.firstOrNull { it.title == "Dune" } ?: fail("$name: Dune isn't up next")
         tap(p, name, "Dune", hasText("Dune"))
@@ -633,25 +667,9 @@ class PlansPlacesScreensTest {
         until { v().onTheGo.any { it.id == dune.id } }
         if (v().onTheGo.none { it.id == dune.id }) fail("$name: Start didn't put Dune on the go")
         assertTouchTargets(name)
-        tap(p, name, "Finished", hasContentDescription("Finished: Dune"))
-        until { v().finished.any { it.id == dune.id } }
-        if (v().finished.none { it.id == dune.id }) fail("$name: Finished didn't finish Dune")
-        // The view can show Dune finished a frame before the line under it says so; Undo then still belonged to Start
-        // and took Dune back up next (the flake on ci run 43545220211). Wait for Finished's own Undo and tap that one.
-        val undoFinished = hasContentDescription("Undo: Finished Dune")
-        until { shows(undoFinished) }
-        if (!shows(undoFinished)) fail("$name: Finished didn't offer Undo")
-        if (compose.onAllNodes(hasContentDescription("Undo:", substring = true)).fetchSemanticsNodes().size != 1)
-            fail("$name: more than one Undo showed after Finished")
-        tap(p, name, "Undo", undoFinished)
-        until { v().onTheGo.any { it.id == dune.id } }
-        if (v().onTheGo.none { it.id == dune.id }) fail("$name: Undo didn't put Dune back on the go")
-        tap(p, name, "Put down", hasContentDescription("Put down: Dune"))
-        until { v().putDown.any { it.id == dune.id } }
-        if (v().putDown.none { it.id == dune.id }) fail("$name: Put down didn't put Dune down")
-        tap(p, name, "Pick up", hasContentDescription("Pick up: Dune"))
-        until { v().onTheGo.any { it.id == dune.id } }
-        if (v().onTheGo.none { it.id == dune.id }) fail("$name: Pick up didn't put Dune on the go")
+        undo("On the go: Dune")
+        until { v().upNext.any { it.id == dune.id } }
+        if (v().upNext.none { it.id == dune.id }) fail("$name: Undo didn't put Dune back up next")
         closeSheet()
         val long = v().upNext.firstOrNull { it.title.startsWith("The Very Long Book") } ?: fail("$name: the long book isn't up next")
         tap(p, name, long.title, hasText(long.title))
@@ -659,6 +677,9 @@ class PlansPlacesScreensTest {
         until { (v().onTheGo + v().upNext).none { it.id == long.id } }
         if ((v().onTheGo + v().upNext).any { it.id == long.id }) fail("$name: Remove left \"${long.title}\"")
         until { !shows(sheet) }
+        undo("Removed ${long.title}")
+        until { v().upNext.any { it.id == long.id } }
+        if (v().upNext.none { it.id == long.id }) fail("$name: Undo didn't bring \"${long.title}\" back up next")
         tap(p, name, ReadingPageRules.GOAL, hasText(v().goal?.title ?: ReadingPageRules.NO_GOAL))
         type(p, name, ReadingGoalRules.HINT, "20 books")
         until { v().goalTarget == 20 }
@@ -666,12 +687,21 @@ class PlansPlacesScreensTest {
         tap(p, name, "Clear the goal", hasContentDescription("Clear the reading goal"))
         until { v().goalTarget == 0 }
         if (v().goalTarget != 0) fail("$name: Clear left a goal of ${v().goalTarget}")
+        type(p, name, ReadingGoalRules.HINT, "$startGoal books")
+        until { v().goalTarget == startGoal }
+        if (v().goalTarget != startGoal) fail("$name: the goal field set ${v().goalTarget} books, not $startGoal again")
         closeSheet()
         tap(p, name, "+ Add", hasContentDescription("Add"))
         tap(p, name, "A book, podcast or course", hasText("A book, podcast or course"))
         type(p, name, ReadingRules.HINT, "Project Hail Mary by Andy Weir, 480 pages")
         until { v().upNext.any { it.title == "Project Hail Mary" } }
         if (v().upNext.none { it.title == "Project Hail Mary" }) fail("$name: Done on the field added nothing up next")
+        // The shot that follows differs from Many only by the book just added (g11 3).
+        if (progressOf() != startProgress) fail("$name: the walk left \"${book.title}\" at ${progressOf()}")
+        val upNext = v().upNext.map { it.id }
+        if (upNext.filter { it in startUpNext } != startUpNext || upNext.size != startUpNext.size + 1)
+            fail("$name: up next ended as ${v().upNext.map { it.title }}, not Many's and Project Hail Mary")
+        if (v().goalTarget != startGoal) fail("$name: the walk left a goal of ${v().goalTarget}, not $startGoal")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
