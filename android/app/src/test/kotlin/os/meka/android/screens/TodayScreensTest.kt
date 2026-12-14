@@ -316,6 +316,11 @@ class TodayScreensTest {
             // Slice 44: the eased fade leaves no dim stub ("60 min") in the first 24 dp of a column at rest.
             ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG, bandDp = 24f, maxDiff = 64)
             ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = 24f, maxDiff = 64, pinnedTag = PINNED_HEAD_TAG)
+            // Found and fixing week 8, A7 (g5a 4): at rest no ghost half-card sits across the fade's lower edge: the whole
+            // band (under the pinned label on the right) is the page's colour, the first card below it whole (core TopWhole).
+            val band = os.meka.core.domain.TodayColumnsRules.TOP_FADE_DP.toFloat()
+            ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG, bandDp = band, maxDiff = 24)
+            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = band, maxDiff = 24, pinnedTag = PINNED_HEAD_TAG)
         }
         val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
         val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -557,7 +562,11 @@ class TodayScreensTest {
             // Week 8 A7 (g5a 2): rows passing under the open Fold's pinned label are cleared there, not shown.
             .map { it.boundsInRoot }.filter { it.top >= pinnedBottom && it.bottom <= shot.height }.sortedBy { it.top }
         if (rows.size < 3) fail("$name: only ${rows.size} Schedule rows on screen")
-        rows.zipWithNext().filter { (a, b) -> b.top - a.bottom >= 4f && kotlin.math.abs(a.left - b.left) < 1f }.forEach { (a, b) ->
+        // Week 8 A7 (g5a 4): at rest a scrolled column leaves its fade's band undrawn (core TopWhole); the rows drawn start
+        // below it, so the gaps are read between those.
+        val bandEnd = if (pinnedBottom > 0f) pinnedBottom + os.meka.core.domain.TodayColumnsRules.TOP_FADE_DP *
+            ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density else 0f
+        rows.filter { it.top >= bandEnd }.zipWithNext().filter { (a, b) -> b.top - a.bottom >= 4f && kotlin.math.abs(a.left - b.left) < 1f }.forEach { (a, b) ->
             val y = (a.bottom + (b.top - a.bottom) / 4f).toInt()
             val inGap = shot.getPixel((a.left + 4f).toInt(), y)
             val screen = shot.getPixel(2, y)

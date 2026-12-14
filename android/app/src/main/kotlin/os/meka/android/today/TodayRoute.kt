@@ -1621,6 +1621,12 @@ private fun SplitToday(
         val headerMax = maxHeight * TodayColumnsRules.HEADER_MAX_SHARE
         // Found and fixing week 5, A12 slice 44: the columns' top fade eases in, so a row's stub at rest is all but gone.
         val splitTopStops = remember { TodayColumnsRules.topFadeStops() }
+        // Found and fixing week 8, A7 (g5a 4): scrolled to its end, a column showed a ghost half-card, its top dissolved
+        // in the fade and its bottom crisp. At rest a scrolled column starts on a whole item: what sits in the fade's band
+        // is eased out (core TopWhole); while it scrolls everything draws with the fade as before.
+        val density = LocalDensity.current
+        val fadePx = with(density) { TodayColumnsRules.TOP_FADE_DP.dp.roundToPx() }
+        val reduced = Meka.reducedMotion
         Column(Modifier.fillMaxSize()) {
             Box(
                 Modifier.fillMaxWidth().heightIn(max = headerMax).verticalScroll(rememberScrollState())
@@ -1628,10 +1634,21 @@ private fun SplitToday(
             ) { header() }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 val half = MekaSpace.gutter / 2
+                val leftClip by remember {
+                    derivedStateOf<Int?> {
+                        if (leftState.isScrollInProgress || !leftState.canScrollBackward) return@derivedStateOf null
+                        val info = leftState.layoutInfo
+                        val spans = info.visibleItemsInfo.map { os.meka.core.domain.PinnedHead.Span(it.offset, it.offset + it.size, false) }
+                        os.meka.core.domain.TopWhole.rest(spans, 0, fadePx, info.viewportEndOffset - info.viewportStartOffset).clipAt
+                    }
+                }
+                val leftHide = topHideAlpha(leftClip, reduced)
                 LazyColumn(
                     state = leftState,
                     modifier = Modifier.weight(TodayColumnsRules.LEFT_SHARE).fillMaxHeight()
-                        .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops) { leftState.canScrollBackward }.testTag(TODAY_LIST_TAG),
+                        .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
+                            topHide = { leftClip?.toFloat() ?: 0f }, topHideAlpha = { leftHide.value }) { leftState.canScrollBackward }
+                        .testTag(TODAY_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = MekaSpace.gutter, end = half, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                     content = left,
@@ -1640,26 +1657,32 @@ private fun SplitToday(
                 // Found and fixing week 8, A7 (g5a 2): scrolled to the evening, the Schedule lost its label and the top of
                 // its card under the fade. Now its label stays pinned at the column's top while any of its rows are in
                 // view, the fade starts under it, and it goes whole, never a sliver, as the card leaves (core PinnedHead).
-                val density = LocalDensity.current
                 val headGapPx = with(density) { MekaSpace.xs.roundToPx() }
                 var headPx by remember { mutableIntStateOf(with(density) { PINNED_HEAD_GUESS_DP.dp.roundToPx() }) }
                 val head by rememberUpdatedState(rightHead)
-                val headTop by remember {
-                    derivedStateOf<Int?> {
-                        if (head == null || !rightState.canScrollBackward) return@derivedStateOf null
-                        val spans = rightState.layoutInfo.visibleItemsInfo.map { item ->
-                            val inSection = isScheduleKey(item.key)
+                // Week 8 A7 (g5a 4): at rest the pinned label and the band under it follow core TopWhole.rest.
+                val rightRest by remember {
+                    derivedStateOf {
+                        if (!rightState.canScrollBackward) return@derivedStateOf os.meka.core.domain.TopWhole.Rest(null, null)
+                        val info = rightState.layoutInfo
+                        val spans = info.visibleItemsInfo.map { item ->
+                            val inSection = head != null && isScheduleKey(item.key)
                             os.meka.core.domain.PinnedHead.Span(item.offset, item.offset + item.size, inSection, first = inSection && item.index == 0)
                         }
-                        os.meka.core.domain.PinnedHead.headTop(spans, headPx)
+                        if (rightState.isScrollInProgress) os.meka.core.domain.TopWhole.Rest(os.meka.core.domain.PinnedHead.headTop(spans, headPx), null)
+                        else os.meka.core.domain.TopWhole.rest(spans, headPx, fadePx, info.viewportEndOffset - info.viewportStartOffset)
                     }
                 }
+                val headTop = rightRest.headTop
+                val rightClip = rightRest.clipAt
+                val rightHide = topHideAlpha(rightClip, reduced)
                 Box(Modifier.weight(1f - TodayColumnsRules.LEFT_SHARE).fillMaxHeight().clipToBounds()) {
                 LazyColumn(
                     state = rightState,
                     modifier = Modifier.fillMaxSize()
                         .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
-                            topInset = { os.meka.core.domain.PinnedHead.fadeStart(headTop, headPx).toFloat() }) { rightState.canScrollBackward }
+                            topInset = { os.meka.core.domain.PinnedHead.fadeStart(rightRest.headTop, headPx).toFloat() },
+                            topHide = { rightRest.clipAt?.toFloat() ?: 0f }, topHideAlpha = { rightHide.value }) { rightState.canScrollBackward }
                         .testTag(TODAY_RIGHT_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = half, end = MekaSpace.gutter, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -1687,6 +1710,20 @@ private fun SplitToday(
             }
         }
     }
+}
+
+/**
+ * Week 8 A7 (g5a 4): how much of a column's top band is cleared: eases in once the column comes to rest with a [clip]
+ * line, and snaps back to nothing the moment it scrolls, so a touch never finds rows missing. Reduced motion uses the
+ * catalogue's plain fade.
+ */
+@Composable
+private fun topHideAlpha(clip: Int?, reduced: Boolean): androidx.compose.runtime.State<Float> {
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(clip) {
+        if (clip == null) alpha.snapTo(0f) else alpha.animateTo(1f, MekaMotion.appear(reduced))
+    }
+    return alpha.asState()
 }
 
 /** The Schedule's rows in the open Fold's right column (the keys TodaySlot.TIMELINE lays). */
