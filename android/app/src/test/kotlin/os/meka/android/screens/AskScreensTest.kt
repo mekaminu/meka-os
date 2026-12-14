@@ -92,6 +92,26 @@ class AskScreensTest {
 
     private enum class Fill { EMPTY, ONE, MANY }
 
+    /**
+     * Many's life beyond "Milk": the by-hand shots start from it too (walk-through 2026-12-13 A8, g9b 6: the tiles'
+     * by-hand shot had seven things to buy and one habit, so Lists and Habits changed beside Many though nobody tapped).
+     */
+    private suspend fun fillMany(core: MekaCore) {
+        core.addShopping("Bread")
+        core.addShopping("Washing-up liquid")
+        // Walk-through 2026-11-08 A8: the same three habits as Today's and Goals' shots (Stretch done this
+        // morning), so Ask's tile and Today's Day ring count the same "1 of 2", not "0 of 1" beside it.
+        core.addHabit("Read 20 pages", 5, HabitTiming.EVENING, 20, null)
+        core.setHabitDone(core.addHabit("Stretch", 7, HabitTiming.MORNING, 10, null), true)
+        core.addHabit("Run", 3, HabitTiming.EVENING, 40, null)
+        core.addMeal("Fish pie")
+        core.addErrand("Post office: return the parcel")
+        core.addOccasion(ShotLife.SAM_BIRTHDAY)
+        core.addTrip(ShotLife.NEXT_TRIP)
+        core.addRenewal("Home insurance", ObligationKind.INSURANCE, core.todayEpochDay() + 60, RenewalRepeat.YEARLY, null, null)
+        core.addWaiting("The quote for the fence", "Casey", 3)
+    }
+
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
@@ -100,21 +120,7 @@ class AskScreensTest {
         runBlocking {
             core.tick()
             if (fill != Fill.EMPTY) core.addShopping("Milk")
-            if (fill == Fill.MANY) {
-                core.addShopping("Bread")
-                core.addShopping("Washing-up liquid")
-                // Walk-through 2026-11-08 A8: the same three habits as Today's and Goals' shots (Stretch done this
-                // morning), so Ask's tile and Today's Day ring count the same "1 of 2", not "0 of 1" beside it.
-                core.addHabit("Read 20 pages", 5, HabitTiming.EVENING, 20, null)
-                core.setHabitDone(core.addHabit("Stretch", 7, HabitTiming.MORNING, 10, null), true)
-                core.addHabit("Run", 3, HabitTiming.EVENING, 40, null)
-                core.addMeal("Fish pie")
-                core.addErrand("Post office: return the parcel")
-                core.addOccasion(ShotLife.SAM_BIRTHDAY)
-                core.addTrip(ShotLife.NEXT_TRIP)
-                core.addRenewal("Home insurance", ObligationKind.INSURANCE, core.todayEpochDay() + 60, RenewalRepeat.YEARLY, null, null)
-                core.addWaiting("The quote for the fence", "Casey", 3)
-            }
+            if (fill == Fill.MANY) fillMany(core)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -314,22 +320,20 @@ class AskScreensTest {
     /** A pane's way back: Close, or News's "‹ Ask". */
     private val close = (hasText("Close") or hasText("‹ Ask")) and hasClickAction()
 
-    /** Ask with a full life (and six things with "milk" in them, so the field's matches run past five). */
-    private fun handSetUp(): Pair<MekaCore, Pair<MutableList<ShellDestination>, MutableList<OpenItem>>> {
+    /** Ask with Many's life (and, for the field, six tasks with "milk" in them, so its matches run past five). */
+    private fun handSetUp(fieldMatches: Boolean = false): Pair<MekaCore, Pair<MutableList<ShellDestination>, MutableList<OpenItem>>> {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = core()
         context.useCoreForScreens(core)
         runBlocking {
             core.tick()
-            listOf("Milk", "Oat milk", "Milk powder", "Coconut milk", "Almond milk", "Milk chocolate", "Bread").forEach { core.addShopping(it) }
-            core.addHabit("Read 20 pages", 5, HabitTiming.EVENING, 20, null)
-            core.addMeal("Fish pie")
-            core.addErrand("Post office: return the parcel")
-            core.addOccasion(ShotLife.SAM_BIRTHDAY)
-            core.addTrip(ShotLife.NEXT_TRIP)
-            core.addRenewal("Home insurance", ObligationKind.INSURANCE, core.todayEpochDay() + 60, RenewalRepeat.YEARLY, null, null)
-            core.addWaiting("The quote for the fence", "Casey", 3)
+            core.addShopping("Milk")
+            fillMany(core)
+            // The field's matches run past five for "See all": tasks, which no Life tile counts, so the rows' shots
+            // keep Many's tiles too.
+            if (fieldMatches) listOf("Ring the milkman", "Oat milk for breakfast", "Milk powder for the trip",
+                "Coconut milk for the curry", "Almond milk on the next shop", "Milk chocolate for the party bags").forEach { core.addTask(it) }
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -372,6 +376,9 @@ class AskScreensTest {
         val (core, opened) = handSetUp()
         val places = opened.first
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ask", "cover-dark-tiles-by-hand"))
+        // Walk-through 2026-12-13 A8 (g9b 6): before a tap the by-hand shot reads as Many's, Lists and Habits included.
+        ScreenShots.assertShows(compose, name, "3 to buy")
+        ScreenShots.assertShows(compose, name, "1 of 2 habits done today")
         assertTouchTargets(name)
         val lines = core.lifeLines.value
         val live = ShellNav.lifeLive(lines)
@@ -421,7 +428,7 @@ class AskScreensTest {
      */
     private fun handRows() {
         val name = "ask-rows-by-hand"
-        val (core, opened) = handSetUp()
+        val (core, opened) = handSetUp(fieldMatches = true)
         val (places, items) = opened
         assertTouchTargets(name)
         if (shows(hasTestTag(ASK_MIC_TAG))) {
