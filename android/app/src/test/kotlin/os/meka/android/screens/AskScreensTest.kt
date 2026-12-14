@@ -375,8 +375,8 @@ class AskScreensTest {
         val name = "ask-tiles-by-hand"
         val (core, opened) = handSetUp()
         val places = opened.first
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ask", "cover-dark-tiles-by-hand"))
-        // Walk-through 2026-12-13 A8 (g9b 6): before a tap the by-hand shot reads as Many's, Lists and Habits included.
+        // Walk-through 2026-12-13 A8 (g9b 6): before a tap Ask reads as Many's, Lists and Habits included, so the
+        // by-hand shot (taken once To set up has been tapped) differs from Many only by that tap.
         ScreenShots.assertShows(compose, name, "3 to buy")
         ScreenShots.assertShows(compose, name, "1 of 2 habits done today")
         assertTouchTargets(name)
@@ -393,13 +393,15 @@ class AskScreensTest {
             tap(name, "To set up", label)
             until { isOpen() != wasOpen }
             if (isOpen() == wasOpen) fail("$name: To set up didn't ${if (wasOpen) "fold" else "unfold"}")
+            turns()
+            compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ask", "cover-dark-tiles-by-hand"))
             if (!isOpen()) {
                 tap(name, "To set up", label)
                 until { isOpen() }
                 if (!isOpen()) fail("$name: To set up didn't unfold again")
             }
             reach(name, tile(toSetUp.first()), "${toSetUp.first().label} under To set up")
-        }
+        } else fail("$name: Many's life leaves no place to set up, so the by-hand shot has no tap to show")
         toSetUp.forEach { opens(name, it, tile(it), places) }
         // The Ask hub: the live tiles a page at a time; › turns to the next, whose first tile then shows.
         val width = ApplicationProvider.getApplicationContext<ShotApplication>().resources.configuration.screenWidthDp
