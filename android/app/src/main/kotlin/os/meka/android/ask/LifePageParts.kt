@@ -137,9 +137,8 @@ internal fun LifePageHeader(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The title and its ⓘ take what + Add leaves (walk-through 2026-11-15 A11: "Emergency card" and "What Navilife
             // knows" pushed + Add to "+ A" or off the closed Fold); a long title steps down on one line, then wraps ([LifeTitleAutoSize]).
-            // Walk-through 2026-11-15 A20: the ⓘ is a whole 48 × 48 tap round its drawn 24 dp circle. The title gets the
-            // room it had beside a 24 dp ⓘ and the 8 dp gap before + Add (so "Appointments" stays on one line on the closed
-            // Fold), and the ⓘ's square is laid over the title's last 12 dp and that gap, so the circle sits where it did.
+            // Walk-through 2026-11-15 A20: the ⓘ is a whole 48 × 48 tap round its drawn 24 dp circle, laid over the room
+            // either side of it, so the circle sits where it's drawn; the title steps down to keep its one line.
             Layout(
                 content = {
                     BasicText(
@@ -165,19 +164,21 @@ internal fun LifePageHeader(
                 modifier = Modifier.weight(1f),
             ) { (titleText, infoButton), constraints ->
                 // Walk-through 2026-11-22 A22: the drawn circle started right at the title's last letter ("Car", "Bins",
-                // "Appointments" read as one with their ⓘ). It now sits [LIFE_INFO_SPACE] after the title, taken from the gap
-                // before + Add only when the title fills its room, so the title keeps its line and + Add stays clear.
+                // "Appointments" read as one with their ⓘ). It sits [LIFE_INFO_SPACE] after the title.
+                // Found and fixing, week 8, A7 (Appointments' ⓘ within ~3 dp of + Add): the title's room now leaves the
+                // space, the circle and a whole 8 dp gap before + Add, so a title that fills its room steps down
+                // ([LifeTitleAutoSize]) rather than squeezing the circle up against + Add; the two never sit closer than 8 dp.
                 val drawn = MekaSpace.l.roundToPx()
                 val gap = MekaSpace.xs.roundToPx()
                 val space = LIFE_INFO_SPACE.roundToPx()
                 val i = infoButton.measure(Constraints())
                 val bleed = (i.width - drawn) / 2
                 val room = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
-                val t = titleText.measure(Constraints(maxWidth = if (room == Constraints.Infinity) room else (room - drawn - gap).coerceAtLeast(0)))
+                val t = titleText.measure(Constraints(maxWidth = if (room == Constraints.Infinity) room else (room - space - drawn - gap).coerceAtLeast(0)))
                 val width = if (constraints.hasBoundedWidth) constraints.maxWidth else t.width + space + drawn + gap
                 val lines = titleLines.value?.takeIf { it.lineCount > 1 }
-                // Never less than 4 dp between the circle and + Add.
-                val lastCircle = width - drawn - MekaSpace.xxs.roundToPx()
+                // Never less than 8 dp between the circle and + Add.
+                val lastCircle = width - drawn - gap
                 if (lines == null) {
                     // One line: the circle sits [LIFE_INFO_SPACE] after it, never left of the title's end.
                     val height = maxOf(t.height, i.height)

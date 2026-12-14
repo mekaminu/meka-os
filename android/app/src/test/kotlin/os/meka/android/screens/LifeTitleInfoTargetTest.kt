@@ -87,14 +87,14 @@ class LifeTitleInfoTargetTest {
         }
         val size = compose.onNode(target).fetchSemanticsNode().size
         if (size.width / d < 47.5f) fail("the ⓘ's square is ${size.width / d} dp wide")
-        // 9 dp inside the right edge: the square's last 8 dp may lie under + Add's own target when the title fills its room
-        // (the circle keeps 4 dp before + Add, A22).
-        tapAt(39f)
+        // 5 dp inside the right edge: only the square's last 4 dp may lie under + Add's own target, as the circle keeps a
+        // whole 8 dp before + Add (week 8 A7; it was 4 dp, and the reviewer saw ~3 dp).
+        tapAt(43f)
         if (state() != "Shown") {
             val i = compose.onNode(target).fetchSemanticsNode()
             val add = compose.onNode(hasContentDescription("Add")).fetchSemanticsNode()
             val t = compose.onNode(hasText("Appointments"), useUnmergedTree = true).fetchSemanticsNode()
-            fail("a tap 9 dp inside the target's right edge didn't unfold the words (state ${state()}); " +
+            fail("a tap 5 dp inside the target's right edge didn't unfold the words (state ${state()}); " +
                 "title x ${t.positionInRoot.x / d}..${(t.positionInRoot.x + t.size.width) / d} dp, " +
                 "ⓘ x ${i.positionInRoot.x / d}..${(i.positionInRoot.x + i.size.width) / d} dp, " +
                 "Add x ${add.positionInRoot.x / d}..${(add.positionInRoot.x + add.size.width) / d} dp")
@@ -113,7 +113,7 @@ class LifeTitleInfoTargetTest {
     /**
      * Walk-through 2026-11-22 A22: the drawn ⓘ circle touched the title's last letter on Date night, Car, Bins and
      * Appointments. It now starts at least 4 dp after the title (6 dp unless the title fills its room) and ends at least
-     * 4 dp before + Add.
+     * 8 dp before + Add (week 8 A7).
      */
     @Test
     fun theCircleNeverTouchesTheTitle() {
@@ -138,7 +138,8 @@ class LifeTitleInfoTargetTest {
             val circleEnd = circleStart + 24f
             if (circleStart - titleEnd < 3.5f) fail("$title: the ⓘ circle starts ${circleStart - titleEnd} dp after the title")
             if (title.length <= 10 && circleStart - titleEnd < 5.5f) fail("$title: a short title's ⓘ is only ${circleStart - titleEnd} dp away")
-            if (add.positionInRoot.x / d - circleEnd < 3.5f) fail("$title: the ⓘ circle ends ${add.positionInRoot.x / d - circleEnd} dp before + Add")
+            // Found and fixing, week 8, A7: Appointments' ⓘ sat ~3 dp from + Add; every circle now ends a whole 8 dp before it.
+            if (add.positionInRoot.x / d - circleEnd < 7.5f) fail("$title: the ⓘ circle ends ${add.positionInRoot.x / d - circleEnd} dp before + Add")
         }
     }
 
@@ -187,7 +188,7 @@ class LifeTitleInfoTargetTest {
             if (circleStart - lastEnd > 8.5f && add.positionInRoot.x / d - (circleStart + 24f) > 4.5f)
                 fail("$title: the ⓘ floats ${circleStart - lastEnd} dp after its last line's end")
             if (kotlin.math.abs(circleMid - lastMid) > 2f) fail("$title: the ⓘ sits ${circleMid - lastMid} dp off its last line")
-            if (add.positionInRoot.x / d - (circleStart + 24f) < 3.5f) fail("$title: the ⓘ ends too near + Add")
+            if (add.positionInRoot.x / d - (circleStart + 24f) < 7.5f) fail("$title: the ⓘ ends too near + Add")
         }
         if (wrapped == 0) fail("no title wrapped, so the two-line case was never seen")
     }
