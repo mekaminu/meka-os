@@ -258,7 +258,7 @@ internal fun <T : Any> MoneyDetailSheet(
                 ) {
                     Text(done, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 } else Box(
-                    Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.s, bottom = MekaSpace.m).fillMaxWidth()
+                    Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m).fillMaxWidth()
                         .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                         .clickable(role = Role.Button, onClick = onClose).minTouch().padding(MekaSpace.xs).testTag("$tag-done"),
                     contentAlignment = Alignment.Center,
