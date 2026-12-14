@@ -28,6 +28,14 @@ class GoalAddSheetTest {
         }
     }
 
+    /** Walk-through week 8, A7 (g6 2): Add a link's field showed "ttps://…"; a link field wraps, a name stays one line. */
+    @Test
+    fun aLinkFieldWrapsFromItsStartAndNamesStayOneLine() {
+        assertTrue(QueueRules.addSheet.wraps)
+        assertEquals(3, GoalAddRules.WRAP_LINES)
+        listOf(GoalAddRules.habitSheet, GoalAddRules.goalSheet).forEach { assertFalse(it.wraps) }
+    }
+
     @Test
     fun defaultsAreTheOldBoxes() {
         assertEquals(7, GoalAddRules.DEFAULT_PER_WEEK)

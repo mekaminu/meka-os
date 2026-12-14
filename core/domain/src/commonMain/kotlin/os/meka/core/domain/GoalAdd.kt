@@ -13,6 +13,12 @@ data class GoalAddSheet(
     val spokenHint: String,
     val note: String,
     val addLabel: String,
+    /**
+     * Walk-through week 8, A7 (Add a link's field showed "ttps://www.bbc…"): a field for long words with no spaces (a
+     * pasted link) wraps onto up to [GoalAddRules.WRAP_LINES] lines and shows them from the start, instead of one line
+     * that slides sideways to the cursor and cuts its first letter in half. The keyboard's Done still saves.
+     */
+    val wraps: Boolean = false,
 )
 
 /** The card row on the page that opens a [GoalAddSheet]. */
@@ -25,6 +31,8 @@ object GoalAddRules {
     const val CLOSE = "Close"
     /** The longest name kept from the sheet. */
     const val MAX_TITLE = 120
+    /** The most lines a [GoalAddSheet.wraps] field grows to before it scrolls within itself. */
+    const val WRAP_LINES = 3
     const val HOW_OFTEN = "How often"
     const val WHEN = "When"
     const val DONE_LOOKS_LIKE = "What does done look like? (optional)"

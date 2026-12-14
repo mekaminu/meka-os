@@ -268,7 +268,7 @@ internal fun GoalAddSheetFrame(
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 Text(sheet.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                SheetField(sheet.hint, sheet.spokenHint, title, { onTitle(it.take(maxLength)) }, keyboard, singleLine) { save() }
+                SheetField(sheet.hint, sheet.spokenHint, title, { onTitle(it.take(maxLength)) }, keyboard, singleLine, sheet.wraps) { save() }
                 choices()
                 if (sheet.note.isNotBlank()) Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -297,8 +297,11 @@ internal fun GoalAddSheetFrame(
 @Composable
 private fun SheetField(
     hint: String, spoken: String, value: String, onValue: (String) -> Unit,
-    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, onDone: () -> Unit,
+    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true,
+    /** A pasted link: wraps to [GoalAddRules.WRAP_LINES] lines from its start, and the keyboard's Done still saves. */
+    wraps: Boolean = false, onDone: () -> Unit,
 ) {
+    val oneLine = singleLine && !wraps
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
@@ -307,8 +310,8 @@ private fun SheetField(
         BasicTextField(
             value = value,
             onValueChange = onValue,
-            singleLine = singleLine,
-            maxLines = if (singleLine) 1 else 6,
+            singleLine = oneLine,
+            maxLines = if (oneLine) 1 else if (wraps) GoalAddRules.WRAP_LINES else 6,
             textStyle = MekaType.body.copy(color = Meka.colors.textPrimary),
             cursorBrush = SolidColor(Meka.colors.accent),
             keyboardOptions = KeyboardOptions(

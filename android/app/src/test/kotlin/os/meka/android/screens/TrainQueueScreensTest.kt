@@ -240,11 +240,16 @@ class TrainQueueScreensTest {
         compose.onAllNodes(box, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("just words")) }
         turns(500)
         if (!saveDark()) fail("$name: Save is lit for words with no link")
+        val oneLine = compose.onAllNodes(box, useUnmergedTree = true)[0].fetchSemanticsNode().size.height
         compose.onAllNodes(box, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) {
             it(AnnotatedString("Strike dates https://www.bbc.co.uk/news/strike-2"))
         }
         turns(500)
         if (saveDark()) fail("$name: Save stayed dark with a link typed")
+        // Walk-through week 8, A7 (g6 2: the field read "ttps://www.bbc…"): the words and link wrap from their start,
+        // so the field is taller than its one line of "just words" instead of sliding sideways to the cursor.
+        val tall = compose.onAllNodes(box, useUnmergedTree = true)[0].fetchSemanticsNode().size.height
+        if (tall < oneLine * 1.5f) fail("$name: the pasted link didn't wrap (field $tall px tall, one line $oneLine px)")
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("train-queue", "cover-dark-add-link"))
         compose.onAllNodes(save, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }

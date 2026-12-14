@@ -114,6 +114,7 @@ object QueueRules {
         spokenHint = HINT_SPOKEN,
         note = "Words around the link are fine: Navilife keeps the link and a title. Sharing from any app works too: choose For the train.",
         addLabel = "Save",
+        wraps = true,
     )
 
     /** Save lights only once the typed words hold a web link (so "That has no link in it" can't follow a tap). */

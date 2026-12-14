@@ -143,8 +143,17 @@ struct LineAddSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(sheet.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
-            TextField(sheet.hint, text: $line).textFieldStyle(.roundedBorder).onSubmit(save)
-                .accessibilityLabel(sheet.spokenHint)
+            // Walk-through week 8, A7: a pasted link wraps from its start (up to WRAP_LINES lines) instead of sliding sideways.
+            Group {
+                if sheet.wraps {
+                    TextField(sheet.hint, text: $line, axis: .vertical)
+                        .lineLimit(1...Int(GoalAddRules.shared.WRAP_LINES))
+                } else {
+                    TextField(sheet.hint, text: $line)
+                }
+            }
+            .textFieldStyle(.roundedBorder).onSubmit(save)
+            .accessibilityLabel(sheet.spokenHint)
             Text(sheet.note).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
