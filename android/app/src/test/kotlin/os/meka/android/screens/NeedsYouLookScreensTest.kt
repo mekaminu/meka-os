@@ -76,7 +76,7 @@ class NeedsYouLookScreensTest {
         card("a1", ShotLife.PARTNER, 7, "All is well, homework and activities done"),
         card("a2", ShotLife.PARTNER, 8, "Asks if you can work from home on the show day", TriageLane.NEEDS_REPLY),
         card("g1", "Jo", 20, "Asks you to post the time in the group", TriageLane.NEEDS_REPLY, group = "Game testing group"),
-        card("g2", "Kim", 21, "Says she isn't in the group and asks you to fix it", TriageLane.NEEDS_REPLY, group = "Game testing group"),
+        card("g2", "Kim", 21, "Says she isn't in the group and asks you to add her", TriageLane.NEEDS_REPLY, group = "Game testing group"),
         card("h1", "Morgan", 23, "Did you see my missed call and voice note?", TriageLane.NEEDS_REPLY),
         card("n1", "Robin", 31, "Will call you back in about five minutes"),
         card("n2", "Robin", 32, "Jokes the boys have eaten his money"),

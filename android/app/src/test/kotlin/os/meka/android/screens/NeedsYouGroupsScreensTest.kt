@@ -62,6 +62,10 @@ import os.meka.core.domain.AfterWorkSummary
 import os.meka.core.domain.NeedsYouMailRules
 import os.meka.core.domain.NeedsYouMailTile
 import os.meka.core.domain.CaptureApp
+import os.meka.core.domain.People
+import os.meka.core.domain.TriageCard
+import os.meka.core.domain.TriageChatRules
+import os.meka.core.domain.TriageLane
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.CapturedItem
 import os.meka.core.domain.DecisionCard
@@ -71,7 +75,6 @@ import os.meka.core.domain.NeedsYouFilter
 import os.meka.core.domain.NeedsYouStackRules
 import os.meka.core.domain.PersonSummary
 import os.meka.core.domain.NeedsYouFyiRow
-import os.meka.core.domain.NeedsYouMessageRow
 import os.meka.core.domain.NeedsYouGroup
 import os.meka.core.domain.NeedsYouGroupRules
 import os.meka.core.domain.NeedsYouLayoutRules
@@ -104,14 +107,20 @@ class NeedsYouGroupsScreensTest {
     // Week 4, A7: Messages opens onto its three chats (it showed open with nothing under it); one to reply each, as the header says.
     // Walk-through 2026-11-22 A9: the shot is at work until 17:30, so its chats came in during the day (they read 18:01 and
     // 19:02 under "At work until 17:30 · 37 held for later"), and each says its own thing, not one shared preview.
-    private val messages = listOf(
-        Triple(ShotLife.PARTNER, "PR", "Can you send the times for Saturday?"),
-        Triple("Game testing group", "GT", "Who's bringing the controllers on Friday?"),
-        Triple("Lee", "LE", "Are we still on for lunch tomorrow?"),
-    ).mapIndexed { i, (who, letters, line) ->
-        NeedsYouMessageRow("m$i", letters, ShotLife.sender(who), listOf("12:10", "13:25", "14:40")[i], line, "1 to reply", true,
-            "$who: $line 1 to reply.")
+    // Walk-through 2026-12-13 A8 (g1a 5): the rows are the app's own (TriageChatRules.chats, NeedsYouLayoutRules.row), so
+    // they read newest-first with the app's initials ("P", not a hand-typed "PR") as the Look shot's separate cards do.
+    private fun card(id: String, who: String, hhmm: String, gist: String, group: String? = null): TriageCard {
+        val from = if (group != null) "$who in $group · $hhmm" else "$who · $hhmm"
+        val (h, m) = hhmm.split(":").map { it.toLong() }
+        return TriageCard(id, TriageLane.NEEDS_REPLY, People.key(ShotLife.sender(group ?: who)), from, gist, null, CaptureApp.WHATSAPP,
+            group != null, (h * 60 + m) * 60_000L, "spoken", group)
     }
+    private val chats = TriageChatRules.chats(listOf(
+        card("m0", ShotLife.PARTNER, "12:10", "Can you send the times for Saturday?"),
+        card("m1", "Jo", "13:25", "Who's bringing the controllers on Friday?", group = "Game testing group"),
+        card("m2", "Lee", "14:40", "Are we still on for lunch tomorrow?"),
+    ))
+    private val messages = NeedsYouLayoutRules.messages(chats).map { NeedsYouLayoutRules.row(it) }
 
     // Slice 2: the lists card as To decide's one row, the after-work card as its foot line.
     private val listsCard = DecisionCard(
@@ -137,7 +146,7 @@ class NeedsYouGroupsScreensTest {
 
     private val peeks = mapOf(
         NeedsYouGroup.DECIDE to NeedsYouGroupRules.decidePeekOf(0, 0, 0, listOf(listsCard)),
-        NeedsYouGroup.MESSAGES to NeedsYouGroupRules.names(listOf(ShotLife.PARTNER, "Game testing group", "Lee")),
+        NeedsYouGroup.MESSAGES to NeedsYouGroupRules.names(chats.map { it.title }),
         NeedsYouGroup.FYI to NeedsYouGroupRules.fyiPeek(fyi.map { it.who }),
         NeedsYouGroup.CHATS to "1 group · 3 messages · digest at 12:30",
         // Walk-through 2026-11-22 A15: "Mail to answer 3 / 3 emails need you" said the count twice; the peek is the
@@ -309,6 +318,10 @@ class NeedsYouGroupsScreensTest {
         val until = Regex("until (\\d{2}:\\d{2})").find(foot)!!.groupValues[1]
         messages.forEach { if (it.time >= until) fail("$name: ${it.name}'s ${it.time} is after work ends at $until, under \"$foot\"") }
         if (messages.map { it.line }.toSet().size != messages.size) fail("$name: two chats show the same preview")
+        // Walk-through 2026-12-13 A8 (g1a 5): newest first and the app's initials, as the Look shot's cards.
+        if (messages.map { it.time } != messages.map { it.time }.sortedDescending()) fail("$name: Messages isn't newest-first: ${messages.map { it.time }}")
+        messages.forEach { if (it.initials != NeedsYouLayoutRules.initials(it.name)) fail("$name: ${it.name} reads ${it.initials}, not the app's ${NeedsYouLayoutRules.initials(it.name)}") }
+        if (messages.any { it.badge != "1 to reply" }) fail("$name: a chat's badge isn't 1 to reply: ${messages.map { it.badge }}")
         if (fyi.map { it.what }.toSet().size != fyi.size) fail("$name: two FYI rows say the same thing")
         // The chips (each marked), Go through and the foot.
         assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer).size + 2)
