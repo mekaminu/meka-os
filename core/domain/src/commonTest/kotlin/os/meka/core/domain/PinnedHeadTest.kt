@@ -21,10 +21,10 @@ class PinnedHeadTest {
         assertEquals(0, PinnedHead.headTop(listOf(s(-20, 60), s(64, 140), s(144, 200, inSection = false)), 40))
     }
 
-    @Test fun theSectionsEndPushesTheLabelUp() {
-        val spans = listOf(s(-60, 25), s(29, 300, inSection = false))
-        assertEquals(-15, PinnedHead.headTop(spans, 40))
-        assertEquals(25, PinnedHead.fadeStart(-15, 40))
+    @Test fun theLabelGoesWholeWhenTheSectionsEndIsShorterThanIt() {
+        assertEquals(0, PinnedHead.headTop(listOf(s(-60, 40), s(44, 300, inSection = false)), 40))
+        // Never a sliver of the label riding up under the header (the open Fold's end shot).
+        assertNull(PinnedHead.headTop(listOf(s(-60, 25), s(29, 300, inSection = false)), 40))
     }
 
     @Test fun noSectionRowInViewPinsNothing() {

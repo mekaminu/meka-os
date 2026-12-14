@@ -1639,7 +1639,7 @@ private fun SplitToday(
                 val rightState = rememberLazyListState()
                 // Found and fixing week 8, A7 (g5a 2): scrolled to the evening, the Schedule lost its label and the top of
                 // its card under the fade. Now its label stays pinned at the column's top while any of its rows are in
-                // view, the fade starts under it, and the card's end pushes it up as it leaves (core PinnedHead).
+                // view, the fade starts under it, and it goes whole, never a sliver, as the card leaves (core PinnedHead).
                 val density = LocalDensity.current
                 val headGapPx = with(density) { MekaSpace.xs.roundToPx() }
                 var headPx by remember { mutableIntStateOf(with(density) { PINNED_HEAD_GUESS_DP.dp.roundToPx() }) }

@@ -312,10 +312,10 @@ class TodayScreensTest {
         if (compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().isNotEmpty()) {
             assertTrue("$name: the left column never scrolled, so nothing was checked",
                 ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG))
-            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG)
+            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, pinnedTag = PINNED_HEAD_TAG)
             // Slice 44: the eased fade leaves no dim stub ("60 min") in the first 24 dp of a column at rest.
             ScreenShots.assertTopDissolves(compose, name, TODAY_LIST_TAG, bandDp = 24f, maxDiff = 64)
-            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = 24f, maxDiff = 64)
+            ScreenShots.assertTopDissolves(compose, name, TODAY_RIGHT_LIST_TAG, bandDp = 24f, maxDiff = 64, pinnedTag = PINNED_HEAD_TAG)
         }
         val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
         val bar = compose.onNodeWithTag(CAPTURE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -551,8 +551,11 @@ class TodayScreensTest {
         // The re-shoot's finding: the list's 8 dp item gap showed the screen's black between the card's rows. Between two
         // rows the card's surface carries on: a point in the gap (clear of the hairline) isn't the screen's background.
         val shot = compose.onNodeWithTag("screen").captureToImage().asAndroidBitmap()
+        val pinnedBottom = compose.onAllNodesWithTag(PINNED_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { it.boundsInRoot.bottom + 8f * ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density } ?: 0f
         val rows = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(os.meka.android.today.ScheduleSegmentKey), useUnmergedTree = true).fetchSemanticsNodes()
-            .map { it.boundsInRoot }.filter { it.top >= 0f && it.bottom <= shot.height }.sortedBy { it.top }
+            // Week 8 A7 (g5a 2): rows passing under the open Fold's pinned label are cleared there, not shown.
+            .map { it.boundsInRoot }.filter { it.top >= pinnedBottom && it.bottom <= shot.height }.sortedBy { it.top }
         if (rows.size < 3) fail("$name: only ${rows.size} Schedule rows on screen")
         rows.zipWithNext().filter { (a, b) -> b.top - a.bottom >= 4f && kotlin.math.abs(a.left - b.left) < 1f }.forEach { (a, b) ->
             val y = (a.bottom + (b.top - a.bottom) / 4f).toInt()

@@ -1187,8 +1187,11 @@ object ScreenShots {
      * dissolves instead of showing half a title ("Fix the gate latch") or Up next's cut buttons. Each pixel row in the
      * band is compared with the background read at the list's left padding. Returns false when the list hadn't scrolled
      * (nothing to check).
+     * Found and fixing week 8, A7 (g5a 2): a section label pinned at the list's top ([pinnedTag], drawn whole on purpose,
+     * core PinnedHead) is the column's head, not a sliced row; the band is read from under it.
      */
-    fun assertTopDissolves(compose: ComposeContentTestRule, name: String, tag: String, bandDp: Float = 20f, maxDiff: Int = 128): Boolean {
+    fun assertTopDissolves(compose: ComposeContentTestRule, name: String, tag: String, bandDp: Float = 20f, maxDiff: Int = 128,
+                           pinnedTag: String? = null): Boolean {
         val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
         val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: fail("$name: $tag doesn't scroll")
         if (range.value() <= 0.5f) return false
@@ -1197,8 +1200,10 @@ object ScreenShots {
         val b = node.boundsInRoot
         val left = b.left.toInt().coerceAtLeast(0)
         val right = b.right.toInt().coerceAtMost(shot.width)
-        val top = b.top.toInt().coerceAtLeast(0)
-        val end = (b.top + bandDp * density).toInt().coerceAtMost(shot.height)
+        val pinned = pinnedTag?.let { t -> compose.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot }
+        val from = pinned?.bottom?.coerceAtLeast(b.top) ?: b.top
+        val top = from.toInt().coerceAtLeast(0)
+        val end = (from + bandDp * density).toInt().coerceAtMost(shot.height)
         for (y in top until end) {
             val bg = shot.getPixel(left + 1, y)
             for (x in left until right) {
