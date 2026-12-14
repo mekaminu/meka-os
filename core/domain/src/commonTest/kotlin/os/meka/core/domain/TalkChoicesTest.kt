@@ -68,4 +68,13 @@ class TalkChoicesTest {
         assertNull(TalkChoiceRules.named(on = true, name = TalkChoiceRules.ON))
         assertNull(TalkChoiceRules.named(on = false, name = "maybe"))
     }
+
+    @Test
+    fun aChangedSwitchSaysWhatTheHandDidInOneShortLine() {
+        assertEquals("Turned off just now", TalkChoiceRules.changedLine(on = false))
+        assertEquals("Turned on just now", TalkChoiceRules.changedLine(on = true))
+        // Short enough to sit on one line beside Undo on the closed Fold.
+        listOf(true, false).forEach { assertTrue(TalkChoiceRules.changedLine(it).length <= 24) }
+        assertEquals("Undo", TalkChoiceRules.UNDO_LABEL)
+    }
 }

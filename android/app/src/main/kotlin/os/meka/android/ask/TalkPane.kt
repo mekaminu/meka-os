@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -103,8 +105,14 @@ fun TalkPane(onClose: () -> Unit) {
     val wakeAvailable = remember { HelloWake.available(context) }
     // Which switch asked for the microphone, so the answer turns on the right one.
     var micFor by remember { mutableStateOf("") }
+    // Walk-through week 8, A8 (g9b 3): the switch just changed from its sheet and what it was set to, shown under its
+    // row ("Turned off just now" · Undo) until the page closes.
+    var changed by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) { if (micFor == HelloWakeRules.LABEL) setWake(true) else setListen(true) }
+        if (ok) {
+            if (micFor == HelloWakeRules.LABEL) setWake(true) else setListen(true)
+            changed = micFor to true
+        }
     }
     // "When I open MEKA" sits after the side button (the other way to start without the mic).
     // "Talk over MEKA" follows it (what happens once MEKA is talking).
@@ -121,15 +129,16 @@ fun TalkPane(onClose: () -> Unit) {
             BargeInRules.LABEL -> {
                 talkOver = on
                 TalkAutoListen.setTalkOver(context, on)
+                changed = label to on
             }
             HelloWakeRules.LABEL -> when {
-                !on -> setWake(false)
-                TalkAutoListen.micAllowed(context) -> setWake(true)
+                !on -> { setWake(false); changed = label to false }
+                TalkAutoListen.micAllowed(context) -> { setWake(true); changed = label to true }
                 else -> { micFor = HelloWakeRules.LABEL; askMic.launch(Manifest.permission.RECORD_AUDIO) }
             }
             TalkOnOpenRules.LABEL -> when {
-                !on -> setListen(false)
-                TalkAutoListen.micAllowed(context) -> setListen(true)
+                !on -> { setListen(false); changed = label to false }
+                TalkAutoListen.micAllowed(context) -> { setListen(true); changed = label to true }
                 else -> { micFor = TalkOnOpenRules.LABEL; askMic.launch(Manifest.permission.RECORD_AUDIO) }
             }
         }
@@ -152,7 +161,9 @@ fun TalkPane(onClose: () -> Unit) {
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TALK)).appear(rememberAppearance(0)))
         Text(view.intro, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
         sections.forEachIndexed { i, s ->
-            TalkSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label }) {
+            val justChanged = changed?.takeIf { it.first == s.label }?.second
+            TalkSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label },
+                changed = justChanged, onUndo = { justChanged?.let { haptics.tick(); turn(s.label, !it); changed = null } }) {
                 haptics.tick()
                 openDefaultApps(context)
             }
@@ -160,17 +171,32 @@ fun TalkPane(onClose: () -> Unit) {
     }
 }
 
+/** The "Turned off just now" · Undo line under a switch just changed (walk-through week 8, A8), for the screen tests. */
+const val TALK_CHANGED_TAG = "talk-changed"
+
 /** Settings → Talk's switch rows (walk-through week 5, A17), by section label, for the screen tests. */
 fun talkRowTag(label: String): String = "talk-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
-internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit = {}, onAction: () -> Unit) {
+internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit = {}, changed: Boolean? = null,
+                         onUndo: () -> Unit = {}, onAction: () -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Text(s.label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
         // A switch is a row saying what's chosen, opening its On · Off sheet (walk-through week 5, A17).
         val row = TalkChoiceRules.row(s)
         if (row != null) {
             os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)), raised = true, onOpen = onOpen)
+            // Walk-through week 8, A8 (g9b 3): a switch just changed says so, with Undo (fades in; a cross-fade under
+            // reduced motion, as every appear).
+            if (changed != null) {
+                Row(Modifier.fillMaxWidth().testTag(TALK_CHANGED_TAG).appear(rememberAppearance(0)),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(TalkChoiceRules.changedLine(changed), style = MekaType.caption, color = Meka.colors.textSecondary,
+                        modifier = Modifier.weight(1f))
+                    Text(TalkChoiceRules.UNDO_LABEL, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        modifier = Modifier.padding(start = MekaSpace.m).clickable(role = Role.Button, onClick = onUndo).minTouch())
+                }
+            }
         }
         // Walk-through week 5, A22: the "On: …" line is plain words, never link gold (gold is only for taps; the row
         // above already says On or Off).

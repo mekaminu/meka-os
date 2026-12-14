@@ -3719,6 +3719,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(choices.liveNamed(on: false, name: "maybe"))
     }
 
+    func testTalkChangedLineReachesSwift() {
+        // Walk-through week 8, A8 (g9b 3): a Talk switch just changed says so under its menu, with Undo.
+        let rules = TalkChoiceRules.shared
+        XCTAssertEqual(rules.changedLine(on: false), "Turned off just now")
+        XCTAssertEqual(rules.changedLine(on: true), "Turned on just now")
+        XCTAssertEqual(rules.UNDO_LABEL, "Undo")
+    }
+
     func testCallChoicesReachSwift() {
         // Walk-through week 5, A17: the call assistant's and Screen unknown callers' switches are menus built from the core's sheets.
         let rules = CallChoiceRules.shared

@@ -50,6 +50,15 @@ object TalkChoiceRules {
         })
     }
 
+    const val UNDO_LABEL = "Undo"
+
+    /**
+     * Walk-through week 8, A8 (g9b 3: "Talk over Navilife On → Off in by-hand"): a switch changed from its sheet says so
+     * under its row until the page closes, "Turned off just now" with Undo, so the page shows what the hand did (and
+     * how to take it back) rather than a bare Off that reads like another state of the page.
+     */
+    fun changedLine(on: Boolean): String = "Turned ${if (on) "on" else "off"} just now"
+
     /** True for On, false for Off; null when [name] isn't a choice or is already in force. */
     fun named(on: Boolean, name: String): Boolean? = when (name) {
         ON -> true

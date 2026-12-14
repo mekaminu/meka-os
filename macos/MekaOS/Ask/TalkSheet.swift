@@ -39,6 +39,10 @@ struct TalkSheet: View {
     /// Welcome back (`WelcomeBackRules.DEFAULT_ON`: on until switched off).
     @AppStorage(MacWelcomeBack.key) private var welcome = true
     private let hotKey = GlobalTalkHotKey.shared
+    /// Walk-through week 8, A8 (g9b 3): the switch just changed from its menu, by label, and what it was set to; its
+    /// section says "Turned off just now" with Undo until the sheet closes.
+    @State private var changedLabel: String?
+    @State private var changedOn = false
 
     var body: some View {
         // The core's Mac sheet: On the Mac, From any app, When I open MEKA, Talk over MEKA, Safety.
@@ -60,7 +64,23 @@ struct TalkSheet: View {
                     // row and sheet, not an open Turn on / Turn off pill.
                     if choices.isSwitch(s: s), let sheet = choices.sheet(label: s.label, on: choices.isOn(s: s), mac: true) {
                         choiceMenu(sheet, s.label) { name in
-                            if choices.named(on: choices.isOn(s: s), name: name) != nil { toggle(s.label) }
+                            if let on = choices.named(on: choices.isOn(s: s), name: name)?.boolValue {
+                                toggle(s.label)
+                                changedLabel = s.label
+                                changedOn = on
+                            }
+                        }
+                        if changedLabel == s.label {
+                            HStack(spacing: MekaSpace.m) {
+                                Text(choices.changedLine(on: changedOn)).font(MekaType.caption)
+                                    .foregroundStyle(palette.textSecondary)
+                                Button(choices.UNDO_LABEL) {
+                                    toggle(s.label)
+                                    changedLabel = nil
+                                }
+                                .buttonStyle(.link)
+                            }
+                            .transition(.opacity)
                         }
                     }
                     Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold

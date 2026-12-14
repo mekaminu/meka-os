@@ -34,6 +34,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.ask.talkRowTag
+import os.meka.android.ask.TALK_CHANGED_TAG
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.TalkChoiceRules
 import os.meka.android.ask.TalkAutoListen
@@ -177,6 +178,11 @@ class TalkActivityScreensTest {
         if (compose.onAllNodes(hasContentDescription(TalkChoiceRules.row(off)!!.spoken)).fetchSemanticsNodes().isEmpty()) {
             fail("Talk: the row doesn't say Off after choosing Off")
         }
+        // Walk-through week 8, A8 (g9b 3): the by-hand shot read as another state of the page (On → Off with no trace of a
+        // tap); the row now says what the hand did, "Turned off just now", with a whole-tap Undo.
+        ScreenShots.assertShows(compose, "talk-by-hand", TalkChoiceRules.changedLine(false))
+        if (compose.onAllNodesWithTag(TALK_CHANGED_TAG).fetchSemanticsNodes().size != 1) fail("Talk: the changed line shows other than once")
+        ScreenShots.assertTallTarget(compose, "talk-by-hand", hasText(TalkChoiceRules.UNDO_LABEL) and hasClickAction())
         // Walk-through 2026-11-15 A12 ("talk by-hand = default"): Talk over sits at the foot of the pane, so the opening
         // shot (the default page) never showed it turned off. Swipe down to its Off and shoot that as `-below`, dropping
         // the top copy; when it was on screen already, shoot the top again instead.
@@ -188,6 +194,12 @@ class TalkActivityScreensTest {
             }
         })
         if (below) java.io.File(ScreenShots.path("talk", shot)).delete() else ScreenShots.reshootAfterHand(compose, "talk", shot)
+        // Undo puts Talk over back on and the line goes (after the shot, so the shot keeps the hand's change).
+        compose.onAllNodes(hasText(TalkChoiceRules.UNDO_LABEL, substring = false) and hasClickAction())[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns()
+        if (!TalkAutoListen.talkOver(context)) fail("Talk: Undo didn't turn Talk over back on")
+        if (compose.onAllNodesWithTag(TALK_CHANGED_TAG).fetchSemanticsNodes().isNotEmpty()) fail("Talk: the changed line stayed after Undo")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkCover() = talk("cover-dark")
