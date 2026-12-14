@@ -376,9 +376,10 @@ class AdminPlacesScreensTest {
     }
 
     /**
-     * Works by hand, Appointments (the page shape, slice 10): every button a 48 dp touch; the dentist's row opens its
-     * sheet, Went notes a visit today and Remove takes it off; + Add → A common one adds one in a tap; + Add →
-     * Something you keep up with adds one from the field; Physio's sheet takes when he last went.
+     * Works by hand, Appointments (the page shape, slice 10): every button a 48 dp touch; + Add → A common one adds one
+     * in a tap, its row opens its sheet, Went notes a visit today and Remove takes it off again; + Add → Something you
+     * keep up with adds one from the field; Physio's sheet takes when he last went. The shot afterwards is Many plus
+     * Physio, the overdue Dentist untouched (walk-through 2026-12-13 A8).
      */
     private fun appointmentsByHand(core: MekaCore) {
         val name = "appointments-by-hand"
@@ -391,31 +392,32 @@ class AdminPlacesScreensTest {
             tap(p, name, "the sheet's Close", hasText("Close") and sheet)
             until { !shows(sheet) }
         }
+        // Walk-through 2026-12-13 A8: the shot differs from Many only by the one just added, so the overdue Dentist
+        // is never tapped: Went and Remove are tried on a common one added for the purpose, which then goes again.
         val dentist = rows().firstOrNull { it.title.startsWith("Dentist") } ?: fail("$name: no dentist")
-        fun cur() = rows().firstOrNull { it.id == dentist.id }
-        tap(p, name, dentist.title, hasText(dentist.title) and !sheet)
-        val went = hasContentDescription("Went to ${dentist.title} today") and sheet
+        val s = core.appointmentsView.value.suggestions.firstOrNull() ?: fail("$name: no common one left to add")
+        val before = rows().map { it.id }.toSet()
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        tap(p, name, "A common one", hasText("A common one") and addSheet)
+        until { shows(hasContentDescription("Add ${s.title}, ${s.line}")) }
+        assertTouchTargets(name)
+        tap(p, name, "+ ${s.title}", hasContentDescription("Add ${s.title}, ${s.line}"))
+        until { rows().any { it.id !in before } }
+        val common = rows().firstOrNull { it.id !in before } ?: fail("$name: + ${s.title} added nothing")
+        until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        fun cur() = rows().firstOrNull { it.id == common.id }
+        tap(p, name, common.title, hasText(common.title) and !sheet)
+        val went = hasContentDescription("Went to ${common.title} today") and sheet
         until { shows(went) }
         assertTouchTargets(name)
         tap(p, name, AppointmentRules.WENT_LABEL, went)
-        until { cur()?.line != dentist.line }
-        if (cur()?.line == dentist.line) fail("$name: Went left ${dentist.title} at \"${dentist.line}\"")
-        tap(p, name, "Remove", hasContentDescription("Remove ${dentist.title}") and sheet)
+        until { cur()?.line != common.line }
+        if (cur()?.line == common.line) fail("$name: Went left ${common.title} at \"${common.line}\"")
+        tap(p, name, "Remove", hasContentDescription("Remove ${common.title}") and sheet)
         until { cur() == null }
-        if (cur() != null) fail("$name: Remove left ${dentist.title}")
+        if (cur() != null) fail("$name: Remove left ${common.title}")
         until { !shows(sheet) }
-        core.appointmentsView.value.suggestions.firstOrNull()?.let { s ->
-            val before = rows().size
-            tap(p, name, "+ Add", hasContentDescription("Add"))
-            until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
-            tap(p, name, "A common one", hasText("A common one") and addSheet)
-            until { shows(hasContentDescription("Add ${s.title}, ${s.line}")) }
-            assertTouchTargets(name)
-            tap(p, name, "+ ${s.title}", hasContentDescription("Add ${s.title}, ${s.line}"))
-            until { rows().size > before }
-            if (rows().size <= before) fail("$name: + ${s.title} added nothing")
-            until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
-        }
         tap(p, name, "+ Add", hasContentDescription("Add"))
         until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         tap(p, name, "Something you keep up with", hasText("Something you keep up with") and addSheet)
@@ -434,6 +436,9 @@ class AdminPlacesScreensTest {
         until { shows(noted) }
         if (!shows(noted)) fail("$name: no \"${physio.title} noted · …\" line after When did you last go?")
         assertTouchTargets(name)
+        val dentistNow = rows().firstOrNull { it.id == dentist.id }
+        if (dentistNow?.line != dentist.line) fail("$name: the untouched ${dentist.title} reads \"${dentistNow?.line}\", not \"${dentist.line}\"")
+        if (rows().map { it.id }.toSet() != before + physio.id) fail("$name: rows other than ${physio.title} changed")
         // Walk-through 2026-11-15 A9: after his taps the first number is still the To book card's count, never "None" over Dentist.
         assertToBookTileAgrees(name, core.appointmentsPage(core.appointmentsView.value))
     }
