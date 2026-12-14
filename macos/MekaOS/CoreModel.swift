@@ -2252,6 +2252,7 @@ final class CoreModel {
 
     func setPromiseBy(_ id: String, days: Int?) { run { try await $0.setPromiseBy(id: id, days: Self.k(days)) } }
     func keptPromise(_ id: String) { MekaHaptics.light(); run { try await $0.keptPromise(id: id) } }
+    func unkeptPromise(_ id: String) { run { try await $0.unkeptPromise(id: id) } }
     func deletePromise(_ id: String) { run { try await $0.deletePromise(id: id) } }
 
     // Shopping (family sharing, slice 1): only Strings cross to the core.

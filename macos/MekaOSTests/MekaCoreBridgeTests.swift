@@ -179,6 +179,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(core.peopleView.value.summary, "1 person · 1 promise due")
         try await core.keptPromise(id: id)
         XCTAssertEqual(core.peopleView.value.rows.first?.owedLine, "Waiting for 1")
+        // Week 8 A8: Kept's Undo gives the promise back; the page's line says which one left.
+        XCTAssertEqual(PeoplePageRules.shared.keptLine(who: "Theo", title: "Fix the bike"), "Kept your promise to Theo: Fix the bike")
+        try await core.unkeptPromise(id: id)
+        XCTAssertEqual(core.peopleView.value.rows.first?.promised.map(\.id), [id])
     }
 
     func testRenewalsThroughTheBridge() async throws {

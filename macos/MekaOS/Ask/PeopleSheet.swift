@@ -34,7 +34,9 @@ struct PeopleSheet: View {
             if let key = person, let row = rows.first(where: { $0.key == key }) {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { person = nil } }
                     .buttonStyle(.link).font(MekaType.caption)
-                PersonDetailView(row: row, palette: palette)
+                // Week 8 A8: Kept says which promise left, with Undo, here and back on the page.
+                if lastAdded?.kind == PeoplePageRules.shared.KEPT { summaryLines }
+                PersonDetailView(row: row, palette: palette) { id, title in kept(id, title: title, who: row.name) }
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = false } }
@@ -148,9 +150,20 @@ struct PeopleSheet: View {
 
     private func undoAdded(_ kind: String, _ id: String) {
         MekaHaptics.tick()
-        if kind == PeoplePageRules.shared.ADD_PROMISE { model.deletePromise(id) } else { model.deleteWaiting(id) }
+        let rules = PeoplePageRules.shared
+        if kind == rules.KEPT { model.unkeptPromise(id) }
+        else if kind == rules.ADD_PROMISE { model.deletePromise(id) }
+        else { model.deleteWaiting(id) }
         lastAdded = nil
         said = nil
+    }
+
+    /// Week 8 A8: Kept took a promise off with no trace; now the line says which, with Undo.
+    private func kept(_ id: String, title: String, who: String) {
+        model.keptPromise(id)
+        refused = false
+        said = PeoplePageRules.shared.keptLine(who: who, title: title)
+        lastAdded = (kind: PeoplePageRules.shared.KEPT, id: id)
     }
 
     private func submit(_ choice: String) {
@@ -207,9 +220,10 @@ struct PeopleSheet: View {
 /// One person: which list has them, what's owed, the birthday and the last contact, then what he promised (each with
 /// Kept) and what he's waiting for.
 private struct PersonDetailView: View {
-    @Environment(CoreModel.self) private var model
     let row: PersonRow
     let palette: MekaPalette
+    /// Kept on a promise: its id and title (the page says which, with Undo).
+    let onKept: (String, String) -> Void
 
     var body: some View {
         let promised = row.promised
@@ -238,7 +252,7 @@ private struct PersonDetailView: View {
                     HStack {
                         owedText(p)
                         Spacer()
-                        Button("Kept") { model.keptPromise(p.id) }
+                        Button("Kept") { onKept(p.id, p.title) }
                             .buttonStyle(MekaPressStyle())
                             .font(MekaType.itemMeta)
                             .foregroundStyle(palette.accent)

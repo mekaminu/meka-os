@@ -83,7 +83,8 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
     var personKey by remember { mutableStateOf<String?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf(false) }
-    // The promise or waiting-for just added, for Undo (walk-through 2026-11-22 A6); cleared by Undo or the next add.
+    // The promise or waiting-for just added, or the promise just kept (week 8 A8), for Undo (walk-through 2026-11-22
+    // A6); cleared by Undo or the next add.
     var lastAdded by remember { mutableStateOf<Pair<String, String>?>(null) }
     val saidColor by animateColorAsState(
         if (refused) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "people-said",
@@ -126,7 +127,11 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                                             haptics.tick()
                                             scope.launch {
                                                 runCatching {
-                                                    if (kind == PeoplePageRules.ADD_PROMISE) core.deletePromise(id) else core.deleteWaiting(id)
+                                                    when (kind) {
+                                                        PeoplePageRules.KEPT -> core.unkeptPromise(id)
+                                                        PeoplePageRules.ADD_PROMISE -> core.deletePromise(id)
+                                                        else -> core.deleteWaiting(id)
+                                                    }
                                                 }
                                                 lastAdded = null; said = null
                                             }
@@ -193,7 +198,18 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
         val person = v.rows.firstOrNull { it.key == personKey }
         LifeSheet(person != null, person?.name ?: PeoplePageRules.TITLE, PEOPLE_PERSON_SHEET_TAG, onClose = { personKey = null }) {
             val r = person ?: return@LifeSheet
-            PersonDetails(r, onKept = { id -> haptics.light(); scope.launch { runCatching { core.keptPromise(id) } } })
+            // Week 8 A8: Kept says which promise left, under the header, with Undo (it went with no trace before).
+            PersonDetails(r, onKept = { id ->
+                haptics.light()
+                val title = r.promised.firstOrNull { it.id == id }?.title
+                scope.launch {
+                    runCatching { core.keptPromise(id) }.onSuccess {
+                        refused = false
+                        said = title?.let { PeoplePageRules.keptLine(r.name, it) }
+                        lastAdded = title?.let { PeoplePageRules.KEPT to id }
+                    }
+                }
+            })
         }
     }
 }

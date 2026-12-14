@@ -212,6 +212,16 @@ class ListsTest {
         l.kept(id)
         assertTrue(l.promisedItems().isEmpty())
         assertFailsWith<ValidationException> { l.received(id) } // not a waiting-for item
+
+        // Week 8 A8: Undo for Kept opens it again, the same promise, still due when it was.
+        l.unkept(id)
+        val back = l.promisedItems().single()
+        assertEquals(id, back.id)
+        assertEquals("Theo · was due ${CivilDate.shortLabel(today() - 1)}", back.meta)
+        l.kept(id)
+        assertTrue(l.promisedItems().isEmpty(), "kept again after Undo")
+        val waiting = l.addWaiting("Signed form", who = "School")
+        assertFailsWith<ValidationException> { l.unkept(waiting) } // not a promise
     }
 
     @Test

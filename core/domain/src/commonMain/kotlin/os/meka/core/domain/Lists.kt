@@ -316,6 +316,15 @@ class Lists(
         )
     }
 
+    /** Undo for [kept] (week 8 A8): the promise is open again, as it was, on Lists and People. */
+    fun unkept(id: String) {
+        requirePromise(id)
+        replica.commitLocal(
+            EntityTypes.COMMITMENT, id,
+            mapOf(ActionableFields.LIFECYCLE to Lifecycle.ACTIVE.name.fv(), ActionableFields.COMPLETED_AT to FieldValue.Null),
+        )
+    }
+
     fun editPromise(id: String, title: String? = null, to: String? = null, notes: String? = null) {
         requirePromise(id)
         val changes = linkedMapOf<String, FieldValue>()

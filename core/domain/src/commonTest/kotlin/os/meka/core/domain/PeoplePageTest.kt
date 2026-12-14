@@ -125,6 +125,14 @@ class PeoplePageTest {
         assertEquals("Added your promise: Tidy up", PeoplePageRules.addedLine("promise", PeoplePageRules.Owed(null, "Tidy up")))
     }
 
+    /** Week 8 A8: Kept took a promise off a person's sheet with no trace; now the page says so, with Undo. */
+    @Test
+    fun keptSaysWhichPromiseLeft() {
+        assertEquals("Kept your promise to Casey: Return the drill", PeoplePageRules.keptLine("Casey", "Return the drill"))
+        assertEquals("Kept your promise: Tidy up", PeoplePageRules.keptLine(null, "Tidy up"))
+        assertTrue(PeoplePageRules.KEPT != PeoplePageRules.ADD_PROMISE && PeoplePageRules.KEPT != PeoplePageRules.ADD_WAITING)
+    }
+
     /** Found and fixing, week 7, A15: "4 people · 1 promise due" sat over the tiles "4 people" and "1 due or to chase". */
     @Test
     fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {

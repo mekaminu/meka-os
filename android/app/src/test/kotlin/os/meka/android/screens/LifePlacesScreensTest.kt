@@ -358,8 +358,9 @@ class LifePlacesScreensTest {
 
     /**
      * Works by hand, People (the page shape, slice 2): a tap on a person's row opens their sheet with what's owed either
-     * way; each Kept is a 48 dp touch and takes its promise off; Close folds the sheet; + Add → Something I promised adds
-     * a typed "Jordan: lend the ladder" to Lists → Promises under Jordan.
+     * way; each Kept is a 48 dp touch and takes its promise off, and the page says which with Undo, which gives it back
+     * (week 8 A8); Close folds the sheet; + Add → Something I promised adds a typed "Jordan: lend the ladder" to Lists →
+     * Promises under Jordan.
      */
     private fun peopleByHand(core: MekaCore) {
         val name = "people-by-hand"
@@ -387,6 +388,17 @@ class LifePlacesScreensTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         until { !shows(hasContentDescription("Kept: ${other.title}")) }
         if (shows(hasContentDescription("Kept: ${other.title}"))) fail("$name: Close didn't fold Casey's sheet")
+        // Week 8 A8: the by-hand shot dropped Casey's due promise with no trace. Kept now says which promise left, with
+        // Undo; Undo opens it again, so the shot differs from Many only by what the last tap added.
+        ScreenShots.assertShows(compose, name, PeoplePageRules.keptLine("Casey", promise.title))
+        val undoKept = hasText("Undo") and hasClickAction()
+        if (!shows(undoKept)) fail("$name: Kept has no Undo")
+        tap(p, name, "Undo", undoKept)
+        until { core.peopleView.value.rows.first { it.key == casey.key }.promised.any { it.id == promise.id } }
+        if (core.peopleView.value.rows.first { it.key == casey.key }.promised.none { it.id == promise.id }) {
+            fail("$name: Undo didn't give \"${promise.title}\" back to Casey")
+        }
+        if (core.listsView.value.promised.none { it.id == promise.id }) fail("$name: Undo on People didn't reopen it on Lists")
         // + Add → Something I promised: typed "who: what" lands in Promises under that person.
         tap(p, name, "+ Add", hasContentDescription("Add"))
         until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }

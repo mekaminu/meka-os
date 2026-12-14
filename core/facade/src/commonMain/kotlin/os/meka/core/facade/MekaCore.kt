@@ -5182,6 +5182,8 @@ class MekaCore(
     suspend fun setPromiseBy(id: String, days: Int?) = onCore { lists.setPromiseBy(id, days) }
     /** "Kept": the promise is done; it leaves the list. */
     suspend fun keptPromise(id: String) = onCore { lists.kept(id) }
+    /** Undo for Kept: the promise is open again. */
+    suspend fun unkeptPromise(id: String) = onCore { lists.unkept(id) }
     suspend fun editPromise(id: String, title: String?, to: String?, notes: String?) = onCore { lists.editPromise(id, title, to, notes) }
     suspend fun deletePromise(id: String) = onCore { lists.deletePromise(id) }
 

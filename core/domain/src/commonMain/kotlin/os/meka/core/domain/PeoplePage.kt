@@ -38,6 +38,8 @@ object PeoplePageRules {
     const val ADD_BIRTHDAY = "birthday"
     const val ADD_PROMISE = "promise"
     const val ADD_WAITING = "waiting"
+    /** The kind of the page's line after Kept, whose Undo opens the promise again (week 8 A8). */
+    const val KEPT = "kept"
     val ADD_CHOICES = listOf(
         AddChoice(ADD_BIRTHDAY, "A birthday", "e.g. Sam's birthday 14 Nov · it goes in Gifts"),
         AddChoice(ADD_PROMISE, "Something I promised", "e.g. Sam: fix his bike"),
@@ -125,6 +127,12 @@ object PeoplePageRules {
     fun addedLine(choice: String, o: Owed): String =
         if (choice == ADD_PROMISE) "Added your promise" + (o.who?.let { " to $it: " } ?: ": ") + o.what
         else "Added to Waiting for: ${o.what}" + (o.who?.let { ", from $it" } ?: "")
+
+    /**
+     * The line once Kept is tapped (week 8 A8: a promise left the sheet with no trace): "Kept your promise to Casey:
+     * Return the drill", with Undo beside it.
+     */
+    fun keptLine(who: String?, title: String): String = "Kept your promise" + (who?.let { " to $it: " } ?: ": ") + title
 
     fun readOwed(text: String): Owed? {
         val t = text.replace('\n', ' ').split(' ', '\t').filter { it.isNotEmpty() }.joinToString(" ")
