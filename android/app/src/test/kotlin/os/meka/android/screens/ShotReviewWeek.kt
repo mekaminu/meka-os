@@ -73,11 +73,27 @@ object ShotReviewWeek {
             },
         )
 
-    /** Many: 4 changes kept, 2 calls screened, 6 emails tidied (12), 3 of 4 requests approved, 7 heads-ups. */
-    val manyNorth = north(ws, InterruptionWeek(0, 2, 5, before = 9), NorthStarRules.Handled(4, 2, 6), approved = 3, answered = 4)
+    /**
+     * Found and fixing week 8, A8 (g3b 3): "many" is this week and "one" is last week on the same timeline, so this
+     * week's "more done than the week before" and "fewer/more than the week before" count from last week's own Done tile
+     * and Interruptions total (it read "4 more done" over last week's Done 1, and "2 fewer" than a week showing 2).
+     */
+    const val LAST_WEEK_DONE = 1
+
+    /** Last week's interruptions, as its own North star row shows them: 2 heads-ups. */
+    val lastWeekInterruptions = InterruptionWeek(0, 0, 2, before = 2)
+
+    /** The week before last, which last week compares against: 3 tasks done. */
+    const val WEEK_BEFORE_LAST_DONE = 3
+
+    /** Many: 4 changes kept, 2 calls screened, 6 emails tidied (12), 3 of 4 requests approved, 7 interruptions. */
+    val manyNorth = north(ws, InterruptionWeek(0, 2, 5, before = lastWeekInterruptions.total), NorthStarRules.Handled(4, 2, 6), approved = 3, answered = 4)
 
     /** One (last week): a quiet week, 1 change kept and 2 heads-ups, nothing to approve. */
-    val oneNorth = north(ws - 7, InterruptionWeek(0, 0, 2, before = 2), NorthStarRules.Handled(1, 0, 0), approved = 0, answered = 0)
+    val oneNorth = north(ws - 7, lastWeekInterruptions, NorthStarRules.Handled(1, 0, 0), approved = 0, answered = 0)
+
+    /** This week's done tasks on "many". */
+    const val MANY_DONE = 15
 
     /** The review week each fill shows, the same on every Review shot. */
     fun week(fill: Fill): WeeklyReviewView = when (fill) {
@@ -89,8 +105,8 @@ object ShotReviewWeek {
         Fill.ONE -> WeeklyReviewView.EMPTY.copy(
             weekStart = ws - 7, offset = -1, title = ReviewRules.title(-1, ws - 7), rangeLabel = ReviewRules.rangeLabel(ws - 7),
             isCurrent = false, canGoBack = true, canGoForward = true,
-            tiles = listOf(ReviewTile("Done", 1, "task"), ReviewTile("Habit ticks", 5, "of 7"), ReviewTile("Lists", 1, "closed")),
-            comparedLine = ReviewRules.comparedLine(1, 3),
+            tiles = listOf(ReviewTile("Done", LAST_WEEK_DONE, "task"), ReviewTile("Habit ticks", 5, "of 7"), ReviewTile("Lists", 1, "closed")),
+            comparedLine = ReviewRules.comparedLine(LAST_WEEK_DONE, WEEK_BEFORE_LAST_DONE),
             done = listOf(ReviewDone("d1", "Book the boiler service", "Thu")),
             habits = listOf(ReviewHabit("h1", "Walk 10k steps", 5, 7, false, listOf(true, true, false, true, true, false, true), ReviewRules.habitLine(5, 7, false, false))),
             habitsLine = "0 of 1 habit met their week",
@@ -112,9 +128,9 @@ object ShotReviewWeek {
             )
             WeeklyReviewView.EMPTY.copy(
                 weekStart = ws, rangeLabel = ReviewRules.rangeLabel(ws), canGoBack = true,
-                tiles = listOf(ReviewTile("Done", 15, "tasks"), ReviewTile("Habit ticks", 14, "of 18"),
+                tiles = listOf(ReviewTile("Done", MANY_DONE, "tasks"), ReviewTile("Habit ticks", 14, "of 18"),
                     ReviewRules.fastsTile(weekFasts)!!, ReviewTile("Lists", 5, "closed")),
-                comparedLine = ReviewRules.comparedLine(15, 11),
+                comparedLine = ReviewRules.comparedLine(MANY_DONE, LAST_WEEK_DONE),
                 done = titles.mapIndexed { i, t -> ReviewDone("d$i", t, days[i % days.size]) },
                 doneMore = 3,
                 habits = listOf(

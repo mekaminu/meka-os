@@ -176,6 +176,31 @@ class ReviewScreensTest {
         car.forEach { if (it.detail != want) fail("$name: the car insurance reads \"${it.detail}\", not \"$want\" (Car's day)") }
     }
 
+    /**
+     * Found and fixing week 8, A8 (g3b 3): this week ("many") reads against last week ("one") on the same timeline. Fails
+     * when this week's "than the week before" lines don't count from last week's own Done tile and Interruptions total.
+     */
+    private fun assertWeeksAgree(name: String) {
+        val now = week(Fill.MANY)
+        val last = week(Fill.ONE)
+        if (last.weekStart != now.weekStart - 7) fail("$name: last week's shot isn't the week before this week's")
+        val lastDone = last.tiles.first { it.label == "Done" }.value
+        val nowDone = now.tiles.first { it.label == "Done" }.value
+        val want = os.meka.core.domain.ReviewRules.comparedLine(nowDone, lastDone)
+        if (now.comparedLine != want) fail("$name: \"${now.comparedLine}\" over last week's Done $lastDone (want \"$want\")")
+        val lastInt = last.northStar.first { it.key == os.meka.core.domain.InterruptionRules.KEY }.value?.toInt()
+        val nowInt = now.northStar.first { it.key == os.meka.core.domain.InterruptionRules.KEY }.value?.toInt()
+        if (lastInt == null || nowInt == null) fail("$name: Interruptions not counted on both weeks")
+        val diff = nowInt - lastInt
+        val wantInt = when {
+            diff > 0 -> "$diff more than the week before"
+            diff < 0 -> "${-diff} fewer than the week before"
+            else -> "the same as the week before"
+        }
+        val line = now.northStar.first { it.key == os.meka.core.domain.InterruptionRules.KEY }.line
+        if (!line.endsWith(wantInt)) fail("$name: Interruptions read \"$line\" over last week's $lastInt (want \"…$wantInt\")")
+    }
+
     private fun assertLines(name: String, fill: Fill) {
         val v = week(fill)
         val w = winsView(fill)
@@ -190,6 +215,7 @@ class ReviewScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertEachOneLine(compose, name, v.stillOpen.map { it.detail } + v.habits.map { it.line } + listOf(v.rangeLabel))
         assertCarInsuranceDay(name, v)
+        assertWeeksAgree(name)
         assertTouchTargets(name)
     }
 
