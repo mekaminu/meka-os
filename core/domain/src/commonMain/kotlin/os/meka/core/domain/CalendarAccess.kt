@@ -61,6 +61,36 @@ object CalendarAccessRules {
     }
 }
 
+/**
+ * Found and fixing, week 8, A9: Calendars had no clear way to connect one (a bare "No calendars connected yet." and two
+ * gold buttons at the very foot, under the weather). The page now takes the Life pages' shape: its title with an ⓘ that
+ * holds the help, one + Add opening "Connect a calendar" (Google or Outlook), and while nothing is connected an empty
+ * card whose button opens the same sheet (+ Add then steps aside, [LifePageRules.addShown]).
+ */
+object CalendarsPageRules {
+    const val TITLE = "Calendars"
+    const val EMPTY_LINE = "No calendars connected yet"
+    const val CONNECT = "Connect a calendar"
+    const val SHEET_TITLE = CONNECT
+
+    /** What the ⓘ unfolds: where events go, then how connecting works (the provider's own page, never his password). */
+    fun info(anyEditable: Boolean): String =
+        CalendarAccessRules.header(anyEditable) + " Connecting opens Google's or Microsoft's own sign-in page; " +
+            "Navilife never sees your password. Each calendar is read-only until you allow editing."
+
+    /** + Add's choices, in the order the page used to list its buttons. */
+    val choices: List<AddChoice> = listOf(
+        AddChoice("google", "Google Calendar", "Opens Google's sign-in page"),
+        AddChoice("microsoft", "Outlook Calendar", "Opens Microsoft's sign-in page"),
+    )
+
+    /** The provider a choice connects, or null for a key that isn't one. */
+    fun provider(key: String): String? = choices.firstOrNull { it.key == key }?.key
+
+    /** While nothing is connected the empty card's button is the page's one add. */
+    fun emptyCardAdds(connected: Int): Boolean = connected == 0
+}
+
 enum class CalendarAccessAction(val label: String) {
     ALLOW_EDITING("Allow editing"),
     STOP_EDITING("Stop editing"),

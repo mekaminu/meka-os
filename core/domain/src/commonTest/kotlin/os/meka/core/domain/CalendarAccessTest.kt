@@ -50,4 +50,23 @@ class CalendarAccessTest {
         val said = listOf(CalendarAccessRules.header(anyEditable = false), CalendarAccessRules.line("google", canEdit = false)!!)
         assertEquals(1, said.sumOf { Regex("(?i)read-only|only reads").findAll(it).count() })
     }
+
+    @Test
+    fun calendarsOffersAClearWayToConnectGoogleOrOutlook() {
+        assertEquals(listOf("google", "microsoft"), CalendarsPageRules.choices.map { it.key })
+        assertEquals(listOf("Google Calendar", "Outlook Calendar"), CalendarsPageRules.choices.map { it.label })
+        assertEquals("google", CalendarsPageRules.provider("google"))
+        assertNull(CalendarsPageRules.provider("bank_holidays"))
+        // Empty: the card's button is the one add, so + Add steps aside; once connected, + Add is back.
+        assertTrue(CalendarsPageRules.emptyCardAdds(0))
+        assertFalse(LifePageRules.addShown(CalendarsPageRules.emptyCardAdds(0)))
+        assertTrue(LifePageRules.addShown(CalendarsPageRules.emptyCardAdds(2)))
+        // The ⓘ says where events go and that the password never reaches Navilife; read-only said once.
+        val info = CalendarsPageRules.info(anyEditable = false)
+        assertTrue(info.startsWith(CalendarAccessRules.header(false)))
+        assertTrue("never sees your password" in info)
+        assertEquals(1, Regex("read-only").findAll(info).count())
+        assertTrue(CalendarsPageRules.info(anyEditable = true).startsWith(CalendarAccessRules.header(true)))
+        assertFalse(CalendarsPageRules.EMPTY_LINE.endsWith("."))
+    }
 }

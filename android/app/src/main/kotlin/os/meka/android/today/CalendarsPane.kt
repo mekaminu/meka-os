@@ -64,6 +64,11 @@ import os.meka.core.facade.ConnectStart
 import os.meka.core.facade.ConnectedAccount
 import os.meka.core.facade.MekaCore
 import os.meka.core.domain.CalendarAccountRules
+import os.meka.core.domain.CalendarsPageRules
+import os.meka.android.ask.AddChoiceRows
+import os.meka.android.ask.LifeEmptyCard
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.LifeSheet
 import os.meka.core.domain.LoneWordGlue
 import os.meka.android.shell.SharedMotion
 import os.meka.android.shell.MoreItem
@@ -101,6 +106,9 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
 
     val onToday by core.calendarsOnToday.collectAsState()
     val haptics = rememberMekaHaptics()
+    // Found and fixing, week 8, A9: + Add and the empty card open "Connect a calendar"; the ⓘ holds the help.
+    var connecting by remember { mutableStateOf(false) }
+    var infoOpen by remember { mutableStateOf(false) }
     // Walk-through week 5, A17: the calendar whose On · Off sheet is open (its key), not a switch on the page.
     var choiceFor by remember { mutableStateOf<String?>(null) }
     onToday.firstOrNull { it.key == choiceFor }?.let { c ->
@@ -123,20 +131,27 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
         else { accounts = now; note = CalendarAccessRules.stoppedLine(a.provider) }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(MekaSpace.gutter).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        Text("Calendars", style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CALENDARS)))
-        Crossfade(CalendarAccessRules.header(accounts.orEmpty().any { it.canEdit }), animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "calendars-header") {
-            Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        }
-        Spacer(Modifier.height(MekaSpace.m))
+        // Found and fixing, week 8, A9: the Life pages' header: the title, its ⓘ (what the header line and the foot's
+        // buttons used to say) and + Add, which steps aside while the empty card's button is the one way to connect.
+        LifePageHeader(
+            CalendarsPageRules.TITLE, CalendarsPageRules.info(accounts.orEmpty().any { it.canEdit }), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CALENDARS)),
+            emptyCardAdds = accounts?.let { CalendarsPageRules.emptyCardAdds(it.size) } ?: false,
+            onInfo = { haptics.tick(); infoOpen = !infoOpen },
+            onAdd = { haptics.light(); message = null; connecting = true },
+        )
+        Spacer(Modifier.height(MekaSpace.xs))
 
         when (val list = accounts) {
             null -> SkeletonRows(count = 2, rowHeight = 56.dp)
             else -> {
-                if (list.isEmpty()) Text(LoneWordGlue.kept("No calendars connected yet."), style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+                if (list.isEmpty()) LifeEmptyCard(CalendarsPageRules.EMPTY_LINE, CalendarsPageRules.CONNECT, Modifier.appear(rememberAppearance(0))) {
+                    haptics.light(); message = null; connecting = true
+                }
                 list.forEachIndexed { i, a ->
                     AccountRow(
                         a, Modifier.appear(rememberAppearance(i)),
@@ -166,15 +181,24 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
         // Weather place setting: the town the forecast is for (home unless Meka types another). Synced.
         Spacer(Modifier.height(MekaSpace.m))
         WeatherPlaceSection(core, Modifier.appear(rememberAppearance(onToday.size + 1)))
-        Spacer(Modifier.height(MekaSpace.l))
-        ConnectButton("Connect Google Calendar") { connect("google") }
-        ConnectButton("Connect Outlook Calendar") { connect("microsoft") }
         note?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         message?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.critical) }
         Text("Refresh", style = MekaType.caption, color = Meka.colors.accent,
             modifier = Modifier.padding(top = MekaSpace.xs).clickable(role = Role.Button) { reload++ }.minTouch())
     }
+    // "Connect a calendar": Google or Outlook; a choice closes the sheet and opens the provider's own sign-in page.
+    LifeSheet(connecting, CalendarsPageRules.SHEET_TITLE, CALENDARS_CONNECT_SHEET_TAG, onClose = { connecting = false }) {
+        AddChoiceRows(CalendarsPageRules.choices, chosen = null) { c ->
+            haptics.light()
+            connecting = false
+            CalendarsPageRules.provider(c.key)?.let { connect(it) }
+        }
+    }
+    }
 }
+
+/** The tag the screen tests find "Connect a calendar" by. */
+const val CALENDARS_CONNECT_SHEET_TAG = "calendars-connect-sheet"
 
 @Composable
 internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, onReconnect: () -> Unit, onEditing: () -> Unit) {
@@ -308,13 +332,4 @@ private fun CalendarDetailLine(full: String, short: String?) {
         Text(LoneWordGlue.kept(shown), style = style, color = Meka.colors.textTertiary,
             modifier = Modifier.semantics { contentDescription = full })
     }
-}
-
-@Composable
-private fun ConnectButton(label: String, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.itemTitle, color = Meka.colors.onAccent,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-            .clickable(role = Role.Button) { onClick() }.padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
-    )
 }

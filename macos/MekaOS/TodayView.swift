@@ -989,16 +989,22 @@ struct CalendarsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
+    // Found and fixing, week 8, A9: + Add and the empty card ask "Connect a calendar" (Google or Outlook); the ⓘ holds the help.
+    @State private var connecting = false
+    @State private var infoOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Calendars").font(MekaType.upNextTitle)
-            Text(CalendarAccessRules.shared.header(anyEditable: (model.accounts ?? []).contains { $0.canEdit }))
-                .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                .contentTransition(.opacity)
+            let rules = CalendarsPageRules.shared
+            LifePageHeader(
+                title: rules.TITLE, info: rules.info(anyEditable: (model.accounts ?? []).contains { $0.canEdit }),
+                palette: palette, infoOpen: $infoOpen,
+                emptyCardAdds: model.accounts.map { rules.emptyCardAdds(connected: Int32($0.count)) } ?? false,
+                onAdd: { MekaHaptics.tick(); connecting = true }
+            )
             if let accounts = model.accounts {
                 if accounts.isEmpty {
-                    Text("No calendars connected yet.").font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                    LifeEmptyCard(line: rules.EMPTY_LINE, button: rules.CONNECT, palette: palette) { connecting = true }
                 }
                 ForEach(Array(accounts.enumerated()), id: \.element) { i, a in
                     HStack {
@@ -1063,10 +1069,6 @@ struct CalendarsSheet: View {
             }
             // Weather place setting: the town the forecast is for (home unless Meka types another). Synced.
             WeatherPlaceSection(palette: palette).padding(.top, MekaSpace.m)
-            HStack {
-                Button("Connect Google Calendar") { Task { await model.connectCalendar("google") } }
-                Button("Connect Outlook Calendar") { Task { await model.connectCalendar("microsoft") } }
-            }
             if let note = model.calendarsNote {
                 Text(note).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
@@ -1087,6 +1089,13 @@ struct CalendarsSheet: View {
         .task { await model.loadAccounts() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.loadAccounts() }
+        }
+        // "Connect a calendar": a choice opens that provider's own sign-in page in the browser.
+        .confirmationDialog(CalendarsPageRules.shared.SHEET_TITLE, isPresented: $connecting) {
+            ForEach(CalendarsPageRules.shared.choices, id: \.key) { c in
+                let provider = c.key
+                Button(c.label) { Task { await model.connectCalendar(provider) } }
+            }
         }
     }
 }

@@ -37,6 +37,10 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.CalendarsPane
+import os.meka.android.today.CALENDARS_CONNECT_SHEET_TAG
+import os.meka.android.ask.LIFE_EMPTY_TAG
+import os.meka.core.domain.CalendarsPageRules
+import os.meka.core.domain.LifePageRules
 import os.meka.android.today.WEATHER_HINT
 import os.meka.core.domain.PhoneCalendarRules
 import os.meka.core.domain.WeatherPlaceChoiceRules
@@ -107,11 +111,13 @@ class CalendarsScreensTest {
     private val workEmail = "alex.work@example.com"
 
     /** Navilife's server, as far as Calendars asks it: sync and the connected accounts (never a token). */
+    private val connectAsked = mutableListOf<String>()
+
     private inner class Server(var list: List<ConnectedAccount>) : SyncTransport, AccountsApi {
         val service = SyncService(InMemoryServerOpStore())
         override suspend fun push(request: PushRequest) = service.push(request)
         override suspend fun pull(request: PullRequest) = service.pull(request)
-        override suspend fun startConnect(provider: String, editing: Boolean): ConnectStart = ConnectStart.NotSetUp
+        override suspend fun startConnect(provider: String, editing: Boolean): ConnectStart { connectAsked += provider; return ConnectStart.NotSetUp }
         override suspend fun accounts(): List<ConnectedAccount> = list
         override suspend fun stopEditing(provider: String, email: String): List<ConnectedAccount> {
             list = list.map { if (it.provider == provider && it.email == email) it.copy(canEdit = false) else it }
@@ -205,7 +211,8 @@ class CalendarsScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "Calendars")
-        val lines = listOf(CalendarAccessRules.header(list.any { it.canEdit }), CalendarRules.ON_TODAY_HINT, WEATHER_HINT) +
+        // Found and fixing, week 8, A9: the header line moved behind the title's ⓘ.
+        val lines = listOf(CalendarRules.ON_TODAY_HINT, WEATHER_HINT) +
             list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -222,7 +229,7 @@ class CalendarsScreensTest {
         // that wraps on the pane holds its last words and its dots and arrows too (an arrow counts as a dot here).
         val here = core.hereSetting(on = false, permitted = false)
         val more = listOf(here.statusLine, here.privacy, PhoneCalendarRules.ASK_LINE, PhoneCalendarRules.DENIED_LINE,
-            PhoneCalendarRules.ONLY_HERE, "No calendars connected yet.", WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true),
+            PhoneCalendarRules.ONLY_HERE, CalendarsPageRules.EMPTY_LINE, WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true),
             WeatherPlaceChoiceRules.line(core.weatherView.value.workChoice, home = false))
         ScreenShots.assertNoLoneWords(compose, name, more)
         ScreenShots.assertNoDotStartingALine(compose, name, more)
@@ -263,11 +270,18 @@ class CalendarsScreensTest {
         when (fill) {
             Fill.EMPTY -> {
                 if (list.isNotEmpty()) fail("$name: ${list.size} accounts with nothing connected")
-                ScreenShots.assertShows(compose, name, "No calendars connected yet.")
-                ScreenShots.assertShows(compose, name, "Connect Google Calendar")
+                // Found and fixing, week 8, A9: the empty page's card says so and holds the one way to connect; + Add
+                // steps aside beside it.
+                ScreenShots.assertShows(compose, name, CalendarsPageRules.EMPTY_LINE)
+                ScreenShots.assertShows(compose, name, CalendarsPageRules.CONNECT)
+                if (compose.onAllNodesWithTag(LIFE_EMPTY_TAG).fetchSemanticsNodes().isEmpty()) fail("$name: no empty card")
+                if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
+                    fail("$name: + Add beside the empty card's Connect a calendar")
+                }
             }
             Fill.ONE -> {
                 val a = list.singleOrNull() ?: fail("$name: ${list.size} accounts for one")
+                assertCanConnect(name)
                 ScreenShots.assertShows(compose, name, a.shownStatus)
                 ScreenShots.assertShows(compose, name, CalendarAccessAction.ALLOW_EDITING.label)
                 if (core.calendarsOnToday.value.count { it.canRename } < 2) fail("$name: ${core.calendarsOnToday.value.map { it.label }} on Today for Kids and Personal")
@@ -275,6 +289,7 @@ class CalendarsScreensTest {
             }
             Fill.MANY -> {
                 if (list.size != 3) fail("$name: ${list.size} accounts for three")
+                assertCanConnect(name)
                 ScreenShots.assertShows(compose, name, "Reconnect")
                 ScreenShots.assertShows(compose, name, CalendarAccessAction.STOP_EDITING.label)
                 // Quality gate slice 34: the feed is titled by what it brings, its source under it.
@@ -288,6 +303,36 @@ class CalendarsScreensTest {
             }
         }
         return core
+    }
+
+    /** Found and fixing, week 8, A9: with calendars connected, the title has its ⓘ and + Add (no empty card). */
+    private fun assertCanConnect(name: String) {
+        if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
+        if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ")
+        if (compose.onAllNodesWithTag(LIFE_EMPTY_TAG).fetchSemanticsNodes().isNotEmpty()) fail("$name: an empty card beside calendars")
+    }
+
+    /**
+     * Found and fixing, week 8, A9 by hand: on the empty page, the ⓘ unfolds the help; Connect a calendar opens the
+     * sheet with Google Calendar and Outlook Calendar; Google closes it and asks the server to connect Google (here it
+     * isn't set up, so the page says so).
+     */
+    private fun connectByHand(core: MekaCore) {
+        compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        ScreenShots.assertShows(compose, "calendars-connect-by-hand", "never sees your password")
+        compose.onAllNodes(hasText(CalendarsPageRules.CONNECT) and hasClickAction())[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (compose.onAllNodesWithTag(CALENDARS_CONNECT_SHEET_TAG).fetchSemanticsNodes().isEmpty()) fail("Calendars: Connect a calendar opened no sheet")
+        CalendarsPageRules.choices.forEach { ScreenShots.assertShows(compose, "calendars-connect-by-hand", it.label) }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendars", "cover-dark-connect-by-hand"))
+        compose.onAllNodes(hasText("Google Calendar") and hasClickAction())[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_500)
+        if (compose.onAllNodesWithTag(CALENDARS_CONNECT_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()) fail("Calendars: choosing Google left the sheet open")
+        if (connectAsked != listOf("google")) fail("Calendars: Google Calendar asked to connect $connectAsked")
+        ScreenShots.assertShows(compose, "calendars-connect-by-hand", "isn't set up on your server yet")
     }
 
     /**
@@ -507,5 +552,6 @@ class CalendarsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnToday() { onTodayShot("cover-dark-many-on-today") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnTodayLight() { onTodayShot("cover-light-many-on-today", ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun byHand() { byHand(calendars("inner-dark-by-hand", Fill.ONE)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun connectByHand() { connectByHand(calendars("cover-dark-empty-connect", Fill.EMPTY, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun weatherByHand() { weatherByHand(calendars("cover-dark-weather-by-hand", Fill.EMPTY, shot = false)) }
 }
