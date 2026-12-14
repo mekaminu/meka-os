@@ -86,7 +86,7 @@ class ArchivedAllBulkScreensTest {
     private fun open(): MekaCore {
         ThemeChoice.save(ApplicationProvider.getApplicationContext<ShotApplication>(), ThemeChoice.DARK)
         // Week 5, A9: the day of tidies every mail shot shares, so its promos are the tile's eight.
-        serverWrite("mt1", ShotMailTidied.fields(now - 20 * 60_000L, ShotMailTidied.promos(now, newestMinsAgo = 30)))
+        serverWrite("mt1", ShotMailTidied.day(now))
         val core = MekaCore(
             householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = transport,
             secureRandom = Random(47), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
@@ -118,6 +118,8 @@ class ArchivedAllBulkScreensTest {
     fun selectSeveralAndTrashAllBehindItsConfirm() {
         open()
         if (!onScreen("Trash all 8 promos")) fail("Trash all 8 promos is missing")
+        // Walk-through 2026-12-13, A8: the same promos at the same times as the paged shot, the newest at 09:00.
+        if (!onScreen(ShotMailTidied.NEWEST_AT_SATURDAY)) fail("the newest promo isn't at ${ShotMailTidied.NEWEST_AT_SATURDAY}")
         compose.onNodeWithText("Select").performClick()
         turns(800)
         if (!onScreen("Tap emails to select them")) fail("the bar should ask to pick emails")

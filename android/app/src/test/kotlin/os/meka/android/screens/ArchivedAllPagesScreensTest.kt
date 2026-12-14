@@ -97,8 +97,8 @@ class ArchivedAllPagesScreensTest {
         ThemeChoice.save(ApplicationProvider.getApplicationContext<ShotApplication>(), ThemeChoice.DARK)
         // Week 5, A9: the day of tidies every mail shot shares (the tile's 8 promos), with its invented shops, never
         // "Sender 8 · Weekend sale p8" placeholders.
-        val emails = ShotMailTidied.promos(now)
-        serverWrite("mt1", ShotMailTidied.fields(now - 2 * 60_000L, emails))
+        // Walk-through 2026-12-13, A8: at the same times as the select shot's (the newest 09:00), not half an hour earlier.
+        serverWrite("mt1", ShotMailTidied.day(now))
         val core = MekaCore(
             householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = transport,
             secureRandom = Random(47), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
@@ -160,6 +160,8 @@ class ArchivedAllPagesScreensTest {
         open()
         val first = senders()
         if (first != shops.drop(3).toSet()) fail("page one should hold the newest five, held $first")
+        toTop()
+        if (!onScreen(ShotMailTidied.NEWEST_AT_SATURDAY)) fail("the newest promo isn't at ${ShotMailTidied.NEWEST_AT_SATURDAY}, as on the select shot")
         toPager()
         if (!onScreen("1–5 of 8")) fail("the pager should say 1–5 of 8")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "tidied-pages-cover-dark"))

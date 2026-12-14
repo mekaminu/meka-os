@@ -37,10 +37,21 @@ object ShotMailTidied {
     fun domain(from: String) = from.lowercase().filter { it.isLetterOrDigit() } + ".example"
 
     /**
+     * Walk-through 2026-12-13, A8: every shot of the shared day lists the promos at the same times (one shot had them
+     * from 08:30, its siblings from 09:00): the newest half an hour before the shot, so 09:00 on Saturday's 09:30
+     * shots, and the day's tidy ten minutes after it.
+     */
+    const val NEWEST_MINS_AGO = 30
+    const val TIDIED_MINS_AGO = 20
+
+    /** The newest promo's time on Saturday 17 Oct's 09:30 shots, as All tidied mail's top row reads it. */
+    const val NEWEST_AT_SATURDAY = "09:00"
+
+    /**
      * The eight promos, oldest first, five minutes apart and the newest [newestMinsAgo] before [nowMs]. [names] replaces
      * the shops' (sender, subject) pairs where a test still reads placeholders.
      */
-    fun promos(nowMs: Long, newestMinsAgo: Int = 60, names: List<Pair<String, String>> = shops): List<MailTidiedEmail> {
+    fun promos(nowMs: Long, newestMinsAgo: Int = NEWEST_MINS_AGO, names: List<Pair<String, String>> = shops): List<MailTidiedEmail> {
         require(names.size == PROMOS) { "the shots share $PROMOS promos" }
         return names.mapIndexed { i, (from, subject) ->
             MailTidiedEmail(
@@ -53,4 +64,7 @@ object ShotMailTidied {
     /** Today's tidy at [atMs]: the counts above, with [emails] (the promos) listed. */
     fun fields(atMs: Long, emails: List<MailTidiedEmail>): Map<String, FieldValue> =
         MailAutopilotRules.batchFields(atMs, "Personal", kinds) + MailTidiedRules.fields(emails)
+
+    /** The shared day as the server writes it for a shot at [nowMs]: the promos at their times, tidied after them. */
+    fun day(nowMs: Long): Map<String, FieldValue> = fields(nowMs - TIDIED_MINS_AGO * 60_000L, promos(nowMs))
 }
