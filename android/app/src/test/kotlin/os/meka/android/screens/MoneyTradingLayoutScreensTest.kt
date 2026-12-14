@@ -113,6 +113,12 @@ class MoneyTradingLayoutScreensTest {
     private val MONTH_PNL = 4_200L - 300L - 3_820L - 1_000L
     /** A month of day ends before today, so 1M draws the month. */
     private val MONTH_DAYS = 30
+    /**
+     * Walk-through 2026-12-13 A8 (g2b 9): each day's wobble round the month's drift, in cents. Invented and uneven, as a
+     * real account's days are; it was a regular four-day sawtooth (0, +9, +4, −6 over and over).
+     */
+    private val WOBBLE = listOf(0L, 700L, 1_100L, -300L, 250L, -900L, -400L, 600L, 1_500L, 900L, -1_200L, -200L, 350L, 50L,
+        -650L, 1_000L, 1_800L, 400L, -100L, -1_400L, -500L, 300L, 1_200L, 650L, -250L, 150L, 900L, -700L, 0L, 450L)
 
     private fun seedKestrelAndRisk(store: InMemoryReplicaStore, equityCard: Boolean = false) {
         var k = 0
@@ -133,7 +139,7 @@ class MoneyTradingLayoutScreensTest {
             TradingWalletFields.PNL_MONTH to MONTH_PNL.fv(), TradingWalletFields.PNL_ALL to 120_000L.fv(),
             TradingWalletFields.CURVE to TradingTracker.encodeCurve((MONTH_DAYS downTo 1).map { d ->
                 val i = MONTH_DAYS - d
-                val pnl = MONTH_PNL * i / MONTH_DAYS + listOf(0L, 900L, 400L, -600L)[i % 4]
+                val pnl = MONTH_PNL * i / MONTH_DAYS + WOBBLE[i]
                 TradingCurvePoint(now.floorDiv(86_400_000L) - d, 650_000L - MONTH_PNL + pnl, pnl)
             }).fv(),
             TradingWalletFields.CURVE_NOW to MONTH_PNL.fv(), TradingWalletFields.GBP_PER_USD to RATE_MICROS.fv(),
@@ -143,7 +149,12 @@ class MoneyTradingLayoutScreensTest {
             now - 5 * 60_000L, now + 40 * 60_000L)!!.let { server.commitLocal(EntityTypes.APPROVAL, ApprovalRules.entityId("Kestrel", "r1"), it) }
     }
 
-    private fun open(seed: Boolean = false, equityCard: Boolean = false): MekaCore {
+    /**
+     * Walk-through 2026-12-13 A8 (g2b 9): an address read with a month of trades has its month's day ends read with
+     * them (the server reads both at once), so every seeded shot carries the equity card's line; the risk shots said
+     * "The line draws once two days have been read" over a month of trade figures.
+     */
+    private fun open(seed: Boolean = false, equityCard: Boolean = seed): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val store = InMemoryReplicaStore()
@@ -306,11 +317,13 @@ class MoneyTradingLayoutScreensTest {
         assertTrue(shows("money-trading-risk-card"), "Obi's risk line sits in its own card")
         // Walk-through A2 (2026-11-08): the shot's position adds up — its entry-to-now move is what's not yet taken.
         assertEquals(SEED_BTC.unrealisedCents, SEED_BTC.priceMoveCents, "entry ${SEED_BTC.entry}, now ${SEED_BTC.mark}")
-        // Walk-through A11 (2026-11-08): with no line to draw yet, the chips don't sit under nothing.
-        val eq = core.moneyView.value.trading?.equity
-        if (eq != null && TradingEquity.range(eq, TradingEquity.DEFAULT).points.size < 2) {
-            assertTrue(showsText(TradingEquity.NO_LINE), "the equity card should say when its line draws")
-        }
+        // Walk-through 2026-12-13 A8 (g2b 9): a month of trades read comes with its month's line, so the card never
+        // says the line is still to come over a month of figures.
+        val eq = core.moneyView.value.trading?.equity ?: fail("no equity card once the address is read")
+        assertTrue(TradingEquity.range(eq, TradingEquity.DEFAULT).points.size >= 28, "1M should draw the month the trades cover")
+        if (showsText(TradingEquity.NO_LINE)) fail("the card says its line is still to come over a month of trades")
+        // The top of the page is cover-dark-trading-equity's; this shot is the risk line's card.
+        scrollTo("money-trading-risk-card")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-risk"))
         scrollTo("money-kestrel-card")
         assertTrue(showsText("1 trade waiting for your OK"), "Kestrel's card says what's waiting")
@@ -330,7 +343,13 @@ class MoneyTradingLayoutScreensTest {
         open(seed = true)
         pick(MoneyTab.TRADING)
         assertTrue(shows("money-trading-risk-card"))
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-trading-risk"))
+        if (showsText(TradingEquity.NO_LINE)) fail("the card says its line is still to come over a month of trades")
+        // With the card read, the open Fold's first screen is inner-dark-trading-equity's: when the risk card is
+        // already whole there, that shot is this one too (no byte-for-byte copy); otherwise scroll to it.
+        if (!ScreenShots.wholeOnScreen(compose, "money-trading-risk-card")) {
+            scrollTo("money-trading-risk-card")
+            compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-trading-risk"))
+        }
     }
 
     /**
