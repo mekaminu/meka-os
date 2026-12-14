@@ -185,6 +185,35 @@ object LoneWordGlue {
     }
 
     /**
+     * Found and fixing week 8, A7 (g7a 4, g10 6): Working on's "Find someone / to service the boiler", About you's "Handle
+     * Morgan's / requests for me". A two-line title whose last words' hold is its whole second line, at least three words
+     * and no shorter than the top line, takes too much: laid without that hold (its dates, numbers and small leading words
+     * still held) it reads "Find someone to service / the boiler". Taken only when that is still two lines, its top line
+     * holds more words and its bottom line keeps two or more, so no word is left alone. A hold shorter than the top line
+     * stays ("Obi can ring businesses / after your tap").
+     */
+    private fun tailFreed(line: String, held: String, lineCount: (String) -> Int): String? {
+        if (lineCount(held) != 2) return null
+        val cut = held.lastIndexOf(' ')
+        if (cut <= 0) return null
+        val top = held.substring(0, cut)
+        val bottom = held.substring(cut + 1)
+        if (lineCount(top) != 1 || lineCount(bottom) != 1) return null
+        if (words(bottom) < 3 || bottom.length < top.length) return null
+        val loose = inner(line)
+        if (loose == held || lineCount(loose) != 2) return null
+        val spaces = loose.indices.filter { loose[it] == ' ' }
+        val looseCut = spaces.lastOrNull { lineCount(loose.substring(0, it)) == 1 } ?: return null
+        val looseTop = loose.substring(0, looseCut)
+        val looseBottom = loose.substring(looseCut + 1)
+        if (lineCount(looseBottom) != 1 || words(looseBottom) < 2 || words(looseTop) <= words(top)) return null
+        return loose
+    }
+
+    /** How many words [s] holds, its no-break spaces counted as spaces. */
+    private fun words(s: String): Int = s.trim().split(' ', NBSP).count { it.isNotEmpty() }
+
+    /**
      * [s] with its words from [start] on held together (a joiner or a short last sentence before them too); null when too
      * long. With [freeDot] (A15's longer holds only) a dot held to the word after it may let it go to make room.
      */
@@ -229,6 +258,7 @@ object LoneWordGlue {
         val free = PhraseGlue.kept(line.trimEnd())
         if (held.length != free.length) return held
         firstWordFreed(line, held, lineCount)?.let { return it }
+        tailFreed(line, held, lineCount)?.let { return it }
         // The last words' hold goes down together whatever the width (its run starts after the last plain space).
         val tail = held.lastIndexOf(' ')
         val leads = held.indices.filter { i -> held[i] == NBSP && i < tail && free[i] == ' ' && leadEnds(held, i) }
@@ -588,7 +618,8 @@ object DotBreak {
     fun laid(line: String, lineCount: (String) -> Int, glue: (String) -> String = LoneWordGlue::measured): String {
         val whole = glue(line)
         val parts = DateGlue.plain(line).trimEnd().split(" · ").filter { it.isNotEmpty() }
-        if (parts.size < 2 || lineCount(whole) <= 1) return whole
+        if (lineCount(whole) <= 1) return whole
+        if (parts.size < 2) return eased(line, whole, lineCount)
         val lines = mutableListOf(mutableListOf(parts[0]))
         fun drawn(ls: List<List<String>>) = ls.joinToString(BREAK) { l -> l.joinToString("$NBSP·$NBSP") { glue(it) } }
         for (p in parts.drop(1)) {
@@ -605,8 +636,20 @@ object DotBreak {
         if (lines.size > 1 && last.size == 1 && last[0].none { it == ' ' } && lines[lines.size - 2].size > 1) {
             last.add(0, lines[lines.size - 2].removeAt(lines[lines.size - 2].lastIndex))
         }
-        return drawn(lines)
+        // Found and fixing week 8, A7 (g5b 1): a part alone on its line that wraps is laid for its width as a title is, so
+        // Week ahead's "Quarterly planning with / the design / and engineering leads" reads "Quarterly planning with the /
+        // design and engineering leads".
+        return lines.joinToString(BREAK) { l ->
+            if (l.size == 1) eased(l[0], glue(l[0]), lineCount) else l.joinToString("$NBSP·$NBSP") { glue(it) }
+        }
     }
+
+    /**
+     * [glued] ([part] as the glue draws it) laid by [LoneWordGlue.eased] when the glue draws it exactly as
+     * [LoneWordGlue.kept] does and it wraps; a part the glue holds otherwise (whole, or with its durations) stays as drawn.
+     */
+    private fun eased(part: String, glued: String, lineCount: (String) -> Int): String =
+        if (lineCount(glued) > 1 && glued == LoneWordGlue.kept(part)) LoneWordGlue.eased(part, lineCount) else glued
 
     /**
      * [laid], unless laying it at its dots takes more than [maxLines] lines where the whole line fits in them: then the

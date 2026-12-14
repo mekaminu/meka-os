@@ -29,6 +29,21 @@ final class DotListTextTests: XCTestCase {
         XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
     }
 
+    /// Found and fixing week 8, A7 (g5b 1): laid at its dot, the title part alone on its line is eased for the width too,
+    /// so it never takes more lines than its kept words ("Quarterly planning with / the design / and engineering leads").
+    func testAWeekAheadTitleLaidAtItsDotIsEasedForItsWidth() {
+        let line = "Quarterly planning with the design and engineering leads · Harbour House"
+        let font = NSFont.systemFont(ofSize: 13, weight: .regular)
+        for width in stride(from: CGFloat(140), through: 320, by: 10) {
+            let laid = DotListLayout.laid(line, width: width, size: 13, glue: { LoneWordGlue.shared.measured(line: $0) })
+            XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
+            guard let first = laid.split(separator: "\n").first.map(String.init), laid.contains("\n") else { continue }
+            let kept = LoneWordGlue.shared.kept(line: "Quarterly planning with the design and engineering leads")
+            XCTAssertLessThanOrEqual(DotListLayout.lines(first, font: font, width: width),
+                                     DotListLayout.lines(kept, font: font, width: width), "\(width): \(laid)")
+        }
+    }
+
     /// Week 6, A20 (g3b 12): Shut down's tomorrow work line read "Work 09:00–15:30 · leave / 07:40 · home about 16:50";
     /// laid at its dots with each part held, "leave 07:40" never splits and no line ends or starts on a dot.
     func testTheWorkLineBreaksOnlyAtItsDots() {

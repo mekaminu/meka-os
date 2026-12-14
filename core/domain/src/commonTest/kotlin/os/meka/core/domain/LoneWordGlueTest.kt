@@ -488,4 +488,78 @@ class LoneWordGlueTest {
         assertFalse(missing.contains("·"), missing)
         assertTrue(LoneWordGlue.measured(missing).contains("Add${nb}their${nb}balances"), LoneWordGlue.measured(missing))
     }
+
+    @Test
+    fun aRowTitleWhoseLastWordsHoldTakesMoreThanItsTopLineLetsItGo() {
+        // Found and fixing week 8, A7 (g7a 4, g10 6): "Find someone / to service the boiler", "Handle Morgan's / requests for
+        // me": the last words' hold was the whole second line and longer than the top one.
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        fun top(s: String, width: Int): String {
+            var t = ""
+            for (w in s.split(' ')) {
+                if (t.isEmpty()) t = w else if (t.length + 1 + w.length <= width) t = "$t $w" else break
+            }
+            return DateGlue.plain(t)
+        }
+        val cases = listOf(
+            Triple("Find someone to service the boiler", 24, "Find someone to service"),
+            Triple("Handle Morgan's requests for me", 25, "Handle Morgan's requests"),
+        )
+        for ((title, width, wanted) in cases) {
+            val held = LoneWordGlue.kept(title)
+            assertEquals(2, lines(width)(held), "$title: $held")
+            assertTrue(top(held, width).count { it == ' ' } <= 1, "$title kept: \"${top(held, width)}\"")
+            val eased = LoneWordGlue.eased(title, lines(width))
+            assertEquals(2, lines(width)(eased), "$title: $eased")
+            assertEquals(wanted, top(eased, width), "$title: $eased")
+            assertEquals(title, DateGlue.plain(eased))
+            // Its bottom line keeps two words or more.
+            assertTrue(DateGlue.plain(eased).removePrefix(wanted).trim().contains(' '), "$title: $eased")
+            // Wide enough for one line: exactly as kept.
+            assertEquals(held, LoneWordGlue.eased(title, lines(60)))
+        }
+        // A hold shorter than its top line stays: "Obi can ring businesses / after your tap" (A15 part 4).
+        val obi = "Obi can ring businesses after your tap"
+        assertEquals(LoneWordGlue.kept(obi), LoneWordGlue.eased(obi, lines(30)))
+        // At every width it never takes more lines than kept, and never leaves one word alone at the bottom.
+        for ((title, _, _) in cases) for (w in 12..40) {
+            val e = LoneWordGlue.eased(title, lines(w))
+            assertTrue(lines(w)(e) <= lines(w)(LoneWordGlue.kept(title)), "$w: $e")
+            assertEquals(title, DateGlue.plain(e))
+        }
+    }
+
+    @Test
+    fun aDotLinesLongPartAloneOnItsLineIsLaidForItsWidth() {
+        // Found and fixing week 8, A7 (g5b 1): Week ahead's "Quarterly planning with / the design / and engineering leads ·
+        // Harbour House" laid at its dot kept the title's holds, so "the design" sat alone on a short middle line.
+        fun lines(width: Int) = { s: String ->
+            s.split(DotBreak.BREAK).sumOf { l ->
+                var n = 1
+                var at = 0
+                for (w in l.split(' ')) {
+                    at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+                }
+                n
+            }
+        }
+        val line = "Quarterly planning with the design and engineering leads · Harbour House"
+        val laid = DotBreak.laid(line, lines(30))
+        assertEquals(3, lines(30)(laid), laid)
+        assertEquals("Quarterly planning with the design and${nb}engineering${nb}leads${DotBreak.BREAK}Harbour House", laid)
+        assertEquals(line, DotBreak.plain(laid))
+        // A part the glue holds whole is drawn as it holds it.
+        val held = DotBreak.laid(line, lines(30), LoneWordGlue::partHeld)
+        assertEquals(DotBreak.plain(held), line)
+        // With no dot, a wrapping line is laid as a title is.
+        val title = "Quarterly planning with the design and engineering leads"
+        assertEquals(LoneWordGlue.eased(title, lines(30)), DotBreak.laid(title, lines(30)))
+    }
 }
