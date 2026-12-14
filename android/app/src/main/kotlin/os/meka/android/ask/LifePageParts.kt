@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +59,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +93,29 @@ const val LIFE_ADD_SHEET_TAG = "life-add-sheet"
 internal val LIFE_INFO_SPACE = 6.dp
 
 /**
+ * A page title's size (found and fixing, week 8, A7: "Life admin / hour", "Emergency / card" and "What Navilife / knows"
+ * took two Display lines once + Add was there). It tries [LifePageRules.titleFits] in order: the title steps down from
+ * the page size to the item size on one line, and only a title too long for that takes two lines, from the page size
+ * down again. Each try is a real layout in the title's room, so the size drawn is the first that fits.
+ */
+internal object LifeTitleAutoSize : TextAutoSize {
+    private val fits = LifePageRules.titleFits(
+        maxSp = MekaType.greeting.fontSize.value.toInt(), minSp = MekaType.itemTitle.fontSize.value.toInt(),
+    )
+
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        for (f in fits) {
+            val r = performLayout(constraints, text, f.sp.sp)
+            if (r.lineCount <= f.lines && !r.hasVisualOverflow) return f.sp.sp
+        }
+        return fits.last().sp.sp
+    }
+
+    override fun equals(other: Any?): Boolean = other === this
+    override fun hashCode(): Int = fits.hashCode()
+}
+
+/**
  * The title row: the page's title (with [titleModifier]'s shared motion), the ⓘ and + Add; the ⓘ's words under it.
  * [quietAdd] while + Add can't do its job yet (Family not connected): it is outlined. [emptyCardAdds] while the page is
  * blank and its empty card's button is the one add: + Add isn't drawn ([LifePageRules.addShown], walk-through 2026-12-06
@@ -110,7 +136,7 @@ internal fun LifePageHeader(
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The title and its ⓘ take what + Add leaves (walk-through 2026-11-15 A11: "Emergency card" and "What Navilife
-            // knows" pushed + Add to "+ A" or off the closed Fold); a long title takes a second line, then steps down.
+            // knows" pushed + Add to "+ A" or off the closed Fold); a long title steps down on one line, then wraps ([LifeTitleAutoSize]).
             // Walk-through 2026-11-15 A20: the ⓘ is a whole 48 × 48 tap round its drawn 24 dp circle. The title gets the
             // room it had beside a 24 dp ⓘ and the 8 dp gap before + Add (so "Appointments" stays on one line on the closed
             // Fold), and the ⓘ's square is laid over the title's last 12 dp and that gap, so the circle sits where it did.
@@ -118,7 +144,7 @@ internal fun LifePageHeader(
                 content = {
                     BasicText(
                         title, style = MekaType.greeting.copy(color = Meka.colors.textPrimary), maxLines = 2,
-                        autoSize = TextAutoSize.StepBased(minFontSize = MekaType.itemTitle.fontSize, maxFontSize = MekaType.greeting.fontSize, stepSize = 1.sp), // type: ok (steps down to item title, then wraps)
+                        autoSize = LifeTitleAutoSize, // type: ok (steps down to item title on one line, then wraps)
                         onTextLayout = { titleLines.value = it },
                         modifier = Modifier.then(titleModifier).semantics { heading() },
                     )

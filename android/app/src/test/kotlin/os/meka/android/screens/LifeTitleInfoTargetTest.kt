@@ -191,4 +191,28 @@ class LifeTitleInfoTargetTest {
         }
         if (wrapped == 0) fail("no title wrapped, so the two-line case was never seen")
     }
+
+    @Test
+    fun aShortTitleStepsDownOnOneLineBesideAdd() {
+        // Found and fixing, week 8, A7: "Life admin / hour", "Emergency / card" and "What Navilife / knows" took two
+        // Display lines on the closed Fold once + Add was there. A title steps down on one line first; only one too long
+        // for one line at the item size wraps.
+        var current by mutableStateOf("Life admin hour")
+        compose.setContent {
+            MekaTheme {
+                Column(Modifier.width(344.dp).background(Meka.colors.background).padding(horizontal = 16.dp)) {
+                    LifePageHeader(title = current, info = info, infoOpen = false, onInfo = {}, onAdd = {})
+                }
+            }
+        }
+        for (title in listOf("Life admin hour", "Emergency card", "What Navilife knows", "Appointments")) {
+            current = title
+            compose.waitForIdle()
+            if (lines(title) != 1) fail("$title breaks across ${lines(title)} lines beside + Add on the closed Fold")
+            ScreenShots.assertHeaderWhole(compose, title)
+        }
+        current = "Things to sort at the places you pass most weeks"
+        compose.waitForIdle()
+        if (lines(current) != 2) fail("a title too long for one line takes ${lines(current)} lines, not two")
+    }
 }

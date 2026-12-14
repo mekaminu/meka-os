@@ -290,4 +290,16 @@ class LifePageTest {
         assertEquals(PageInk.QUIET, LifePageRules.rowDay(PageRow("r", "Tax", "line", "Mon 4 Jan", false)))
         assertFalse(LifePageRules.LINK_IS_GOLD)
     }
+
+    @Test
+    fun aTitleStepsDownOnOneLineBeforeItWraps() {
+        // Found and fixing, week 8, A7: "Life admin / hour" took two Display lines beside + Add on the closed Fold.
+        val fits = LifePageRules.titleFits(maxSp = 34, minSp = 19)
+        assertEquals(TitleFit(34, 1), fits.first())
+        // Every one-line size comes before any two-line one, each run from the page size down.
+        assertEquals((34 downTo 19).map { TitleFit(it, 1) }, fits.takeWhile { it.lines == 1 })
+        assertEquals((34 downTo 19).map { TitleFit(it, 2) }, fits.dropWhile { it.lines == 1 })
+        assertEquals(TitleFit(19, 2), fits.last())
+        assertEquals(listOf(TitleFit(19, 1), TitleFit(19, 2)), LifePageRules.titleFits(19, 19))
+    }
 }

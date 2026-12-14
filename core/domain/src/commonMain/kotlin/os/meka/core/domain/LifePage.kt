@@ -57,6 +57,9 @@ data class PageCard(
 /** One choice in + Add's sheet ("A date", "Where I parked"): the app maps [key] to what it already does. */
 data class AddChoice(val key: String, val label: String, val hint: String)
 
+/** One size a page title tries: [sp] on at most [lines] lines ([LifePageRules.titleFits]). */
+data class TitleFit(val sp: Int, val lines: Int)
+
 data class LifePageView(
     val title: String,
     /** What the ⓘ unfolds: one or two plain sentences. */
@@ -112,6 +115,18 @@ object LifePageRules {
      * Its number is always the strong ink, never gold.
      */
     fun tileWords(t: PageTile): PageInk = if (t.lit) PageInk.STRONG else PageInk.QUIET
+
+    /**
+     * The sizes a page title tries beside its ⓘ and + Add, in order (found and fixing, week 8, A7: "Life admin / hour",
+     * "What Navilife / knows" and "Emergency / card" took two Display lines on the closed Fold once + Add was there,
+     * because the title wrapped before it stepped down). A title first steps down from [maxSp] to [minSp] on one line;
+     * only one too long for one line at [minSp] ("Things to sort at the places you pass most weeks") takes two lines,
+     * from [maxSp] down again. The first size that fits is the one drawn; none fitting draws [minSp] on two lines.
+     */
+    fun titleFits(maxSp: Int, minSp: Int): List<TitleFit> {
+        require(minSp in 1..maxSp) { "minSp must be between 1 and maxSp" }
+        return (1..2).flatMap { lines -> (maxSp downTo minSp).map { TitleFit(it, lines) } }
+    }
 
     /**
      * The line under a page's header, or null (found and fixing, week 7, A15: "6 facts · Obi can use 5 · 1 kept from AI"
