@@ -47,7 +47,8 @@ import os.meka.android.calendar.DAY_LIST_SPREAD_TAG
 import os.meka.android.calendar.DayListSpread
 import os.meka.android.calendar.SPREAD_SHEET_MAX_DP
 import os.meka.android.today.DAY_TASK_SHEET_TAG
-import os.meka.android.today.DAY_LIST_FADE_TAG
+import os.meka.android.today.DAY_LIST_MORE_TAG
+import os.meka.android.designsystem.MekaSpace
 import os.meka.android.today.DAY_LIST_TITLE_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -194,10 +195,12 @@ class DayListSpreadScreensTest {
     }
 
     /**
-     * Week 7 A6 (g4a 3): Wednesday's last row, "Book the MOT" (done), was sliced through its tick by the add bar with no
-     * cue. When it isn't wholly in view, the list's foot fades, so the cut reads as rows running on below.
+     * Week 7 A6 (g4a 3) and week 8 A7 (g4a 5): Wednesday's last row, "Book the MOT" (done), was sliced through its tick
+     * by the add bar, and week 7's fade still read as a cut. At rest the column now ends on a whole row: a row that
+     * isn't wholly in view is left undrawn and "↓ N more" sits in the freed room, so every row drawn above that line is
+     * whole, and nothing that starts above the line runs past it.
      */
-    private fun assertCutRowFades(name: String) {
+    private fun assertNoCutRow(name: String) {
         val wed = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
         fun inWed(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
             var p = n.parent
@@ -206,8 +209,22 @@ class DayListSpreadScreensTest {
         }
         val mot = compose.onAllNodes(hasText("Book the MOT"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { inWed(it) }
         val whole = mot != null && mot.positionInRoot.y + mot.size.height <= mot.boundsInRoot.bottom + 1f && mot.boundsInRoot.height > 0f
-        val fades = compose.onAllNodesWithTag(DAY_LIST_FADE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { inWed(it) }
-        if (!whole && !fades) fail("$name: Wednesday's last row is cut with no fade at the list's foot")
+        if (whole) return
+        val cue = compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { inWed(it) }
+            ?: fail("$name: Wednesday's last row isn't whole and the column has no \"↓ more\" line")
+        val said = cue.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("").orEmpty()
+        assertTrue(said.endsWith("below"), "$name: the more line reads \"$said\"")
+        val line = cue.positionInRoot.y
+        val gap = MekaSpace.xs.value * compose.density.density
+        // Each Wednesday row's tick and title: either wholly above the more line, or starting under the clip (undrawn).
+        compose.onAllNodesWithTag(DAY_LIST_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes().filter { inWed(it) }.forEach { t ->
+            val top = t.positionInRoot.y
+            val bottom = top + t.size.height
+            if (bottom > line + 1f && top < line - gap - 1f) {
+                val text = t.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?"
+                fail("$name: \"$text\" runs across the column's foot ($top–$bottom, the line at $line)")
+            }
+        }
     }
 
     private fun run(theme: ThemeChoice, name: String) {
@@ -235,7 +252,7 @@ class DayListSpreadScreensTest {
         assertTouchTargets(name)
         assertChipsWhole(name)
         assertTitlesWhole(name)
-        assertCutRowFades(name)
+        assertNoCutRow(name)
         // Found and fixing week 6, A1 (g4a 1): Thursday is the Calendar's (the gym at 07:00, the school's trip), so no
         // column of the three is empty; each carries at most one drag hint, and there are ≡ to drag.
         assertTrue(shows(ShotLife.GYM) && shows(ShotLife.RING_SCHOOL), "$name: Thursday isn't the Calendar's Thursday")

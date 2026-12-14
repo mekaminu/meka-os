@@ -52,6 +52,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -234,9 +238,38 @@ fun DayListPane(
             // Week 7 A6 (g4a 3): on the open Fold the last row ("Book the MOT") sat sliced under the add bar with no cue;
             // while rows run on below the list's foot, they fade into the page there, so a cut row reads as "more below".
             val listState = rememberLazyListState()
+            // Found and fixing week 8, A7 (g4a 5): the fade still read as a sliced row. At rest the list ends on a whole
+            // row: anything below the last row that fits is left undrawn, and "↓ 1 more" in the freed room says what a
+            // scroll shows. While it scrolls or a row is held, everything draws as before (with the fade).
+            val rowsAfter by rememberUpdatedState(v?.rows?.map { it.id }.orEmpty())
+            val density = LocalDensity.current
+            val cuePx = with(density) { (MekaSpace.xs + DAY_LIST_CUE_DP.dp).roundToPx() }
+            val foot by remember {
+                derivedStateOf<os.meka.core.domain.DayListFoot.Foot?> {
+                    val info = listState.layoutInfo
+                    if (listState.isScrollInProgress || !listState.canScrollForward) return@derivedStateOf null
+                    val ids = rowsAfter
+                    // Item offsets start under the top padding; the clip and the cue are drawn in the list's own frame.
+                    val pad = info.beforeContentPadding
+                    val spans = info.visibleItemsInfo.map { item ->
+                        val key = item.key as? String ?: ""
+                        val after = when {
+                            key.startsWith("r-") -> ids.indexOf(key.removePrefix("r-")).let { i -> if (i < 0) 0 else ids.size - 1 - i }
+                            key == "hint" -> 0
+                            else -> ids.size
+                        }
+                        os.meka.core.domain.DayListFoot.Span(pad + item.offset, pad + item.offset + item.size, after)
+                    }
+                    os.meka.core.domain.DayListFoot.foot(spans, pad + info.viewportEndOffset, cuePx)
+                }
+            }
+            val footNow = foot.takeIf { dragId == null }
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().drawWithContent {
+                    val at = footNow?.clipAt
+                    if (at == null) drawContent() else clipRect(bottom = at.toFloat()) { this@drawWithContent.drawContent() }
+                },
                 state = listState,
                 contentPadding = PaddingValues(horizontal = sidePadding, vertical = MekaSpace.l),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -326,7 +359,21 @@ fun DayListPane(
                         modifier = Modifier.padding(top = MekaSpace.xs).animateItem().testTag("day-list-hint"))
                 }
             }
-            val more by animateFloatAsState(if (listState.canScrollForward) 1f else 0f, MekaMotion.appear(reduced), label = "day-list-more")
+            val cue = footNow?.takeIf { it.moreRows > 0 }
+            val cueAlpha by animateFloatAsState(if (cue != null) 1f else 0f, MekaMotion.appear(reduced), label = "day-list-cue")
+            var lastCue by remember { mutableStateOf(cue) }
+            if (cue != null) lastCue = cue
+            lastCue?.let { c ->
+                if (cueAlpha > 0f) Text(
+                    os.meka.core.domain.DayListFoot.moreLine(c.moreRows), style = MekaType.micro, color = Meka.colors.textTertiary,
+                    modifier = Modifier.padding(start = sidePadding)
+                        .offset { androidx.compose.ui.unit.IntOffset(0, c.clipAt + with(density) { MekaSpace.xs.roundToPx() }) }
+                        .graphicsLayer { alpha = cueAlpha }
+                        .semantics { contentDescription = os.meka.core.domain.DayListFoot.moreSpoken(c.moreRows) }
+                        .testTag(DAY_LIST_MORE_TAG),
+                )
+            }
+            val more by animateFloatAsState(if (listState.canScrollForward && footNow == null) 1f else 0f, MekaMotion.appear(reduced), label = "day-list-more")
             if (more > 0f) Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(DAY_LIST_FADE_DP.dp).graphicsLayer { alpha = more }
                     .background(Brush.verticalGradient(listOf(Meka.colors.background.copy(alpha = 0f), Meka.colors.background)))
@@ -615,6 +662,10 @@ const val DAY_LIST_FADE_TAG = "day-list-fade"
 
 /** How tall the fade at the Day list's foot is, dp: about half a slim row. */
 const val DAY_LIST_FADE_DP = 28
+
+/** The "↓ 1 more" line under a Day list that ends on a whole row (week 8 A7): its tag and the room its line takes. */
+const val DAY_LIST_MORE_TAG = "day-list-more"
+const val DAY_LIST_CUE_DP = 16
 
 /** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */
 const val DAY_LIST_BREAK_TAG = "day-list-break"
