@@ -25,6 +25,9 @@ object TabPeekRules {
     /** At the left edge, the share of the cut pill's label (its word, not its padding) that must show. */
     const val LEFT_WORD_MIN = 0.5f
 
+    /** How far past those shares a scroll first tries to keep each edge (A7: CI's shot came out 0.28 at a 0.3 boundary). */
+    const val EDGE_MARGIN = 0.05f
+
     /**
      * The side padding for each pill. [labels] are the labels' widths, [start] the row's leading padding, [gap] the space
      * between pills, [viewport] the width the row is seen through, [base] the padding it would use.
@@ -99,14 +102,17 @@ object TabPeekRules {
         s = s.coerceIn(0f, max)
         // A7: where both edges don't read as peeks (a word cut to a letter or two at the left, "ng", or a sliver of a pill at
         // the right), the nearest offset that keeps the open pill whole and both edges clean, in half-dp steps.
-        if (edgesClean(labels, start, gap, viewport, pad, s)) return s
+        // A margin clear of the thresholds first, so the screen's own rounding can't tip an edge back into a sliver.
         val lo = (right + start - viewport).coerceIn(0f, max)
         val hi = (x - start).coerceIn(0f, max)
-        var d = 0.5f
-        while (s - d >= lo || s + d <= hi) {
-            if (s - d >= lo && edgesClean(labels, start, gap, viewport, pad, s - d)) return s - d
-            if (s + d <= hi && edgesClean(labels, start, gap, viewport, pad, s + d)) return s + d
-            d += 0.5f
+        for (margin in listOf(EDGE_MARGIN, 0f)) {
+            if (edgesClean(labels, start, gap, viewport, pad, s, margin)) return s
+            var d = 0.5f
+            while (s - d >= lo || s + d <= hi) {
+                if (s - d >= lo && edgesClean(labels, start, gap, viewport, pad, s - d, margin)) return s - d
+                if (s + d <= hi && edgesClean(labels, start, gap, viewport, pad, s + d, margin)) return s + d
+                d += 0.5f
+            }
         }
         return s
     }
@@ -115,13 +121,13 @@ object TabPeekRules {
      * True when, with the row scrolled by [s], the left edge is in a gap or shows at least [LEFT_WORD_MIN] of the cut word,
      * and the right edge is in a gap or shows at least [PEEK_MIN] of the cut pill.
      */
-    fun edgesClean(labels: List<Float>, start: Float, gap: Float, viewport: Float, pad: Float, s: Float): Boolean {
+    fun edgesClean(labels: List<Float>, start: Float, gap: Float, viewport: Float, pad: Float, s: Float, margin: Float = 0f): Boolean {
         var x = start
         for (w in labels) {
             val pill = w + 2 * pad
             val l = x - s
-            if (l < 0f && l + pill > 0f && leftWord(l + pill, w, pad) < LEFT_WORD_MIN) return false
-            if (l < viewport && l + pill > viewport && (viewport - l) / pill < PEEK_MIN) return false
+            if (l < 0f && l + pill > 0f && leftWord(l + pill, w, pad) < LEFT_WORD_MIN + margin) return false
+            if (l < viewport && l + pill > viewport && (viewport - l) / pill < PEEK_MIN + margin) return false
             x += pill + gap
         }
         return true

@@ -49,8 +49,9 @@ class TabPeekTest {
         // Back to Spending from the end scrolls back to the start.
         assertEquals(0f, TabPeekRules.scrollTo(labels, 16f, 8f, 344f, 16f, chosen = 0, current = 116f))
         // Trading (ends at 342) needs 342 + 16 − 344 = 14 to clear the edge, but that leaves 8 dp of Accounts' 94 at the
-        // right edge (A7), so the row goes on to the nearest offset showing 0.3 of its pill: 350 + 28.5 − 344 = 34.5.
-        assertEquals(34.5f, TabPeekRules.scrollTo(labels, 16f, 8f, 344f, 16f, chosen = 3))
+        // right edge (A7), so the row goes on to the nearest offset showing 0.35 of its pill (the threshold and its margin):
+        // 350 + 32.9 − 344 = 38.9, in half-dp steps 39.
+        assertEquals(39f, TabPeekRules.scrollTo(labels, 16f, 8f, 344f, 16f, chosen = 3))
     }
 
     @Test
@@ -96,8 +97,9 @@ class TabPeekTest {
         for ((tab, from) in order) {
             s = TabPeekRules.scrollTo(cover, 16f, 8f, 344f, p, tab, if (from < 0f) s else from)
             val (left, right) = edges(p, s)
-            assertTrue(left == null || left >= TabPeekRules.LEFT_WORD_MIN, "tab $tab: the left edge shows $left of a word")
-            assertTrue(right == null || right >= TabPeekRules.PEEK_MIN, "tab $tab: the right edge shows $right of a pill")
+            // Clear of the thresholds by the margin, so a pixel's rounding on the screen can't make a sliver.
+            assertTrue(left == null || left >= TabPeekRules.LEFT_WORD_MIN + TabPeekRules.EDGE_MARGIN, "tab $tab: the left edge shows $left of a word")
+            assertTrue(right == null || right >= TabPeekRules.PEEK_MIN + TabPeekRules.EDGE_MARGIN, "tab $tab: the right edge shows $right of a pill")
             // The open pill is whole, with the row's 16 dp clear of each edge.
             var x = 16f
             for (i in 0 until tab) x += cover[i] + 2 * p + 8f
