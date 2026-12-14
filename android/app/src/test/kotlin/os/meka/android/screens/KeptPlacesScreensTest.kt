@@ -586,6 +586,20 @@ class KeptPlacesScreensTest {
             if (LeavePageRules.holidayWhen(h) == "Part booked") fail("$name: ${h.title} reads Part booked with none booked")
         }
         until { !shows(sheet) }
+        // Walk-through 2026-12-13 A8 (g13b 3, "Leave by-hand: Christmas loses its status"): Remove is tried, then Spain
+        // is typed back through + Add, so the shot's Christmas holidays keep Many's status and the shot differs from
+        // Many only by the holiday just booked and the day just added.
+        val christmasBefore = v().holidays.firstOrNull { "Christmas" in it.title }?.let { LeavePageRules.holidayWhen(it) }
+        val spainCount = v().booked.size + v().taken.size
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        type(p, name, LeaveRules.ADD_DESCRIPTION, "Spain 18 Dec – 4 Jan")
+        until { v().booked.any { it.title == "Spain" } }
+        if (v().booked.none { it.title == "Spain" }) fail("$name: typing Spain back booked nothing")
+        if (v().booked.size + v().taken.size != spainCount + 1) fail("$name: typing Spain back added ${v().booked.size + v().taken.size - spainCount} rows")
+        until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val christmasAfter = v().holidays.firstOrNull { "Christmas" in it.title }?.let { LeavePageRules.holidayWhen(it) }
+        if (christmasAfter.isNullOrEmpty()) fail("$name: with Spain back the Christmas holidays have no status (before: \"$christmasBefore\")")
         val count = v().booked.size + v().taken.size
         tap(p, name, "+ Add", hasContentDescription("Add"))
         until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
