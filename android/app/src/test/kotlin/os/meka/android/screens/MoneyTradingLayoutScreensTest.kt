@@ -322,9 +322,12 @@ class MoneyTradingLayoutScreensTest {
         val eq = core.moneyView.value.trading?.equity ?: fail("no equity card once the address is read")
         assertTrue(TradingEquity.range(eq, TradingEquity.DEFAULT).points.size >= 28, "1M should draw the month the trades cover")
         if (showsText(TradingEquity.NO_LINE)) fail("the card says its line is still to come over a month of trades")
-        // The top of the page is cover-dark-trading-equity's; this shot is the risk line's card.
-        scrollTo("money-trading-risk-card")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-risk"))
+        // The top of the page is cover-dark-trading-equity's: when Obi's risk card is already whole there, that shot is
+        // this one too (no byte-for-byte copy); otherwise scroll to it for its own.
+        if (!ScreenShots.wholeOnScreen(compose, "money-trading-risk-card")) {
+            scrollTo("money-trading-risk-card")
+            compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-risk"))
+        }
         scrollTo("money-kestrel-card")
         assertTrue(showsText("1 trade waiting for your OK"), "Kestrel's card says what's waiting")
         assertTrue(showsText("Go long ETH 0.8 at 3,420"), "the waiting request's title shows")
