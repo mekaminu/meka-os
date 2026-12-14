@@ -616,7 +616,8 @@ class AdminPlacesScreensTest {
      * + Add → Every week adds one from the field; + Add → The school's INSET days adds a day off; a date's sheet unfolds
      * To a day…, a chip makes the task and Undo takes it back. Walk-through 2026-12-06 A12: Remove is tried on a day off
      * the hand added for it, never on what the page started with, so the shot after the hand still has Many's half term
-     * beside the new weekly and INSET day, not a swap that matches neither Many nor One.
+     * beside the new weekly and INSET day, not a swap that matches neither Many nor One. Walk-through 2026-12-13 A8:
+     * the INSET day falls on an office day inside the next two weeks, so "office days to cover" goes 2 → 3 with it.
      */
     private fun schoolByHand(core: MekaCore) {
         val name = "school-by-hand"
@@ -663,7 +664,14 @@ class AdminPlacesScreensTest {
         if (v().off.any { it.id == spare.id }) fail("$name: Remove left ${spare.title}")
         until { !shows(hasTestTag(SCHOOL_ROW_SHEET_TAG)) }
         add(SchoolPageRules.ADD_WEEKLY, "Sam PE Thu") { v().weekly.size }
-        add(SchoolPageRules.ADD_INSET, "4 Dec 2026") { v().off.size }
+        // Walk-through 2026-12-13, A8 (g11 6): the middle number counts office days to cover over the next two weeks,
+        // so the INSET day the hand adds falls inside them (Wed 4 Nov, an office day) and the number goes up by it; a
+        // day added in December left "2 office days to cover" unchanged beside a third day off, which read as a miss.
+        val coverBefore = v().toCover
+        add(SchoolPageRules.ADD_INSET, "4 Nov 2026") { v().off.size }
+        if (v().toCover != coverBefore + 1) fail("$name: an INSET day on an office day inside two weeks took \"office days to cover\" from $coverBefore to ${v().toCover}")
+        val coverTile = core.schoolPage(v()).tiles[1]
+        if (coverTile.number != "${coverBefore + 1}") fail("$name: the tile reads \"${coverTile.number} ${coverTile.label}\" after the INSET day, not ${coverBefore + 1}")
         assertTouchTargets(name)
         val row = v().dates.firstOrNull { it.day != null } ?: fail("$name: no dated row for To a day…")
         val day = core.dateFeedDays(row.day!!).firstOrNull() ?: fail("$name: no day chips up to ${row.title}")
