@@ -40,6 +40,7 @@ import os.meka.android.today.TASK_ROW_TAG
 import os.meka.android.today.CAPTURE_BAR_TAG
 import os.meka.android.today.TODAY_LIST_TAG
 import os.meka.android.today.TODAY_RIGHT_LIST_TAG
+import os.meka.android.today.PINNED_HEAD_TAG
 import os.meka.android.today.SPLIT_FAST_TAG
 import os.meka.android.designsystem.MotionMath
 import androidx.compose.ui.semantics.SemanticsActions
@@ -505,6 +506,7 @@ class TodayScreensTest {
         // Walk-through 2026-12-01 A21: every link, pill and tick on Today takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         if (core.today.value.timeline.head == null) fail("$name: the day has no schedule")
+        if (name.startsWith("inner")) assertScheduleHeadKept(name)
         // Walk-through week 4, A13: the setup card said "11 steps left" here and "12" on every other Today shot. Not a
         // fixture slip: this day has his commute set (Work's 50 minutes each way), so Setup's Commute step is ticked and
         // one fewer is left. The card's count is Setup's own, and the one step it moved is the commute.
@@ -577,6 +579,24 @@ class TodayScreensTest {
                 if (target.top < words.bottom) fail("$name: $link's target reaches over the card's label")
             }
         }
+    }
+
+    /**
+     * Found and fixing week 8, A7 (g5a 2): scrolled to the late dinner, the open Fold's right column once showed a
+     * headless card, its label and first rows faded away. Wherever the list's own label has gone above the column's top,
+     * the label is pinned there, whole (the rows under it are cleared, core PinnedHead).
+     */
+    private fun assertScheduleHeadKept(name: String) {
+        val column = compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val label = EveningCardRules.SCHEDULE.uppercase()
+        val own = compose.onAllNodes(hasText(label, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.boundsInRoot.left >= column.left - 0.5f }
+        val kept = own.any { it.boundsInRoot.top >= column.top - 0.5f }
+        val pinned = compose.onAllNodesWithTag(PINNED_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+        if (kept) return
+        if (pinned == null) return fail("$name: the Schedule's label scrolled away and nothing is pinned in its place")
+        val head = pinned.boundsInRoot
+        if (head.top < column.top - 0.5f) fail("$name: the pinned Schedule label is cut at the column's top")
     }
 
     private fun assertScheduleLabelWrapsAtDots(name: String, label: String) {

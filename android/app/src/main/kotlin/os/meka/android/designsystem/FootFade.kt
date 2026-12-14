@@ -41,11 +41,14 @@ fun Modifier.footFade(): Modifier = this
  * TodayColumnsRules.TOP_FADE_DP, so a row under the habit chips dissolves rather than reading as sliced).
  * [topStops], when given, are the top fade's alphas at even steps down it (core TodayColumnsRules.topFadeStops, an
  * eased fade so a row's stub at rest is all but gone); null keeps the straight ramp.
+ * Found and fixing week 8, A7 (g5a 2): [topInset] (px) clears a band at the top for a label pinned over the list (core
+ * PinnedHead) and starts the fade under it, so rows dissolve below the label, never through it. 0 for none.
  */
 fun Modifier.edgeFades(
     more: () -> Boolean = { true },
     topDp: Int = MotionMath.FOOT_FADE_DP,
     topStops: List<Float>? = null,
+    topInset: () -> Float = { 0f },
     scrolled: () -> Boolean,
 ): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -53,19 +56,21 @@ fun Modifier.edgeFades(
         drawContent()
         val fade = MotionMath.FOOT_FADE_DP.dp.toPx().coerceAtMost(size.height / 2)
         if (scrolled()) {
+            val inset = topInset().coerceIn(0f, size.height / 2)
+            if (inset > 0f) drawRect(Color.Transparent, topLeft = Offset.Zero, size = Size(size.width, inset), blendMode = BlendMode.Clear)
             val topFade = topDp.dp.toPx().coerceAtMost(size.height / 2)
             val brush = if (topStops != null && topStops.size >= 2) {
                 val last = (topStops.size - 1).toFloat()
                 Brush.verticalGradient(
                     *Array(topStops.size) { i -> (i / last) to Color.Black.copy(alpha = topStops[i].coerceIn(0f, 1f)) },
-                    startY = 0f, endY = topFade,
+                    startY = inset, endY = inset + topFade,
                 )
             } else {
-                Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = topFade)
+                Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = inset, endY = inset + topFade)
             }
             drawRect(
                 brush = brush,
-                topLeft = Offset.Zero,
+                topLeft = Offset(0f, inset),
                 size = Size(size.width, topFade),
                 blendMode = BlendMode.DstIn,
             )

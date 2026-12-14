@@ -126,6 +126,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
@@ -1568,6 +1570,8 @@ private fun TodayPane(
         }
         } else {
             SplitToday(listState, headerBlock, housekeeping = core?.takeIf { !carriesSetup },
+                // Found and fixing week 8, A7 (g5a 2): the Schedule's label, pinned over the right column once it scrolls.
+                rightHead = today.timeline.takeIf { it.head != null }?.let { EveningCardRules.scheduleLabel(it.sectionLabel) },
                 left = {
                     // Walk-through week 4, A6: the fast's live card heads the left column, whole, above Up next.
                     if (fastCard != null && endFast != null) item(key = "fast") {
@@ -1608,6 +1612,7 @@ private fun SplitToday(
     leftState: LazyListState,
     header: @Composable () -> Unit,
     housekeeping: MekaCore?,
+    rightHead: String? = null,
     left: LazyListScope.() -> Unit,
     right: LazyListScope.() -> Unit,
     rightTail: LazyListScope.() -> Unit = {},
@@ -1632,10 +1637,30 @@ private fun SplitToday(
                     content = left,
                 )
                 val rightState = rememberLazyListState()
+                // Found and fixing week 8, A7 (g5a 2): scrolled to the evening, the Schedule lost its label and the top of
+                // its card under the fade. Now its label stays pinned at the column's top while any of its rows are in
+                // view, the fade starts under it, and the card's end pushes it up as it leaves (core PinnedHead).
+                val density = LocalDensity.current
+                val headGapPx = with(density) { MekaSpace.xs.roundToPx() }
+                var headPx by remember { mutableIntStateOf(with(density) { PINNED_HEAD_GUESS_DP.dp.roundToPx() }) }
+                val head by rememberUpdatedState(rightHead)
+                val headTop by remember {
+                    derivedStateOf<Int?> {
+                        if (head == null || !rightState.canScrollBackward) return@derivedStateOf null
+                        val spans = rightState.layoutInfo.visibleItemsInfo.map { item ->
+                            val inSection = isScheduleKey(item.key)
+                            os.meka.core.domain.PinnedHead.Span(item.offset, item.offset + item.size, inSection, first = inSection && item.index == 0)
+                        }
+                        os.meka.core.domain.PinnedHead.headTop(spans, headPx)
+                    }
+                }
+                Box(Modifier.weight(1f - TodayColumnsRules.LEFT_SHARE).fillMaxHeight().clipToBounds()) {
                 LazyColumn(
                     state = rightState,
-                    modifier = Modifier.weight(1f - TodayColumnsRules.LEFT_SHARE).fillMaxHeight()
-                        .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops) { rightState.canScrollBackward }.testTag(TODAY_RIGHT_LIST_TAG),
+                    modifier = Modifier.fillMaxSize()
+                        .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
+                            topInset = { os.meka.core.domain.PinnedHead.fadeStart(headTop, headPx).toFloat() }) { rightState.canScrollBackward }
+                        .testTag(TODAY_RIGHT_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = half, end = MekaSpace.gutter, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
@@ -1648,10 +1673,31 @@ private fun SplitToday(
                     }
                     rightTail()
                 }
+                val pinned = headTop
+                val label = rightHead
+                if (pinned != null && label != null) {
+                    SectionLabel(label, dots = true, modifier = Modifier.fillMaxWidth()
+                        .padding(start = half, end = MekaSpace.gutter)
+                        .offset { androidx.compose.ui.unit.IntOffset(0, pinned) }
+                        .onSizeChanged { headPx = it.height + headGapPx }
+                        // The list's own label still reads it once; this copy is only what the eye needs while scrolled.
+                        .testTag(PINNED_HEAD_TAG).clearAndSetSemantics { })
+                }
+                }
             }
         }
     }
 }
+
+/** The Schedule's rows in the open Fold's right column (the keys TodaySlot.TIMELINE lays). */
+private fun isScheduleKey(key: Any): Boolean = (key as? String)?.let {
+    it.startsWith("a-") || it.startsWith("x-") || it.startsWith("r-") || it == "allday-more" || it == "earlier"
+} ?: false
+
+/** The Schedule's label pinned over the open Fold's right column once it scrolls (week 8 A7). */
+internal const val PINNED_HEAD_TAG = "today-pinned-head"
+/** The pinned label's height before it is first measured, dp. */
+private const val PINNED_HEAD_GUESS_DP = 24
 
 /** The fast's live card at the head of the open Fold's left column (walk-through week 4, A6). */
 internal const val SPLIT_FAST_TAG = "today-split-fast"
