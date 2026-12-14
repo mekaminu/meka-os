@@ -20,7 +20,7 @@ import os.meka.core.facade.MekaCore
  * Invented data (rule 13).
  */
 internal object MoneyShotMonth {
-    // Walk-through 2026-11-08 A8: three months of the council tax and Netflix, so they're found as regular bills and
+    // Walk-through 2026-11-08 A8: three months of the council tax and Streamly, so they're found as regular bills and
     // Spending's "Bills to come" and the Bills tab show the same council tax due 1 Nov (it was £0 and no card).
     const val CURRENT = "Date,Description,Amount\n" +
         "01/08/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
@@ -28,7 +28,7 @@ internal object MoneyShotMonth {
         "05/08/2026,TESCO STORES 2041,-61.30\n" +
         "09/08/2026,ARGOS LTD,-27.99\n" +
         "12/08/2026,COSTA COFFEE,-3.20\n" +
-        "15/08/2026,NETFLIX.COM,-10.99\n" +
+        "15/08/2026,STREAMLY.COM,-10.99\n" +
         "16/08/2026,JUST EAT,-19.40\n" +
         "19/08/2026,TESCO STORES 2041,-57.80\n" +
         "22/08/2026,TRAINLINE,-36.40\n" +
@@ -39,7 +39,7 @@ internal object MoneyShotMonth {
         "08/09/2026,AMAZON MARKETPLACE,-34.50\n" +
         "11/09/2026,TESCO STORES 2041,-58.10\n" +
         "13/09/2026,DELIVEROO,-23.10\n" +
-        "15/09/2026,NETFLIX.COM,-10.99\n" +
+        "15/09/2026,STREAMLY.COM,-10.99\n" +
         "18/09/2026,TFL TRAVEL CH,-38.50\n" +
         "20/09/2026,ODEON CINEMAS,-16.80\n" +
         "23/09/2026,BOOTS 1043,-11.25\n" +
@@ -55,7 +55,7 @@ internal object MoneyShotMonth {
         "12/10/2026,TFL TRAVEL CH,-41.20\n" +
         "12/10/2026,TRANSFER TO SAVINGS,-200.00\n" +
         "14/10/2026,COSTA COFFEE,-3.40\n" +
-        "15/10/2026,NETFLIX.COM,-10.99\n" +
+        "15/10/2026,STREAMLY.COM,-10.99\n" +
         "16/10/2026,SHELL FORECOURT 112,-58.00\n" +
         "17/10/2026,THE GARDEN SHOP OAKFIELD,-24.99\n" +
         "19/10/2026,COSTA COFFEE,-3.40\n" +
@@ -102,7 +102,7 @@ internal object MoneyShotMonth {
      * Walk-through 2026-11-15 A13 (g1b 4): Forecast's OUT / MONTH read £230 on the open Fold's Plan, £280 on Plan's
      * layout shots and £270 on the plan-* shots, each from its own statement. Plan's shots import [CURRENT] (the plan-*
      * shots a statement whose months average the same), so the forecast is August and September averaged.
-     * Found and fixing week 8, A3 (g2a 3, g2b 1): August and September held only the council tax, Netflix and a few
+     * Found and fixing week 8, A3 (g2a 3, g2b 1): August and September held only the council tax, Streamly and a few
      * shops (£153 and £315 out), so the average month read "OUT £230" under October's £583 by the 21st and fed the
      * what-if, Obi's spare and Clear my cards. They are ordinary months now, the everyday shops October has (the card's
      * Amazon, takeaway and cinema bought on the current account, a train, Boots) at other shops' names so nothing looks
@@ -179,6 +179,7 @@ internal object MoneyShotMonth {
      */
     suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true) {
         check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
+        sortStreaming(core)
         check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
         core.tick()
         val card = core.moneyView.value.accounts.firstOrNull { it.name == CARD_NAME } ?: error("no card account")
@@ -208,4 +209,29 @@ internal object MoneyShotMonth {
         check(!core.moneyCardKind(card.id, card = true, charge = false).refused)
         core.tick()
     }
+
+    /**
+     * Found and fixing week 8, A8 (g2a 6): this month named a real brand ("Netflix.com") while Bills' own shots and the
+     * money chat's say "Streamly.com"; every shot now pays the invented Streamly. A real streaming brand is a
+     * Subscription by its words, an invented one isn't, so the shots sort it once as he would (a rule for the payee, past
+     * and future), keeping Spending's Subscriptions and the "payments without a category" counts as they were. Call it
+     * after importing [CURRENT] (or [currentTo]); it finds a Streamly payment in the month shown or the one before.
+     */
+    suspend fun sortStreaming(core: MekaCore) {
+        core.tick()
+        fun streamly() = core.moneyView.value.month?.txns.orEmpty().firstOrNull { it.merchant == STREAMING }
+        var row = streamly()
+        if (row == null) {
+            core.moneyStep(-1)
+            core.tick()
+            row = streamly()
+            core.moneyStep(1)
+            core.tick()
+        }
+        check(!core.setMoneyCategory((row ?: error("no $STREAMING payment to sort")).id, "subscriptions").refused)
+        core.tick()
+    }
+
+    /** The invented streaming service every Money shot pays monthly, as the payee reads. */
+    const val STREAMING = "Streamly.com"
 }

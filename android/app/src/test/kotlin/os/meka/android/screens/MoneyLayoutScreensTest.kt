@@ -75,6 +75,7 @@ class MoneyLayoutScreensTest {
             core.tick()
             core.openMoney()
             check(!core.importMoneyStatement("Current account", CURRENT).refused)
+            MoneyShotMonth.sortStreaming(core)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
