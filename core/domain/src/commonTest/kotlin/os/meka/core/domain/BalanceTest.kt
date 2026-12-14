@@ -41,7 +41,7 @@ class BalanceTest {
     )
     private val habits = listOf(
         "Gym" to listOf(false, false, true, false, true, false, false),
-        "Read 20 pages" to listOf(true, true, false, false, false, false, false),
+        "Read" to listOf(true, true, false, false, false, false, false),
         "Floss" to listOf(true, true, true, true, true, true, true),
     )
 
@@ -311,7 +311,7 @@ class BalanceTest {
         assertFalse(BalanceRules.sameThing("Walk 10k steps", "Gym"))
         assertFalse(BalanceRules.sameThing("Stretch for ten minutes", "Yoga before work"))
         // Two different habits ticked the same day both count.
-        val two = listOf("Walk 10k steps" to listOf(true, false, false, false, false, false, false), "Stretch" to listOf(true, false, false, false, false, false, false))
+        val two = listOf("Swim" to listOf(true, false, false, false, false, false, false), "Stretch" to listOf(true, false, false, false, false, false, false))
         val h = row(BalanceRules.view(mon, end, cal, work, emptyList(), two, emptyMap(), childOf), BalanceArea.HEALTH)
         assertEquals(2 * BalanceRules.HABIT_HEALTH_MIN, h.minutes)
     }
@@ -330,13 +330,38 @@ class BalanceTest {
         assertNull(BalanceRules.saidMinutes("Read 20 pages"))
         assertNull(BalanceRules.saidMinutes("Gym at 7"))
         assertEquals(BalanceRules.HABIT_HEALTH_MIN, BalanceRules.habitMinutes("Gym", BalanceArea.HEALTH))
-        assertEquals(BalanceRules.HABIT_SELF_MIN, BalanceRules.habitMinutes("Read 20 pages", BalanceArea.YOURSELF))
+        assertEquals(BalanceRules.HABIT_SELF_MIN, BalanceRules.habitMinutes("Read", BalanceArea.YOURSELF))
         // Three stretch ticks count 30 min, not 2 h 15; each listed at its own length.
         val ticks = listOf("Stretch for ten minutes" to listOf(true, false, true, false, true, false, false))
         val v = BalanceRules.view(mon, at(mon + 7, 9), cal, work, emptyList(), ticks, emptyMap(), childOf)
         val h = row(v, BalanceArea.HEALTH)
         assertEquals(30, h.minutes)
         assertTrue(h.items.all { it.endsWith("· 10 min") }, h.items.toString())
+    }
+
+    @Test
+    fun aHabitCountedInStepsOrPagesIsListedNotTimed() {
+        // Walk-through 2026-12-13 A8 (g3a 1): six "Walk 10k steps" ticks made Health "7 h 45 of 3 h" at a flat 45 min each.
+        assertTrue(BalanceRules.untimed("Walk 10k steps"))
+        assertTrue(BalanceRules.untimed("Read 20 pages"))
+        assertTrue(BalanceRules.untimed("8,000 steps"))
+        assertTrue(BalanceRules.untimed("Swim 20 lengths"))
+        assertTrue(BalanceRules.untimed("Run 5 km"))
+        assertFalse(BalanceRules.untimed("Gym"))
+        assertFalse(BalanceRules.untimed("Stretch for ten minutes"))
+        assertFalse(BalanceRules.untimed("A 10-minute walk"))
+        assertFalse(BalanceRules.untimed("Gym at 7"))
+        val ticks = listOf(
+            "Walk 10k steps" to listOf(true, true, false, true, true, true, true),
+            "Stretch for ten minutes" to listOf(true, false, false, false, false, false, false),
+        )
+        val h = row(BalanceRules.view(mon, at(mon + 7, 9), cal, work, emptyList(), ticks, emptyMap(), childOf), BalanceArea.HEALTH)
+        assertEquals(10, h.minutes)
+        assertEquals(listOf("Stretch for ten minutes · Mon · 10 min", "Walk 10k steps · ticked 6 days"), h.items)
+        val one = listOf("Walk 10k steps" to listOf(false, false, true, false, false, false, false))
+        val o = row(BalanceRules.view(mon, at(mon + 7, 9), cal, work, emptyList(), one, emptyMap(), childOf), BalanceArea.HEALTH)
+        assertEquals(0, o.minutes)
+        assertEquals(listOf("Walk 10k steps · ticked Wed"), o.items)
     }
 
     @Test

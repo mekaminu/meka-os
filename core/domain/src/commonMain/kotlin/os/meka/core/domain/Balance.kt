@@ -17,7 +17,8 @@ import os.meka.core.sync.fv
  *   About you's names) or a family occasion ("Date night", "Birthday party").
  * - **Health** and **Self**: events whose title says so (gym, run, dentist… / reading, cinema, haircut…), and each day a
  *   habit with such a title was ticked, unless an event in its area that day is the same thing ([BalanceRules.sameThing]:
- *   a "Gym" tick on a day with "Gym class"): [HABIT_HEALTH_MIN] for a health habit, [HABIT_SELF_MIN] for a self one.
+ *   a "Gym" tick on a day with "Gym class"): as long as its title says, else [HABIT_HEALTH_MIN] for a health habit,
+ *   [HABIT_SELF_MIN] for a self one; a habit counted in steps or pages is listed with its ticked days and adds no time.
  *   (Walk-through 2026-12-01 A9: counting Choir as self took a reading tick off Monday, so 5 h 30 + 2 h read "7 h".)
  * In the week in progress only what has happened so far counts. All-day events, the matches he follows and events with
  * no clear area aren't counted (and [BalanceView.uncounted] says how many). Overlapping events in one area count once.
@@ -116,8 +117,11 @@ data class BalanceChoices(val map: Map<String, BalanceArea?> = emptyMap(), val t
     }
 }
 
-/** One thing that counted: "Football U10s" · "Sat" · 90 min. */
-data class BalanceItem(val area: BalanceArea, val title: String, val day: Long, val minutes: Int)
+/**
+ * One thing that counted: "Football U10s" · "Sat" · 90 min. [ticks] > 0: a habit counted in something other than time
+ * ("Walk 10k steps"), listed with the days it was ticked and adding no minutes ([BalanceRules.untimed]).
+ */
+data class BalanceItem(val area: BalanceArea, val title: String, val day: Long, val minutes: Int, val ticks: Int = 0)
 
 /** One area's row: "Family" · "6 h 30 of 8 h" · "1 h 30 to go"; [pct] of the target for its bar (0–100). */
 data class BalanceRow(
@@ -211,6 +215,24 @@ object BalanceRules {
     fun habitMinutes(title: String, area: BalanceArea): Int =
         saidMinutes(title) ?: if (area == BalanceArea.HEALTH) HABIT_HEALTH_MIN else HABIT_SELF_MIN
 
+    /**
+     * Walk-through 2026-12-13 A8 (g3a 1): "Walk 10k steps" counted a flat 45 min a tick, so six walks made Health read
+     * "7 h 45 of 3 h", and the shot with one week of walks counted none. A habit measured in something other than time
+     * (steps, pages, km, laps, reps, glasses…) has no length of its own: it is listed under its area with the days it was
+     * ticked ("Walk 10k steps · ticked 6 days") and adds no time. A habit that says how long ([saidMinutes]) still counts.
+     */
+    fun untimed(title: String): Boolean = saidMinutes(title) == null && (QUANTITY.containsMatchIn(title) || STEPS.containsMatchIn(title))
+
+    private val QUANTITY = Regex(
+        """(?i)(?<![\w:])\d[\d,.]*\s?k?\s*(?:steps?|pages?|chapters?|km|kilomet(?:re|er)s?|miles?|laps?|lengths?|reps?|push-?ups?|sit-?ups?|squats?|glasses|litres?|liters?)\b""",
+    )
+    private val STEPS = Regex("""(?i)\bsteps\b""")
+
+    /** "Walk 10k steps · ticked 6 days" ("ticked Mon" for one day). */
+    internal fun ticksLine(title: String, days: List<Long>): String =
+        "${title.take(40)} · ticked " +
+            if (days.size == 1) LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(days[0]) - 1] else "${days.size} days"
+
     private val LENGTH_TOKEN = Regex("""(?<![\w:])(?:(\d{1,2})h(\d{0,2})|(\d{1,3})m)(?![\w:])""")
     private val HYPHEN_UNIT = Regex("""(?i)(\w)-(minutes?|mins?|hours?|hrs?)\b""")
 
@@ -240,7 +262,7 @@ object BalanceRules {
     const val TREND_WEEKS = 4
     /** Work's chip for "his own hours" (clears the set target). */
     const val YOUR_HOURS = 0
-    const val SOURCES = "From your calendar, your work hours and the habits you ticked. All-day events, matches you follow and events with no clear area aren't counted."
+    const val SOURCES = "From your calendar, your work hours and the habits you ticked (a habit counted in steps or pages is listed, not timed). All-day events, matches you follow and events with no clear area aren't counted."
 
     private val HEALTH = setOf(
         "gym", "run", "running", "jog", "jogging", "workout", "yoga", "pilates", "swim", "swimming", "physio", "physiotherapy",
@@ -438,13 +460,17 @@ object BalanceRules {
         for ((title, days) in habits) {
             val area = habitArea(title) ?: continue
             val each = habitMinutes(title, area)
+            val noTime = untimed(title)
+            val ticked = mutableListOf<Long>()
             days.forEachIndexed { i, on ->
                 val day = weekStart + i
                 if (!on || day > today) return@forEachIndexed
                 if (areaDays.getValue(area)[day].orEmpty().any { sameThing(title, it) }) return@forEachIndexed
+                if (noTime) { ticked += day; return@forEachIndexed }
                 minutes[area] = minutes.getValue(area) + each
                 items += BalanceItem(area, title.trim(), day, each)
             }
+            if (ticked.isNotEmpty()) items += BalanceItem(area, title.trim(), ticked.first(), 0, ticked.size)
         }
         // Walk-through 2026-11-22 A18 (g4b 10): "Your work hours · 40 h 30" under "40 h 30 of your 40 h 30" said it
         // twice; the hours are listed only beside work done outside them, where they show how the total splits.
@@ -503,7 +529,8 @@ object BalanceRules {
     }
 
     private fun itemLine(i: BalanceItem): String =
-        if (i.day < 0) "${i.title} · ${hours(i.minutes)}"
+        if (i.ticks > 0) ticksLine(i.title, if (i.ticks == 1) listOf(i.day) else List(i.ticks) { i.day })
+        else if (i.day < 0) "${i.title} · ${hours(i.minutes)}"
         else "${i.title.take(40)} · ${LocalClock.DAY_SHORT[CivilDate.isoDayOfWeek(i.day) - 1]} · ${hours(i.minutes)}"
 
     /** The review's balance for the week starting [weekStart]. */

@@ -152,7 +152,11 @@ class ReviewBalanceReflectScreensTest {
     /** [counted]: a title just counted by hand ("Choir" as Self), so the list under its line no longer offers it (A13). */
     private fun balance(fill: Fill, counted: Pair<String, BalanceArea>? = null): BalanceView = when (fill) {
         Fill.EMPTY -> BalanceRules.view(ws, nowMs, cal, work, emptyList(), emptyList(), emptyMap())
-        Fill.ONE -> BalanceRules.view(ws - 7, nowMs, cal, work, events(Fill.ONE), emptyList(), emptyMap())
+        // Walk-through 2026-12-13 A8 (g3a 1): One's review lists "Walk 10k steps 5 of 7", so Balance reads the same ticks
+        // (listed under Health with the days ticked, adding no time) rather than none.
+        Fill.ONE -> BalanceRules.view(
+            ws - 7, nowMs, cal, work, events(Fill.ONE), ShotReviewWeek.week(Fill.ONE).habits.map { it.title to it.days }, emptyMap(),
+        )
         Fill.MANY -> {
             val trend = listOf(
                 ws - 21 to mapOf(BalanceArea.WORK to 41 * 60, BalanceArea.FAMILY to 7 * 60, BalanceArea.HEALTH to 4 * 60, BalanceArea.YOURSELF to 90),
@@ -388,6 +392,10 @@ class ReviewBalanceReflectScreensTest {
         // Walk-through 2026-12-06 A14 (g3a 4): gold is only ever a good week, so no work status or over week is gold.
         if (workRow.lit) fail("$name: work's \"${workRow.status}\" is gold")
         if (workRow.trend.any { workRow.weekLit(it) }) fail("$name: a work week is gold in the trend")
+        // Walk-through 2026-12-13 A8 (g3a 1): the review's step habit is in Health as its ticked days, never a time.
+        val health = b.rows.first { it.area == BalanceArea.HEALTH }
+        if (health.items.any { it.startsWith("Walk 10k steps") && !it.contains("ticked") }) fail("$name: a step habit counts time: ${health.items}")
+        if (fill == Fill.ONE && "Walk 10k steps · ticked 5 days" !in health.items) fail("$name: One's five walks aren't in Health: ${health.items}")
         b.rows.forEach { r -> if (r.trend.any { r.weekLit(it) && r.weekOver(it) }) fail("$name: ${r.label} draws a week both met and over") }
         scrollTo("Targets")
         // A11: a part already on screen shoots the same picture as the shot before it, which shows it; no copy is kept.
