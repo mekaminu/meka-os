@@ -60,7 +60,7 @@ struct MailSheet: View {
                         if let row = MailChoiceRules.shared.switchRow(key: key, p: panel),
                            let sheet = MailChoiceRules.shared.switchSheet(key: key, p: panel) {
                             MailChoicePanelView(row: row, sheet: sheet, palette: palette,
-                                                under: MailChoiceRules.shared.switchUnder(key: key, p: panel)) { name in
+                                                under: said(key, under: MailChoiceRules.shared.switchUnder(key: key, p: panel))) { name in
                                 guard let on = MailChoiceRules.shared.switchNamed(key: key, p: panel, name: name)?.boolValue else { return }
                                 switch key {
                                 case MailChoiceRules.shared.AUTOPILOT: Task { await model.setMailAutopilot(on) }
@@ -74,7 +74,8 @@ struct MailSheet: View {
                     // Slice 7: when the ten-minute inbox comes (synced with the Fold).
                     if let key = model.mailMomentKey {
                         let t = MailMomentTime.companion.of(key: key) ?? MailMomentTime.morning
-                        MailChoicePanelView(row: MailChoiceRules.shared.momentRow(t: t), sheet: MailChoiceRules.shared.momentSheet(t: t), palette: palette) { name in
+                        MailChoicePanelView(row: MailChoiceRules.shared.momentRow(t: t), sheet: MailChoiceRules.shared.momentSheet(t: t), palette: palette,
+                                            under: said(MailChoiceRules.shared.MOMENT)) { name in
                             guard let picked = MailChoiceRules.shared.moment(name: name)?.key else { return }
                             Task { await model.setMailMomentKey(picked) }
                         }
@@ -83,7 +84,8 @@ struct MailSheet: View {
                     // Slice 3f: which orders put a warranty's end on Renewals (synced with the Fold).
                     if let key = model.mailWarrantyKey {
                         let w = MailWarrantyLevel.companion.of(key: key) ?? MailWarrantyLevel.hundred
-                        MailChoicePanelView(row: MailChoiceRules.shared.warrantyRow(w: w), sheet: MailChoiceRules.shared.warrantySheet(w: w), palette: palette) { name in
+                        MailChoicePanelView(row: MailChoiceRules.shared.warrantyRow(w: w), sheet: MailChoiceRules.shared.warrantySheet(w: w), palette: palette,
+                                            under: said(MailChoiceRules.shared.WARRANTY)) { name in
                             guard let picked = MailChoiceRules.shared.warranty(name: name)?.key else { return }
                             Task { await model.setMailWarrantyKey(picked) }
                         }
@@ -91,7 +93,8 @@ struct MailSheet: View {
                     }
                     // Follow-up radar, slice 4: everyone he set his own chase wait for (synced with the Fold).
                     if let waits = model.followUpWaits {
-                        WaitsPanelView(panel: waits, palette: palette) { id, days in
+                        WaitsPanelView(panel: waits, palette: palette, said: said(MailChoiceRules.shared.WAITS),
+                                       canUndo: model.followUpWaitUndo, onUndo: { Task { await model.undoFollowUpWaitChange() } }) { id, days in
                             Task { await model.changeFollowUpWait(id, days: days) }
                         }
                         .staggeredAppear(2)
@@ -100,7 +103,8 @@ struct MailSheet: View {
                 // Meeting prep, slice 2: how early the prep comes, or Off (synced with the Fold; works without mail).
                 if let key = model.meetingPrepLeadKey {
                     let l = MeetingPrepLead.companion.of(key: key) ?? MeetingPrepLead.fifteen
-                    MailChoicePanelView(row: MailChoiceRules.shared.prepRow(l: l), sheet: MailChoiceRules.shared.prepSheet(l: l), palette: palette) { name in
+                    MailChoicePanelView(row: MailChoiceRules.shared.prepRow(l: l), sheet: MailChoiceRules.shared.prepSheet(l: l), palette: palette,
+                                            under: said(MailChoiceRules.shared.PREP)) { name in
                         guard let picked = MailChoiceRules.shared.prep(name: name)?.key else { return }
                         Task { await model.setMeetingPrepLeadKey(picked) }
                     }
@@ -158,23 +162,8 @@ struct MailSheet: View {
             } else {
                 SkeletonRows(count: 2, rowHeight: 56, palette: palette)
             }
-            if let note = model.mailNote {
-                Text(LoneWordGlue.shared.kept(line: note)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-            }
-            if model.followUpWaitUndo {
-                Button("Undo") { Task { await model.undoFollowUpWaitChange() } }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityLabel("Undo the last chase wait change")
-                    .transition(.opacity)
-            }
-            if let message = model.mailMessage {
-                Text(message).font(MekaType.caption).foregroundStyle(palette.critical)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // Week 8, A13: what an account's click did, or why it couldn't, is a card, not loose lines.
+            MailFootCard(said: MailChoiceRules.shared.saidAtFoot(note: model.mailNote, at: model.mailNoteAt), problem: model.mailMessage, palette: palette)
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -185,6 +174,7 @@ struct MailSheet: View {
         .frame(width: 460)
         .background(palette.surface)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.mailNote)
+        .animation(MekaMotion.appear(reduced: reduceMotion), value: model.mailMessage)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.mail?.rows.map(\.title) ?? [])
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.mail?.rows.map(\.sortedLine) ?? [])
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.mail?.rows.map(\.tidyLine) ?? [])
@@ -200,6 +190,41 @@ struct MailSheet: View {
         .task { await model.loadMail(); await model.loadLifeAudit(); await model.loadMailMomentKey(); await model.loadMailWarrantyKey(); await model.loadMeetingPrepLeadKey(); await model.loadFollowUpWaits() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.loadMail(); await model.loadLifeAudit() }
+        }
+    }
+}
+
+private extension MailSheet {
+    /// The line inside setting `key`'s card: what its last choice did, else its standing line (week 8, A13).
+    func said(_ key: String, under: String? = nil) -> String? {
+        MailChoiceRules.shared.saidUnder(key: key, note: model.mailNote, at: model.mailNoteAt, under: under)
+    }
+}
+
+/// What the last click on an account did and why one couldn't, in one card; nothing while there is neither.
+private struct MailFootCard: View {
+    let said: String?
+    let problem: String?
+    let palette: MekaPalette
+
+    var body: some View {
+        if said != nil || problem != nil {
+            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                if let said {
+                    Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                }
+                if let problem {
+                    Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.critical)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(MekaSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+            .lightCardEdge(palette)
+            .transition(.opacity)
         }
     }
 }
@@ -318,7 +343,7 @@ private struct MailChoicePanelView: View {
     let row: NotifyChoiceRow
     let sheet: NotifyChoiceSheet
     let palette: MekaPalette
-    /// A line under the row (paused Autopilot's reason), or nil.
+    /// A line inside the card, under the row (what the last choice did, or paused Autopilot's reason), or nil.
     var under: String? = nil
     let onPick: (String) -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -329,10 +354,14 @@ private struct MailChoicePanelView: View {
             if let under {
                 Text(LoneWordGlue.shared.kept(line: under)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, MekaSpace.m)
+                    .contentTransition(.opacity)
                     .transition(.opacity)
             }
         }
+        // Week 8, A13: the line sits inside the row's card, not loose under it.
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: under)
     }
 
@@ -347,9 +376,6 @@ private struct MailChoicePanelView: View {
             .labelsHidden().pickerStyle(.menu).fixedSize()
             .help(LoneWordGlue.shared.kept(line: sheet.note))
         }
-        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(row.spoken)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: row.value)
@@ -363,6 +389,10 @@ private struct MailChoicePanelView: View {
 private struct WaitsPanelView: View {
     let panel: FollowUpWaitsPanel
     let palette: MekaPalette
+    /// What the last change did, and whether it can be undone: both sit inside the card (week 8, A13).
+    let said: String?
+    let canUndo: Bool
+    let onUndo: () -> Void
     let onPick: (String, Int32) -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
@@ -383,12 +413,27 @@ private struct WaitsPanelView: View {
                 }
                 .transition(.opacity)
             }
+            if let said {
+                Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .transition(.opacity)
+            }
+            if canUndo {
+                Button("Undo", action: onUndo)
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(palette.textPrimary)
+                    .accessibilityLabel("Undo the last chase wait change")
+                    .transition(.opacity)
+            }
         }
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
         .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: panel.rows.map { $0.choiceRow.value })
+        .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
     }
 }
 

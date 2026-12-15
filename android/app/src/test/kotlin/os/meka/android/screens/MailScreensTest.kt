@@ -34,15 +34,19 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.mail.MAIL_FOOT_TAG
+import os.meka.android.mail.MAIL_REFRESH
 import os.meka.android.mail.MailPane
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.core.domain.FollowUpWaitsRules
 import os.meka.core.domain.MailChoiceRules
 import os.meka.core.domain.MailFollowUpRules
 import os.meka.core.domain.MailMomentTime
 import os.meka.core.domain.MailWarrantyLevel
 import os.meka.core.domain.MeetingPrepLead
+import os.meka.core.domain.MeetingPrepRules
 import os.meka.core.domain.LifeAuditReviewRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.MailAccountFacts
@@ -257,6 +261,11 @@ class MailScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, MailAccountRules.TITLE)
+        // Week 8, A13 (g7a 8): Refresh sits level with Close at the top, not as bare text under the last card.
+        val close = compose.onAllNodes(hasText("Close") and hasClickAction()).fetchSemanticsNodes().first().boundsInRoot
+        val refresh = compose.onAllNodes(hasText(MAIL_REFRESH) and hasClickAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+            ?: fail("$name: not one Refresh on the page")
+        if (kotlin.math.abs(close.center.y - refresh.center.y) > 2f) fail("$name: Refresh isn't level with Close")
         if (v == null) {
             ScreenShots.assertShows(compose, name, MailAccountRules.OFFLINE)
             return core
@@ -488,6 +497,12 @@ class MailScreensTest {
         if (compose.onAllNodes(hasContentDescription(row)).fetchSemanticsNodes().isEmpty()) fail("$name: the row doesn't say 30 min")
         // The by-hand shot is the row after its choice (its top before the taps is the empty shot byte for byte).
         compose.onAllNodes(hasContentDescription(row))[0].performScrollTo()
+        // Found and fixing week 8, A13 (g7a 9): what the choice did sits inside Meeting prep's card, never loose at the foot.
+        val did = MeetingPrepRules.switchedLine(MeetingPrepLead.THIRTY)
+        until { compose.onAllNodes(ScreenShots.laidText(did), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(did))
+        if (compose.onAllNodes(hasTestTag(MAIL_FOOT_TAG)).fetchSemanticsNodes().isNotEmpty()) fail("$name: a setting's line is at the page's foot")
+        turns(1_000)
         ScreenShots.reshootAfterHand(compose, "mail", "cover-dark-prep-by-hand")
         tapSaid(name, row)
         until { sheetOpen() }

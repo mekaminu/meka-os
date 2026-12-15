@@ -491,7 +491,10 @@ final class CoreModel {
     /// The server couldn't be reached the last time Mail asked.
     private(set) var mailOffline = false
     /// A quiet line under the accounts (what the provider will ask, or the new label).
-    var mailNote: String?
+    var mailNote: String? { didSet { mailNoteAt = nil } }
+    /// Whose card says `mailNote` (the core's `MailChoiceRules` keys), or nil for the sheet's foot (an account's line).
+    /// Every new note starts at the foot; a setting's says its key straight after (week 8, A13).
+    private(set) var mailNoteAt: String?
     var mailMessage: String?
     /// Ask → More → Family (family sharing slice 4): his wife's link to the shopping list.
     var showFamily = false
@@ -1532,6 +1535,7 @@ final class CoreModel {
         mailMessage = nil
         guard let r = try? await core.setMailAutopilot(on: on) else { return }
         mailNote = r.line
+        mailNoteAt = MailChoiceRules.shared.AUTOPILOT
         if let v = r.view { mail = v } else { await loadMail() }
     }
 
@@ -1542,6 +1546,7 @@ final class CoreModel {
         mailMessage = nil
         guard let r = try? await core.setMailMarkRead(on: on) else { return }
         mailNote = r.line
+        mailNoteAt = MailChoiceRules.shared.MARK_READ
         if let v = r.view { mail = v } else { await loadMail() }
     }
 
@@ -1552,6 +1557,7 @@ final class CoreModel {
         mailMessage = nil
         guard let r = try? await core.setMailReaderMarksRead(on: on) else { return }
         mailNote = r.line
+        mailNoteAt = MailChoiceRules.shared.READER_READ
         if let v = r.view { mail = v } else { await loadMail() }
     }
 
@@ -8870,6 +8876,7 @@ final class CoreModel {
         guard let line = try? await core.setMeetingPrepLeadKey(key: key) else { return }
         meetingPrepLeadKey = key
         mailNote = line
+        mailNoteAt = MailChoiceRules.shared.PREP
     }
 
     /// Slice 3f: the Mail sheet reads Warranty reminders' threshold (a String key comes back).
@@ -8897,6 +8904,7 @@ final class CoreModel {
         mailMessage = nil
         guard let line = try? await core.changeFollowUpWait(waitId: id, days: days) else { return }
         mailNote = line
+        mailNoteAt = MailChoiceRules.shared.WAITS
         followUpWaitUndo = true
         await loadFollowUpWaits()
     }
@@ -8906,7 +8914,10 @@ final class CoreModel {
         guard let core else { return }
         MekaHaptics.light()
         followUpWaitUndo = false
-        if let line = try? await core.undoFollowUpWaitChange() { mailNote = line }
+        if let line = try? await core.undoFollowUpWaitChange() {
+            mailNote = line
+            mailNoteAt = MailChoiceRules.shared.WAITS
+        }
         await loadFollowUpWaits()
     }
 
@@ -8918,6 +8929,7 @@ final class CoreModel {
         guard let line = try? await core.setMailWarrantyKey(key: key) else { return }
         mailWarrantyKey = key
         mailNote = line
+        mailNoteAt = MailChoiceRules.shared.WARRANTY
     }
 
     /// Morning · Evening · Off in the Mail sheet (synced). Only the key (a String) crosses; the line comes back.
@@ -8928,6 +8940,7 @@ final class CoreModel {
         guard let line = try? await core.setMailMomentTimeKey(key: key) else { return }
         mailMomentKey = key
         mailNote = line
+        mailNoteAt = MailChoiceRules.shared.MOMENT
     }
 
     /// Snooze on an email in "From your mail": back tomorrow 08:00 on both apps, with Undo. Only the id crosses.

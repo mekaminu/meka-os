@@ -131,6 +131,22 @@ object MailChoiceRules {
     fun switchNamed(key: String, p: MailAutopilotPanel, name: String): Boolean? =
         switchOn(key, p)?.let { CallChoiceRules.named(it, name) }
 
+    // ---- What the last choice did (found and fixing week 8, A13) ----
+    //
+    // "Meeting prep 30 min before each meeting with other people" stood loose at the foot of the page, far under the row
+    // it came from. Each setting's line now sits inside its own card; only an account's line goes to the page's foot.
+
+    const val MOMENT = "moment"
+    const val WARRANTY = "warranty"
+    const val WAITS = "waits"
+    const val PREP = "prep"
+
+    /** The line inside setting [key]'s card: what its last choice did ([note], said at [at]), else its standing [under]. */
+    fun saidUnder(key: String, note: String?, at: String?, under: String? = null): String? = note?.takeIf { at == key } ?: under
+
+    /** The line the page's foot card shows: a [note] no setting's card holds (an account's, Connect's). */
+    fun saidAtFoot(note: String?, at: String?): String? = note?.takeIf { at == null }
+
     private fun switchTitle(key: String, p: MailAutopilotPanel): String = when (key) {
         AUTOPILOT -> p.title
         MARK_READ -> p.markReadTitle

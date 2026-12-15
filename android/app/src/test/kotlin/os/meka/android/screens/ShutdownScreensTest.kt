@@ -46,6 +46,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.android.today.ShutdownPane
 import os.meka.core.domain.AlarmRules
 import os.meka.core.domain.LocalClock
@@ -628,6 +629,12 @@ class ShutdownScreensTest {
         val offRow = ShutdownCardChoiceRules.row(off = true)
         scrollTo(hasContentDescription(offRow.spoken))
         if (compose.onAllNodes(hasContentDescription(offRow.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: the row doesn't say Off")
+        // Found and fixing week 8, A13: what Off did sits inside the Evening card's own card, not loose under it.
+        val did = ShutdownRules.cardSaid(false)
+        until { compose.onAllNodes(ScreenShots.laidText(did), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(did))
+        turns(1_000)
+        scrollTo(hasContentDescription(offRow.spoken))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("shutdown", name))
         choose("On", off = false)
     }

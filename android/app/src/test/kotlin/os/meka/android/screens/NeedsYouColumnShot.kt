@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -17,7 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
-import os.meka.android.designsystem.MekaType
+import os.meka.android.today.NeedsYouRightEmptyCard
 import os.meka.core.domain.NeedsYouLayoutRules
 import kotlin.test.fail
 
@@ -38,8 +37,7 @@ internal fun NeedsYouDecideShotPage(content: @Composable ColumnScope.() -> Unit)
             Row(Modifier.fillMaxWidth()) {
                 column(Modifier.weight(1f).testTag(DECIDE_SHOT_LEFT))
                 Column(Modifier.weight(1f).padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl)) {
-                    Text(NeedsYouLayoutRules.RIGHT_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(start = MekaSpace.xxs))
+                    NeedsYouRightEmptyCard()
                 }
             }
         } else {

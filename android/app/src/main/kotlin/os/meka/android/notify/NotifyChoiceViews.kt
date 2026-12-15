@@ -1,6 +1,8 @@
 package os.meka.android.notify
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,6 +98,24 @@ internal fun NotifyChoiceRowView(
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) { under() }
         }
+    }
+}
+
+/**
+ * A choice row whose card also holds a line that comes and goes: what the last choice did, or a standing note (Mail's
+ * settings, Shut down's Evening card; found and fixing week 8, A13: it stood loose on the page). The card's height
+ * glides as the line arrives (reduced motion: it snaps) and one line cross-fades into the next.
+ */
+@Composable
+internal fun NotifyChoiceSaidRow(row: NotifyChoiceRow, said: String?, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val reduced = Meka.reducedMotion
+    val lines: @Composable () -> Unit = {
+        Crossfade(said.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "choice-said") { line ->
+            Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
+    }
+    Column(modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced))) {
+        NotifyChoiceRowView(row, under = if (said != null) lines else null, onOpen = onOpen)
     }
 }
 

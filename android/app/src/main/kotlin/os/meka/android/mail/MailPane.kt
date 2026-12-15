@@ -94,6 +94,7 @@ import os.meka.core.domain.MailChoiceRules
 import os.meka.core.domain.NotifyChoiceRow
 import os.meka.core.domain.NotifyChoiceSheet
 import os.meka.android.notify.NotifyChoiceRowView
+import os.meka.android.notify.NotifyChoiceSaidRow
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.MailLabelChoiceRules
 import os.meka.core.domain.MeetingPrepLead
@@ -121,7 +122,10 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
     // null: loading; Result.failure: couldn't reach the server.
     var view by remember { mutableStateOf<Result<MailAccountsView>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    // What the last tap did, and whose card says it (MailChoiceRules' keys; null: the page's foot; week 8, A13).
     var note by remember { mutableStateOf<String?>(null) }
+    var noteAt by remember { mutableStateOf<String?>(null) }
+    fun say(line: String?, at: String? = null) { note = line; noteAt = at }
     var reload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
@@ -154,7 +158,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
     fun connect(provider: String, connectNote: String) = scope.launch {
         haptics.light()
         message = null
-        note = connectNote
+        say(connectNote)
         when (val r = core.startConnect(provider)) {
             is ConnectStart.OpenBrowser -> runCatching { uri.openUri(r.url) }.onFailure { message = "Couldn't open the browser." }
             ConnectStart.NotSetUp -> message = "Mail isn't set up on your server yet. Finish the registration steps, then try again."
@@ -169,7 +173,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         if (now == null) message = MailAccountRules.DISCONNECT_FAILED
         else {
             view = Result.success(now)
-            note = if (deleteData) MailAccountRules.deletedLine(row.provider, row.email) else MailAccountRules.disconnectedLine(row.provider, row.email)
+            say(if (deleteData) MailAccountRules.deletedLine(row.provider, row.email) else MailAccountRules.disconnectedLine(row.provider, row.email))
         }
     }
 
@@ -178,14 +182,14 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         message = null
         val now = core.setMailLabel(row.provider, row.email, label)
         if (now == null) message = MailAccountRules.OFFLINE
-        else { view = Result.success(now); note = MailAccountRules.labelledLine(label) }
+        else { view = Result.success(now); say(MailAccountRules.labelledLine(label)) }
     }
 
     fun switchAutopilot(on: Boolean) = scope.launch {
         haptics.medium()
         message = null
         val r = core.setMailAutopilot(on)
-        note = r.line
+        say(r.line, MailChoiceRules.AUTOPILOT)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -195,7 +199,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         haptics.tick()
         message = null
         val r = core.setMailMarkRead(on)
-        note = r.line
+        say(r.line, MailChoiceRules.MARK_READ)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -205,7 +209,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         haptics.tick()
         message = null
         val r = core.setMailReaderMarksRead(on)
-        note = r.line
+        say(r.line, MailChoiceRules.READER_READ)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -213,28 +217,28 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
     fun setMoment(time: MailMomentTime) = scope.launch {
         // The choice sheet gives its own tick haptic.
         message = null
-        note = core.setMailMomentTime(time)
+        say(core.setMailMomentTime(time), MailChoiceRules.MOMENT)
         momentTime = time
     }
 
     fun setPrepLead(lead: MeetingPrepLead) = scope.launch {
         // The choice sheet gives its own tick haptic.
         message = null
-        note = core.setMeetingPrepLead(lead)
+        say(core.setMeetingPrepLead(lead), MailChoiceRules.PREP)
         prepLead = lead
     }
 
     fun setWarranty(level: MailWarrantyLevel) = scope.launch {
         // The choice sheet gives its own tick haptic.
         message = null
-        note = core.setMailWarranty(level)
+        say(core.setMailWarranty(level), MailChoiceRules.WARRANTY)
         warranty = level
     }
 
     fun changeWait(id: String, days: Int) = scope.launch {
         haptics.tick()
         message = null
-        note = core.changeFollowUpWait(id, days)
+        say(core.changeFollowUpWait(id, days), MailChoiceRules.WAITS)
         waitUndo = true
         waits = runCatching { core.followUpWaitsPanel() }.getOrNull()
     }
@@ -242,7 +246,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
     fun undoWait() = scope.launch {
         haptics.light()
         waitUndo = false
-        core.undoFollowUpWaitChange()?.let { note = it }
+        core.undoFollowUpWaitChange()?.let { say(it, MailChoiceRules.WAITS) }
         waits = runCatching { core.followUpWaitsPanel() }.getOrNull()
     }
 
@@ -250,7 +254,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         haptics.medium()
         message = null
         val r = core.unsubscribeMailSender(id)
-        note = r.line
+        say(r.line)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -260,7 +264,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         haptics.tick()
         message = null
         val r = core.setMailSenderRule(id, rule)
-        note = r.line
+        say(r.line)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -270,7 +274,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         if (approve) haptics.medium() else haptics.light()
         message = null
         val r = if (approve) core.approveMailBacklog(id) else core.unapproveMailBacklog(id)
-        note = r.line
+        say(r.line)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -279,7 +283,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         haptics.light()
         message = null
         val r = core.undoMailTidy(id)
-        note = r.line
+        say(r.line)
         val now = r.view
         if (now != null) view = Result.success(now) else reload++
     }
@@ -292,8 +296,15 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (MailPageGold); Close reads in the strong ink.
-        Text("Close", style = MekaType.itemMeta, color = if (MailPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = MailPageGold.CLOSE_IS_GOLD }.minTouch())
+        // Found and fixing week 8, A13 (g7a 8): Refresh stood as bare small text far under the last card; it sits at the
+        // top beside Close, where every state of the page shows it.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Close", style = MekaType.itemMeta, color = if (MailPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = MailPageGold.CLOSE_IS_GOLD }.minTouch())
+            Text(MAIL_REFRESH, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); reload++ }
+                    .semantics { litGold = MailPageGold.REFRESH_IS_GOLD }.minTouch())
+        }
         Text(MailAccountRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MAIL)))
         Text(LoneWordGlue.kept(MailAccountRules.HEADER), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
@@ -327,7 +338,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 v.autopilot?.let { p ->
                     MailChoiceRules.SWITCHES.forEach { key ->
                         androidx.compose.runtime.key(key) {
-                            MailSwitchSetting(key, p, Modifier.appear(rememberAppearance(0))) { on ->
+                            MailSwitchSetting(key, p, MailChoiceRules.saidUnder(key, note, noteAt, MailChoiceRules.switchUnder(key, p)), Modifier.appear(rememberAppearance(0))) { on ->
                                 when (key) {
                                     MailChoiceRules.AUTOPILOT -> switchAutopilot(on)
                                     MailChoiceRules.MARK_READ -> switchMarkRead(on)
@@ -338,21 +349,25 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
                 if (v.autopilot != null) momentTime?.let { t ->
-                    MailChoiceSetting(MailChoiceRules.momentRow(t), MailChoiceRules.momentSheet(t), Modifier.appear(rememberAppearance(0))) { n ->
+                    MailChoiceSetting(MailChoiceRules.momentRow(t), MailChoiceRules.momentSheet(t),
+                        MailChoiceRules.saidUnder(MailChoiceRules.MOMENT, note, noteAt), Modifier.appear(rememberAppearance(0))) { n ->
                         MailChoiceRules.moment(n)?.takeIf { it != t }?.let { setMoment(it) }
                     }
                 }
                 if (v.autopilot != null) warranty?.let { w ->
-                    MailChoiceSetting(MailChoiceRules.warrantyRow(w), MailChoiceRules.warrantySheet(w), Modifier.appear(rememberAppearance(0))) { n ->
+                    MailChoiceSetting(MailChoiceRules.warrantyRow(w), MailChoiceRules.warrantySheet(w),
+                        MailChoiceRules.saidUnder(MailChoiceRules.WARRANTY, note, noteAt), Modifier.appear(rememberAppearance(0))) { n ->
                         MailChoiceRules.warranty(n)?.takeIf { it != w }?.let { setWarranty(it) }
                     }
                 }
                 if (v.autopilot != null) waits?.let { p ->
-                    WaitsCard(p, Modifier.appear(rememberAppearance(0)), onPick = { id, d -> changeWait(id, d) })
+                    WaitsCard(p, MailChoiceRules.saidUnder(MailChoiceRules.WAITS, note, noteAt), waitUndo, Modifier.appear(rememberAppearance(0)),
+                        onPick = { id, d -> changeWait(id, d) }, onUndo = { undoWait() })
                 }
                 // Meeting prep, slice 2: works from the calendar alone, so it shows whether or not mail is connected.
                 prepLead?.let { l ->
-                    MailChoiceSetting(MailChoiceRules.prepRow(l), MailChoiceRules.prepSheet(l), Modifier.appear(rememberAppearance(0))) { n ->
+                    MailChoiceSetting(MailChoiceRules.prepRow(l), MailChoiceRules.prepSheet(l),
+                        MailChoiceRules.saidUnder(MailChoiceRules.PREP, note, noteAt), Modifier.appear(rememberAppearance(0))) { n ->
                         MailChoiceRules.prep(n)?.takeIf { it != l }?.let { setPrepLead(it) }
                     }
                 }
@@ -377,19 +392,32 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { connect(c.provider, c.note) } }
             }
         }
-        Crossfade(note, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-note") { n ->
-            n?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
+        // Week 8, A13: what an account's tap did, or why it couldn't, is a card at the foot, not loose lines.
+        MailFootCard(MailChoiceRules.saidAtFoot(note, noteAt), message)
+    }
+}
+
+/** Mail's Refresh beside Close, for the screen test too. */
+internal const val MAIL_REFRESH = "Refresh"
+
+/** The tag on the foot card saying what the last account tap did (week 8, A13). */
+internal const val MAIL_FOOT_TAG = "mail-foot"
+
+/** What the last tap on an account did ([said], cross-fading) and why one couldn't ([problem]); nothing while both are. */
+@Composable
+private fun MailFootCard(said: String?, problem: String?) {
+    val reduced = Meka.reducedMotion
+    if (said == null && problem == null) return
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        Modifier.appear(rememberAppearance(0)).fillMaxWidth().clip(shape).background(Meka.colors.surface).lightCardEdge(shape)
+            .animateContentSize(MekaMotion.expand(reduced)).testTag(MAIL_FOOT_TAG).padding(MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) {
+        if (said != null) Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "mail-note") { n ->
+            Text(LoneWordGlue.kept(n), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
-        // Slice 4: Undo on the last Chase waits change (light haptic).
-        AnimatedVisibility(waitUndo, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
-            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { undoWait() }
-                    .semantics { contentDescription = "Undo the last chase wait change"; litGold = MailPageGold.UNDO_IS_GOLD }.minTouch())
-        }
-        message?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.critical) }
-        Text("Refresh", style = MekaType.caption, color = Meka.colors.textPrimary,
-            modifier = Modifier.padding(top = MekaSpace.m).clickable(role = Role.Button) { reload++ }
-                .semantics { litGold = MailPageGold.REFRESH_IS_GOLD }.minTouch())
+        problem?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.critical) }
     }
 }
 
@@ -545,9 +573,9 @@ private fun MailAccountCard(
  * what each does, the one in use lit; a choice ticks, saves and closes it; reduced motion: a cross-fade). Synced.
  */
 @Composable
-private fun MailChoiceSetting(row: NotifyChoiceRow, sheet: NotifyChoiceSheet, modifier: Modifier, onChoose: (String) -> Unit) {
+private fun MailChoiceSetting(row: NotifyChoiceRow, sheet: NotifyChoiceSheet, said: String?, modifier: Modifier, onChoose: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    NotifyChoiceRowView(row, modifier) { open = true }
+    NotifyChoiceSaidRow(row, said, modifier) { open = true }
     if (open) NotifyChoiceSheetView(sheet, onChoose = onChoose, onClose = { open = false })
 }
 
@@ -559,7 +587,9 @@ private fun MailChoiceSetting(row: NotifyChoiceRow, sheet: NotifyChoiceSheet, mo
  * motion: fades.
  */
 @Composable
-private fun WaitsCard(panel: FollowUpWaitsPanel, modifier: Modifier, onPick: (String, Int) -> Unit) {
+private fun WaitsCard(
+    panel: FollowUpWaitsPanel, said: String?, canUndo: Boolean, modifier: Modifier, onPick: (String, Int) -> Unit, onUndo: () -> Unit,
+) {
     val reduced = Meka.reducedMotion
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
@@ -573,6 +603,15 @@ private fun WaitsCard(panel: FollowUpWaitsPanel, modifier: Modifier, onPick: (St
             }
         }
         panel.rows.forEach { r -> key(r.id) { WaitRow(r, onPick) } }
+        // Week 8, A13: what the last change did and its Undo (slice 4, light haptic) sit inside the card.
+        if (said != null) Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "waits-said") {
+            Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
+        AnimatedVisibility(canUndo, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
+            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onUndo() }
+                    .semantics { contentDescription = "Undo the last chase wait change"; litGold = MailPageGold.UNDO_IS_GOLD }.minTouch())
+        }
     }
 }
 
@@ -649,19 +688,14 @@ private fun AuditLine(l: LifeAuditReviewLine, modifier: Modifier) {
 /**
  * One of Mail's switches (walk-through week 5, A17; mail finding g2b 12: a Turn off pill, How it works and dead space
  * where every other page has a row): one card row saying what's in force ("Autopilot" · "On" ›) opening the shared
- * choice sheet of On · Off with what each does; a choice ticks, saves and closes it. Paused Autopilot's reason sits
- * under its row, cross-fading as it comes and goes.
+ * choice sheet of On · Off with what each does; a choice ticks, saves and closes it. Paused Autopilot's reason, or
+ * what the last choice did, sits inside its card, cross-fading as it changes.
  */
 @Composable
-private fun MailSwitchSetting(key: String, p: MailAutopilotPanel, modifier: Modifier, onSet: (Boolean) -> Unit) {
+private fun MailSwitchSetting(key: String, p: MailAutopilotPanel, said: String?, modifier: Modifier, onSet: (Boolean) -> Unit) {
     val row = MailChoiceRules.switchRow(key, p) ?: return
     var open by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().testTag("mail-switch-$key"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        NotifyChoiceRowView(row) { open = true }
-        Crossfade(MailChoiceRules.switchUnder(key, p), animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-switch-$key") { u ->
-            u?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(horizontal = MekaSpace.m)) }
-        }
-    }
+    NotifyChoiceSaidRow(row, said, modifier.testTag("mail-switch-$key")) { open = true }
     if (open) MailChoiceRules.switchSheet(key, p)?.let { sheet ->
         NotifyChoiceSheetView(sheet, onChoose = { name -> MailChoiceRules.switchNamed(key, p, name)?.let(onSet) }, onClose = { open = false })
     }

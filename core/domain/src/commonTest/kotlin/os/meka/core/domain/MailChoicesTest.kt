@@ -49,4 +49,21 @@ class MailChoicesTest {
         assertNull(MailChoiceRules.warranty("100"))
         assertNull(MailChoiceRules.moment("morning"))
     }
+
+    /** Found and fixing week 8, A13: a setting's line sits in its own card; only an account's goes to the foot. */
+    @Test
+    fun whatAChoiceDidSitsInItsOwnCard() {
+        val r = MailChoiceRules
+        val did = "Meeting prep 30 min before each meeting with other people"
+        assertEquals(did, r.saidUnder(r.PREP, did, r.PREP))
+        assertNull(r.saidUnder(r.MOMENT, did, r.PREP))
+        assertNull(r.saidAtFoot(did, r.PREP))
+        assertEquals("Now Business", r.saidAtFoot("Now Business", null))
+        assertNull(r.saidUnder(r.PREP, "Now Business", null))
+        // Paused Autopilot's reason stands until a choice on that row says something.
+        assertEquals("Paused", r.saidUnder(r.AUTOPILOT, did, r.PREP, under = "Paused"))
+        assertEquals("Autopilot off", r.saidUnder(r.AUTOPILOT, "Autopilot off", r.AUTOPILOT, under = "Paused"))
+        assertNull(r.saidAtFoot(null, null))
+        assertEquals(7, (r.SWITCHES + listOf(r.MOMENT, r.WARRANTY, r.WAITS, r.PREP)).toSet().size)
+    }
 }

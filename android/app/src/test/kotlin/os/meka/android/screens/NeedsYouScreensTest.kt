@@ -35,6 +35,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.NEEDS_YOU_LIST_TAG
 import os.meka.android.today.NeedsYouRoute
 import os.meka.core.domain.NeedsYouLayoutRules
+import os.meka.android.today.NEEDS_YOU_RIGHT_EMPTY_TAG
 import os.meka.android.today.NEEDS_YOU_RIGHT_TAG
 import os.meka.android.today.NEEDS_YOU_COLUMNS_TAG
 import os.meka.android.today.NEEDS_YOU_GROUP_TAG
@@ -441,6 +442,10 @@ class NeedsYouScreensTest {
         if (card.boundsInRoot.right > right.left + 1f) fail("$name: To decide isn't in the left column")
         val empty = compose.onAllNodes(hasText(NeedsYouLayoutRules.RIGHT_EMPTY)).fetchSemanticsNodes().first()
         if (empty.boundsInRoot.left < right.left - 1f) fail("$name: the right column's line isn't on the right")
+        // Week 8, A13: that line is a card as wide as the column, as the left's boxes are, not loose on the page.
+        val emptyCard = compose.onAllNodes(hasTestTag(NEEDS_YOU_RIGHT_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?: fail("$name: the right column's line isn't in a card")
+        if (emptyCard.boundsInRoot.width < right.width * 0.8f) fail("$name: the right column's card is ${emptyCard.boundsInRoot.width} wide in a ${right.width} column")
         tap(name, "Open", hasText(NeedsYouStackRules.buttonLabels(top)[1]))
         until { !shows(hasTestTag(NEEDS_YOU_COLUMNS_TAG)) }
         if (shows(hasTestTag(NEEDS_YOU_COLUMNS_TAG))) fail("$name: opening a task kept the two columns")

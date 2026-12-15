@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.lightCardEdge
+import os.meka.core.domain.NeedsYouLayoutRules
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.drawBehind
@@ -151,5 +158,19 @@ internal fun NeedsYouGroupBoxEnd(modifier: Modifier = Modifier) {
                 drawPath(path, fill)
                 edge?.let { boxOutline(it, 0.dp, MekaRadius.m, closedTop = false, closedBottom = true, extendUp = true) }
             },
+    )
+}
+
+/** The tag the screen tests find the open Fold's empty right column's card by (week 8, A13). */
+internal const val NEEDS_YOU_RIGHT_EMPTY_TAG = "needs-you-right-empty"
+
+/** The open Fold's right column with nothing in it: its one quiet line in a card shaped as the left column's boxes. */
+@Composable
+internal fun NeedsYouRightEmptyCard(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Text(
+        NeedsYouLayoutRules.RIGHT_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+        modifier = modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
+            .testTag(NEEDS_YOU_RIGHT_EMPTY_TAG).padding(MekaSpace.m),
     )
 }

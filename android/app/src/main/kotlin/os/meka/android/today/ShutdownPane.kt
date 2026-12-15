@@ -85,6 +85,7 @@ import os.meka.core.domain.ShutdownCardChoiceRules
 import os.meka.core.domain.ShutdownMove
 import os.meka.core.domain.ShutdownMoveChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
+import os.meka.android.notify.NotifyChoiceSaidRow
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.InstantTaskRules
 import os.meka.core.domain.LoneWordGlue
@@ -258,25 +259,15 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
 
 /**
  * Walk-through week 5, A17: the evening card is an "Evening card" · "On" › row opening an On · Off sheet, each saying
- * what it does, not a grey line with a Turn off pill. "Not on annual leave days" sits under it on leave; the line under
- * that says what the last choice did (cross-fades).
+ * what it does, not a grey line with a Turn off pill. "Not on annual leave days" sits inside it on leave, and what
+ * the last choice did takes its place (cross-fades).
  */
 @Composable
 private fun CardSwitch(v: ShutdownView, said: String?, modifier: Modifier, onSet: (Boolean) -> Unit) {
-    val reduced = Meka.reducedMotion
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().testTag(SHUTDOWN_CARD_ROW_TAG), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        NotifyChoiceRowView(ShutdownCardChoiceRules.row(v.cardOff)) { open = true }
-        val under = ShutdownCardChoiceRules.under(v.cardOff, v.onLeave)
-        AnimatedContent(
-            targetState = said ?: under,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "card-switch-said",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.padding(horizontal = MekaSpace.m))
-        }
-    }
+    // Found and fixing week 8, A13: the line sits inside the row's card, not loose under it.
+    NotifyChoiceSaidRow(ShutdownCardChoiceRules.row(v.cardOff), said ?: ShutdownCardChoiceRules.under(v.cardOff, v.onLeave),
+        modifier.testTag(SHUTDOWN_CARD_ROW_TAG)) { open = true }
     if (open) NotifyChoiceSheetView(
         ShutdownCardChoiceRules.sheet(v.cardOff),
         onChoose = { name -> ShutdownCardChoiceRules.named(v.cardOff, name)?.let(onSet) },

@@ -54,11 +54,8 @@ struct ShutdownSheet: View {
                 // Done for the day, completeness: the evening card's switch (synced) and what the last click did.
                 // Walk-through week 5, A17: an "Evening card" row with a menu of On · Off, each saying what it does,
                 // as the Fold's row and sheet, not a grey line with a Turn off button.
+                // Week 8, A13: the line saying what it means sits inside the row's card, not loose under it.
                 cardRow(v).padding(.top, MekaSpace.xs)
-                if let line = cardSaid ?? ShutdownCardChoiceRules.shared.under(off: v.cardOff, onLeave: v.onLeave) {
-                    Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .transition(.opacity)
-                }
             } else {
                 SkeletonRows(count: 4, palette: palette)
             }
@@ -159,9 +156,7 @@ struct ShutdownSheet: View {
         let off = v.cardOff
         let row = ShutdownCardChoiceRules.shared.row(off: off)
         let sheet = ShutdownCardChoiceRules.shared.sheet(off: off)
-        return HStack {
-            Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-            Spacer()
+        return SettingCard(title: row.title, palette: palette) {
             Menu {
                 ForEach(sheet.choices, id: \.name) { c in
                     Button(c.lit ? "\(c.label) ✓ · \(c.line)" : "\(c.label) · \(c.line)") {
@@ -176,8 +171,11 @@ struct ShutdownSheet: View {
             .fixedSize()
             .help(LoneWordGlue.shared.kept(line: sheet.note))
             .accessibilityLabel(row.spoken)
+        } lines: {
+            if let line = cardSaid ?? ShutdownCardChoiceRules.shared.under(off: off, onLeave: v.onLeave) {
+                SettingLine(text: line, palette: palette).contentTransition(.opacity).transition(.opacity)
+            }
         }
-        .frame(maxWidth: 360)
     }
 
     /// The evening card on or off, on both apps; the line under it cross-fades to what it did.
