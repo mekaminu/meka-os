@@ -30,7 +30,7 @@ import UniformTypeIdentifiers
 /// screen sleeping or the session locking calls `closeMoney()`.
 ///
 /// Motion: the sheet scale-fades (system); the month's lines cross-fade, its sections stagger in, each bar grows to its
-/// share (snaps with Reduce Motion), a refused line turns the accent with a tick haptic; a save gives a light haptic.
+/// share (snaps with Reduce Motion), a refused line turns the strong ink with a tick haptic; a save gives a light haptic.
 struct MoneySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -638,7 +638,7 @@ struct MoneySheet: View {
                     Text("Until payday").font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                     payday(p, withRows: withRows)
                     if let s = said {
-                        Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                        Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                     }
                     Button(MoneyPayday.shared.DONE) { paydayOpen = false }.keyboardShortcut(.defaultAction)
                 }
@@ -739,7 +739,7 @@ struct MoneySheet: View {
                 Text(c.name).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 card(c)
                 if let s = said {
-                    Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                    Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 }
                 Text(MoneyCards.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
                 Button(MoneyCards.shared.DONE) { editingCard = nil }.keyboardShortcut(.defaultAction)
@@ -905,7 +905,7 @@ struct MoneySheet: View {
             TextField(MoneyPlanMore.shared.ADD_NAME_HINT, text: $addGoalName).textFieldStyle(.roundedBorder)
             TextField(MoneyPlanMore.shared.ADD_AMOUNT_HINT, text: $addGoalAmount).textFieldStyle(.roundedBorder)
                 .onSubmit { addGoal() }
-            if let s = said, s.refused { Text(s.line).font(MekaType.caption).foregroundStyle(palette.accent) }
+            if let s = said, s.refused { Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(true)) }
             HStack {
                 // Walk-through A26: one prominent button (Add goal); the way out is a quiet Cancel.
                 Button(MoneyPlanMore.shared.CANCEL) { addGoalOpen = false }.keyboardShortcut(.cancelAction)
@@ -1442,7 +1442,7 @@ struct MoneySheet: View {
             Text(MoneyWorthOther.shared.LINE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             if let s = said {
-                Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 if let u = s.undo {
                     Button("Undo") {
                         Task { _ = await model.undoMoneyCategory(token: u); said = nil }
@@ -2408,7 +2408,7 @@ struct MoneySheet: View {
 
     private func saidLine(_ s: CoreModel.MoneySaid) -> some View {
         HStack {
-            Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+            Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if let u = s.undo {
@@ -2536,11 +2536,11 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: t.wallets.count)
     }
 
-    /// Obi's risk line (mockup): his small caps label over the line, lit in brass when a position is near liquidation.
+    /// Obi's risk line (mockup): his small caps label over the line, lit in amber when a position is near liquidation.
     private func tradingRisk(_ r: TradingRiskView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             MoneyLabel(r.head, palette: palette)
-            Text(r.line).font(MekaType.body).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+            Text(r.line).font(MekaType.body).foregroundStyle(warningInk(r.lit))
                 .fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2554,7 +2554,7 @@ struct MoneySheet: View {
     private func tradingKestrel(_ k: TradingKestrelView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Group {
-                Text(k.status).font(MekaType.body).foregroundStyle(k.lit ? palette.accent : palette.textSecondary)
+                Text(k.status).font(MekaType.body).foregroundStyle(!k.lit ? palette.textSecondary : TradingGold.shared.STATUS_IS_GOLD ? palette.accent : palette.textPrimary)
                 if let t = k.waitingTitle { Text(t).font(MekaType.body).foregroundStyle(palette.textPrimary) }
                 if let l = k.waitingLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                 if let t = k.tally { Text(t).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
@@ -2566,7 +2566,9 @@ struct MoneySheet: View {
                     MekaHaptics.tick()
                     model.reviewKestrelInNeedsYou()
                 } label: {
-                    Text(r + " ›").font(MekaType.caption).foregroundStyle(palette.accent)
+                    // Week 8, A15: the tab's one gold thing while a trade waits for his OK.
+                    Text(r + " ›").font(MekaType.caption)
+                        .foregroundStyle(TradingGold.shared.reviewIsGold(kestrel: k) ? palette.accent : palette.textPrimary)
                 }
                 .buttonStyle(MekaPressStyle())
                 .padding(.top, MekaSpace.xs)
@@ -2576,12 +2578,29 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: k.status)
     }
 
+    /// Trading (week 8, A15, `TradingGold`): a gain in the page's strong ink, its "+" says it; gold is for the tab's lead.
+    private func gainInk(_ up: KotlinBoolean?) -> Color {
+        up?.boolValue == true && TradingGold.shared.GAIN_IS_GOLD ? palette.accent : palette.textPrimary
+    }
+
+    /// Trading: a warning (near liquidation, an address not read) in Money's amber, never gold.
+    private func warningInk(_ lit: Bool) -> Color {
+        if !lit { return palette.textSecondary }
+        return TradingGold.shared.WARNING_IS_GOLD ? palette.accent : palette.money3
+    }
+
+    /// What a Money field answered: a refusal in the strong ink, anything else grey.
+    private func refusedInk(_ refused: Bool) -> Color {
+        if !refused { return palette.textSecondary }
+        return TradingGold.shared.REFUSED_IS_GOLD ? palette.accent : palette.textPrimary
+    }
+
     private func tradingHead(_ head: String) -> some View {
         MoneyLabel(head, palette: palette).padding(.top, MekaSpace.xs)
     }
 
     /// The equity card: the total and the mockup's Read-only mark, its other currency and when it was read,
-    /// Dollars · Pounds, then today, the week, the month and all time (up in brass).
+    /// Dollars · Pounds, then today, the week, the month and all time.
     @ViewBuilder
     private func tradingEquity(_ t: TradingView) -> some View {
         if let c = t.equity {
@@ -2592,8 +2611,8 @@ struct MoneySheet: View {
     }
 
     /// The equity card as the mockup (README item 5): "Hyperliquid · Main 0x…" with the Read-only mark, the value large
-    /// with "≈ £…" beside it (a click shows Trading in that currency, both devices), the range's change (up in brass),
-    /// its P&L line, the 1D · 1W · 1M chips (the chosen one brass-tinted) and one grey line: all time and when it was read.
+    /// with "≈ £…" beside it (a click shows Trading in that currency, both devices), the range's change,
+    /// its P&L line, the 1D · 1W · 1M chips (the chosen one ringed in the strong ink) and one grey line: all time and when it was read.
     private func tradingEquityCard(_ c: TradingEquityCard) -> some View {
         let r = TradingEquity.shared.range(c: c, key: tradingRange)
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -2620,11 +2639,11 @@ struct MoneySheet: View {
             }
             if let ch = r.change {
                 Text(ch).font(MekaType.body)
-                    .foregroundStyle(r.up?.boolValue == true ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(r.up?.boolValue == true ? gainInk(r.up) : palette.textSecondary)
                     .contentTransition(.opacity)
             }
             if r.points.count >= 2 {
-                MoneyWorthLine(points: r.points, palette: palette, reduced: reduceMotion, dots: false).id(r.key)
+                MoneyWorthLine(points: r.points, palette: palette, reduced: reduceMotion, dots: false, gold: TradingGold.shared.LINE_IS_GOLD).id(r.key)
                     .transition(.opacity)
             }
             // Walk-through A11: the chips never sit under nothing; until the line can be drawn, this says when it will.
@@ -2639,9 +2658,11 @@ struct MoneySheet: View {
                         withAnimation(MekaMotion.appear(reduced: reduceMotion)) { tradingRange = ch.key }
                     } label: {
                         Text(ch.label).font(MekaType.captionStrong)
-                            .foregroundStyle(ch.on ? palette.accent : palette.textSecondary)
+                            // Week 8, A15: the chosen range is the raised fill ringed in the strong ink, not gold.
+                            .foregroundStyle(ch.on ? palette.textPrimary : palette.textSecondary)
                             .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                            .background(Capsule().fill(ch.on ? palette.accent.opacity(0.16) : palette.surfaceRaised))
+                            .background(Capsule().fill(ch.on ? palette.surfaceRaised : Color.clear))
+                            .overlay(Capsule().strokeBorder(ch.on ? palette.textPrimary : palette.hairline, lineWidth: 1))
                     }
                     .buttonStyle(MekaPressStyle())
                     .accessibilityLabel(ch.spoken)
@@ -2680,7 +2701,7 @@ struct MoneySheet: View {
                     Text(r.label).font(MekaType.body).foregroundStyle(palette.textSecondary)
                     Spacer()
                     Text(r.amount).font(MekaType.body)
-                        .foregroundStyle(r.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                        .foregroundStyle(gainInk(r.up))
                         .contentTransition(.opacity)
                 }
             }
@@ -2705,11 +2726,11 @@ struct MoneySheet: View {
                         Text(p.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         Spacer()
                         Text(p.amount).font(MekaType.body)
-                            .foregroundStyle(p.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                            .foregroundStyle(gainInk(p.up))
                     }
                     if !p.line.isEmpty { Text(p.line).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                     if let l = p.liquidationLine {
-                        Text(l).font(MekaType.caption).foregroundStyle(p.lit ? palette.accent : palette.textSecondary)
+                        Text(l).font(MekaType.caption).foregroundStyle(warningInk(p.lit))
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -2721,7 +2742,8 @@ struct MoneySheet: View {
                     MekaHaptics.tick()
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { tradingAll.toggle() }
                 } label: {
-                    Text(m).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(m).font(MekaType.caption)
+                        .foregroundStyle(TradingGold.shared.MORE_IS_GOLD ? palette.accent : palette.textPrimary)
                 }
                 .buttonStyle(MekaPressStyle())
             }
@@ -2736,7 +2758,7 @@ struct MoneySheet: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(w.name).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         // A22: the address's line breaks at a dot, never ending a line on it.
-                        DotListText(text: w.line, style: .caption).foregroundStyle(w.lit ? palette.accent : palette.textSecondary)
+                        DotListText(text: w.line, style: .caption).foregroundStyle(warningInk(w.lit))
                     }
                     Spacer()
                     Button("Remove") {
@@ -2748,12 +2770,12 @@ struct MoneySheet: View {
                 }
                 .transition(.opacity)
             }
-            tradingAddRow(MoneyTradingLayout.shared.addRow(t: t))
+            tradingAddRow(MoneyTradingLayout.shared.addRow(t: t), gold: TradingGold.shared.addIsGold(t: t, kestrel: model.tradingKestrel))
         }
     }
 
-    /// Layout rule (e): "Add an address" (or the first one) over its line, in the accent, ›; opens the popover with the field.
-    private func tradingAddRow(_ r: TradingAddRow) -> some View {
+    /// Layout rule (e): "Add an address" (or the first one) over its line, ›, gold only before the first; opens the popover with the field.
+    private func tradingAddRow(_ r: TradingAddRow, gold: Bool) -> some View {
         Button {
             MekaHaptics.tick()
             said = nil
@@ -2761,7 +2783,7 @@ struct MoneySheet: View {
         } label: {
             HStack(spacing: MekaSpace.m) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(r.title).font(MekaType.body).foregroundStyle(palette.accent).lineLimit(1)
+                    Text(r.title).font(MekaType.body).foregroundStyle(gold ? palette.accent : palette.textPrimary).lineLimit(1)
                     Text(r.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
                 }
                 Spacer()
@@ -2790,7 +2812,7 @@ struct MoneySheet: View {
             Text(MoneyTradingLayout.shared.ADD_SHEET_LINE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             if let s = said {
-                Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(MoneyTradingLayout.shared.ADD_DONE) { tradingAddOpen = false }.keyboardShortcut(.defaultAction)
@@ -2799,7 +2821,7 @@ struct MoneySheet: View {
         .frame(width: 380)
     }
 
-    /// The month's four tiles (mockup's 2×2): label over value in raised tiles, two a row; a gain in the accent. A value
+    /// The month's four tiles (mockup's 2×2): label over value in raised tiles, two a row, in the page's ink. A value
     /// cross-fades when the trades are read again (reduced motion: no movement, the same fade).
     private func tradingTiles(_ v: TradingTilesView) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: MekaSpace.xs), GridItem(.flexible(), spacing: MekaSpace.xs)],
@@ -2808,7 +2830,7 @@ struct MoneySheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(t.label).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
                     Text(t.value).font(MekaType.metaStrong)
-                        .foregroundStyle(t.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                        .foregroundStyle(gainInk(t.up))
                         .lineLimit(1).contentTransition(.opacity)
                 }
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
@@ -2847,7 +2869,7 @@ struct MoneySheet: View {
                     .accessibilityAddTraits(.isHeader)
                 tradingAlerts(model.money?.trading?.alerts ?? a)
                 if let s = said {
-                    Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                    Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button(TradingTiles.shared.ALERTS_DONE) { tradingAlertsOpen = false }.keyboardShortcut(.defaultAction)
@@ -2858,7 +2880,7 @@ struct MoneySheet: View {
     }
 
     /// Trading tracker, slice 3: ALERTS — what he's told and when (near liquidation, even in quiet hours; a drop from the
-    /// month's high; slice 7: a big order and a day's high funding), with a row of choices for each; the chosen one in brass.
+    /// month's high; slice 7: a big order and a day's high funding), with a row of choices for each; the chosen one ringed.
     private func tradingAlerts(_ a: TradingAlertsView) -> some View {
         // Layout rules on Trading: the label (a.head) sits above the card.
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -2889,7 +2911,7 @@ struct MoneySheet: View {
                         let key = c.key
                         exportYear(key, business: business)
                     } label: {
-                        Text(c.label).font(MekaType.caption).foregroundStyle(exporting ? palette.textTertiary : palette.accent)
+                        Text(c.label).font(MekaType.caption).foregroundStyle(exporting ? palette.textTertiary : TradingGold.shared.EXPORT_IS_GOLD ? palette.accent : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                     }
@@ -2946,10 +2968,11 @@ struct MoneySheet: View {
                         let key = c.key
                         Task { said = await model.setTradingAlert(kind: kind, key: key) }
                     } label: {
-                        // Walk-through week 5, A15: the chosen one fills with the accent, not gold words alone.
-                        Text(c.label).font(MekaType.caption).foregroundStyle(c.on ? palette.onAccent : palette.textPrimary)
+                        // Week 8, A15: the chosen one is ringed in the strong ink, so the popover's Done is its one gold.
+                        Text(c.label).font(MekaType.caption).foregroundStyle(c.on ? palette.textPrimary : palette.textSecondary)
                             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                            .background(c.on ? palette.accent : palette.surfaceRaised, in: Capsule())
+                            .background(Capsule().fill(c.on ? palette.surfaceRaised : Color.clear))
+                            .overlay(Capsule().strokeBorder(c.on ? palette.textPrimary : palette.hairline, lineWidth: 1))
                     }
                     .buttonStyle(MekaPressStyle())
                     .accessibilityLabel(c.spoken)
@@ -2959,23 +2982,23 @@ struct MoneySheet: View {
         }
     }
 
-    /// Trading tracker, slice 4: P&L · LAST 30 DAYS — the month's P&L (up in brass), its high and low, and the line day
+    /// Trading tracker, slice 4: P&L · LAST 30 DAYS — the month's P&L, its high and low, and the line day
     /// by day ending at Now (only the picked day's dot); click a day for its figure.
     private func tradingCurve(_ c: TradingCurveView) -> some View {
         // Layout rules on Trading: the label sits above the card; how to read the line is behind the foot's ⓘ.
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(c.summary).font(MekaType.body)
-                .foregroundStyle(c.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                .foregroundStyle(gainInk(c.up))
                 .contentTransition(.opacity)
                 .accessibilityLabel(c.spoken)
             if let r = c.rangeLine { Text(r).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
-            MoneyWorthLine(points: c.points, palette: palette, reduced: reduceMotion, dots: false)
+            MoneyWorthLine(points: c.points, palette: palette, reduced: reduceMotion, dots: false, gold: TradingGold.shared.LINE_IS_GOLD)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: c.summary)
     }
 
     /// Trading tracker, slice 2: YOUR TRADES · LAST 30 DAYS — trades closed and won, closed P&L, fees, funding and
-    /// what's left after them (up in brass), the average win and loss, the best and worst trade, and each coin.
+    /// what's left after them, the average win and loss, the best and worst trade, and each coin.
     private func trades(_ tr: TradingTradesView) -> some View {
         // Layout rules on Trading: the label sits above the card; how trades are counted is behind the foot's ⓘ.
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -2989,7 +3012,7 @@ struct MoneySheet: View {
                     Text(r.label).font(MekaType.body).foregroundStyle(palette.textSecondary)
                     Spacer()
                     Text(r.amount).font(MekaType.body)
-                        .foregroundStyle(r.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                        .foregroundStyle(gainInk(r.up))
                         .contentTransition(.opacity)
                 }
             }
@@ -3001,7 +3024,7 @@ struct MoneySheet: View {
                         Text(c.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         Spacer()
                         Text(c.amount).font(MekaType.body)
-                            .foregroundStyle(c.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                            .foregroundStyle(gainInk(c.up))
                             .contentTransition(.opacity)
                     }
                     Text(c.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -3016,7 +3039,7 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: tr.coins.count)
     }
 
-    /// Trading tracker, slice 9: last month in review — the month's result after fees and funding (up in brass) and
+    /// Trading tracker, slice 9: last month in review — the month's result after fees and funding and
     /// plain sentences, facts only; a new month cross-fades in.
     private func tradingReview(_ r: TradingReviewView) -> some View {
         // Layout rules on Trading: the label sits above the card; what the month covers is behind the foot's ⓘ.
@@ -3026,7 +3049,7 @@ struct MoneySheet: View {
                 Spacer()
                 if let a = r.amount {
                     Text(a).font(MekaType.body)
-                        .foregroundStyle(r.up?.boolValue == true ? palette.accent : palette.textPrimary)
+                        .foregroundStyle(gainInk(r.up))
                         .contentTransition(.opacity)
                 }
             }
@@ -3104,7 +3127,7 @@ struct MoneySheet: View {
                 .scrollIndicators(.never)
                 .frame(maxHeight: 480)
                 if let s = said {
-                    Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                    Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 }
                 Button(MoneyMore.shared.DONE) { moreOpen = nil }.keyboardShortcut(.defaultAction)
             }
@@ -3343,7 +3366,7 @@ struct MoneySheet: View {
                         .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
                 if let s = said {
-                    Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                    Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 }
                 Button(MoneyAccountList.shared.DONE) { accountSheet = nil }.keyboardShortcut(.defaultAction)
             }
@@ -3398,6 +3421,8 @@ private struct MoneyWorthLine: View {
     let reduced: Bool
     /// A day-by-day line (the trading curve) shows only the picked point's dot.
     var dots: Bool = true
+    /// Trading's line is the strong ink (week 8, A15, `TradingGold`); net worth's keeps the accent.
+    var gold: Bool = true
     @State private var drawn: CGFloat = 0
     @State private var picked: Int?
 
@@ -3425,10 +3450,10 @@ private struct MoneyWorthLine: View {
                         for i in 1..<points.count { p.addLine(to: at(i)) }
                     }
                     .trim(from: 0, to: drawn)
-                    .stroke(palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .stroke(gold ? palette.accent : palette.textPrimary, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     ForEach(points.indices.filter { dots || $0 == pick }, id: \.self) { i in
                         Circle()
-                            .strokeBorder(palette.accent, lineWidth: i == pick ? 4 : 2)
+                            .strokeBorder(gold ? palette.accent : palette.textPrimary, lineWidth: i == pick ? 4 : 2)
                             .background(Circle().fill(palette.surface))
                             .frame(width: 8, height: 8)
                             .position(at(i))

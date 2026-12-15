@@ -98,6 +98,8 @@ object MoneyTradingLayout {
         t.curve?.foot?.takeIf { t.equity == null },
         t.trades?.foot,
         t.review?.foot,
+        // Week 8, A15: what the tax export holds, once four lines on its card.
+        TradingExportRules.INFO.takeIf { t.export != null },
     ).distinct()
 
     /** YOUR ADDRESSES' add row: "Add an address" under the ones he follows, "Add your Hyperliquid address" before the first. */

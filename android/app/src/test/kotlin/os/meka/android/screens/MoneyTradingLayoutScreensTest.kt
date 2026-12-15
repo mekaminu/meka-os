@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -194,6 +197,19 @@ class MoneyTradingLayoutScreensTest {
         compose.mainClock.advanceTimeBy(100)
     }
 
+    /**
+     * Found and fixing, week 8, A15 (g2a 8, g2b 7): whatever part of Trading is on screen, the only gold thing is [lead]
+     * (Kestrel's Review while a trade waits, the add row before the first address), or nothing when it is null. [checked]
+     * other things on screen must have said they're in ink, so an unmarked gold line can't pass unseen.
+     */
+    private fun assertGold(name: String, lead: String?, checked: Int) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val gold = marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "unnamed" }
+        assertEquals(listOfNotNull(lead), gold, "$name: what is gold")
+        val ink = marked(false).size
+        assertTrue(ink >= checked, "$name: only $ink things checked for gold, not $checked")
+    }
+
     private fun shows(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun showsText(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -247,6 +263,27 @@ class MoneyTradingLayoutScreensTest {
         ScreenShots.assertSquareTarget(compose, "MoneyTradingLayoutScreensTest", "money-foot-info")
         tap("money-foot-info")
         assertTrue(showsText(TradingTracker.FOOT.substringBefore(" · ")), "the foot's ⓘ says where the figures come from")
+    }
+
+    /**
+     * Found and fixing, week 8, A15: with no trade waiting nothing on Trading is gold, and the tax export's card says one
+     * line, the rest behind the foot's ⓘ.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theLowerCardsKeepToInk() {
+        open()
+        pick(MoneyTab.TRADING)
+        assertGold("cover-dark-trading-layout", lead = null, checked = 1)
+        // When the whole tab already fits, cover-dark-trading-layout is this shot too (no byte-for-byte copy).
+        val fits = ScreenShots.wholeOnScreen(compose, "money-foot-info")
+        scrollTo("money-foot-info")
+        assertTrue(showsText(os.meka.core.domain.TradingExportRules.LINE), "the export card says its one line")
+        if (showsText("HMRC")) fail("the export's long sentence still sits on the card")
+        assertGold("cover-dark-trading-lower", lead = null, checked = 3)
+        if (!fits) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-lower"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-trading-lower")
+        tap("money-foot-info")
+        assertTrue(showsText("HMRC's monthly rates"), "the foot's ⓘ says what the export holds")
     }
 
     /** Layout rule (e) on Trading: no field on the page; "Add an address ›" opens a sheet with it, and adding works there. */
@@ -335,6 +372,7 @@ class MoneyTradingLayoutScreensTest {
         assertTrue(showsText(KESTREL_POUNDS), "Kestrel's card says the request's size in pounds")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-kestrel"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-trading-kestrel")
+        assertGold("cover-dark-trading-kestrel", lead = "money-kestrel-review", checked = 2)
         // Review takes him to Needs you; nothing on Trading approves.
         if (showsText(ApprovalRules.APPROVE)) fail("Trading must not offer Approve")
         tap("money-kestrel-review")
@@ -382,6 +420,8 @@ class MoneyTradingLayoutScreensTest {
         if (showsText("Now · ")) fail("the line's readout repeats the headline before a day is tapped")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-equity"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-trading-equity")
+        // Close, the line and its three chips at least; Kestrel's Review may be further down.
+        assertGold("cover-dark-trading-equity", lead = "money-kestrel-review".takeIf { shows(it) }, checked = 5)
         // Walk-through 2026-11-15 A20: each range chip takes the tap on its whole 48 dp, not only its ~24 dp pill.
         TradingEquity.chips(c, TradingEquity.MONTH).forEach { ch ->
             ScreenShots.assertTallTarget(compose, "cover-dark-trading-equity", hasContentDescription(ch.spoken))
@@ -412,6 +452,7 @@ class MoneyTradingLayoutScreensTest {
         pick(MoneyTab.TRADING)
         assertTrue(shows("money-trading-other"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-trading-equity"))
+        assertGold("inner-dark-trading-equity", lead = "money-kestrel-review", checked = 5)
     }
 
     /**
@@ -453,6 +494,11 @@ class MoneyTradingLayoutScreensTest {
         assertTrue(showsText(TradingTiles.ALERTS_SHEET_LINE), "the sheet says when the alerts come, once")
         if (showsText(t.alerts!!.line)) fail("the sheet's paragraph still spells out every choice the chips show")
         ScreenShots.assertNoDotEndingALine(compose, "cover-dark-trading-alerts-sheet", listOf(TradingTiles.ALERTS_SHEET_LINE))
+        // Week 8, A15: the sheet's chosen chips are ringed in ink, so its Done is its one gold.
+        t.alerts!!.liqChips.forEach { c ->
+            val chip = compose.onNodeWithTag("trading-alert-${c.kind}-${c.key}", useUnmergedTree = true).fetchSemanticsNode()
+            assertEquals(false, chip.config.getOrNull(os.meka.android.ask.LitGoldKey), "the ${c.label} chip is gold")
+        }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-trading-alerts-sheet"))
         compose.onNodeWithContentDescription(t.alerts!!.liqChips.first { !it.on }.spoken, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.OnClick)

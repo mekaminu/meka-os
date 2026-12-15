@@ -70,7 +70,9 @@ data class TradingExportResult(val said: MoneySaved, val csv: String? = null, va
 
 object TradingExportRules {
     const val HEAD = "EXPORT FOR TAX"
-    const val LINE = "A spreadsheet (CSV) of a UK tax year's trades, fees and funding for your accountant · read from Hyperliquid's public data when you ask · US dollars, and pounds at HMRC's monthly rates · not tax advice"
+    /** The card's one line; the rest is behind the tab's foot ⓘ ([INFO]; week 8, A15: it ran to four lines on the cover). */
+    const val LINE = "A spreadsheet (CSV) of a UK tax year for your accountant"
+    const val INFO = "Export for tax has the year's trades, fees and funding, read from Hyperliquid's public data when you ask, in US dollars and in pounds at HMRC's monthly rates. It isn't tax advice."
     const val WORKING = "Reading the year's trades from Hyperliquid · this can take a minute"
     const val OFFLINE = "Couldn't reach Navilife's server · try again with signal"
     const val OFF = "Navilife's server can't export trades yet · it needs the latest update"

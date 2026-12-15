@@ -158,6 +158,7 @@ import os.meka.core.domain.MoneyTotal
 import os.meka.core.domain.MoneyWorthOtherRow
 import os.meka.core.domain.MoneyTradingLayout
 import os.meka.core.domain.TradingAddRow
+import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
 import os.meka.core.domain.TradingKestrelView
 import os.meka.core.domain.TradingRiskView
@@ -220,7 +221,7 @@ import os.meka.core.facade.MekaCore
  * **regular payments** with their monthly total.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the month's lines cross-fade, its sections
- * stagger in 40 ms apart, each bar grows to its share (snaps with reduced motion), a refused line blends to the accent
+ * stagger in 40 ms apart, each bar grows to its share (snaps with reduced motion), a refused line blends to the strong ink
  * with a tick haptic; a save gives a light haptic.
  */
 /** Part (4): longer than this after the yes and Money's open went wrong (it says so on the page); not timed. */
@@ -535,7 +536,7 @@ fun MoneyPane(
         }
         item(key = "trading-addresses") {
             MoneyCard(Modifier.animateItem().appear(rememberAppearance(4)), tag = "money-addresses-card") {
-                TradingAddressesBlock(t,
+                TradingAddressesBlock(t, TradingGold.addIsGold(t, kestrel),
                     onAdd = { haptics.tick(); said = null; addressSheet = true },
                     onRemove = { id -> scope.launch { runCatching { core.tradingWalletRemove(id) }.getOrNull()?.let(say) } })
             }
@@ -589,8 +590,8 @@ fun MoneyPane(
                         haptics.tick(); scope.launch { runCatching { core.moneyBankRefresh() }.getOrNull()?.let(say) }
                     }
                 }
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onClose() }.minTouch()
+                Text("Close", style = MekaType.itemMeta, color = if (TradingGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                    modifier = Modifier.semantics { litGold = TradingGold.CLOSE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onClose() }.minTouch()
                         .padding(start = MekaSpace.xs))
             }
         }
@@ -1154,7 +1155,7 @@ fun MoneyPane(
             }
         }
         item(key = "said") {
-            val c by animateColorAsState(if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-said")
+            val c by animateColorAsState(refusedInk(said?.refused == true), MekaMotion.appear(reduced), label = "money-said")
             Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "money-said-line") { s ->
                 if (s != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(moneyShown(s.line), style = MekaType.caption, color = c, modifier = Modifier.weight(1f))
@@ -1450,12 +1451,24 @@ fun MoneyPane(
     }
 }
 
-/** A sheet's own "said" line (the page's is under the dim): what the last write did, lit when refused. */
+/** Trading (week 8, A15, [TradingGold]): a gain in the page's strong ink, its "+" says it; gold is for the tab's lead. */
+@Composable
+private fun gainInk(up: Boolean?) = if (up == true && TradingGold.GAIN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Trading: a warning (near liquidation, an address not read) in Money's amber, never gold. */
+@Composable
+private fun warningInk(lit: Boolean) = when { !lit -> Meka.colors.textSecondary; TradingGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
+
+/** What a Money field answered: a refusal in the strong ink, anything else grey. */
+@Composable
+private fun refusedInk(refused: Boolean) = when { !refused -> Meka.colors.textSecondary; TradingGold.REFUSED_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary }
+
+/** A sheet's own "said" line (the page's is under the dim): what the last write did, in the strong ink when refused. */
 @Composable
 private fun SheetSaid(said: MoneySaved?) {
     val reduced = Meka.reducedMotion
     Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "money-sheet-said") { s ->
-        if (s != null) Text(moneyShown(s.line), style = MekaType.caption, color = if (s.refused) Meka.colors.accent else Meka.colors.textSecondary,
+        if (s != null) Text(moneyShown(s.line), style = MekaType.caption, color = refusedInk(s.refused),
             modifier = Modifier.testTag("money-sheet-said"))
     }
 }
@@ -1622,7 +1635,7 @@ private fun TradingEquityBlock(t: TradingView, range: String, onRange: (String) 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(r.label, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
             Crossfade(r.amount, animationSpec = MekaMotion.appear(reduced), label = "trading-pnl-${r.label}") { a ->
-                Text(a, style = MekaType.body, color = if (r.up == true) Meka.colors.accent else Meka.colors.textPrimary)
+                Text(a, style = MekaType.body, color = gainInk(r.up), modifier = Modifier.semantics { litGold = r.up == true && TradingGold.GAIN_IS_GOLD })
             }
         }
     }
@@ -1630,8 +1643,8 @@ private fun TradingEquityBlock(t: TradingView, range: String, onRange: (String) 
 
 /**
  * The equity card as the mockup (README item 5): "Hyperliquid · Main 0x…" with the Read-only mark, the value large with
- * "≈ £…" beside it (a tap shows Trading in that currency, both devices), the range's change (up in brass), its P&L line,
- * the 1D · 1W · 1M chips (the chosen one brass-tinted, as Money's tabs) and one grey line: all time and when it was read.
+ * "≈ £…" beside it (a tap shows Trading in that currency, both devices), the range's change, its P&L line,
+ * the 1D · 1W · 1M chips (the chosen one ringed in the strong ink) and one grey line: all time and when it was read.
  */
 @Composable
 private fun TradingEquityCardBlock(c: TradingEquityCard, chosen: String, onRange: (String) -> Unit, onSwap: (String) -> Unit) {
@@ -1660,12 +1673,12 @@ private fun TradingEquityCardBlock(c: TradingEquityCard, chosen: String, onRange
         }
         r.change?.let { ch ->
             Crossfade(ch, animationSpec = MekaMotion.appear(reduced), label = "trading-change") { l ->
-                Text(l, style = MekaType.body, color = if (r.up == true) Meka.colors.accent else Meka.colors.textSecondary,
-                    modifier = Modifier.testTag("money-trading-change"))
+                Text(l, style = MekaType.body, color = if (r.up == true) gainInk(true) else Meka.colors.textSecondary,
+                    modifier = Modifier.semantics { litGold = r.up == true && TradingGold.GAIN_IS_GOLD }.testTag("money-trading-change"))
             }
         }
         if (r.points.size >= 2) {
-            Crossfade(r.points, animationSpec = MekaMotion.appear(reduced), label = "trading-line") { pts -> WorthLine(pts, dots = false) }
+            Crossfade(r.points, animationSpec = MekaMotion.appear(reduced), label = "trading-line") { pts -> WorthLine(pts, dots = false, gold = TradingGold.LINE_IS_GOLD) }
         }
         // Walk-through A11: the chips never sit under nothing; until the line can be drawn, this says when it will.
         TradingEquity.lineHint(r)?.let { h ->
@@ -1673,16 +1686,19 @@ private fun TradingEquityCardBlock(c: TradingEquityCard, chosen: String, onRange
         }
         Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TradingEquity.chips(c, chosen).forEach { ch -> key(ch.key) {
-                val fill by animateColorAsState(if (ch.on) Meka.colors.accent.copy(alpha = 0.16f).compositeOver(Meka.colors.surfaceRaised) else Meka.colors.surfaceRaised,
-                    MekaMotion.appear(reduced), label = "trading-range-${ch.key}")
-                val ink by animateColorAsState(if (ch.on) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trading-range-ink-${ch.key}")
+                // Week 8, A15: the chosen range is the raised fill ringed in the strong ink (as MoneyChip's plain look), not gold.
+                val raised = Meka.colors.surfaceRaised
+                val fill by animateColorAsState(if (ch.on) raised else raised.copy(alpha = 0f), MekaMotion.appear(reduced), label = "trading-range-${ch.key}")
+                val ink by animateColorAsState(if (ch.on) Meka.colors.textPrimary else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trading-range-ink-${ch.key}")
+                val ring by animateColorAsState(if (ch.on) Meka.colors.textPrimary else Meka.colors.hairline, MekaMotion.appear(reduced), label = "trading-range-ring-${ch.key}")
                 Box(Modifier.testTag("money-trading-range-${ch.key}").clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.RadioButton) { if (!ch.on) onRange(ch.key) }
                     // Walk-through 2026-12-01 A21: "1W" took taps on its pill's width (about 34 dp); now a whole 48 × 48.
-                    .clearAndSetSemantics { contentDescription = ch.spoken; selected = ch.on; role = Role.RadioButton }.minTouchSquare(),
+                    .clearAndSetSemantics { contentDescription = ch.spoken; selected = ch.on; role = Role.RadioButton; litGold = TradingGold.CHIP_IS_GOLD }.minTouchSquare(),
                     contentAlignment = Alignment.Center) {
                     Text(ch.label, style = MekaType.captionStrong, color = ink,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
+                            .border(1.dp, ring, RoundedCornerShape(MekaRadius.pill))
                             .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs))
                 }
             } }
@@ -1712,35 +1728,35 @@ private fun TradingPositionsBlock(t: TradingView, all: Boolean, onMore: () -> Un
     t.unrealisedLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary) }
     Column(Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         MoneyTradingLayout.positions(t, all).forEach { p -> key(p.id) {
-            val c by animateColorAsState(if (p.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trading-liq-${p.id}")
+            val c by animateColorAsState(warningInk(p.lit), MekaMotion.appear(reduced), label = "trading-liq-${p.id}")
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = p.spoken },
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                    Text(p.amount, style = MekaType.body, color = if (p.up == true) Meka.colors.accent else Meka.colors.textPrimary)
+                    Text(p.amount, style = MekaType.body, color = gainInk(p.up), modifier = Modifier.semantics { litGold = p.up == true && TradingGold.GAIN_IS_GOLD })
                 }
                 if (p.line.isNotEmpty()) Text(moneyShown(p.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-                p.liquidationLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = c) }
+                p.liquidationLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = c, modifier = Modifier.semantics { litGold = p.lit && TradingGold.WARNING_IS_GOLD }) }
             }
         } }
     }
     MoneyTradingLayout.more(t, all)?.let { m ->
-        Text(m, style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+        Text(m, style = MekaType.caption, color = if (TradingGold.MORE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.semantics { litGold = TradingGold.MORE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
                 .minTouch().padding(vertical = MekaSpace.xs).testTag("money-positions-more"))
     }
 }
 
-/** Obi's risk line as one card: his small caps label over the line, lit in brass when a position is near liquidation. */
+/** Obi's risk line as one card: his small caps label over the line, lit in amber when a position is near liquidation. */
 @Composable
 private fun TradingRiskBlock(r: TradingRiskView) {
     val reduced = Meka.reducedMotion
-    val c by animateColorAsState(if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trading-risk")
+    val c by animateColorAsState(warningInk(r.lit), MekaMotion.appear(reduced), label = "trading-risk")
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = r.spoken },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         MoneyLabel(r.head)
         Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "trading-risk-line") { l ->
-            Text(l, style = MekaType.body, color = c, modifier = Modifier.testTag("money-trading-risk"))
+            Text(l, style = MekaType.body, color = c, modifier = Modifier.semantics { litGold = r.lit && TradingGold.WARNING_IS_GOLD }.testTag("money-trading-risk"))
         }
     }
 }
@@ -1752,23 +1768,25 @@ private fun TradingRiskBlock(r: TradingRiskView) {
 @Composable
 private fun TradingKestrelBlock(k: TradingKestrelView, onReview: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val c by animateColorAsState(if (k.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kestrel-status")
+    val c by animateColorAsState(when { !k.lit -> Meka.colors.textSecondary; TradingGold.STATUS_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary }, MekaMotion.appear(reduced), label = "kestrel-status")
     Column(Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced)).semantics(mergeDescendants = true) { contentDescription = k.spoken },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Text(k.status, style = MekaType.body, color = c, modifier = Modifier.testTag("money-kestrel-status"))
+        Text(k.status, style = MekaType.body, color = c, modifier = Modifier.semantics { litGold = k.lit && TradingGold.STATUS_IS_GOLD }.testTag("money-kestrel-status"))
         k.waitingTitle?.let { Text(it, style = MekaType.body, color = Meka.colors.textPrimary) }
         k.waitingLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
         k.tally?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
     }
     k.review?.let { r ->
-        Text(r + " ›", style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onReview)
+        // Week 8, A15: the tab's one gold thing while a trade waits for his OK.
+        val gold = TradingGold.reviewIsGold(k)
+        Text(r + " ›", style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.semantics { litGold = gold }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onReview)
                 .minTouch().padding(vertical = MekaSpace.xs).testTag("money-kestrel-review"))
     }
 }
 
 /**
- * The month's four tiles (mockup's 2×2): label over value in raised tiles, two a row; a gain in the accent. Values
+ * The month's four tiles (mockup's 2×2): label over value in raised tiles, two a row, in the page's ink. Values
  * cross-fade when the trades are read again (MekaMotion.appear honours reduced motion).
  */
 @Composable
@@ -1786,7 +1804,8 @@ private fun TradingTilesBlock(v: TradingTilesView, modifier: Modifier = Modifier
                     ) {
                         Text(t.label, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Crossfade(t.value, animationSpec = MekaMotion.appear(reduced), label = "trading-tile-${t.label}") { l ->
-                            Text(l, style = MekaType.metaStrong, color = if (t.up == true) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1)
+                            Text(l, style = MekaType.metaStrong, color = gainInk(t.up), maxLines = 1,
+                                modifier = Modifier.semantics { litGold = t.up == true && TradingGold.GAIN_IS_GOLD })
                         }
                     }
                 } }
@@ -1822,14 +1841,14 @@ private fun TradingAlertsRowView(r: TradingAlertsRow, onOpen: () -> Unit) {
 
 /** YOUR ADDRESSES as one card: each public address with what was read and Remove, and one row opening the add sheet. */
 @Composable
-private fun TradingAddressesBlock(t: TradingView, onAdd: () -> Unit, onRemove: (String) -> Unit) {
+private fun TradingAddressesBlock(t: TradingView, addGold: Boolean, onAdd: () -> Unit, onRemove: (String) -> Unit) {
     t.wallets.forEach { w -> key(w.id) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = w.name + ". " + w.line }) {
                 Text(w.name, style = MekaType.body, color = Meka.colors.textPrimary)
                 // A22: the address's line ("0x12ab…9f3c · $2,140 · updated 14:02") breaks at a dot, never ending a line on it.
                 os.meka.android.designsystem.DotListText(w.line, style = MekaType.caption,
-                    color = if (w.lit) Meka.colors.accent else Meka.colors.textSecondary,
+                    color = warningInk(w.lit),
                     modifier = Modifier.testTag("money-address-line-${w.id}"), glue = ::moneyShown)
             }
             Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
@@ -1837,22 +1856,22 @@ private fun TradingAddressesBlock(t: TradingView, onAdd: () -> Unit, onRemove: (
                     .semantics { contentDescription = "Stop following ${w.name}" }.minTouch().padding(MekaSpace.xs))
         }
     } }
-    TradingAddRowView(MoneyTradingLayout.addRow(t), onAdd)
+    TradingAddRowView(MoneyTradingLayout.addRow(t), addGold, onAdd)
 }
 
-/** Layout rule (e): "Add an address" (or the first one) over its line, in the accent, ›; opens the sheet with the field. */
+/** Layout rule (e): "Add an address" (or the first one) over its line, ›, gold only before the first ([TradingGold.addIsGold]); opens the sheet with the field. */
 @Composable
-private fun TradingAddRowView(r: TradingAddRow, onOpen: () -> Unit) {
+private fun TradingAddRowView(r: TradingAddRow, gold: Boolean, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onOpen)
-            .semantics(mergeDescendants = true) { contentDescription = r.spoken }
+            .semantics(mergeDescendants = true) { contentDescription = r.spoken; litGold = gold }
             .padding(vertical = MekaSpace.xs).testTag("money-address-add"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(r.title, style = MekaType.body, color = Meka.colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(r.title, style = MekaType.body, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
@@ -1871,7 +1890,7 @@ private fun TradingAddressFields(onAdd: (String) -> Unit) {
 
 /**
  * Trading tracker, slice 3: ALERTS — what he's told and when (near liquidation, even in quiet hours; a drop from the
- * month's high; slice 7: a big order and a day's high funding), with a row of choices for each; the chosen one in brass.
+ * month's high; slice 7: a big order and a day's high funding), with a row of choices for each; the chosen one ringed in the strong ink.
  */
 @Composable
 private fun AlertsBlock(a: TradingAlertsView, onAlert: (String, String) -> Unit) {
@@ -1883,9 +1902,9 @@ private fun AlertsBlock(a: TradingAlertsView, onAlert: (String, String) -> Unit)
             .filter { it.second.isNotEmpty() }.forEach { (label, chips) ->
             Text(label, style = MekaType.body, color = Meka.colors.textPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                // The chosen one fills with the accent (MoneyChip, the appear tween), not gold words alone.
+                // Week 8, A15: the chosen one is ringed in the strong ink, so the sheet's Done is its one gold.
                 chips.forEach { c -> key(c.kind + c.key) {
-                    MoneyChip(c.label, c.on, tag = "trading-alert-${c.kind}-${c.key}", description = c.spoken) { if (!c.on) onAlert(c.kind, c.key) }
+                    MoneyChip(c.label, c.on, tag = "trading-alert-${c.kind}-${c.key}", description = c.spoken, gold = TradingGold.CHIP_IS_GOLD) { if (!c.on) onAlert(c.kind, c.key) }
                 } }
             }
         }
@@ -1907,11 +1926,11 @@ private fun ExportBlock(e: TradingExportView, exporting: Boolean, onExport: (Str
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             e.chips.forEach { c -> key(c.key) {
-                val col by animateColorAsState(if (exporting) Meka.colors.textTertiary else Meka.colors.accent, MekaMotion.appear(reduced), label = "trading-export-${c.key}")
+                val col by animateColorAsState(when { exporting -> Meka.colors.textTertiary; TradingGold.EXPORT_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary }, MekaMotion.appear(reduced), label = "trading-export-${c.key}")
                 Text(c.label, style = MekaType.caption, color = col,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
                         .clickable(role = Role.Button, enabled = !exporting) { onExport(c.key) }
-                        .semantics { contentDescription = c.spoken }.minTouch()
+                        .semantics { contentDescription = c.spoken; litGold = TradingGold.EXPORT_IS_GOLD }.minTouch()
                         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
             } }
         }
@@ -1919,7 +1938,7 @@ private fun ExportBlock(e: TradingExportView, exporting: Boolean, onExport: (Str
 }
 
 /**
- * Trading tracker, slice 4: P&L · LAST 30 DAYS — what the month's P&L comes to (up in brass), the high and low, and the
+ * Trading tracker, slice 4: P&L · LAST 30 DAYS — what the month's P&L comes to, the high and low, and the
  * line day by day ending at Now, drawn once left to right; tap a day for its figure.
  */
 @Composable
@@ -1928,17 +1947,17 @@ private fun CurveBlock(c: TradingCurveView) {
     // Layout rules on Trading: the label sits above the card; how to read the line is behind the tab's foot ⓘ.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Crossfade(c.summary, animationSpec = MekaMotion.appear(reduced), label = "trading-curve-summary") { l ->
-            Text(l, style = MekaType.body, color = if (c.up == true) Meka.colors.accent else Meka.colors.textPrimary,
-                modifier = Modifier.semantics { contentDescription = c.spoken })
+            Text(l, style = MekaType.body, color = gainInk(c.up),
+                modifier = Modifier.semantics { contentDescription = c.spoken; litGold = c.up == true && TradingGold.GAIN_IS_GOLD })
         }
         c.rangeLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary) }
-        WorthLine(c.points, dots = false)
+        WorthLine(c.points, dots = false, gold = TradingGold.LINE_IS_GOLD)
     }
 }
 
 /**
  * Trading tracker, slice 2: YOUR TRADES · LAST 30 DAYS — trades closed and won, closed P&L, fees, funding and what's left
- * after them (up in brass), the average win and loss, the best and worst trade, and each coin (biggest result first).
+ * after them, the average win and loss, the best and worst trade, and each coin (biggest result first).
  */
 @Composable
 private fun TradesBlock(tr: TradingTradesView) {
@@ -1956,7 +1975,7 @@ private fun TradesBlock(tr: TradingTradesView) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(r.label, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 Crossfade(r.amount, animationSpec = MekaMotion.appear(reduced), label = "trades-line-${r.label}") { a ->
-                    Text(a, style = MekaType.body, color = if (r.up == true) Meka.colors.accent else Meka.colors.textPrimary)
+                    Text(a, style = MekaType.body, color = gainInk(r.up), modifier = Modifier.semantics { litGold = r.up == true && TradingGold.GAIN_IS_GOLD })
                 }
             }
         } }
@@ -1968,7 +1987,7 @@ private fun TradesBlock(tr: TradingTradesView) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(c.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                     Crossfade(c.amount, animationSpec = MekaMotion.appear(reduced), label = "trades-coin-${c.id}") { a ->
-                        Text(a, style = MekaType.body, color = if (c.up == true) Meka.colors.accent else Meka.colors.textPrimary)
+                        Text(a, style = MekaType.body, color = gainInk(c.up), modifier = Modifier.semantics { litGold = c.up == true && TradingGold.GAIN_IS_GOLD })
                     }
                 }
                 Text(moneyShown(c.line), style = MekaType.caption, color = Meka.colors.textSecondary)
@@ -1989,7 +2008,7 @@ private fun ReviewBlock(r: TradingReviewView) {
             Text(r.summary.substringBefore(" · "), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             r.amount?.let { a ->
                 Crossfade(a, animationSpec = MekaMotion.appear(reduced), label = "review-amount") { x ->
-                    Text(x, style = MekaType.body, color = if (r.up == true) Meka.colors.accent else Meka.colors.textPrimary)
+                    Text(x, style = MekaType.body, color = gainInk(r.up), modifier = Modifier.semantics { litGold = r.up == true && TradingGold.GAIN_IS_GOLD })
                 }
             }
         }
@@ -2699,13 +2718,13 @@ private fun WorthRow(r: MoneyWorthRow, onRemove: () -> Unit) {
 }
 
 /**
- * Slice 8: the month-by-month line — one brass 2 dp line with an 8 dp dot on each month (the latest filled), a hairline
+ * Slice 8: the month-by-month line — one 2 dp line, brass or with [gold] false the strong ink (Trading), with an 8 dp dot on each month (the latest filled), a hairline
  * baseline, drawn left to right once (snaps with reduced motion); tap near a month for its total under the line.
  */
 @Composable
-private fun WorthLine(points: List<MoneyWorthPoint>, dots: Boolean = true) {
+private fun WorthLine(points: List<MoneyWorthPoint>, dots: Boolean = true, gold: Boolean = true) {
     val reduced = Meka.reducedMotion
-    val accent = Meka.colors.accent
+    val accent = if (gold) Meka.colors.accent else Meka.colors.textPrimary
     val hairline = Meka.colors.hairline
     val surface = Meka.colors.background
     var drawn by remember { mutableStateOf(if (reduced) 1f else 0f) }
@@ -2717,7 +2736,7 @@ private fun WorthLine(points: List<MoneyWorthPoint>, dots: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         androidx.compose.foundation.Canvas(
             Modifier.fillMaxWidth().height(96.dp)
-                .semantics { contentDescription = points.joinToString(", ") { it.said } }
+                .semantics { contentDescription = points.joinToString(", ") { it.said }; litGold = gold }
                 .pointerInput(points) {
                     detectTapGestures { o ->
                         val step = if (points.size > 1) size.width / (points.size - 1).toFloat() else 0f
