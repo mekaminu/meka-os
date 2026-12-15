@@ -1,10 +1,5 @@
 package os.meka.android.ask
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,15 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
-import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
@@ -47,8 +41,9 @@ import os.meka.android.designsystem.sharedTitleInPane
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.LoneWordGlue
-import os.meka.core.domain.MailAutopilotPanelRules
 import os.meka.core.domain.SpeakUpChoiceRules
+import os.meka.core.domain.SpeakUpGold
+import os.meka.core.domain.SpeakUpRules
 import os.meka.core.domain.SpeakUpView
 import os.meka.core.domain.TalkSetupSection
 import os.meka.core.facade.MekaCore
@@ -68,9 +63,13 @@ import os.meka.android.designsystem.lightCardEdge
  * card like the rows, not as bare page text.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; sections stagger in 40 ms apart; a
- * button presses in with a tick haptic and the status line blends to the accent while on. Reduced motion: cross-fades.
- * Quality gate slice 55: the intro said short with How it works opening the rest, and Turn off / Mute drawn as 32 dp pills
- * with their 48 dp touch outside, straight under the words. Quality gate slice 54: the pane's lines keep their last words and dots together ([LoneWordGlue]); the pane is tagged
+ * button presses in with a tick haptic; the ⓘ's words unfold on the expand spring. Reduced motion: cross-fades.
+ *
+ * Found and fixing, week 8, A15: Mute's button is the page's one gold thing ([SpeakUpGold]), Close is in ink, and the
+ * how-to sits behind the title's ⓘ ([LifePageHeader]) instead of an open intro with a gold How it works.
+ *
+ * Quality gate slice 55: Mute is drawn as a 32 dp pill
+ * with its 48 dp touch outside, straight under the words. Quality gate slice 54: the pane's lines keep their last words and dots together ([LoneWordGlue]); the pane is tagged
  * `speak-up-pane` for its shots.
  */
 @Composable
@@ -78,7 +77,7 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
     val haptics = rememberMekaHaptics()
     val scope = rememberCoroutineScope()
     var view by remember { mutableStateOf<SpeakUpView?>(null) }
-    var howOpen by rememberSaveable { mutableStateOf(false) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { view = runCatching { core.speakUpView() }.getOrNull() }
     // The choice a row opened, by its section's label (walk-through week 5, A17).
     var sheet by remember { mutableStateOf<String?>(null) }
@@ -98,33 +97,14 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter).testTag("speak-up-pane"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        Text(MoreItem.SPEAK_UP.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SPEAK_UP)).appear(rememberAppearance(0)))
+        Text("Close", style = MekaType.itemMeta, color = speakInk(SpeakUpGold.CLOSE_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = SpeakUpGold.CLOSE_IS_GOLD })
+        LifePageHeader(
+            MoreItem.SPEAK_UP.label, SpeakUpRules.INTRO, infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SPEAK_UP)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
         val v = view ?: return@Column
-        // Quality gate slice 55: the intro said short (the full how-to was ten lines on the cover screen); How it works
-        // opens the rest on the expand spring (reduced motion: a fade), and TalkBack reads it whole.
-        Column(Modifier.appear(rememberAppearance(0))) {
-            Text(LoneWordGlue.kept(v.introShort), style = MekaType.body, color = Meka.colors.textSecondary,
-                modifier = Modifier.semantics { contentDescription = v.intro })
-            if (MailAutopilotPanelRules.hasMore(v.introShort, v.intro)) {
-                val reduced = Meka.reducedMotion
-                AnimatedVisibility(
-                    howOpen,
-                    enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-                    exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-                ) {
-                    Text(LoneWordGlue.kept(v.intro), style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs).testTag("speak-up-how"))
-                }
-                Text(
-                    if (howOpen) MailAutopilotPanelRules.HIDE_HOW else MailAutopilotPanelRules.HOW_IT_WORKS,
-                    style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { howOpen = !howOpen }.minTouch(),
-                )
-            }
-        }
         v.sections.forEachIndexed { i, s ->
             SpeakSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label }) {
                 haptics.tick()
@@ -136,10 +116,14 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
-/** Settings → Speaking up's choice rows (walk-through week 5, A17), by section label, for the screen tests. */
+/** The accent where [SpeakUpGold] says gold, else the page's strong ink. */
+@Composable
+private fun speakInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
 /** Settings → Speaking up's Mute card (walk-through week 6, A18), for the screen tests. */
 const val SPEAK_MUTE_CARD_TAG = "speak-mute-card"
 
+/** Settings → Speaking up's choice rows (walk-through week 5, A17), by section label, for the screen tests. */
 fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
@@ -171,12 +155,17 @@ internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () ->
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
                 // Walk-through week 5, A22: an "On" line is plain words, never link gold.
-                Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
+                Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = speakInk(SpeakUpGold.STATUS_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = SpeakUpGold.STATUS_IS_GOLD })
                 s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
                 // Quality gate slice 55: drawn 32 dp with its 48 dp touch outside, straight under the words (no extra gap);
-                // on the raised card the pill takes the page's surface so it still reads as a button.
+                // week 8, A15: filled gold, the page's one gold thing and its only button.
                 s.action?.let { label ->
-                    TouchPill(label, Meka.colors.surface, Meka.colors.accent, spoken = "$label: ${s.label}", onClick = onAction)
+                    TouchPill(
+                        label, if (SpeakUpGold.MUTE_IS_GOLD) Meka.colors.accent else Meka.colors.surface,
+                        if (SpeakUpGold.MUTE_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
+                        Modifier.semantics { litGold = SpeakUpGold.MUTE_IS_GOLD }, spoken = "$label: ${s.label}", onClick = onAction,
+                    )
                 }
             }
         }

@@ -59,16 +59,14 @@ data class SpeakUpSettings(
 data class SpeakUpPick(val key: String, val moment: SpeakMoment, val line: String)
 
 /**
- * Ask → Settings → Speaking up, in the Talk pane's shape: a section per switch, then how often, then mute. Quality gate
- * slice 55: [introShort] is what the pane shows under the title; [intro] (the full how-to) is what "How it works" opens
- * and what TalkBack / VoiceOver read.
+ * Ask → Settings → Speaking up, in the Talk pane's shape: a section per switch, then how often, then mute. [intro]
+ * (the how-to) is what the title's ⓘ opens (found and fixing, week 8, A15).
  */
 data class SpeakUpView(
     val title: String,
     val intro: String,
     val sections: List<TalkSetupSection>,
     val footer: String,
-    val introShort: String = intro,
 )
 
 /** The device's situation as it posts: where it would speak and what it is busy with. */
@@ -94,8 +92,6 @@ object SpeakUpRules {
     const val TITLE = "Speaking up"
     const val ROW_LINE = "When Obi says something out loud on his own"
     const val INTRO = "For a few moments that really matter, Obi lights the orb, plays a soft chime and says it in a sentence or two, starting with your name. Only through headphones or the car, on the bedside clock in the evening, or on the Mac while you're using it; never out of the phone's speaker. Never in quiet hours, a meeting, focus or on a call, except money and family that can't wait. It only tells you: anything to do is the usual card."
-    /** Quality gate slice 55: the intro said short (the full [INTRO] was ten lines on the cover screen). */
-    const val INTRO_SHORT = "Obi says what really matters out loud, starting with your name, only where just you can hear."
     const val OFTEN_LABEL = "How often"
     const val MUTE_LABEL = "Mute"
     const val MUTE_ACTION = "Mute for 2 hours"
@@ -257,7 +253,7 @@ object SpeakUpRules {
             if (muted) "Muted till ${LocalClock.formatMinute(cal.minuteOfDay(s.mutedUntilMs!!))}" else "Not muted", muted,
             listOf("Nothing is said out loud on any of your devices until then; notifications still arrive."),
             if (muted) UNMUTE_ACTION else MUTE_ACTION)
-        return SpeakUpView(TITLE, INTRO, moments + often + mute, "Everything Obi says on his own is in Activity.", INTRO_SHORT)
+        return SpeakUpView(TITLE, INTRO, moments + often + mute, "Everything Obi says on his own is in Activity.")
     }
 
     /** Activity's line for a moment said: "Said: Meka, your 07:42 is cancelled. …". */

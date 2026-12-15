@@ -30,6 +30,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AutonomyPane
+import os.meka.android.ask.LitGoldKey
 import os.meka.android.ask.SpeakUpPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -39,6 +40,7 @@ import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.AutonomyRules
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DonePillSpec
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.MailAutopilotPanelRules
 import os.meka.core.domain.MailFindAutoRules
@@ -81,6 +83,8 @@ class SpeakUpAutonomyScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+        /** Words only Speaking up's how-to says ([SpeakUpRules.INTRO]). */
+        const val SPEAK_HELP_WORDS = "lights the orb"
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -204,15 +208,13 @@ class SpeakUpAutonomyScreensTest {
         val firstRow = SpeakUpChoiceRules.row(v.sections.first())!!.spoken
         until { compose.onAllNodes(hasContentDescription(firstRow)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        val lines = listOf(v.introShort, v.footer) + v.sections.flatMap { it.steps + it.status }
+        val lines = listOf(v.footer) + v.sections.flatMap { it.steps + it.status }
         checks(name, "speak-up", SpeakUpRules.TITLE, lines)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.footer))
-        // Slice 55: the intro said short, the full how-to folded away under How it works; slim pills close under the words.
-        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(SpeakUpRules.INTRO_SHORT))
-        ScreenShots.assertShows(compose, name, MailAutopilotPanelRules.HOW_IT_WORKS)
-        if (compose.onAllNodes(hasTestTag("speak-up-how"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
-            fail("$name: the full how-to shows before How it works is tapped")
-        }
+        // Week 8, A15: the how-to is behind the title's ⓘ, with no open intro or How it works; slim pills close under the words.
+        if (onScreen(SPEAK_HELP_WORDS)) fail("$name: the how-to shows before the ⓘ is tapped")
+        if (onScreen(MailAutopilotPanelRules.HOW_IT_WORKS)) fail("$name: How it works is still on the page")
+        assertOneSpeakGold(name, v.sections.last().action!!)
         assertSlimPills(name, maxGapDp = 16f)
         // Walk-through week 5, A17: each moment and How often is a row saying what's chosen; only Mute keeps a pill.
         val rows = v.sections.mapNotNull { SpeakUpChoiceRules.row(it) }
@@ -298,7 +300,18 @@ class SpeakUpAutonomyScreensTest {
         }
     }
 
-    /** Works by hand: Urgent's row → Off turns it off; How often's row → Up to 3 a day; Mute mutes for 2 hours and Speak again now ends it. */
+    /**
+     * Found and fixing, week 8, A15 (g8a 3, g8b 6): Mute's button is the page's one gold thing
+     * ([os.meka.core.domain.SpeakUpGold]); Close and Mute's state are checked and in ink.
+     */
+    private fun assertOneSpeakGold(name: String, action: String) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val gold = marked(true).map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "?" }
+        if (gold != listOf("$action: ${SpeakUpRules.MUTE_LABEL}")) fail("$name: gold on $gold, not $action alone")
+        if (marked(false).size != 2) fail("$name: ${marked(false).size} things checked for gold, not Close and Mute's state")
+    }
+
+    /** Works by hand: the ⓘ opens the how-to and folds it away; Urgent's row → Off turns it off; How often's row → Up to 3 a day; Mute mutes for 2 hours and Speak again now ends it. */
     private fun speakByHand(core: MekaCore) {
         val name = "speak-up-by-hand"
         fun tap(description: String) {
@@ -306,15 +319,17 @@ class SpeakUpAutonomyScreensTest {
             if (n.fetchSemanticsNodes().isEmpty()) fail("$name: no \"$description\"")
             n[0].performSemanticsAction(SemanticsActions.OnClick)
         }
-        fun howShown() = compose.onAllNodes(hasTestTag("speak-up-how"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        val how = compose.onAllNodes(hasText(MailAutopilotPanelRules.HOW_IT_WORKS) and hasClickAction())
-        if (how.fetchSemanticsNodes().isEmpty()) fail("$name: no How it works")
-        how[0].performSemanticsAction(SemanticsActions.OnClick)
-        until { howShown() }
-        if (!howShown()) fail("$name: How it works didn't open the full how-to")
-        compose.onAllNodes(hasText(MailAutopilotPanelRules.HIDE_HOW) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
-        until { !howShown() }
-        if (howShown()) fail("$name: Hide left the how-to open")
+        fun tapInfo() = compose.onNode(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        tapInfo()
+        until { onScreen(SPEAK_HELP_WORDS) }
+        if (!onScreen(SPEAK_HELP_WORDS)) fail("$name: the ⓘ didn't open the how-to")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("speak-up", "cover-dark-help"))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(SpeakUpRules.INTRO))
+        tapInfo()
+        until { !onScreen(SPEAK_HELP_WORDS) }
+        if (onScreen(SPEAK_HELP_WORDS)) fail("$name: the ⓘ left the how-to open")
 
         // Walk-through week 5, A17: a row opens its sheet; a choice there saves it and closes the sheet.
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()

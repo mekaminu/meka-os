@@ -222,14 +222,12 @@ class SpeakUpTest {
         assertTrue(AlertHoldRules.holds(n))
     }
 
-    /** Quality gate slice 55: the pane shows the intro said short; the full how-to stays for How it works. */
+    /** Found and fixing, week 8, A15: the how-to the title's ⓘ opens says where he speaks and when he doesn't. */
     @Test
-    fun theIntroIsSaidShortWithTheFullHowToKept() {
+    fun theHowToSaysWhereAndWhen() {
         val v = SpeakUpRules.view(SpeakUpSettings(), 0, now, cal)
-        assertEquals(SpeakUpRules.INTRO_SHORT, v.introShort)
         assertEquals(SpeakUpRules.INTRO, v.intro)
-        assertTrue(v.introShort.length <= 100, "the short intro is ${v.introShort.length} characters")
-        assertTrue(v.intro.length > v.introShort.length)
-        assertTrue(MailAutopilotPanelRules.hasMore(v.introShort, v.intro))
+        assertTrue("never out of the phone's speaker" in v.intro)
+        assertTrue("Never in quiet hours" in v.intro)
     }
 }

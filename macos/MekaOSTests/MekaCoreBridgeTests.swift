@@ -5064,6 +5064,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rules.macPlace(idleMs: 600_000), SpeakPlace.speaker)
         XCTAssertEqual(rules.line(spoken: "your 07:42 is cancelled.", address: "Alex", keepCase: false), "Alex, your 07:42 is cancelled.")
         XCTAssertEqual(MoreItem.speakUp.label, "Speaking up")
+        // Week 8 A15: Mute's button is the page's one gold; the how-to is behind the ⓘ.
+        XCTAssertTrue(SpeakUpGold.shared.MUTE_IS_GOLD)
+        XCTAssertFalse(SpeakUpGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(rules.INTRO.contains("never out of the phone's speaker"))
         // Slice 3: tomorrow stacking up, its own switch and its own row in Notifications.
         XCTAssertEqual(SpeakMoment.pressure.label, "Tomorrow stacking up")
         XCTAssertEqual(NoticeSource.pressure.label, "Tomorrow stacking up (the evening before)")

@@ -11,43 +11,25 @@ import SwiftUI
 /// "YOUR TRAIN" heading over it (`SpeakUpChoiceRules.heading`); Mute keeps its heading. Week 6, A18: Mute sits in one
 /// raised card (`muteCard`).
 ///
-/// Motion: the sheet scale-fades (system); sections stagger in; a button presses in with a tick haptic and the status
-/// line blends to the accent while on (`themeBlend`, the words cross-fade). Reduce Motion: cross-fades.
+/// Found and fixing, week 8, A15: Mute's button is the page's one gold thing (`SpeakUpGold`), filled.
+///
+/// Motion: the sheet scale-fades (system); sections stagger in; the ⓘ's words unfold on the expand spring; a button
+/// presses in with a tick haptic and the status words cross-fade (`themeBlend`). Reduce Motion: cross-fades.
 struct SpeakUpSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @Environment(CoreModel.self) private var model
     let palette: MekaPalette
     @State private var view: SpeakUpView?
-    @State private var howOpen = false
+    @State private var infoOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(SpeakUpRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
-            if let v = view {
-                // Quality gate slice 55: the intro said short, How it works opens the full how-to (as Mail's switches).
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(LoneWordGlue.shared.kept(line: v.introShort)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel(v.intro)
-                    if MailAutopilotPanelRules.shared.hasMore(short: v.introShort, full: v.intro) {
-                        if howOpen {
-                            Text(LoneWordGlue.shared.kept(line: v.intro)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, MekaSpace.xs)
-                                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                                .accessibilityHidden(true)
-                        }
-                        Button(howOpen ? MailAutopilotPanelRules.shared.HIDE_HOW : MailAutopilotPanelRules.shared.HOW_IT_WORKS) {
-                            withAnimation(MekaMotion.appear(reduced: reduceMotion)) { howOpen.toggle() }
-                        }
-                        .buttonStyle(.plain)
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
-                        .padding(.top, MekaSpace.xxs)
-                    }
-                }
+            // Week 8, A15 (as the Fold's): the how-to is behind the title's ⓘ, not an open intro with a gold How it works.
+            LifePageHeader(title: SpeakUpRules.shared.TITLE, info: SpeakUpRules.shared.INTRO, palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
                 .staggeredAppear(0)
+            if let v = view {
                 ForEach(Array(v.sections.enumerated()), id: \.offset) { i, s in
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         // Walk-through week 6, A17: a choice's row names it (as the Fold's), so only Mute has a heading.
@@ -88,9 +70,10 @@ struct SpeakUpSheet: View {
     private var choices: SpeakUpChoiceRules { SpeakUpChoiceRules.shared }
 
     /// Walk-through week 6, A18 (as the Fold's): Mute's state, what it means and its one button sit in one raised card
-    /// like the settings above it, not as bare text under its heading. The pill takes the sheet's surface on the card.
+    /// like the settings above it, not as bare text under its heading. The pill is the page's one gold (week 8, A15).
     private func muteCard(_ s: TalkSetupSection) -> some View {
         let label = s.label
+        let gold = SpeakUpGold.shared.MUTE_IS_GOLD
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
                 .contentTransition(.opacity)
@@ -103,9 +86,9 @@ struct SpeakUpSheet: View {
                 Button(action) { run(label) }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.surface, in: Capsule())
+                    .background(gold ? palette.accent : palette.surface, in: Capsule())
                     .padding(.top, MekaSpace.xxs)
                     .accessibilityLabel("\(action): \(label)")
             }
