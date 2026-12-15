@@ -225,16 +225,19 @@ struct NeedsYouPagerView: View {
 struct SchoolSummaryCardView: View {
     let lines: [SchoolSummaryLine]
     let palette: MekaPalette
+    /// Walk-through 2026-12-13, A10 (as the Fold): under a thin row the lines start under the sender (no inset, the box
+    /// is their card) in the subject's caption, never larger than the sender above them.
+    var thin = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                SchoolSummaryLineView(line: line, palette: palette)
+                SchoolSummaryLineView(line: line, palette: palette, font: thin ? MekaType.caption : MekaType.itemMeta)
             }
         }
-        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .padding(.horizontal, thin ? 0 : MekaSpace.m).padding(.vertical, thin ? 0 : MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
+        .background(thin ? Color.clear : palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
         .accessibilityIdentifier("school-summary")
     }
 }
@@ -242,13 +245,14 @@ struct SchoolSummaryCardView: View {
 private struct SchoolSummaryLineView: View {
     let line: SchoolSummaryLine
     let palette: MekaPalette
+    let font: Font
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(line.label).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+            Text(line.label).font(font).foregroundStyle(palette.textTertiary)
                 .frame(width: 76, alignment: .leading)
             // Walk-through 2026-12-01, A3: the value wraps only at its commas ("Sat 24 Oct," over "12:00–16:00").
-            Text(ClauseGlue.shared.kept(line: line.value)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+            Text(ClauseGlue.shared.kept(line: line.value)).font(font).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -284,7 +288,7 @@ struct NeedsYouMailThinRowView: View {
                             .lineLimit(1).truncationMode(.tail)
                         // School emails first, slice 2b: the school email's summary card under its subject.
                         if !row.summary.isEmpty {
-                            SchoolSummaryCardView(lines: row.summary, palette: palette)
+                            SchoolSummaryCardView(lines: row.summary, palette: palette, thin: true)
                                 .padding(.top, MekaSpace.xs)
                                 .transition(.opacity)
                         }

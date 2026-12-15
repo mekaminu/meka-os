@@ -150,6 +150,10 @@ class NeedsYouSchoolScreensTest {
         for (t in listOf("When", "Sat 24 Oct, 12:00–16:00", "Cost", "£1 per adult")) {
             if (compose.onAllNodes(ScreenShots.plainText(t, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the card doesn't say \"$t\"")
         }
+        // Walk-through 2026-12-13, A10 (g1a 8): the card's lines start under the sender, not set in from it.
+        fun left(t: String) = compose.onAllNodes(ScreenShots.plainText(t), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
+            ?: fail("$name: no \"$t\" on the page")
+        if (kotlin.math.abs(left("When") - left("Oakfield Primary")) > 1f) fail("$name: the school card's lines start at ${left("When")}, the sender at ${left("Oakfield Primary")}")
         // Walk-through 2026-12-01, A3 (g2a 1): the When row read "Sat 24 Oct, 12:00–1 / 6:00"; nothing on the card breaks
         // inside a word or a number now.
         ScreenShots.assertNoMidWordBreaks(compose, name)

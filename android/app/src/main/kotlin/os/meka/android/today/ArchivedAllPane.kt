@@ -2,7 +2,6 @@ package os.meka.android.today
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,8 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.clip
@@ -68,6 +65,8 @@ internal const val ARCHIVED_ALL_SENDERS_TAG = "archived-all-senders"
 internal const val ARCHIVED_ALL_SELECT_TAG = "archived-all-select"
 internal const val ARCHIVED_ALL_CONFIRM_TAG = "archived-all-confirm"
 internal const val ARCHIVED_ALL_BAR_TAG = "archived-all-bar"
+/** Each pick tick beside a row while selecting (walk-through 2026-12-13 A10). */
+internal const val ARCHIVED_ALL_PICK_TAG = "archived-all-pick"
 internal const val ARCHIVED_ALL_PAGER_TAG = "archived-all-pager"
 
 /** Hosts All tidied mail over Needs you (or the command centre): it springs up as a pane and drops away on Close. */
@@ -89,7 +88,7 @@ internal fun ArchivedAllHost(core: MekaCore, moves: DecisionMoves) {
  * haptic when chosen; days and rows stagger in and move with the list's item motion as the filter changes; a preview
  * unfolds on the expand spring. Reduced motion: cross-fades.
  *
- * Tidied mail, slice 4 (bulk): **Select** turns a tap into picking (a ring that fills gold with a tick haptic; swipes
+ * Tidied mail, slice 4 (bulk): **Select** turns a tap into picking (the shared tick draws in with a tick haptic; swipes
  * rest while picking), with a bar of "3 selected · Select all · Trash 3 · Put back 2"; on a chosen kind, **Trash all 38
  * promos** unfolds a confirm on the expand spring that says how many and that they go to Trash for 30 days. Each move
  * asks with one Undo on the bar for all of them.
@@ -200,7 +199,10 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                     }
                     AnimatedVisibility(selecting, enter = unfold(), exit = fold()) {
                         val bar = MailTidiedBulkRules.pageBar(shown, onPage, selected)
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).padding(MekaSpace.m)) {
+                        // A10: the actions' 48 dp touch already leaves room under them, so the card's foot adds only a little
+                        // (it read as an empty band).
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+                            .padding(start = MekaSpace.m, top = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xxs)) {
                             Text(bar.line, style = MekaType.body, color = Meka.colors.textPrimary,
                                 modifier = Modifier.semantics { contentDescription = bar.spoken })
                             // Walk-through 2026-12-01, A3: on the closed Fold the third action slid off the card's edge as
@@ -253,7 +255,9 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                     val pickable = selecting && r.row.swipe?.any == true
                     if (pickable) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-                            SelectRing(id in selected)
+                            // Walk-through 2026-12-13, A10 (g1b 3): a picked row wears the tick every ticked thing wears, not a
+                            // bare gold dot; the row beside it takes the tap and says "Selected".
+                            os.meka.android.designsystem.TickRing(id in selected, Modifier.size(22.dp).testTag(ARCHIVED_ALL_PICK_TAG))
                             Column(Modifier.weight(1f)) {
                                 ArchivedEmailRowView(r.row, spokenAs = (if (id in selected) "Selected. " else "Not selected. ") + r.spoken.removeSuffix(". Opens its preview")) {
                                     haptics.tick(); selected = if (id in selected) selected - id else selected + id
@@ -290,15 +294,4 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                 modifier = Modifier.animateItem().padding(top = MekaSpace.l))
         }
     }
-}
-
-/** Slice 4: the pick ring beside a row while selecting; it fills gold when picked. */
-@Composable
-private fun SelectRing(on: Boolean) {
-    val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surface, MekaMotion.appear(reduced), label = "select-ring")
-    Box(
-        Modifier.size(22.dp).clip(CircleShape).background(fill)
-            .border(2.dp, if (on) Meka.colors.accent else Meka.colors.textTertiary, CircleShape),
-    )
 }

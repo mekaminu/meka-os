@@ -26,6 +26,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.ARCHIVED_ALL_BAR_TAG
+import os.meka.android.today.ARCHIVED_ALL_PICK_TAG
 import os.meka.android.today.ARCHIVED_ALL_CONFIRM_TAG
 import os.meka.android.today.ArchivedAllPane
 import os.meka.core.domain.EntityTypes
@@ -127,6 +128,9 @@ class ArchivedAllBulkScreensTest {
         compose.onNodeWithText("Select all on this page").performClick()
         turns(800)
         listOf("5 selected", "Trash 5", "Put back 5", "Clear this page").forEach { if (!onScreen(it)) fail("$it is missing from the bar") }
+        // Walk-through 2026-12-13, A10: each row on the page has its tick beside it (gold with a check once picked).
+        val ticks = compose.onAllNodes(hasTestTag(ARCHIVED_ALL_PICK_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (ticks == 0) fail("no tick beside the picked emails")
         // Walk-through 2026-12-01, A3: the bar's actions read whole inside its card on the closed Fold ("Put ba" slid
         // off its edge): each one lies wholly inside the bar, and the bar inside the screen.
         val barBox = compose.onNodeWithTag(ARCHIVED_ALL_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

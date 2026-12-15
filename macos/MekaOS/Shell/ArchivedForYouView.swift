@@ -666,10 +666,10 @@ struct ArchivedAllSheet: View {
             } label: {
                 HStack(alignment: .center, spacing: MekaSpace.xs) {
                 if pickable {
-                    Circle().fill(picked ? palette.accent : palette.background)
-                        .overlay(Circle().stroke(picked ? palette.accent : palette.textTertiary, lineWidth: 2))
+                    // Walk-through 2026-12-13, A10: a picked row wears the tick every ticked thing wears, not a bare gold dot.
+                    TickRingView(done: picked, palette: palette)
                         .frame(width: 18, height: 18)
-                        .animation(MekaMotion.expand(reduced: reduceMotion), value: picked)
+                        .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     // Walk-through 2026-11-22, A22: "Oakfield Shoes · oakfield shoes.example / Personal" breaks at a dot.

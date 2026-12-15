@@ -172,7 +172,7 @@ struct MailNeedsView: View {
                     .padding(.top, MekaSpace.xxs)
             }
             if !scams && MailSendAllRules.shared.barShows(rows: Int32(shown.count)) {
-                sendAllBar(rows: shown)
+                sendAllBar(rows: shown, boxed: true)
                     .padding(.top, MekaSpace.xs).padding(.horizontal, MekaSpace.m) // A27: on the rows' text line
             }
             if let snoozed = card.snoozedLine {
@@ -192,7 +192,10 @@ extension MailNeedsView {
     /// Draft replies to N, and Send all N once two or more open editors hold a short reply (it fades in), with the line
     /// saying what Draft replies did or how Send all sends.
     @ViewBuilder
-    fileprivate func sendAllBar(rows: [MailNeedsRow]) -> some View {
+    fileprivate func sendAllBar(rows: [MailNeedsRow], boxed: Bool = false) -> some View {
+        // Walk-through 2026-12-13, A10 (as the Fold): in the box, whose fill is the surface, the pills wear the raised fill,
+        // so "No drafts ⓘ" reads as a pill on the rows' text line, not a line set in from it.
+        let fill: Color? = boxed ? palette.surfaceRaised : nil
         let all = MailSendAllRules.shared.sendAll(rows: rows, texts: texts)
         // AI layer completeness slice 3: while Navilife's AI can't draft, the bar says so and what still works.
         let aiLine = AiFeatureRules.shared.line(feature: .drafts, view: model.aiStatus)
@@ -205,17 +208,17 @@ extension MailNeedsView {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
                 if let all {
-                    MailNeedsPill(label: all.label, palette: palette, spoken: all.spoken, action: { sendAll(all) })
+                    MailNeedsPill(label: all.label, palette: palette, fill: fill, spoken: all.spoken, action: { sendAll(all) })
                         .transition(.opacity)
                 }
                 if let draftLabel {
-                    MailNeedsPill(label: draftingAll ? MailSendAllRules.shared.DRAFTING : draftLabel, palette: palette, quiet: true,
+                    MailNeedsPill(label: draftingAll ? MailSendAllRules.shared.DRAFTING : draftLabel, palette: palette, quiet: true, fill: fill,
                                   spoken: MailSendAllRules.shared.draftSpoken(rows: Int32(rows.count)),
                                   action: { draftAll(rows: rows) })
                         .disabled(draftingAll)
                 }
                 if let infoLabel, let aiLine {
-                    MailNeedsPill(label: infoLabel, palette: palette, quiet: true,
+                    MailNeedsPill(label: infoLabel, palette: palette, quiet: true, fill: fill,
                                   spoken: AiFeatureRules.shared.infoSpoken(feature: .drafts),
                                   action: { MekaHaptics.tick(); aiInfoOpen = true })
                         .popover(isPresented: $aiInfoOpen, arrowEdge: .bottom) { aiInfoPopover(aiLine) }
@@ -701,6 +704,8 @@ struct MailNeedsPill: View {
     var critical: Bool = false
     /// Walk-through 2026-12-06 A15: the strong ink instead of gold (a renewal's Add, never Needs you's lead).
     var strong: Bool = false
+    /// The pill's own fill (nil: the surface); in a box, whose fill is the surface, the raised one shows its shape.
+    var fill: Color? = nil
     let spoken: String
     let action: () -> Void
 
@@ -710,7 +715,7 @@ struct MailNeedsPill: View {
             .font(MekaType.itemMeta)
             .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : (strong ? palette.textPrimary : palette.accent)))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(palette.surface, in: Capsule())
+            .background(fill ?? palette.surface, in: Capsule())
             .accessibilityLabel(spoken)
     }
 }

@@ -353,7 +353,7 @@ internal fun NeedsYouMailRowView(row: os.meka.core.domain.NeedsYouMailRow, open:
             // School emails first, slice 2b: the school email's summary card, so what it says is read without opening it
             // (the whole email is a tap away, under the answers). It fades in when the read lands (reduced motion: fade).
             AnimatedVisibility(row.summary.isNotEmpty(), enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
-                SchoolSummaryCard(row.summary, Modifier.padding(top = MekaSpace.xs).testTag("$NEEDS_YOU_SCHOOL_SUMMARY_TAG-${row.id}"))
+                SchoolSummaryCard(row.summary, Modifier.padding(top = MekaSpace.xs).testTag("$NEEDS_YOU_SCHOOL_SUMMARY_TAG-${row.id}"), thin = true)
             }
         }
     }

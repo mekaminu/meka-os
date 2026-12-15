@@ -275,20 +275,28 @@ internal fun MailNeedsSection(
 @OptIn(ExperimentalLayoutApi::class)
 /**
  * School emails first, slice 2b: a school email's three to five boxed lines, a short label over a fixed column and its
- * value beside it in the regular body style (context he reads, not a thing to tick). The whole email stays behind a tap.
+ * value beside it in the same quiet size (context he reads, not a thing to tick). The whole email stays behind a tap.
  */
 @Composable
-internal fun SchoolSummaryCard(lines: List<os.meka.core.domain.SchoolSummaryLine>, modifier: Modifier = Modifier) {
+internal fun SchoolSummaryCard(
+    lines: List<os.meka.core.domain.SchoolSummaryLine>, modifier: Modifier = Modifier,
+    /**
+     * Walk-through 2026-12-13, A10 (g1a 8): under a thin row in From the school, the lines start under the sender (no
+     * inset, the box is their card) in the subject's caption, never larger than the sender above them.
+     */
+    thin: Boolean = false,
+) {
+    val style = if (thin) MekaType.caption else MekaType.itemMeta
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surface)
+        if (thin) modifier.fillMaxWidth() else modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surface)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         lines.forEach { l ->
             Row {
-                Text(l.label, style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.width(SCHOOL_LABEL_WIDTH).alignByBaseline())
+                Text(l.label, style = style, color = Meka.colors.textTertiary, modifier = Modifier.width(SCHOOL_LABEL_WIDTH).alignByBaseline())
                 // Walk-through 2026-12-01, A3: a value wraps only at its commas, so "12:00–16:00" never breaks mid-number.
-                Text(os.meka.core.domain.ClauseGlue.kept(l.value), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).alignByBaseline())
+                Text(os.meka.core.domain.ClauseGlue.kept(l.value), style = style, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).alignByBaseline())
             }
         }
     }
@@ -659,15 +667,18 @@ private fun MailSendAllBar(
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
     var aiInfo by rememberSaveable { mutableStateOf(false) }
+    // Walk-through 2026-12-13, A10 (g1b 11): in the box, whose fill is the surface, the pills wear the raised fill as the
+    // open rows' answers do; with no shape to see, "No drafts ⓘ" read as a line set in from the rows above it.
+    val pillFill = if (thin) Meka.colors.surfaceRaised else null
     val infoLabel = if (draftLabel == null) MailSendAllRules.aiInfoLabel(aiDown = aiLine != null) else null
     Column(modifier.fillMaxWidth().testTag("mail-send-all"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             AnimatedVisibility(sendLabel != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut()) {
-                MailCardPill(sendLabel ?: "", spoken = sendSpoken ?: "", onClick = onSendAll)
+                MailCardPill(sendLabel ?: "", spoken = sendSpoken ?: "", fill = pillFill, onClick = onSendAll)
             }
-            if (draftLabel != null) MailCardPill(draftLabel, quiet = true, enabled = !drafting, spoken = draftSpoken, onClick = onDraft)
+            if (draftLabel != null) MailCardPill(draftLabel, quiet = true, enabled = !drafting, spoken = draftSpoken, fill = pillFill, onClick = onDraft)
             if (infoLabel != null) Box(Modifier.testTag(MAIL_AI_INFO_TAG).semantics { stateDescription = if (aiInfo) "Shown" else "Hidden" }) {
-                MailCardPill(infoLabel, quiet = true, spoken = AiFeatureRules.infoSpoken(AiFeature.DRAFTS)) { haptics.tick(); aiInfo = !aiInfo }
+                MailCardPill(infoLabel, quiet = true, spoken = AiFeatureRules.infoSpoken(AiFeature.DRAFTS), fill = pillFill) { haptics.tick(); aiInfo = !aiInfo }
             }
         }
         AnimatedVisibility(
