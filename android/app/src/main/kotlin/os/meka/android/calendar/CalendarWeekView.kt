@@ -398,7 +398,9 @@ private fun Grid(
     ) {
         // The days' heads.
         Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.width(labelDp).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+            // Folded, the ⓘ sits at the corner's end so its whole 48 dp tap stays inside the grid's rounded panel (the
+            // corner is 40 dp; centred, the panel's edge clipped the tap to 44).
+            Box(Modifier.width(labelDp).align(Alignment.CenterVertically), contentAlignment = Alignment.CenterEnd) {
                 onInfo?.let { CalendarInfoButton(it) }
             }
             grid.days.forEach { d ->
