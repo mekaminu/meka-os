@@ -178,6 +178,7 @@ import os.meka.core.domain.WatchFaceRules
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.TimelineKind
 import os.meka.core.domain.ScheduleCardRules
 import os.meka.core.domain.AllDayRules
@@ -2177,7 +2178,7 @@ private fun StudyNudgeCard(
     val reduced = Meka.reducedMotion
     val on = n.on || started
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("today-study-nudge"),
     ) {
         Crossfade(if (on && !n.on) n.headline.replaceBefore(" · ", "Studying") else n.headline, animationSpec = MekaMotion.appear(reduced), label = "study-nudge-head") { h ->
@@ -2222,7 +2223,7 @@ internal fun StudyCheckinCard(
     c: os.meka.core.domain.StudyCheckin, modifier: Modifier, onLooksGood: () -> Unit, onChange: (String) -> Unit,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("today-study-checkin"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = c.spoken }) {

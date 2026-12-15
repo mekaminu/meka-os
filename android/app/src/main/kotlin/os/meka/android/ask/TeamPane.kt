@@ -79,6 +79,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.LoneWordGlue
@@ -249,7 +250,7 @@ private fun StatusDot(live: Boolean) {
 @Composable
 private fun Tile(t: TeamTile, modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.xs)
+        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.xs)
             .semantics(mergeDescendants = true) { contentDescription = t.spoken }.testTag("team-tile"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
@@ -268,7 +269,7 @@ private fun onOpenHelper(c: TeamCard, onReview: (TeamTarget) -> Unit, onAskField
 @Composable
 private fun TeamBox(title: String, modifier: Modifier, trailing: @Composable RowScope.() -> Unit, content: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(horizontal = MekaSpace.m).padding(top = MekaSpace.m, bottom = MekaSpace.xxs),
     ) {
         Row(

@@ -246,6 +246,7 @@ private struct EmptyMailPanelView: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
     }
 }
 
@@ -305,6 +306,7 @@ private struct LifeAuditPanelView: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: review.summary)
     }
 }
@@ -385,6 +387,7 @@ private struct WaitsPanelView: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: panel.rows.map { $0.choiceRow.value })
     }
 }
@@ -423,6 +426,7 @@ private struct RulesPanelView: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
     }
 }
 
@@ -675,5 +679,6 @@ private struct MailAccountRowView: View {
         }
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
     }
 }

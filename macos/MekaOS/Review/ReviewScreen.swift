@@ -241,6 +241,7 @@ private struct TileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .accessibilityElement(children: .combine)
     }
 }
@@ -260,7 +261,7 @@ private struct HabitWeekRow: View {
             }
             HStack(spacing: 4) { // rhythm: ok (the week's day ticks, one mark)
                 ForEach(Array(habit.days.enumerated()), id: \.offset) { _, on in
-                    Circle().fill(on.boolValue ? palette.accent : palette.emptyMark(dark: scheme == .dark)).frame(width: 8, height: 8)
+                    Circle().fill(on.boolValue ? palette.accent : palette.emptyDot(dark: scheme == .dark)).frame(width: 8, height: 8)
                 }
             }
             .accessibilityHidden(true)
@@ -319,6 +320,7 @@ struct ReviewCardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(MekaSpace.l)
             .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+            .lightCardEdge(palette, radius: MekaRadius.l)
             .contentShape(Rectangle())
         }
         .buttonStyle(MekaPressStyle())

@@ -398,6 +398,7 @@ struct RoutinesSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .overlay(lightEdge(MekaRadius.m))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: c.progress)
     }
 
@@ -522,6 +523,7 @@ struct RoutinesSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .overlay(lightEdge(MekaRadius.m))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(s.spoken)
     }

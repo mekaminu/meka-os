@@ -89,6 +89,7 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.EvidenceTone
 import os.meka.android.notify.NotifyChoiceSheetView
@@ -139,7 +140,7 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
     // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
     val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { open() }
             .padding(MekaSpace.m)
             .testTag("fasting-tile")
@@ -498,7 +499,7 @@ private fun BigRing(s: FastingScreen, burst: Float, modifier: Modifier = Modifie
 private fun EditTile(label: String, value: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val bg by animateColorAsState(if (open) Meka.colors.surfaceRaised else Meka.colors.surface, MekaMotion.appear(Meka.reducedMotion), label = "edit-tile")
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(bg)
+        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(bg).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = "$label $value. Change" }
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
@@ -558,7 +559,7 @@ private fun StageRow(row: FastingStageRow, fasting: Boolean, open: Boolean, onCl
     val pad by animateDpAsState(if (open) MekaSpace.xs else 0.dp, MekaMotion.expand(Meka.reducedMotion), label = "stage-pad")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-            .background(if (row.here) accent.copy(alpha = 0.1f) else Meka.colors.surface)
+            .background(if (row.here) accent.copy(alpha = 0.1f) else Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { onClick() }
             .graphicsLayer { alpha = if (dim) ink.notYetAlpha else 1f }
             // The row is the 48 dp touch target and no taller (was 64 dp: 8 dp more above and below); open, it keeps
@@ -638,7 +639,7 @@ private fun WeekRing(d: FastingWeekRing, modifier: Modifier) {
 private fun HistoryLine(h: FastingHistoryRow, modifier: Modifier = Modifier) {
     // One line as in the mockup: span · length · goal, the row the 48 dp touch target (beside the mockup, 2026-10-30).
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .semantics(mergeDescendants = true) { contentDescription = FastingBesideRules.spoken(h) }
             .padding(horizontal = MekaSpace.m).minTouch().testTag(HISTORY_ROW_TAG),
         verticalAlignment = Alignment.CenterVertically,

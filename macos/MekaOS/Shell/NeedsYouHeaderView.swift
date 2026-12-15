@@ -117,6 +117,8 @@ struct NeedsYouChipsView: View {
                         .foregroundStyle(on ? (NeedsYouPageGold.shared.CHIP_IS_GOLD ? palette.onAccent : palette.surface) : palette.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background(on ? (NeedsYouPageGold.shared.CHIP_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surface, in: Capsule())
+                        // Walk-through 2026-12-13, A11: an unchosen chip was white on Light's off-white page.
+                        .overlay { if !on { Color.clear.lightCardEdge(palette, radius: MekaRadius.pill) } }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(MekaPressStyle())

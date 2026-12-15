@@ -170,7 +170,9 @@ internal fun NeedsYouChips(chips: List<NeedsYouChip>, chosen: NeedsYouFilter, on
                     .semantics { selected = on; litGold = on && os.meka.core.domain.NeedsYouPageGold.CHIP_IS_GOLD }
                     .testTag(needsYouChipTag(c.filter))
                     .wrapContentHeight(Alignment.CenterVertically)
-                    .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg),
+                    .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+                        // Walk-through 2026-12-13, A11: an unchosen chip was white on Light's off-white page.
+                        .then(if (on) Modifier else Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.pill))),
                 contentAlignment = Alignment.Center,
             ) { Text(c.label, style = if (on) MekaType.captionStrong else MekaType.caption, color = fg, maxLines = 1, softWrap = false) }
         }

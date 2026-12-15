@@ -133,7 +133,7 @@ struct HabitsSheet: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 62)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(gold ? palette.accent : d.selected ? palette.surfaceRaised : palette.surface))
-                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(d.selected && !gold ? palette.textPrimary : .clear, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.s).stroke(d.selected && !gold ? palette.textPrimary : (palette.pillEdge(dark: scheme == .dark) ?? .clear), lineWidth: d.selected ? 1.5 : 1))
                     .contentShape(RoundedRectangle(cornerRadius: MekaRadius.s))
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: d.selected)
                 }
@@ -167,6 +167,7 @@ struct HabitsSheet: View {
         }
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: b.showsBar)
         .accessibilityElement(children: .combine)
     }
@@ -221,6 +222,7 @@ struct HabitsSheet: View {
         }
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
     }
 
     /// A habit's settings: its four weeks, the reminder, Do or Avoid, its list, and Remove (a second click removes it
@@ -495,7 +497,7 @@ private struct HabitBoardRowView: View {
         switch m.name {
         case HabitMark.done.name: palette.success
         case HabitMark.missed.name: palette.critical
-        default: palette.emptyMark(dark: scheme == .dark)
+        default: palette.emptyDot(dark: scheme == .dark)
         }
     }
 }
@@ -659,6 +661,7 @@ private struct HabitAddForm: View {
         }
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
     }
 
     private func save() {

@@ -457,7 +457,7 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
 @Composable
 private fun StarterCard(s: RoutineStarterRow, modifier: Modifier, onAdd: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightEdge(MekaRadius.m).background(Meka.colors.surfaceRaised)
             .padding(MekaSpace.m).semantics(mergeDescendants = false) { contentDescription = s.spoken }.testTag("routine-starter"),
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -485,7 +485,7 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
     val reduced = Meka.reducedMotion
     val fill by animateFloatAsState(c.fraction, MekaMotion.expand(reduced), label = "routine-run-bar")
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightEdge(MekaRadius.m).background(Meka.colors.surfaceRaised)
             .padding(MekaSpace.m).testTag("routine-running"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

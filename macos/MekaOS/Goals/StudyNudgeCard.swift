@@ -95,6 +95,7 @@ struct StudyNudgeCard: View {
         .padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.l))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: on)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(n.spoken)

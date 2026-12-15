@@ -41,6 +41,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.android.shell.MoreItem
@@ -160,7 +161,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
         itemsIndexed(v.children, key = { _, c -> "child-${c.index}-${c.name}" }) { i, c ->
             Row(
                 Modifier.animateItem().appear(rememberAppearance(3 + v.rows.size + i)).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-                    .background(Meka.colors.surface).minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                    .background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m)).minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
@@ -199,7 +200,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
 private fun AboutLine(row: AboutRow, said: AboutSaved?, onOpen: () -> Unit, onUndo: (String) -> Unit) {
     val reduced = Meka.reducedMotion
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = AboutYouRules.rowSpoken(row) }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),

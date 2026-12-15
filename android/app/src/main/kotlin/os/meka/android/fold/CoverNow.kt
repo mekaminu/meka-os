@@ -46,6 +46,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.PillSize
 import os.meka.android.designsystem.containerOrigin
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.CalendarEvent
 import os.meka.core.domain.CoverNowRules
 import os.meka.core.domain.NowAction
@@ -98,7 +99,7 @@ internal fun NowCard(now: NowView, handlers: NowHandlers, modifier: Modifier = M
                     (slideOutHorizontally(MekaMotion.replan(false)) { -it / 4 } + fadeOut(MekaMotion.appear(false)))
             },
             label = "now",
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l)),
         ) { v ->
             Column(
                 // A task's detail grows out of the card (catalogue "Task detail").

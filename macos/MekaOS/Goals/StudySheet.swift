@@ -172,6 +172,7 @@ struct StudyImportCard: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .contain)
     }
 }
@@ -491,6 +492,7 @@ struct StudySheet: View {
         }
         .padding(MekaSpace.xs)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
     }
 
@@ -523,6 +525,7 @@ struct StudySheet: View {
         }
         .padding(MekaSpace.xs)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .transition(.opacity)
     }
 
@@ -693,6 +696,7 @@ struct StudySheet: View {
                 .padding(.horizontal, MekaSpace.m)
                 .padding(.vertical, MekaSpace.xs)
                 .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .lightCardEdge(palette)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }

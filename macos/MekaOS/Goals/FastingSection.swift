@@ -40,6 +40,7 @@ struct FastingSection: View {
                     }
                     .padding(MekaSpace.m)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(hovering ? palette.surfaceRaised : palette.surface))
+                    .lightCardEdge(palette)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(MekaPressStyle())

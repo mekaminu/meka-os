@@ -107,6 +107,7 @@ import os.meka.core.domain.SessionRules
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.LocalPlaceTitleKey
 import os.meka.android.designsystem.sharedPlace
+import os.meka.android.designsystem.lightCardEdge
 
 /** The Goals list (its width is checked on the open Fold). */
 internal const val GOALS_LIST_TAG = "goals-list"
@@ -434,7 +435,7 @@ private fun HabitRow(
             onClose = { sheet = null },
         )
     }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg).then(if (expanded) Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)) else Modifier)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             TickCircle(h.doneToday, h.title, tick)
             Spacer(Modifier.width(MekaSpace.m))
@@ -499,7 +500,7 @@ private fun AppLinkRow(h: HabitItem, save: (String, (Boolean) -> Unit) -> Unit) 
         targetState = row,
         transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
         label = "app-link-row",
-    ) { r -> GoalAddRowView(r, Modifier.testTag("goals-habit-app-${h.id}")) { open = true } }
+    ) { r -> GoalAddRowView(r, Modifier.testTag("goals-habit-app-${h.id}"), inCard = true) { open = true } }
     if (open) CheckedLineSheetView(
         GoalAppLinkRules.sheet(h), GoalAppLinkRules.initial(h),
         canSave = { GoalAppLinkRules.canSave(it, h) }, maxLength = SessionRules.MAX_LINK,
@@ -534,7 +535,7 @@ private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
             val target = when (m) {
                 HabitMark.DONE -> Meka.colors.success
                 HabitMark.MISSED -> Meka.colors.critical
-                HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark) // A14 (2026-12-06): seen in Light
+                HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark) // A14 (2026-12-06), A11 (2026-12-13): seen in Light
             }
             val c by animateColorAsState(target, MekaMotion.complete(Meka.reducedMotion), label = "dot")
             Box(Modifier.size(6.dp).clip(CircleShape).background(c).testTag("goals-dot-$id-$i-${m.name}"))
@@ -662,7 +663,7 @@ private fun GoalRowBody(
             onClose = { sheet = null },
         )
     }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg).then(if (expanded) Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)) else Modifier)) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (expanded) "Hide actions" else "Show actions") { onToggle() }
                 .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs)
@@ -746,7 +747,7 @@ internal fun ProgressRing(fill: Float, pct: Int) {
 @Composable
 private fun GoalTarget(g: GoalItem, save: (String?) -> Unit) {
     var open by rememberSaveable(g.id, "goal-target") { mutableStateOf(false) }
-    GoalAddRowView(GoalTextRules.targetRow(g), Modifier.testTag("goals-goal-target-${g.id}")) { open = true }
+    GoalAddRowView(GoalTextRules.targetRow(g), Modifier.testTag("goals-goal-target-${g.id}"), inCard = true) { open = true }
     if (open) GoalTextSheetView(
         GoalTextRules.targetSheet, g.target, GoalTextRules.MAX_TARGET, singleLine = true,
         onSave = save, onClose = { open = false },
@@ -786,7 +787,7 @@ private fun Milestones(g: GoalItem, details: GoalDetails) {
         }
         // Walk-through week 5, A17: "+ Add a milestone" is a card row opening its sheet, not an open box.
         if (GoalStepRules.showsMilestoneRow(g)) {
-            GoalAddRowView(GoalStepRules.milestoneRow(g), Modifier.testTag("goals-goal-milestone-add-${g.id}")) { adding = true }
+            GoalAddRowView(GoalStepRules.milestoneRow(g), Modifier.testTag("goals-goal-milestone-add-${g.id}"), inCard = true) { adding = true }
         }
     }
     if (adding) LineAddSheetView(
@@ -810,14 +811,14 @@ private fun GoalNumber(g: GoalItem, details: GoalDetails, openHabit: () -> Unit)
     var addOpen by rememberSaveable(g.id, "goal-add-to-it") { mutableStateOf(false) }
     var updateLine by remember(g.id) { mutableStateOf<Pair<String, String?>?>(null) } // text, id to undo
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        GoalAddRowView(GoalNumberRules.numberRow(g), Modifier.testTag("goals-goal-number-${g.id}")) { numberOpen = true }
+        GoalAddRowView(GoalNumberRules.numberRow(g), Modifier.testTag("goals-goal-number-${g.id}"), inCard = true) { numberOpen = true }
         if (m != null) {
             // Money manager (6): a £ goal that follows a Money account says so (linked and unlinked in Money, behind the lock).
             AnimatedContent(m.moneyLine, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) }, label = "money-line") { l ->
                 if (l != null) Text(l, style = MekaType.caption, color = Meka.colors.accent)
             }
             MetricChart(m, details.today)
-            GoalAddRowView(GoalNumberRules.addRow(m), Modifier.testTag("goals-goal-add-to-it-${g.id}")) { addOpen = true }
+            GoalAddRowView(GoalNumberRules.addRow(m), Modifier.testTag("goals-goal-add-to-it-${g.id}"), inCard = true) { addOpen = true }
             AnimatedContent(updateLine, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) }, label = "update-line") { u ->
                 if (u != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(u.first, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
@@ -895,7 +896,7 @@ private fun MetricChart(m: os.meka.core.domain.GoalMetric, today: Long) {
 @Composable
 private fun GoalWhy(g: GoalItem, save: (String?) -> Unit) {
     var open by rememberSaveable(g.id, "goal-why") { mutableStateOf(false) }
-    GoalAddRowView(GoalTextRules.whyRow(g), Modifier.testTag("goals-goal-why-${g.id}")) { open = true }
+    GoalAddRowView(GoalTextRules.whyRow(g), Modifier.testTag("goals-goal-why-${g.id}"), inCard = true) { open = true }
     if (open) GoalTextSheetView(
         GoalTextRules.whySheet, g.why, GoalTextRules.MAX_WHY, singleLine = false,
         onSave = save, onClose = { open = false },
@@ -909,7 +910,7 @@ private fun GoalWhy(g: GoalItem, save: (String?) -> Unit) {
 @Composable
 private fun AddStep(g: GoalItem, add: (String) -> Unit) {
     var open by rememberSaveable(g.id, "goal-step-add") { mutableStateOf(false) }
-    GoalAddRowView(GoalStepRules.stepRow, Modifier.testTag("goals-goal-step-add-${g.id}")) { open = true }
+    GoalAddRowView(GoalStepRules.stepRow, Modifier.testTag("goals-goal-step-add-${g.id}"), inCard = true) { open = true }
     if (open) LineAddSheetView(
         GoalStepRules.stepSheet, GoalStepRules::canAddStep, GoalStepRules.MAX_STEP,
         onAdd = { t -> GoalStepRules.cleaned(t, GoalStepRules.MAX_STEP)?.let(add) },
@@ -924,7 +925,7 @@ private fun AddStep(g: GoalItem, add: (String) -> Unit) {
 @Composable
 private fun LinkTask(g: GoalItem, details: GoalDetails) {
     var open by rememberSaveable(g.id, "goal-link-task") { mutableStateOf(false) }
-    GoalAddRowView(GoalLinkRules.row(g), Modifier.testTag("goals-goal-link-${g.id}")) { open = true }
+    GoalAddRowView(GoalLinkRules.row(g), Modifier.testTag("goals-goal-link-${g.id}"), inCard = true) { open = true }
     if (open) GoalLinkSheetView(g.id, details.goalTitles, details.candidates, onLink = details.link, onClose = { open = false })
 }
 

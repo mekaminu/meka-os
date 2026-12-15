@@ -47,6 +47,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.SessionCard
 import os.meka.core.domain.SessionStatus
 import os.meka.core.facade.MekaCore
@@ -73,7 +74,7 @@ private fun SessionCardTile(core: MekaCore, card: SessionCard) {
     val reduced = Meka.reducedMotion
     val act: (suspend () -> Unit) -> Unit = { body -> scope.launch { runCatching { body() } } }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(MekaSpace.l)
             .semantics { contentDescription = card.spoken },
     ) {

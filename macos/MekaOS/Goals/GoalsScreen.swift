@@ -169,7 +169,7 @@ private struct HabitRowView: View {
         switch m.name {
         case HabitMark.done.name: palette.success
         case HabitMark.missed.name: palette.critical
-        default: palette.emptyMark(dark: scheme == .dark)
+        default: palette.emptyDot(dark: scheme == .dark)
         }
     }
 
@@ -283,6 +283,7 @@ private struct HabitRowView: View {
         }
         .padding(MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(expanded ? palette.surface : .clear))
+        .overlay { if expanded { Color.clear.lightCardEdge(palette) } } // walk-through 2026-12-13, A11
         .transition(.opacity)
     }
 }
@@ -301,7 +302,7 @@ private struct AppLinkRow: View {
     var body: some View {
         let R = GoalAppLinkRules.shared
         let row = R.row(h: habit)
-        GoalAddRowButton(row: row, palette: palette) { open = true }
+        GoalAddRowButton(row: row, palette: palette, inCard: true) { open = true }
             .id(row.line).transition(.opacity)
             .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
             .sheet(isPresented: $open) {
@@ -420,6 +421,7 @@ private struct GoalRowView: View {
         }
         .padding(MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(expanded ? palette.surface : .clear))
+        .overlay { if expanded { Color.clear.lightCardEdge(palette) } } // walk-through 2026-12-13, A11
         .transition(.opacity)
         // Progress bars fill on appear (Reduce Motion: shown at once).
         .onAppear {
@@ -464,13 +466,13 @@ private struct GoalDetailsView: View {
             .font(MekaType.itemTitle).foregroundStyle(palette.accent)
             // Walk-through week 5, A17: What done looks like and Why it matters are rows opening a sheet with the words
             // kept (Close · Save, Save disabled until they change; blank clears), not open boxes on the page.
-            GoalAddRowButton(row: GoalTextRules.shared.targetRow(g: goal), palette: palette) { editing = .target }
-            GoalAddRowButton(row: GoalTextRules.shared.whyRow(g: goal), palette: palette) { editing = .why }
+            GoalAddRowButton(row: GoalTextRules.shared.targetRow(g: goal), palette: palette, inCard: true) { editing = .target }
+            GoalAddRowButton(row: GoalTextRules.shared.whyRow(g: goal), palette: palette, inCard: true) { editing = .why }
             // Walk-through week 5, A17: "+ Add a step" is a row opening its sheet (the step becomes a task linked to the
             // goal), not an open box.
-            GoalAddRowButton(row: GoalStepRules.shared.stepRow, palette: palette) { editing = .step }
+            GoalAddRowButton(row: GoalStepRules.shared.stepRow, palette: palette, inCard: true) { editing = .step }
             // Walk-through week 5, A17: "+ Link a task" is a row opening a sheet of your open tasks, not an open box.
-            GoalAddRowButton(row: GoalLinkRules.shared.row(g: goal), palette: palette) { editing = .link }
+            GoalAddRowButton(row: GoalLinkRules.shared.row(g: goal), palette: palette, inCard: true) { editing = .link }
         }
         .sheet(item: $editing) { kind in
             let T = GoalTextRules.shared
@@ -603,7 +605,7 @@ private struct MilestonesView: View {
             // Walk-through week 5, A17: "+ Add a milestone" is a row opening its sheet, not an open box; Add stays
             // disabled for a name the goal already has.
             if GoalStepRules.shared.showsMilestoneRow(g: goal) {
-                GoalAddRowButton(row: GoalStepRules.shared.milestoneRow(g: goal), palette: palette) { adding = true }
+                GoalAddRowButton(row: GoalStepRules.shared.milestoneRow(g: goal), palette: palette, inCard: true) { adding = true }
             }
         }
         .sheet(isPresented: $adding) {
@@ -745,7 +747,7 @@ private struct GoalNumberView: View {
         let metric = goal.metric
         let N = GoalNumberRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            GoalAddRowButton(row: N.numberRow(g: goal), palette: palette) { editing = .number }
+            GoalAddRowButton(row: N.numberRow(g: goal), palette: palette, inCard: true) { editing = .number }
             if let m = metric {
                 // Money manager (6): a £ goal that follows a Money account says so (linked in Money, behind Touch ID).
                 if let l = m.moneyLine {
@@ -754,7 +756,7 @@ private struct GoalNumberView: View {
                 }
                 MetricChartView(metric: m, today: model.todayEpochDay, palette: palette)
                     .frame(height: 48)
-                GoalAddRowButton(row: N.addRow(m: m), palette: palette) { editing = .add }
+                GoalAddRowButton(row: N.addRow(m: m), palette: palette, inCard: true) { editing = .add }
                 if let line = updateLine {
                     HStack(spacing: MekaSpace.m) {
                         Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -937,6 +939,8 @@ struct GoalAddRowButton: View {
     let palette: MekaPalette
     /// Walk-through 2026-12-06 A15: false on a page whose one gold is another button; the label then reads in the strong ink.
     var gold: Bool = true
+    /// On the page the row draws the cards' edge in Light (walk-through 2026-12-13, A11); inside an open card, none.
+    var inCard: Bool = false
     let open: () -> Void
 
     var body: some View {
@@ -950,6 +954,7 @@ struct GoalAddRowButton: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.m)
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .overlay { if !inCard { Color.clear.lightCardEdge(palette) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

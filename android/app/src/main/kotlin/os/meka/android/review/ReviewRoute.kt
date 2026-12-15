@@ -85,6 +85,7 @@ import os.meka.core.domain.WinsView
 import os.meka.core.facade.MekaCore
 import os.meka.android.designsystem.LocalPlaceTitleKey
 import os.meka.android.designsystem.sharedPlace
+import os.meka.android.designsystem.lightCardEdge
 
 /**
  * REVIEW (build plan M1, ADR-013): the weekly review. One Monday–Sunday week looked back on — numbers at the top,
@@ -379,7 +380,7 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
 @Composable
 private fun Tile(t: ReviewTile, modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+        modifier.clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l)).padding(MekaSpace.m)
             .semantics(mergeDescendants = true) {},
     ) {
         Text(t.label, style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -425,7 +426,7 @@ private fun HabitLine(h: ReviewHabit, modifier: Modifier) {
         }
         Row(Modifier.padding(top = MekaSpace.xxs).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             h.days.forEach { on ->
-                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) Meka.colors.accent else os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark)).testTag("review-day-dot"))
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) Meka.colors.accent else os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark)).testTag("review-day-dot"))
             }
         }
     }
@@ -500,7 +501,7 @@ internal fun ReviewCardTile(
     card: ReviewCard, onOpen: () -> Unit, onLater: (() -> Unit)? = null, modifier: Modifier = Modifier, titleModifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .clickable(role = Role.Button) { onOpen() }.padding(MekaSpace.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {

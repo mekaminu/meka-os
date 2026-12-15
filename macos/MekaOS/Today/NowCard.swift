@@ -103,6 +103,7 @@ struct NowCardFace: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .contentShape(Rectangle())
         .onTapGesture {
             if let t = v.task { openTask(t.id) } else if let e = v.event { openEvent(e) }

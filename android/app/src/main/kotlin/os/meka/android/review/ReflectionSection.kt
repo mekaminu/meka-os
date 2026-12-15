@@ -37,6 +37,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.ask.goldAction
 import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.goals.fold
@@ -103,7 +104,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
     LaunchedEffect(formShown) { act.formShown(formShown) }
     val titleColor by animateColorAsState(if (r.asking) askingInk() else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "reflect-title")
     Column(
-        modifier.fillMaxWidth().padding(top = MekaSpace.l).clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().padding(top = MekaSpace.l).clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

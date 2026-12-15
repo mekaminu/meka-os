@@ -9,6 +9,9 @@ extension MekaPalette {
     func barTrack(dark: Bool) -> Color { dark ? surfaceRaised : track }
     /// Walk-through 2026-12-06, A14: a day not ticked (a habit's week dot) in the empty-track ink, seen in Light.
     func emptyMark(dark: Bool) -> Color { barTrack(dark: dark) }
+    /// Walk-through 2026-12-13, A11: a dot that small (6 to 10 pt) was still faint in the track ink, so in Light it is
+    /// half way to the tertiary ink (about 2.6:1); Dark unchanged (the Fold's `LightInk.emptyDot`).
+    func emptyDot(dark: Bool) -> Color { dark ? emptyMark(dark: true) : track.mix(with: textTertiary, by: 0.5, in: .device) }
     /// A tile or card filled with a surface on Light's near-same page (1.1:1) gets a 1 pt edge in the `track` ink;
     /// none in Dark.
     func pillEdge(dark: Bool) -> Color? { dark ? nil : track }

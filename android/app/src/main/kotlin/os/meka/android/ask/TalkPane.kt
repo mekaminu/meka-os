@@ -185,7 +185,7 @@ internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
         // A switch is a row saying what's chosen, opening its On · Off sheet (walk-through week 5, A17).
         val row = TalkChoiceRules.row(s)
         if (row != null) {
-            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)), raised = true, onOpen = onOpen)
+            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true, onOpen = onOpen)
             // Walk-through week 8, A8 (g9b 3): a switch just changed says so, with Undo (fades in; a cross-fade under
             // reduced motion, as every appear).
             if (changed != null) {

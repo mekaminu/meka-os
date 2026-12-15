@@ -23,6 +23,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.StudyImportOffer
 import os.meka.core.domain.StudyImportRules
@@ -36,7 +37,7 @@ import os.meka.core.domain.StudyImportRules
 @Composable
 internal fun StudyImportCard(offer: StudyImportOffer, modifier: Modifier, onAdd: () -> Unit, onCancel: () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m).testTag(TAG),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

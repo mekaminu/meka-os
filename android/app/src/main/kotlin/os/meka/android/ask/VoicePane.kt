@@ -65,6 +65,7 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.CompanionMemoryRules
@@ -375,7 +376,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                 Text(CompanionRules.CALL_TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
                 // Walk-through week 5, A17: a row saying what's chosen, opening a sheet of the choices, not a chip row.
                 os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.callRow(on), Modifier.testTag(VOICE_CALL_ROW_TAG), raised = true,
+                    VoiceChoiceRules.callRow(on), Modifier.testTag(VOICE_CALL_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
                 ) { haptics.tick(); sheet = CompanionRules.CALL_TITLE }
                 Crossfade(on, animationSpec = MekaMotion.appear(reduced), label = "call-line") { now ->
                     Text(LoneWordGlue.kept(CompanionRules.callLine(now)), style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -386,7 +387,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
         Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(os.meka.core.domain.FaceLook.SETTING_TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
             os.meka.android.notify.NotifyChoiceRowView(
-                VoiceChoiceRules.faceRow(s.faceOn), Modifier.testTag(VOICE_FACE_ROW_TAG), raised = true,
+                VoiceChoiceRules.faceRow(s.faceOn), Modifier.testTag(VOICE_FACE_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
             ) { haptics.tick(); sheet = os.meka.core.domain.FaceLook.SETTING_TITLE }
             if (!s.faceReady) Text(LoneWordGlue.kept(os.meka.core.domain.FaceLook.WAITING_LINE), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
@@ -395,7 +396,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
             Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(CompanionMemoryRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
                 os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.memoryRow(on), Modifier.testTag(VOICE_MEMORY_ROW_TAG), raised = true,
+                    VoiceChoiceRules.memoryRow(on), Modifier.testTag(VOICE_MEMORY_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
                 ) { haptics.tick(); sheet = CompanionMemoryRules.TITLE }
                 Crossfade(on to s.memoryRows, animationSpec = MekaMotion.appear(reduced), label = "memory") { (now, rows) ->
                     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -423,7 +424,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                 Text(LoneWordGlue.kept(lv.intro), style = MekaType.caption, color = Meka.colors.textTertiary)
                 // On · Off in its sheet, the same order as Face and Memory (walk-through A11).
                 os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.liveRow(lv.on), Modifier.testTag(VOICE_LIVE_ROW_TAG), raised = true,
+                    VoiceChoiceRules.liveRow(lv.on), Modifier.testTag(VOICE_LIVE_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
                 ) { haptics.tick(); sheet = os.meka.core.domain.LiveTalkRules.TITLE }
                 Crossfade(lv.line to lv.meterLine, animationSpec = MekaMotion.appear(reduced), label = "live-line") { (line, meter) ->
                     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {

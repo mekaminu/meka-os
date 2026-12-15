@@ -45,6 +45,28 @@ class LightInkTest {
     }
 
     @Test
+    fun aSmallEmptyDotIsSeenInLight() {
+        // Walk-through 2026-12-13, A11 (g3b): at 6 dp the track ink (1.5:1) was still faint. Dark unchanged.
+        pageAndCard.forEach { bg -> assertTrue(contrast(LightInk.emptyDot(light, dark = false), bg) >= 2.4, "an empty dot on $bg") }
+        assertEquals(MekaDarkColors.surfaceRaised, LightInk.emptyDot(MekaDarkColors, dark = true))
+    }
+
+    @Test
+    fun everyCardOnTheNamedPagesHasItsEdge() {
+        // Walk-through 2026-12-13, A11: these pages' cards were white or near it on Light's page with no edge.
+        val base = java.io.File("src/main/kotlin/os/meka/android")
+        val card = Regex("clip\\(RoundedCornerShape\\(MekaRadius\\.(m|l)\\)\\)\\.background\\(Meka\\.colors\\.(surface|surfaceRaised)\\)(?!\\.lightCardEdge)")
+        listOf(
+            "ask/TeamPane.kt", "ask/RoutinesPane.kt", "ask/AboutYouPane.kt", "mail/MailPane.kt", "review/ReflectionSection.kt",
+            "review/ReviewRoute.kt", "review/WinsSection.kt", "goals/FastingPane.kt", "goals/HabitsPage.kt", "goals/SessionCard.kt",
+            "goals/StudyImportCard.kt", "fold/CoverNow.kt", "today/TimelineViews.kt",
+        ).forEach { f ->
+            val bare = card.findAll(java.io.File(base, f).readText()).count()
+            assertEquals(0, bare, "$f draws $bare card(s) with no edge in Light")
+        }
+    }
+
+    @Test
     fun habitDotsAndTracksNoLongerDrawInTheRaisedSurface() {
         // The screens the walk-through named: an empty week dot or bar track in surfaceRaised fades in Light.
         val base = java.io.File("src/main/kotlin/os/meka/android")

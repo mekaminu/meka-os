@@ -79,6 +79,7 @@ import os.meka.core.domain.ScheduleCardRules
 import os.meka.core.domain.ScheduleEdgeInk
 import os.meka.core.domain.TimelineKind
 import os.meka.android.designsystem.calendarTone
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.CalendarTones
 import os.meka.core.domain.TodayInkRules
 import os.meka.core.domain.CalendarEvent
@@ -532,7 +533,7 @@ internal fun EarlierToggle(label: String, open: Boolean, onToggle: () -> Unit, m
 @Composable
 internal fun NextEventCard(e: UpNextEvent, modifier: Modifier = Modifier, onEvent: ((CalendarEvent) -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .then(if (onEvent != null) Modifier.clickable(role = Role.Button) { onEvent(e.event) } else Modifier)
             .padding(MekaSpace.l),
         verticalAlignment = Alignment.CenterVertically,

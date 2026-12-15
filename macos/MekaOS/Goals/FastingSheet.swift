@@ -149,6 +149,7 @@ struct FastingSheet: View {
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .contentShape(Rectangle())
         .accessibilityLabel("\(label) \(value). Change")
     }
@@ -223,6 +224,7 @@ struct FastingSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
     }
 
     /// More options' "Started earlier" · "30 min to 3 h ago" › row, the label of its menu.
@@ -327,6 +329,7 @@ struct FastingSheet: View {
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(row.here ? palette.accent.opacity(0.1) : palette.surface))
+            .lightCardEdge(palette)
             .opacity(fasting && !row.reached ? Double(FastingScreenRules.shared.notYetAlpha(dark: dark)) : 1)
             .contentShape(Rectangle())
         }
@@ -377,6 +380,7 @@ struct FastingSheet: View {
                 }
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+                .lightCardEdge(palette)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(FastingBesideRules.shared.spoken(row: h))
             }

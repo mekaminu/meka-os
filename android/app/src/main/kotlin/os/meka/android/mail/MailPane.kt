@@ -64,6 +64,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.FollowUpWaitRow
@@ -406,7 +407,7 @@ private fun MailAccountCard(
     var asking by rememberSaveable(row.provider, row.email) { mutableStateOf(false) }
     var allSenders by rememberSaveable(row.provider, row.email, "senders") { mutableStateOf(false) }
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .animateContentSize(MekaMotion.expand(reduced)).padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
@@ -561,7 +562,7 @@ private fun MailChoiceSetting(row: NotifyChoiceRow, sheet: NotifyChoiceSheet, mo
 private fun WaitsCard(panel: FollowUpWaitsPanel, modifier: Modifier, onPick: (String, Int) -> Unit) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
             .animateContentSize(MekaMotion.expand(reduced)),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -596,7 +597,7 @@ private fun WaitRow(r: FollowUpWaitRow, onPick: (String, Int) -> Unit) {
 private fun LifeAuditCard(review: LifeAuditReview, open: Boolean, modifier: Modifier, onToggle: () -> Unit) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
             .animateContentSize(MekaMotion.expand(reduced)),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -680,7 +681,7 @@ private fun RulesCard(v: MailAccountsView, modifier: Modifier, onRule: (String, 
         exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
     ) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
                 .animateContentSize(MekaMotion.expand(reduced)),
         ) {
             Crossfade(v.rulesLine.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "mail-rules") {
@@ -768,7 +769,7 @@ private fun SenderLine(s: MailSenderRow, onRule: () -> Unit = {}, onUnsubscribe:
 @Composable
 private fun EmptyMailCard(line: String, v: MailAccountsView, modifier: Modifier, onConnect: (MailConnect) -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -20,6 +21,8 @@ import androidx.compose.ui.unit.dp
  *   (1.0–1.1:1) gets the same 1 dp `track` edge; none in Dark, where the surfaces already step up from the page.
  * - [emptyMark]: walk-through 2026-12-06, A14: a day not ticked (a habit's week dot) is drawn in the bars' empty-track
  *   ink, so in Light it reads as a shape on the page instead of near-white on off-white.
+ * - [emptyDot]: walk-through 2026-12-13, A11: a 6 to 10 dp dot in that ink (1.5:1) was still faint, being so small; in
+ *   Light it is half way to the tertiary ink (about 2.6:1).
  */
 object LightInk {
     fun small(c: MekaColors, dark: Boolean): Color = if (dark) c.textTertiary else c.textSecondary
@@ -27,6 +30,7 @@ object LightInk {
     fun pillEdge(c: MekaColors, dark: Boolean): Color? = if (dark) null else c.track
     fun cardEdge(c: MekaColors, dark: Boolean): Color? = pillEdge(c, dark)
     fun emptyMark(c: MekaColors, dark: Boolean): Color = barTrack(c, dark)
+    fun emptyDot(c: MekaColors, dark: Boolean): Color = if (dark) emptyMark(c, true) else lerp(c.track, c.textTertiary, 0.5f)
 }
 
 /** Walk-through 2026-11-15, A21: a card's 1 dp edge in Light ([LightInk.cardEdge]); nothing in Dark. */

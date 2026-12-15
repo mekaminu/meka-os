@@ -64,6 +64,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.GoalAddRow
 import os.meka.core.domain.GoalAddRules
 import os.meka.core.domain.GoalAddSheet
@@ -77,13 +78,15 @@ const val GOAL_ADD_SHEET_TAG = "goal-add-sheet"
 
 /**
  * Goals' "+ New habit" / "+ New goal" card row (walk-through week 5, A17: no open input boxes on a page): the label in
- * the accent with what it adds under it, one tall target opening its sheet.
+ * the accent with what it adds under it, one tall target opening its sheet. On the page it draws the cards' edge in
+ * Light (walk-through 2026-12-13, A11); [inCard], a row inside an open card, keeps none of its own.
  */
 @Composable
-internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enabled: Boolean = true, gold: Boolean = true, onOpen: () -> Unit) {
+internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enabled: Boolean = true, gold: Boolean = true, inCard: Boolean = false, onOpen: () -> Unit) {
     val haptics = rememberMekaHaptics()
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+            .then(if (inCard) Modifier else Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)))
             .clickable(enabled = enabled, role = Role.Button) { haptics.light(); onOpen() }
             .semantics { contentDescription = GoalAddRules.rowSpoken(row) }
             .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),

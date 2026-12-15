@@ -82,6 +82,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.lists.Field
 import os.meka.android.work.TimeStepper
 import os.meka.core.domain.LifePageRules
@@ -187,7 +188,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                         val fill by animateColorAsState(
                             if (gold) Meka.colors.accent else if (d.selected) Meka.colors.surfaceRaised else Meka.colors.surface,
                             MekaMotion.appear(reduced), label = "habit-day-$i")
-                        val ring by animateColorAsState(if (d.selected && !gold) Meka.colors.textPrimary else Color.Transparent, MekaMotion.appear(reduced), label = "habit-day-ring-$i")
+                        val ring by animateColorAsState(if (d.selected && !gold) Meka.colors.textPrimary else os.meka.android.designsystem.LightInk.cardEdge(Meka.colors, Meka.theme.isDark) ?: Color.Transparent, MekaMotion.appear(reduced), label = "habit-day-ring-$i")
                         val ink = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary
                         val share by animateFloatAsState(d.pct / 100f, MekaMotion.replan(reduced), label = "habit-day-bar-$i")
                         Column(
@@ -212,7 +213,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             if (!HabitBoardRules.blank(b)) item(key = "summary") {
                 val share by animateFloatAsState(b.pct / 100f, MekaMotion.replan(reduced), label = "habits-bar")
                 Column(
-                    Modifier.fillMaxWidth().appear(rememberAppearance(2)).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+                    Modifier.fillMaxWidth().appear(rememberAppearance(2)).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
                         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("habits-summary"),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
@@ -235,7 +236,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             if (!HabitBoardRules.blank(b)) item(key = "showing") {
                 // Walk-through 2026-12-01 A19: no open chip row on the page; which list shows is one card row opening a
                 // sheet of the lists, each saying what it shows and how many habits, + New list its last choice.
-                NotifyChoiceRowView(HabitShowChoiceRules.row(b), Modifier.appear(rememberAppearance(3)).testTag("habits-showing"), raised = true) {
+                NotifyChoiceRowView(HabitShowChoiceRules.row(b), Modifier.appear(rememberAppearance(3)).testTag("habits-showing").lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true) {
                     haptics.tick(); showing = true
                 }
             }
@@ -384,7 +385,7 @@ private fun GroupCard(
     onRemind: (HabitBoardRow, Int?) -> Unit, onRemove: (HabitBoardRow) -> Unit, onSheet: (String, HabitSheet) -> Unit,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("habits-group-${g.title}"),
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
@@ -481,7 +482,7 @@ private fun HabitRow(r: HabitBoardRow, onOpen: () -> Unit, onMark: () -> Unit) {
                 Spacer(Modifier.width(MekaSpace.xs))
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { // rhythm: ok, the mockup's 3 px gap between the week's dots
                     r.week.forEachIndexed { i, m ->
-                        val c = when (m) { HabitMark.DONE -> green; HabitMark.MISSED -> red; HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyMark(Meka.colors, Meka.theme.isDark) } // A14 (2026-12-06): seen in Light
+                        val c = when (m) { HabitMark.DONE -> green; HabitMark.MISSED -> red; HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark) } // A14 (2026-12-06): seen in Light
                         // A19 (walk-through 2026-11-15): the picked day's ring sits outside the dot with a 1 dp gap (the
                         // mockup's outline-offset), so a day kept still shows its whole green dot; it was a border laid
                         // over the dot, which read as a grey dot and made a 7 day streak look like 6.

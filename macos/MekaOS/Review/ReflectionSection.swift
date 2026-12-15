@@ -86,6 +86,7 @@ struct ReflectionSection: View {
             }
             .padding(MekaSpace.m)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.l))
+            .lightCardEdge(palette, radius: MekaRadius.l)
             if !r.journal.isEmpty || removed != nil { journal }
         }
         .padding(.top, MekaSpace.l)

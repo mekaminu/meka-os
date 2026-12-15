@@ -578,4 +578,45 @@ class LightCardEdgeTest {
         val edge = leftEdge(ThemeChoice.DARK, listRow)
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: a Lists card's edge is $edge, not the surface")
     }
+
+    /** Walk-through 2026-12-13, A11: Goals' and Review's "+ Add" card, and Needs you's unchosen chips, had no edge in Light. */
+    private fun addRow(inCard: Boolean): @Composable (Modifier) -> Unit = { m ->
+        Box(m) { os.meka.android.goals.GoalAddRowView(os.meka.core.domain.GoalAddRules.habitRow, inCard = inCard) {} }
+    }
+
+    @Test
+    fun anAddCardOnThePageHasAnEdgeInLight() {
+        val edge = leftEdge(ThemeChoice.LIGHT, addRow(inCard = false))
+        if (!close(edge, MekaLightColors.track)) fail("Light: + New habit's edge is $edge, not the track ink")
+    }
+
+    @Test
+    fun anAddRowInsideACardHasNoEdgeOfItsOwn() {
+        val edge = leftEdge(ThemeChoice.LIGHT, addRow(inCard = true))
+        if (!close(edge, MekaLightColors.surfaceRaised)) fail("Light: an add row inside a card is $edge at its side, not its raised fill")
+    }
+
+    @Test
+    fun anAddCardHasNoEdgeInDark() {
+        val edge = leftEdge(ThemeChoice.DARK, addRow(inCard = false))
+        if (!close(edge, MekaDarkColors.surfaceRaised)) fail("Dark: + New habit's edge is $edge, not the raised surface")
+    }
+
+    private fun needsYouChips(): @Composable () -> Unit = {
+        os.meka.android.today.NeedsYouChips(
+            listOf(
+                os.meka.core.domain.NeedsYouChip(os.meka.core.domain.NeedsYouFilter.ALL, "All", 5),
+                os.meka.core.domain.NeedsYouChip(os.meka.core.domain.NeedsYouFilter.REPLY, "Reply 3", 3),
+            ),
+            chosen = os.meka.core.domain.NeedsYouFilter.ALL, onPick = {},
+        )
+    }
+
+    private val replyChip = os.meka.android.today.needsYouChipTag(os.meka.core.domain.NeedsYouFilter.REPLY)
+
+    @Test
+    fun anUnchosenNeedsYouChipHasAnEdgeInLight() {
+        val edge = edgeOf(ThemeChoice.LIGHT, replyChip, MekaLightColors.track, needsYouChips())
+        if (!close(edge, MekaLightColors.track)) fail("Light: an unchosen Needs you chip's edge is $edge, not the track ink")
+    }
 }

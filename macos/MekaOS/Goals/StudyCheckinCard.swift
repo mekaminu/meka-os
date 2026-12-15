@@ -84,6 +84,7 @@ struct StudyCheckinCard: View {
         .padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.l))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .accessibilityElement(children: .contain)
     }
 }

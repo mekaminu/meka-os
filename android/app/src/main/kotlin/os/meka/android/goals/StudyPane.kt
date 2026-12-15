@@ -107,6 +107,7 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.lists.DayPickerDialog
 import os.meka.android.lists.Field
 import os.meka.android.today.SectionLabel
@@ -818,7 +819,7 @@ private fun SelectBar(n: Int, today: Long, onChoose: (String) -> Unit, onCancel:
     Column(
         // A19 (g4b 6): the bar is a card (surface, with a hairline edge) under the list.
         Modifier.fillMaxWidth().padding(MekaSpace.m).clip(RoundedCornerShape(MekaRadius.l))
-            .background(Meka.colors.surface).border(1.dp, Meka.colors.surfaceRaised, RoundedCornerShape(MekaRadius.l))
+            .background(Meka.colors.surface).border(1.dp, os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark), RoundedCornerShape(MekaRadius.l))
             .padding(MekaSpace.m).testTag("study-select-bar"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -849,7 +850,7 @@ private fun WeekCard(
 ) {
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(StudyBesideRules.CARD_PAD_DP.dp).testTag("study-week"),
     ) {
         // Walk-through 2026-12-01 A15: "Next 7 days" once the rows run into next week.
@@ -1002,7 +1003,7 @@ private fun PlanCard(
     Column(modifier.fillMaxWidth().testTag("study-plan"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(
             // Study beside its mockup: 16 dp inside (was 24); on the closed Fold the dates drop their weekday, two to a row.
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).padding(StudyBesideRules.CARD_PAD_DP.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l)).padding(StudyBesideRules.CARD_PAD_DP.dp),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             SectionLabel(StudyRules.PLAN)
@@ -1045,7 +1046,7 @@ private fun PlanCard(
         }
         AnimatedVisibility(plan.obi != null, enter = unfold(), exit = fold()) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("study-obi"),
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
@@ -1124,7 +1125,7 @@ private fun ModuleHead(
                 if (line > 0f) drawLine(accent.copy(alpha = line), Offset(0f, -MekaSpace.xs.toPx() / 2), Offset(size.width, -MekaSpace.xs.toPx() / 2), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
             }
             .graphicsLayer { translationY = grip?.dy ?: 0f; scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift }
-            .clip(RoundedCornerShape(MekaRadius.m)).background(if (grip?.lifted == true) Meka.colors.surfaceRaised else Meka.colors.surface)
+            .clip(RoundedCornerShape(MekaRadius.m)).background(if (grip?.lifted == true) Meka.colors.surfaceRaised else Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onHold, onLongClickLabel = "Rename or delete the module")
             .semantics(mergeDescendants = true) { contentDescription = "${m.name}, $count, " + if (open) "tap to fold" else "tap to open" }
             .minTouch().padding(start = MekaSpace.m, end = if (grip != null) 0.dp else MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.xs).testTag("study-module-${m.key}"),
@@ -1368,7 +1369,7 @@ private fun LessonSheet(
         LessonChoice.NONE -> Unit
     }
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m).testTag("study-lesson-sheet"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -1409,7 +1410,7 @@ private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String, (S
         submit = onRename, onClose = { naming = false },
     )
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m).testTag("study-module-menu"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

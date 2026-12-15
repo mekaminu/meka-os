@@ -88,6 +88,7 @@ private struct SessionCardView: View {
         }
         .padding(MekaSpace.l)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .animation(MekaMotion.replan(reduced: reduceMotion), value: "\(card.status.name)|\(card.line)")
     }
 }

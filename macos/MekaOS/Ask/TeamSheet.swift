@@ -104,6 +104,7 @@ struct TeamSheet: View {
         .padding(MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(t.spoken)
     }
@@ -153,6 +154,7 @@ struct TeamSheet: View {
         .padding(.bottom, MekaSpace.xxs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
     }
 
     private var hairline: some View { Rectangle().fill(palette.surface).frame(height: 1) }

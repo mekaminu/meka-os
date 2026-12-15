@@ -14,6 +14,7 @@ import SwiftUI
 /// to "■ Stop" (Stop: tick haptic); the lines cross-fade; "+3 more" unfolds the rest of the Mac's voices (they stagger
 /// in); a slider's line cross-fades as it moves, a tick haptic per step. Reduce Motion: cross-fades.
 struct VoiceSheet: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(CoreModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -423,7 +424,7 @@ struct VoiceSheet: View {
         }
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
-        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(c.selected ? palette.accent : Color.clear, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(c.selected ? palette.accent : (palette.pillEdge(dark: colorScheme == .dark) ?? Color.clear), lineWidth: 1))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: c.selected)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: isPlaying)
     }

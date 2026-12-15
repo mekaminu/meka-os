@@ -35,6 +35,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.goals.fold
 import os.meka.android.goals.unfold
 import os.meka.android.goals.GoalAddRowView
@@ -109,7 +110,7 @@ const val REVIEW_ADD_WIN_TAG = "review-add-win"
 @Composable
 private fun WinLine(w: WinRow, modifier: Modifier, onRemove: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
