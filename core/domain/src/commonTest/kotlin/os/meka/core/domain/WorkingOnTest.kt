@@ -116,12 +116,10 @@ class WorkingOnTest {
     fun theWorkingOnPageSaysItsPromiseOnce() {
         // Walk-through 2026-11-22 A15: the page's line, the errands' line, the ask sheet and every draft's foot each said
         // that Navilife never sends; now only the page's line does, and the header is a count, not a list of instructions.
-        val words = listOf(WorkingOnRules.INTRO, ObiJobRules.PANE_INTRO, ObiJobRules.INTRO, ObiJobRules.DRAFT_FOOT,
-            BookingCallRules.INTRO, WorkingOnRules.emptyLine(5))
+        val words = listOf(WorkingOnRules.HELP, ObiJobRules.INTRO, ObiJobRules.DRAFT_FOOT, WorkingOnRules.emptyLine(5))
         assertEquals(1, words.count { it.contains("never send") }, words.toString())
-        assertTrue(WorkingOnRules.INTRO.contains("never sends, books or buys"))
+        assertTrue(WorkingOnRules.HELP.contains("never sends, books or buys"))
         assertFalse(ObiJobRules.INTRO.contains("never"))
-        assertFalse(ObiJobRules.PANE_INTRO.contains("a draft is for you to send"))
         assertTrue(BookingCallRules.INTRO.length < 170, BookingCallRules.INTRO)
         assertEquals(1, WorkingOnRules.emptyLine(5).count { it == '·' })
     }

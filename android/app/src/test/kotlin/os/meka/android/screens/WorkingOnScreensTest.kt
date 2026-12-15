@@ -57,6 +57,7 @@ import os.meka.core.domain.ObligationKind
 import os.meka.core.domain.RenewalRepeat
 import os.meka.core.domain.StandingErrand
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.WorkingOnGold
 import os.meka.core.domain.WorkingOnRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.HlcClock
@@ -317,7 +318,7 @@ class WorkingOnScreensTest {
         compose.waitForIdle()
         // Walk-through 2026-11-08 A20: a by-hand walk whose opening is another test's shot takes none of its own.
         if (shot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", name))
-        val lines = listOf(v.summary, WorkingOnRules.INTRO, ObiJobRules.PANE_INTRO, ObiJobRules.EMPTY, ObiJobRules.DRAFT_FOOT) +
+        val lines = listOf(v.summary, ObiJobRules.EMPTY, ObiJobRules.DRAFT_FOOT) +
             v.cards.flatMap { listOfNotNull(it.did, it.need) } + v.jobs.flatMap { listOfNotNull(it.title, it.status, it.did, it.need) } +
             v.switches.map { it.line } + v.calls.flatMap { listOfNotNull(it.status, it.resultOnCard, it.lengthOnCard, it.triedAgainLine) } +
             (if (v.calls.any { it.canPlay }) listOf(os.meka.core.domain.CallRecordingRules.BOOKING_FOOT) else emptyList())
@@ -334,6 +335,11 @@ class WorkingOnScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         assertTouchTargets(name)
         assertStandingErrandsCard(name, v)
+        assertOneGold(name, v)
+        // Found and fixing, week 8, A15: the help waits behind the title's ⓘ, never open on the page.
+        listOf("keeps an eye on the standing ones", "never sends", "Nothing rings until").forEach {
+            if (onScreen(it)) fail("$name: the page's help (\"$it\") is open on the page")
+        }
         // Walk-through 2026-11-08 A28: the chaser card wrapped ~140 px early; its did and need lines now sit on one line each.
         v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.let { c ->
             ScreenShots.assertEachOneLine(compose, name, listOfNotNull(c.did, c.need).map { LoneWordGlue.kept(it) })
@@ -435,6 +441,42 @@ class WorkingOnScreensTest {
     }
 
     /**
+     * Found and fixing, week 8, A15 (g7b 1): one gold button on the page, the one the core says leads; the head, the
+     * needs, Close and every other button are in the page's ink.
+     */
+    private fun assertOneGold(name: String, v: WorkingOnView) {
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+        if (gold.size != 1) fail("$name: ${gold.size} gold things, not 1")
+        val said = gold.single().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        val act = WorkingOnGold.lead(v).substringAfter("|")
+        if (said == null) {
+            if (WorkingOnGold.lead(v) != WorkingOnGold.ASK) fail("$name: the ask row is gold, not \"$act\"")
+        } else if (!said.startsWith(act)) fail("$name: \"$said\" is gold, not \"$act\"")
+        // Close, the head and each standing errand's switch are marked too, so an unmarked page can't pass.
+        val marked = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (marked < 2 + v.switches.size) fail("$name: only $marked things checked for gold")
+    }
+
+    /** The ⓘ by hand: the page's help unfolds under the title, says the promise once, and folds away again. */
+    private fun helpByHand() {
+        val name = "working-on-help"
+        fun tapInfo() {
+            compose.onNode(hasContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL) and hasClickAction())
+                .performSemanticsAction(SemanticsActions.OnClick)
+        }
+        tapInfo()
+        until { onScreen("never sends, books or buys") }
+        if (timesOnScreen("never sends, books or buys") != 1) fail("$name: the help doesn't say the promise once")
+        if (!onScreen("Nothing rings until you tap Call now")) fail("$name: the help leaves the calls out")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-help"))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(WorkingOnRules.HELP))
+        tapInfo()
+        until { !onScreen("never sends, books or buys") }
+        if (onScreen("never sends, books or buys")) fail("$name: the help doesn't fold away")
+    }
+
+    /**
      * Walk-through 2026-12-01 A18 (g5c 7): the standing errands are rows in one card, not a title, a sentence and a pill
      * each bare on the page: one card, a row per errand, and every Turn off / Turn on inside it.
      */
@@ -467,6 +509,7 @@ class WorkingOnScreensTest {
         // Walk-through 2026-11-15 A8: they were full at 7 and offered 21:00, so the new card asks for 21:00, not the full slot.
         if (fresh.windowTile != "21:00–22:00") fail("$name: the new card asks for ${fresh.windowTile}, not the 21:00 they offered")
         if (!onScreen(BookingCallRules.TRIED_AGAIN)) fail("$name: Try again didn't say so")
+        assertOneGold(name, runBlocking { core.workingOnView() })
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-tried-again"))
         ScreenShots.assertNoBrokenWords(compose, name)
     }
@@ -483,6 +526,7 @@ class WorkingOnScreensTest {
         if (!r.canCall || r.canUseFound) fail("$name: Call now isn't open after Use this number: $r")
         if (r.numberLine != "01632 960111 · Obi found it") fail("$name: the number line reads \"${r.numberLine}\"")
         if (r.status != BookingCallRules.NEEDS_TAP) fail("$name: the card moved on by itself: ${r.status}")
+        assertOneGold(name, runBlocking { core.workingOnView() })
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-used-found"))
         ScreenShots.assertNoBrokenWords(compose, name)
     }
@@ -602,6 +646,7 @@ class WorkingOnScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverFoundLight() { pane("cover-light-found", Fill.FOUND, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun useFoundByHand() { useFoundByHand(pane("cover-dark-use-found", Fill.FOUND, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun helpByHand() { pane("cover-dark-help-by-hand", Fill.ERRANDS, shot = false); helpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }

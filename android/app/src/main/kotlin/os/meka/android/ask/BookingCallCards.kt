@@ -70,6 +70,7 @@ import os.meka.core.domain.BookingLiveRules
 import os.meka.core.domain.BookingNumberRules
 import os.meka.core.domain.BookingWordLine
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.WorkingOnGold
 
 /**
  * Obi on calls, slice 2a: one call card under CALLS FOR YOU (mockup `docs/design/calls/booking-call.dc.html`, Call
@@ -90,10 +91,12 @@ import os.meka.core.domain.LoneWordGlue
  *
  * Motion: the card resizes on the expand spring when its state changes (reduced motion: no resize); each new live line
  * fades in on the appear curve; the pane staggers it in with the rest.
+ *
+ * Found and fixing, week 8, A15: a button is gold only when it is the page's [lead] ([WorkingOnGold]); the rest is ink.
  */
 @Composable
 fun BookingCallCard(
-    r: BookingCallRow, modifier: Modifier,
+    r: BookingCallRow, lead: String, modifier: Modifier,
     onPeople: (Int) -> Unit, onCall: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit,
     onHangUp: () -> Unit = {}, onAddToCalendar: () -> Unit = {}, onRead: () -> Unit = {}, onTakeOver: () -> Unit = {},
     onListen: () -> Unit = {}, onTryAgain: () -> Unit = {}, onUseFound: () -> Unit = {},
@@ -101,6 +104,7 @@ fun BookingCallCard(
     audio: suspend (String) -> ByteArray? = { null },
 ) {
     val reduced = Meka.reducedMotion
+    fun gold(act: String) = lead == WorkingOnGold.key(r.id, act)
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
             .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
@@ -110,21 +114,21 @@ fun BookingCallCard(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         Text(LoneWordGlue.kept(r.status).uppercase(), style = MekaType.sectionLabel,
-            color = if (r.needsYou) Meka.colors.accent else Meka.colors.textTertiary)
+            color = if (r.needsYou) Meka.colors.textPrimary else Meka.colors.textTertiary)
         Text(r.business, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         if (r.live) {
             LiveView(r, onHangUp, onTakeOver, onListen)
             return@Column
         }
         if (!r.showBrief) {
-            ResultView(r, onAddToCalendar, onRead, onTryAgain, audio)
+            ResultView(r, ::gold, onAddToCalendar, onRead, onTryAgain, audio)
             return@Column
         }
         Text(LoneWordGlue.kept(r.numberLine), style = MekaType.caption,
             color = if (r.numberOk) Meka.colors.textSecondary else Meka.colors.textTertiary, modifier = Modifier.testTag("call-number"))
         // The number looked up: Obi's find goes on the card only by this tap; Call now still comes after.
         if (r.canUseFound) {
-            TouchPill(BookingNumberRules.USE, Meka.colors.surface, Meka.colors.accent, spoken = "${BookingNumberRules.USE}: ${r.business}",
+            LeadPill(BookingNumberRules.USE, gold(BookingNumberRules.USE), spoken = "${BookingNumberRules.USE}: ${r.business}",
                 modifier = Modifier.testTag("call-use-found"), onClick = onUseFound)
         }
         Text(LoneWordGlue.kept(r.what), style = MekaType.body, color = Meka.colors.textSecondary)
@@ -137,10 +141,10 @@ fun BookingCallCard(
             val n = r.peopleTile.toIntOrNull() ?: 1
             Row(Modifier.fillMaxWidth().testTag("call-people-steps"), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.End)) {
-                TouchPill("−", Meka.colors.surface, Meka.colors.accent, spoken = "One fewer person", modifier = Modifier.testTag("call-less")) {
+                LeadPill("−", gold = false, spoken = "One fewer person", modifier = Modifier.testTag("call-less")) {
                     if (n > 1) onPeople(n - 1)
                 }
-                TouchPill("+", Meka.colors.surface, Meka.colors.accent, spoken = "One more person", modifier = Modifier.testTag("call-more")) {
+                LeadPill("+", gold = false, spoken = "One more person", modifier = Modifier.testTag("call-more")) {
                     if (n < BookingCallRules.MAX_PEOPLE) onPeople(n + 1)
                 }
             }
@@ -157,29 +161,30 @@ fun BookingCallCard(
                 modifier = Modifier.padding(top = MekaSpace.xs).testTag("call-foot"))
         }
         r.result?.let { Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.testTag("call-result")) }
-        r.blocked?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.testTag("call-blocked")) }
+        r.blocked?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textPrimary, modifier = Modifier.testTag("call-blocked")) }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.End),
             verticalAlignment = Alignment.CenterVertically) {
             if (r.canCancel) {
                 TouchPill(BookingCallRules.CANCEL, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${BookingCallRules.CANCEL}: ${r.business}", onClick = onCancel)
             }
             if (r.canEdit) {
-                TouchPill(BookingCallRules.EDIT, Meka.colors.surface, Meka.colors.accent, spoken = "${BookingCallRules.EDIT}: ${r.business}",
+                LeadPill(BookingCallRules.EDIT, gold(BookingCallRules.EDIT), spoken = "${BookingCallRules.EDIT}: ${r.business}",
                     modifier = Modifier.testTag("call-edit"), onClick = onEdit)
             }
             if (r.canEdit) {
+                val lit = gold(BookingCallRules.CALL_NOW)
                 TouchPill(
                     BookingCallRules.CALL_NOW,
-                    if (r.canCall) Meka.colors.accent else Meka.colors.surface,
-                    if (r.canCall) Meka.colors.onAccent else Meka.colors.textTertiary,
-                    spoken = "${BookingCallRules.CALL_NOW}: ${r.business}", modifier = Modifier.testTag("call-now"),
+                    if (lit) Meka.colors.accent else Meka.colors.surface,
+                    if (lit) Meka.colors.onAccent else if (r.canCall) Meka.colors.textPrimary else Meka.colors.textTertiary,
+                    spoken = "${BookingCallRules.CALL_NOW}: ${r.business}", modifier = Modifier.testTag("call-now").semantics { litGold = lit },
                 ) { if (r.canCall) onCall() }
             }
         }
     }
 }
 
-/** Slice 3: the live view: the clock, LIVE WORDS (Obi's lines in the accent), Listen (3c), Take over (3b) and Hang up. */
+/** Slice 3: the live view: the clock, LIVE WORDS (Obi's name in the strong ink), Listen (3c), Take over (3b) and Hang up. */
 @Composable
 private fun LiveView(r: BookingCallRow, onHangUp: () -> Unit, onTakeOver: () -> Unit, onListen: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -201,7 +206,7 @@ private fun LiveView(r: BookingCallRow, onHangUp: () -> Unit, onTakeOver: () -> 
                     modifier = Modifier.testTag("call-listen"), onClick = onListen)
             }
             if (r.canTakeOver) {
-                TouchPill(BookingLiveRules.TAKE_OVER, Meka.colors.surface, Meka.colors.accent, spoken = "${BookingLiveRules.TAKE_OVER}: ${r.business}",
+                LeadPill(BookingLiveRules.TAKE_OVER, gold = false, spoken = "${BookingLiveRules.TAKE_OVER}: ${r.business}",
                     modifier = Modifier.testTag("call-take-over"), onClick = onTakeOver)
             }
             TouchPill(BookingLiveRules.HANG_UP, Meka.colors.critical, Meka.colors.onAccent, spoken = "${BookingLiveRules.HANG_UP}: ${r.business}",
@@ -210,7 +215,7 @@ private fun LiveView(r: BookingCallRow, onHangUp: () -> Unit, onTakeOver: () -> 
     }
 }
 
-/** The call's lines: who in a small label (Obi in the accent), what was said under it. */
+/** The call's lines: who in a small label (Obi in the strong ink), what was said under it. */
 @Composable
 private fun Words(lines: List<BookingWordLine>, tag: String) {
     Column(Modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -218,7 +223,7 @@ private fun Words(lines: List<BookingWordLine>, tag: String) {
             // Keyed by its place so a line already shown doesn't fade in again when the next one comes.
             androidx.compose.runtime.key(i) {
                 Column(Modifier.appear(rememberAppearance(0))) {
-                    Text(l.who.uppercase(), style = MekaType.sectionLabel, color = if (l.obi) Meka.colors.accent else Meka.colors.textTertiary)
+                    Text(l.who.uppercase(), style = MekaType.sectionLabel, color = if (l.obi) Meka.colors.textPrimary else Meka.colors.textTertiary)
                     Text(LoneWordGlue.kept(l.text), style = MekaType.body, color = Meka.colors.textPrimary)
                 }
             }
@@ -229,7 +234,7 @@ private fun Words(lines: List<BookingWordLine>, tag: String) {
 /** Slice 3: the result card: how long, the tiles, the result line, the calendar row and Read the call. */
 @Composable
 private fun ResultView(
-    r: BookingCallRow, onAddToCalendar: () -> Unit, onRead: () -> Unit, onTryAgain: () -> Unit,
+    r: BookingCallRow, gold: (String) -> Boolean, onAddToCalendar: () -> Unit, onRead: () -> Unit, onTryAgain: () -> Unit,
     audio: suspend (String) -> ByteArray? = { null },
 ) {
     r.lengthOnCard?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
@@ -247,7 +252,7 @@ private fun ResultView(
             when {
                 r.addedToCalendar -> Text(BookingLiveRules.ADDED, style = MekaType.caption, color = Meka.colors.success,
                     modifier = Modifier.testTag("call-added"))
-                r.canAddToCalendar -> TouchPill(BookingLiveRules.ADD_TO_CALENDAR, Meka.colors.accent, Meka.colors.onAccent,
+                r.canAddToCalendar -> LeadPill(BookingLiveRules.ADD_TO_CALENDAR, gold(BookingLiveRules.ADD_TO_CALENDAR),
                     spoken = "${BookingLiveRules.ADD_TO_CALENDAR}: ${r.business}", modifier = Modifier.testTag("call-add-calendar"), onClick = onAddToCalendar)
             }
         }
@@ -257,7 +262,7 @@ private fun ResultView(
         Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).testTag("call-recording")) {
             Text(CallRecordingRules.BOOKING_LABEL.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
             os.meka.android.work.VoiceMessagePlayer(
-                r.id, audio, spokenWhat = CallRecordingRules.BOOKING_SPOKEN,
+                r.id, audio, spokenWhat = CallRecordingRules.BOOKING_SPOKEN, ink = Meka.colors.textPrimary,
                 // Slice 3: who's speaking along the words, when the call's words carry their times.
                 speakingAt = if (r.transcriptAtMs.isEmpty()) null else { ms -> CallRecordingRules.speaking(r.transcript, r.transcriptAtMs, ms) },
             )
@@ -265,7 +270,7 @@ private fun ResultView(
         }
     }
     r.calledBackLine?.let {
-        Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent,
+        Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textPrimary,
             modifier = Modifier.padding(top = MekaSpace.xs).testTag("call-called-back"))
     }
     r.triedAgainLine?.let {
@@ -273,14 +278,14 @@ private fun ResultView(
             modifier = Modifier.padding(top = MekaSpace.xs).testTag("call-tried-again"))
     }
     if (r.canRead || r.canTryAgain) {
-        // Try again sits last, in the accent: the one thing to act on when a call wasn't booked.
+        // Try again sits last, gold when it is the page's lead: the one thing to act on when a call wasn't booked.
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs, Alignment.End)) {
             if (r.canRead) {
-                TouchPill(BookingLiveRules.READ, Meka.colors.surface, Meka.colors.accent, spoken = "${BookingLiveRules.READ}: ${r.business}",
+                LeadPill(BookingLiveRules.READ, gold = false, spoken = "${BookingLiveRules.READ}: ${r.business}",
                     modifier = Modifier.testTag("call-read"), onClick = onRead)
             }
             if (r.canTryAgain) {
-                TouchPill(BookingCallRules.TRY_AGAIN, Meka.colors.accent, Meka.colors.onAccent, spoken = "${BookingCallRules.TRY_AGAIN}: ${r.business}",
+                LeadPill(BookingCallRules.TRY_AGAIN, gold(BookingCallRules.TRY_AGAIN), spoken = "${BookingCallRules.TRY_AGAIN}: ${r.business}",
                     modifier = Modifier.testTag("call-try-again"), onClick = onTryAgain)
             }
         }
@@ -327,7 +332,7 @@ fun BookingCallWordsSheet(row: BookingCallRow?, onClose: () -> Unit) {
                 Text(LoneWordGlue.kept(BookingLiveRules.READ_FOOT), style = MekaType.caption, color = Meka.colors.textTertiary,
                     modifier = Modifier.padding(top = MekaSpace.xs))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TouchPill(BookingLiveRules.CLOSE, Meka.colors.surfaceRaised, Meka.colors.accent, onClick = onClose)
+                    TouchPill(BookingLiveRules.CLOSE, Meka.colors.surfaceRaised, Meka.colors.textPrimary, onClick = onClose)
                 }
             }
         }

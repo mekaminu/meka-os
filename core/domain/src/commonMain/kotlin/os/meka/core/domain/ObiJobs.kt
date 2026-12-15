@@ -199,10 +199,9 @@ object ObiJobRules {
     const val HINT = "Find someone to service the boiler"
     /**
      * The ask sheet's words. Walk-through 2026-11-22 A15: the promise (he never sends, books or buys) is said once, by the
-     * page's line ([WorkingOnRules.INTRO]) the sheet opens over, not again here, in [PANE_INTRO] or under each draft.
+     * page's help ([WorkingOnRules.HELP]), not again here or under each draft.
      */
     const val INTRO = "He works on it step by step and comes back when he needs you."
-    const val PANE_INTRO = "Obi works on each one step by step and comes back when he needs you."
     const val EMPTY = "Nothing asked yet · try “find someone to service the boiler”"
     const val TOO_MANY = "Obi is already on $MAX_OPEN errands · stop one or wait for one to finish"
     const val BLANK = "Say what you'd like Obi to look into"

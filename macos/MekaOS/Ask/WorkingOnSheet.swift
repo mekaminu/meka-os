@@ -3,11 +3,14 @@ import SwiftUI
 
 /// Ask → Daily → Obi is working on, on the Mac (Ada plans with you, part 3 slices 1 and 4), like the Fold's
 /// WorkingOnPane: first ERRANDS YOU ASKED FOR (Ask Obi for an errand in a popover, each errand a card with its status,
-/// what he did and needs, what he said, the draft with Copy, Answer (a popover) or Carry on after the cap, and Stop), then the standing errands: what needs him first, each card with WHAT I DID and, when there is one, WHAT I NEED FROM YOU (in the accent) and the
+/// what he did and needs, what he said, the draft with Copy, Answer (a popover) or Carry on after the cap, and Stop), then the standing errands: what needs him first, each card with WHAT I DID and, when there is one, WHAT I NEED FROM YOU (in the strong ink) and the
 /// button to the screen that holds it; then STANDING ERRANDS, one card with a row per errand and its Turn off / Turn on (synced with the Fold). The words
 /// are the core's `WorkingOnRules.view`. Only Strings and Bools cross to the core.
 ///
-/// Motion: the sheet scale-fades (system); cards and switches stagger in; a switch presses in with a tick haptic and
+/// Found and fixing, week 8, A15: one button is gold, the first thing that waits for him (`WorkingOnGold.lead`), the
+/// rest is in the page's ink; the page's help is behind the title's ⓘ, not three paragraphs on it.
+///
+/// Motion: the sheet scale-fades (system); the ⓘ's words unfold on the expand spring; cards and switches stagger in; a switch presses in with a tick haptic and
 /// the list re-flows on the expand spring as a card comes or goes. Reduce Motion: cross-fades.
 struct WorkingOnSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +18,7 @@ struct WorkingOnSheet: View {
     @Environment(CoreModel.self) private var model
     let palette: MekaPalette
     @State private var view: WorkingOnView?
+    @State private var infoOpen = false
     /// Part 3 slice 4: the ask popover and its field, and the last line (on it, copied, stopped).
     @State private var asking = false
     @State private var askText = ""
@@ -33,17 +37,15 @@ struct WorkingOnSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(WorkingOnRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(title: WorkingOnRules.shared.TITLE, info: WorkingOnRules.shared.HELP, palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             if let v = view {
                 Text(LoneWordGlue.shared.kept(line: v.summary)).font(MekaType.body)
-                    .foregroundStyle(v.needCount > 0 ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(v.needCount > 0 ? palette.textPrimary : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
-                    .staggeredAppear(0)
-                Text(LoneWordGlue.shared.kept(line: WorkingOnRules.shared.INTRO)).font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
                     .staggeredAppear(0)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -109,11 +111,8 @@ struct WorkingOnSheet: View {
     private func jobsSection(_ v: WorkingOnView) -> some View {
         label(ObiJobRules.shared.TITLE).padding(.top, MekaSpace.xs)
             .accessibilityAddTraits(.isHeader)
-        Text(LoneWordGlue.shared.kept(line: ObiJobRules.shared.PANE_INTRO)).font(MekaType.caption)
-            .foregroundStyle(palette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
         HStack {
-            pill(ObiJobRules.shared.ASK_ROW, ink: palette.accent, fill: palette.surfaceRaised) {
+            leadPill(ObiJobRules.shared.ASK_ROW, gold: lead == WorkingOnGold.shared.ASK, quiet: palette.surfaceRaised) {
                 said = nil
                 asking = true
             }
@@ -153,7 +152,7 @@ struct WorkingOnSheet: View {
             EasedText(text: j.title, font: MekaType.itemTitle, baseSize: 15).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(LoneWordGlue.shared.kept(line: j.status)).font(MekaType.caption)
-                .foregroundStyle(j.needsYou ? palette.accent : palette.textSecondary)
+                .foregroundStyle(j.needsYou ? palette.textPrimary : palette.textSecondary)
             label(WorkingOnRules.shared.DID).padding(.top, MekaSpace.xs)
             Text(LoneWordGlue.shared.kept(line: j.did)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -161,7 +160,7 @@ struct WorkingOnSheet: View {
                 label(WorkingOnRules.shared.NEED).padding(.top, MekaSpace.xs)
                 // Walk-through 2026-11-22, A22: "Home insurance renews Thu 5 Nov / keep it, or look around first?"
                 DotListText(text: need, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
             }
             if let youSaid = j.youSaid {
                 label(ObiJobRules.shared.YOU_SAID).padding(.top, MekaSpace.xs)
@@ -181,21 +180,20 @@ struct WorkingOnSheet: View {
                         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.s))
                 }
                 Text(LoneWordGlue.shared.kept(line: j.draftFoot)).font(MekaType.caption)
-                    .foregroundStyle(canCopy ? palette.textTertiary : palette.accent)
+                    .foregroundStyle(canCopy ? palette.textTertiary : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Week 3's walk-through (A19): a card's buttons start under its words, like the call card's Play.
             HStack(spacing: MekaSpace.xs) {
                 if copyLeads, let draft {
-                    pill(ObiJobRules.shared.COPY, ink: palette.onAccent, fill: palette.accent) { copy(draft) }
+                    leadPill(ObiJobRules.shared.COPY, card: id) { copy(draft) }
                         .accessibilityLabel("\(ObiJobRules.shared.COPY) the draft: \(j.title)")
                 }
                 if canCarryOn {
-                    pill(ObiJobRules.shared.CARRY_ON, ink: palette.onAccent, fill: palette.accent) { carryOn(id) }
+                    leadPill(ObiJobRules.shared.CARRY_ON, card: id) { carryOn(id) }
                         .accessibilityLabel("\(ObiJobRules.shared.CARRY_ON): \(j.title)")
                 } else if canAnswer {
-                    pill(ObiJobRules.shared.ANSWER, ink: copyLeads ? palette.accent : palette.onAccent,
-                         fill: copyLeads ? palette.surface : palette.accent) {
+                    leadPill(ObiJobRules.shared.ANSWER, card: id) {
                         said = nil
                         answerText = ""
                         answering = id
@@ -206,7 +204,7 @@ struct WorkingOnSheet: View {
                     }
                 }
                 if !copyLeads, let draft, canCopy {
-                    pill(ObiJobRules.shared.COPY, ink: palette.accent, fill: palette.surface) { copy(draft) }
+                    pill(ObiJobRules.shared.COPY, ink: palette.textPrimary, fill: palette.surface) { copy(draft) }
                         .accessibilityLabel("\(ObiJobRules.shared.COPY) the draft: \(j.title)")
                 }
                 if j.canStop {
@@ -232,11 +230,8 @@ struct WorkingOnSheet: View {
         if !v.calls.isEmpty {
             label(BookingCallRules.shared.TITLE).padding(.top, MekaSpace.m)
                 .accessibilityAddTraits(.isHeader)
-            Text(LoneWordGlue.shared.kept(line: BookingCallRules.shared.INTRO)).font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
             if let callSaid {
-                Text(LoneWordGlue.shared.kept(line: callSaid)).font(MekaType.caption).foregroundStyle(palette.accent)
+                Text(LoneWordGlue.shared.kept(line: callSaid)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
@@ -252,7 +247,7 @@ struct WorkingOnSheet: View {
     private func callCard(_ r: BookingCallRow) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(r.status.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(r.needsYou ? palette.accent : palette.textTertiary)
+                .foregroundStyle(r.needsYou ? palette.textPrimary : palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(r.business).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -273,7 +268,7 @@ struct WorkingOnSheet: View {
         .accessibilityLabel(r.spoken)
     }
 
-    /// Slice 3: the live view: the business · a clock ticking each second, LIVE WORDS (Obi's in the accent), Hang up.
+    /// Slice 3: the live view: the business · a clock ticking each second, LIVE WORDS (Obi's name in the strong ink), Hang up.
     @ViewBuilder
     private func liveView(_ r: BookingCallRow) -> some View {
         let id = r.id
@@ -300,7 +295,7 @@ struct WorkingOnSheet: View {
                 }
                 // Slice 3b: Take over (his mobile is in About you): Obi puts them through to his mobile, press 1 to take it.
                 if r.canTakeOver {
-                    pill(BookingLiveRules.shared.TAKE_OVER, ink: palette.accent, fill: palette.surface) { takeOver(id) }
+                    pill(BookingLiveRules.shared.TAKE_OVER, ink: palette.textPrimary, fill: palette.surface) { takeOver(id) }
                         .accessibilityLabel("\(BookingLiveRules.shared.TAKE_OVER): \(business)")
                 }
                 pill(BookingLiveRules.shared.HANG_UP, ink: palette.onAccent, fill: palette.critical) { hangUp(id) }
@@ -310,13 +305,13 @@ struct WorkingOnSheet: View {
         }
     }
 
-    /// The call's lines: who in a small label (Obi in the accent), what was said under it; each fades in.
+    /// The call's lines: who in a small label (Obi in the strong ink), what was said under it; each fades in.
     private func words(_ lines: [BookingWordLine]) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(l.who.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                        .foregroundStyle(l.obi ? palette.accent : palette.textTertiary)
+                        .foregroundStyle(l.obi ? palette.textPrimary : palette.textTertiary)
                     Text(LoneWordGlue.shared.kept(line: l.text)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -349,7 +344,7 @@ struct WorkingOnSheet: View {
                 if r.addedToCalendar {
                     Text(BookingLiveRules.shared.ADDED).font(MekaType.caption).foregroundStyle(palette.success)
                 } else if r.canAddToCalendar {
-                    pill(BookingLiveRules.shared.ADD_TO_CALENDAR, ink: palette.onAccent, fill: palette.accent) { addToCalendar(id) }
+                    leadPill(BookingLiveRules.shared.ADD_TO_CALENDAR, card: id) { addToCalendar(id) }
                         .accessibilityLabel("\(BookingLiveRules.shared.ADD_TO_CALENDAR): \(r.business)")
                 }
             }
@@ -363,7 +358,7 @@ struct WorkingOnSheet: View {
                 Text(CallRecordingRules.shared.BOOKING_LABEL.uppercased())
                     .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
                 VoiceMessagePlayerView(id: id, palette: palette, booking: true,
-                                       bookingRow: r.transcriptAtMs.isEmpty ? nil : r)
+                                       bookingRow: r.transcriptAtMs.isEmpty ? nil : r, ink: palette.textPrimary)
                 Text(LoneWordGlue.shared.kept(line: CallRecordingRules.shared.BOOKING_FOOT))
                     .font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
@@ -371,7 +366,7 @@ struct WorkingOnSheet: View {
             .padding(.top, MekaSpace.xs)
         }
         if let back = r.calledBackLine {
-            Text(LoneWordGlue.shared.kept(line: back)).font(MekaType.caption).foregroundStyle(palette.accent)
+            Text(LoneWordGlue.shared.kept(line: back)).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                 .padding(.top, MekaSpace.xs)
         }
         if let tried = r.triedAgainLine {
@@ -382,7 +377,7 @@ struct WorkingOnSheet: View {
             HStack(spacing: MekaSpace.xs) {
                 Spacer()
                 if r.canRead {
-                    pill(BookingLiveRules.shared.READ, ink: palette.accent, fill: palette.surface) { readingCall = id }
+                    pill(BookingLiveRules.shared.READ, ink: palette.textPrimary, fill: palette.surface) { readingCall = id }
                         .accessibilityLabel("\(BookingLiveRules.shared.READ): \(r.business)")
                         .popover(isPresented: Binding(get: { readingCall == id }, set: { if !$0 { readingCall = nil } }), arrowEdge: .bottom) {
                             readPanel(r)
@@ -390,7 +385,7 @@ struct WorkingOnSheet: View {
                 }
                 // Try again: a new card for the same brief, waiting for Call now (nothing rings by itself).
                 if r.canTryAgain {
-                    pill(BookingCallRules.shared.TRY_AGAIN, ink: palette.onAccent, fill: palette.accent) { tryAgain(id) }
+                    leadPill(BookingCallRules.shared.TRY_AGAIN, card: id) { tryAgain(id) }
                         .accessibilityLabel("\(BookingCallRules.shared.TRY_AGAIN): \(r.business)")
                 }
             }
@@ -432,7 +427,7 @@ struct WorkingOnSheet: View {
             // The number looked up: Obi's find goes on the card only by this click; Call now still comes after.
             if r.canUseFound {
                 HStack {
-                    pill(BookingNumberRules.shared.USE, ink: palette.accent, fill: palette.surface) { useFound(id) }
+                    leadPill(BookingNumberRules.shared.USE, card: id) { useFound(id) }
                         .accessibilityLabel("\(BookingNumberRules.shared.USE): \(r.business)")
                     Spacer(minLength: 0)
                 }
@@ -447,9 +442,9 @@ struct WorkingOnSheet: View {
             if r.canChangePeople {
                 HStack(spacing: MekaSpace.xs) {
                     Spacer()
-                    pill("−", ink: palette.accent, fill: palette.surface) { if people > 1 { setPeople(id, people - 1) } }
+                    pill("−", ink: palette.textPrimary, fill: palette.surface) { if people > 1 { setPeople(id, people - 1) } }
                         .accessibilityLabel("One fewer person")
-                    pill("+", ink: palette.accent, fill: palette.surface) { if people < Int(BookingCallRules.shared.MAX_PEOPLE) { setPeople(id, people + 1) } }
+                    pill("+", ink: palette.textPrimary, fill: palette.surface) { if people < Int(BookingCallRules.shared.MAX_PEOPLE) { setPeople(id, people + 1) } }
                         .accessibilityLabel("One more person")
                 }
             }
@@ -470,7 +465,7 @@ struct WorkingOnSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let blocked = r.blocked {
-                Text(LoneWordGlue.shared.kept(line: blocked)).font(MekaType.caption).foregroundStyle(palette.accent)
+                Text(LoneWordGlue.shared.kept(line: blocked)).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: MekaSpace.xs) {
@@ -480,7 +475,7 @@ struct WorkingOnSheet: View {
                         .accessibilityLabel("\(BookingCallRules.shared.CANCEL): \(r.business)")
                 }
                 if r.canEdit {
-                    pill(BookingCallRules.shared.EDIT, ink: palette.accent, fill: palette.surface) {
+                    leadPill(BookingCallRules.shared.EDIT, card: id) {
                         callSaid = nil
                         callBusiness = r.business
                         callNumber = r.numberOk ? String(r.numberLine.split(separator: "·").first ?? "").trimmingCharacters(in: .whitespaces) : ""
@@ -491,7 +486,7 @@ struct WorkingOnSheet: View {
                     .popover(isPresented: Binding(get: { editingCall == id }, set: { if !$0 { editingCall = nil } }), arrowEdge: .bottom) {
                         callEditPanel(id)
                     }
-                    pill(BookingCallRules.shared.CALL_NOW, ink: canCall ? palette.onAccent : palette.textTertiary, fill: canCall ? palette.accent : palette.surface) {
+                    leadPill(BookingCallRules.shared.CALL_NOW, card: id, ink: canCall ? palette.textPrimary : palette.textTertiary) {
                         if canCall { callNow(id) }
                     }
                     .accessibilityLabel("\(BookingCallRules.shared.CALL_NOW): \(r.business)")
@@ -735,6 +730,18 @@ struct WorkingOnSheet: View {
         }
     }
 
+    /// The page's one gold button (`WorkingOnGold`, found and fixing, week 8, A15).
+    private var lead: String { view.map { WorkingOnGold.shared.lead(v: $0) } ?? WorkingOnGold.shared.ASK }
+
+    /// A button on `card`: gold when it is the page's lead, else `ink` on the card's well.
+    private func leadPill(_ title: String, card: String, ink: Color? = nil, action: @escaping () -> Void) -> some View {
+        leadPill(title, gold: lead == WorkingOnGold.shared.key(card: card, act: title), quiet: palette.surface, ink: ink, action: action)
+    }
+
+    private func leadPill(_ title: String, gold: Bool, quiet: Color, ink: Color? = nil, action: @escaping () -> Void) -> some View {
+        pill(title, ink: gold ? palette.onAccent : (ink ?? palette.textPrimary), fill: gold ? palette.accent : quiet, action: action)
+    }
+
     private func pill(_ title: String, ink: Color, fill: Color, action: @escaping () -> Void) -> some View {
         Button(title) {
             MekaHaptics.tick()
@@ -782,6 +789,7 @@ struct WorkingOnSheet: View {
 
     private func card(_ c: WorkingOnCard) -> some View {
         let place = c.errand.place
+        let gold = lead == WorkingOnGold.shared.key(card: c.errand.code, act: c.errand.openLabel)
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -794,7 +802,7 @@ struct WorkingOnSheet: View {
                 label(WorkingOnRules.shared.NEED).padding(.top, MekaSpace.xs)
                 // Walk-through 2026-11-22, A22: "Home insurance renews Thu 5 Nov / keep it, or look around first?"
                 DotListText(text: need, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.textPrimary)
             }
             HStack {
                 Button(c.errand.openLabel) {
@@ -803,9 +811,9 @@ struct WorkingOnSheet: View {
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(palette.surface, in: Capsule())
+                .background(gold ? palette.accent : palette.surface, in: Capsule())
                 .accessibilityLabel("\(c.errand.openLabel): \(c.title)")
                 Spacer(minLength: 0)
             }
@@ -832,7 +840,7 @@ struct WorkingOnSheet: View {
             Button(s.action) { toggle(code, on: turnOn) }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(palette.surface, in: Capsule())
                 .accessibilityLabel("\(s.action): \(s.errand.title)")

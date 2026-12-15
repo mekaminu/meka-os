@@ -76,8 +76,13 @@ object WorkingOnRules {
     const val ENTITY_ID = "standing_errands"
     const val TITLE = "Obi is working on"
     const val ROW_LINE = "Renewals, birthdays, follow-ups, mail and school he keeps an eye on"
-    /** Walk-through 2026-11-22 A15: the one place the page says he never sends, books or buys (the sheet, the errands and drafts don't). */
-    const val INTRO = "Obi keeps an eye on these for you and says when he needs you. He never sends, books or buys anything without your tap."
+    /**
+     * The page's help, behind the title's ⓘ (found and fixing, week 8, A15: it was three paragraphs open on the page,
+     * one under the title, one over the errands and one over the calls). The one place the page says he never sends,
+     * books or buys (walk-through 2026-11-22 A15: the sheet, the errands and the drafts don't).
+     */
+    const val HELP = "Obi works on each errand you ask for step by step and keeps an eye on the standing ones. He comes back when he " +
+        "needs you, and never sends, books or buys anything without your tap. On calls: " + BookingCallRules.INTRO
     /**
      * Walk-through 2026-11-15 A8: with errands on and nothing yet for them, the head says they're on ("3 standing
      * errands on · nothing for them to watch yet · …") rather than "Nothing to keep an eye on yet" over their Turn off.

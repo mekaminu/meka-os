@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +93,8 @@ internal fun VoiceMessagePlayer(
      * whose words carry their times ([CallRecordingRules.speaking]); null shows no speaker line.
      */
     speakingAt: ((Long) -> SpeakingNow?)? = null,
+    /** Its play words, bar and Obi's name: brass, or the page's ink where the page's gold is elsewhere (Working on's call cards). */
+    ink: Color = Meka.colors.accent,
 ) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -191,7 +194,7 @@ internal fun VoiceMessagePlayer(
             Crossfade(playing, animationSpec = MekaMotion.appear(reduced), label = "voice-play") { on ->
                 Text(
                     if (on) VoiceRecordingRules.STOP else VoiceRecordingRules.PLAY,
-                    style = MekaType.itemMeta, color = Meka.colors.accent,
+                    style = MekaType.itemMeta, color = ink,
                     modifier = Modifier.clickable(role = Role.Button) {
                         if (on) { haptics.tick(); stop() } else { haptics.light(); start() }
                     // A full 48 dp to tap (the words stay centred in it).
@@ -216,7 +219,7 @@ internal fun VoiceMessagePlayer(
         if (state == PlayerState.PLAYING || position > 0) {
             if (wave.isNotEmpty()) {
                 VoiceWaveform(
-                    bars = wave,
+                    bars = wave, accent = ink,
                     played = if (scrub >= 0f) scrub else fraction,
                     spoken = VoiceRecordingRules.spoken(if (scrub >= 0f) VoiceRecordingRules.seekMs(scrub, duration) else position, duration),
                     onScrub = { f ->
@@ -231,40 +234,39 @@ internal fun VoiceMessagePlayer(
                 )
             } else {
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(RoundedCornerShape(MekaRadius.pill)).background(ink))
                 }
             }
             // Slice 3: who's speaking now, along the words; it follows the finger while scrubbing.
             val now = speakingAt?.invoke(if (scrub >= 0f) VoiceRecordingRules.seekMs(scrub, duration) else position)
             Crossfade(now, animationSpec = if (scrub >= 0f) tween(0) else MekaMotion.appear(reduced), label = "voice-speaker") { n ->
-                if (n != null) SpeakerLine(n)
+                if (n != null) SpeakerLine(n, ink)
             }
         }
     }
 }
 
-/** "Obi  We'd like a table for four…": the speaker in gold for Obi (the business in the secondary colour), two lines at most. */
+/** "Obi  We'd like a table for four…": the speaker in [ink] for Obi (the business in the secondary colour), two lines at most. */
 @Composable
-private fun SpeakerLine(n: SpeakingNow) {
+private fun SpeakerLine(n: SpeakingNow, ink: Color) {
     Row(
         Modifier.fillMaxWidth().padding(top = MekaSpace.xxs).testTag("call-speaking")
             .semantics(mergeDescendants = true) { contentDescription = CallRecordingRules.speakingSpoken(n) },
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text(n.who, style = MekaType.captionStrong, color = if (n.obi) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1)
+        Text(n.who, style = MekaType.captionStrong, color = if (n.obi) ink else Meka.colors.textSecondary, maxLines = 1)
         Text(n.text, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /**
- * The recording's [bars] (heights 0..1), brass up to [played] and faint after it, 28 dp tall in a 48 dp touch row.
+ * The recording's [bars] (heights 0..1), [accent] up to [played] and faint after it, 28 dp tall in a 48 dp touch row.
  * The bars rise from the middle line on the expand spring when it first appears (shown at once with reduced motion).
  * A finger on it reports where it is with [onScrub] and, when lifted (or on a tap), [onSeek].
  */
 @Composable
-private fun VoiceWaveform(bars: List<Float>, played: Float, spoken: String, onScrub: (Float) -> Unit, onSeek: (Float) -> Unit) {
+private fun VoiceWaveform(bars: List<Float>, accent: Color, played: Float, spoken: String, onScrub: (Float) -> Unit, onSeek: (Float) -> Unit) {
     val reduced = Meka.reducedMotion
-    val accent = Meka.colors.accent
     val rest = Meka.colors.textTertiary.copy(alpha = 0.35f)
     val rise = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) { if (!reduced) rise.animateTo(1f, MekaMotion.expand(false)) }

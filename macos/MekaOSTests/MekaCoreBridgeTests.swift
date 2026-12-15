@@ -5588,6 +5588,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.jobs.map(\.title), ["Get three quotes for the fence"])
         XCTAssertTrue(v.jobs.first?.canStop ?? false)
         XCTAssertEqual(v.summary, "On 1 errand for you · nothing needs you")
+        // Found and fixing, week 8, A15: with nothing waiting for him, Ask Obi for an errand is the page's one gold.
+        XCTAssertEqual(WorkingOnGold.shared.lead(v: v), WorkingOnGold.shared.ASK)
+        XCTAssertEqual(WorkingOnGold.shared.key(card: id, act: ObiJobRules.shared.ANSWER), "\(id)|Answer")
+        XCTAssertTrue(WorkingOnRules.shared.HELP.contains("never sends, books or buys"))
         let stopped = try await core.stopObiErrand(id: id)
         XCTAssertTrue(stopped.boolValue)
         let after = try await core.workingOnView()

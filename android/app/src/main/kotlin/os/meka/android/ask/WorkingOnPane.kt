@@ -75,6 +75,7 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.ObiJobRow
 import os.meka.core.domain.ObiJobRules
 import os.meka.core.domain.WorkingOnCard
+import os.meka.core.domain.WorkingOnGold
 import os.meka.core.domain.WorkingOnRules
 import os.meka.core.domain.WorkingOnSwitch
 import os.meka.core.domain.WorkingOnView
@@ -84,12 +85,15 @@ import os.meka.core.facade.MekaCore
  * Ask → Daily → Obi is working on (Ada plans with you, part 3 slices 1, 4 and 5): first ERRANDS YOU ASKED FOR, with Ask
  * Obi for an errand (a sheet with one field) and a card per errand (status, WHAT I DID, WHAT I NEED FROM YOU, YOU SAID,
  * the draft with Copy, Answer (a sheet with one field) or Carry on after the step cap, Stop); then what the standing errands watch, each a card with WHAT I DID, WHAT I NEED FROM YOU (in the
- * accent) and the button to the screen that holds it; then STANDING ERRANDS, one card with a row per errand and its Turn
+ * strong ink) and the button to the screen that holds it; then STANDING ERRANDS, one card with a row per errand and its Turn
  * off / Turn on (synced).
  * The words are the core's [WorkingOnRules.view] and [ObiJobRules], the same as the Mac's sheet. Nothing is sent from
  * here: a draft is copied for him to send himself.
  *
- * Motion: the pane springs up (MekaPane) with the row's title travelling in; cards and switches stagger in 40 ms apart;
+ * Found and fixing, week 8, A15: one button is gold, the first thing that waits for him ([WorkingOnGold.lead]), the rest
+ * is in the page's ink; the page's help is behind the title's ⓘ, not three paragraphs on it.
+ *
+ * Motion: the ⓘ's words unfold on the expand spring (LifePageParts); the pane springs up (MekaPane) with the row's title travelling in; cards and switches stagger in 40 ms apart;
  * the ask sheet rises on the expand spring over a fading scrim;
  * a switch presses in with a tick haptic and the list resizes on the expand spring as a card comes or goes. Reduced
  * motion: cross-fades and no resize spring.
@@ -101,6 +105,7 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
     val context = LocalContext.current
     var view by remember { mutableStateOf<WorkingOnView?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var infoOpen by remember { mutableStateOf(false) }
     // Part 3 slice 5: the errand whose question he is answering (the answer sheet is open while set).
     var answering by remember { mutableStateOf<ObiJobRow?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
@@ -124,23 +129,23 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                 .let { if (reduced) it else it.animateContentSize(MekaMotion.expand(false)) },
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-            Text(MoreItem.WORKING_ON.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WORKING_ON)).appear(rememberAppearance(0)))
+            Text("Close", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = false })
+            LifePageHeader(
+                MoreItem.WORKING_ON.label, WorkingOnRules.HELP, infoOpen,
+                titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WORKING_ON)).appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+            )
             val v = view ?: return@Column
+            val lead = WorkingOnGold.lead(v)
             Text(LoneWordGlue.kept(v.summary), style = MekaType.body,
-                color = if (v.needCount > 0) Meka.colors.accent else Meka.colors.textSecondary,
-                modifier = Modifier.appear(rememberAppearance(0)).testTag("working-on-summary"))
-            Text(LoneWordGlue.kept(WorkingOnRules.INTRO), style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.appear(rememberAppearance(0)))
+                color = if (v.needCount > 0) Meka.colors.textPrimary else Meka.colors.textSecondary,
+                modifier = Modifier.appear(rememberAppearance(0)).testTag("working-on-summary").semantics { litGold = false })
             // Part 3 slice 4: the errands he asked for, first, with the row that opens the ask sheet.
             Text(ObiJobRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(1)))
-            Text(LoneWordGlue.kept(ObiJobRules.PANE_INTRO), style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.appear(rememberAppearance(1)))
             Row(Modifier.fillMaxWidth().appear(rememberAppearance(1)), verticalAlignment = Alignment.CenterVertically) {
-                TouchPill(ObiJobRules.ASK_ROW, Meka.colors.surfaceRaised, Meka.colors.accent, modifier = Modifier.testTag("errand-ask")) {
+                LeadPill(ObiJobRules.ASK_ROW, gold = lead == WorkingOnGold.ASK, quiet = Meka.colors.surfaceRaised, modifier = Modifier.testTag("errand-ask")) {
                     haptics.tick(); said = null; asking = true
                 }
             }
@@ -155,7 +160,7 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
             }
             v.jobs.forEachIndexed { i, j ->
                 JobCard(
-                    j, Modifier.appear(rememberAppearance(i + 2)),
+                    j, lead, Modifier.appear(rememberAppearance(i + 2)),
                     onCopy = { draft ->
                         haptics.tick()
                         // On the clipboard for him to paste and send himself; Navilife never sends it.
@@ -187,15 +192,13 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
             if (v.calls.isNotEmpty()) {
                 Text(os.meka.core.domain.BookingCallRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                     modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(v.jobs.size + 2)))
-                Text(LoneWordGlue.kept(os.meka.core.domain.BookingCallRules.INTRO), style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.appear(rememberAppearance(v.jobs.size + 2)))
                 callSaid?.let {
-                    Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.testTag("call-said"))
+                    Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("call-said"))
                 }
             }
             v.calls.forEachIndexed { i, r ->
                 BookingCallCard(
-                    r, Modifier.appear(rememberAppearance(v.jobs.size + 3 + i)),
+                    r, lead, Modifier.appear(rememberAppearance(v.jobs.size + 3 + i)),
                     // Recordings with both voices, slice 2: ▶ Play the whole call on its result card.
                     audio = { id -> core.bookingCallAudio(id) },
                     onPeople = { n ->
@@ -269,7 +272,7 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                     modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base)))
             }
             v.cards.forEachIndexed { i, c ->
-                ErrandCard(c, Modifier.appear(rememberAppearance(base + i + 1))) { onOpen(c.errand.place) }
+                ErrandCard(c, Modifier.appear(rememberAppearance(base + i + 1)), gold = lead == WorkingOnGold.key(c.errand.code, c.errand.openLabel)) { onOpen(c.errand.place) }
             }
             Text(WorkingOnRules.SWITCHES.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base + v.cards.size + 1)))
@@ -338,12 +341,25 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
 private const val REFRESH_MS = 15_000L
 
 /**
+ * A button on Working on: the page's one gold fill when [gold], else its words in the strong ink on [quiet] (the card's
+ * darker well, or the raised surface on the page itself). Marked for the screen tests' one-gold check.
+ */
+@Composable
+internal fun LeadPill(
+    label: String, gold: Boolean, modifier: Modifier = Modifier, spoken: String? = null, quiet: Color = Meka.colors.surface, onClick: () -> Unit,
+) = TouchPill(
+    label, if (gold) Meka.colors.accent else quiet, if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
+    modifier = modifier.semantics { litGold = gold }, spoken = spoken, onClick = onClick,
+)
+
+/**
  * One errand he asked for: his words as the title, the status (lit when it needs him), WHAT I DID, WHAT I NEED FROM
- * YOU, the draft in its own box with Copy (and that Navilife never sends it), and Stop while it is open.
+ * YOU, the draft in its own box with Copy (and that Navilife never sends it), and Stop while it is open. Its button is
+ * gold only when it is the page's [lead].
  */
 @Composable
 internal fun JobCard(
-    j: ObiJobRow, modifier: Modifier, onCopy: (String) -> Unit, onAnswer: () -> Unit, onCarryOn: () -> Unit, onStop: () -> Unit,
+    j: ObiJobRow, lead: String, modifier: Modifier, onCopy: (String) -> Unit, onAnswer: () -> Unit, onCarryOn: () -> Unit, onStop: () -> Unit,
 ) {
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
@@ -355,7 +371,7 @@ internal fun JobCard(
         // Found and fixing week 8, A7: laid for its width, so a hold never leaves an errand's first word alone on its line.
         EasedText(j.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(LoneWordGlue.kept(j.status), style = MekaType.caption,
-            color = if (j.needsYou) Meka.colors.accent else Meka.colors.textSecondary)
+            color = if (j.needsYou) Meka.colors.textPrimary else Meka.colors.textSecondary)
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.xs))
         Text(LoneWordGlue.kept(j.did), style = MekaType.body, color = Meka.colors.textSecondary)
@@ -364,7 +380,7 @@ internal fun JobCard(
                 modifier = Modifier.padding(top = MekaSpace.xs))
             // Walk-through 2026-11-22, A22: "Home insurance renews / Thu 5 Nov · keep it, or look / around first?" broke
             // early; the need breaks at its dot where it wraps.
-            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.accent, glue = LoneWordGlue::kept,
+            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.textPrimary, glue = LoneWordGlue::kept,
                 modifier = Modifier.testTag("working-on-need"))
         }
         // Part 3 slice 5: what he last told Obi on it.
@@ -384,7 +400,7 @@ internal fun JobCard(
                         .padding(MekaSpace.xs).testTag("errand-draft"))
             }
             Text(LoneWordGlue.kept(j.draftFoot), style = MekaType.caption,
-                color = if (j.canCopy) Meka.colors.textTertiary else Meka.colors.accent, modifier = Modifier.testTag("errand-draft-foot"))
+                color = if (j.canCopy) Meka.colors.textTertiary else Meka.colors.textSecondary, modifier = Modifier.testTag("errand-draft-foot"))
         }
         // Week 3's walk-through (A19): a card's buttons start under its words, like the call card's Play and Up next's
         // Done, not pushed to the right edge.
@@ -393,20 +409,20 @@ internal fun JobCard(
             // Week 6's walk-through (A13): when what Obi needs is for him to send the draft, Copy is the gold button
             // and Answer ("or tell me what to change") the quiet one after it.
             val copyLeads = j.copyLeads && j.draftShown != null
+            fun gold(act: String) = lead == WorkingOnGold.key(j.id, act)
             if (copyLeads) {
-                TouchPill(ObiJobRules.COPY, Meka.colors.accent, Meka.colors.onAccent, spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
+                LeadPill(ObiJobRules.COPY, gold(ObiJobRules.COPY), spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
                     modifier = Modifier.testTag("errand-copy")) { onCopy(j.draftShown!!) }
             }
             if (j.canCarryOn) {
-                TouchPill(ObiJobRules.CARRY_ON, Meka.colors.accent, Meka.colors.onAccent, spoken = "${ObiJobRules.CARRY_ON}: ${j.title}",
+                LeadPill(ObiJobRules.CARRY_ON, gold(ObiJobRules.CARRY_ON), spoken = "${ObiJobRules.CARRY_ON}: ${j.title}",
                     modifier = Modifier.testTag("errand-carry-on"), onClick = onCarryOn)
             } else if (j.canAnswer) {
-                TouchPill(ObiJobRules.ANSWER,
-                    if (copyLeads) Meka.colors.surface else Meka.colors.accent, if (copyLeads) Meka.colors.accent else Meka.colors.onAccent,
+                LeadPill(ObiJobRules.ANSWER, gold(ObiJobRules.ANSWER),
                     spoken = "${ObiJobRules.ANSWER}: ${j.title}", modifier = Modifier.testTag("errand-answer"), onClick = onAnswer)
             }
             if (!copyLeads) j.draftShown?.let { draft ->
-                TouchPill(ObiJobRules.COPY, Meka.colors.surface, Meka.colors.accent, spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
+                LeadPill(ObiJobRules.COPY, gold = false, spoken = "${ObiJobRules.COPY} the draft: ${j.title}",
                     modifier = Modifier.testTag("errand-copy")) { onCopy(draft) }
             }
             if (j.canStop) {
@@ -482,7 +498,7 @@ private fun ErrandTextSheet(
 }
 
 @Composable
-internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit) {
+internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = false, onOpen: () -> Unit) {
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
             .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
@@ -501,11 +517,11 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, onOpen: () -> Unit
                 modifier = Modifier.padding(top = MekaSpace.xs))
             // Walk-through 2026-11-22, A22: "Home insurance renews / Thu 5 Nov · keep it, or look / around first?" broke
             // early; the need breaks at its dot where it wraps.
-            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.accent, glue = LoneWordGlue::kept,
+            os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.textPrimary, glue = LoneWordGlue::kept,
                 modifier = Modifier.testTag("working-on-need"))
         }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            TouchPill(c.errand.openLabel, Meka.colors.surface, Meka.colors.accent, spoken = "${c.errand.openLabel}: ${c.title}",
+            LeadPill(c.errand.openLabel, gold, spoken = "${c.errand.openLabel}: ${c.title}",
                 modifier = Modifier.testTag("working-on-open"), onClick = onOpen)
         }
     }
@@ -538,6 +554,6 @@ private fun ErrandSwitch(s: WorkingOnSwitch, onToggle: () -> Unit) {
             Text(s.errand.title, style = MekaType.body, color = if (s.on) Meka.colors.textPrimary else Meka.colors.textTertiary)
             Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        TouchPill(s.action, Meka.colors.surface, Meka.colors.accent, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
+        LeadPill(s.action, gold = false, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
     }
 }

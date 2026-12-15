@@ -21,11 +21,14 @@ struct VoiceMessagePlayerView: View {
     /// Recordings with both voices, slice 3: the call card whose words carry their times, so the player shows who's
     /// speaking along them ([CallRecordingRules.speakingInRow]); nil shows no speaker line.
     var bookingRow: BookingCallRow? = nil
+    /// Its play words, bar and Obi's name: brass, or the page's ink where the page's gold is elsewhere (Working on).
+    var ink: Color? = nil
     @State private var playback = VoiceMessagePlayback()
     /// Where the pointer is on the waveform while dragging (0...1).
     @State private var scrub: Double?
     @State private var rise: Double = 0
 
+    private var tone: Color { ink ?? palette.accent }
     private var spokenWhat: String { booking ? CallRecordingRules.shared.BOOKING_SPOKEN : "the voice message" }
 
     var body: some View {
@@ -45,7 +48,7 @@ struct VoiceMessagePlayerView: View {
                     }
                 }
                 .buttonStyle(MekaPressStyle())
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(tone)
                 .contentTransition(.opacity)
                 .accessibilityLabel(on ? "Stop \(spokenWhat)" : "Play \(spokenWhat)")
                 if let line = line(rules) {
@@ -60,7 +63,7 @@ struct VoiceMessagePlayerView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(palette.hairline)
-                            Capsule().fill(palette.accent)
+                            Capsule().fill(tone)
                                 .frame(width: geo.size.width * CGFloat(rules.fraction(positionMs: playback.positionMs, durationMs: playback.durationMs)))
                         }
                     }
@@ -86,7 +89,7 @@ struct VoiceMessagePlayerView: View {
     private func waveform(_ rules: VoiceRecordingRules) -> some View {
         let played = scrub ?? Double(rules.fraction(positionMs: playback.positionMs, durationMs: playback.durationMs))
         let bars = playback.wave
-        let accent = palette.accent, rest = palette.textTertiary.opacity(0.35), lift = rise
+        let accent = tone, rest = palette.textTertiary.opacity(0.35), lift = rise
         let shownMs = scrub.map { rules.seekMs(fraction: Float($0), durationMs: playback.durationMs) } ?? playback.positionMs
         return GeometryReader { geo in
             Canvas { ctx, size in
@@ -142,10 +145,10 @@ struct VoiceMessagePlayerView: View {
         return CallRecordingRules.shared.speakingInRow(row: row, positionMs: at)
     }
 
-    /// "Obi  We'd like a table for four…": Obi in gold, the business in the secondary colour, two lines at most.
+    /// "Obi  We'd like a table for four…": Obi in the player's tone, the business in the secondary colour, two lines at most.
     private func speakerLine(_ n: SpeakingNow) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-            Text(n.who).font(MekaType.captionStrong).foregroundStyle(n.obi ? palette.accent : palette.textSecondary)
+            Text(n.who).font(MekaType.captionStrong).foregroundStyle(n.obi ? tone : palette.textSecondary)
                 .lineLimit(1)
             Text(n.text).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
         }
