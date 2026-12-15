@@ -98,6 +98,8 @@ import os.meka.android.ask.LIFE_ADD_SHEET_TAG
 import os.meka.android.ask.LifeNumberTiles
 import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.LifeSheet
+import os.meka.android.ask.litGold
+import os.meka.core.domain.ListsGold
 import os.meka.core.domain.ListsPageRules
 
 /** Test tag of each Lists tab, and whether its label is cut at the slot's edges (read by ListsScreensTest). */
@@ -123,7 +125,7 @@ enum class ListTab(val label: String, val short: String = label) {
  * LISTS (build plan M1): Promises both ways (People, slice 1: what you promised, with a by-day, then what you're
  * waiting for, with chase dates), Someday (kinds), Decisions (review dates) and Renewals (the
  * renewals and bills radar, see RenewalsSection.kt) and Shopping (the shared shopping list, ShoppingSection.kt). One screen with five tabs; the lit tab pill springs across. Tapping a row unfolds its actions in place; "Got it" and "Do it now" make the
- * row leave like a completion (light haptic). Due chases and reviews are lit in the accent colour. Nothing is chased,
+ * row leave like a completion (light haptic). Due chases and reviews read in the strong ink ([ListsGold]: + Add is the page's one gold). Nothing is chased,
  * decided or promoted for you. Reduced motion: cross-fades only.
  *
  * In the page shape (every page under Ask in one shape, slice 17, approved 2026-11-11, `LifePage.dc.html`): the title
@@ -185,8 +187,8 @@ fun ListsRoute(core: MekaCore, initialTab: ListTab? = null) {
             Text(
                 ListsPageRules.summary(view),
                 style = MekaType.itemMeta,
-                color = if (view.dueLine != null) Meka.colors.accent else Meka.colors.textSecondary,
-                modifier = Modifier.animateItem().appear(rememberAppearance(1)),
+                color = if (view.dueLine != null) listInk(ListsGold.DUE_LINE_IS_GOLD) else Meka.colors.textSecondary,
+                modifier = Modifier.animateItem().semantics { litGold = view.dueLine != null && ListsGold.DUE_LINE_IS_GOLD }.appear(rememberAppearance(1)),
             )
         }
         // A blank page says it once, in the line above (walk-through 2026-11-22, A15): no "None" tiles under it.
@@ -210,8 +212,8 @@ fun ListsRoute(core: MekaCore, initialTab: ListTab? = null) {
         }
     }
     // + Add: which list, then that list's own form (what each asked for before, now behind + Add).
-    LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-        AddChoiceRows(page.addChoices, addChosen) { c -> haptics.tick(); addChosen = c.key }
+    LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = ListsGold.SHEET_CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+        AddChoiceRows(page.addChoices, addChosen, chosenIsGold = ListsGold.SHEET_CHOICE_IS_GOLD) { c -> haptics.tick(); addChosen = c.key }
         addChosen?.let { c -> when (c) {
             ListsPageRules.ADD_PROMISE, ListsPageRules.ADD_WAITING -> AddWaiting(
                 promise = c == ListsPageRules.ADD_PROMISE,
@@ -381,19 +383,20 @@ private fun Tabs(current: ListTab, view: ListsView, modifier: Modifier, choose: 
                             this[TabLabelSize] = labelSize.value
                             this[TabLabelRoom] = room
                             this[TabCountShown] = count > 0 && (roomForCounts || countUnder)
+                            litGold = due > 0 && ListsGold.TAB_IS_GOLD
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         BasicText(
                             label(t), maxLines = 1, softWrap = false,
-                            style = labelStyle.copy(color = if (due > 0) Meka.colors.accent else color),
+                            style = labelStyle.copy(color = if (due > 0) listInk(ListsGold.TAB_IS_GOLD) else color),
                             onTextLayout = {
                                 cut = it.hasVisualOverflow
                                 room = with(density) { ((slot.toPx() - it.size.width) / 2f).toDp().value }
                             },
                         )
-                        if (countUnder) BasicText("$count", maxLines = 1, softWrap = false, style = countStyle.copy(color = if (due > 0) Meka.colors.accent else color))
+                        if (countUnder) BasicText("$count", maxLines = 1, softWrap = false, style = countStyle.copy(color = if (due > 0) listInk(ListsGold.TAB_IS_GOLD) else color))
                     }
                 }
             }
@@ -441,7 +444,8 @@ internal fun ListRow(
             meta?.let { m ->
                 val reduced = Meka.reducedMotion
                 AnimatedContent(m, transitionSpec = { metaRoll(reduced) }, label = "row-meta") { line ->
-                    Text(line, style = MekaType.itemMeta, color = if (state == DueState.DUE) Meka.colors.accent else Meka.colors.textSecondary)
+                    Text(line, style = MekaType.itemMeta, color = if (state == DueState.DUE) listInk(ListsGold.ROW_DUE_IS_GOLD) else Meka.colors.textSecondary,
+                        modifier = Modifier.semantics { litGold = state == DueState.DUE && ListsGold.ROW_DUE_IS_GOLD })
                 }
             }
         }
@@ -470,13 +474,30 @@ internal fun Actions(content: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) { content() }
 }
 
+/** The accent where [ListsGold] says gold, else the page's strong ink. */
 @Composable
-internal fun Action(label: String, critical: Boolean = false, onClick: () -> Unit) {
+internal fun listInk(gold: Boolean): androidx.compose.ui.graphics.Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A text action: in the page's ink, or in [gold] when it leads its sheet (+ Add's Add). */
+@Composable
+internal fun Action(label: String, critical: Boolean = false, gold: Boolean = ListsGold.ROW_ACTION_IS_GOLD, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else Meka.colors.accent,
+        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else listInk(gold),
         // Works by hand (quality gate): the word keeps its look, the tap reaches the 48 dp target around it.
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.minTouch(),
+        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.semantics { litGold = gold && !critical }.minTouch(),
     )
+}
+
+/** A chip on Lists and in its sheets: the chosen one filled in the strong ink ([ListsGold.CHIP_IS_GOLD]). */
+@Composable
+internal fun ListChip(label: String, lit: Boolean, onClick: () -> Unit) {
+    val gold = ListsGold.CHIP_IS_GOLD
+    Box(Modifier.semantics { litGold = lit && gold }) {
+        Chip(
+            label, lit, litFill = listInk(gold), litInk = if (gold) Meka.colors.onAccent else Meka.colors.background,
+            onClick = onClick,
+        )
+    }
 }
 
 /** A label and a scrolling row of date presets. */
@@ -485,7 +506,7 @@ private fun Choices(label: String, choices: List<DayChoice>, choose: (Int?) -> U
     Column {
         Text(label, style = MekaType.caption, color = Meka.colors.textTertiary)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = MekaSpace.xxs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            choices.forEach { c -> Chip(c.label, false) { choose(c.days) } }
+            choices.forEach { c -> ListChip(c.label, false) { choose(c.days) } }
         }
     }
 }
@@ -493,7 +514,7 @@ private fun Choices(label: String, choices: List<DayChoice>, choose: (Int?) -> U
 @Composable
 private fun KindChoices(current: SomedayKind, choose: (SomedayKind) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        ListRules.SOMEDAY_KINDS.forEach { k -> Chip(ListRules.kindLabel(k), k == current) { choose(k) } }
+        ListRules.SOMEDAY_KINDS.forEach { k -> ListChip(ListRules.kindLabel(k), k == current) { choose(k) } }
     }
 }
 
@@ -582,12 +603,12 @@ private fun AddWaiting(promise: Boolean, addWaiting: (String, String?, Int?) -> 
                 Field(if (promise) "To whom (optional)" else "From whom (optional)", value = who, onValue = { who = it }) { submit() }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     if (promise) {
-                        ListRules.PROMISE_CHOICES.forEach { c -> Chip(c.label, byDays == c.days) { byDays = c.days } }
+                        ListRules.PROMISE_CHOICES.forEach { c -> ListChip(c.label, byDays == c.days) { byDays = c.days } }
                     } else {
-                        ListRules.CHASE_CHOICES.forEach { c -> Chip(if (c.days == null) c.label else "Chase ${c.label.lowercase()}", chase == c.days) { chase = c.days } }
+                        ListRules.CHASE_CHOICES.forEach { c -> ListChip(if (c.days == null) c.label else "Chase ${c.label.lowercase()}", chase == c.days) { chase = c.days } }
                     }
                 }
-                Action("Add") { submit() }
+                Action("Add", gold = ListsGold.SHEET_ADD_IS_GOLD) { submit() }
             }
         }
     }
@@ -603,7 +624,7 @@ private fun AddSomeday(add: (String, SomedayKind) -> Unit) {
         AnimatedVisibility(title.isNotBlank(), enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 KindChoices(kind) { kind = it }
-                Action("Add") { submit() }
+                Action("Add", gold = ListsGold.SHEET_ADD_IS_GOLD) { submit() }
             }
         }
     }
@@ -621,9 +642,9 @@ private fun AddDecision(add: (String, String?, Int?) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Field("Why (optional)", value = why, onValue = { why = it }) { submit() }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    ListRules.REVIEW_CHOICES.forEach { c -> Chip(if (c.days == null) c.label else "Review ${c.label.lowercase()}", review == c.days) { review = c.days } }
+                    ListRules.REVIEW_CHOICES.forEach { c -> ListChip(if (c.days == null) c.label else "Review ${c.label.lowercase()}", review == c.days) { review = c.days } }
                 }
-                Action("Add") { submit() }
+                Action("Add", gold = ListsGold.SHEET_ADD_IS_GOLD) { submit() }
             }
         }
     }

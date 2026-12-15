@@ -373,11 +373,12 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
 
 /**
  * A sheet over the page ([open]): the scrim fades and the sheet rises on the expand spring (reduced motion: a
- * cross-fade); a tap on the scrim or Back closes it. [tag] names the sheet for the screen tests.
+ * cross-fade); a tap on the scrim or Back closes it. [tag] names the sheet for the screen tests. [closeIsGold] false on a
+ * page whose sheet keeps gold for its own lead (week 8 A15, Lists).
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-internal fun LifeSheet(open: Boolean, title: String, tag: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun LifeSheet(open: Boolean, title: String, tag: String, onClose: () -> Unit, closeIsGold: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val reduced = Meka.reducedMotion
     BackHandler(enabled = open, onBack = onClose)
     AnimatedVisibility(visible = open, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
@@ -406,8 +407,9 @@ internal fun LifeSheet(open: Boolean, title: String, tag: String, onClose: () ->
                 Text(title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 content()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
+                    Text("Close", style = MekaType.metaStrong, color = if (closeIsGold) Meka.colors.accent else Meka.colors.textPrimary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onClose)
+                            .then(if (closeIsGold) Modifier else Modifier.semantics { litGold = false })
                             .minTouch().padding(horizontal = MekaSpace.m))
                 }
             }
@@ -415,9 +417,9 @@ internal fun LifeSheet(open: Boolean, title: String, tag: String, onClose: () ->
     }
 }
 
-/** + Add's choices as rows (label over its hint); [chosen] is lit. */
+/** + Add's choices as rows (label over its hint); [chosen] is lit, in the strong ink on its raised row where not [chosenIsGold]. */
 @Composable
-internal fun AddChoiceRows(choices: List<AddChoice>, chosen: String?, onChoose: (AddChoice) -> Unit) {
+internal fun AddChoiceRows(choices: List<AddChoice>, chosen: String?, chosenIsGold: Boolean = true, onChoose: (AddChoice) -> Unit) {
     choices.forEach { c ->
         val lit = c.key == chosen
         Column(
@@ -427,7 +429,7 @@ internal fun AddChoiceRows(choices: List<AddChoice>, chosen: String?, onChoose: 
                 .semantics(mergeDescendants = true) {}
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         ) {
-            Text(c.label, style = MekaType.body, color = if (lit) Meka.colors.accent else Meka.colors.textPrimary)
+            Text(c.label, style = MekaType.body, color = if (lit && chosenIsGold) Meka.colors.accent else Meka.colors.textPrimary)
             Text(LifePageRules.shown(c.hint), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
     }

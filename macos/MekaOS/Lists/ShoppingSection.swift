@@ -25,7 +25,7 @@ struct ShoppingSection: View {
                 Button(ShopModeRules.shared.OPEN) { MekaHaptics.light(); shopping = true }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.listInk(ListsGold.shared.LINK_IS_GOLD))
             }
         }
         .padding(.leading, MekaSpace.m)
@@ -45,7 +45,7 @@ struct ShoppingSection: View {
                 Button("Clear") { model.clearGotShopping() }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.listInk(ListsGold.shared.LINK_IS_GOLD))
             }
             .padding(.leading, MekaSpace.m)
             .padding(.top, MekaSpace.m)
@@ -64,7 +64,7 @@ private struct ShoppingRowView: View {
             Button {
                 if item.got { model.putBackShopping(item.id) } else { model.gotShopping(item.id) }
             } label: {
-                TickRingView(done: item.got, palette: palette)
+                TickRingView(done: item.got, palette: palette, gold: ListsGold.shared.TICK_IS_GOLD)
                     .frame(width: 18, height: 18)
                     .contentShape(Circle())
             }
@@ -89,6 +89,7 @@ private struct ShoppingRowView: View {
         .padding(.trailing, MekaSpace.xs)
         .padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surface))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .transition(.opacity)
     }
 }

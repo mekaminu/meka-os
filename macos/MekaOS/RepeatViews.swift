@@ -436,7 +436,7 @@ private struct ShopModeRowView: View {
             onTap()
         } label: {
             HStack(spacing: MekaSpace.m) {
-                TickRingView(done: row.done, palette: palette).frame(width: 28, height: 28)
+                TickRingView(done: row.done, palette: palette, gold: ListsGold.shared.TICK_IS_GOLD).frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.text).font(MekaType.nowTitle)
                         .foregroundStyle(row.done ? palette.textTertiary : palette.textPrimary)

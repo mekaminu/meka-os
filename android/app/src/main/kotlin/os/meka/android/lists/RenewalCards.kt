@@ -58,7 +58,10 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.ask.litGold
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.core.domain.BillRules
+import os.meka.core.domain.ListsGold
 import os.meka.core.domain.RenewalBoard
 import os.meka.core.domain.RenewalBoardRules
 import os.meka.core.domain.RenewalCard
@@ -144,7 +147,7 @@ private fun RenewalCardView(
 ) {
     var editing by rememberSaveable(c.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag("renewal-card-${c.id}")) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag("renewal-card-${c.id}")) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { toggle() }
                 .semantics(mergeDescendants = true) { contentDescription = c.spoken }
@@ -176,8 +179,9 @@ private fun RenewalCardView(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     c.tiles.forEach { t ->
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.xs)) {
-                            Text(t.label.uppercase(), style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 1)
-                            Text(t.value, style = MekaType.metaStrong, color = if (t.warn) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.label.uppercase(), style = MekaType.micro, color = if (t.warn) Meka.colors.textPrimary else Meka.colors.textTertiary, maxLines = 1)
+                            Text(t.value, style = MekaType.metaStrong, color = listInk(t.warn && ListsGold.BADGE_IS_GOLD), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { litGold = t.warn && ListsGold.BADGE_IS_GOLD })
                         }
                     }
                 }
@@ -203,23 +207,27 @@ private fun RenewalCardView(
     if (editing && !c.closed) RenewalEditSheet(c.item, core, act, onDelete = { editing = false; leave { core.deleteRenewal(c.id) } }) { editing = false }
 }
 
+/** "in 12 days", or a cancel-by close in the strong ink (A15: it was gold on a gold tint). */
 @Composable
 private fun Badge(text: String, warn: Boolean) {
+    val gold = warn && ListsGold.BADGE_IS_GOLD
     Text(
-        text, style = MekaType.micro, color = if (warn) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-            .background(if (warn) Meka.colors.accent.copy(alpha = 0.16f) else Meka.colors.surfaceRaised)
+        text, style = MekaType.micro, color = if (warn) listInk(gold) else Meka.colors.textSecondary, maxLines = 1,
+        modifier = Modifier.semantics { litGold = gold }.clip(RoundedCornerShape(MekaRadius.pill))
+            .background(if (gold) Meka.colors.accent.copy(alpha = 0.16f) else Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
     )
 }
 
+/** A card's button: its first ([primary]) filled in the strong ink, or in [gold] when it leads its sheet (Edit's Done). */
 @Composable
-private fun CardButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun CardButton(label: String, primary: Boolean, modifier: Modifier, gold: Boolean = ListsGold.CARD_BUTTON_IS_GOLD, onClick: () -> Unit) {
+    val ink = if (!primary) Meka.colors.textPrimary else if (gold) Meka.colors.onAccent else Meka.colors.background
     Text(
-        label, style = MekaType.captionStrong, color = if (primary) Meka.colors.onAccent else Meka.colors.textPrimary,
+        label, style = MekaType.captionStrong, color = ink,
         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = modifier.clip(RoundedCornerShape(MekaRadius.m)).background(if (primary) Meka.colors.accent else Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button, onClick = onClick).minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs)
+        modifier = modifier.clip(RoundedCornerShape(MekaRadius.m)).background(if (primary) listInk(gold) else Meka.colors.surfaceRaised)
+            .clickable(role = Role.Button, onClick = onClick).semantics { litGold = primary && gold }.minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs)
             .testTag("renewal-button-$label"),
     )
 }
@@ -275,13 +283,13 @@ private fun RenewalEditSheet(item: RenewalItem, core: MekaCore, act: (suspend ()
                         AnimatedVisibility(row == r.key, enter = unfold(), exit = fold()) {
                             Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                                 when (r.key) {
-                                    RenewalEditKey.REPEATS -> ChipLine { RenewalRules.REPEATS.forEach { rp -> Chip(RenewalRules.repeatLabel(rp), now.repeats == rp) { act { core.setRenewalRepeat(now.id, rp) } } } }
-                                    RenewalEditKey.REMIND -> ChipLine { RenewalRules.LEAD_CHOICES.forEach { c -> Chip(c.label, c.days == now.leadDays) { c.days?.let { d -> act { core.setRenewalLead(now.id, d) } } } } }
+                                    RenewalEditKey.REPEATS -> ChipLine { RenewalRules.REPEATS.forEach { rp -> ListChip(RenewalRules.repeatLabel(rp), now.repeats == rp) { act { core.setRenewalRepeat(now.id, rp) } } } }
+                                    RenewalEditKey.REMIND -> ChipLine { RenewalRules.LEAD_CHOICES.forEach { c -> ListChip(c.label, c.days == now.leadDays) { c.days?.let { d -> act { core.setRenewalLead(now.id, d) } } } } }
                                     RenewalEditKey.CANCEL_BY -> ChipLine {
                                         val current = now.cancelByDay?.let { (now.dueDay - it).toInt() }
-                                        RenewalRules.CANCEL_CHOICES.forEach { c -> Chip(c.label, c.days == current) { act { core.setRenewalCancelBy(now.id, c.days) } } }
+                                        RenewalRules.CANCEL_CHOICES.forEach { c -> ListChip(c.label, c.days == current) { act { core.setRenewalCancelBy(now.id, c.days) } } }
                                     }
-                                    RenewalEditKey.KIND -> ChipLine { RenewalRules.KINDS.forEach { k -> Chip(RenewalRules.kindLabel(k), k == now.kind) { act { core.setRenewalKind(now.id, k) } } } }
+                                    RenewalEditKey.KIND -> ChipLine { RenewalRules.KINDS.forEach { k -> ListChip(RenewalRules.kindLabel(k), k == now.kind) { act { core.setRenewalKind(now.id, k) } } } }
                                     RenewalEditKey.COST -> {
                                         Field("Cost, e.g. 9.99") { text ->
                                             costError = RenewalRules.costError(text)
@@ -305,7 +313,7 @@ private fun RenewalEditSheet(item: RenewalItem, core: MekaCore, act: (suspend ()
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    CardButton(RenewalBoardRules.SAVE, primary = true, Modifier.weight(1f)) { onClose() }
+                    CardButton(RenewalBoardRules.SAVE, primary = true, Modifier.weight(1f), gold = ListsGold.EDIT_DONE_IS_GOLD) { onClose() }
                     Text(
                         RenewalBoardRules.DELETE, style = MekaType.captionStrong, color = Meka.colors.critical, textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onDelete() }

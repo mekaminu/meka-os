@@ -38,6 +38,9 @@ import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.today.SectionLabel
 import os.meka.android.today.ShopModeScreen
 import os.meka.core.domain.ShopModeRules
+import os.meka.android.ask.litGold
+import os.meka.android.designsystem.lightCardEdge
+import os.meka.core.domain.ListsGold
 import os.meka.core.domain.ShoppingItem
 import os.meka.core.domain.ShoppingRules
 import os.meka.core.domain.ShoppingView
@@ -59,9 +62,9 @@ internal fun LazyListScope.shopping(v: ShoppingView, emptyLine: String?, core: M
             Text(v.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
             if (ShopModeRules.offer(v.toBuy.size + v.got.size)) {
                 Text(
-                    ShopModeRules.OPEN, style = MekaType.caption, color = Meka.colors.accent,
+                    ShopModeRules.OPEN, style = MekaType.caption, color = listInk(ListsGold.LINK_IS_GOLD),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { haptics.light(); shopping = true }
-                        .minTouch().padding(horizontal = MekaSpace.xs),
+                        .semantics { litGold = ListsGold.LINK_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs),
                 )
             }
         }
@@ -80,9 +83,9 @@ internal fun LazyListScope.shopping(v: ShoppingView, emptyLine: String?, core: M
             Row(Modifier.animateItem().fillMaxWidth().padding(start = LIST_CARD_INSET, top = MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Got", Modifier.weight(1f))
                 Text(
-                    "Clear", style = MekaType.caption, color = Meka.colors.accent,
+                    "Clear", style = MekaType.caption, color = listInk(ListsGold.LINK_IS_GOLD),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { act { core.clearGotShopping() } }
-                        .minTouch().padding(horizontal = MekaSpace.xs),
+                        .semantics { litGold = ListsGold.LINK_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs),
                 )
             }
         }
@@ -95,7 +98,7 @@ private fun ShoppingRow(s: ShoppingItem, core: MekaCore, act: (suspend () -> Uni
     val haptics = rememberMekaHaptics()
     // Walk-through 2026-11-22 A17: each thing to buy is its own card, as Renewals' are, not bare text on the page.
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag(LIST_ROW_CARD_TAG)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag(LIST_ROW_CARD_TAG)
             .padding(start = LIST_CARD_INSET, end = MekaSpace.xs, top = MekaSpace.xxs, bottom = MekaSpace.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -107,7 +110,7 @@ private fun ShoppingRow(s: ShoppingItem, core: MekaCore, act: (suspend () -> Uni
                     if (s.got) { haptics.tick(); act { core.putBackShopping(s.id) } } else { haptics.light(); act { core.gotShopping(s.id) } }
                 },
             contentAlignment = Alignment.Center,
-        ) { TickRing(s.got, Modifier.size(TickSize.DRAWN)) }
+        ) { TickRing(s.got, Modifier.size(TickSize.DRAWN), gold = ListsGold.TICK_IS_GOLD) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(s.title, style = MekaType.body, color = if (s.got) Meka.colors.textTertiary else Meka.colors.textPrimary)
             s.meta?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }

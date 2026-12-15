@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import os.meka.android.designsystem.MekaMotion
 import os.meka.core.domain.HomeUpkeepRules
+import os.meka.core.domain.ListsGold
 import os.meka.core.domain.HomeUpkeepView
 import os.meka.core.domain.UpkeepRow
 import os.meka.core.domain.CarRules
@@ -255,12 +256,12 @@ internal fun AddRenewal(today: Long, add: (NewRenewal) -> Unit) {
         AnimatedVisibility(title.isNotBlank(), enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 KindChips(kind) { kind = it; repeat = RenewalRules.defaultRepeat(it) }
-                ChipRow(null) { Chip(RenewalRules.dueButton(due, today), true) { picking = true } }
-                ChipRow("Repeats") { RenewalRules.REPEATS.forEach { rp -> Chip(RenewalRules.repeatLabel(rp), repeat == rp) { repeat = rp } } }
+                ChipRow(null) { ListChip(RenewalRules.dueButton(due, today), true) { picking = true } }
+                ChipRow("Repeats") { RenewalRules.REPEATS.forEach { rp -> ListChip(RenewalRules.repeatLabel(rp), repeat == rp) { repeat = rp } } }
                 Field("Cost (optional), e.g. 9.99", value = cost, onValue = { cost = it; error = null }) { submit() }
                 error?.let { Text(it, style = MekaType.caption, color = Meka.colors.critical) }
-                ChipRow("Cancel by") { RenewalRules.CANCEL_CHOICES.forEach { c -> Chip(c.label, cancelBy == c.days) { cancelBy = c.days } } }
-                Action("Add") { submit() }
+                ChipRow("Cancel by") { RenewalRules.CANCEL_CHOICES.forEach { c -> ListChip(c.label, cancelBy == c.days) { cancelBy = c.days } } }
+                Action("Add", gold = ListsGold.SHEET_ADD_IS_GOLD) { submit() }
             }
         }
     }
@@ -271,7 +272,7 @@ private fun checkCost(text: String): String? = RenewalRules.costError(text)
 
 @Composable
 private fun KindChips(current: ObligationKind, choose: (ObligationKind) -> Unit) {
-    ChipRow("Kind") { RenewalRules.KINDS.forEach { k -> Chip(RenewalRules.kindLabel(k), k == current) { choose(k) } } }
+    ChipRow("Kind") { RenewalRules.KINDS.forEach { k -> ListChip(RenewalRules.kindLabel(k), k == current) { choose(k) } } }
 }
 
 /** An optional caption over a scrolling row of chips. */

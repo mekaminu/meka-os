@@ -57,7 +57,9 @@ import os.meka.core.domain.RenewalRepeat
 import os.meka.core.domain.ShoppingRules
 import os.meka.core.domain.ListsPageRules
 import os.meka.core.domain.PromiseItem
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
+import os.meka.android.ask.LitGoldKey
 import os.meka.core.domain.SomedayKind
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
@@ -147,6 +149,7 @@ class ListsScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "Lists")
         assertTabsWhole(name)
+        assertOneGold(name)
         if (tab == ListTab.WAITING && fill == Fill.MANY) assertRowsUnderHeadings(name)
         if (fill != Fill.EMPTY && tab != ListTab.RENEWALS) assertRowsInCards(name, titles(tab, fill))
         when {
@@ -251,6 +254,7 @@ class ListsScreensTest {
         val field = hasContentDescription(hint) and hasSetTextAction()
         reach(name, field, "\"$hint\" field")[0].performTextInput(text)
         turns(500)
+        if (hint != ShoppingRules.ADD_HINT) assertSheetGold(name) // shopping's field adds on Done, with no button
         compose.onAllNodes(field)[0].performImeAction()
     }
 
@@ -296,6 +300,7 @@ class ListsScreensTest {
         tap(name, p.title, hasText(p.title))
         until { compose.onAllNodes(hasText("Kept") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, "Delete")
+        if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things on an opened promise beside + Add")
         assertTouchTargets(name)
         val meta = p.meta
         tap(name, "Change the day: Today", hasText(ListRules.PROMISE_CHOICES.first().label))
@@ -376,6 +381,17 @@ class ListsScreensTest {
             if (sheetOpen()) fail("$name: choosing $choice didn't close the sheet")
             if (compose.onAllNodes(hasContentDescription(showing(choice))).fetchSemanticsNodes().isEmpty()) fail("$name: the row doesn't say $choice")
         }
+        // Week 8 A15: a renewal opened in place has no gold of its own; its first button is filled in the strong ink.
+        val insurance = hasContentDescription("Car insurance", substring = true)
+        val edit = hasTestTag("renewal-button-${RenewalBoardRules.EDIT}")
+        tap(name, "Car insurance", insurance)
+        until { compose.onAllNodes(edit).fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodes(edit).fetchSemanticsNodes().isEmpty()) fail("$name: a tap didn't open Car insurance")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("lists", "cover-dark-renewal-open"))
+        if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things on an opened renewal beside + Add")
+        assertTouchTargets(name)
+        tap(name, "Car insurance", insurance)
+        until { compose.onAllNodes(edit).fetchSemanticsNodes().isEmpty() }
         choose("Coming up", "Done")
         reach(name, hasText("Nothing renewed off the list", substring = true), "Done tab's line")
         if (compose.onAllNodes(hasText("Car insurance")).fetchSemanticsNodes().isNotEmpty()) fail("$name: Done still shows Car insurance")
@@ -427,6 +443,30 @@ class ListsScreensTest {
             val inset = (word.left - card.left) / px
             if (inset < 15f) fail("$name: \"$title\" starts ${inset.toInt()} dp from its card's edge, not 16")
         }
+    }
+
+    private fun marked(gold: Boolean, within: String? = null) = compose.onAllNodes(
+        SemanticsMatcher.expectValue(LitGoldKey, gold).let { if (within == null) it else it and hasAnyAncestor(hasTestTag(within)) },
+        useUnmergedTree = true,
+    ).fetchSemanticsNodes()
+
+    /**
+     * Found and fixing, week 8, A15: + Add is the page's one gold thing ([os.meka.core.domain.ListsGold]); the due line,
+     * the five tabs, the due rows, Renewals' badges, Shop mode and an opened row's actions are checked and in ink.
+     */
+    private fun assertOneGold(name: String) {
+        val adds = compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (adds != 1) fail("$name: $adds gold + Add")
+        ScreenShots.assertOneGoldAdd(compose, name)
+        // The due line and the five tabs at least.
+        if (marked(false).size < ListTab.entries.size + 1) fail("$name: only ${marked(false).size} things on Lists checked for gold")
+    }
+
+    /** + Add's sheet with something typed: the form's Add is its one gold thing; the choice, the chips and Close are in ink. */
+    private fun assertSheetGold(name: String) {
+        val gold = marked(true, LIFE_ADD_SHEET_TAG).map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: "?" }
+        if (gold != listOf("Add")) fail("$name: gold on + Add's sheet: $gold, not its Add alone")
+        if (marked(false, LIFE_ADD_SHEET_TAG).size < 3) fail("$name: + Add's chips and Close aren't checked for gold")
     }
 
     /** All five tabs, each label whole inside its slot (TabLabelCut, set from the label's own layout). */

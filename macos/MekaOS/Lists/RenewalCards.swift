@@ -97,9 +97,9 @@ private struct RenewalCardView: View {
                     VStack(alignment: .trailing, spacing: MekaSpace.xxs) {
                         if let cost = card.cost { Text(cost).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary) }
                         Text(card.badge).font(MekaType.micro)
-                            .foregroundStyle(card.warn ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(card.warn ? palette.listInk(ListsGold.shared.BADGE_IS_GOLD) : palette.textSecondary)
                             .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                            .background(Capsule().fill(card.warn ? palette.accent.opacity(0.16) : palette.surfaceRaised))
+                            .background(Capsule().fill(card.warn && ListsGold.shared.BADGE_IS_GOLD ? palette.accent.opacity(0.16) : palette.surfaceRaised))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,8 +114,8 @@ private struct RenewalCardView: View {
                     HStack(spacing: MekaSpace.xs) {
                         ForEach(card.tiles, id: \.label) { t in
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(t.label.uppercased()).font(MekaType.micro).foregroundStyle(palette.textTertiary)
-                                Text(t.value).font(MekaType.metaStrong).foregroundStyle(t.warn ? palette.accent : palette.textPrimary).lineLimit(1)
+                                Text(t.label.uppercased()).font(MekaType.micro).foregroundStyle(t.warn ? palette.textPrimary : palette.textTertiary)
+                                Text(t.value).font(MekaType.metaStrong).foregroundStyle(palette.listInk(t.warn && ListsGold.shared.BADGE_IS_GOLD)).lineLimit(1)
                             }
                             .padding(MekaSpace.xs)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,6 +149,7 @@ private struct RenewalCardView: View {
         }
         .padding(MekaSpace.m)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surface))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .sheet(isPresented: $editing) {
             RenewalEditSheet(id: card.id, palette: palette) { editing = false } onDelete: {
                 let id = card.id
@@ -161,10 +162,10 @@ private struct RenewalCardView: View {
     private func cardButton(_ label: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.captionStrong)
-                .foregroundStyle(primary ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(primary ? palette.background : palette.textPrimary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity).padding(.vertical, MekaSpace.xs)
-                .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(primary ? palette.accent : palette.surfaceRaised))
+                .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(primary ? palette.listInk(ListsGold.shared.CARD_BUTTON_IS_GOLD) : palette.surfaceRaised))
                 .contentShape(Rectangle())
         }
         .buttonStyle(MekaPressStyle())

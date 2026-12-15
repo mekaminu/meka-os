@@ -240,7 +240,7 @@ struct PayLinkField: View {
                     .onChange(of: text) { bad = false }
                 if item.payLink != nil {
                     Button("Remove") { save("") }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD))
                 }
             }
             Text(line).font(MekaType.caption).foregroundStyle(bad ? palette.critical : palette.textTertiary)

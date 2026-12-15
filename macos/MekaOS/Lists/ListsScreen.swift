@@ -31,7 +31,7 @@ enum ListTab: Int, CaseIterable, Identifiable {
 /// (the renewals and bills radar, `RenewalsSection.swift`) and Shopping (the shared list, `ShoppingSection.swift`), synced
 /// with the Fold. A segmented control switches lists; clicking a row unfolds its actions (date presets are menus, as
 /// rule 7 allows). "Got it" and "Do it now" make the row leave like a completion. Due chases and reviews are lit in the
-/// accent colour. Nothing is chased, decided or promoted for you. Reduce Motion: cross-fades only.
+/// strong ink (`ListsGold`: + Add is the page's one gold). Nothing is chased, decided or promoted for you. Reduce Motion: cross-fades only.
 struct ListsScreen: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -58,7 +58,7 @@ struct ListsScreen: View {
                     if adding { addForm(page) }
                     Text(model.lists.map { ListsPageRules.shared.summary(view: $0) } ?? ListsPageRules.shared.NOTHING_DUE)
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(model.lists?.dueLine != nil ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(model.lists?.dueLine != nil ? palette.listInk(ListsGold.shared.DUE_LINE_IS_GOLD) : palette.textSecondary)
                         .contentTransition(.opacity)
                         .staggeredAppear(1)
                     // A blank page says it once, in the line above (walk-through 2026-11-22, A15): no "None" tiles under it.
@@ -122,9 +122,9 @@ struct ListsScreen: View {
                         addChoice = key
                     } label: {
                         Text(c.label).font(MekaType.caption).lineLimit(1)
-                            .foregroundStyle(addChoice == key ? palette.onAccent : palette.textPrimary)
+                            .foregroundStyle(addChoice == key ? palette.background : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                            .background(Capsule().fill(addChoice == key ? palette.accent : palette.surfaceRaised))
+                            .background(Capsule().fill(addChoice == key ? palette.listInk(ListsGold.shared.SHEET_CHOICE_IS_GOLD) : palette.surfaceRaised))
                     }
                     .buttonStyle(MekaPressStyle())
                     .help(c.hint)
@@ -316,7 +316,7 @@ struct ListRowView<Details: View>: View {
                     Text(title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                     if let meta {
                         // A new date (a chase moved, a renewal rolled on) slides up into place.
-                        Text(meta).font(MekaType.itemMeta).foregroundStyle(due ? palette.accent : palette.textSecondary)
+                        Text(meta).font(MekaType.itemMeta).foregroundStyle(due ? palette.listInk(ListsGold.shared.ROW_DUE_IS_GOLD) : palette.textSecondary)
                             .id(meta)
                             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.push(from: .bottom).combined(with: .opacity))
                     }
@@ -481,6 +481,11 @@ private struct AddDecisionRow: View {
 
 extension View {
     func rowActions(_ palette: MekaPalette) -> some View {
-        buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+        buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD))
     }
+}
+
+extension MekaPalette {
+    /// The accent where `ListsGold` says gold, else the page's strong ink.
+    func listInk(_ gold: Bool) -> Color { gold ? accent : textPrimary }
 }

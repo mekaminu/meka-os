@@ -145,7 +145,7 @@ private fun ShopModeRow(r: ShopRow, modifier: Modifier, onTap: () -> Unit) {
             .padding(vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TickRing(r.done, Modifier.size(32.dp).clip(CircleShape))
+        TickRing(r.done, Modifier.size(32.dp).clip(CircleShape), gold = os.meka.core.domain.ListsGold.TICK_IS_GOLD)
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(r.text, style = MekaType.nowTitle, color = if (r.done) Meka.colors.textTertiary else Meka.colors.textPrimary)
