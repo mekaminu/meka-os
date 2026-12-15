@@ -12,15 +12,15 @@ class GoalsPageGoldTest {
     @Test
     fun exactlyOneOfTheTwoIsEverGold() {
         listOf(null, offer(true), offer(false)).forEach { o ->
-            assertEquals(1, listOf(GoalsPageGold.importAddIsGold(o), GoalsPageGold.newHabitIsGold(o)).count { it })
+            assertEquals(1, listOf(GoalsPageGold.importAddIsGold(o), GoalsPageGold.habitAddIsGold(o)).count { it })
         }
     }
 
     @Test
     fun aCourseThatCanBeReadTakesTheGold() {
         assertTrue(GoalsPageGold.importAddIsGold(offer(true)))
-        assertTrue(GoalsPageGold.newHabitIsGold(null))
-        assertTrue(GoalsPageGold.newHabitIsGold(offer(false)))
+        assertTrue(GoalsPageGold.habitAddIsGold(null))
+        assertTrue(GoalsPageGold.habitAddIsGold(offer(false)))
     }
 
     @Test

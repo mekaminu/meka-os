@@ -169,7 +169,7 @@ fun GoalsRoute(core: MekaCore) {
         importOffer = runCatching { core.studyImportOffer(t) }.getOrNull()
     }
     // Week 8, A15: the page's one gold is the import card's Add while a readable course waits, else + New habit.
-    val habitGold = GoalsPageGold.newHabitIsGold(importOffer.takeIf { importText != null })
+    val habitGold = GoalsPageGold.habitAddIsGold(importOffer.takeIf { importText != null })
     // Walk-through 2026-11-15 A17: on the open Fold Goals sits in the same centred 600 dp column as Study, Habits and
     // Fasting (it ran edge to edge, the fasting card's › ~1,700 px from its words); folded it fills the width as before.
     Box(Modifier.fillMaxSize().background(Meka.colors.background), contentAlignment = Alignment.TopCenter) {

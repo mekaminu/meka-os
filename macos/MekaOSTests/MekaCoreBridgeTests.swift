@@ -4145,9 +4145,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(CalendarsGold.shared.reconnectIsGold(endedBefore: 1))
         XCTAssertFalse(CalendarsGold.shared.anyGoldBesideLead())
         XCTAssertFalse(LifePageRules.shared.QUIET_ADD_IS_GOLD)
-        XCTAssertFalse(GoalsPageGold.shared.newHabitIsGold(offer: offer))
-        XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: bad))
-        XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: nil))
+        XCTAssertFalse(GoalsPageGold.shared.habitAddIsGold(offer: offer))
+        XCTAssertTrue(GoalsPageGold.shared.habitAddIsGold(offer: bad))
+        XCTAssertTrue(GoalsPageGold.shared.habitAddIsGold(offer: nil))
         XCTAssertFalse(GoalsPageGold.shared.LINK_IS_GOLD)
         XCTAssertFalse(GoalsPageGold.shared.RING_IS_GOLD)
     }

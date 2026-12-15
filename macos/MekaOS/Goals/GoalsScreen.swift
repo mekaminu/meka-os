@@ -20,7 +20,7 @@ struct GoalsScreen: View {
     static let timings: [HabitTiming] = [.morning, .afternoon, .evening, .anytime]
 
     /// + New habit is the page's one gold unless the import card's Add has it.
-    private var habitGold: Bool { GoalsPageGold.shared.newHabitIsGold(offer: model.studyImportText == nil ? nil : model.studyImport) }
+    private var habitGold: Bool { GoalsPageGold.shared.habitAddIsGold(offer: model.studyImportText == nil ? nil : model.studyImport) }
 
     var body: some View {
         ScrollView {

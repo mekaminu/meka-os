@@ -12,8 +12,11 @@ object GoalsPageGold {
     /** The import card's Add: gold whenever it is there, which is only for a course that can be read. */
     fun importAddIsGold(offer: StudyImportOffer?): Boolean = offer?.ok == true
 
-    /** + New habit: the page's gold unless the import card's Add has it. */
-    fun newHabitIsGold(offer: StudyImportOffer?): Boolean = !importAddIsGold(offer)
+    /**
+     * + New habit: the page's gold unless the import card's Add has it. Never name a core function new…, copy… or init…:
+     * Kotlin/Native exports those to Swift as doNew…, so the Mac can't find them.
+     */
+    fun habitAddIsGold(offer: StudyImportOffer?): Boolean = !importAddIsGold(offer)
 
     /** The import card's line when the link can't be read. */
     const val REFUSED_IS_GOLD = false
