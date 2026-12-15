@@ -302,4 +302,13 @@ class NeedsYouGroupsTest {
         assertTrue(MailThinRowRules.hasLines(plain.copy(note = "Note to self · a link")))
         assertTrue(MailThinRowRules.hasLines(plain.copy(security = "From the real bank")))
     }
+
+    @Test fun theEmptyLineAndComingUpStayOutOfABoxedPage() {
+        // Walk-through 2026-12-13 A10: "Nothing to decide / Still waiting on you: …" only where no box is shown.
+        assertTrue(R.clearShown(0))
+        assertFalse(R.clearShown(1))
+        assertFalse(R.clearShown(3))
+        // To decide holds decisions only: Coming up's reminder isn't drawn in its box.
+        assertFalse(R.DECIDE_HOLDS_COMING_UP)
+    }
 }

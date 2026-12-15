@@ -73,7 +73,7 @@ class NeedsYouApprovalScreensTest {
                     NeedsYouHead(NeedsYouLayoutRules.head(NeedsYouLayoutRules.DECIDE_HEAD, 2))
                     val both = listOf(trade, payment)
                     both.forEachIndexed { i, a ->
-                        NeedsYouDecideShell(NeedsYouDecideRules.approval(a, noted = NeedsYouDecideRules.lockNoted(i, both.size)), onYes = { taps += "approve:${a.id}" }, onNo = { taps += "decline:${a.id}" })
+                        NeedsYouDecideShell(NeedsYouDecideRules.approvalAt(a, ApprovalRules.LOCK_FOLD, i, both.size), onYes = { taps += "approve:${a.id}" }, onNo = { taps += "decline:${a.id}" })
                     }
                 }
             }
@@ -86,12 +86,15 @@ class NeedsYouApprovalScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         listOf("TO DECIDE · 2", "Buy 0.05 BTC", "Trade · Kestrel · Asked 21:40 · expires in 14 min", "At market, about £2,100",
-            "Stop at £39,000", "Pay £12.50 for the school trip", "From your current account", ApprovalRules.LOCK_FOLD,
+            "Stop at £39,000", "Pay £12.50 for the school trip", "From your current account", ApprovalRules.LOCK_EACH_FOLD,
         ).forEach { if (!onScreen(it)) fail("$name: $it is missing") }
         if (onScreen("TRADE · KESTREL")) fail("$name: the label still shouts in capitals")
         // Walk-through 2026-11-22 A15: the fingerprint note sat under both approvals; it is said once, under the last.
-        val notes = ScreenShots.texts(compose).count { os.meka.core.domain.DateGlue.plain(it) == os.meka.core.domain.DateGlue.plain(ApprovalRules.LOCK_FOLD) }
-        if (notes != 1) fail("$name: \"${ApprovalRules.LOCK_FOLD}\" is said $notes times, not once")
+        // Week 8, A10 (g1a 3): said once, it is said for both ("Each approval…"), never "Approving needs…" as if only the
+        // £12.50 payment above it needed the fingerprint.
+        val notes = ScreenShots.texts(compose).count { os.meka.core.domain.DateGlue.plain(it) == os.meka.core.domain.DateGlue.plain(ApprovalRules.LOCK_EACH_FOLD) }
+        if (notes != 1) fail("$name: \"${ApprovalRules.LOCK_EACH_FOLD}\" is said $notes times, not once")
+        if (onScreen(ApprovalRules.LOCK_FOLD)) fail("$name: \"${ApprovalRules.LOCK_FOLD}\" reads as if only the last approval needs it")
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 2) fail("$name: not two cards")
         ScreenShots.assertEachOneLine(compose, name, listOf(ApprovalRules.APPROVE, ApprovalRules.DECLINE))
         ScreenShots.assertNothingCutUnder(compose, name, NEEDS_YOU_DECIDE_TAG)

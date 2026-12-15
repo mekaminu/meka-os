@@ -29,7 +29,7 @@ import os.meka.core.facade.MekaCore
  * cross-fade.
  */
 @Composable
-internal fun ApprovalCardView(card: ApprovalCard, core: MekaCore, say: (String) -> Unit, modifier: Modifier = Modifier, noted: Boolean = true) {
+internal fun ApprovalCardView(card: ApprovalCard, core: MekaCore, say: (String) -> Unit, modifier: Modifier = Modifier, noted: Boolean = true, of: Int = 1) {
     val haptics = rememberMekaHaptics()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -72,7 +72,8 @@ internal fun ApprovalCardView(card: ApprovalCard, core: MekaCore, say: (String) 
     // The approved Needs you look, slice 5: the compact TO DECIDE card (icon, title over "Trade · Kestrel · Asked 21:40 ·
     // expires in 14 min", lit when urgent; what would happen kept whole; Approve · Decline; the fingerprint note, under the last approval only).
     NeedsYouDecideShell(
-        remember(card, noted) { NeedsYouDecideRules.approval(card, ApprovalRules.LOCK_FOLD, noted) },
+        // Walk-through 2026-12-13 A10: under the last of several it reads "Each approval needs your fingerprint".
+        remember(card, noted, of) { NeedsYouDecideRules.approval(card, NeedsYouDecideRules.lockNote(ApprovalRules.LOCK_FOLD, of), noted) },
         onYes = approve, onNo = decline,
         modifier = modifier.testTag("approval-${card.id}"),
     )

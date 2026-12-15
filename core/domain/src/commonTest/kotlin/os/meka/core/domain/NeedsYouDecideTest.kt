@@ -151,6 +151,13 @@ class NeedsYouDecideTest {
         assertEquals(null, NeedsYouDecideRules.approval(a, noted = false).note)
         assertEquals(listOf(false, true), (0..1).map { NeedsYouDecideRules.lockNoted(it, 2) })
         assertTrue(NeedsYouDecideRules.lockNoted(0, 1))
+        // Walk-through 2026-12-13 A10 (g1a 3): said once under the last, it is said for every approval above it too.
+        assertEquals(ApprovalRules.LOCK_FOLD, NeedsYouDecideRules.lockNote(ApprovalRules.LOCK_FOLD, 1))
+        assertEquals("Each approval needs your fingerprint", NeedsYouDecideRules.lockNote(ApprovalRules.LOCK_FOLD, 2))
+        assertEquals("Each approval needs Touch ID", NeedsYouDecideRules.lockNote(ApprovalRules.LOCK_MAC, 3))
+        assertEquals(listOf(null, ApprovalRules.LOCK_EACH_FOLD),
+            (0..1).map { NeedsYouDecideRules.approvalAt(a, ApprovalRules.LOCK_FOLD, it, 2).note })
+        assertEquals(ApprovalRules.LOCK_MAC, NeedsYouDecideRules.approvalAt(a, ApprovalRules.LOCK_MAC, 0, 1).note)
         assertTrue(c.spoken.endsWith("expires in 14 min. ${ApprovalRules.APPROVE} with your fingerprint, ${ApprovalRules.DECLINE}."))
         assertEquals(NeedsYouDecideIcon.PAYMENT, NeedsYouDecideRules.approval(a.copy(kind = ApprovalKind.PAYMENT)).icon)
         assertEquals(NeedsYouDecideIcon.SHARE, NeedsYouDecideRules.approval(a.copy(kind = ApprovalKind.SHARE)).icon)

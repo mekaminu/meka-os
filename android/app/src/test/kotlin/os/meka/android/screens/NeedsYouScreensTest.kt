@@ -61,8 +61,8 @@ import kotlin.test.fail
 /**
  * The quality gate, slice 6 (build plan: "the same shots for every other screen, Needs you next"): the Needs you tab on
  * the Fold's cover screen (the stack alone) and inner screen (the stack beside the task's detail), empty, with one card
- * and with a full stack (two overdue tasks, one due today with no time planned, a renewal due from Lists, a reminder
- * under Coming up), Dark and Light. Saved under `needs-you/` (the `fold-screens` artifact, then the `screens` branch's
+ * and with a full stack (two overdue tasks, one due today with no time planned, a renewal due from Lists, and a reminder
+ * due tomorrow that stays out of To decide), Dark and Light. Saved under `needs-you/` (the `fold-screens` artifact, then the `screens` branch's
  * docs/screens/fold/needs-you/) and read for nonsense on screen and for card titles cut before they can be read.
  * Invented tasks only (rule 13).
  */
@@ -154,10 +154,11 @@ class NeedsYouScreensTest {
                 ScreenShots.assertShows(compose, name, "↑ Open")
             }
         }
-        // Under a stack, the next reminder is in view (Coming up), not a blank page.
+        // Walk-through 2026-12-13 A10 (g1a 7): To decide holds decisions only; the reminder due tomorrow (Coming up) is
+        // no longer drawn in its box under the stack.
         if (fill == Fill.MANY) {
-            ScreenShots.assertShows(compose, name, NeedsYouMeanwhileRules.COMING_LABEL.uppercase())
-            ScreenShots.assertShows(compose, name, "Check the passport dates")
+            if (shows(hasText(NeedsYouMeanwhileRules.COMING_LABEL.uppercase()))) fail("$name: Coming up is still inside To decide")
+            if (shows(hasText("Check the passport dates"))) fail("$name: the reminder due tomorrow is still inside To decide")
         }
         return core
     }
@@ -348,7 +349,7 @@ class NeedsYouScreensTest {
      * Works by hand, Needs you (the full stack on the cover screen): every button and tick answers a 48 dp touch;
      * ← Tomorrow moves the top card's task to tomorrow and the next card rises; To a day… unfolds its day chips (each a
      * 48 dp touch) and a chip puts the task on that day, off the stack; ↑ Open opens the task's detail and Close shuts
-     * it; Done → finishes the task; a reminder under Coming up opens its task.
+     * it; Done → finishes the task.
      */
     private fun needsYouByHand(core: MekaCore) {
         val name = "needs-you-by-hand"
@@ -378,8 +379,6 @@ class NeedsYouScreensTest {
         until { !inStack(core, third.id) }
         if (inStack(core, third.id)) fail("$name: ${third.yesLabel} → left \"${third.title}\" on the stack")
 
-        tap(name, "Check the passport dates", hasText("Check the passport dates"))
-        openedThenClosed(name, "Check the passport dates")
         assertTouchTargets(name)
         ScreenShots.reshootAfterHand(compose, "needs-you", "cover-dark-by-hand") // Walk-through 2026-11-08 A20: three cards dealt with
     }
@@ -425,7 +424,7 @@ class NeedsYouScreensTest {
     fun innerManyLight() { shoot("inner-light-many", Fill.MANY, ThemeChoice.LIGHT) }
 
     /**
-     * The approved look on the open Fold: two columns while no task is open, To decide (the stack) and Coming up on the
+     * The approved look on the open Fold: two columns while no task is open, To decide (the stack) on the
      * left, FYI and mail on the right (here its quiet line, as nothing is FYI or tidied), never the old empty
      * "Select something" pane; ↑ Open turns it back into the list beside the task's detail.
      */

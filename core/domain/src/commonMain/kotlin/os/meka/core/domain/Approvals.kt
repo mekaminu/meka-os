@@ -176,6 +176,9 @@ object ApprovalRules {
     /** Under the card's title on each app: what Approve will ask for. */
     const val LOCK_FOLD = "Approving needs your fingerprint"
     const val LOCK_MAC = "Approving needs Touch ID"
+    /** The same note under the last of several approvals, said for all of them ([NeedsYouDecideRules.lockNote]). */
+    const val LOCK_EACH_FOLD = "Each approval needs your fingerprint"
+    const val LOCK_EACH_MAC = "Each approval needs Touch ID"
     /** The system prompt's reason line (BiometricPrompt's subtitle; LocalAuthentication's reason). */
     fun promptReason(card: ApprovalCard): String = "Approve ${card.title.take(60)}"
     /** When this device can't take a fingerprint at all. */

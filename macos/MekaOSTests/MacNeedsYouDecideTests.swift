@@ -61,6 +61,15 @@ final class MacNeedsYouDecideTests: XCTestCase {
         XCTAssertNil(NeedsYouDecideRules.shared.approval(card: a, lock: ApprovalRules.shared.LOCK_MAC, noted: false).note)
         XCTAssertFalse(NeedsYouDecideRules.shared.lockNoted(index: 0, count: 2))
         XCTAssertTrue(NeedsYouDecideRules.shared.lockNoted(index: 1, count: 2))
+        // Walk-through 2026-12-13 A10: said once, under the last of two, it is said for both.
+        XCTAssertNil(NeedsYouDecideRules.shared.approvalAt(card: a, lock: ApprovalRules.shared.LOCK_MAC, index: 0, count: 2).note)
+        XCTAssertEqual(NeedsYouDecideRules.shared.approvalAt(card: a, lock: ApprovalRules.shared.LOCK_MAC, index: 1, count: 2).note,
+                       "Each approval needs Touch ID")
+        XCTAssertEqual(NeedsYouDecideRules.shared.approvalAt(card: a, lock: ApprovalRules.shared.LOCK_MAC, index: 0, count: 1).note,
+                       ApprovalRules.shared.LOCK_MAC)
+        XCTAssertTrue(NeedsYouGroupRules.shared.clearShown(boxes: 0))
+        XCTAssertFalse(NeedsYouGroupRules.shared.clearShown(boxes: 2))
+        XCTAssertFalse(NeedsYouGroupRules.shared.DECIDE_HOLDS_COMING_UP)
         XCTAssertNil(NeedsYouGroupRules.shared.cardTitle(title: MailRenewalRules.shared.TITLE, boxed: true))
         XCTAssertEqual(NeedsYouDecideCardView.symbol(c.icon), "chart.line.uptrend.xyaxis")
     }

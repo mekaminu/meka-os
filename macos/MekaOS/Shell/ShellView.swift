@@ -264,7 +264,8 @@ struct NeedsYouView: View {
                         box(group, facts: f, open: open, chats: chats)
                             .staggeredAppear(1 + i)
                     }
-                    if filter == .all { emptyState }
+                    // Walk-through 2026-12-13 A10: with any box shown the empty line and the habits under it stay off.
+                    if filter == .all { emptyState(clear: NeedsYouGroupRules.shared.clearShown(boxes: Int32(present.count))) }
                     // Likely-scam texts, greyed at the foot (Mac presentation pass, item 6).
                     if NeedsYouGroupRules.shared.shows(filter: filter, group: .messages) { ScamTextsView(palette: palette) }
                 }
@@ -414,8 +415,10 @@ struct NeedsYouView: View {
             NeedsYouStackView(palette: palette, leaveOut: listsCard?.id)
                 .environment(\.decideGold, NeedsYouGroupRules.shared.decisionGold(before: Int32(stackAt)))
             MailWorkingView(palette: palette)
-            // Under the stack, the next reminders (the gate's Needs you re-shot).
-            NeedsYouMeanwhileView(palette: palette, underStack: true)
+            // Walk-through 2026-12-13 A10 (g1a 7): To decide holds decisions only; Coming up's reminder stays out of its box.
+            if NeedsYouGroupRules.shared.DECIDE_HOLDS_COMING_UP {
+                NeedsYouMeanwhileView(palette: palette, underStack: true)
+            }
         }
         if let foot = afterWorkFoot {
             NeedsYouGroupFootView(line: foot, palette: palette) { model.showAfterWork = true }
@@ -424,9 +427,11 @@ struct NeedsYouView: View {
 
     /// Nothing to decide or answer: the breathing check ring beside a light line and what lands here (catalogue
     /// "Empty states"), what Navilife is doing with his mail, then what's coming (habits, Waiting on, renewals).
-    @ViewBuilder private var emptyState: some View {
+    /// [clear] false (a box is shown, walk-through 2026-12-13 A10): only what Navilife is doing with his mail.
+    @ViewBuilder private func emptyState(clear: Bool) -> some View {
         if model.needsYouCards.isEmpty && model.approvals.isEmpty && model.requests.isEmpty && model.triageChats.isEmpty && model.needsYouAsks == 0
             && schoolMail == nil {
+            if clear {
             HStack(spacing: MekaSpace.m) {
                 BreathingRingView(palette: palette, check: true)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -439,8 +444,9 @@ struct NeedsYouView: View {
             }
             .accessibilityElement(children: .combine)
             .staggeredAppear(1)
+            }
             MailWorkingView(palette: palette)
-            NeedsYouMeanwhileView(palette: palette)
+            if clear { NeedsYouMeanwhileView(palette: palette) }
         }
     }
 }

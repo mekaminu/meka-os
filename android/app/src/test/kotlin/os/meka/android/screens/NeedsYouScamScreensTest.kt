@@ -172,10 +172,11 @@ class NeedsYouScamScreensTest {
         if (onScreen(NeedsYouGroup.TIDIED.title)) fail("$name: the possible scam still brings a ${NeedsYouGroup.TIDIED.title} box")
         if (onScreen(MailScamListRules.headline(1).uppercase())) fail("$name: the boxed scam still has its own label")
         if (onScreen(MailScamListRules.LEAD.substringBefore(" ·"))) fail("$name: the boxed scam still spells out its buttons")
-        // Walk-through 2026-11-22 A9: the empty state beside the scam and the mail to answer says what still waits,
-        // never "Approvals, replies and decisions land here" as if nothing were pending.
-        reach(name, ScreenShots.plainText(NeedsYouStackRules.STILL_WAITING, substring = true), "the empty state's still-waiting line")
+        // Walk-through 2026-11-22 A9: never "Approvals, replies and decisions land here" beside a scam and mail to answer.
+        // Week 8, A10 (g1a 4): nor "Nothing to decide / Still waiting on you: …" loose under the boxes, repeating the header.
         if (onScreen(NeedsYouStackRules.EMPTY_CAPTION.substringBefore(" land"))) fail("$name: the empty state still says ${NeedsYouStackRules.EMPTY_CAPTION}")
+        if (onScreen(NeedsYouStackRules.STILL_WAITING)) fail("$name: \"${NeedsYouStackRules.STILL_WAITING} …\" is loose under the boxes")
+        if (onScreen(NeedsYouStackRules.NOTHING_TO_DECIDE)) fail("$name: \"${NeedsYouStackRules.NOTHING_TO_DECIDE}\" is loose under the boxes")
         // Walk-through 2026-12-01 A6: the scam is counted where it waits (the header's own "1 possible scam"), never as
         // tidied. Week 8, A4 (g1b 1): the Mail chip counts the mail to answer, the header's "1 mail", never the scam too.
         if (!onScreen("1 mail · 1 possible scam")) fail("$name: the header leaves the possible scam out")

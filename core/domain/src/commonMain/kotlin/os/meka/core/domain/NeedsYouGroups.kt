@@ -253,6 +253,22 @@ object NeedsYouGroupRules {
      */
     fun decisionGold(before: Int): Boolean = before == 0
 
+    /**
+     * Walk-through 2026-12-13 A10 (g1a 4, g1b 6): the empty state ("Nothing to decide / Still waiting on you: 2 emails to
+     * answer · 1 renewal · 1 possible scam to check") sat as a loose sentence under the boxes, saying again what the
+     * header and the boxes above it already say. It is drawn only while this column has no box at all ([boxes] = the
+     * groups shown in it), where it is the column's whole word; with any box shown it, and the habits and reminders
+     * under it, stay off.
+     */
+    fun clearShown(boxes: Int): Boolean = boxes == 0
+
+    /**
+     * Walk-through 2026-12-13 A10 (g1a 7): To decide holds decisions only. Coming up (a reminder due tomorrow, "Check the
+     * passport dates") sat inside its box under the stack after a gap, reading as one more thing to decide. It is not
+     * drawn in the box: the reminder is on Tomorrow's list, and the empty page still shows Coming up.
+     */
+    const val DECIDE_HOLDS_COMING_UP = false
+
     /** "2 to chase · from your lists": the one row inside To decide that takes the big lists card's place. */
     fun listsLead(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} · from your lists"
 

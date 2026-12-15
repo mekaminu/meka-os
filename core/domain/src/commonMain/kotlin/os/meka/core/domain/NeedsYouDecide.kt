@@ -189,6 +189,22 @@ object NeedsYouDecideRules {
     /** Whether the approval at [index] of [count] carries the fingerprint (Touch ID) note: only the last one does. */
     fun lockNoted(index: Int, count: Int): Boolean = index == count - 1
 
+    /**
+     * Walk-through 2026-12-13 A10 (g1a 3): with two approvals the note under the last ("Approving needs your
+     * fingerprint", under the £12.50 payment) read as if only that one needed it, not the trade above. Said once, it says
+     * so for all of them when there are several: "Each approval needs your fingerprint" ("… needs Touch ID" on the Mac).
+     */
+    fun lockNote(lock: String, count: Int): String = when {
+        count <= 1 -> lock
+        lock == ApprovalRules.LOCK_FOLD -> ApprovalRules.LOCK_EACH_FOLD
+        lock == ApprovalRules.LOCK_MAC -> ApprovalRules.LOCK_EACH_MAC
+        else -> lock
+    }
+
+    /** The approval at [index] of [count] in To decide: [approval] with the note under the last one only, said for all. */
+    fun approvalAt(card: ApprovalCard, lock: String, index: Int, count: Int): NeedsYouDecideCard =
+        approval(card, lockNote(lock, count), lockNoted(index, count))
+
     /** "TRADE · KESTREL" → "Trade · Kestrel"; a label already in mixed case is left as it is. */
     fun sentence(label: String): String = if (label != label.uppercase()) label.trim() else
         label.split(" · ").joinToString(" · ") { part -> part.trim().lowercase().replaceFirstChar { it.uppercase() } }

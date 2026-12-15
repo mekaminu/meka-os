@@ -785,7 +785,7 @@ internal fun NeedsYouColumn(
             item(key = "approval-${card.id}") {
                 ApprovalCardView(card, core, { line -> moves.undoLine(line, null) },
                     Modifier.animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(1 + i, play)),
-                    noted = NeedsYouDecideRules.lockNoted(i, approvals.size))
+                    noted = NeedsYouDecideRules.lockNoted(i, approvals.size), of = approvals.size)
             }
         }
         item(key = "after-work") {
@@ -1091,7 +1091,7 @@ internal fun NeedsYouColumn(
                 CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(i)) {
                     ApprovalCardView(card, core, { line -> moves.undoLine(line, null) },
                         Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(1 + i, play)),
-                        noted = NeedsYouDecideRules.lockNoted(i, approvals.size))
+                        noted = NeedsYouDecideRules.lockNoted(i, approvals.size), of = approvals.size)
                 }
             }
         }
@@ -1188,9 +1188,11 @@ internal fun NeedsYouColumn(
                 }
             }
             workingItems(stack.working, play, index = 2, open = openMail, wrap = inBoxLine)
-            // Under the stack, the next reminders (the gate's Needs you re-shot: the page below the stack was blank).
-            meanwhileItems(NeedsYouMeanwhileRules.underStack(meanwhile), play, firstIndex = 2, tick = tickHabit, open = moves.openLists,
-                openTask = moves.openTask, wrap = inBoxLine)
+            // Walk-through 2026-12-13 A10 (g1a 7): To decide holds decisions only; Coming up's reminder stays out of its box.
+            if (NeedsYouGroupRules.DECIDE_HOLDS_COMING_UP) {
+                meanwhileItems(NeedsYouMeanwhileRules.underStack(meanwhile), play, firstIndex = 2, tick = tickHabit, open = moves.openLists,
+                    openTask = moves.openTask, wrap = inBoxLine)
+            }
         }
         afterWorkFoot?.let { foot ->
             item(key = "after-work-foot") { NeedsYouGroupFoot(foot, openAfterWork, Modifier.animateItem().then(inBoxLead)) }
@@ -1451,7 +1453,10 @@ internal fun NeedsYouColumn(
         boxEnd(NeedsYouGroup.TIDIED)
         if (filter == NeedsYouFilter.ALL && part != NeedsYouPart.RIGHT) {
         if (cards.isEmpty() && approvals.isEmpty() && requests.isEmpty() && triage.isEmpty() && asks == 0 && schoolNeeds == null) {
-            item(key = "clear") {
+            // Walk-through 2026-12-13 A10 (g1a 4, g1b 6): with any box in this column the header and the boxes already say
+            // what waits, so the empty line, its "Still waiting on you" and the habits under it stay off.
+            val clear = NeedsYouGroupRules.clearShown(present.size)
+            if (clear) item(key = "clear") {
                 // The breathing check ring beside a light line (catalogue "Empty states"; Fold review 2026-10-08,
                 // item 7), on the full page and in the open Fold's column alike (Fold review 2026-10-09 00:10, item 6);
                 // the caption saying what lands here only on the full page.
@@ -1468,7 +1473,7 @@ internal fun NeedsYouColumn(
             workingItems(stack.working, play, index = 2, open = openMail)
             // Then what's coming for Meka instead of a blank page: today's habits (ticked inline), Waiting on and the
             // next renewals (NeedsYouMeanwhile; Fold reviews 2026-10-09, 00:10 item 6 and 07:26 item 10).
-            meanwhileItems(meanwhile, play, firstIndex = 2, tick = tickHabit, open = moves.openLists, openTask = moves.openTask)
+            if (clear) meanwhileItems(meanwhile, play, firstIndex = 2, tick = tickHabit, open = moves.openLists, openTask = moves.openTask)
         }
         }
         }
