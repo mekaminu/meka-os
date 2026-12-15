@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import os.meka.android.capture.CaptureListener
 import os.meka.android.capture.ListeningLine
 import os.meka.android.capture.VoiceNoteRecorder
+import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -57,6 +59,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -66,6 +69,7 @@ import os.meka.core.domain.RoutineDraftStep
 import os.meka.core.domain.RoutineRules
 import os.meka.core.domain.RoutineSentence
 import os.meka.core.domain.RoutineStepMode
+import os.meka.core.domain.RoutinesGold
 import os.meka.core.domain.TalkProblem
 
 /**
@@ -77,8 +81,10 @@ import os.meka.core.domain.TalkProblem
  * [RoutineSentence.draft] of the words and the labels he chose; Save hands those two strings to the core.
  *
  * Motion: the steps stagger in 40 ms apart as the draft first appears and the page resizes on the expand spring as
- * steps come and go while he types; a label blends to its new colour with a tick haptic; Save is a light haptic.
- * Reduced motion: no resize spring, colours jump.
+ * steps come and go while he types; a label blends to its new colour with a tick haptic; the gold cross-fades from the
+ * mic to Save as the routine becomes ready; Save is a light haptic. Reduced motion: no resize spring, quicker fades.
+ *
+ * One gold thing (week 8, A15, core [RoutinesGold]): the mic until the routine can be saved, then Save routine.
  */
 @Composable
 internal fun NewRoutinePage(onBack: () -> Unit, onSave: (text: String, modes: String) -> Unit, said: String?, start: String = "") {
@@ -116,12 +122,12 @@ internal fun NewRoutinePage(onBack: () -> Unit, onSave: (text: String, modes: St
             .let { if (reduced) it else it.animateContentSize(MekaMotion.expand(false)) },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { contentDescription = "Back to ${RoutineRules.BACK}" })
+        Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = routineInk(RoutinesGold.BACK_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { litGold = RoutinesGold.BACK_IS_GOLD; contentDescription = "Back to ${RoutineRules.BACK}" })
         Text(RoutineSentence.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.semantics { heading() }.appear(rememberAppearance(0)))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+            Modifier.fillMaxWidth().clip(CARD).background(Meka.colors.surfaceRaised).lightCardEdge(CARD)
                 .padding(MekaSpace.m).appear(rememberAppearance(1)),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             verticalAlignment = Alignment.Top,
@@ -137,25 +143,29 @@ internal fun NewRoutinePage(onBack: () -> Unit, onSave: (text: String, modes: St
                 )
             }
             val on = listener.listening
+            val micLeads = !RoutinesGold.saveLeads(draft.canSave, on)
+            val glyph by animateColorAsState(
+                if (on) Meka.colors.onAccent else routineInk(micLeads), MekaMotion.appear(reduced), label = "new-routine-mic",
+            )
             Box(
                 Modifier.testTag("new-routine-mic").size(MekaSpace.touch).clip(CircleShape)
                     .background(if (on) Meka.colors.accent else Meka.colors.surface)
                     .clickable(role = Role.Button, onClick = listen)
-                    .clearAndSetSemantics { contentDescription = if (on) RoutineSentence.MIC_DONE else RoutineSentence.MIC_SPOKEN; role = Role.Button },
+                    .clearAndSetSemantics { contentDescription = if (on) RoutineSentence.MIC_DONE else RoutineSentence.MIC_SPOKEN; role = Role.Button; litGold = micLeads },
                 contentAlignment = Alignment.Center,
-            ) { MicGlyph(if (on) Meka.colors.onAccent else Meka.colors.accent) }
+            ) { MicGlyph(glyph) }
         }
-        if (listener.listening) ListeningLine(listener.engine, listener.resting, listener.level, reduced)
+        if (listener.listening) ListeningLine(listener.engine, listener.resting, listener.level, reduced, dot = Meka.colors.textPrimary)
         problem?.takeIf { !listener.listening }?.let {
             Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         Text(LoneWordGlue.kept(RoutineSentence.FOOT), style = MekaType.caption, color = Meka.colors.textTertiary,
             modifier = Modifier.appear(rememberAppearance(1)))
         said?.let {
-            Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.testTag("new-routine-said").semantics { liveRegion = LiveRegionMode.Polite })
+            Text(LoneWordGlue.kept(it), style = MekaType.caption, color = warningInk(),
+                modifier = Modifier.testTag("new-routine-said").semantics { litGold = RoutinesGold.WARNING_IS_GOLD; liveRegion = LiveRegionMode.Polite })
         }
-        if (typed.isNotBlank()) DraftPart(draft, onLabel = { i ->
+        if (typed.isNotBlank()) DraftPart(draft, listener.listening, onLabel = { i ->
             haptics.tick()
             modes = RoutineSentence.relabel(draft, i)
         }, onSave = {
@@ -168,8 +178,18 @@ internal fun NewRoutinePage(onBack: () -> Unit, onSave: (text: String, modes: St
 /** The page's own column, for the hand tests. */
 const val NEW_ROUTINE_TAG = "new-routine"
 
+private val CARD = RoundedCornerShape(MekaRadius.m)
+
+/** The page's ink: the accent only for its one gold thing. */
 @Composable
-private fun DraftPart(d: RoutineDraft, onLabel: (Int) -> Unit, onSave: () -> Unit) {
+private fun routineInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** What was left out, or why it didn't save: the calendar's amber, as Week ahead's warnings. */
+@Composable
+private fun warningInk(): Color = if (RoutinesGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
+@Composable
+private fun DraftPart(d: RoutineDraft, listening: Boolean, onLabel: (Int) -> Unit, onSave: () -> Unit) {
     Text(RoutineSentence.MADE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
         modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(2)))
     Row(Modifier.fillMaxWidth().appear(rememberAppearance(2)), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -181,18 +201,26 @@ private fun DraftPart(d: RoutineDraft, onLabel: (Int) -> Unit, onSave: () -> Uni
         Text(LoneWordGlue.kept(RoutineSentence.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
     d.leftOut?.let {
-        Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.testTag("new-routine-left-out"))
+        Text(LoneWordGlue.kept(it), style = MekaType.caption, color = warningInk(),
+            modifier = Modifier.testTag("new-routine-left-out").semantics { litGold = RoutinesGold.WARNING_IS_GOLD })
     }
     d.problem?.let {
         Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.testTag("new-routine-problem").semantics { liveRegion = LiveRegionMode.Polite })
     }
+    val leads = RoutinesGold.saveLeads(d.canSave, listening)
+    val reduced = Meka.reducedMotion
+    val fill by animateColorAsState(if (leads) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "new-routine-save")
+    val ink by animateColorAsState(
+        if (leads) Meka.colors.onAccent else if (d.canSave) Meka.colors.textPrimary else Meka.colors.textTertiary,
+        MekaMotion.appear(reduced), label = "new-routine-save-ink",
+    )
     Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs)) {
         TouchPill(
             RoutineSentence.SAVE,
-            if (d.canSave) Meka.colors.accent else Meka.colors.surfaceRaised,
-            if (d.canSave) Meka.colors.onAccent else Meka.colors.textTertiary,
-            modifier = Modifier.weight(1f).testTag("new-routine-save"),
+            fill,
+            ink,
+            modifier = Modifier.weight(1f).testTag("new-routine-save").semantics { litGold = leads },
             spoken = if (d.canSave) "${RoutineSentence.SAVE}: ${d.name}, ${d.whenTile}, ${d.steps.size} ${if (d.steps.size == 1) "step" else "steps"}" else "${RoutineSentence.SAVE}. ${d.problem}",
         ) { if (d.canSave) onSave() }
     }
@@ -201,10 +229,10 @@ private fun DraftPart(d: RoutineDraft, onLabel: (Int) -> Unit, onSave: () -> Uni
 @Composable
 private fun DraftTile(label: String, value: String, modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.xs)
+        modifier.clip(CARD).background(Meka.colors.surfaceRaised).lightCardEdge(CARD).padding(MekaSpace.xs)
             .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
     ) {
-        Text(label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, maxLines = 1)
+        Text(label.uppercase(), style = MekaType.sectionLabel, color = LightInk.small(Meka.colors, Meka.theme.isDark), maxLines = 1)
         Text(os.meka.core.domain.DateGlue.kept(value), style = MekaType.itemMeta, color = Meka.colors.textPrimary)
     }
 }
@@ -215,13 +243,13 @@ private fun DraftStepRow(st: RoutineDraftStep, modifier: Modifier, onLabel: () -
     val ink by animateColorAsState(
         when (st.mode) {
             RoutineStepMode.SHOW -> Meka.colors.textSecondary
-            RoutineStepMode.ASK -> Meka.colors.accent
+            RoutineStepMode.ASK -> routineInk(RoutinesGold.ASKS_YOU_IS_GOLD)
             RoutineStepMode.DOES -> Meka.colors.textPrimary
         },
         MekaMotion.appear(Meka.reducedMotion), label = "new-routine-label",
     )
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        modifier.fillMaxWidth().clip(CARD).background(Meka.colors.surfaceRaised).lightCardEdge(CARD)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("new-routine-step"),
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,10 +261,11 @@ private fun DraftStepRow(st: RoutineDraftStep, modifier: Modifier, onLabel: () -
             Text(LoneWordGlue.kept(st.title), style = MekaType.body, color = Meka.colors.textPrimary)
             Text(st.place, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
+        val gold = st.mode == RoutineStepMode.ASK && RoutinesGold.ASKS_YOU_IS_GOLD
         if (st.nextCode != null) {
-            TouchPill(st.badge, Meka.colors.surface, ink, spoken = st.spoken, onClick = onLabel)
+            TouchPill(st.badge, Meka.colors.surface, ink, spoken = st.spoken, onClick = onLabel, modifier = Modifier.semantics { litGold = gold })
         } else {
-            Text(st.badge, style = MekaType.caption, color = ink, modifier = Modifier.semantics { contentDescription = st.spoken })
+            Text(st.badge, style = MekaType.caption, color = ink, modifier = Modifier.semantics { contentDescription = st.spoken; litGold = gold })
         }
     }
 }

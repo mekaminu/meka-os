@@ -19,4 +19,14 @@ class RoutinesGoldTest {
         assertFalse(RoutinesGold.leadIsNew(1))
         assertFalse(RoutinesGold.leadIsNew(2))
     }
+
+    /** Week 8, A15: New routine leads with the mic until what he said can be saved, then with Save. */
+    @Test
+    fun newRoutineLeadsWithTheMicUntilItCanBeSaved() {
+        fun saveLeads(text: String, listening: Boolean = false) = RoutinesGold.saveLeads(RoutineSentence.draft(text).canSave, listening)
+        assertFalse(saveLeads(""))
+        assertFalse(saveLeads("plan next week")) // no day or time yet
+        assertTrue(saveLeads(RoutineSentence.HINT))
+        assertFalse(saveLeads(RoutineSentence.HINT, listening = true)) // still speaking
+    }
 }

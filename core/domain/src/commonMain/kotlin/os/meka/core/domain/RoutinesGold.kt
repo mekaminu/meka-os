@@ -6,6 +6,10 @@ package os.meka.core.domain
  * on a routine's page; and on a running routine a gold RUNNING NOW, a gold step line and a gold bar beside Carry on.
  * Each screen now keeps one gold, its lead: + New on the list, Run now on a routine's page, and Carry on while a run
  * waits on him (+ New then steps back to a quiet pill). Everything else reads in the strong ink.
+ *
+ * Week 8, A15 (walk-through 2026-12-13): New routine drew its back link, the mic, every "Asks you", the "Left out" line
+ * and Save gold at once. Its one gold is now the next thing to do: the mic until there is a routine to save (and while it
+ * listens), then Save routine. What was left out, and a save that didn't go through, read in the calendar's amber.
  */
 object RoutinesGold {
     /** Close and "‹ Routines" at the top: the strong ink. */
@@ -35,7 +39,14 @@ object RoutinesGold {
     /** + New is the list's lead only while no routine is running; with a run going, Carry on leads and + New is quiet. */
     fun leadIsNew(runsGoing: Int): Boolean = runsGoing == 0
 
+    /** New routine's "Left out: …" and why it couldn't be saved: the calendar's amber. */
+    const val WARNING_IS_GOLD = false
+
+    /** New routine: Save is the lead once the routine can be saved and the mic isn't listening; until then the mic is. */
+    fun saveLeads(canSave: Boolean, listening: Boolean): Boolean = canSave && !listening
+
     /** Whether anything beside the lead is gold: never. */
     fun anyGoldBesideLead(): Boolean =
-        BACK_IS_GOLD || SWITCH_IS_GOLD || DAY_IS_GOLD || ADD_IS_GOLD || ASKS_YOU_IS_GOLD || RUN_MARKS_ARE_GOLD
+        BACK_IS_GOLD || SWITCH_IS_GOLD || DAY_IS_GOLD || ADD_IS_GOLD || ASKS_YOU_IS_GOLD || RUN_MARKS_ARE_GOLD ||
+            WARNING_IS_GOLD
 }

@@ -144,10 +144,12 @@ struct RoutinesSheet: View {
     /// two Strings to the core. Motion: the steps stagger in and re-flow on the expand spring as he types.
     @ViewBuilder private var newPage: some View {
         let d = RoutineSentence.shared.draft(text: typed, modes: modes)
+        // Week 8, A15: one gold thing: the mic until the routine can be saved, then Save routine.
+        let saveLeads = RoutinesGold.shared.saveLeads(canSave: d.canSave, listening: false)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Button("‹ \(RoutineRules.shared.BACK)") { making = false }
                 .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                .font(MekaType.itemMeta).foregroundStyle(RoutinesGold.shared.BACK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .accessibilityLabel("Back to \(RoutineRules.shared.BACK)")
             Text(RoutineSentence.shared.TITLE).font(MekaType.upNextTitle).accessibilityAddTraits(.isHeader).staggeredAppear(0)
             HStack(alignment: .top, spacing: MekaSpace.xs) {
@@ -158,7 +160,7 @@ struct RoutinesSheet: View {
                     .focused($fieldFocused)
                     .onChange(of: typed) { _, _ in modes = "" }
                     .accessibilityLabel(RoutineSentence.shared.TITLE)
-                Button { dictate() } label: { Image(systemName: "mic").foregroundStyle(palette.accent) }
+                Button { dictate() } label: { Image(systemName: "mic").foregroundStyle(saveLeads ? palette.textPrimary : palette.accent) }
                     .buttonStyle(MekaPressStyle())
                     .frame(width: 32, height: 32)
                     .background(palette.surface, in: Circle())
@@ -167,10 +169,12 @@ struct RoutinesSheet: View {
             }
             .padding(MekaSpace.m)
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .overlay(lightEdge(MekaRadius.m).allowsHitTesting(false))
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: saveLeads)
             .staggeredAppear(1)
             Text(LoneWordGlue.shared.kept(line: RoutineSentence.shared.FOOT)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             if let makeSaid {
-                Text(LoneWordGlue.shared.kept(line: makeSaid)).font(MekaType.caption).foregroundStyle(palette.accent).transition(.opacity)
+                Text(LoneWordGlue.shared.kept(line: makeSaid)).font(MekaType.caption).foregroundStyle(warning).transition(.opacity)
             }
             if !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ScrollView {
@@ -189,7 +193,7 @@ struct RoutinesSheet: View {
                                 .foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
                         }
                         if let left = d.leftOut {
-                            Text(LoneWordGlue.shared.kept(line: left)).font(MekaType.caption).foregroundStyle(palette.accent)
+                            Text(LoneWordGlue.shared.kept(line: left)).font(MekaType.caption).foregroundStyle(warning)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let p = d.problem {
@@ -206,9 +210,9 @@ struct RoutinesSheet: View {
                 let chosen = d.modes
                 Button(RoutineSentence.shared.SAVE) { save(text, chosen) }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta).foregroundStyle(canSave ? palette.onAccent : palette.textTertiary)
+                    .font(MekaType.itemMeta).foregroundStyle(saveLeads ? palette.onAccent : palette.textTertiary)
                     .frame(maxWidth: .infinity).padding(.vertical, MekaSpace.xs)
-                    .background(canSave ? palette.accent : palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.s))
+                    .background(saveLeads ? palette.accent : palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.s))
                     .disabled(!canSave)
                     .accessibilityLabel(canSave ? "\(RoutineSentence.shared.SAVE): \(d.name), \(d.whenTile), \(d.steps.count) \(d.steps.count == 1 ? "step" : "steps")" : RoutineSentence.shared.SAVE)
             }
@@ -219,7 +223,7 @@ struct RoutinesSheet: View {
     private func draftStepRow(_ d: RoutineDraft, _ st: RoutineDraftStep) -> some View {
         let index = st.index
         let hasNext = st.nextCode != nil
-        let ink: Color = st.modeCode == "ask" ? palette.accent : (st.modeCode == "does" ? palette.textPrimary : palette.textSecondary)
+        let ink: Color = st.modeCode == "ask" ? (RoutinesGold.shared.ASKS_YOU_IS_GOLD ? palette.accent : palette.textPrimary) : (st.modeCode == "does" ? palette.textPrimary : palette.textSecondary)
         let relabelled = RoutineSentence.shared.relabel(d: d, index: index)
         return HStack(alignment: .center, spacing: MekaSpace.xs) {
             Text(st.number).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -246,7 +250,11 @@ struct RoutinesSheet: View {
         }
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .overlay(lightEdge(MekaRadius.m).allowsHitTesting(false))
     }
+
+    /// New routine's "Left out: …" and why it didn't save: the calendar's amber, as Week ahead's warnings (A15).
+    private var warning: Color { RoutinesGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     /// The mic: the field takes focus and macOS Dictation listens into it. Dictation is the Mac's own; nothing is
     /// recorded or kept here.

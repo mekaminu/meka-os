@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -199,6 +200,13 @@ class RoutinesScreensTest {
         if (marked < atLeastMarked) fail("$name: only $marked things checked for gold")
     }
 
+    /** New routine's one gold is [lead] (the mic, or Save routine). */
+    private fun assertNewGold(name: String, lead: String, atLeastMarked: Int) {
+        assertOneGold(name, atLeastMarked)
+        val lit = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)
+        if (compose.onAllNodes(lit and hasTestTag(lead), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: the gold isn't $lead")
+    }
+
     /** By hand: Add a starter, pause it with its switch and switch it back on, then Remove it from its page. */
     private fun byHand(core: MekaCore) {
         val name = "routines-by-hand"
@@ -312,8 +320,8 @@ class RoutinesScreensTest {
      * (shot and read); a part that would text someone is left out and named; a tap on Plan next week's label moves it
      * on; Save routine adds it switched on and the list says when it first runs.
      */
-    private fun newRoutine(core: MekaCore) {
-        val name = "routines-new"
+    private fun newRoutine(core: MekaCore, light: Boolean = false) {
+        val name = if (light) "routines-new-light" else "routines-new"
         fun tap(description: String) {
             val n = compose.onAllNodes(hasContentDescription(description) and hasClickAction())
             // byHand flaked once on CI (run 43983911999): the core had moved on but the card's next step wasn't drawn yet.
@@ -324,10 +332,20 @@ class RoutinesScreensTest {
         tap(RoutineSentence.NEW_SPOKEN)
         until { count(NEW_ROUTINE_TAG) == 1 }
         if (count(NEW_ROUTINE_TAG) != 1) fail("$name: + New didn't open New routine")
-        compose.onNodeWithTag("new-routine-field").performTextInput(RoutineSentence.HINT + ", and text ${ShotLife.PARTNER} I'm home")
+        // Week 8, A15: one gold thing: the mic while there is nothing to save, then Save routine.
+        assertNewGold("$name-empty", "new-routine-mic", atLeastMarked = 2)
+        if (!light) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-new-empty"))
+        val field = compose.onNodeWithTag("new-routine-field")
+        field.performTextInput("plan next week")
+        until { count("new-routine-problem") == 1 }
+        assertNewGold("$name-no-day", "new-routine-mic", atLeastMarked = 4)
+        field.performTextClearance()
+        field.performTextInput(RoutineSentence.HINT + ", and text ${ShotLife.PARTNER} I'm home")
         until { count("new-routine-step") == 4 }
         if (count("new-routine-step") != 4) fail("$name: ${count("new-routine-step")} steps, not 4")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-new"))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", if (light) "cover-light-new" else "cover-dark-new"))
+        // Back, the mic, Save, the four labels and what was left out.
+        assertNewGold(name, "new-routine-save", atLeastMarked = 8)
         val d = RoutineSentence.draft(RoutineSentence.HINT + ", and text ${ShotLife.PARTNER} I'm home")
         val lines = listOfNotNull(RoutineSentence.FOOT, RoutineSentence.NOTE, d.leftOut, d.whenTile) + d.steps.map { it.title }
         ScreenShots.assertSensible(compose, name)
@@ -339,6 +357,7 @@ class RoutinesScreensTest {
         assertTouchTargets(name)
         if (!onScreen("Sundays 19:00")) fail("$name: WHEN doesn't say Sundays 19:00")
         if (count("new-routine-left-out") != 1 || !onScreen("Left out: Text ${ShotLife.PARTNER}")) fail("$name: the text to ${ShotLife.PARTNER} isn't named as left out")
+        if (light) return
         tap(d.steps[1].spoken)
         until { onScreen("Just show") && compose.onAllNodes(hasContentDescription(d.steps[1].spoken)).fetchSemanticsNodes().isEmpty() }
         tap("${RoutineSentence.SAVE}: ${d.name}, ${d.whenTile}, 4 steps")
@@ -408,6 +427,9 @@ class RoutinesScreensTest {
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun newRoutine() { newRoutine(pane("cover-dark-new-list", Fill.EMPTY, shot = false)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun newRoutineLight() {
+        newRoutine(pane("cover-light-new", Fill.EMPTY, ThemeChoice.LIGHT, shot = false), light = true)
+    }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }

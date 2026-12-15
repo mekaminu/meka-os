@@ -5686,6 +5686,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(RoutinesGold.shared.anyGoldBesideLead())
         XCTAssertTrue(RoutinesGold.shared.leadIsNew(runsGoing: 0))
         XCTAssertFalse(RoutinesGold.shared.leadIsNew(runsGoing: 1))
+        // Walk-through 2026-12-13 A15: New routine leads with the mic until it can be saved, then with Save.
+        XCTAssertFalse(RoutinesGold.shared.saveLeads(canSave: false, listening: false))
+        XCTAssertTrue(RoutinesGold.shared.saveLeads(canSave: true, listening: false))
         // Walk-through 2026-12-06 A15: Countdowns keeps gold to + Add (and its full-screen view to Done).
         XCTAssertFalse(CountdownsGold.shared.anyGoldBesideLead())
         XCTAssertTrue(CountdownsGold.shared.DONE_IS_GOLD)

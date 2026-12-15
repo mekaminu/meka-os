@@ -821,7 +821,11 @@ private fun CaptureSheet(
  * listens, after a brass dot that grows with his voice (still with reduced motion).
  */
 @Composable
-internal fun ListeningLine(engine: os.meka.core.domain.ListenEngine?, resting: Boolean, level: Float, reduced: Boolean) {
+internal fun ListeningLine(
+    engine: os.meka.core.domain.ListenEngine?, resting: Boolean, level: Float, reduced: Boolean,
+    /** The breathing dot; New routine draws it in ink, its gold being the mic beside it. */
+    dot: androidx.compose.ui.graphics.Color = Meka.colors.accent,
+) {
     val line = os.meka.core.domain.ListenRules.listeningLine(engine ?: os.meka.core.domain.ListenEngine.ONLINE, os.meka.core.domain.ListenRules.GOOGLE, resting = resting)
     Row(
         Modifier.padding(vertical = MekaSpace.xs).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = line },
@@ -830,7 +834,7 @@ internal fun ListeningLine(engine: os.meka.core.domain.ListenEngine?, resting: B
         val scale = if (reduced) 1f else 0.7f + 0.6f * level.coerceIn(0f, 1f)
         Box(
             Modifier.size(8.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-                .clip(CircleShape).background(Meka.colors.accent),
+                .clip(CircleShape).background(dot),
         )
         Spacer(Modifier.width(MekaSpace.xs))
         Text(line, style = MekaType.caption, color = Meka.colors.textSecondary)
