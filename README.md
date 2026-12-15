@@ -676,6 +676,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/working-on/cover-dark-empty.png](docs/screens/fold/working-on/cover-dark-empty.png)
 - [fold/working-on/cover-dark-errands.png](docs/screens/fold/working-on/cover-dark-errands.png)
 - [fold/working-on/cover-dark-found.png](docs/screens/fold/working-on/cover-dark-found.png)
+- [fold/working-on/cover-dark-help.png](docs/screens/fold/working-on/cover-dark-help.png)
 - [fold/working-on/cover-dark-many.png](docs/screens/fold/working-on/cover-dark-many.png)
 - [fold/working-on/cover-dark-not-booked.png](docs/screens/fold/working-on/cover-dark-not-booked.png)
 - [fold/working-on/cover-dark-one.png](docs/screens/fold/working-on/cover-dark-one.png)
