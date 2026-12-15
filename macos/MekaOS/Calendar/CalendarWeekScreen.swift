@@ -9,7 +9,7 @@ import SwiftUI
 /// "November 2026" over "Week 46", the Week · Board · Agenda switch, 5 days · 7 days (5 by default, ⌥⌘5 / ⌥⌘7, this Mac
 /// remembers it), Today and ‹ › (⌘[ ⌘]) a week at a time; the calendars' key and "Booked this week 5.8 h"; then the
 /// grid in one rounded panel: the days' heads (today's date in the gold pill), the all-day strip (all-day events, events
-/// outside 08:00–21:00 with their time, the day's open tasks with a teal edge; three then "+2 more"), and the hours
+/// outside 08:00–21:00 with their time, the day's open tasks with the neutral ink edge; three then "+2 more"), and the hours
 /// 08:00–21:00 at 40 pt, each event a square block on the raised grey with its calendar's colour on a 2 pt left edge, the
 /// title regular (11 pt) over its time (10 pt), one under 30 minutes on one line, overlaps side by side, a clash with
 /// work as a small amber dot and a thin amber outline; work hours a plain faint band; no commutes; the gold now line.
@@ -73,9 +73,13 @@ struct CalendarWeekScreen: View {
     @ViewBuilder private func head(_ grid: WeekGrid, count: Int32, start: Int64, today: Int64) -> some View {
         HStack(alignment: .center, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(grid.title).font(MekaType.greetingCompact).tracking(MekaType.greetingCompactTracking)
-                    .foregroundStyle(palette.textPrimary).lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 6) { // rhythm: ok (the Life pages' 6 pt between a title and its ⓘ)
+                    Text(grid.title).font(MekaType.greetingCompact).tracking(MekaType.greetingCompactTracking)
+                        .foregroundStyle(palette.textPrimary).lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                    // Found and fixing, week 8, A9 (g4a 7): the tab's ⓘ.
+                    CalendarInfoButton(palette: palette)
+                }
                 Text(grid.weekLabel).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1)
             }
             Spacer(minLength: MekaSpace.xs)
@@ -364,7 +368,7 @@ private struct WeekDayColumn: View {
                         .help(model.moveEventNote(b.event) ?? b.spoken + " · drag to move it")
                         .transition(.opacity)
                 }
-                // Timed tasks sit on the grid at their time, teal-edged like their chips (walk-through A18, week 4).
+                // Timed tasks sit on the grid at their time, ink-edged like their chips (walk-through A18, week 4).
                 ForEach(day.taskBlocks, id: \.key) { t in
                     let w = (colW - 6) / CGFloat(max(1, t.columns))
                     WeekTaskBlockView(block: t, hourPt: hourPt, palette: palette)
@@ -482,20 +486,21 @@ private struct WeekBlockView: View {
     }
 }
 
-/// A timed task on the grid: the strip chip's teal edge and tint, its title over its time.
+/// A timed task on the grid: the strip chip's ink edge and tint, its title over its time (week 8, A9: the neutral ink,
+/// not the first calendar's colour, so a task never reads as a Kids event).
 private struct WeekTaskBlockView: View {
     let block: WeekTaskBlock
     let hourPt: Float
     let palette: MekaPalette
 
     var body: some View {
-        let teal = palette.calendar1
+        let ink = palette.calendarTone(CalendarTones.shared.TASK)
         HStack(spacing: 0) {
-            Rectangle().fill(teal).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP))
+            Rectangle().fill(ink).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP))
             Group {
                 if block.oneLine(hourDp: hourPt) {
                     HStack(spacing: MekaSpace.xxs) {
-                        title(teal)
+                        title
                         Spacer(minLength: 0)
                         Text(block.time.components(separatedBy: "–").first ?? block.time)
                             .font(MekaType.micro).monospacedDigit().foregroundStyle(palette.textTertiary).lineLimit(1)
@@ -503,7 +508,7 @@ private struct WeekTaskBlockView: View {
                     .frame(maxHeight: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        title(teal)
+                        title
                         Text(block.time).font(MekaType.micro).monospacedDigit().foregroundStyle(palette.textTertiary).lineLimit(1)
                         Spacer(minLength: 0)
                     }
@@ -513,19 +518,19 @@ private struct WeekTaskBlockView: View {
             .padding(.horizontal, 7) // rhythm: ok (the mockup's 7 px inset)
             Spacer(minLength: 0)
         }
-        // Opaque (the grid's card under the teal tint) so the now line passes behind it like an event.
-        .background(Rectangle().fill(teal.opacity(0.10)).background(palette.surface))
+        // Opaque (the grid's card under the ink tint) so the now line passes behind it like an event.
+        .background(Rectangle().fill(ink.opacity(0.10)).background(palette.surface))
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(block.spoken)
     }
 
-    private func title(_ teal: Color) -> some View {
-        Text(block.title).font(MekaType.caption).foregroundStyle(teal).lineLimit(1).truncationMode(.tail)
+    private var title: some View {
+        Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1).truncationMode(.tail)
     }
 }
 
-/// A strip chip: square corners, a 2 pt edge (teal for a task, the calendar's colour for an event); an event chip opens
+/// A strip chip: square corners, a 2 pt edge (the neutral ink for a task, the calendar's colour for an event); an event chip opens
 /// the event; a school day off on an office day carries the clash's amber dot and outline.
 private struct WeekChipView: View {
     let chip: WeekChip
@@ -534,10 +539,10 @@ private struct WeekChipView: View {
 
     var body: some View {
         let task = chip.kind == WeekChipKind.task
-        let edge = task ? palette.calendar1 : palette.calendarTone(Int32(chip.tone))
+        let edge = palette.calendarTone(task ? CalendarTones.shared.TASK : Int32(chip.tone))
         HStack(spacing: 0) {
             Rectangle().fill(edge).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP), height: 18)
-            Text(chip.text).font(MekaType.caption).foregroundStyle(task ? palette.calendar1 : palette.textPrimary)
+            Text(chip.text).font(MekaType.caption).foregroundStyle(palette.textPrimary)
                 .lineLimit(1).truncationMode(.tail)
                 .padding(.horizontal, MekaSpace.xxs)
             // A school day off on an office day: the clash's amber dot (walk-through 2026-12-01, A14, g4a 6).

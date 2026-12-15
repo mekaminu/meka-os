@@ -10,9 +10,9 @@ import kotlin.math.roundToInt
  * over its time; one under [SHORT_MIN] minutes is a single line; the commute stays off the grid; work hours are a plain
  * faint band; an event that clashes with work ([WorkClashRules]) carries a small amber dot after its title and a thin
  * amber outline. The strip above the grid holds the day's all-day events and its open tasks as square chips (tasks
- * with a teal edge), and anything starting before 06:00 as a chip with its time; the grid starts earlier than 08:00
+ * with the neutral ink edge, [CalendarTones.TASK]), and anything starting before 06:00 as a chip with its time; the grid starts earlier than 08:00
  * (from 06:00) or ends later than 21:00 (to midnight) when something timed in view needs it (A14, week 6). A task with a time inside
- * the grid's hours sits on the grid at that time as a teal-edged block ([WeekTaskBlock]; walk-through 2026-11-15, A18:
+ * the grid's hours sits on the grid at that time as an ink-edged block ([WeekTaskBlock]; walk-through 2026-11-15, A18:
  * "12:00 Pay the window cleaner" sat in Thursday's all-day strip while the Agenda listed it at 12:00). Today's date sits in the
  * gold pill and the gold now line crosses today's column. "Booked this week 5.8 h" counts the week's timed events.
  *
@@ -41,7 +41,7 @@ data class WeekChip(
     /** "Cancel a subscription" · "Half term" · "06:30 Flight" */
     val text: String,
     val kind: WeekChipKind,
-    /** The calendar's tone for an event chip ([CalendarTones]); 0 for a task (teal). */
+    /** The calendar's tone for an event chip ([CalendarTones]); [CalendarTones.TASK] for a task (the neutral ink). */
     val tone: Int,
     val event: CalendarEvent? = null,
     val taskId: String? = null,
@@ -101,7 +101,7 @@ data class WeekBlock(
 }
 
 /**
- * A timed task on the grid (A18, week 4): from its time for its estimate (Navilife's guess, or 30 minutes), teal-edged
+ * A timed task on the grid (A18, week 4): from its time for its estimate (Navilife's guess, or 30 minutes), ink-edged
  * like its strip chip; a tap opens the task. It shares the width with events it overlaps ([column] of [columns]).
  */
 data class WeekTaskBlock(
@@ -546,7 +546,7 @@ object CalendarWeekRules {
             val about = if (c.time == null) pencilled[c.id] else null
             val text = listOfNotNull(c.time ?: about, c.title).joinToString(" ")
             val spoken = "Task ${c.title}" + (c.time?.let { ", at $it" } ?: about?.let { ", pencilled in $it" } ?: "")
-            WeekChip("t:${c.id}", text, WeekChipKind.TASK, 0, taskId = c.id, spoken = spoken)
+            WeekChip("t:${c.id}", text, WeekChipKind.TASK, CalendarTones.TASK, taskId = c.id, spoken = spoken)
         }
         val chips = (allDay + outside.sortedBy { it.first }.map { it.second } + tasks)
         val band = workBlocks.lastOrNull { calendar.epochDayOf(it.startMs) == d }
@@ -609,5 +609,21 @@ object CalendarWeekRules {
     /** The chips a day's strip shows: at most [MAX_CHIPS], the last one "+2 more" when there are more. */
     fun shownChips(chips: List<WeekChip>): List<WeekChip> =
         if (chips.size <= MAX_CHIPS) chips
-        else chips.take(MAX_CHIPS - 1) + WeekChip("more", "+${chips.size - (MAX_CHIPS - 1)} more", WeekChipKind.TASK, 0, spoken = "${chips.size - (MAX_CHIPS - 1)} more")
+        else chips.take(MAX_CHIPS - 1) + WeekChip("more", "+${chips.size - (MAX_CHIPS - 1)} more", WeekChipKind.TASK, CalendarTones.TASK, spoken = "${chips.size - (MAX_CHIPS - 1)} more")
+}
+
+/**
+ * The Calendar tab's ⓘ (found and fixing, week 8, A9, g4a 7: the tab had no ⓘ while every other page has one). It sits
+ * after the tab's title on Week (open and folded) and Agenda, drawn quiet, and opens a sheet with [TITLE] over [LINES].
+ */
+object CalendarTabHelp {
+    const val TITLE = "Calendar"
+    const val SPOKEN = "About the Calendar"
+    val LINES: List<String> = listOf(
+        "Week shows your days as a time grid, Board your tasks day by day, and Agenda everything as one list.",
+        "Each calendar has its own colour, named in the key; tasks have a plain grey edge so they never pass for a calendar's event.",
+        "A small amber dot means it clashes with work.",
+        "Where a calendar allows editing, tap an empty hour to add an event there, or hold one of your own events and drag it to move it, with Undo.",
+        "Connect Google or Outlook in Ask → Settings → Calendars.",
+    )
 }

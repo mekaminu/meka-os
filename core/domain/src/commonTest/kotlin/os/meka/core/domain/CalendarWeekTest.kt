@@ -255,6 +255,31 @@ class CalendarWeekTest {
     }
 
     @Test
+    fun tasksWearTheNeutralInkNeverACalendarsHue() {
+        // Found and fixing, week 8, A9 (g4a 4): tasks on the week grid were drawn in the first calendar's teal (often
+        // Kids), so a task read as a kids' event. Task chips and "+N more" now carry CalendarTones.TASK, which no
+        // calendar is ever given.
+        val events = (1..6).map { i -> ev("e$i", "Event $i", mon, 0, 24 * 60, allDay = true, provider = "p$i") }
+        val t = task("t1", "Cancel a subscription")
+        val g = CalendarWeekRules.build(mon, 5, events, board(mon, BoardCard(t, t.title, null, null, false, false)), null, ms(mon, 0), cal)
+        val d = g.days[0]
+        val tasks = d.chips.filter { it.kind == WeekChipKind.TASK }
+        assertEquals(listOf(CalendarTones.TASK), tasks.map { it.tone })
+        assertTrue(d.chips.filter { it.kind != WeekChipKind.TASK }.none { it.tone == CalendarTones.TASK })
+        assertFalse(CalendarTones.TASK in CalendarTones.assign(events).values)
+        assertFalse(CalendarTones.TASK == CalendarTones.FIXTURE || CalendarTones.TASK in 1..CalendarTones.COUNT)
+        assertEquals(CalendarTones.TASK, CalendarWeekRules.shownChips(d.chips).last().tone)
+    }
+
+    @Test
+    fun theCalendarTabsInfoNamesItsViewsColoursAndWhereToConnect() {
+        // Found and fixing, week 8, A9 (g4a 7): the Calendar tab had no ⓘ.
+        val all = CalendarTabHelp.LINES.joinToString(" ")
+        listOf("Week", "Board", "Agenda", "grey edge", "amber dot", "Ask → Settings → Calendars").forEach { assertTrue(it in all, it) }
+        assertEquals("Calendar", CalendarTabHelp.TITLE)
+    }
+
+    @Test
     fun aTaskWithNoTimeSaysWhereTheDayListPencilsItIn() {
         // Walk-through 2026-12-13, A1 (g4a 3): Thursday's school call sat in the week grid's "all day" strip as if it took
         // the day, while the open Board pencilled it in "about 16:50". The chip now carries the Board's own start.

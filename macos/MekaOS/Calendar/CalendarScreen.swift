@@ -71,6 +71,9 @@ struct CalendarScreen: View {
                     Text("Calendar")
                         .font(MekaType.greeting).tracking(MekaType.greetingTracking)
                         .foregroundStyle(palette.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    // Found and fixing, week 8, A9 (g4a 7): the tab's ⓘ.
+                    CalendarInfoButton(palette: palette).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 10 }
                     Spacer()
                     // Calendar editing (slice 2b): only while an account allows editing; opens on the lit day.
                     if !model.editAccounts.isEmpty {
@@ -285,10 +288,11 @@ private struct DayPillView: View {
 
 extension MekaPalette {
     /// A calendar's dot colour for a `CalendarTones` value: fixtures (`CalendarTones.FIXTURE`, 0) in Barça's colour,
-    /// the other calendars 1–5.
+    /// tasks (`CalendarTones.TASK`, -1) in the neutral ink (week 8, A9), the other calendars 1–5.
     func calendarTone(_ tone: Int32) -> Color {
         switch tone {
         case 0: return barca
+        case -1: return textSecondary
         case 1: return calendar1
         case 2: return calendar2
         case 3: return calendar3
@@ -623,5 +627,36 @@ struct CalendarViewSwitch: View {
             }
         }
         .background(Capsule().fill(palette.surface))
+    }
+}
+
+/// The Calendar tab's ⓘ (found and fixing, week 8, A9, g4a 7): a quiet 24 pt circle after the title on Week and Agenda
+/// (the tab's gold is the today pill and the now line); it opens "Calendar" over the tab's few lines (`CalendarTabHelp`).
+struct CalendarInfoButton: View {
+    let palette: MekaPalette
+    @State private var open = false
+
+    var body: some View {
+        Button { MekaHaptics.tick(); open = true } label: {
+            Text("i").font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .frame(width: MekaSpace.l, height: MekaSpace.l)
+                .overlay(Circle().stroke(palette.textTertiary, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel(CalendarTabHelp.shared.SPOKEN)
+        .help(CalendarTabHelp.shared.SPOKEN)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                Text(CalendarTabHelp.shared.TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                ForEach(Array(CalendarTabHelp.shared.LINES.enumerated()), id: \.offset) { _, l in
+                    Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(MoneyTabs.shared.INFO_DONE) { open = false }.keyboardShortcut(.defaultAction)
+            }
+            .padding(MekaSpace.m)
+            .frame(width: 340)
+        }
     }
 }

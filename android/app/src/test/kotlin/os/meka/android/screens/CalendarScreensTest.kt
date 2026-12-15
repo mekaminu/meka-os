@@ -347,7 +347,7 @@ class CalendarScreensTest {
     fun coverOne() { shoot("cover-dark-one", Fill.ONE) }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverMany() { shoot("cover-dark-many", Fill.MANY) }
+    fun coverMany() { shoot("cover-dark-many", Fill.MANY); assertInfo("cover-dark-info") }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverManyLight() { shoot("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
@@ -390,6 +390,24 @@ class CalendarScreensTest {
         if (!shows(hasContentDescription("Wednesday 21 October, today", substring = true))) fail("week-cover: today isn't first")
         // The strip's pills (with the mockup's load bars, sized in core CalendarWeekTest) read what each day holds.
         if (!shows(hasContentDescription("Wednesday 21 October, today, ", substring = true))) fail("week-cover: the strip's pill doesn't say what the day holds")
+        assertInfo("week-cover-dark-info")
+    }
+
+    /**
+     * Found and fixing, week 8, A9 (g4a 7): the Calendar tab has an ⓘ (folded, in the grid's corner; open, after the
+     * title), a whole 48 dp tap, and it opens "Calendar" over the tab's lines; shot with the sheet up.
+     */
+    private fun assertInfo(name: String) {
+        val info = androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.CALENDAR_INFO_TAG) and
+            hasContentDescription(os.meka.core.domain.CalendarTabHelp.SPOKEN)
+        until { shows(info) }
+        val node = compose.onAllNodes(info).fetchSemanticsNodes().firstOrNull() ?: fail("$name: the Calendar tab has no ⓘ")
+        val w = node.boundsInRoot.width / node.layoutInfo.density.density
+        if (w < 47.5f) fail("$name: the ⓘ's tap is only ${w} dp wide")
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        ScreenShots.assertShows(compose, name, os.meka.core.domain.CalendarTabHelp.LINES.first())
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendar", name))
     }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
@@ -475,6 +493,7 @@ class CalendarScreensTest {
     fun weekInnerLight() {
         shoot("week-inner-light-many", Fill.MANY, ThemeChoice.LIGHT, mode = os.meka.core.domain.CalendarMode.WEEK)
         assertWeek("week-inner-light-many", open = true)
+        assertInfo("week-inner-light-info")
     }
 
     @Test @Config(qualifiers = ScreenShots.INNER)

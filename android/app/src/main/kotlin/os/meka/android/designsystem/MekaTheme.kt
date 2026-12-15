@@ -178,9 +178,13 @@ fun MekaColors.moneyTone(tone: Int): Color = when (tone) {
     else -> textTertiary
 }
 
-/** A calendar's dot colour for a [os.meka.core.domain.CalendarTones] value: fixtures in Barça's colour, else 1–5. */
+/**
+ * A calendar's dot colour for a [os.meka.core.domain.CalendarTones] value: fixtures in Barça's colour, tasks in the
+ * neutral ink (week 8, A9), else 1–5.
+ */
 fun MekaColors.calendarTone(tone: Int): Color = when (tone) {
     os.meka.core.domain.CalendarTones.FIXTURE -> barca
+    os.meka.core.domain.CalendarTones.TASK -> textSecondary
     1 -> calendar1
     2 -> calendar2
     3 -> calendar3

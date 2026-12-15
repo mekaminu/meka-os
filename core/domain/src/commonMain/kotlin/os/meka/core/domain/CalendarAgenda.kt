@@ -142,6 +142,13 @@ object CalendarTones {
     const val FIXTURE = 0
     const val COUNT = 5
 
+    /**
+     * Tasks on the Calendar (the Week grid's chips and timed blocks): the neutral ink (`textSecondary`), never one of
+     * the calendars' hues. Found and fixing, week 8, A9 (g4a 4): tasks were drawn in `calendar1`, the teal the first
+     * calendar (often Kids) also wears, so a task read as a kids' event. [assign] never gives this value to a calendar.
+     */
+    const val TASK = -1
+
     /** Colours for every calendar in [events]; a sixth calendar wraps round to the first hue. */
     fun assign(events: List<CalendarEvent>): Map<String, Int> =
         events.asSequence().filter { !it.isFixture }.map { CalendarRules.key(it) }.distinct().sorted()

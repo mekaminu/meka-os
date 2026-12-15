@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,6 +142,8 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
     val setMode: (os.meka.core.domain.CalendarMode) -> Unit = { modeId = it.id }
     // Week board item (6): Plan your week, from the Board's header.
     var planning by remember { mutableStateOf(false) }
+    // Found and fixing, week 8, A9 (g4a 7): the tab's ⓘ, after the title on Week and Agenda, opens its few lines.
+    var infoOpen by remember { mutableStateOf(false) }
     // Item (6) part 2: "plan my week" said to Obi, or Plan now on Sunday's Needs you card, lands here with the pane up.
     val planApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as? os.meka.android.MekaApplication
     val askedToPlan = planApp?.openPlanWeek?.collectAsState()?.value ?: false
@@ -178,10 +181,11 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
                         }
                     }
                 },
+                onInfo = { infoOpen = true },
             )
         } else Agenda(
             core, v, handlers, showAgain, addHeader, mode, setMode, undo, onPlanWeek = draftWeek,
-            onPlanSteps = { plan -> planFrom = plan; planning = true },
+            onPlanSteps = { plan -> planFrom = plan; planning = true }, onInfo = { infoOpen = true },
         ) { openEvent = it }
         MekaPane(visible = planning) {
             key(planFrom) {
@@ -220,6 +224,7 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
             )
         }
         EventUndoBar(undo, Modifier.align(Alignment.BottomCenter))
+        CalendarInfoSheet(infoOpen) { infoOpen = false }
     }
 }
 
@@ -266,7 +271,7 @@ private fun flatten(v: CalendarView, allDayOpen: Set<String>): List<Entry> = bui
 private fun Agenda(
     core: MekaCore, v: CalendarView, handlers: EventActionHandlers, showAgain: (CalendarEvent) -> Unit, add: AddHeader,
     mode: os.meka.core.domain.CalendarMode, onMode: (os.meka.core.domain.CalendarMode) -> Unit, undo: EventUndo, onPlanWeek: () -> Unit,
-    onPlanSteps: (os.meka.core.domain.WeekPlan?) -> Unit, onEvent: (CalendarEvent) -> Unit,
+    onPlanSteps: (os.meka.core.domain.WeekPlan?) -> Unit, onInfo: () -> Unit, onEvent: (CalendarEvent) -> Unit,
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -335,7 +340,9 @@ private fun Agenda(
     Column(Modifier.widthIn(max = AGENDA_COLUMN_MAX).fillMaxHeight().testTag(AGENDA_COLUMN_TAG)) {
         Column(Modifier.padding(start = MekaSpace.gutter, end = MekaSpace.gutter, top = MekaSpace.xl)) {
             Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
-                Text("Calendar", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                Text("Calendar", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                CalendarInfoButton(onInfo, Modifier.padding(start = CALENDAR_INFO_SPACE))
+                Spacer(Modifier.weight(1f))
                 if (add.canAdd) AddEventButton(onClick = { add.onAdd(lit) })
             }
             // Option B match: the Board has no "25 events in the next 30 days" line and no colour key (the Agenda keeps them).

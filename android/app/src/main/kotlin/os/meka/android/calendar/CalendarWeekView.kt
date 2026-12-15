@@ -74,9 +74,12 @@ import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.calendarTone
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.designsystem.minTouchSquareInPlace
 import os.meka.core.domain.BoardFoldRules
 import os.meka.core.domain.CalendarEvent
 import os.meka.core.domain.CalendarMode
+import os.meka.core.domain.CalendarTabHelp
+import os.meka.core.domain.CalendarTones
 import os.meka.core.domain.CalendarWeekRules
 import os.meka.core.domain.WeekBlock
 import os.meka.core.domain.WeekChip
@@ -101,7 +104,7 @@ internal const val WEEK_GRID_TAG = "week-grid"
  *
  * Open Fold: "November 2026 · Week 46", the Week · Board · Agenda switch, 5 days · 7 days (5 by default), Today and ‹ ›;
  * the calendars' key and "Booked this week 5.8 h"; then the grid in one rounded panel: the days' heads (today's date in
- * the gold pill), the all-day strip (tasks as square chips with a teal edge), and the hours 08:00–21:00 at 40 dp, each
+ * the gold pill), the all-day strip (tasks as square chips with the neutral ink edge), and the hours 08:00–21:00 at 40 dp, each
  * event a square block with its calendar's colour on a 2 dp left edge, the title regular over its time, a short one on
  * one line, a clash with work as a small amber dot and a thin amber outline; work hours a plain faint band; the gold now
  * line with its breathing dot. Folded: "November" over "Week 46 · booked 5.8 h" with the switch, the week's seven days
@@ -125,6 +128,7 @@ fun CalendarWeekView(
     onTask: (String) -> Unit = {},
     canMove: (CalendarEvent) -> Boolean = { false },
     onMove: (CalendarEvent, Int, Int) -> Unit = { _, _, _ -> },
+    onInfo: () -> Unit = {},
 ) {
     val board by core.weekBoard.collectAsState()
     val v by core.calendarView.collectAsState()
@@ -145,7 +149,7 @@ fun CalendarWeekView(
         ) {
             if (wide) {
                 OpenHead(grid, openDays, onDays = { n -> openDays = n }, onToday = { haptics.tick(); anchor = today }, onStep = step, onMode = onMode,
-                    modifier = Modifier.appear(rememberAppearance(0)))
+                    onInfo = onInfo, modifier = Modifier.appear(rememberAppearance(0)))
                 Row(Modifier.fillMaxWidth().appear(rememberAppearance(1)), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
                         v.legend.forEach { c ->
@@ -195,6 +199,9 @@ fun CalendarWeekView(
                 },
                 onEvent = onEvent, onAddOn = onAddOn, today = today,
                 actions = WeekActions(onTask, canMove, onMove),
+                // Folded, the head has no room after "December" beside the switch: the ⓘ sits in the grid's empty
+                // corner above the hour labels instead (open, it follows the title).
+                onInfo = if (wide) null else onInfo,
             )
         }
     }
@@ -247,11 +254,11 @@ private fun PillSwitch(labels: List<String>, lit: Int, modifier: Modifier = Modi
 @Composable
 private fun OpenHead(
     grid: WeekGrid, openDays: Int, onDays: (Int) -> Unit, onToday: () -> Unit, onStep: (Int) -> Unit, onMode: (CalendarMode) -> Unit,
-    modifier: Modifier,
+    onInfo: () -> Unit, modifier: Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(Modifier.weight(1f)) {
-            Text(grid.title, style = MekaType.greetingCompact, color = Meka.colors.textPrimary, maxLines = 1, modifier = Modifier.semantics { heading() })
+            TitleWithInfo(grid.title, onInfo)
             Text(grid.weekLabel, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 1)
         }
         CalendarModeSwitch(CalendarMode.WEEK, onChange = onMode)
@@ -286,6 +293,53 @@ private fun FoldedHead(grid: WeekGrid, onMode: (CalendarMode) -> Unit, modifier:
             Text(grid.foldedLine, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 1)
         }
         CalendarModeSwitch(CalendarMode.WEEK, onChange = onMode)
+    }
+}
+
+/** The open head's title with the Calendar tab's quiet ⓘ after it (week 8, A9); the title gives way first. */
+@Composable
+private fun TitleWithInfo(title: String, onInfo: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MekaType.greetingCompact, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+        CalendarInfoButton(onInfo, Modifier.padding(start = CALENDAR_INFO_SPACE))
+    }
+}
+
+/** The room between a title and its ⓘ (the Life pages' 6 dp). */
+internal val CALENDAR_INFO_SPACE = 6.dp
+
+/** The ⓘ's test tag. */
+internal const val CALENDAR_INFO_TAG = "calendar-info"
+
+/**
+ * The Calendar tab's ⓘ (found and fixing, week 8, A9, g4a 7): a 24 dp circle drawn quiet (the tab's gold is the today
+ * pill and the now line), answering a whole 48 × 48 tap that bleeds round it without moving the title; it opens
+ * [CalendarInfoSheet].
+ */
+@Composable
+internal fun CalendarInfoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberMekaHaptics()
+    Box(
+        modifier.size(MekaSpace.l).minTouchSquareInPlace().clip(CircleShape)
+            .clickable(role = Role.Button) { haptics.tick(); onClick() }
+            .clearAndSetSemantics { contentDescription = CalendarTabHelp.SPOKEN; role = Role.Button }
+            .testTag(CALENDAR_INFO_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(MekaSpace.l).border(1.dp, Meka.colors.textTertiary, CircleShape), contentAlignment = Alignment.Center) {
+            Text("i", style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
+    }
+}
+
+/** What the ⓘ opens: "Calendar" over the tab's few lines ([CalendarTabHelp]), in the Life pages' sheet. */
+@Composable
+internal fun CalendarInfoSheet(open: Boolean, onClose: () -> Unit) {
+    os.meka.android.ask.LifeSheet(open, CalendarTabHelp.TITLE, "calendar-info-sheet", onClose) {
+        CalendarTabHelp.LINES.forEach { l ->
+            Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.body, color = Meka.colors.textSecondary)
+        }
     }
 }
 
@@ -325,6 +379,7 @@ private fun WeekStrip(monday: Long, start: Long, today: Long, week: List<WeekGri
 private fun Grid(
     grid: WeekGrid, wide: Boolean, modifier: Modifier, onEvent: (CalendarEvent) -> Unit, onAddOn: ((Long) -> Unit)?, today: Long,
     actions: WeekActions,
+    onInfo: (() -> Unit)? = null,
 ) {
     val hourDp = if (wide) CalendarWeekRules.HOUR_DP else CalendarWeekRules.FOLDED_HOUR_DP
     val labelDp = (if (wide) CalendarWeekRules.LABEL_DP else CalendarWeekRules.FOLDED_LABEL_DP).dp
@@ -343,7 +398,9 @@ private fun Grid(
     ) {
         // The days' heads.
         Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.width(labelDp))
+            Box(Modifier.width(labelDp).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+                onInfo?.let { CalendarInfoButton(it) }
+            }
             grid.days.forEach { d ->
                 Column(
                     Modifier.weight(1f).padding(vertical = MekaSpace.xs).clearAndSetSemantics { contentDescription = d.spoken; heading() },
@@ -462,7 +519,7 @@ private fun DayColumn(
                     ) { onEvent(b.event) }
                 }
             }
-            // Timed tasks sit on the grid at their time, teal-edged like their chips; a tap opens the task (A18, week 4).
+            // Timed tasks sit on the grid at their time, ink-edged like their chips; a tap opens the task (A18, week 4).
             d.taskBlocks.forEach { t ->
                 val w = (colW - 6.dp) / t.columns
                 androidx.compose.runtime.key(t.key) {
@@ -540,13 +597,14 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
     }
 }
 
-/** A timed task on the grid: the strip chip's teal edge and tint, its title over its time. */
+/** A timed task on the grid: the strip chip's ink edge and tint, its title over its time (week 8, A9: the
+ * neutral ink, not the first calendar's colour, so a task never reads as a Kids event). */
 @Composable
 private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier: Modifier, onTap: () -> Unit) {
-    val teal = Meka.colors.calendar1
+    val ink = Meka.colors.calendarTone(CalendarTones.TASK)
     Row(
-        // Opaque (the grid's card under the teal tint) so the now line passes behind it like an event.
-        modifier.background(Meka.colors.surface).background(teal.copy(alpha = 0.10f))
+        // Opaque (the grid's card under the ink tint) so the now line passes behind it like an event.
+        modifier.background(Meka.colors.surface).background(ink.copy(alpha = 0.10f))
             .testTag(WEEK_TASK_BLOCK_TAG)
             .clickable(role = Role.Button, onClickLabel = "Open the task", onClick = onTap)
             .clearAndSetSemantics {
@@ -554,17 +612,17 @@ private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier:
                 role = Role.Button
             },
     ) {
-        Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().background(teal))
+        Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().background(ink))
         val oneLine = t.oneLine(hourDp)
         val pad = Modifier.padding(horizontal = MekaSpace.xxs + 2.dp, vertical = if (oneLine) 0.dp else MekaSpace.xxs) // rhythm: ok (the mockup's 7 px inset)
         if (oneLine) {
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                Text(t.title, style = TITLE, color = teal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(t.title, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (CalendarWeekRules.oneLineShowsTime(widthDp)) Text(t.time.substringBefore("–"), style = TIME, color = Meka.colors.textTertiary, maxLines = 1)
             }
         } else {
             Column(pad) {
-                Text(t.title, style = TITLE, color = teal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(t.time, style = TIME, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -582,12 +640,12 @@ private fun ClashDot(amber: Color) {
 }
 
 /**
- * A strip chip: square corners, a 2 dp edge (teal for a task, the calendar's colour for an event); a school day off on an
+ * A strip chip: square corners, a 2 dp edge (the neutral ink for a task, the calendar's colour for an event); a school day off on an
  * office day carries the clash's amber dot and outline (walk-through 2026-12-01, A14, g4a 6).
  */
 @Composable
 private fun Chip(c: WeekChip, onTap: () -> Unit) {
-    val edge = if (c.kind == WeekChipKind.TASK) Meka.colors.calendar1 else Meka.colors.calendarTone(c.tone)
+    val edge = Meka.colors.calendarTone(if (c.kind == WeekChipKind.TASK) CalendarTones.TASK else c.tone)
     val amber = Meka.colors.calendar3
     Row(
         Modifier.fillMaxWidth().background(edge.copy(alpha = 0.10f))
@@ -597,7 +655,7 @@ private fun Chip(c: WeekChip, onTap: () -> Unit) {
             .clearAndSetSemantics { contentDescription = c.spoken },
     ) {
         Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).height(18.dp).background(edge))
-        Text(c.text, style = TITLE, color = if (c.kind == WeekChipKind.TASK) Meka.colors.calendar1 else Meka.colors.textPrimary, maxLines = 1,
+        Text(c.text, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = (if (c.clash) Modifier.weight(1f, fill = false).padding(start = MekaSpace.xxs) else Modifier.padding(horizontal = MekaSpace.xxs))
                 .align(Alignment.CenterVertically))
