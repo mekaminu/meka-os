@@ -131,6 +131,8 @@ fun NeedsYouRoute(core: MekaCore, openLists: () -> Unit = {}) {
             val headerRowHeight = remember { mutableStateOf(0) }
             // Grouped and folding, slice 3: both columns read one set of open boxes, so Open all / Close all reaches both.
             val openGroups = rememberOpenGroups()
+            // Week 8, A15: whether the list has a gold lead of its own, so the task open beside it keeps its Done in ink.
+            val listLeads = remember { mutableStateOf(false) }
             val list: @Composable (Modifier) -> Unit = { m ->
                 if (columns) {
                     Row(m.testTag(NEEDS_YOU_COLUMNS_TAG)) {
@@ -143,14 +145,14 @@ fun NeedsYouRoute(core: MekaCore, openLists: () -> Unit = {}) {
                     }
                 } else {
                     NeedsYouColumn(core, stack, moves, m, openAfterWork = { showAfterWork = true },
-                        filterState = filter, openChatState = openChat, headerHeight = headerHeight, openGroupsState = openGroups)
+                        filterState = filter, openChatState = openChat, headerHeight = headerHeight, openGroupsState = openGroups, leadState = listLeads)
                 }
             }
             // Opening the Fold grows the detail out beside the stack; closed, the detail springs up over it.
             TwoPaneMorph(
                 twoPane && !columns,
                 list = list,
-                detail = { m -> DetailPane(selected, conflicts.filter { it.taskId == selected?.id }, actions, m) },
+                detail = { m -> DetailPane(selected, conflicts.filter { it.taskId == selected?.id }, actions, m, besideLead = listLeads.value) },
             )
             var shown by remember { mutableStateOf<Task?>(null) }
             if (selected != null) shown = selected
@@ -532,6 +534,8 @@ internal fun NeedsYouColumn(
     openGroupsState: MutableState<Set<NeedsYouGroup>>? = null,
     /** The left column's title row height (walk-through A27: the right column's Close all sits level with it). */
     headerRowHeight: MutableState<Int>? = null,
+    /** Set to whether the list has a gold lead now, for a task open beside it (week 8, A15). */
+    leadState: MutableState<Boolean>? = null,
 ) {
     // Taps feel instant (2026-10-25): what was just decided here is hidden at once, until the views no longer hold it.
     val hidden = moves.hidden
@@ -718,6 +722,7 @@ internal fun NeedsYouColumn(
         fyiLeads = openOnPage(NeedsYouGroup.FYI) && fyiChats.isNotEmpty(),
         mailLeads = openOnPage(NeedsYouGroup.MAIL) && mailLead != null,
     )
+    androidx.compose.runtime.SideEffect { leadState?.value = pageLead != null }
     val toggleGroup: (NeedsYouGroup) -> Unit = { g -> openGroups = NeedsYouGroupRules.toggle(openGroups, g) }
     fun headOf(g: NeedsYouGroup): os.meka.core.domain.NeedsYouGroupHead {
         val open = g in openGroups

@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -90,6 +91,7 @@ import os.meka.core.domain.ChecklistTemplateRules
 import os.meka.core.domain.ChecklistTemplatesView
 import os.meka.core.domain.ShopModeRules
 import os.meka.core.domain.Task
+import os.meka.core.domain.TaskSheetGold
 import os.meka.core.domain.TextAutosave
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -144,8 +146,8 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
         view.line?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
         if (ShopModeRules.offer(view.size)) {
             Text(
-                ShopModeRules.OPEN, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+                ShopModeRules.OPEN, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button) { haptics.light(); shopping = true }
                     .minTouch().padding(horizontal = MekaSpace.xs),
             )
@@ -158,6 +160,8 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
             onClose = { shopping = false },
         )
     }
+    // Week 8, A15: the items, the offer, the add and the templates sit in one card under the label.
+    Column(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG)) {
     Column(Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced))) {
         rows.forEachIndexed { i, item ->
             key(item.id) {
@@ -167,8 +171,8 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
                         Spacer(Modifier.weight(1f))
                         if (view.canUntickAll) {
                             Text(
-                                ChecklistRules.UNTICK_ALL, style = MekaType.caption, color = Meka.colors.accent,
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
+                                ChecklistRules.UNTICK_ALL, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                                modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.m))
                                     .clickable(role = Role.Button) { haptics.tick(); actions.untickAll(task.id) }
                                     .minTouch().padding(horizontal = MekaSpace.xs),
                             )
@@ -222,8 +226,8 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
         ) {
             Text(ChecklistRules.COMPLETE_OFFER, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             Text(
-                "Complete", style = MekaType.itemMeta, color = Meka.colors.onAccent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                "Complete", style = MekaType.itemMeta, color = if (TaskSheetGold.SECOND_BUTTON_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
+                modifier = Modifier.goldMark(TaskSheetGold.SECOND_BUTTON_IS_GOLD).sheetButton(TaskSheetGold.SECOND_BUTTON_IS_GOLD)
                     .clickable(role = Role.Button) { haptics.light(); actions.complete(task.id) }
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
             )
@@ -231,6 +235,7 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
     }
     AddItemField(task, actions)
     ChecklistTemplatesRow(task, view.isEmpty, actions)
+    }
 }
 
 /**
@@ -321,8 +326,8 @@ private fun ChecklistTemplatesRow(task: Task, empty: Boolean, actions: TodayActi
                 )
             }
             Text(
-                if (exists) "Update" else "Save", style = MekaType.itemMeta, color = Meka.colors.onAccent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                if (exists) "Update" else "Save", style = MekaType.itemMeta, color = if (TaskSheetGold.SECOND_BUTTON_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
+                modifier = Modifier.goldMark(TaskSheetGold.SECOND_BUTTON_IS_GOLD).sheetButton(TaskSheetGold.SECOND_BUTTON_IS_GOLD)
                     .clickable(role = Role.Button) { save() }
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
             )
@@ -333,10 +338,11 @@ private fun ChecklistTemplatesRow(task: Task, empty: Boolean, actions: TodayActi
 @Composable
 private fun TemplateLink(label: String, lit: Boolean, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.textPrimary else Meka.colors.accent,
-        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(MekaRadius.m))
+        label, style = MekaType.caption, color = if (lit) Meka.colors.textSecondary else sheetInk(TaskSheetGold.LINK_IS_GOLD),
+        modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).heightIn(min = 48.dp).clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.m),
+            // Level with the rows above it (week 8, A15: it sat 8 dp further in than "+ Add an item").
+            .padding(end = MekaSpace.m).padding(vertical = MekaSpace.m),
     )
 }
 
@@ -400,7 +406,7 @@ private fun AddItemField(task: Task, actions: TodayActions) {
                     .semantics(mergeDescendants = true) { contentDescription = ChecklistRules.ADD_ROW },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(ChecklistRules.ADD_ROW, style = MekaType.body, color = Meka.colors.accent)
+                Text(ChecklistRules.ADD_ROW, style = MekaType.body, color = sheetInk(TaskSheetGold.LINK_IS_GOLD), modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD))
                 Spacer(Modifier.width(MekaSpace.xs))
                 Text(ChecklistRules.ADD_ROW_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
             }
@@ -426,8 +432,8 @@ private fun AddItemField(task: Task, actions: TodayActions) {
                     )
                 }
                 Text(
-                    ChecklistRules.ADD_DONE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
+                    ChecklistRules.ADD_DONE, style = MekaType.itemMeta, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                    modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button) {
                             haptics.tick()
                             if (text.isNotBlank()) actions.addStep(task.id, text)
@@ -489,7 +495,7 @@ private fun ChecklistRow(
                 .offset { IntOffset(dx.roundToInt(), 0) }
                 .graphicsLayer { alpha = fade.value }
                 .clip(RoundedCornerShape(MekaRadius.m))
-                .background(if (lifted) Meka.colors.surfaceRaised else Meka.colors.background)
+                .background(if (lifted) Meka.colors.surfaceRaised else Meka.colors.surface)
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { delta ->
@@ -508,7 +514,7 @@ private fun ChecklistRow(
                 .semantics { contentDescription = (if (item.checked) "Untick " else "Tick ") + item.text },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TickRing(item.checked, Modifier.size(22.dp).clip(CircleShape))
+            TickRing(item.checked, Modifier.size(22.dp).clip(CircleShape).goldMark(item.checked && TaskSheetGold.TICK_IS_GOLD), gold = TaskSheetGold.TICK_IS_GOLD)
             Spacer(Modifier.width(MekaSpace.m))
             Text(
                 item.text, style = MekaType.body,

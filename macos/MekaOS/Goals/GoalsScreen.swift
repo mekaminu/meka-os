@@ -1089,7 +1089,8 @@ struct GoalMenu: View {
                 HStack {
                     Text("Goal").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text(goals.first { $0.id == task.goalId }?.title ?? "No goal").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    Text(goals.first { $0.id == task.goalId }?.title ?? "No goal").font(MekaType.itemMeta)
+                        .foregroundStyle(task.goalId == nil ? palette.textSecondary : (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary))
                 }
             }
             .menuStyle(.borderlessButton)

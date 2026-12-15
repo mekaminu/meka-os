@@ -22,7 +22,8 @@ struct RepeatMenu: View {
             HStack {
                 Text("Repeat").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
-                Text(task.repeatLabel ?? "Doesn't repeat").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                Text(task.repeatLabel ?? "Doesn't repeat").font(MekaType.itemMeta)
+                    .foregroundStyle(task.repeatLabel == nil ? palette.textSecondary : (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary))
             }
         }
         .menuStyle(.borderlessButton)
@@ -66,7 +67,7 @@ struct StepsList: View {
                     Button(ShopModeRules.shared.OPEN) { MekaHaptics.light(); shopping = true }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 }
             }
             .padding(.top, MekaSpace.m)
@@ -80,7 +81,7 @@ struct StepsList: View {
                     Button(ChecklistRules.shared.UNTICK_ALL) { model.untickAllSteps(task.id) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 }
                 .padding(.top, MekaSpace.xs)
                 .transition(.opacity)
@@ -95,10 +96,11 @@ struct StepsList: View {
                     Button("Complete") { MekaHaptics.light(); model.complete(task.id) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.onAccent)
+                        .foregroundStyle(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.onAccent : palette.textPrimary)
                         .padding(.horizontal, MekaSpace.m)
                         .padding(.vertical, MekaSpace.xs)
-                        .background(Capsule().fill(palette.accent))
+                        .background(Capsule().fill(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.accent : Color.clear))
+                        .overlay(Capsule().strokeBorder(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? Color.clear : palette.textPrimary, lineWidth: 1))
                 }
                 .padding(MekaSpace.xs)
                 .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
@@ -153,7 +155,7 @@ private struct ChecklistAddRow: View {
             MekaHaptics.light(); open = true; addFocused = true
         } label: {
             HStack(spacing: MekaSpace.xs) {
-                Text(ChecklistRules.shared.ADD_ROW).font(MekaType.body).foregroundStyle(palette.accent)
+                Text(ChecklistRules.shared.ADD_ROW).font(MekaType.body).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 Text(ChecklistRules.shared.ADD_ROW_LINE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 Spacer()
             }
@@ -181,7 +183,7 @@ private struct ChecklistAddRow: View {
             }
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(palette.accent)
+            .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
         }
         .padding(MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
@@ -217,13 +219,13 @@ private struct ChecklistTemplatesBar: View {
             Button(ChecklistTemplateRules.shared.START) { MekaHaptics.light(); picking = true }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .popover(isPresented: $picking, arrowEdge: .bottom) { picker }
             if !empty {
                 Button(ChecklistTemplateRules.shared.SAVE) { MekaHaptics.light(); name = model.templateName(task); saving = true }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                     .popover(isPresented: $saving, arrowEdge: .bottom) { saver }
             }
             Spacer()
@@ -276,10 +278,11 @@ private struct ChecklistTemplatesBar: View {
             Button(exists ? "Update" : "Save", action: save)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.onAccent)
+                .foregroundStyle(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m)
                 .padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(palette.accent))
+                .background(Capsule().fill(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.accent : Color.clear))
+                .overlay(Capsule().strokeBorder(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? Color.clear : palette.textPrimary, lineWidth: 1))
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(MekaSpace.m)
@@ -309,7 +312,7 @@ private struct StepRow: View {
                 model.setStepDone(step.id, !step.checked)
             } label: {
                 HStack(spacing: MekaSpace.xs) {
-                    TickRingView(done: step.checked, palette: palette)
+                    TickRingView(done: step.checked, palette: palette, gold: TaskSheetGold.shared.TICK_IS_GOLD)
                         .frame(width: 18, height: 18)
                     Text(step.text)
                         .font(MekaType.body)

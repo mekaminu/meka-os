@@ -21,7 +21,9 @@ struct WhenRow: View {
                     HStack {
                         Text("When").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                         Spacer()
-                        Text(v.label).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        // Week 8, A15: in the pane's ink, red while overdue (as Needs you's card), never gold.
+                        Text(v.label).font(MekaType.itemMeta)
+                            .foregroundStyle(v.overdue ? palette.critical : (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary))
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: v.label)
                     }
@@ -86,9 +88,9 @@ struct WhenRow: View {
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(lit ? (TaskSheetGold.shared.CHIP_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? (TaskSheetGold.shared.CHIP_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())
@@ -97,7 +99,7 @@ struct WhenRow: View {
 
     private func step(_ symbol: String, _ description: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+            Text(symbol).font(MekaType.itemTitle).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
         }
@@ -125,7 +127,7 @@ struct ReminderRow: View {
                     HStack {
                         Text("Remind me").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                         Spacer()
-                        Text(v.label).font(MekaType.itemMeta).foregroundStyle(v.isSet ? palette.accent : palette.textSecondary)
+                        Text(v.label).font(MekaType.itemMeta).foregroundStyle(v.isSet ? (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: v.label)
                     }
@@ -150,9 +152,9 @@ struct ReminderRow: View {
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(lit ? (TaskSheetGold.shared.CHIP_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? (TaskSheetGold.shared.CHIP_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())
@@ -208,7 +210,7 @@ struct NotesEditor: View {
             Button(TaskNotesRules.shared.ADD) { MekaHaptics.light(); editing = true; focused = true }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.body)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .transition(.opacity)
         }
     }
@@ -230,7 +232,7 @@ struct NotesEditor: View {
             Button(TaskNotesRules.shared.DONE) { MekaHaptics.tick(); finish() }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
         }
         .padding(MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
@@ -251,17 +253,18 @@ struct NotesEditor: View {
     }
 }
 
-/// The detail's actions as pills: Done (filled) · Skip (repeating) · Tomorrow · Someday (one-off); Delete is a quiet
-/// red line under them with an undo bar, no dialog.
+/// The detail's actions as pills: Done (the pane's one gold, `TaskSheetGold`; outlined beside a list with its own) ·
+/// Skip (repeating) · Tomorrow · Someday (one-off); Delete is a quiet red line under them with an undo bar, no dialog.
 struct DetailActionPills: View {
     @Environment(CoreModel.self) private var model
     let task: MekaTask
     let palette: MekaPalette
+    var doneIsGold = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
-                pill("Done", filled: true) { MekaHaptics.light(); model.complete(task.id) } // ⌘↩ lives in the Today menu
+                pill("Done", filled: doneIsGold, outlined: !doneIsGold) { MekaHaptics.light(); model.complete(task.id) } // ⌘↩ lives in the Today menu
                 if task.isRepeating { pill("Skip", filled: false) { MekaHaptics.tick(); model.skip(task.id) } }
                 // Not on a task already on tomorrow or later (walk-through 2026-12-01 A13: it would move a further day).
                 if model.taskWhen(task)?.offersTomorrow ?? true { pill("Tomorrow", filled: false) { MekaHaptics.tick(); model.snooze(task.id) } }
@@ -274,12 +277,13 @@ struct DetailActionPills: View {
         }
     }
 
-    private func pill(_ label: String, filled: Bool, action: @escaping () -> Void) -> some View {
+    private func pill(_ label: String, filled: Bool, outlined: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption)
                 .foregroundStyle(filled ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
                 .background(Capsule().fill(filled ? palette.accent : palette.surfaceRaised))
+                .overlay { if outlined { Capsule().strokeBorder(palette.textPrimary, lineWidth: 1) } }
         }
         .buttonStyle(MekaPressStyle())
     }

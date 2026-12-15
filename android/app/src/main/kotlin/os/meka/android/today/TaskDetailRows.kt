@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,12 +42,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -57,6 +60,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.lists.DayPickerDialog
 import os.meka.core.domain.Task
+import os.meka.core.domain.TaskSheetGold
 import os.meka.core.domain.TaskWhenRules
 import os.meka.core.domain.TaskNotesRules
 
@@ -81,7 +85,11 @@ internal fun WhenSection(task: Task, actions: TodayActions) {
     ) {
         Text("When", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         Spacer(Modifier.weight(1f))
-        FadeText(v.label) { Text(it, style = MekaType.itemMeta, color = Meka.colors.accent) }
+        // Week 8, A15: the value is in the page's ink, red while overdue (as Needs you's card), never gold.
+        FadeText(v.label) {
+            Text(it, style = MekaType.itemMeta, color = if (v.overdue) Meka.colors.critical else sheetInk(TaskSheetGold.VALUE_IS_GOLD),
+                modifier = Modifier.goldMark(TaskSheetGold.VALUE_IS_GOLD))
+        }
     }
     AnimatedVisibility(
         visible = open,
@@ -146,7 +154,7 @@ internal fun ReminderSection(task: Task, actions: TodayActions) {
     ) {
         Text("Remind me", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         Spacer(Modifier.weight(1f))
-        FadeText(v.label) { Text(it, style = MekaType.itemMeta, color = if (v.isSet) Meka.colors.accent else Meka.colors.textSecondary) }
+        FadeText(v.label) { Text(it, style = MekaType.itemMeta, color = if (v.isSet) sheetInk(TaskSheetGold.VALUE_IS_GOLD) else Meka.colors.textSecondary) }
     }
     AnimatedVisibility(
         visible = open,
@@ -178,12 +186,12 @@ private fun FadeText(target: String, content: @Composable (String) -> Unit) {
 
 @Composable
 private fun WhenChip(label: String, lit: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "when-chip")
+    val bg by animateColorAsState(if (lit) sheetChipFill(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "when-chip")
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
+        label, style = MekaType.caption, color = if (lit) sheetChipInk(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.textPrimary, maxLines = 1,
         // Walk-through 2026-11-22 A21: the chip is drawn as before, its tap a whole 48 dp in place.
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
-            .semantics { selected = lit }
+            .semantics { selected = lit; litGold = lit && TaskSheetGold.CHIP_IS_GOLD }
             .clickable(role = Role.Button) { onClick() }
             .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
@@ -193,7 +201,7 @@ private fun WhenChip(label: String, lit: Boolean, onClick: () -> Unit) {
 @Composable
 private fun StepText(symbol: String, description: String, onClick: () -> Unit) {
     Text(
-        symbol, style = MekaType.itemTitle, color = Meka.colors.accent,
+        symbol, style = MekaType.itemTitle, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }
@@ -204,7 +212,7 @@ private fun StepText(symbol: String, description: String, onClick: () -> Unit) {
 
 /**
  * Notes (walk-through 2026-11-22 A17: no open box in the sheet): with no notes, one "+ Add notes" row; with notes,
- * they show whole in a raised card. A tap on either opens the field in place (expand spring + fade; reduced motion
+ * they show whole, each in the sheet's card. A tap on either opens the field in place (expand spring + fade; reduced motion
  * fades), focused, with Done at its foot. Saved a moment after typing stops, on Done and when the detail closes;
  * blank clears them and the row comes back. A change from the other device shows once you aren't typing.
  */
@@ -241,8 +249,7 @@ internal fun NotesSection(task: Task, actions: TodayActions) {
         val shown = TaskNotesRules.shown(text)
         when {
             open -> Column(
-                Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                    .background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
+                Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).padding(top = MekaSpace.m),
             ) {
                 Box(Modifier.fillMaxWidth()) {
                     if (text.isEmpty()) Text(TaskNotesRules.HINT, style = MekaType.body, color = Meka.colors.textTertiary)
@@ -258,8 +265,8 @@ internal fun NotesSection(task: Task, actions: TodayActions) {
                 Row(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.weight(1f))
                     Text(
-                        TaskNotesRules.DONE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
+                        TaskNotesRules.DONE, style = MekaType.itemMeta, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                        modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.m))
                             .clickable(role = Role.Button) {
                                 haptics.tick()
                                 val keep = TaskNotesRules.saved(text).orEmpty()
@@ -272,17 +279,16 @@ internal fun NotesSection(task: Task, actions: TodayActions) {
             }
             shown != null -> Text(
                 shown, style = MekaType.body, color = Meka.colors.textPrimary,
-                modifier = Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                    .background(Meka.colors.surfaceRaised)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l))
                     .clickable(role = Role.Button) { haptics.light(); editing = true }
                     .semantics { contentDescription = TaskNotesRules.EDIT_DESCRIPTION }
-                    .padding(MekaSpace.m),
+                    .sheetCard().testTag(TASK_SHEET_CARD_TAG).padding(vertical = MekaSpace.m),
             )
             else -> Text(
-                TaskNotesRules.ADD, style = MekaType.body, color = Meka.colors.accent,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
+                TaskNotesRules.ADD, style = MekaType.body, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                modifier = Modifier.fillMaxWidth().goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.l))
                     .clickable(role = Role.Button) { haptics.light(); editing = true }
-                    .minTouch().padding(vertical = MekaSpace.xs),
+                    .sheetCard().minTouch().padding(vertical = MekaSpace.xs),
             )
         }
     }
@@ -291,17 +297,18 @@ internal fun NotesSection(task: Task, actions: TodayActions) {
 private const val NOTES_SAVE_MS = 800L
 
 /**
- * The detail's actions as pills, like Up next's: Done (filled) · Skip (repeating) · Tomorrow · Someday (one-off);
+ * The detail's actions as pills, like Up next's: Done (the sheet's one gold; outlined beside a list with its own,
+ * [doneIsGold]) · Skip (repeating) · Tomorrow · Someday (one-off);
  * Delete is a quiet red line under them, with an undo bar rather than a dialog.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DetailActions(task: Task, actions: TodayActions) {
+internal fun DetailActions(task: Task, actions: TodayActions, doneIsGold: Boolean = true) {
     val haptics = rememberMekaHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         // The pills wrap rather than running off the edge, so Someday is never cut (walk-through A10).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            DetailPill("Done", filled = true) { haptics.light(); actions.complete(task.id) }
+            DetailPill("Done", filled = doneIsGold, Modifier.testTag(TASK_SHEET_DONE_TAG), outlined = !doneIsGold) { haptics.light(); actions.complete(task.id) }
             if (task.isRepeating) DetailPill("Skip", filled = false) { haptics.tick(); actions.skip(task.id) }
             // Not on a task already on tomorrow or later (walk-through 2026-12-01 A13: it would move a further day).
             if (actions.whenOf(task).offersTomorrow) DetailPill("Tomorrow", filled = false) { haptics.tick(); actions.snooze(task.id) }
@@ -317,12 +324,14 @@ internal fun DetailActions(task: Task, actions: TodayActions) {
 }
 
 @Composable
-private fun DetailPill(label: String, filled: Boolean, onClick: () -> Unit) {
+private fun DetailPill(label: String, filled: Boolean, modifier: Modifier = Modifier, outlined: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.caption, maxLines = 1,
         color = if (filled) Meka.colors.onAccent else Meka.colors.textPrimary,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+        modifier = modifier.goldMark(filled).clip(shape)
             .background(if (filled) Meka.colors.accent else Meka.colors.surfaceRaised)
+            .then(if (outlined) Modifier.border(1.dp, Meka.colors.textPrimary, shape) else Modifier)
             .clickable(role = Role.Button) { onClick() }
             .minTouch().padding(horizontal = MekaSpace.l),
     )

@@ -188,6 +188,7 @@ import os.meka.core.domain.MorningBriefView
 import os.meka.core.domain.ShutdownView
 import os.meka.core.domain.SomedayKind
 import os.meka.core.domain.Task
+import os.meka.core.domain.TaskSheetGold
 import os.meka.core.domain.TaskWhenRules
 import os.meka.core.domain.TaskReminderView
 import os.meka.core.domain.TaskWhenView
@@ -2084,11 +2085,11 @@ internal const val CAPTURE_BAR_TAG = "today-capture-bar"
 internal const val TODAY_LIST_TAG = "today-list"
 
 @Composable
-internal fun DetailPane(task: Task?, conflicts: List<ConflictChoice>, actions: TodayActions, modifier: Modifier, onClose: (() -> Unit)? = null) {
-    Column(modifier.padding(MekaSpace.gutter)) {
+internal fun DetailPane(task: Task?, conflicts: List<ConflictChoice>, actions: TodayActions, modifier: Modifier, onClose: (() -> Unit)? = null, besideLead: Boolean = false) {
+    Column(modifier.testTag(TASK_SHEET_TAG).padding(MekaSpace.gutter)) {
         if (onClose != null) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable { onClose() }.minTouch())
+            Text("Close", style = MekaType.itemMeta, color = sheetInk(TaskSheetGold.CLOSE_IS_GOLD),
+                modifier = Modifier.goldMark(TaskSheetGold.CLOSE_IS_GOLD).clickable { onClose() }.minTouch())
         }
         if (task == null) {
             Spacer(Modifier.weight(1f))
@@ -2096,13 +2097,13 @@ internal fun DetailPane(task: Task?, conflicts: List<ConflictChoice>, actions: T
                 modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.weight(1f))
         } else {
-            TaskDetail(task, conflicts, actions)
+            TaskDetail(task, conflicts, actions, TaskSheetGold.doneIsGold(besideLead))
         }
     }
 }
 
 @Composable
-private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, actions: TodayActions) {
+private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, actions: TodayActions, doneIsGold: Boolean) {
     // The title saves itself (Meka, 2026-10-08: an edit was lost on Close because only the keyboard's Done saved it).
     TaskTitleField(task.id, task.title, onSave = { id, t -> actions.rename(id, t) },
         // On the closed Fold the title arrives from the row that was tapped (a no-op outside a pane).
@@ -2128,9 +2129,11 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
         Spacer(Modifier.height(MekaSpace.l))
         // Entrance: the rows stagger in, 40 ms apart (Motion setting; Off: at once). Fresh for each task.
         key(task.id) {
-            Column(Modifier.appear(rememberAppearance(0))) { WhenSection(task, actions) }
-            Column(Modifier.appear(rememberAppearance(1))) { ReminderSection(task, actions) }
-            Column(Modifier.appear(rememberAppearance(2))) { RepeatSection(task, actions) }
+            Column(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).padding(vertical = MekaSpace.xxs)) {
+                Column(Modifier.appear(rememberAppearance(0))) { WhenSection(task, actions) }
+                Column(Modifier.appear(rememberAppearance(1))) { ReminderSection(task, actions) }
+                Column(Modifier.appear(rememberAppearance(2))) { RepeatSection(task, actions) }
+            }
             Column(Modifier.appear(rememberAppearance(3))) { NotesSection(task, actions) }
             Column(Modifier.appear(rememberAppearance(4))) { ChecklistSection(task, actions) }
             Column(Modifier.appear(rememberAppearance(5))) { GoalSection(task, actions) }
@@ -2139,7 +2142,7 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
     }
 
     Spacer(Modifier.height(MekaSpace.m))
-    key(task.id) { Box(Modifier.appear(rememberAppearance(6))) { DetailActions(task, actions) } }
+    key(task.id) { Box(Modifier.appear(rememberAppearance(6))) { DetailActions(task, actions, doneIsGold) } }
 }
 
 internal fun providerLabel(p: String) = os.meka.core.domain.CalendarAccountRules.providerLabel(p)

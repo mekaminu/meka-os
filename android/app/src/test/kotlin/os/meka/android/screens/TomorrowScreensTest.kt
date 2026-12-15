@@ -352,6 +352,7 @@ class TomorrowScreensTest {
         assertTrue(shows("Gym before work"), "$name: Edit opened another task")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-edit"))
         ScreenShots.assertWholeTargets(compose, "$name-edit", everyTap = true)
+        ScreenShots.assertTaskSheetGold(compose, "$name-edit")
         val pillRow = compose.onAllNodes(hasText("Someday") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(pillRow.isNotEmpty(), "$name: no Someday on the detail")
         val tomorrowPills = compose.onAllNodes(hasText("Tomorrow") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()

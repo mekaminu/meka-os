@@ -64,6 +64,26 @@ object ScreenShots {
         return out
     }
 
+    /**
+     * Found and fixing, week 8, A15: the task sheet on screen keeps one gold thing, its Done pill ([doneIsGold]; none
+     * beside a list that has its own), everything else marked and in ink, and its rows sit in cards.
+     */
+    fun assertTaskSheetGold(compose: ComposeContentTestRule, name: String, doneIsGold: Boolean = true) {
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold) and hasAnyAncestor(hasTestTag(os.meka.android.today.TASK_SHEET_TAG)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        val gold = marked(true)
+        if (gold.size != (if (doneIsGold) 1 else 0)) fail("$name: ${gold.size} gold things on the task sheet")
+        gold.forEach {
+            if (it.config.getOrNull(SemanticsProperties.TestTag) != os.meka.android.today.TASK_SHEET_DONE_TAG) fail("$name: something beside Done is gold on the task sheet")
+        }
+        // When, Repeat, + Add notes or the notes, the checklist's add and Start from template at least.
+        if (marked(false).size < 4) fail("$name: only ${marked(false).size} things on the task sheet checked for gold")
+        val cards = compose.onAllNodes(hasTestTag(os.meka.android.today.TASK_SHEET_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (cards < 3) fail("$name: $cards cards on the task sheet, not When's, the notes' and the checklist's")
+    }
+
     /** Whether a blank page's empty card (with its one button) is on screen. */
     fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size

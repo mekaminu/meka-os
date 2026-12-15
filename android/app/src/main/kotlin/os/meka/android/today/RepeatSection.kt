@@ -42,12 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import os.meka.android.designsystem.TickRing
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -60,6 +62,7 @@ import os.meka.core.domain.TextAutosave
 import os.meka.core.domain.ChecklistItem
 import os.meka.core.domain.RepeatChoice
 import os.meka.core.domain.Task
+import os.meka.core.domain.TaskSheetGold
 
 /**
  * Repeat row in the task detail: shows the rule and expands into the picker (motion: the list unfolds from the row;
@@ -80,7 +83,9 @@ internal fun RepeatSection(task: Task, actions: TodayActions) {
     ) {
         Text("Repeat", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         Spacer(Modifier.weight(1f))
-        Text(task.repeatLabel ?: "Doesn't repeat", style = MekaType.itemMeta, color = Meka.colors.accent)
+        // Week 8, A15: in the page's ink, quiet while it doesn't repeat (as Remind me's Off).
+        Text(task.repeatLabel ?: "Doesn't repeat", style = MekaType.itemMeta, modifier = Modifier.goldMark(TaskSheetGold.VALUE_IS_GOLD),
+            color = if (task.repeatLabel != null) sheetInk(TaskSheetGold.VALUE_IS_GOLD) else Meka.colors.textSecondary)
     }
     AnimatedVisibility(
         visible = open && choices.isNotEmpty(),
@@ -98,7 +103,7 @@ internal fun RepeatSection(task: Task, actions: TodayActions) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(c.label, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                    if (c.selected) Text("✓", style = MekaType.itemMeta, color = Meka.colors.accent)
+                    if (c.selected) Text("✓", style = MekaType.itemMeta, color = sheetInk(TaskSheetGold.LINK_IS_GOLD))
                 }
             }
         }
@@ -115,15 +120,15 @@ internal fun GoalSection(task: Task, actions: TodayActions) {
     if (goals.goals.isEmpty() && task.goalId == null) return
     SectionLabel("Goal", Modifier.padding(top = MekaSpace.l))
     val options = listOf<Pair<String?, String>>(null to "No goal") + goals.goals.map { it.id to it.title }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+    Row(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).horizontalScroll(rememberScrollState()).padding(vertical = MekaSpace.s), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         options.forEach { (id, label) ->
             val lit = id == task.goalId
-            val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "goal-chip")
+            val bg by animateColorAsState(if (lit) sheetChipFill(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "goal-chip")
             Text(
-                label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
+                label, style = MekaType.caption, color = if (lit) sheetChipInk(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.textPrimary, maxLines = 1,
                 // Walk-through 2026-11-22 A21: drawn as before, its tap a whole 48 dp in place.
                 modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
-                    .semantics { selected = lit }
+                    .semantics { selected = lit; litGold = lit && TaskSheetGold.CHIP_IS_GOLD }
                     .clickable(role = Role.Button) { if (!lit) actions.setGoal(task.id, id) }
                     .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),

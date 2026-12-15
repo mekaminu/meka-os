@@ -5674,6 +5674,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())
+        // Found and fixing, week 8, A15: the task sheet keeps gold to Done, and to none beside a list with its own.
+        XCTAssertTrue(TaskSheetGold.shared.doneIsGold(besideLead: false))
+        XCTAssertFalse(TaskSheetGold.shared.doneIsGold(besideLead: true))
+        XCTAssertFalse(TaskSheetGold.shared.anyGoldBesideLead())
         // Found and fixing, week 8, A15: the whole day's Close is in the strong ink (the bedside clock's rule).
         XCTAssertFalse(BedsideGold.shared.anyGoldBesideLink())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.

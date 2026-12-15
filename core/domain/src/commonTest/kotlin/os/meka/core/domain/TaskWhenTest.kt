@@ -54,10 +54,12 @@ class TaskWhenTest {
         // Yesterday reads as the card's "yesterday"; past its time today, "at 09:00".
         world.clock.nowMs = (dueDay + 1) * day + 8 * 3_600_000L
         assertEquals("Overdue · was due yesterday 17:15", view(id).label)
+        assertTrue(view(id).overdue)
 
         // A time planned today keeps the plan; a later day reads as that day; done, it's no longer overdue.
         fold.tasks.setWhen(id, today(), 14 * 60)
         assertEquals("Today · 14:00", view(id).label)
+        assertTrue(!view(id).overdue)
         fold.tasks.setWhen(id, today() + 1, null)
         assertEquals("Tomorrow", view(id).label)
     }

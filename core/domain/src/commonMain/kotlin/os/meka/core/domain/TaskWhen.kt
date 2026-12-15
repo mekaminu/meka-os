@@ -20,6 +20,8 @@ data class TaskWhenView(
      * "Tomorrow" again, which would push it a further day (walk-through 2026-12-01 A13).
      */
     val offersTomorrow: Boolean = true,
+    /** [label] says the task is overdue: drawn in red, as Needs you's card (week 8, A15). */
+    val overdue: Boolean = false,
 ) {
     /** For Swift: the time as minutes past midnight, or -1 while there is none. */
     val minuteOrNone: Int get() = minute ?: -1
@@ -73,6 +75,7 @@ object TaskWhenRules {
             chips = chips,
             suggestedMinute = suggestedMinute(day, today, calendar.minuteOfDay(nowMs)),
             offersTomorrow = day == today,
+            overdue = overdue,
         )
     }
 

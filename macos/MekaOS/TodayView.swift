@@ -1381,16 +1381,19 @@ struct DetailView: View {
     let palette: MekaPalette
     /// Whether a task opened from a row grows out of it (the list beside it); off for search's own detail.
     let growsFromRow: Bool
+    /// The list beside it has a gold lead of its own (Needs you), so Done here is outlined in ink (`TaskSheetGold`).
+    let besideLead: Bool
     /// Container transform (motion pass 2): the row it grew out of (global frame), the detail's own frame and how far
     /// it has grown (0 = row-sized, 1 = the whole detail).
     @State private var origin: CGRect?
     @State private var bounds: CGRect = .zero
     @State private var grown: Double = 1
 
-    init(task: MekaTask?, palette: MekaPalette, growsFromRow: Bool = false) {
+    init(task: MekaTask?, palette: MekaPalette, growsFromRow: Bool = false, besideLead: Bool = false) {
         self.task = task
         self.palette = palette
         self.growsFromRow = growsFromRow
+        self.besideLead = besideLead
     }
 
     /// Grows out of a row when one was tapped (the content then fades in); otherwise pushes across as before.
@@ -1402,7 +1405,7 @@ struct DetailView: View {
 
     var body: some View {
         ZStack {
-            DetailContent(task: task, palette: palette)
+            DetailContent(task: task, palette: palette, doneIsGold: TaskSheetGold.shared.doneIsGold(besideLead: besideLead))
                 .id(task?.id ?? "")
                 .transition(contentTransition)
         }
@@ -1454,6 +1457,7 @@ private struct DetailContent: View {
     @Environment(CoreModel.self) private var model
     let task: MekaTask?
     let palette: MekaPalette
+    let doneIsGold: Bool
     @State private var title = ""
     /// Something typed here hasn't been saved yet.
     @State private var dirty = false
@@ -1526,7 +1530,7 @@ private struct DetailContent: View {
                         GoalMenu(task: task, palette: palette).staggeredAppear(5)
                     }
                 }
-                DetailActionPills(task: task, palette: palette).staggeredAppear(6)
+                DetailActionPills(task: task, palette: palette, doneIsGold: doneIsGold).staggeredAppear(6)
             } else {
                 Spacer()
                 Text("Select something to see it here.")

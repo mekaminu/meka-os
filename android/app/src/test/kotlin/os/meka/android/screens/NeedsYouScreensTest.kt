@@ -462,6 +462,8 @@ class NeedsYouScreensTest {
         // Walk-through 2026-11-15 A12 ("inner many = two-columns = two-columns-boxed"): the opening shot was byte for byte
         // inner-dark-many, so it is dropped and the state only this test reaches is shot instead: the task open beside
         // the list after ↑ Open.
+        // Week 8, A15: one gold on the screen; the card's Done → is it, so the sheet's Done beside it is in ink.
+        ScreenShots.assertTaskSheetGold(compose, "inner-dark-task-open", doneIsGold = false)
         ScreenShots.reshootAfterHand(compose, "needs-you", "inner-dark-task-open")
         java.io.File(ScreenShots.path("needs-you", "inner-dark-two-columns")).delete()
     }
