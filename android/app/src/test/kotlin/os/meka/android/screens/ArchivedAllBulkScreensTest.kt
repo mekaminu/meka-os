@@ -159,6 +159,13 @@ class ArchivedAllBulkScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "tidied-trash-all-cover-dark"))
         compose.onNodeWithText("Move 8 to Trash").performClick()
         turns()
+        // The move runs off the main thread: wait for the bar's line in real time, as open() waits for the list (ci run
+        // 49552277685 and two before it flaked on the clock-only wait: "the bar said null").
+        val until = System.currentTimeMillis() + 15_000L
+        while ((said == null || !onScreen(MailTidiedAction.TRASH.pending)) && System.currentTimeMillis() < until) {
+            Thread.sleep(50)
+            turns(200)
+        }
         if (said != "Moving 8 promos to Trash at Navilife's next check") fail("the bar said $said")
         if (onScreen("Trash all 8 promos")) fail("Trash all should go once they're asked")
         if (!onScreen(MailTidiedAction.TRASH.pending)) fail("each row should say it's on its way to Trash")

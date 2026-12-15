@@ -288,7 +288,7 @@ internal fun NotesSection(task: Task, actions: TodayActions) {
                 TaskNotesRules.ADD, style = MekaType.body, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
                 modifier = Modifier.fillMaxWidth().goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.l))
                     .clickable(role = Role.Button) { haptics.light(); editing = true }
-                    .sheetCard().minTouch().padding(vertical = MekaSpace.xs),
+                    .sheetCard().testTag(TASK_SHEET_CARD_TAG).minTouch().padding(vertical = MekaSpace.xs),
             )
         }
     }

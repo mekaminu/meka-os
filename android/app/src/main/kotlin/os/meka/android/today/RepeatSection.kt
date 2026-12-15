@@ -120,7 +120,7 @@ internal fun GoalSection(task: Task, actions: TodayActions) {
     if (goals.goals.isEmpty() && task.goalId == null) return
     SectionLabel("Goal", Modifier.padding(top = MekaSpace.l))
     val options = listOf<Pair<String?, String>>(null to "No goal") + goals.goals.map { it.id to it.title }
-    Row(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).horizontalScroll(rememberScrollState()).padding(vertical = MekaSpace.s), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+    Row(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).horizontalScroll(rememberScrollState()).padding(vertical = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         options.forEach { (id, label) ->
             val lit = id == task.goalId
             val bg by animateColorAsState(if (lit) sheetChipFill(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "goal-chip")
