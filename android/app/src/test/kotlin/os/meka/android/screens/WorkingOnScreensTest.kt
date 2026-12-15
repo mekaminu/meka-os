@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -161,8 +163,11 @@ class WorkingOnScreensTest {
      * edge), like the call card's Play, not pushed to the right edge.
      */
     private fun assertActionsStart(name: String, cardTag: String, pillTag: String) {
-        val cards = compose.onAllNodes(hasTestTag(cardTag), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
-        val pills = compose.onAllNodes(hasTestTag(pillTag), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        // Whole, not cut at the screen's foot: a card half on screen still holds the button laid out below it.
+        fun whole(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { Rect(it.positionInRoot, Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val cards = whole(cardTag)
+        val pills = whole(pillTag)
         if (pills.isEmpty()) fail("$name: no $pillTag to measure")
         val pad = MekaSpace.m.value * compose.density.density
         pills.forEach { b ->
