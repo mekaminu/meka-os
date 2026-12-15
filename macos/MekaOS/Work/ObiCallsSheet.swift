@@ -6,7 +6,9 @@ import SwiftUI
 /// switches, WHAT CALLERS MAY KNOW, the fixed BOOKING CALLS limits, RECORDINGS and "Obi always says he's an AI assistant
 /// when asked". Walk-through week 5, A17 (no open chip rows): the monthly cap and keep recordings are each one card row
 /// with a menu built from the core's choice sheet (`CallsChoiceRules`); what callers may know is a switch per thing. The
-/// words are the core's; everything is synced with the Fold. Only Bools, Int32s and Strings cross to the core.
+/// words are the core's; everything is synced with the Fold. Only Bools, Int32s and Strings cross to the core. Found and
+/// fixing, week 8, A15: Live conversation's switch, while on, is the page's one gold (`ObiCallsGold`); the page's line
+/// and the recordings note sit behind the title's ⓘ.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; the bar grows from the left to its share on the expand
 /// spring; switches slide; a menu's value cross-fades as it changes; lines cross-fade. Reduce Motion: cross-fades, the bar at once.
@@ -17,11 +19,13 @@ struct ObiCallsSheet: View {
     let palette: MekaPalette
     @State private var view: CallsSettingsView?
     @State private var grown = false
+    @State private var infoOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(CallsSettingsRules.shared.TITLE).font(MekaType.greeting).tracking(MekaType.greetingTracking).staggeredAppear(0)
-            Text(CallsSettingsRules.shared.SUB).font(MekaType.caption).foregroundStyle(palette.textSecondary).staggeredAppear(0)
+            LifePageHeader(title: CallsSettingsRules.shared.TITLE, info: CallsSettingsRules.shared.HELP, palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             ScrollView {
                 if let v = view {
                     content(v).transition(.opacity)
@@ -81,7 +85,6 @@ struct ObiCallsSheet: View {
                 if let d = CallsChoiceRules.shared.keepNamed(name: name)?.int32Value, String(d) != now { model.setRecordingDays(Int(d)) }
             }
             .staggeredAppear(5)
-            caption(CallsSettingsRules.shared.RECORDINGS_NOTE).padding(.horizontal, MekaSpace.m).staggeredAppear(5)
 
             Text(CallsSettingsRules.shared.FOOTER).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -102,8 +105,9 @@ struct ObiCallsSheet: View {
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(palette.surfaceRaised)
-                    Capsule().fill(v.atCap ? palette.critical : palette.accent)
+                    // The hairline, so the bar still reads as one at £0 (the card is the raised surface itself).
+                    Capsule().fill(palette.hairline)
+                    Capsule().fill(v.atCap ? palette.critical : ink(ObiCallsGold.shared.BAR_IS_GOLD))
                         .frame(width: g.size.width * CGFloat(grown ? v.fraction : 0))
                 }
             }
@@ -136,7 +140,11 @@ struct ObiCallsSheet: View {
             }
         }
         .toggleStyle(.switch)
+        .tint(ink(ObiCallsGold.shared.switchIsGold(kind: t.kind, on: true)))
     }
+
+    /// The accent where `ObiCallsGold` says gold, else the page's strong ink.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
 
     /// One thing callers may know: its name and what Obi may say, with a switch.
     private func knows(_ c: CallsChip) -> some View {
@@ -148,6 +156,7 @@ struct ObiCallsSheet: View {
             }
         }
         .toggleStyle(.switch)
+        .tint(ink(ObiCallsGold.shared.KNOWS_IS_GOLD))
         .accessibilityLabel(CallsChoiceRules.shared.knowsSpoken(c: c))
     }
 

@@ -10,7 +10,6 @@ package os.meka.core.domain
  */
 object CallsSettingsRules {
     const val TITLE = "Obi on calls"
-    const val SUB = "How he talks to callers and makes bookings"
     /** The row in Work mode → Call assistant that opens the page. */
     const val ENTRY = "Obi on calls"
 
@@ -32,6 +31,8 @@ object CallsSettingsRules {
     const val LIMITS_TITLE = "Booking calls"
     const val RECORDINGS_TITLE = "Recordings"
     const val RECORDINGS_NOTE = "Callers' voice messages, and live calls with both voices from Obi's first word (his booking calls too), are kept encrypted on Navilife's server, then deleted. Obi tells callers the call is recorded. A booking call's words and recording are kept 7 days."
+    /** What the title's ⓘ opens (week 8, A15): the page's line and the recordings note, no longer open on the page. */
+    const val HELP = "How Obi talks to callers and makes bookings. " + RECORDINGS_NOTE
     const val FOOTER = "Obi always says he's an AI assistant when asked"
 
     /** Said when Call now is tapped with Booking calls switched off. */

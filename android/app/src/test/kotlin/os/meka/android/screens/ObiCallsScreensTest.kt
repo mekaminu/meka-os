@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -26,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.LitGoldKey
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
@@ -35,6 +38,8 @@ import os.meka.android.work.ObiCallsPane
 import os.meka.core.domain.CallsChip
 import os.meka.core.domain.CallsChoiceRules
 import os.meka.core.domain.CallsSettingsRules
+import os.meka.core.domain.DateGlue
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LiveCallRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.facade.MekaCore
@@ -46,6 +51,7 @@ import kotlin.test.fail
  * The quality gate for Work mode → Obi on calls (slice 4): the page on the Fold's cover and inner screens, Dark and
  * Light, read for nonsense, cut lines, broken words and whole touch targets. By hand: the Monthly cap row's sheet sets £30
  * and closes, Booking calls switches off, Where you work's switch turns on, Keep recordings' sheet sets Don't keep.
+ * The ⓘ opens the help and folds it away; Live conversation off leaves nothing gold (week 8, A15).
  * Walk-through week 5, A17: no open chip row for the cap, what callers may know or the recordings. Invented data only
  * (rule 13).
  */
@@ -61,7 +67,11 @@ class ObiCallsScreensTest {
 
     private val now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        /** Words only the page's help says ([CallsSettingsRules.HELP]). */
+        const val HELP_WORDS = "kept encrypted on"
+    }
 
     private fun turns(ms: Long = SETTLE_MS) {
         repeat((ms / 100).toInt()) {
@@ -107,10 +117,31 @@ class ObiCallsScreensTest {
         ScreenShots.assertShows(compose, name, CallsSettingsRules.SLOTS_TITLE)
         ScreenShots.assertShows(compose, name, "Businesses only")
         ScreenShots.assertShows(compose, name, CallsSettingsRules.FOOTER)
-        val lines = listOf(CallsSettingsRules.CAP_NOTE, CallsSettingsRules.NEVER, CallsSettingsRules.RECORDINGS_NOTE, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, LiveCallRules.SUB)
+        val lines = listOf(CallsSettingsRules.CAP_NOTE, CallsSettingsRules.NEVER, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, LiveCallRules.SUB)
         ScreenShots.assertNoLoneWords(compose, name, lines.map { LoneWordGlue.kept(it) })
         noChoiceChips(name)
+        // Week 8, A15: the help is behind the title's ⓘ, and Live conversation's switch is the page's one gold thing.
+        if (helpShown()) fail("$name: the help shows before the ⓘ is tapped")
+        assertGold(name, live = true)
         return core
+    }
+
+    private fun helpShown() = ScreenShots.texts(compose).any { HELP_WORDS in DateGlue.plain(it) }
+
+    /**
+     * Found and fixing, week 8, A15 (g8a 3): the one gold thing is Live conversation's switch while it's on
+     * ([os.meka.core.domain.ObiCallsGold]), none when it's off; ‹ Work mode, the month's bar and the other seven
+     * switches are checked and in ink.
+     */
+    private fun assertGold(name: String, live: Boolean) {
+        fun marked(gold: Boolean) = SemanticsMatcher.expectValue(LitGoldKey, gold)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val gold = count(marked(true))
+        val onLive = count(marked(true) and hasAnyAncestor(hasContentDescription(LiveCallRules.TITLE)))
+        val want = if (live) 1 else 0
+        if (gold != want || onLive != want) fail("$name: $gold gold things, $onLive on Live conversation's switch, not $want")
+        val ink = count(marked(false))
+        if (ink != 10 - want) fail("$name: $ink things checked and in ink, not ${10 - want}")
     }
 
     private fun tap(description: String) {
@@ -158,13 +189,27 @@ class ObiCallsScreensTest {
 
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
 
-    @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() { page("cover-dark") }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun coverLight() { page("cover-light", ThemeChoice.LIGHT) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() {
+        page("cover-dark")
+        // The shots showed the page's top only: the limits, the recordings' row and the footer are looked at too.
+        ScreenShots.shootBelow(compose, "obi-calls", "cover-dark", CallsSettingsRules.FOOTER, settle = { turns(1_000) })
+    }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverLight() {
+        page("cover-light", ThemeChoice.LIGHT)
+        ScreenShots.shootBelow(compose, "obi-calls", "cover-light", CallsSettingsRules.FOOTER, settle = { turns(1_000) })
+    }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerDark() { page("inner-dark") }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun byHand() {
         val core = page("cover-dark-by-hand")
+        tap(LifePageRules.INFO_LABEL)
+        waitFor("the ⓘ didn't open the help") { helpShown() }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("obi-calls", "cover-dark-help"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-help")
+        ScreenShots.assertNoLoneWords(compose, "cover-dark-help", listOf(CallsSettingsRules.HELP))
+        tap(LifePageRules.INFO_LABEL)
+        waitFor("the ⓘ left the help open") { !helpShown() }
         tap("${CallsChoiceRules.CAP_TITLE}, £20. Opens the choices")
         waitFor("the Monthly cap row didn't open its sheet") { sheetOpen() }
         tap("£30, ${CallsChoiceRules.capLine(30)}")
@@ -189,5 +234,14 @@ class ObiCallsScreensTest {
         waitFor("the Keep recordings row doesn't say Don't keep") { compose.onAllNodes(hasContentDescription(kept)).fetchSemanticsNodes().isNotEmpty() }
         turns()
         ScreenShots.reshootAfterHand(compose, "obi-calls", "cover-dark-by-hand")
+        // With Live conversation off, nothing on the page is gold.
+        tap(LiveCallRules.TITLE)
+        waitFor("Live conversation didn't switch off") { !core.workMode.value.callLive }
+        val off = CallsSettingsRules.view(core.workMode.value, emptyList(), now).toggles.first().line!!
+        waitFor("the page doesn't say Live conversation is off") {
+            compose.onAllNodes(hasText(LoneWordGlue.kept(off)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        turns()
+        assertGold("obi-calls-live-off", live = false)
     }
 }

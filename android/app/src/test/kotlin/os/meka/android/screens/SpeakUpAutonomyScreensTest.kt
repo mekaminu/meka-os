@@ -268,13 +268,13 @@ class SpeakUpAutonomyScreensTest {
     /**
      * Walk-through 2026-11-15 A12 ("speak-up empty = one = many = by-hand"): the cover shows Urgent and the first few
      * moments only, so One's mute and Many's reply moment, How often and mute sat below the shot. One swipes down to its
-     * mute ("Muted till 19:15"), Many to How often's "Said today: 0 of 3", each shot as `<name>-below`; when none of what
+     * mute's gold button ("Speak again now", under "Muted till 19:15"), Many to How often's "Said today: 0 of 3", each shot as `<name>-below`; when none of what
      * differs was on the opening screen, the top (a copy of Empty's) is dropped in Dark (Light has no Empty to copy).
      */
     private fun shootWhatDiffers(name: String, fill: Fill, theme: ThemeChoice) {
         val (last, differs) = when (fill) {
             Fill.EMPTY -> return
-            Fill.ONE -> "Muted till 19:15" to listOf("Muted till 19:15", SpeakUpRules.UNMUTE_ACTION)
+            Fill.ONE -> SpeakUpRules.UNMUTE_ACTION to listOf("Muted till 19:15", SpeakUpRules.UNMUTE_ACTION)
             Fill.MANY -> "Said today: 0 of 3" to listOf("Said today: 0 of 3", "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
         }
         val topIsCopy = theme == ThemeChoice.DARK && !ScreenShots.anyOnScreen(compose, differs)

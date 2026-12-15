@@ -27,18 +27,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -58,6 +61,7 @@ import os.meka.core.domain.CallsSettingsView
 import os.meka.core.domain.CallsSwitch
 import os.meka.core.domain.CallsToggle
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.ObiCallsGold
 import os.meka.core.facade.MekaCore
 
 const val OBI_CALLS_TAG = "obi-calls"
@@ -93,9 +97,11 @@ internal fun ObiCallsEntry(line: String, modifier: Modifier = Modifier, onOpen: 
  * the cap; WHEN SOMEONE CALLS YOU's three switches; WHAT CALLERS MAY KNOW; the fixed BOOKING CALLS limits; RECORDINGS;
  * "Obi always says he's an AI assistant when asked". Everything is synced with the Mac. Walk-through week 5, A17 (no open
  * chip rows): the cap and the recordings are each one card row ("Monthly cap" · "£20") opening Notifications' choice
- * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]).
+ * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]). Found and fixing, week 8, A15: Live
+ * conversation's switch, while on, is the page's one gold thing ([ObiCallsGold]); the page's line and the recordings
+ * note sit behind the title's ⓘ ([LifePageHeader]).
  * Motion: sections stagger in 40 ms apart; the spend bar grows from the left to its share; switches slide with a tick
- * haptic; a choice row's sheet rises over a fading scrim (a choice ticks, saves and closes it); lines cross-fade.
+ * haptic; the ⓘ's words unfold on the expand spring; a choice row's sheet rises over a fading scrim (a choice ticks, saves and closes it); lines cross-fade.
  * Reduced motion: cross-fades, the bar drawn at once.
  */
 @Composable
@@ -104,6 +110,8 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
     var view by remember { mutableStateOf<CallsSettingsView?>(null) }
     LaunchedEffect(work) { view = core.callsSettings() }
     val scope = rememberCoroutineScope()
+    val haptics = rememberMekaHaptics()
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onClose)
     val v = view
     Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag(OBI_CALLS_TAG), contentAlignment = Alignment.TopCenter) {
@@ -111,11 +119,12 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
             Modifier.widthIn(max = WORK_COLUMN_MAX).fillMaxHeight().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text("‹ Work mode", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-            Text(CallsSettingsRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.semantics { heading() }.appear(rememberAppearance(0)))
-            Text(CallsSettingsRules.SUB, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
+            Text("‹ Work mode", style = MekaType.itemMeta, color = callsInk(ObiCallsGold.BACK_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = ObiCallsGold.BACK_IS_GOLD })
+            LifePageHeader(
+                CallsSettingsRules.TITLE, CallsSettingsRules.HELP, infoOpen, titleModifier = Modifier.appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+            )
             if (v != null) {
             MonthCard(v, Modifier.appear(rememberAppearance(1)))
             var capOpen by remember { mutableStateOf(false) }
@@ -160,8 +169,6 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
             Section(CallsSettingsRules.RECORDINGS_TITLE, 5)
             var keepOpen by remember { mutableStateOf(false) }
             NotifyChoiceRowView(CallsChoiceRules.keepRow(v), Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)).appear(rememberAppearance(5))) { keepOpen = true }
-            Text(LoneWordGlue.kept(CallsSettingsRules.RECORDINGS_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.padding(horizontal = MekaSpace.m).appear(rememberAppearance(5)))
             if (keepOpen) {
                 NotifyChoiceSheetView(CallsChoiceRules.keepSheet(v), onChoose = { name ->
                     val now = v.keeps.firstOrNull { it.on }?.key?.toIntOrNull()
@@ -176,6 +183,10 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
         }
     }
 }
+
+/** The accent where [ObiCallsGold] says gold, else the page's strong ink. */
+@Composable
+private fun callsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
 @Composable
 private fun Section(text: String, index: Int) {
@@ -198,10 +209,11 @@ private fun MonthCard(v: CallsSettingsView, modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             v.tiles.forEach { t -> LimitTile(t.label, t.value, Modifier.weight(1f), raised = true) }
         }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Meka.colors.surfaceRaised)
-            .semantics { contentDescription = "${v.tiles.first().value} of £${v.capGbp}" }) {
+        // Week 8 (g8a 10): the track is the hairline, so the bar still reads as one at £0.
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Meka.colors.hairline)
+            .semantics { contentDescription = "${v.tiles.first().value} of £${v.capGbp}"; litGold = ObiCallsGold.BAR_IS_GOLD }) {
             Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(RoundedCornerShape(4.dp))
-                .background(if (v.atCap) Meka.colors.critical else Meka.colors.accent))
+                .background(if (v.atCap) Meka.colors.critical else callsInk(ObiCallsGold.BAR_IS_GOLD)))
         }
         Text(LoneWordGlue.kept(CallsSettingsRules.CAP_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
@@ -209,8 +221,10 @@ private fun MonthCard(v: CallsSettingsView, modifier: Modifier) {
 
 @Composable
 private fun LimitTile(label: String, value: String, modifier: Modifier, raised: Boolean = false) {
+    // A limit's tile is a card of its own on the page, so it has the page's edge in Light (as every card).
+    val edge = if (raised) Modifier else Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.s))
     Column(
-        modifier.clip(RoundedCornerShape(MekaRadius.s)).background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface).padding(MekaSpace.xs),
+        modifier.clip(RoundedCornerShape(MekaRadius.s)).then(edge).background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface).padding(MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         Text(label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, maxLines = 1)
@@ -245,7 +259,7 @@ private fun KnowsRow(c: CallsChip, onToggle: () -> Unit) {
             Text(c.label, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(LoneWordGlue.kept(CallsChoiceRules.knowsLine(c.key)), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        SlideSwitch(c.on)
+        SlideSwitch(c.on, Modifier.semantics { litGold = ObiCallsGold.KNOWS_IS_GOLD }, lit = callsInk(ObiCallsGold.KNOWS_IS_GOLD))
     }
 }
 
@@ -268,6 +282,10 @@ private fun ToggleRow(t: CallsToggle, onToggle: () -> Unit) {
                 if (l != null) Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
             }
         }
-        SlideSwitch(t.on)
+        // While it's off the switch is the hairline whatever its ink; the ink asked for is the one it has when on.
+        SlideSwitch(
+            t.on, Modifier.semantics { litGold = ObiCallsGold.switchIsGold(t.kind, t.on) },
+            lit = callsInk(ObiCallsGold.switchIsGold(t.kind, true)),
+        )
     }
 }
