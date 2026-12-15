@@ -796,7 +796,7 @@ class TodayScreensTest {
         if (shownText("nothing planned yet")) fail("empty: Plan tomorrow says Thursday has nothing planned")
         if (shownText(os.meka.core.domain.TimelineRules.NOTHING_ELSE_AFTER)) fail("empty: the now line names a time above the commute home")
         val now = core.today.value.timeline.rows.firstOrNull { it.kind == os.meka.core.domain.TimelineKind.NOW }?.detail
-        if (core.today.value.timeline.rows.any { it.id == "c-home" } && now != os.meka.core.domain.TimelineRules.NOTHING_ONCE_HOME) {
+        if (core.today.value.timeline.rows.any { it.id == "c-home" } && now != os.meka.core.domain.TimelineRules.ONLY_COMMUTE_LEFT) {
             fail("empty: with only the commute home ahead the now line read \"$now\"")
         }
     }

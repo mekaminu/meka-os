@@ -26,23 +26,46 @@ class MealsPageTest {
         assertEquals(MealRules.ADD_HINT, MealsPageRules.hint(MealsPageRules.ADD_FAVOURITE))
     }
 
+    /**
+     * Walk-through 2026-12-13 A12 (g12 3): one dinner in the week read as it and five identical "Not planned" rows under
+     * a "7"; now tonight, the planned days, and the rest as one row that opens the whole week.
+     */
     @Test
-    fun theWeekIsADayARowWithTonightInBrassAndSeeAllForTheLastTwoDays() {
+    fun theWeekIsTonightThePlannedDaysAndOneRowForTheRest() {
         val v = view()
         val week = MealsPageRules.page(v).cards.first()
-        assertEquals(7, week.count)
-        assertEquals(LifePageRules.MAX_ROWS, week.rows.size)
-        assertEquals(LifePageRules.SEE_ALL, week.more)
+        assertEquals(2, week.count)
+        assertNull(week.more)
         val r = week.rows
-        assertEquals(listOf("Chilli", MealRules.NOT_PLANNED, "Roast chicken"), r.take(3).map { it.name })
-        assertEquals(listOf("3 ingredients", MealsPageRules.PICK, "3 ingredients"), r.take(3).map { it.line })
-        assertEquals(listOf("Tonight", "Tomorrow", "Mon 12 Oct"), r.take(3).map { it.whenText })
-        assertEquals(listOf(true, false, false), r.take(3).map { it.lit })
-        assertEquals(7, MealsPageRules.allRows(v, MealsPageRules.WEEK).size)
+        assertEquals(listOf("Chilli", "Roast chicken", "5 days not planned"), r.map { it.name })
+        assertEquals(listOf("3 ingredients", "3 ingredients", MealsPageRules.PICK_DAYS), r.map { it.line })
+        assertEquals(listOf("Tonight", "Mon 12 Oct", ""), r.map { it.whenText })
+        assertEquals(listOf(true, false, false), r.map { it.lit })
+        assertEquals(MealsPageRules.KEY_DAYS, r.last().key)
+        // See all, which that row opens, still has every day to pick for.
+        val all = MealsPageRules.allRows(v, MealsPageRules.WEEK)
+        assertEquals(7, all.size)
+        assertEquals(listOf("Chilli", MealRules.NOT_PLANNED, "Roast chicken"), all.take(3).map { it.name })
         // Tonight's dinner is said once in its row; the summary under the header leaves it out.
         assertEquals("2 of 7 dinners planned", MealsPageRules.summary(v))
-        // Nothing planned tonight: no brass.
-        assertFalse(MealsPageRules.page(view(plan = mapOf(sat + 1 to "m1"))).cards.first().rows.any { it.lit })
+        // Nothing planned tonight: its own row to tap, no brass, and the others are "more".
+        val later = MealsPageRules.page(view(plan = mapOf(sat + 1 to "m1"))).cards.first().rows
+        assertEquals(listOf(MealRules.NOT_PLANNED, "Chilli", "5 more days not planned"), later.map { it.name })
+        assertFalse(later.any { it.lit })
+        // Nothing planned at all: two rows and no count pill.
+        val none = MealsPageRules.page(view(plan = emptyMap())).cards.first()
+        assertEquals(listOf(MealRules.NOT_PLANNED, "6 more days not planned"), none.rows.map { it.name })
+        assertEquals(0, none.count)
+    }
+
+    @Test
+    fun aSingleDayWithNoDinnerKeepsItsOwnRow() {
+        val v = view(plan = (0L..6L).filter { it != 3L }.associate { sat + it to "m1" })
+        val rows = MealsPageRules.weekRows(v)
+        assertEquals(7, rows.size)
+        assertEquals(MealRules.NOT_PLANNED, rows[3].name)
+        assertEquals(MealsPageRules.dayKey(sat + 3), rows[3].key)
+        assertEquals(LifePageRules.SEE_ALL, MealsPageRules.page(v).cards.first().more)
     }
 
     @Test

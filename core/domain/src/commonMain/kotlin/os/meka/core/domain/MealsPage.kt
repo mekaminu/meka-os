@@ -4,7 +4,7 @@ package os.meka.core.domain
  * Ask → Dinners in the page shape (every page under Ask in one shape, slice 8; approved 2026-11-11,
  * `docs/design/look/LifePage.dc.html`): the title with its ⓘ (what the page does and who else sees it), one gold
  * + Add (A favourite dinner, a field in the sheet: "Chilli: mince, beans, rice"), three numbers (dinners planned this
- * week, ingredients still to add to shopping, favourites), then **This week** (a row a day, the dinner's name with its
+ * week, ingredients still to add to shopping, favourites), then **This week** (tonight and a row a planned day, the days with none as one row, the dinner's name with its
  * ingredients in the grey line and the day on the right, brass for tonight's), **Shopping** (one row: Add n
  * ingredients to shopping, while a dinner is planned) and **Favourites** (by name, See all past five). A day's row
  * opens its sheet with the favourites to pick (or None); Shopping's opens the gold button with its Undo; a favourite's
@@ -29,6 +29,8 @@ object MealsPageRules {
     const val WEEK_EMPTY = "Pick the week's dinners here once you have a favourite"
     const val FAVOURITES_EMPTY = "Tap + Add and pick “A favourite dinner”."
     const val PICK = "Tap to pick a dinner"
+    /** Under [daysName]: its tap opens the whole week to pick from. */
+    const val PICK_DAYS = "Tap to pick a day"
     const val NOTHING_TO_ADD = "Nothing to add"
     const val PLAN_FOR = "Plan it for"
     const val PICK_FIRST = "Add a favourite first"
@@ -43,6 +45,8 @@ object MealsPageRules {
     fun hint(@Suppress("UNUSED_PARAMETER") choice: String): String = MealRules.ADD_HINT
 
     const val KEY_SHOP = "shop"
+    /** The one row for the days with no dinner ([weekRows]); its tap opens [WEEK]'s See all, every day a row. */
+    const val KEY_DAYS = "days"
     fun dayKey(day: Long): String = "day:$day"
     fun mealKey(id: String): String = "meal:$id"
 
@@ -63,6 +67,23 @@ object MealsPageRules {
 
     private fun dayRow(r: MealDayRow, today: Boolean): PageRow =
         PageRow(dayKey(r.day), r.title ?: MealRules.NOT_PLANNED, if (r.title != null) r.line else PICK, r.label, today && r.title != null)
+
+    /** "4 days not planned", or "6 more days not planned" under a Tonight that isn't planned either. */
+    fun daysName(n: Int, more: Boolean): String = "$n ${if (more) "more days" else "days"} not planned"
+
+    /**
+     * This week's card (walk-through 2026-12-13 A12, g12 3: a week with one dinner read as five identical "Not planned"
+     * rows): tonight, then each day with a dinner, then the other days with none as one row ([KEY_DAYS]). A single such
+     * day keeps its own row in its place. See all ([allRows]) still has every day.
+     */
+    fun weekRows(view: MealPlanView): List<PageRow> {
+        val rows = view.week.mapIndexed { i, r -> dayRow(r, i == 0) }
+        val open = view.week.drop(1).filter { it.title == null }
+        if (open.size < 2) return rows
+        val keys = open.map { dayKey(it.day) }.toSet()
+        return rows.filter { it.key !in keys } +
+            PageRow(KEY_DAYS, daysName(open.size, view.week.first().title == null), PICK_DAYS, "", false)
+    }
 
     private fun mealRow(r: MealRow): PageRow = PageRow(mealKey(r.id), r.title, r.line, "", false)
 
@@ -89,7 +110,8 @@ object MealsPageRules {
             if (favs > 0) PageTile("$favs", if (favs == 1) "favourite" else "favourites", false) else LifePageRules.none("favourites"),
         )
         val cards = buildList {
-            add(LifePageRules.card(WEEK, WEEK, allRows(view, WEEK), empty = WEEK_EMPTY))
+            // The pill counts dinners, not the seven days there always are (g12 3); none with nothing planned.
+            add(LifePageRules.card(WEEK, WEEK, weekRows(view), empty = WEEK_EMPTY, count = planned))
             if (planned > 0) add(LifePageRules.card(SHOPPING, SHOPPING, allRows(view, SHOPPING)))
             add(LifePageRules.card(FAVOURITES, FAVOURITES, allRows(view, FAVOURITES), empty = FAVOURITES_EMPTY))
         }

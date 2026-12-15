@@ -408,6 +408,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(v.title == "This week" || v.title == "Next week")
         XCTAssertFalse(v.days.isEmpty)
         for d in v.days { for l in d.lines { XCTAssertFalse(l.text.isEmpty) } }
+        // Walk-through 2026-12-13 A12: days in a row with nothing on are one card, never more cards than days.
+        XCTAssertFalse(v.shownDays.isEmpty)
+        XCTAssertLessThanOrEqual(v.shownDays.count, v.days.count)
+        XCTAssertEqual(WeekAheadRules.shared.NOTHING_ON, "Nothing in the diary")
         // Call assistant completeness: no calls taken yet, so no Calls line.
         XCTAssertNil(v.calls)
         // Car completeness slice 2: nothing has run out, so no Car line.

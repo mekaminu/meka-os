@@ -52,6 +52,18 @@ object DataExport {
         "Everything on this $device as one file you can keep: tasks, steps, lists, renewals, goals, habits, fasts, " +
             "calendar events, documents and settings."
 
+    /**
+     * The one line with nothing kept yet, in place of [intro] and the count (walk-through 2026-12-13 A12, g13b 1:
+     * "Nothing to export yet" sat under a sentence saying everything, settings too, exports).
+     */
+    const val EMPTY_LINE = "Nothing to export yet. Once you've added something, it all saves from here as one file you can keep."
+
+    /** The line under EXPORT EVERYTHING: [EMPTY_LINE] with nothing kept yet, else [intro] (also while [summary] loads). */
+    fun lead(device: String, summary: ExportSummary?): String = if (summary?.total == 0) EMPTY_LINE else intro(device)
+
+    /** Whether the count ("312 items") shows under the line: never with nothing kept, which [lead] says by itself. */
+    fun showsCount(summary: ExportSummary): Boolean = summary.total > 0
+
     /** What is exported, in file order. Never-renamed wire names (ADR-008). */
     val TYPES: List<String> = EntityTypes.ALL - EntityTypes.HEADLINE
 

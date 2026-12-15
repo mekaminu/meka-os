@@ -117,6 +117,8 @@ fun WeekAheadPane(
             if (!speaker.speaking) listen()
         }
     }
+    // Walk-through 2026-12-13 A12 (g5b 7): days in a row with nothing on are one card.
+    val days = remember(v) { v.shownDays }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(MekaSpace.gutter),
@@ -172,12 +174,12 @@ fun WeekAheadPane(
                 }
             }
         }
-        itemsIndexed(v.days, key = { _, d -> "day-${d.epochDay}" }) { i, d ->
+        itemsIndexed(days, key = { _, d -> "day-${d.epochDay}" }) { i, d ->
             DayBlock(d, Modifier.animateItem().appear(rememberAppearance(2 + i)))
         }
         if (v.sync.isNotEmpty()) {
             item(key = "sync") {
-                WeekCard(Modifier.animateItem().appear(rememberAppearance(2 + v.days.size))) {
+                WeekCard(Modifier.animateItem().appear(rememberAppearance(2 + days.size))) {
                     SectionLabel("Family sync", Modifier.semantics { heading() })
                     Text(WeekAheadRules.syncTitle(), style = MekaType.caption, color = Meka.colors.textTertiary)
                     // A17 (g3b 10): the day and time over what it is, so a line inside the card never ends on its dot.
@@ -199,14 +201,14 @@ fun WeekAheadPane(
         }
         if (v.goals.goals.isNotEmpty()) {
             item(key = "goals") {
-                GoalsPick(v.goals, Modifier.animateItem().appear(rememberAppearance(3 + v.days.size))) { id, on ->
+                GoalsPick(v.goals, Modifier.animateItem().appear(rememberAppearance(3 + days.size))) { id, on ->
                     if (on) haptics.light() else haptics.tick()
                     scope.launch { runCatching { core.pickWeekGoal(id, on) } }
                 }
             }
         }
         item(key = "heads-up") {
-            HeadsUpSetting(setting, Modifier.animateItem().padding(top = MekaSpace.l).appear(rememberAppearance(4 + v.days.size))) { on, minute ->
+            HeadsUpSetting(setting, Modifier.animateItem().padding(top = MekaSpace.l).appear(rememberAppearance(4 + days.size))) { on, minute ->
                 scope.launch { runCatching { core.setWeekAhead(on, minute) } }
             }
         }
@@ -321,8 +323,8 @@ private fun DayBlock(d: WeekAheadDay, modifier: Modifier) {
         // Walk-through 2026-11-22, A22 (g3b 12): the day's line and each event's break at a dot where they wrap.
         if (meta.isNotEmpty()) DotListText(meta, style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.testTag(WEEK_AHEAD_DAY_META_TAG))
-        if (d.lines.isEmpty() && d.dayLine == null) {
-            Text("Nothing in the diary", style = MekaType.caption, color = Meka.colors.textTertiary)
+        if (WeekAheadRules.nothingOn(d)) {
+            Text(WeekAheadRules.NOTHING_ON, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         d.lines.forEach { WeekLine(it) }
         if (d.more > 0) Text("and ${d.more} more", style = MekaType.caption, color = Meka.colors.textTertiary)

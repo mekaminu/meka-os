@@ -208,4 +208,22 @@ class WeekAheadTest {
         )
         assertEquals(WeekSyncLine(null, "Date night"), WeekAheadRules.syncParts("Date night"))
     }
+
+    /** Walk-through 2026-12-13 A12 (g5b 7): an empty week was five identical "Nothing in the diary" cards. */
+    @Test
+    fun daysInARowWithNothingOnAreOneCard() {
+        val first = CivilDate.toEpochDay(2026, 10, 28)
+        fun day(i: Int, dayLine: String? = null, weather: String? = null, protectedLine: String? = null) =
+            WeekAheadDay(first + i, CivilDate.shortLabel(first + i), dayLine, weather, emptyList(), 0, "", protectedLine)
+        val empty = WeekAheadRules.shownDays((0..4).map { day(it) })
+        assertEquals(listOf("Wed 28 Oct – Sun 1 Nov"), empty.map { it.label })
+        assertEquals(first, empty.single().epochDay)
+        assertTrue(WeekAheadRules.nothingOn(empty.single()))
+        // A working day, a day's own weather and a change in what's protected each keep their card; order is kept.
+        val mixed = WeekAheadRules.shownDays(listOf(
+            day(0, dayLine = "Office 09:00–17:30"), day(1), day(2), day(3, weather = "Rain 12°"), day(4, protectedLine = "Protected all day"),
+        ))
+        assertEquals(listOf("Wed 28 Oct", "Thu 29 – Fri 30 Oct", "Sat 31 Oct", "Sun 1 Nov"), mixed.map { it.label })
+        assertEquals(emptyList(), WeekAheadRules.shownDays(emptyList()))
+    }
 }

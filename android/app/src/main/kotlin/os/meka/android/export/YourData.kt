@@ -163,13 +163,13 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
         Spacer(Modifier.height(MekaSpace.m))
         Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
         Text(
-            LoneWordGlue.kept(DataExport.intro(DataExport.PHONE)),
+            LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary)),
             style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)),
         )
         Column(Modifier.appear(rememberAppearance(2))) {
             val s = summary
             if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
-            else {
+            else if (DataExport.showsCount(s)) {
                 Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
                 if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             }

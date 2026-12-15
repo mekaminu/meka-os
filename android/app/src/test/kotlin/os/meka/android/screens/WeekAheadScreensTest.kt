@@ -244,7 +244,7 @@ class WeekAheadScreensTest {
         val cards = compose.onAllNodes(hasTestTag(WEEK_AHEAD_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
         if (cards.isEmpty()) fail("$name: nothing on Week ahead is drawn as a card")
         val px = compose.density.density
-        val words = v.days.map { it.label.uppercase() } +
+        val words = v.shownDays.map { it.label.uppercase() } +
             listOfNotNull(v.car, v.mail, v.calls, v.protectedLine).map(LoneWordGlue::measured) +
             listOfNotNull(v.balance) +
             (if (v.sync.isEmpty()) emptyList() else listOf("FAMILY SYNC") + v.sync.map { LoneWordGlue.measured(WeekAheadRules.syncParts(it).what) }) +
@@ -307,6 +307,9 @@ class WeekAheadScreensTest {
                 if (v.summary != WeekAheadRules.QUIET) fail("$name: nothing on, but \"${v.summary}\"")
                 v.days.firstOrNull { it.dayLine?.startsWith("Office") == true }?.let { fail("$name: nothing on, but ${it.label} says ${it.dayLine}") }
                 ScreenShots.assertShows(compose, name, v.summary)
+                // Walk-through 2026-12-13 A12 (g5b 7): not five identical "Nothing in the diary" cards.
+                val quiet = compose.onAllNodes(hasText(WeekAheadRules.NOTHING_ON), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (quiet != v.shownDays.size || quiet >= v.days.size) fail("$name: \"${WeekAheadRules.NOTHING_ON}\" said $quiet times over ${v.days.size} days")
                 // The balance still says what the plan leaves short ("family 0 h of 8 h …"), laid at its dots.
                 v.balance?.let { ScreenShots.assertShows(compose, name, it) }
                 if (v.sync.isNotEmpty() || v.goals.goals.isNotEmpty()) fail("$name: nothing on, but a family sync or goals")

@@ -65,8 +65,10 @@ struct WeekAheadSheet: View {
                 .staggeredAppear(1)
             }
             ScrollView {
+                // Walk-through 2026-12-13 A12 (g5b 7): days in a row with nothing on are one card.
+                let days = v.shownDays
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    ForEach(Array(v.days.enumerated()), id: \.element.epochDay) { i, d in
+                    ForEach(Array(days.enumerated()), id: \.element.epochDay) { i, d in
                         WeekAheadDayView(day: d, palette: palette).staggeredAppear(2 + i)
                     }
                     if !v.sync.isEmpty {
@@ -90,10 +92,10 @@ struct WeekAheadSheet: View {
                                 .accessibilityLabel(line)
                             }
                         }
-                        .staggeredAppear(2 + v.days.count)
+                        .staggeredAppear(2 + days.count)
                     }
                     if !v.goals.goals.isEmpty {
-                        goalsPick(v.goals).staggeredAppear(3 + v.days.count)
+                        goalsPick(v.goals).staggeredAppear(3 + days.count)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -260,8 +262,8 @@ private struct WeekAheadDayView: View {
                 DotListText(text: meta, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
                     .foregroundStyle(palette.textSecondary)
             }
-            if day.lines.isEmpty && day.dayLine == nil {
-                Text("Nothing in the diary").font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            if WeekAheadRules.shared.nothingOn(d: day) {
+                Text(WeekAheadRules.shared.NOTHING_ON).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             ForEach(day.lines, id: \.id) { l in
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {

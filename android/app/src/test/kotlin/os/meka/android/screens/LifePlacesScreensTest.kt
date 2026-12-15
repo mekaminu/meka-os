@@ -38,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.ERRANDS_LIST_TAG
 import os.meka.android.ask.ERRANDS_ROW_SHEET_TAG
 import os.meka.android.ask.ErrandsPane
+import os.meka.android.ask.MEALS_ALL_SHEET_TAG
 import os.meka.android.ask.MEALS_LIST_TAG
 import os.meka.android.ask.MEALS_ROW_SHEET_TAG
 import os.meka.android.ask.MealsPane
@@ -505,7 +506,15 @@ class LifePlacesScreensTest {
         }
         val day = core.mealsView.value.week.first { it.mealId == null }
         val fav = core.mealsView.value.favourites.last()
-        tap(p, name, day.label, hasText(day.label) and !sheet)
+        // Walk-through 2026-12-13 A12 (g12 3): the days with no dinner are one row; it opens the whole week to pick from.
+        val grouped = MealsPageRules.weekRows(core.mealsView.value).firstOrNull { it.key == MealsPageRules.KEY_DAYS }
+            ?: fail("$name: the days with no dinner aren't one row")
+        tap(p, name, grouped.name, hasText(grouped.name) and !sheet)
+        val inWeek = hasAnyAncestor(hasTestTag(MEALS_ALL_SHEET_TAG))
+        val dayRow = hasText(day.label, substring = true) and hasClickAction() and inWeek
+        until { shows(dayRow) }
+        if (!shows(dayRow)) fail("$name: \"${grouped.name}\" didn't open the whole week")
+        compose.onAllNodes(dayRow)[0].performSemanticsAction(SemanticsActions.OnClick)
         val chip = hasText(fav.title) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and sheet
         until { shows(chip) }
         if (!shows(chip)) fail("$name: tapping ${day.label} didn't open the favourites")

@@ -91,6 +91,9 @@ data class WeekAheadView(
     /** Car completeness slice 2: "Car · MOT ran out Sat 31 Oct · book one before you drive" lit ([CarLapseRules.weekLine]); null while all is well. */
     val car: String? = null,
 ) {
+    /** [days] as the page draws them: a run of days with nothing on is one card ([WeekAheadRules.shownDays]). */
+    val shownDays: List<WeekAheadDay> get() = WeekAheadRules.shownDays(days)
+
     /**
      * This view with its balance line, read out straight after the summary ("Your week ahead. … Balance as planned,
      * family 6 hours of 8 hours."), so the days, the family sync and the goals still follow it.
@@ -464,6 +467,32 @@ object WeekAheadRules {
             0 -> "No goals picked for the week yet."
             1 -> "Your goal for the week: ${titles[0]}."
             else -> "Your goals for the week: ${titles.dropLast(1).joinToString(", ")} and ${titles.last()}."
+        }
+    }
+
+    /** A day's (or a run of days') one line with nothing in it. */
+    const val NOTHING_ON = "Nothing in the diary"
+
+    /** A day with nothing on: no lines, no work, leave or bank holiday; only its weather or protected time may show. */
+    fun nothingOn(d: WeekAheadDay): Boolean = d.lines.isEmpty() && d.dayLine == null
+
+    /**
+     * The days' cards (walk-through 2026-12-13 A12, g5b 7: an empty week was five identical "Nothing in the diary"
+     * cards): days in a row with nothing on and no weather of their own, protected alike, become one day labelled
+     * "Wed 21 – Sun 25 Oct" (keyed by its first). Every other day is as it was.
+     */
+    fun shownDays(days: List<WeekAheadDay>): List<WeekAheadDay> {
+        val out = mutableListOf<MutableList<WeekAheadDay>>()
+        for (d in days) {
+            val run = out.lastOrNull()
+            val last = run?.last()
+            val joins = last != null && nothingOn(d) && nothingOn(last) && d.weather == null && last.weather == null &&
+                d.protectedLine == last.protectedLine && d.epochDay == last.epochDay + 1
+            if (joins) run!!.add(d) else out.add(mutableListOf(d))
+        }
+        return out.map { run ->
+            if (run.size == 1) run.single()
+            else CalendarAgenda.spanLabel(run.first().epochDay, run.last().epochDay).let { run.first().copy(label = it, spoken = "$it: $NOTHING_ON.") }
         }
     }
 

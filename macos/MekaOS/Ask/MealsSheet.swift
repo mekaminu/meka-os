@@ -120,7 +120,12 @@ struct MealsSheet: View {
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = cardKey }
                             }, onRow: { r in
                                 let key = r.key
-                                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key; said = nil }
+                                // The days with no dinner are one row (walk-through 2026-12-13 A12): it opens the whole week.
+                                let wholeWeek = key == rules.KEY_DAYS
+                                withAnimation(MekaMotion.expand(reduced: reduceMotion)) {
+                                    if wholeWeek { showAll = rules.WEEK } else { open = key }
+                                    said = nil
+                                }
                             })
                             .staggeredAppear(3 + i)
                         }

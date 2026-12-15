@@ -327,7 +327,7 @@ object TimelineRules {
                 // home", reading as if the commute weren't planned. With only the commute home ahead and no task left,
                 // the line says so in the commute's own terms; its row below gives the time ("Home about 18:50").
                 val homeLast = ahead.lastOrNull()?.let { it.isCommute && it.row.id == "c-home" && it.end == cursor } == true
-                this[nowAt] = this[nowAt].copy(detail = if (tasksLeft == null && homeLast && until != null) NOTHING_ONCE_HOME
+                this[nowAt] = this[nowAt].copy(detail = if (tasksLeft == null && homeLast && until != null) ONLY_COMMUTE_LEFT
                     else restWords(until, atWork, tasksLeft))
             }
         }
@@ -436,8 +436,11 @@ object TimelineRules {
     const val NOTHING_ELSE_TIMED = "Nothing else timed"
     const val NOTHING_ELSE = "Nothing else planned today"
     const val NOTHING_ELSE_AFTER = "Nothing else planned after"
-    /** The now line with only the commute home still ahead and nothing after it (walk-through week 6, A1). */
-    const val NOTHING_ONCE_HOME = "Nothing else planned once you're home"
+    /**
+     * The now line with only the commute home still ahead and nothing after it (walk-through week 6, A1). It said "Nothing
+     * else planned once you're home", read at 17:15 while still at work (walk-through 2026-12-13 A12, g5a 8).
+     */
+    const val ONLY_COMMUTE_LEFT = "Only the commute home left today"
 
     /** "45 min free" · "2 h free" · "1 h 30 free", rounded down to 5 minutes. */
     fun freeLabel(minutes: Int): String {

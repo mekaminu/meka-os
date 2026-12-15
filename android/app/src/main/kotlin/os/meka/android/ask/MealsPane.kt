@@ -167,7 +167,11 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     LifePageCard(
                         c, Modifier.animateItem().appear(rememberAppearance(3 + i)),
                         onMore = { haptics.tick(); allCard = c.key },
-                        onRow = { r -> haptics.tick(); said = null; rowKey = r.key },
+                        onRow = { r ->
+                            haptics.tick(); said = null
+                            // The days with no dinner are one row (walk-through 2026-12-13 A12): it opens the whole week.
+                            if (r.key == MealsPageRules.KEY_DAYS) allCard = MealsPageRules.WEEK else rowKey = r.key
+                        },
                     )
                 }
             }

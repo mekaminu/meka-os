@@ -114,8 +114,11 @@ class VaultScreensTest {
         compose.waitForIdle()
         // The export's count comes from the core's own thread (a LaunchedEffect), so wait for it in real time too.
         val summary = runBlocking { core.exportSummary() }
+        // Walk-through 2026-12-13 A12 (g13b 1): with nothing kept one line says so, not a count under what exports.
+        val lead = LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary))
+        val waitFor = if (DataExport.showsCount(summary)) summary.totalLine else lead
         var n = 0
-        while (compose.onAllNodes(hasText(summary.totalLine), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() && n++ < 80) {
+        while (compose.onAllNodes(hasText(waitFor), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() && n++ < 80) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
             compose.mainClock.advanceTimeBy(100)
@@ -131,11 +134,12 @@ class VaultScreensTest {
         ScreenShots.assertShows(compose, name, place.title)
         // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
-        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(DataExport.intro(DataExport.PHONE)))
+        ScreenShots.assertShows(compose, name, lead)
         if ("documents" !in DataExport.intro(DataExport.PHONE)) fail("$name: the export's line doesn't name documents")
         val shown = ScreenShots.texts(compose)
         if (shown.any { "when the Vault lands" in DateGlue.plain(it) }) fail("$name: the export still waits on the Vault")
-        ScreenShots.assertShows(compose, name, summary.totalLine)
+        if (DataExport.showsCount(summary)) ScreenShots.assertShows(compose, name, summary.totalLine)
+        else if (shown.any { DateGlue.plain(it) == summary.totalLine || "Everything on this" in DateGlue.plain(it) }) fail("$name: nothing to export said twice")
         if (summary.total == 0) compose.onNodeWithText(DataExport.EXPORT_BUTTON).assertIsNotEnabled()
         if (place == Place.VAULT) {
             val v = core.documentsView.value

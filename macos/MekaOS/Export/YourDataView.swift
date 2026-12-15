@@ -19,20 +19,22 @@ struct YourDataSection: View {
             Text("EXPORT EVERYTHING")
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
                 .staggeredAppear(firstIndex)
-            Text(DataExport.shared.intro(device: DataExport.shared.MAC))
+            Text(DataExport.shared.lead(device: DataExport.shared.MAC, summary: model.exportSummary))
                 .font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .staggeredAppear(firstIndex)
             Group {
                 if let s = model.exportSummary {
-                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                        if !s.partsLine.isEmpty {
-                            Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                    if DataExport.shared.showsCount(summary: s) {
+                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                            Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            if !s.partsLine.isEmpty {
+                                Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .transition(.opacity)
                     }
-                    .transition(.opacity)
                 } else {
                     SkeletonRows(count: 1, rowHeight: 28, palette: palette).transition(.opacity)
                 }

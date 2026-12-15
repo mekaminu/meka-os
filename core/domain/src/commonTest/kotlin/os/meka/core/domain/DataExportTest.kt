@@ -19,6 +19,10 @@ class DataExportTest {
         val s = DataExport.summary(export())
         assertEquals(0, s.total)
         assertEquals("Nothing to export yet", s.totalLine)
+        // Walk-through 2026-12-13 A12 (g13b 1): said once, in place of the sentence saying what exports.
+        assertEquals(DataExport.EMPTY_LINE, DataExport.lead(DataExport.PHONE, s))
+        assertFalse(DataExport.showsCount(s))
+        assertEquals(DataExport.intro(DataExport.PHONE), DataExport.lead(DataExport.PHONE, null))
         assertEquals("", s.partsLine)
     }
 
@@ -42,6 +46,8 @@ class DataExportTest {
 
         val s = DataExport.summary(data)
         assertEquals("2 items", s.totalLine)
+        assertTrue(DataExport.showsCount(s))
+        assertEquals(DataExport.intro(DataExport.MAC), DataExport.lead(DataExport.MAC, s))
         assertEquals("1 task · 1 step", s.partsLine)
     }
 
