@@ -458,7 +458,7 @@ class WorkingOnScreensTest {
     }
 
     /** The ⓘ by hand: the page's help unfolds under the title, says the promise once, and folds away again. */
-    private fun helpByHand() {
+    private fun openHelpByHand() {
         val name = "working-on-help"
         fun tapInfo() {
             compose.onNode(hasContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL) and hasClickAction())
@@ -646,7 +646,7 @@ class WorkingOnScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverFoundLight() { pane("cover-light-found", Fill.FOUND, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun useFoundByHand() { useFoundByHand(pane("cover-dark-use-found", Fill.FOUND, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun helpByHand() { pane("cover-dark-help-by-hand", Fill.ERRANDS, shot = false); helpByHand() }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun helpByHand() { pane("cover-dark-help-by-hand", Fill.ERRANDS, shot = false); openHelpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
