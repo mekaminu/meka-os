@@ -124,7 +124,7 @@ class NeedsYouOpenScreensTest {
         turns()
     }
 
-    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DateGlue.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
+    private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
     private fun tap(label: String) {
         compose.onAllNodesWithText(label)[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
@@ -143,6 +143,10 @@ class NeedsYouOpenScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, hint)
         ScreenShots.assertNoDotStartingALine(compose, name, hint)
         ScreenShots.assertNoLoneWords(compose, name, hint)
+        // Week 8, A14: where it wraps, the second line starts with a capital, so it doesn't read as missing its "·".
+        val drawn = ScreenShots.texts(compose).first { os.meka.core.domain.DotBreak.plain(it) == NeedsYouOpenRules.HINT }
+        if (os.meka.core.domain.DotBreak.BREAK in drawn && os.meka.core.domain.DotBreak.lines(drawn).any { it.first().isLowerCase() })
+            fail("$name: the hint's second line starts small: ${os.meka.core.domain.DotBreak.lines(drawn)}")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }
 
