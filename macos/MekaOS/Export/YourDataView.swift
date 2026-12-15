@@ -19,62 +19,66 @@ struct YourDataSection: View {
             Text("EXPORT EVERYTHING")
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
                 .staggeredAppear(firstIndex)
-            Text(DataExport.shared.lead(device: DataExport.shared.MAC, summary: model.exportSummary))
-                .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .staggeredAppear(firstIndex)
-            Group {
-                if let s = model.exportSummary {
-                    if DataExport.shared.showsCount(summary: s) {
-                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                            if !s.partsLine.isEmpty {
-                                Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+            // Found and fixing week 8, A13 (g13b 1): what it saves, the count, the button and the help are one card, not
+            // loose on the page.
+            VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                Text(DataExport.shared.lead(device: DataExport.shared.MAC, summary: model.exportSummary))
+                    .font(MekaType.body).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if let s = model.exportSummary {
+                        if DataExport.shared.showsCount(summary: s) {
+                            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                                Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                if !s.partsLine.isEmpty {
+                                    Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
+                            .transition(.opacity)
                         }
-                        .transition(.opacity)
+                    } else {
+                        SkeletonRows(count: 1, rowHeight: 28, palette: palette).transition(.opacity)
                     }
-                } else {
-                    SkeletonRows(count: 1, rowHeight: 28, palette: palette).transition(.opacity)
                 }
-            }
-            .staggeredAppear(firstIndex + 1)
 
-            if let outcome = model.exportOutcome {
-                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                    if model.exportSaved {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.accent)
-                            .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                if let outcome = model.exportOutcome {
+                    HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
+                        if model.exportSaved {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.accent)
+                                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                        }
+                        Text(outcome).font(MekaType.itemMeta)
+                            .foregroundStyle(model.exportSaved ? palette.textPrimary : palette.critical)
                     }
-                    Text(outcome).font(MekaType.itemMeta)
-                        .foregroundStyle(model.exportSaved ? palette.textPrimary : palette.critical)
+                    .transition(.opacity)
                 }
-                .transition(.opacity)
-            }
-            if model.exporting {
-                SkeletonRows(count: 1, rowHeight: 8, palette: palette).transition(.opacity)
-            }
-            HStack {
-                Button(model.exportSaved ? "Export Again…" : "Export Everything…") {
-                    Task { await model.exportEverything(reduced: reduceMotion) }
+                if model.exporting {
+                    SkeletonRows(count: 1, rowHeight: 8, palette: palette).transition(.opacity)
                 }
-                .disabled(model.exporting || model.exportSummary?.total == 0)
-                Spacer()
+                HStack {
+                    Button(model.exportSaved ? "Export Again…" : "Export Everything…") {
+                        Task { await model.exportEverything(reduced: reduceMotion) }
+                    }
+                    .disabled(model.exporting || model.exportSummary?.total == 0)
+                    Spacer()
+                }
+                if VaultPage.shared.helpOnPage(onVault: onVault) {
+                    Text(VaultPage.shared.EXPORT_FILE)
+                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if VaultPage.shared.helpOnPage(onVault: onVault), let line = model.databaseLine {
+                    Text(line)
+                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .staggeredAppear(firstIndex + 2)
-            if VaultPage.shared.helpOnPage(onVault: onVault) {
-                Text(VaultPage.shared.EXPORT_FILE)
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .staggeredAppear(firstIndex + 2)
-            }
-            if VaultPage.shared.helpOnPage(onVault: onVault), let line = model.databaseLine {
-                Text(line)
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .staggeredAppear(firstIndex + 3)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MekaSpace.m)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+            .lightCardEdge(palette)
+            .staggeredAppear(firstIndex + 1)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exporting)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exportSummary?.total)

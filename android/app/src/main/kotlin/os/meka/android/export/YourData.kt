@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SkeletonRows
@@ -162,48 +164,47 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
 
         Spacer(Modifier.height(MekaSpace.m))
         Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
-        Text(
-            LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary)),
-            style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)),
-        )
-        Column(Modifier.appear(rememberAppearance(2))) {
+        // Found and fixing week 8, A13 (g13b 1): what it saves, the count, the button and the help are one card, not loose
+        // on the page.
+        val card = RoundedCornerShape(MekaRadius.m)
+        Column(
+            Modifier.fillMaxWidth().appear(rememberAppearance(1)).clip(card).lightCardEdge(card).background(Meka.colors.surface)
+                .testTag(EXPORT_CARD_TAG).padding(MekaSpace.m),
+            verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+        ) {
+            Text(LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary)), style = MekaType.body, color = Meka.colors.textSecondary)
             val s = summary
             if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
-            else if (DataExport.showsCount(s)) {
+            else if (DataExport.showsCount(s)) Column {
                 Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
                 if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             }
-        }
-
-        Spacer(Modifier.height(MekaSpace.m))
-        Column(Modifier.fillMaxWidth().appear(rememberAppearance(3)), horizontalAlignment = Alignment.CenterHorizontally) {
-            SavedCheck(phase as? ExportPhase.Saved)
-            Crossfade(phase, animationSpec = MekaMotion.appear(reduced), label = "export-phase") { p ->
-                when (p) {
-                    ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
-                    is ExportPhase.Failed -> Column {
-                        Text(p.message, style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.padding(bottom = MekaSpace.xs))
-                        ExportButton("Try again", onVault = onVault) { export() }
+            Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalAlignment = Alignment.CenterHorizontally) {
+                SavedCheck(phase as? ExportPhase.Saved)
+                Crossfade(phase, animationSpec = MekaMotion.appear(reduced), label = "export-phase") { p ->
+                    when (p) {
+                        ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
+                        is ExportPhase.Failed -> Column {
+                            Text(p.message, style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.padding(bottom = MekaSpace.xs))
+                            ExportButton("Try again", onVault = onVault) { export() }
+                        }
+                        is ExportPhase.Saved -> ExportButton("Export again", filled = false, onVault = onVault) { export() }
+                        // Quality gate slice 42: with nothing to export the button is dimmed and says so, never a dead tap.
+                        ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, enabled = summary?.total != 0, onVault = onVault) { export() }
                     }
-                    is ExportPhase.Saved -> ExportButton("Export again", filled = false, onVault = onVault) { export() }
-                    // Quality gate slice 42: with nothing to export the button is dimmed and says so, never a dead tap.
-                    ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, enabled = summary?.total != 0, onVault = onVault) { export() }
                 }
             }
-        }
-        // On the Vault these are in its ⓘ ([VaultPage.helpOnPage]).
-        if (VaultPage.helpOnPage(onVault)) {
-            Text(
-                VaultPage.EXPORT_FILE,
-                style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(3)),
-            )
-            Text(
-                DatabaseProtectionRules.PHONE_LINE,
-                style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(4)),
-            )
+            // On the Vault these are in its ⓘ ([VaultPage.helpOnPage]).
+            if (VaultPage.helpOnPage(onVault)) {
+                Text(VaultPage.EXPORT_FILE, style = MekaType.caption, color = Meka.colors.textTertiary)
+                Text(DatabaseProtectionRules.PHONE_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
+            }
         }
     }
 }
+
+/** The tag the screen tests find Export everything's card by (week 8, A13). */
+const val EXPORT_CARD_TAG = "export-card"
 
 /** The check that pops once the file is saved, with its name (reduced motion: fades in). */
 @Composable

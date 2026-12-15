@@ -408,8 +408,6 @@ private fun HabitRow(
     tick: () -> Unit, edit: (Int?, HabitTiming?, Int?) -> Unit, link: (String?) -> Unit, delete: () -> Unit,
     book: (Boolean) -> Unit, rotate: (Int) -> Unit, appLink: (String, (Boolean) -> Unit) -> Unit,
 ) {
-    val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (expanded) Meka.colors.surface else Color.Transparent, MekaMotion.appear(reduced), label = "habit-bg")
     var sheet by rememberSaveable(h.id, "setting") { mutableStateOf<HabitSetting?>(null) }
     sheet?.let { kind ->
         val R = GoalHabitChoiceRules
@@ -435,8 +433,11 @@ private fun HabitRow(
             onClose = { sheet = null },
         )
     }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg).then(if (expanded) Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)) else Modifier)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+    // Found and fixing week 8, A13 (g3b 8): a habit is a card, open or closed, as the Habits screen's are; closed it sat
+    // loose on the page.
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface).testTag(GOALS_HABIT_CARD_TAG)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             TickCircle(h.doneToday, h.title, tick)
             Spacer(Modifier.width(MekaSpace.m))
             Column(
@@ -598,10 +599,8 @@ private fun GoalRow(
     g: GoalItem, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier,
     step: (Int) -> Unit, horizon: (GoalHorizon) -> Unit, finish: () -> Unit, delete: () -> Unit, details: GoalDetails,
 ) {
-    val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (expanded) Meka.colors.surface else Color.Transparent, MekaMotion.appear(reduced), label = "goal-bg")
     // A goal under a bigger one sits indented beneath it (year → month → week).
-    Box(modifier.fillMaxWidth().padding(start = MekaSpace.l * g.depth.coerceAtMost(3))) { GoalRowBody(g, expanded, onToggle, bg, step, horizon, finish, delete, details) }
+    Box(modifier.fillMaxWidth().padding(start = MekaSpace.l * g.depth.coerceAtMost(3))) { GoalRowBody(g, expanded, onToggle, step, horizon, finish, delete, details) }
 }
 
 /** What a goal's unfolded settings need beyond the basics (Goals, properly, slice 1). */
@@ -635,7 +634,7 @@ internal class GoalDetails(
 
 @Composable
 private fun GoalRowBody(
-    g: GoalItem, expanded: Boolean, onToggle: () -> Unit, bg: Color,
+    g: GoalItem, expanded: Boolean, onToggle: () -> Unit,
     step: (Int) -> Unit, horizon: (GoalHorizon) -> Unit, finish: () -> Unit, delete: () -> Unit, details: GoalDetails,
 ) {
     val reduced = Meka.reducedMotion
@@ -663,10 +662,12 @@ private fun GoalRowBody(
             onClose = { sheet = null },
         )
     }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(bg).then(if (expanded) Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)) else Modifier)) {
+    // Week 8, A13: a goal is a card, open or closed, as a habit is.
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface).testTag(GOALS_GOAL_CARD_TAG)) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (expanded) "Hide actions" else "Show actions") { onToggle() }
-                .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs)
+                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
                 .semantics { contentDescription = "${g.title}, ${g.progressPct} percent, ${g.meta}" },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -979,6 +980,10 @@ private enum class Adding { HABIT, GOAL }
 
 /** The tags the screen tests find Goals' add rows by. */
 const val GOALS_ADD_HABIT_TAG = "goals-add-habit"
+/** A habit's card on Goals (week 8, A13). */
+const val GOALS_HABIT_CARD_TAG = "goals-habit-card"
+/** A goal's card on Goals (week 8, A13). */
+const val GOALS_GOAL_CARD_TAG = "goals-goal-card"
 const val GOALS_HABITS_SEE_ALL_TAG = "goals-habits-see-all"
 const val GOALS_ADD_GOAL_TAG = "goals-add-goal"
 

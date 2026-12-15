@@ -281,9 +281,10 @@ private struct HabitRowView: View {
                 }
             }
         }
-        .padding(MekaSpace.xs)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(expanded ? palette.surface : .clear))
-        .overlay { if expanded { Color.clear.lightCardEdge(palette) } } // walk-through 2026-12-13, A11
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        // Found and fixing week 8, A13 (g3b 8): a habit is a card, open or closed; closed it sat loose on the page.
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .transition(.opacity)
     }
 }
@@ -419,9 +420,10 @@ private struct GoalRowView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(MekaSpace.xs)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(expanded ? palette.surface : .clear))
-        .overlay { if expanded { Color.clear.lightCardEdge(palette) } } // walk-through 2026-12-13, A11
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        // Week 8, A13: a goal is a card, open or closed, as a habit is.
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .lightCardEdge(palette)
         .transition(.opacity)
         // Progress bars fill on appear (Reduce Motion: shown at once).
         .onAppear {

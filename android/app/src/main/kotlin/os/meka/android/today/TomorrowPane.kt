@@ -164,15 +164,16 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
             if (rows.isEmpty() && v.tomorrow.bills == null && v.tomorrow.study == null) {
                 item(key = "empty") {
                     Text("Nothing planned for tomorrow yet.", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().appear(rememberAppearance(2)))
+                        modifier = Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard().padding(vertical = MekaSpace.m))
                 }
             }
             items(rows, key = { "r-" + it.id }) { r ->
                 val id = ShutdownRules.taskIdOf(r)
-                if (id == null) TomorrowLine(r, Modifier.animateItem().appear(rememberAppearance(2)))
+                // Found and fixing week 8, A13 (g5b 5): each event and task is a card, not loose on the page.
+                if (id == null) TomorrowLine(r, Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard().padding(vertical = MekaSpace.xs))
                 else TomorrowTaskRow(r, id, tick, onToday = { move(id, true) }, onDayAfter = { move(id, false) },
                     onEdit = { haptics.light(); editingId = id },
-                    modifier = Modifier.animateItem().appear(rememberAppearance(2)))
+                    modifier = Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard())
             }
         }
 
@@ -193,6 +194,17 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
         }
         EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).testTag(TOMORROW_UNDO_TAG))
     }
+}
+
+/** The tag the screen tests find the Tomorrow sheet's row cards by (week 8, A13). */
+internal const val TOMORROW_ROW_CARD_TAG = "tomorrow-row-card"
+
+/** One of the Tomorrow sheet's rows as a card: the facts card's width and 16 dp inset, Light's edge. */
+@Composable
+private fun Modifier.tomorrowRowCard(): Modifier {
+    val shape = RoundedCornerShape(MekaRadius.m)
+    return fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface).testTag(TOMORROW_ROW_CARD_TAG)
+        .padding(horizontal = MekaSpace.m)
 }
 
 /**
@@ -231,7 +243,8 @@ internal fun TomorrowFactsCard(facts: List<TomorrowFact>, modifier: Modifier = M
     val shape = RoundedCornerShape(MekaRadius.m)
     Column(
         modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised)
-            .testTag("tomorrow-facts").padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+            // Week 8, A13: inset as the row cards under it are (it was 8 dp further in than everything else).
+            .testTag("tomorrow-facts").padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         facts.forEach { f ->

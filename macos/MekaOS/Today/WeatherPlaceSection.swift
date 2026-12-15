@@ -31,7 +31,6 @@ struct WeatherPlaceSection: View {
                 spokenLabel: "Where work is", palette: palette,
                 save: { name in await model.setWorkPlace(name) }
             )
-            .padding(.top, MekaSpace.xs)
         }
     }
 }
@@ -87,6 +86,11 @@ private struct PlaceField: View {
                 .foregroundStyle(bad ? palette.critical : (choice?.lit == true ? palette.accent : palette.textTertiary))
                 .id(line).transition(.opacity)
         }
+        // Found and fixing week 8, A13 (g4b 8): the place, its field and the forecast's line are one card.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
         .onAppear { text = savedName }
         .onChange(of: savedName) { text = savedName }

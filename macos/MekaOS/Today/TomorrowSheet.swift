@@ -114,6 +114,8 @@ struct TomorrowSheet: View {
                         if rows.isEmpty && p.bills == nil && p.study == nil {
                             Text("Nothing planned for tomorrow yet.")
                                 .font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                                .padding(MekaSpace.xs)
+                                .tomorrowRowCard(palette)
                                 .transition(.opacity)
                         }
                         ForEach(rows, id: \.id) { r in
@@ -124,6 +126,8 @@ struct TomorrowSheet: View {
                                     TomorrowLine(row: r, palette: palette)
                                 }
                             }
+                            // Found and fixing week 8, A13 (g5b 5): each event and task is a card, not loose on the sheet.
+                            .tomorrowRowCard(palette)
                             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .leading)))
                             .staggeredAppear(2)
                         }
@@ -217,9 +221,20 @@ struct TomorrowFactsCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.m)
+            // Week 8, A13: inset as the row cards under it are (8 + the row's own 8).
+            .padding(MekaSpace.m)
             .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
             .lightCardEdge(palette)
         }
+    }
+}
+
+private extension View {
+    /// One of the Tomorrow sheet's rows as a card (the Fold's `tomorrowRowCard`); the row itself is inset 8 pt more.
+    func tomorrowRowCard(_ palette: MekaPalette) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MekaSpace.xs)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+            .lightCardEdge(palette)
     }
 }

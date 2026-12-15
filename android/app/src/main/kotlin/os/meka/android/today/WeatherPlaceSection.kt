@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -32,10 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import androidx.compose.foundation.layout.sizeIn
 import os.meka.android.designsystem.Meka
@@ -59,7 +62,7 @@ internal const val WEATHER_HINT = "Home and work for Today's weather line, the b
  * say both, and the Day ring's rain follows where he'll be.
  *
  * Walk-through week 5, A17 (and g4a 9): no open "Your town" boxes on the page. Home and Work are each one card row
- * ("Home" · "Bedford", "Work" · "Not set") with the forecast's line under it, cross-fading as the server follows
+ * ("Home" · "Bedford", "Work" · "Not set") with the forecast's line inside it under the town, cross-fading as the server follows
  * ("Finding “Bedford”…" → "Forecast for Bedford · from Open-Meteo"), lit in the accent colour when the name couldn't be
  * found; with no place the line says what's shown, never "add it in About you" under the row that sets it. A tap opens
  * About you's edit sheet ([AboutEditSheetView]: rises over a fading scrim, reduced motion a cross-fade) holding the
@@ -78,7 +81,7 @@ internal fun WeatherPlaceSection(core: MekaCore, modifier: Modifier = Modifier) 
             view.placeChoice.lit, "home") { open = PlaceSheet.HOME }
         PlaceRow(WeatherPlaceChoiceRules.workRow(view.workChoice), WeatherPlaceChoiceRules.line(view.workChoice, home = false),
             view.workChoice.lit, "work") { open = PlaceSheet.WORK }
-        HereSwitch(core, Modifier.padding(top = MekaSpace.xs))
+        HereSwitch(core)
     }
     open?.let { which ->
         val haptics = rememberMekaHaptics()
@@ -107,22 +110,24 @@ internal fun WeatherPlaceSection(core: MekaCore, modifier: Modifier = Modifier) 
 
 private enum class PlaceSheet { HOME, WORK }
 
-/** One place: its card row and the forecast's line under it. */
+/** The tag the screen tests find one of Weather's cards by: home, work or here (week 8, A13). */
+internal fun weatherCardTag(key: String) = "weather-card-$key"
+
+/** One place: its card, the forecast's line inside it under the town. */
 @Composable
 private fun PlaceRow(row: NotifyChoiceRow, line: String, lit: Boolean, key: String, onOpen: () -> Unit) {
     val reduced = Meka.reducedMotion
-    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        NotifyChoiceRowView(row, onOpen = onOpen)
+    // Found and fixing week 8, A13 (g4b 8): the forecast's line sits inside its place's card, not loose under it.
+    NotifyChoiceRowView(row, Modifier.testTag(weatherCardTag(key)), under = {
         AnimatedContent(
             targetState = line,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "place-line-$key",
-            modifier = Modifier.padding(horizontal = MekaSpace.m),
         ) { l ->
             Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.caption,
                 color = if (lit) Meka.colors.accent else Meka.colors.textTertiary)
         }
-    }
+    }, onOpen = onOpen)
 }
 
 /**
@@ -152,8 +157,13 @@ private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
     val statusColor by animateColorAsState(
         if (view.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "here-status",
     )
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text("Where I am now", style = MekaType.caption, color = Meka.colors.textSecondary)
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface).testTag(weatherCardTag("here"))
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) {
+        Text("Where I am now", style = MekaType.body, color = Meka.colors.textPrimary)
         Row(verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(
                 targetState = view.statusLine,

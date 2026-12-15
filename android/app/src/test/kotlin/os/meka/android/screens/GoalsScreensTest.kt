@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import org.robolectric.Shadows
 import os.meka.android.goals.GOALS_ADD_GOAL_TAG
 import os.meka.android.goals.GOALS_ADD_HABIT_TAG
+import os.meka.android.goals.GOALS_HABIT_CARD_TAG
 import os.meka.android.goals.GOALS_HABITS_SEE_ALL_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.goals.STUDY_ADD_COURSE_TAG
@@ -197,6 +198,8 @@ class GoalsScreensTest {
             swipes++
         }
         habits.forEach { ScreenShots.assertShows(compose, name, it) }
+        // Week 8, A13: each habit is a card, closed too, never loose on the page.
+        ScreenShots.assertInCard(compose, name, GOALS_HABIT_CARD_TAG, habits)
         seeAll?.let { ScreenShots.assertShows(compose, name, it) }
         view.habits.drop(os.meka.core.domain.GoalsView.HABITS_SHOWN).forEach { h ->
             assertTrue(compose.onAllNodes(hasText(h.title), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(), "$name: ${h.title} is listed past the five")

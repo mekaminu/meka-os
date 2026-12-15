@@ -47,6 +47,7 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.today.TOMORROW_MOVE_TAG
+import os.meka.android.today.TOMORROW_ROW_CARD_TAG
 import os.meka.android.today.TomorrowPane
 import os.meka.android.today.TomorrowPeekCard
 import kotlinx.datetime.LocalDateTime
@@ -291,6 +292,13 @@ class TomorrowScreensTest {
         assertTrue(showsLine("Starts at 07:00 · Gym before work") && !shows("Tomorrow starts at"),
             "$name: the first line says Tomorrow again")
         assertTrue(shows(LoneWordGlue.kept("1 event · 2 tasks")) && !shows("first at 07:00"), "$name: the counts say the first time again")
+        // Week 8, A13: every event and task is a card, as wide as the facts card, its words starting level with the facts'.
+        ScreenShots.assertInCard(compose, name, TOMORROW_ROW_CARD_TAG, titles)
+        val rowCards = compose.onAllNodes(hasTestTag(TOMORROW_ROW_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(titles.size, rowCards.size, "$name: not one card a row")
+        rowCards.forEach { assertTrue(kotlin.math.abs(it.left - factCard.left) < 1f && kotlin.math.abs(it.right - factCard.right) < 1f, "$name: a row's card isn't the facts card's width") }
+        val eveningTime = compose.onAllNodes(hasText("18:00"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot.left
+        assertTrue(kotlin.math.abs(eveningTime - facts.first().boundsInRoot.left) < 1f, "$name: the facts aren't inset as the rows are")
         assertTouchTargets(name)
 
         // Walk-through 2026-12-01 A19: no open Today · Day after · Edit chip row under each task; each task's row has one

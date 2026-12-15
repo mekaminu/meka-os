@@ -42,6 +42,7 @@ import os.meka.android.ask.LIFE_EMPTY_TAG
 import os.meka.core.domain.CalendarsPageRules
 import os.meka.core.domain.LifePageRules
 import os.meka.android.today.WEATHER_HINT
+import os.meka.android.today.weatherCardTag
 import os.meka.core.domain.PhoneCalendarRules
 import os.meka.core.domain.WeatherPlaceChoiceRules
 import os.meka.core.domain.CalendarAccessAction
@@ -233,6 +234,10 @@ class CalendarsScreensTest {
             WeatherPlaceChoiceRules.line(core.weatherView.value.workChoice, home = false))
         ScreenShots.assertNoLoneWords(compose, name, more)
         ScreenShots.assertNoDotStartingALine(compose, name, more)
+        // Week 8, A13: Weather's lines sit inside their place's card, and Where I am now is one card.
+        ScreenShots.assertInCard(compose, name, weatherCardTag("home"), listOf(WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true)))
+        ScreenShots.assertInCard(compose, name, weatherCardTag("work"), listOf(WeatherPlaceChoiceRules.line(core.weatherView.value.workChoice, home = false)))
+        ScreenShots.assertInCard(compose, name, weatherCardTag("here"), listOf("Where I am now", here.statusLine, here.actionLabel, here.privacy))
         // Walk-through week 5, A17: no open input box on the page (Home and Work are rows opening a sheet), and the
         // weather lines never send him to About you for what the row itself sets (g4a 9).
         val fields = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText), useUnmergedTree = true).fetchSemanticsNodes()

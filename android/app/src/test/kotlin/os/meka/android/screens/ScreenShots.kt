@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -240,6 +241,14 @@ object ScreenShots {
     fun assertNotDrawn(compose: ComposeContentTestRule, name: String, text: String, why: String) {
         val plain = DateGlue.plain(text)
         if (texts(compose).any { DotBreak.plain(it) == plain || DateGlue.plain(it) == plain }) fail("$name: \"$text\" drawn, $why")
+    }
+
+    /** Found and fixing week 8, A13: each of [words] (plain) sits inside a card tagged [card], never loose on the page. */
+    fun assertInCard(compose: ComposeContentTestRule, name: String, card: String, words: Collection<String>) {
+        words.forEach { w ->
+            if (compose.onAllNodes(laidText(w) and hasAnyAncestor(hasTestTag(card)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: \"$w\" isn't inside its card ($card)")
+        }
     }
 
     /** A node whose text, read back as one plain line (a dot-laid line's breaks as its dots), is [text]'s plain words. */

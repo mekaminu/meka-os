@@ -37,6 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.export.EXPORT_CARD_TAG
 import os.meka.android.export.YourData
 import os.meka.core.domain.DataExport
 import os.meka.core.domain.DateGlue
@@ -140,6 +141,9 @@ class VaultScreensTest {
         if (shown.any { "when the Vault lands" in DateGlue.plain(it) }) fail("$name: the export still waits on the Vault")
         if (DataExport.showsCount(summary)) ScreenShots.assertShows(compose, name, summary.totalLine)
         else if (shown.any { DateGlue.plain(it) == summary.totalLine || "Everything on this" in DateGlue.plain(it) }) fail("$name: nothing to export said twice")
+        // Week 8, A13: what it saves, the count and the button are one card.
+        ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
+            listOfNotNull(lead, summary.totalLine.takeIf { DataExport.showsCount(summary) }, DataExport.EXPORT_BUTTON))
         if (summary.total == 0) compose.onNodeWithText(DataExport.EXPORT_BUTTON).assertIsNotEnabled()
         if (place == Place.VAULT) {
             val v = core.documentsView.value
