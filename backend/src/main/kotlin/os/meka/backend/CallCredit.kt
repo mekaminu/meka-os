@@ -98,10 +98,10 @@ class CallCreditWatch(
 
 /** Reads the call assistant's credit two minutes after start, then every 6 hours (hourly while reads fail). */
 fun startCreditWatch(watch: CallCreditWatch) {
-    Thread.ofVirtual().name("call-credit").start {
+    Thread.ofPlatform().daemon().name("call-credit").start {
         Thread.sleep(120_000)
         while (true) {
-            runCatching { watch.check() }
+            runCatching { LoopBoard.shared.turn("call credit") { watch.check() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("call credit: state written") }
                 .onFailure { System.err.println("call credit check failed: ${it::class.simpleName}") }
             Thread.sleep(if (watch.failing) CallCreditWatch.RETRY_MS else CallCreditWatch.PERIOD_MS)

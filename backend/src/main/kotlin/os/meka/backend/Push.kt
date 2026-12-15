@@ -56,7 +56,7 @@ class Push(
     private val minGapMs: Long = 20_000,
     /** Runs [task] after [delayMs] off the caller's thread. */
     private val schedule: (delayMs: Long, task: () -> Unit) -> Unit = { d, task ->
-        Thread.ofVirtual().name("push").start { if (d > 0) Thread.sleep(d); runCatching(task) }
+        Thread.ofPlatform().daemon().name("push").start { if (d > 0) Thread.sleep(d); runCatching(task) }
     },
 ) {
     private data class Key(val householdId: String, val deviceId: String)

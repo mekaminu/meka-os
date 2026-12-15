@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import java.math.RoundingMode
 import java.net.URI
 import java.net.http.HttpClient
@@ -96,7 +97,7 @@ class HmrcMonthlyRates internal constructor(
 
         val NETWORK = Http { url ->
             val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(20)).header("Accept", "text/csv").GET().build()
-            val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
             res.statusCode() to res.body()
         }
 

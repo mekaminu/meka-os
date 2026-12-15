@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -331,7 +332,7 @@ internal class Http(private val client: HttpClient = HttpClient.newBuilder().con
     /** A form POST whose answer is only its status (token revocation); never throws for a 4xx. */
     fun postFormStatus(url: String, form: Map<String, String>): Int {
         val body = form.entries.joinToString("&") { (k, v) -> enc(k) + "=" + enc(v) }
-        return client.send(
+        return client.sendWithin(
             HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
@@ -352,7 +353,7 @@ internal class Http(private val client: HttpClient = HttpClient.newBuilder().con
         headers.forEach { (k, v) -> b.header(k, v) }
         if (body != null) b.header("Content-Type", "application/json")
         b.method(method, if (body != null) HttpRequest.BodyPublishers.ofString(body.toString()) else HttpRequest.BodyPublishers.noBody())
-        val resp = client.send(b.build(), HttpResponse.BodyHandlers.ofString())
+        val resp = client.sendWithin(b.build(), HttpResponse.BodyHandlers.ofString())
         val code = resp.statusCode()
         if (code == 401) throw ReconnectRequired("provider API refused the token")
         if (code == 403) throw WriteRefused("provider refused the change" + (refusedReason(resp.body())?.let { " [$it]" } ?: ""))
@@ -405,7 +406,7 @@ internal class Http(private val client: HttpClient = HttpClient.newBuilder().con
     }
 
     private fun send(req: HttpRequest, apiCall: Boolean = false): JsonObject {
-        val resp = client.send(req, HttpResponse.BodyHandlers.ofString())
+        val resp = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
         // A freshly refreshed token refused by the API means access was withdrawn or never granted.
         if (apiCall && (resp.statusCode() == 401 || resp.statusCode() == 403)) throw ReconnectRequired("provider API refused access")
         val parsed = runCatching { json.parseToJsonElement(resp.body()).jsonObject }.getOrNull()

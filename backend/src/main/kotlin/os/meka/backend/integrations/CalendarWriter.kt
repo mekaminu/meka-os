@@ -85,10 +85,10 @@ class CalendarWriter internal constructor(
 
     /** Runs the writer: a sweep whenever poked, when the next edit falls due, and at least once a minute. */
     fun start(firstAfterMs: Long = 20_000) {
-        Thread.ofVirtual().name("calendar-writer").start {
+        Thread.ofPlatform().daemon().name("calendar-writer").start {
             Thread.sleep(firstAfterMs)
             while (true) {
-                val next = runCatching { sweep() }.getOrNull()
+                val next = runCatching { os.meka.backend.LoopBoard.shared.turn("calendar edits") { sweep() } }.getOrNull()
                 val wait = next?.let { (it - now()).coerceIn(250, IDLE_MS) } ?: IDLE_MS
                 poked.poll(wait, TimeUnit.MILLISECONDS)
                 poked.clear()

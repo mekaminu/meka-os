@@ -254,10 +254,10 @@ class ErrandRunner(
 
 /** Looks two minutes after start, then every [ErrandRunner.LOOK_MS]. */
 fun startErrandRunner(runner: ErrandRunner) {
-    Thread.ofVirtual().name("obi-errands").start {
+    Thread.ofPlatform().daemon().name("obi-errands").start {
         Thread.sleep(120_000)
         while (true) {
-            runCatching { runner.tick() }
+            runCatching { LoopBoard.shared.turn("errands") { runner.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("obi errands: ${runner.lastReport}") }
                 .onFailure { System.err.println("obi errands failed: ${it::class.simpleName}") }
             Thread.sleep(ErrandRunner.LOOK_MS)

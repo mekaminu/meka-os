@@ -562,10 +562,28 @@ class Integrations(
         )
     }
 
-    /** Syncs every connected account; one account's failure never stops the others. */
+    private val accountRuns = os.meka.backend.AccountRuns()
+
+    /** The accounts whose check is taking long, and where in the code, for the publish job; null when none is. */
+    fun slowAccounts(): String? = accountRuns.report()
+
+    /** "Personal outlook", "google": the kind of account only, never an address. */
+    private fun runLabel(a: AccountRow): String =
+        listOfNotNull(if (a.provider in mail) MailLabel.of(a.label)?.label else null, a.provider.substringBefore(':')).joinToString(" ")
+
+    /** A check that never ended: the account says it can't be reached, until a later check gets through. */
+    private fun markStuck(a: AccountRow) {
+        val why = if (a.provider in mail) mailWhy(java.io.IOException("stuck"), false) else "TimeoutException"
+        store.transaction { store.markError(a.id, "error", why) }
+    }
+
+    /**
+     * Syncs every connected account; one account's failure never stops the others, nor does one that hangs
+     * ([os.meka.backend.AccountRuns]: it is left behind after two minutes and the next account is read).
+     */
     fun syncAll() {
         runCatching { ensureFeeds() }
-        for (a in store.syncableAccounts()) runCatching { syncAccount(a.id) }
+        for (a in store.syncableAccounts()) accountRuns.run(a.id, runLabel(a), onStuck = { markStuck(a) }) { syncAccount(a.id) }
         runCatching { noteSignIns() }
     }
 
@@ -634,10 +652,18 @@ class Integrations(
         ownKeys?.let { k -> for (hh in store.households()) runCatching { k.ensure(hh) } }
     }
 
-    private val accountLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    private val accountLocks = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.locks.ReentrantLock>()
 
-    /** One sync per account at a time in this process; [IntegrationStore.lockAccount] covers other processes. */
-    fun syncAccount(accountId: String) = synchronized(accountLocks.computeIfAbsent(accountId) { Any() }) { syncLocked(accountId) }
+    /**
+     * One sync per account at a time in this process; [IntegrationStore.lockAccount] covers other processes. While
+     * another check of the account is still going after [ACCOUNT_WAIT_MS], this one is left out: that check is
+     * reading the same thing, and a caller (the calendar writer) must never wait on a hung one for ever.
+     */
+    fun syncAccount(accountId: String) {
+        val lock = accountLocks.computeIfAbsent(accountId) { java.util.concurrent.locks.ReentrantLock() }
+        if (!lock.tryLock(ACCOUNT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return
+        try { syncLocked(accountId) } finally { lock.unlock() }
+    }
 
     private fun syncLocked(accountId: String) {
         val a = store.account(accountId) ?: return
@@ -3583,6 +3609,9 @@ class Integrations(
         Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also(rng::nextBytes))
 
     companion object {
+        /** How long a second check of an account waits for the one already going. */
+        private const val ACCOUNT_WAIT_MS = 60_000L
+
         /** Slice 3e: Meka's days (a return-by date is a London day; its reminder sits at 09:00 London on it). */
         private val LONDON: LocalCalendar = object : LocalCalendar {
             private val zone = java.time.ZoneId.of("Europe/London")

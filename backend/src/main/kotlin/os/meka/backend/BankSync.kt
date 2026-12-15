@@ -187,10 +187,10 @@ class BankSync(
 
 /** Looks a minute after start, then every [BankSync.LOOK_MS]; syncs when due. */
 fun startBankSync(sync: BankSync) {
-    Thread.ofVirtual().name("bank-sync").start {
+    Thread.ofPlatform().daemon().name("bank-sync").start {
         Thread.sleep(60_000)
         while (true) {
-            runCatching { sync.tick() }
+            runCatching { LoopBoard.shared.turn("bank") { sync.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("bank sync: ${sync.lastReport}") }
                 .onFailure { System.err.println("bank sync failed: ${it::class.simpleName}") }
             Thread.sleep(BankSync.LOOK_MS)

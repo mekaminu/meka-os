@@ -15,7 +15,7 @@ class TalkWarm(
     private val voice: (() -> Boolean)?,
     private val nowMs: () -> Long = System::currentTimeMillis,
     /** Runs the warm-up off the request path (a virtual thread on the server; at once in tests). */
-    private val start: (() -> Unit) -> Unit = { job -> Thread.ofVirtual().name("talk-warm").start(Runnable { job() }) },
+    private val start: (() -> Unit) -> Unit = { job -> Thread.ofPlatform().daemon().name("talk-warm").start(Runnable { job() }) },
 ) {
     private var lastMs: Long? = null
     private val lock = Any()

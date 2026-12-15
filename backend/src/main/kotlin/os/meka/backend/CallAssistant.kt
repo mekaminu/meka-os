@@ -329,7 +329,7 @@ class CallClips(
      */
     private val store: RecordingStore? = null,
     private val nowMs: () -> Long = System::currentTimeMillis,
-    private val background: (Runnable) -> Unit = { r -> Thread.ofVirtual().name("call-clips").start(r) },
+    private val background: (Runnable) -> Unit = { r -> Thread.ofPlatform().daemon().name("call-clips").start(r) },
     private val salt: ByteArray = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) },
 ) {
     private val clips = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
@@ -1171,7 +1171,7 @@ class VoiceRoutes(
  */
 fun startCallClipsWarm(voice: VoiceRoutes, periodMs: Long = SpeechService.REFRESH_MS) {
     val clips = voice.clips ?: return
-    Thread.ofVirtual().name("call-clips-warm").start {
+    Thread.ofPlatform().daemon().name("call-clips-warm").start {
         Thread.sleep(20_000)
         while (true) {
             runCatching { voice.assistant.voice().google?.let { clips.warm(it) } }

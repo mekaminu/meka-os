@@ -183,10 +183,10 @@ class TradingSync(
 
 /** Looks a minute after start, then every [TradingSync.LOOK_MS]. */
 fun startTradingSync(sync: TradingSync) {
-    Thread.ofVirtual().name("trading-sync").start {
+    Thread.ofPlatform().daemon().name("trading-sync").start {
         Thread.sleep(60_000)
         while (true) {
-            runCatching { sync.tick() }
+            runCatching { LoopBoard.shared.turn("trading") { sync.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("trading sync: ${sync.lastReport}") }
                 .onFailure { System.err.println("trading sync failed: ${it::class.simpleName}") }
             Thread.sleep(TradingSync.LOOK_MS)

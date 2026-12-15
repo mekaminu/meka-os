@@ -99,10 +99,10 @@ class SpendPlanRates(
 
 /** Looks two minutes after start, then every [SpendPlanRates.LOOK_MS]. */
 fun startSpendPlanRates(sync: SpendPlanRates) {
-    Thread.ofVirtual().name("spend-plan-rates").start {
+    Thread.ofPlatform().daemon().name("spend-plan-rates").start {
         Thread.sleep(120_000)
         while (true) {
-            runCatching { sync.tick() }
+            runCatching { LoopBoard.shared.turn("exchange rates") { sync.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("spend plan rates: ${sync.lastReport}") }
                 .onFailure { System.err.println("spend plan rates failed: ${it::class.simpleName}") }
             Thread.sleep(SpendPlanRates.LOOK_MS)

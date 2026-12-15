@@ -478,10 +478,10 @@ class BookingCaller(
 
 /** Looks a minute and a half after start, then every [BookingCaller.LOOK_MS]. Logs only what it did, never a card. */
 fun startBookingCaller(caller: BookingCaller) {
-    Thread.ofVirtual().name("booking-calls").start {
+    Thread.ofPlatform().daemon().name("booking-calls").start {
         Thread.sleep(90_000)
         while (true) {
-            runCatching { caller.tick() }
+            runCatching { LoopBoard.shared.turn("booking calls") { caller.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("booking calls: ${caller.lastReport}") }
                 .onFailure { System.err.println("booking calls failed: ${it::class.simpleName}") }
             Thread.sleep(BookingCaller.LOOK_MS)

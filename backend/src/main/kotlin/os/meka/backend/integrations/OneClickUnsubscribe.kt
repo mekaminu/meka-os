@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import os.meka.core.domain.MailUnsubscribeRules
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -42,7 +43,7 @@ class HttpOneClickUnsubscriber(
             .header("User-Agent", "Navilife-Unsubscribe/1.0")
             .POST(HttpRequest.BodyPublishers.ofString("List-Unsubscribe=One-Click"))
             .build()
-        return runCatching { client.send(req, HttpResponse.BodyHandlers.discarding()).statusCode() in 200..299 }.getOrDefault(false)
+        return runCatching { client.sendWithin(req, HttpResponse.BodyHandlers.discarding()).statusCode() in 200..299 }.getOrDefault(false)
     }
 
     companion object {

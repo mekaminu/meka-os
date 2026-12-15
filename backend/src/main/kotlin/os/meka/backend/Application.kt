@@ -117,7 +117,7 @@ fun Application.mekaSync(
     /** Connected calendars (ADR-008); null disables the integration routes (tests, or an unconfigured server). */
     integrations: Integrations? = null,
     /** Runs work off the request (the first calendar sync right after connecting). */
-    background: (() -> Unit) -> Unit = { Thread.ofVirtual().start(it) },
+    background: (() -> Unit) -> Unit = { Thread.ofPlatform().daemon().start(it) },
     verifier: RequestVerifier = RequestVerifier(),
     /** Published app builds (self-updating phone app); null disables the release routes. */
     releases: Releases? = null,
@@ -1399,6 +1399,9 @@ fun dataSourceFromEnv(): HikariDataSource = HikariDataSource(
         username = System.getenv("MEKA_DB_USER")
         password = System.getenv("MEKA_DB_PASSWORD")
         maximumPoolSize = 5
+        // A database connection that stops answering fails after five minutes instead of holding its loop for ever.
+        addDataSourceProperty("socketTimeout", "300")
+        addDataSourceProperty("tcpKeepAlive", "true")
     },
 )
 
@@ -1535,6 +1538,7 @@ fun main(args: Array<String>) {
                         spam = { hh -> (numberLookup?.report(hh) ?: "off · the server has no Brave secret set") + (liveFacts?.let { " · " + it.report() } ?: "") },
                         kms = { os.meka.backend.integrations.KmsMeter.reportLine() },
                         fuel = { fuelFinder?.report() ?: "off · the server has no Fuel Finder secret set" },
+                        loops = { listOfNotNull(integrations?.slowAccounts(), LoopBoard.shared.report()).joinToString(" · ") },
                         face = { faceFiles?.report() ?: "off · the server has no blob bucket set" }),
                     approvals = approvalsFromEnv(opStore, onWritten = { hh -> push?.serverChanged(hh) }),
                     recovery = Recovery(PostgresRecoveryKeyStore(ds), PostgresDeviceRegistry(ds), verifier),
@@ -1733,7 +1737,7 @@ fun pushFromEnv(ds: DataSource): Push? {
 
 /** Checks the AI key shortly after start and logs only the state (never the key), so a deploy shows whether AI is on. */
 fun startAiCheck(ai: AiHealth) {
-    Thread.ofVirtual().name("ai-check").start {
+    Thread.ofPlatform().daemon().name("ai-check").start {
         Thread.sleep(20_000)
         val s = runCatching { ai.status() }.getOrNull() ?: return@start
         System.err.println("ai: ${s.state.wire}" + (s.reason?.let { " ($it)" } ?: ""))
@@ -1745,10 +1749,10 @@ fun startAiCheck(ai: AiHealth) {
  * MEKA's bucket ([CallAssistant.sweepRecordings]). Logs only a count.
  */
 fun startRecordingSweep(assistant: CallAssistant, periodMs: Long = 60 * 60_000L) {
-    Thread.ofVirtual().name("recording-sweep").start {
+    Thread.ofPlatform().daemon().name("recording-sweep").start {
         Thread.sleep(60_000)
         while (true) {
-            runCatching { assistant.sweepRecordings() }
+            runCatching { LoopBoard.shared.turn("recordings") { assistant.sweepRecordings() } }
                 .onSuccess { n -> if (n > 0) System.err.println("recordings swept: $n") }
                 .onFailure { System.err.println("recording sweep failed: ${it::class.simpleName}") }
             Thread.sleep(periodMs)
@@ -1758,10 +1762,10 @@ fun startRecordingSweep(assistant: CallAssistant, periodMs: Long = 60 * 60_000L)
 
 /** Calendar mirror cadence: every 5 minutes, first run shortly after start. Failures are recorded per account. */
 fun startCalendarSync(integrations: Integrations, periodMs: Long = 5 * 60_000L) {
-    Thread.ofVirtual().name("calendar-sync").start {
+    Thread.ofPlatform().daemon().name("calendar-sync").start {
         Thread.sleep(30_000)
         while (true) {
-            runCatching { integrations.syncAll() }
+            runCatching { LoopBoard.shared.turn("mail and calendars") { integrations.syncAll() } }
             Thread.sleep(periodMs)
         }
     }
@@ -1847,7 +1851,7 @@ internal fun io.ktor.server.routing.Route.liveCallStream(voice: VoiceRoutes, liv
                 val provider = voice.providers[ticket.provider]
                 // Slice 2: a booking call too; its recording is reported to the booking caller's own step.
                 val step = if (ticket.booking) VoiceStep.BOOKING_RECORDED else VoiceStep.CALL_RECORDED
-                if (ticket.recorded && provider != null) Thread.ofVirtual().name("live-call-record").start {
+                if (ticket.recorded && provider != null) Thread.ofPlatform().daemon().name("live-call-record").start {
                     val started = runCatching {
                         provider.startCallRecording(ticket.callId, voice.publicUrl.trimEnd('/') + VoiceStep.path(provider.id, step))
                     }.getOrDefault(false)
@@ -1856,7 +1860,7 @@ internal fun io.ktor.server.routing.Route.liveCallStream(voice: VoiceRoutes, liv
             },
             onEnd = { end ->
                 live.line.ended(ticket.callId, end)
-                Thread.ofVirtual().name("live-call-end").start {
+                Thread.ofPlatform().daemon().name("live-call-end").start {
                     runCatching {
                         val meter = live.line.record(ticket, end)
                         if (ticket.booking) voice.booking?.ended(ticket, end, meter) else voice.assistant.liveEnded(ticket, end, meter)

@@ -161,7 +161,11 @@ class SecretsManagerPublisherKey(private val secretId: String) : PublisherKeySou
 }
 
 /** The publisher's side: sees what is published and uploads a build chunk by chunk. */
-class ReleasePublisherClient(private val key: PrivateKey, private val post: Post) {
+class ReleasePublisherClient(
+    private val key: PrivateKey, private val post: Post,
+    /** Waits between tries after the server (or what's in front of it) failed to answer. */
+    private val pause: suspend (ms: Long) -> Unit = { kotlinx.coroutines.delay(it) },
+) {
     /** One HTTP POST: (status, body). */
     fun interface Post {
         suspend fun post(path: String, headers: Map<String, String>, body: String): Pair<Int, String>
@@ -176,9 +180,18 @@ class ReleasePublisherClient(private val key: PrivateKey, private val post: Post
 
     private suspend fun send(path: String, body: String): Pair<Int, String> = post.post(path, ReleasePublisher.headers(key, path, body), body)
 
+    /** [send], tried again after a 5xx or no answer (a 504 while the server is busy or restarting); reads only. */
+    private suspend fun read(path: String, body: String): Pair<Int, String> {
+        for (wait in PAUSES_MS) {
+            runCatching { send(path, body) }.getOrNull()?.takeIf { it.first < 500 }?.let { return it }
+            pause(wait)
+        }
+        return send(path, body)
+    }
+
     /** The newest published build for [platform], or null when none is. Throws when the server refuses. */
     suspend fun latest(platform: String): WireCodec.AppRelease? {
-        val (status, body) = send("/v1/releases/latest", WireCodec.encodePlatform(platform))
+        val (status, body) = read("/v1/releases/latest", WireCodec.encodePlatform(platform))
         if (status != 200) throw IllegalStateException("HTTP $status from /v1/releases/latest")
         return WireCodec.decodeRelease(body)
     }
@@ -216,7 +229,7 @@ class ReleasePublisherClient(private val key: PrivateKey, private val post: Post
 
     /** The phone's newest notification report with the server's last push; throws on a server without the route. */
     suspend fun notifications(): NotifyDiagnosticsCodec.Latest {
-        val (status, body) = send(NotifyDiagnosticsCodec.LATEST_PATH, NotifyDiagnosticsCodec.encodeEmptyRequest())
+        val (status, body) = read(NotifyDiagnosticsCodec.LATEST_PATH, NotifyDiagnosticsCodec.encodeEmptyRequest())
         if (status != 200) throw IllegalStateException("HTTP $status from ${NotifyDiagnosticsCodec.LATEST_PATH}")
         return NotifyDiagnosticsCodec.decodeLatest(body)
     }
@@ -237,7 +250,7 @@ class ReleasePublisherClient(private val key: PrivateKey, private val post: Post
                 when {
                     status == 200 -> { complete = WireCodec.decodeUploadAck(text).complete; break }
                     status == 409 -> return Outcome.NotNewer(text.take(200))
-                    (status == 0 || status >= 500) && ++attempt < ATTEMPTS -> continue // what arrived is kept
+                    (status == 0 || status >= 500) && attempt < PAUSES_MS.size -> pause(PAUSES_MS[attempt++]) // what arrived is kept
                     else -> return Outcome.Failed("HTTP $status from /v1/releases/upload: ${text.take(200)}")
                 }
             }
@@ -246,7 +259,7 @@ class ReleasePublisherClient(private val key: PrivateKey, private val post: Post
     }
 
     companion object {
-        private const val ATTEMPTS = 3
+        private val PAUSES_MS = listOf(2_000L, 10_000L, 30_000L)
 
         /** The real transport: HTTPS to [baseUrl] (the stack's SyncUrl). */
         fun http(baseUrl: String): Post {
@@ -257,7 +270,7 @@ class ReleasePublisherClient(private val key: PrivateKey, private val post: Post
                     .header("Content-Type", "application/json")
                     .apply { headers.forEach { (k, v) -> header(k, v) } }
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build()
-                val resp = client.send(req, HttpResponse.BodyHandlers.ofString())
+                val resp = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
                 resp.statusCode() to resp.body()
             }
         }
@@ -353,6 +366,7 @@ object ReleasePublisherCli {
                         if (attempt < 5) kotlinx.coroutines.delay(30_000)
                     }
                     println(bankLine(line))
+                    println(loopsLine(runCatching { client.notifications() }.getOrNull()?.loops))
                     0
                 }
                 "publisher-trains" -> {
@@ -427,6 +441,12 @@ object ReleasePublisherCli {
         if (line == null) return "::warning title=Obi's face (server)::the server doesn't report it yet"
         val ok = line.startsWith("the server lists 7 of 7") && !line.contains(" · ")
         return "::${if (ok) "notice" else "warning"} title=Obi's face (server)::$line".replace("%", "%25")
+    }
+
+    /** The server's background loops: one notice, a warning while a loop or an account's check has run too long. */
+    fun loopsLine(line: String?): String {
+        if (line == null) return "::notice title=Background reading::the server doesn't report it yet"
+        return "::${if (LoopBoard.RUNNING in line) "warning" else "notice"} title=Background reading::$line".replace("%", "%25")
     }
 
     /** Money's bank sync: one notice (a warning unless it's syncing); counts only, never a name or an amount. */

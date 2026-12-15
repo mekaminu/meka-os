@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -91,7 +92,7 @@ class GoogleRoutes internal constructor(
                 .header("Content-Type", "application/json")
                 .apply { headers.forEach { (k, v) -> header(k, v) } }
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build()
-            val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
             return res.statusCode() to res.body()
         }
 

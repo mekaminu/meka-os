@@ -34,6 +34,30 @@ class ReleasePublisherTest {
             r.status.value to r.bodyAsText()
         })
 
+    /** The server answering 504 while it's busy or restarting (2026-12-15: three deploys lost their phone update). */
+    @Test
+    fun aBusyServerIsAskedAgainBeforeGivingUp() = kotlinx.coroutines.runBlocking {
+        val waits = mutableListOf<Long>()
+        var asked = 0
+        fun client(failures: Int) = ReleasePublisherClient(privateKey, ReleasePublisherClient.Post { _, _, _ ->
+            if (asked++ < failures) 504 to "Gateway Time-out" else 200 to WireCodec.encodeRelease(null)
+        }, pause = { waits += it })
+        assertEquals(null, client(2).latest("android"))
+        assertEquals(3, asked)
+        assertEquals(listOf(2_000L, 10_000L), waits)
+        asked = 0
+        val gaveUp = runCatching { client(99).latest("android") }.exceptionOrNull()
+        assertTrue("504" in gaveUp?.message.orEmpty())
+        assertEquals(4, asked)
+    }
+
+    @Test
+    fun aLoopStillRunningIsAWarning() {
+        assertTrue(ReleasePublisherCli.loopsLine("bank 20 s ago").startsWith("::notice title=Background reading::"))
+        assertTrue(ReleasePublisherCli.loopsLine("Personal outlook still running after 12 min (X.y:1)").startsWith("::warning title=Background reading::"))
+        assertTrue(ReleasePublisherCli.loopsLine(null).startsWith("::notice"))
+    }
+
     @Test
     fun gitHubPublishesABuildThatTheFoldFetches() = testApplication {
         mekaServer()

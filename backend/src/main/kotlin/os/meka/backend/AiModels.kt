@@ -144,7 +144,7 @@ fun interface HttpExchange {
                 val req = HttpRequest.newBuilder(URI(url)).timeout(timeout)
                     .method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body))
                 headers.forEach { (k, v) -> req.header(k, v) }
-                val r = client.send(req.build(), HttpResponse.BodyHandlers.ofString())
+                val r = client.sendWithin(req.build(), HttpResponse.BodyHandlers.ofString())
                 r.statusCode() to (r.body() ?: "")
             }
         }

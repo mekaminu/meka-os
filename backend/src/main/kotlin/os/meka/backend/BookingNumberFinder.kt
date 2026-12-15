@@ -101,10 +101,10 @@ class BookingNumberFinder(
 }
 
 fun startBookingNumberFinder(finder: BookingNumberFinder) {
-    Thread.ofVirtual().name("booking-numbers").start {
+    Thread.ofPlatform().daemon().name("booking-numbers").start {
         Thread.sleep(90_000)
         while (true) {
-            runCatching { finder.tick() }
+            runCatching { LoopBoard.shared.turn("booking numbers") { finder.tick() } }
                 .onSuccess { wrote -> if (wrote) System.err.println("booking numbers: ${finder.lastReport}") }
                 .onFailure { System.err.println("booking numbers failed: ${it::class.simpleName}") }
             Thread.sleep(BookingNumberFinder.LOOK_MS)

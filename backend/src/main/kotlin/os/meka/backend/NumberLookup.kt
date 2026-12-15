@@ -100,7 +100,7 @@ class BraveSearch internal constructor(private val key: () -> String?, private v
             val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(6))
                 .apply { headers.forEach { (k, v) -> header(k, v) } }.GET().build()
             try {
-                val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+                val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
                 res.statusCode() to res.body()
             } catch (e: java.net.http.HttpTimeoutException) {
                 throw SearchFailed("timed out")

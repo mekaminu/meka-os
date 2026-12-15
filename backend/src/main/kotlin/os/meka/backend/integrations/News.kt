@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import org.w3c.dom.Element
 import os.meka.core.domain.NewsRules
 import os.meka.core.domain.NewsTopics
@@ -108,7 +109,7 @@ class BbcNewsRss internal constructor(private val fetch: (String) -> String) : N
     companion object {
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
         fun httpGet(url: String): String {
-            val resp = client.send(
+            val resp = client.sendWithin(
                 HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(20))
                     .header("Accept", "application/rss+xml, application/xml;q=0.9").header("User-Agent", "MEKA-OS/1 (personal feed reader)")
                     .GET().build(),

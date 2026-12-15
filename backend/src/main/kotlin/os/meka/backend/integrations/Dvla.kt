@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -195,7 +196,7 @@ class DvlaCarLookup internal constructor(
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build()
 
         private fun send(req: HttpRequest.Builder): Pair<Int, String> {
-            val res = client.send(req.timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req.timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString())
             return res.statusCode() to res.body()
         }
 

@@ -34,6 +34,7 @@ object NotifyDiagnosticsCodec {
     const val ASSISTANT_DETAIL_MAX = 160
     const val MAIL_MAX = 6
     const val MAIL_DETAIL_MAX = 400
+    const val LOOPS_MAX = 1_200
     const val DETAIL_MAX = 120
     const val MAX_NAME_LENGTH = 40
     const val MODEL_MAX = 40
@@ -113,6 +114,8 @@ object NotifyDiagnosticsCodec {
         val fuel: String? = null,
         /** Obi's face (2026-10-24): the server's own look at its storage for the seven files; names and counts only. */
         val face: String? = null,
+        /** The server's background loops: when each last finished, and any still running and where in the code. */
+        val loops: String? = null,
     )
 
     fun encodeReport(r: Report): String = obj(r).toString()
@@ -167,6 +170,7 @@ object NotifyDiagnosticsCodec {
         l.kms?.let { put("kms", clean(it, MAIL_DETAIL_MAX)) }
         l.fuel?.let { put("fuel", clean(it, MAIL_DETAIL_MAX)) }
         l.face?.let { put("face", clean(it, MAIL_DETAIL_MAX)) }
+        l.loops?.let { put("loops", clean(it, LOOPS_MAX)) }
     }.toString()
 
     fun decodeLatest(body: String): Latest = wrap("notification answer") {
@@ -195,6 +199,7 @@ object NotifyDiagnosticsCodec {
             kms = o.str("kms")?.let { clean(it, MAIL_DETAIL_MAX) },
             fuel = o.str("fuel")?.let { clean(it, MAIL_DETAIL_MAX) },
             face = o.str("face")?.let { clean(it, MAIL_DETAIL_MAX) },
+            loops = o.str("loops")?.let { clean(it, LOOPS_MAX) },
         )
     }
 

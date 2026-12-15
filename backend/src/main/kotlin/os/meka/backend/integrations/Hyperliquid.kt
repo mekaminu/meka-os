@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -394,7 +395,7 @@ class HyperliquidInfo internal constructor(private val http: Http) : TradingFeed
         val NETWORK = Http { url, body ->
             val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(20)).header("Content-Type", "application/json")
                 .header("Accept", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build()
-            val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
             res.statusCode() to res.body()
         }
 

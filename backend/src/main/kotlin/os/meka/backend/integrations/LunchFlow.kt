@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -136,7 +137,7 @@ class LunchFlowFeed internal constructor(private val key: () -> String?, private
         val NETWORK = Http { url, headers ->
             val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(30)).header("Accept", "application/json")
                 .apply { headers.forEach { (k, v) -> header(k, v) } }.GET().build()
-            val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
             res.statusCode() to res.body()
         }
 

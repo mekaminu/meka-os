@@ -243,7 +243,7 @@ class GoogleSpeech internal constructor(
         fun httpGet(url: String, headers: Map<String, String>): Pair<Int, String> {
             val req = java.net.http.HttpRequest.newBuilder(java.net.URI(url)).timeout(java.time.Duration.ofSeconds(8))
                 .apply { headers.forEach { (k, v) -> header(k, v) } }.GET().build()
-            val res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, java.net.http.HttpResponse.BodyHandlers.ofString())
             return res.statusCode() to res.body()
         }
 
@@ -253,7 +253,7 @@ class GoogleSpeech internal constructor(
                 .header("Content-Type", "application/json")
                 .apply { headers.forEach { (k, v) -> header(k, v) } }
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build()
-            val res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, java.net.http.HttpResponse.BodyHandlers.ofString())
             return res.statusCode() to res.body()
         }
 
@@ -840,7 +840,7 @@ class SpeechService(
 
 /** Warms MEKA's voice shortly after start, then refreshes the voice list every [SpeechService.REFRESH_MS]. */
 fun startSpeechWarm(speech: SpeechService, periodMs: Long = SpeechService.REFRESH_MS) {
-    Thread.ofVirtual().name("speech-warm").start {
+    Thread.ofPlatform().daemon().name("speech-warm").start {
         Thread.sleep(5_000)
         speech.warm()
         while (true) {

@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,7 +59,7 @@ class GovUkBankHolidays internal constructor(
 
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
         fun httpGet(url: String): String {
-            val resp = client.send(
+            val resp = client.sendWithin(
                 HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(20))
                     .header("Accept", "application/json").header("User-Agent", "MEKA-OS/1 (personal calendar)").GET().build(),
                 HttpResponse.BodyHandlers.ofString(),

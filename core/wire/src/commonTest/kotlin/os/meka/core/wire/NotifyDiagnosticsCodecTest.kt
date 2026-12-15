@@ -73,6 +73,12 @@ class NotifyDiagnosticsCodecTest {
         val fuel = "ok · token and prices read · 7,900 forecourts with prices · unleaded at 7,800 · prices 3 min old"
         assertEquals(fuel, NotifyDiagnosticsCodec.decodeLatest(NotifyDiagnosticsCodec.encodeLatest(NotifyDiagnosticsCodec.Latest(null, fuel = fuel))).fuel)
         assertEquals(null, NotifyDiagnosticsCodec.decodeLatest(NotifyDiagnosticsCodec.encodeLatest(NotifyDiagnosticsCodec.Latest(null))).fuel)
+        // The background loops (2026-12-15): longer than the other lines, capped; absent from a server before it.
+        val loops = "bank 20 s ago · mail and calendars 3 min ago"
+        assertEquals(loops, NotifyDiagnosticsCodec.decodeLatest(NotifyDiagnosticsCodec.encodeLatest(NotifyDiagnosticsCodec.Latest(null, loops = loops))).loops)
+        val long = NotifyDiagnosticsCodec.decodeLatest(NotifyDiagnosticsCodec.encodeLatest(NotifyDiagnosticsCodec.Latest(null, loops = "x".repeat(5_000)))).loops
+        assertEquals(NotifyDiagnosticsCodec.LOOPS_MAX, long?.length)
+        assertNull(NotifyDiagnosticsCodec.decodeLatest("""{"w":1,"report":null}""").loops)
         assertNull(NotifyDiagnosticsCodec.decodeLatest("""{"w":1,"report":null}""").mail)
     }
 

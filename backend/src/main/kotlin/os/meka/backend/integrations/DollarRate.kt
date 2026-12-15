@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -87,7 +88,7 @@ class EcbDollarRate internal constructor(
 
         val NETWORK = Http { url ->
             val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(20)).header("Accept", "application/xml").GET().build()
-            val res = client.send(req, HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req, HttpResponse.BodyHandlers.ofString())
             res.statusCode() to res.body()
         }
 

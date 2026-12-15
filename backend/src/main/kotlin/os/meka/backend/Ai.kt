@@ -42,7 +42,7 @@ fun interface HttpGet {
             return HttpGet { url, headers ->
                 val req = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(15)).GET()
                 headers.forEach { (k, v) -> req.header(k, v) }
-                client.send(req.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+                client.sendWithin(req.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
             }
         }
     }

@@ -50,6 +50,8 @@ class NotifyReports(
     private val fuel: (() -> String)? = null,
     /** Obi's face (2026-10-24): [FaceFiles.report], the deployed server's own look at its storage; names and counts. */
     private val face: (() -> String)? = null,
+    /** The background loops ([LoopBoard.report]) and any account check still running; code places, never an address. */
+    private val loops: (() -> String)? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     fun report(who: DeviceIdentity, report: NotifyDiagnosticsCodec.Report) {
@@ -78,6 +80,7 @@ class NotifyReports(
             kms = kms?.let { read -> runCatching { read() }.getOrNull() },
             fuel = fuel?.let { read -> runCatching { read() }.getOrNull() },
             face = face?.let { read -> runCatching { read() }.getOrNull() },
+            loops = loops?.let { read -> runCatching { read() }.getOrNull() },
         )
         val (deviceId, report) = store.latest(who.householdId) ?: return about
         val sender = DeviceIdentity(who.householdId, deviceId)

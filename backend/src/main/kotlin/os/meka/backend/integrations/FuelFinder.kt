@@ -1,5 +1,6 @@
 package os.meka.backend.integrations
 
+import os.meka.backend.sendWithin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -53,7 +54,7 @@ class FuelFinder internal constructor(
     private val http: Http,
     private val now: () -> Long = System::currentTimeMillis,
     /** Runs the refresh off the request. */
-    private val background: (() -> Unit) -> Unit = { Thread.ofVirtual().start(it) },
+    private val background: (() -> Unit) -> Unit = { Thread.ofPlatform().daemon().start(it) },
     private val baseUrl: String = BASE_URL,
 ) {
     /** (status, body); injected so tests never touch the network. */
@@ -265,7 +266,7 @@ class FuelFinder internal constructor(
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build()
 
         private fun send(req: HttpRequest.Builder): Pair<Int, String> {
-            val res = client.send(req.timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString())
+            val res = client.sendWithin(req.timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString())
             return res.statusCode() to res.body()
         }
 
