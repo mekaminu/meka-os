@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.LitGoldKey
 import os.meka.android.ask.SetupList
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -39,6 +40,7 @@ import os.meka.core.domain.RequestWatch
 import os.meka.core.domain.ServerHealth
 import os.meka.core.domain.SetupDevice
 import os.meka.core.domain.SetupFacts
+import os.meka.core.domain.SetupGold
 import os.meka.core.domain.SetupRecovery
 import os.meka.core.domain.SetupRules
 import os.meka.core.domain.SetupScreenSaver
@@ -157,6 +159,18 @@ class SetupScreensTest {
         }
     }
 
+    /** Found and fixing, week 8, A15: the one gold thing is the next step's button ([SetupGold.lead]), or nothing. */
+    private fun assertOneGold(name: String, v: SetupView) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val lead = SetupGold.lead(v, mac = false)?.let { key -> v.steps.first { it.key == key } }
+        val gold = marked(true).map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "?" }
+        val expected = listOfNotNull(lead?.let { "${it.fixLabel} · ${it.title}" })
+        if (gold != expected) fail("$name: $gold gold, expected $expected")
+        // Close and every other button are checked and in ink.
+        val others = 1 + v.steps.count(SetupRules::hasButton) - expected.size
+        if (marked(false).size != others) fail("$name: ${marked(false).size} things checked in ink, expected $others")
+    }
+
     /** Each button sits under its step's words, inside the pane (it sat beside them, squeezing the line). */
     private fun assertButtonsInView(name: String, steps: List<SetupStep>) {
         val pane = compose.onNodeWithTag("setup-pane").fetchSemanticsNode().boundsInRoot
@@ -203,6 +217,7 @@ class SetupScreensTest {
         ScreenShots.assertEachOneLine(compose, name, labels)
         assertButtonsInView(name, v.steps)
         assertSlimPills(name)
+        assertOneGold(name, v)
         assertTouchTargets(name)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         // Walk-through 2026-11-02 A11: the same rows in every state, and the Fold never says "On the Fold" of itself.

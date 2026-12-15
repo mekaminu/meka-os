@@ -6,6 +6,9 @@ import SwiftUI
 /// capability MEKA has, section by section, with a tick or the next step. The steps are the core's `SetupRules`;
 /// the phone's own steps (call screening, family, WhatsApp and texts, request watch, battery) read "On the Fold".
 ///
+/// Found and fixing, week 8, A15: one button is gold, the first step this Mac can do (`SetupGold.lead`); the summary and
+/// the dots are in the page's ink.
+///
 /// Motion: the sheet scale-fades (system); a shimmer until the first check; sections and steps stagger in; each dot's
 /// colour blends and its line cross-fades as a step is done; a button presses in with a light haptic. Reduce Motion:
 /// cross-fades.
@@ -21,10 +24,11 @@ struct SetupSheet: View {
             if let view = model.setup {
                 // Walk-through A22: where the head's parts wrap, it breaks at a dot and drops it.
                 DotListText(text: view.summary, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
-                    .foregroundStyle(view.toDo > 0 ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(view.toDo > 0 ? (SetupGold.shared.SUMMARY_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: view.summary)
                     .staggeredAppear(0)
+                let lead = SetupGold.shared.lead(view: view, mac: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         ForEach(Array(view.sections.enumerated()), id: \.element.title) { s, section in
@@ -35,7 +39,7 @@ struct SetupSheet: View {
                                 .accessibilityAddTraits(.isHeader)
                                 .staggeredAppear(s + 1)
                             ForEach(section.steps, id: \.key) { step in
-                                SetupStepView(step: step, palette: palette) { fix(step) }
+                                SetupStepView(step: step, palette: palette, gold: step.key == lead) { fix(step) }
                                     .staggeredAppear(s + 1)
                             }
                         }
@@ -105,13 +109,15 @@ struct SetupSheet: View {
 private struct SetupStepView: View {
     let step: SetupStep
     let palette: MekaPalette
+    /// The page's one gold button (`SetupGold.lead`).
+    let gold: Bool
     let onFix: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
     private var dot: Color {
         switch step.state {
         case .done: palette.success
-        case .todo: palette.accent
+        case .todo: SetupGold.shared.DOT_IS_GOLD ? palette.accent : palette.textPrimary
         case .elsewhere, .later, .unknown: palette.textTertiary
         }
     }
@@ -142,9 +148,10 @@ private struct SetupStepView: View {
                 Button(label, action: onFix)
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.surfaceRaised, in: Capsule())
+                    .background(gold ? palette.accent : palette.surfaceRaised, in: Capsule())
+                    .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: gold)
             }
         }
         .padding(.horizontal, MekaSpace.m)

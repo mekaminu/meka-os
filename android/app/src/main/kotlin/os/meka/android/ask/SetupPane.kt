@@ -78,6 +78,7 @@ import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.SetupDevice
 import os.meka.core.domain.SetupFix
+import os.meka.core.domain.SetupGold
 import os.meka.core.domain.SetupRules
 import os.meka.core.domain.SetupState
 import os.meka.core.domain.SetupStep
@@ -159,7 +160,7 @@ fun rememberSetupFixer(openPane: (SetupFix) -> Unit, after: () -> Unit): (SetupS
  * (after allowing something in Settings); a shimmer until the first answer.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the summary cross-fades and blends to the
- * accent while something is left; sections and their steps stagger in 40 ms apart; each dot's colour blends and its
+ * strong ink while something is left; sections and their steps stagger in 40 ms apart; each dot's colour blends and its
  * line cross-fades as a step is done; a button presses in with a light haptic and hands over to the system's screen
  * or MEKA's pane. Reduced motion: cross-fades.
  */
@@ -183,13 +184,16 @@ fun SetupPane(core: MekaCore, onClose: () -> Unit, openPane: (SetupFix) -> Unit)
  * views; [SetupPane] checks the device and the server). The summary and each step's line keep their last words and
  * dots together ([LoneWordGlue]); a step's button is a slim [TouchPill] under its words (it sat beside them, squeezing
  * the line to a word a row on the cover screen, and was a ~30 dp tap).
+ *
+ * Found and fixing, week 8, A15: one button is gold, the first step this phone can do ([SetupGold.lead]); as it is done
+ * the gold blends on to the next. Close, the summary and the dots are in the page's ink.
  */
 @Composable
 internal fun SetupList(view: SetupView?, checking: Boolean, onClose: () -> Unit, onFix: (SetupStep) -> Unit) {
     val reduced = Meka.reducedMotion
     val v = view
     val summaryColor by animateColorAsState(
-        if (v != null && v.toDo > 0) Meka.colors.accent else Meka.colors.textSecondary,
+        if (v != null && v.toDo > 0) inkOr(SetupGold.SUMMARY_IS_GOLD) else Meka.colors.textSecondary,
         MekaMotion.appear(reduced), label = "setup-summary",
     )
 
@@ -197,20 +201,21 @@ internal fun SetupList(view: SetupView?, checking: Boolean, onClose: () -> Unit,
         Modifier.fillMaxSize().testTag("setup-pane").verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        Text("Close", style = MekaType.itemMeta, color = inkOr(SetupGold.CLOSE_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = SetupGold.CLOSE_IS_GOLD }.minTouch())
         Text("Setup", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETUP)).appear(rememberAppearance(0)))
         Crossfade(v?.summary ?: (if (checking) "Checking…" else ""), animationSpec = MekaMotion.appear(reduced), label = "setup-summary-text") { s ->
             DotListText(s, style = MekaType.body, color = summaryColor, modifier = Modifier.appear(rememberAppearance(0)), glue = LoneWordGlue::kept)
         }
         if (v != null) {
+            val lead = SetupGold.lead(v, mac = false)
             var step = 1
             v.sections.forEach { section ->
                 Text(section.title.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                     modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(step++)))
                 section.steps.forEach { s ->
-                    SetupStepView(s, Modifier.appear(rememberAppearance(step++))) { onFix(s) }
+                    SetupStepView(s, Modifier.appear(rememberAppearance(step++)), gold = s.key == lead) { onFix(s) }
                 }
             }
         } else {
@@ -219,10 +224,14 @@ internal fun SetupList(view: SetupView?, checking: Boolean, onClose: () -> Unit,
     }
 }
 
+/** The accent where [SetupGold] says gold, else the page's strong ink. */
+@Composable
+private fun inkOr(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
 @Composable
 private fun setupColor(state: SetupState): Color = when (state) {
     SetupState.DONE -> Meka.colors.success
-    SetupState.TODO -> Meka.colors.accent
+    SetupState.TODO -> inkOr(SetupGold.DOT_IS_GOLD)
     SetupState.ELSEWHERE, SetupState.LATER, SetupState.UNKNOWN -> Meka.colors.textTertiary
 }
 
@@ -239,7 +248,7 @@ private val DOT = 10.dp
 private val WORDS_START = DOT + MekaSpace.xs
 
 @Composable
-private fun SetupStepView(step: SetupStep, modifier: Modifier, onFix: () -> Unit) {
+private fun SetupStepView(step: SetupStep, modifier: Modifier, gold: Boolean, onFix: () -> Unit) {
     val reduced = Meka.reducedMotion
     val dot by animateColorAsState(setupColor(step.state), MekaMotion.appear(reduced), label = "setup-dot")
     val label = step.fixLabel
@@ -263,7 +272,9 @@ private fun SetupStepView(step: SetupStep, modifier: Modifier, onFix: () -> Unit
         }
         if (button && label != null) {
             // Under the words, lined up with them (past the dot), the 48 dp touch around a 32 dp pill.
-            TouchPill(label, Meka.colors.surfaceRaised, Meka.colors.accent, Modifier.padding(start = WORDS_START),
+            val fill by animateColorAsState(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "setup-fill")
+            val ink by animateColorAsState(if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "setup-ink")
+            TouchPill(label, fill, ink, Modifier.padding(start = WORDS_START).semantics { litGold = gold },
                 spoken = "$label · ${step.title}", onClick = onFix)
         }
     }

@@ -26,6 +26,19 @@ final class SetupSheetTests: XCTestCase {
         XCTAssertEqual(MoreItem.setup.label, "Setup")
     }
 
+    /// Found and fixing, week 8, A15: the one gold button is always a step the Mac itself can do, never the phone's.
+    @MainActor
+    func testTheGoldButtonIsOneTheMacCanDo() {
+        XCTAssertFalse(SetupGold.shared.anyGoldBesideLead())
+        let fixes: [SetupFix] = [.calendars, .work, .voice, .notificationAccess, .callRole, .battery, .notifications, .recovery, .screenSaver, .aboutYou, .mail]
+        for fix in fixes {
+            let step = SetupStep(key: "k", title: "t", line: "l", state: .todo, fix: fix, fixLabel: "Fix")
+            let view = SetupView(sections: [SetupSection(title: "s", steps: [step])], done: 0, total: 1, toDo: 1,
+                                 summary: "", todayLine: nil, checkedAtMs: 0)
+            XCTAssertEqual(SetupGold.shared.lead(view: view, mac: true) == "k", SetupSheet.fixHere(step))
+        }
+    }
+
     @MainActor
     func testTodayIsTheLocalDayAsTheCoreCountsIt() {
         let london = TimeZone(identifier: "Europe/London")!
