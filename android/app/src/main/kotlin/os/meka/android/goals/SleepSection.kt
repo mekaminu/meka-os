@@ -27,6 +27,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.today.SectionLabel
+import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.SleepRules
 import os.meka.core.domain.WorkoutRules
 import os.meka.core.facade.MekaCore
@@ -67,7 +68,7 @@ internal fun SleepSection(core: MekaCore, modifier: Modifier = Modifier) {
         ) { line -> Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
             when (a) {
-                WorkoutRules.Access.OFF -> Action("Turn on") {
+                WorkoutRules.Access.OFF -> Action("Turn on", gold = GoalsPageGold.LINK_IS_GOLD) {
                     haptics.light()
                     HealthSleep.setOn(context, true)
                     scope.launch {
@@ -79,10 +80,10 @@ internal fun SleepSection(core: MekaCore, modifier: Modifier = Modifier) {
                     }
                 }
                 WorkoutRules.Access.NEEDS_PERMISSION -> {
-                    Action("Allow") { haptics.light(); ask.launch(setOf(HealthSleep.READ_SLEEP)) }
-                    Action("Turn off") { haptics.tick(); HealthSleep.setOn(context, false); scope.launch { reread() } }
+                    Action("Allow", gold = GoalsPageGold.LINK_IS_GOLD) { haptics.light(); ask.launch(setOf(HealthSleep.READ_SLEEP)) }
+                    Action("Turn off", gold = GoalsPageGold.LINK_IS_GOLD) { haptics.tick(); HealthSleep.setOn(context, false); scope.launch { reread() } }
                 }
-                WorkoutRules.Access.ON -> Action("Turn off") {
+                WorkoutRules.Access.ON -> Action("Turn off", gold = GoalsPageGold.LINK_IS_GOLD) {
                     haptics.tick(); HealthSleep.setOn(context, false); scope.launch { reread() }
                 }
                 WorkoutRules.Access.UNAVAILABLE -> Unit

@@ -139,6 +139,7 @@ import os.meka.core.domain.StudyWeekRules
 import os.meka.core.domain.StudyNudgeRules
 import os.meka.core.domain.StudyCheckinRules
 import os.meka.core.domain.StudyWeekState
+import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.StudyPageGold
 import os.meka.android.ask.litGold
 import os.meka.core.domain.TripRules
@@ -174,7 +175,7 @@ internal fun StudySection(
         ) {
             removed?.let { r -> UndoLine(r) { haptics.light(); onUndo(r) } }
         }
-        GoalAddRowView(GoalAddRules.courseRow, Modifier.padding(top = MekaSpace.xs).testTag(STUDY_ADD_COURSE_TAG)) { adding = true }
+        GoalAddRowView(GoalAddRules.courseRow, Modifier.padding(top = MekaSpace.xs).testTag(STUDY_ADD_COURSE_TAG), gold = GoalsPageGold.ADD_ROW_IS_GOLD) { adding = true }
     }
     if (adding) CourseAddSheetView(onAdd = onAdd, onClose = { adding = false })
 }
@@ -192,27 +193,27 @@ private fun CourseRow(c: StudyCourseView, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
-        CourseRing(c.fraction, "${c.pct}", 40.dp, 4.dp, null)
+        CourseRing(c.fraction, "${c.pct}", 40.dp, 4.dp, null, gold = GoalsPageGold.RING_IS_GOLD)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(c.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps, never ending a line on "·".
             DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("study-line-${c.id}"))
             c.next?.let { DotListText(it, style = MekaType.caption, color = if (c.allDone) Meka.colors.success else Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("study-next-${c.id}")) }
         }
-        Text("›", style = MekaType.body, color = Meka.colors.accent)
+        Text("›", style = MekaType.body, color = studyInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goldMark(GoalsPageGold.LINK_IS_GOLD))
     }
 }
 
-/** A progress ring sweeping to [fraction] from nothing as it appears (glides on later changes), the number inside. */
+/** A progress ring sweeping to [fraction] from nothing as it appears (glides on later changes), the number inside; [gold] false on Goals. */
 @Composable
-private fun CourseRing(fraction: Float, label: String, size: Dp, width: Dp, sub: String?) {
+private fun CourseRing(fraction: Float, label: String, size: Dp, width: Dp, sub: String?, gold: Boolean = true) {
     val reduced = Meka.reducedMotion
     var shown by remember { mutableStateOf(reduced) }
     LaunchedEffect(Unit) { shown = true }
     val fill by animateFloatAsState(if (shown) fraction.coerceIn(0f, 1f) else 0f, MekaMotion.appear(reduced), label = "study-ring")
     // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
     val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
-    val accent = Meka.colors.accent
+    val accent = studyInk(gold)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val stroke = Stroke(width = width.toPx(), cap = StrokeCap.Round)

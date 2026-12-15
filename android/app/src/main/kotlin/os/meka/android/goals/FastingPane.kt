@@ -1,6 +1,7 @@
 package os.meka.android.goals
 
 import androidx.compose.animation.AnimatedVisibility
+import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.MoneyTabs
 import os.meka.android.designsystem.minTouchSquare
 import androidx.compose.ui.semantics.stateDescription
@@ -136,7 +137,8 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
     val s = remember(v, now) { core.fastingScreen(now) }
     val reduced = Meka.reducedMotion
     val sweep by animateFloatAsState(s.fraction, if (reduced) snap() else tween(1_000, easing = LinearEasing), label = "tile-sweep")
-    val accent = Meka.colors.accent
+    // Week 8, A15: the tile sits on Goals, whose one gold is another button (core GoalsPageGold).
+    val ring = goalsInk(GoalsPageGold.RING_IS_GOLD)
     // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
     val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
     Row(
@@ -152,16 +154,17 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
             val inset = stroke / 2
             val arc = Size(size.width - stroke, size.height - stroke)
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-            if (s.isFasting) drawArc(accent, -90f, 360f * sweep, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (s.isFasting) drawArc(ring, -90f, 360f * sweep, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(s.tileTitle, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
-            Text(s.subLine, style = MekaType.itemMeta, color = if (s.isFasting) Meka.colors.accent else Meka.colors.textSecondary)
+            Text(s.subLine, style = MekaType.itemMeta, color = if (s.isFasting) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
+                modifier = Modifier.goalsMark(s.isFasting && GoalsPageGold.LINE_IS_GOLD))
             Text(v.plan.line, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         Spacer(Modifier.width(MekaSpace.xs))
-        Text("›", style = MekaType.itemTitle, color = Meka.colors.accent)
+        Text("›", style = MekaType.itemTitle, color = goalsInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD))
     }
 }
 

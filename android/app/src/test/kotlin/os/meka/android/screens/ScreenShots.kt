@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -101,6 +102,22 @@ object ScreenShots {
         val right = if (several) count(marked(true) and hasText("Done")) else count(marked(true) and hasAnyAncestor(chosen))
         if (right != want) fail("$name: the sheet's gold isn't ${if (several) "Done" else "the chosen choice's dot"}")
         if (count(marked(false)) != rows + 1 - want) fail("$name: ${count(marked(false))} of the sheet's $rows dots and its button checked and in ink")
+    }
+
+    /**
+     * Found and fixing, week 8, A15: Goals keeps one gold thing (core GoalsPageGold): the import card's Add with [importing],
+     * else + New habit. [scrolled]: a page whose + New habit may be off screen, so none in gold is right too.
+     */
+    fun assertGoalsGold(compose: ComposeContentTestRule, name: String, importing: Boolean = false, scrolled: Boolean = false) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val marked = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)
+        val habitTag = hasTestTag(os.meka.android.goals.GOALS_ADD_HABIT_TAG)
+        val gold = count(marked)
+        val want = if (importing || !scrolled || count(habitTag) > 0) 1 else 0
+        if (gold != want) fail("$name: $gold gold things on Goals, not $want")
+        val right = if (importing) count(marked and hasAnyDescendant(hasTestTag("${os.meka.android.goals.STUDY_IMPORT_TAG}-add"))) else count(marked and habitTag)
+        if (right != want) fail("$name: Goals' gold isn't ${if (importing) "the import card's Add" else "+ New habit"}")
+        if (count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)) == 0) fail("$name: nothing else on Goals was checked for gold")
     }
 
     /** Whether a blank page's empty card (with its one button) is on screen. */

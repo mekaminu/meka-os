@@ -1,6 +1,11 @@
 @preconcurrency import MekaKit
 import SwiftUI
 
+extension MekaPalette {
+    /// Week 8, A15: what core GoalsPageGold says is gold draws in the accent, the rest of Goals in the strong ink.
+    func goalsInk(_ gold: Bool) -> Color { gold ? accent : textPrimary }
+}
+
 /// GOALS on the Mac (build plan M1): fasting (`FastingSection`), habits with this week's pace and streaks, and goals with progress, synced with
 /// the Fold. A habit's circle pops with a spring when ticked and its streak number rolls; goal bars fill on appear.
 /// Clicking a row unfolds its settings (menus, as rule 7 allows). Nothing is ticked for you. Reduce Motion: cross-fades.
@@ -14,6 +19,9 @@ struct GoalsScreen: View {
 
     static let timings: [HabitTiming] = [.morning, .afternoon, .evening, .anytime]
 
+    /// + New habit is the page's one gold unless the import card's Add has it.
+    private var habitGold: Bool { GoalsPageGold.shared.newHabitIsGold(offer: model.studyImportText == nil ? nil : model.studyImport) }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -23,7 +31,7 @@ struct GoalsScreen: View {
                     .staggeredAppear(0)
                 Text(model.goals?.paceLine ?? "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.")
                     .font(MekaType.itemMeta)
-                    .foregroundStyle((model.goals?.behind ?? 0) > 0 ? palette.accent : palette.textSecondary)
+                    .foregroundStyle((model.goals?.behind ?? 0) > 0 ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                     .contentTransition(.opacity)
                     .padding(.bottom, MekaSpace.m)
                     .staggeredAppear(1)
@@ -41,7 +49,7 @@ struct GoalsScreen: View {
                     SectionLabel("Habits", palette)
                     Spacer()
                     Button("Open Habits ›") { MekaHaptics.light(); model.showHabits = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                         .accessibilityHint("Mark each habit done or missed, and earlier days")
                 }
                 .staggeredAppear(2)
@@ -52,11 +60,11 @@ struct GoalsScreen: View {
                 if let line = model.goals?.habitsSeeAll(open: open) {
                     Button(line) { MekaHaptics.light(); model.showHabits = true }
                         .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .font(MekaType.itemMeta).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                         .padding(.top, MekaSpace.xs).padding(.leading, MekaSpace.xxs)
                         .accessibilityHint("Every habit on the Habits screen")
                 }
-                AddHabitRow(palette: palette).padding(.top, MekaSpace.m)
+                AddHabitRow(palette: palette, gold: habitGold).padding(.top, MekaSpace.m)
                 // A hand-made gym/workout/training habit: book it in place, keeping its ticks (Fold review 13:45, item 2).
                 if let offer = model.goals?.bookOffer {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -64,7 +72,7 @@ struct GoalsScreen: View {
                             model.letMekaBook(offer.id)
                             open = offer.id
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                         Text(SessionRules.shared.BOOK_OFFER_CAPTION)
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -75,7 +83,7 @@ struct GoalsScreen: View {
                 if model.goals?.offersAddGym ?? true {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Button("Add Gym") { model.addGym() }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                         Text("Three times a week, evenings, an hour: Navilife books the sessions around your calendar and work, and rebooks a missed one.")
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -201,10 +209,10 @@ private struct HabitRowView: View {
                         Text(habit.title).font(MekaType.itemTitle)
                             .foregroundStyle(habit.doneToday ? palette.textSecondary : palette.textPrimary)
                         Text(habit.meta).font(MekaType.itemMeta)
-                            .foregroundStyle(habit.pace == .behind ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(habit.pace == .behind ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                         // A booked habit's week: "Booked Today 17:45 · Thu 17:45".
                         if let line = habit.sessionLine {
-                            Text(line).font(MekaType.caption).foregroundStyle(palette.accent).contentTransition(.opacity)
+                            Text(line).font(MekaType.caption).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD)).contentTransition(.opacity)
                         }
                         HStack(spacing: MekaSpace.xs) {
                             if habit.weekly {
@@ -360,7 +368,7 @@ private struct GoalRowView: View {
                         // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light.
                         Circle().stroke(palette.barTrack(dark: ringScheme == .dark), lineWidth: 4)
                         Circle().trim(from: 0, to: shown)
-                            .stroke(palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .stroke(palette.goalsInk(GoalsPageGold.shared.RING_IS_GOLD), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                         Text("\(goal.progressPct)").font(MekaType.caption).monospacedDigit().foregroundStyle(palette.textSecondary)
                             .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(goal.progressPct)))
@@ -375,12 +383,12 @@ private struct GoalRowView: View {
                         // A numeric goal with a due date: where it stands against the pace (slice 3).
                         if let pace = goal.metric?.paceLine {
                             Text(pace).font(MekaType.caption)
-                                .foregroundStyle(pace.hasPrefix("Behind") ? palette.accent : palette.textSecondary)
+                                .foregroundStyle(pace.hasPrefix("Behind") ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                         }
                         // The next step, always shown: the first open linked task, else the next milestone, or a prompt.
                         Text(goal.nextLine)
                             .font(MekaType.caption)
-                            .foregroundStyle(goal.nextStep != nil ? palette.accent : palette.textTertiary)
+                            .foregroundStyle(goal.nextStep != nil ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textTertiary)
                             .contentTransition(.opacity)
                     }
                 }
@@ -967,10 +975,12 @@ struct GoalAddRowButton: View {
 private struct AddHabitRow: View {
     @Environment(CoreModel.self) private var model
     let palette: MekaPalette
+    /// The page's one gold unless the import card's Add has it (GoalsPageGold).
+    let gold: Bool
     @State private var open = false
 
     var body: some View {
-        GoalAddRowButton(row: GoalAddRules.shared.habitRow, palette: palette) { open = true }
+        GoalAddRowButton(row: GoalAddRules.shared.habitRow, palette: palette, gold: gold) { open = true }
             .sheet(isPresented: $open) { HabitAddSheet(palette: palette) { open = false } }
     }
 }
@@ -1022,7 +1032,7 @@ private struct AddGoalRow: View {
     @State private var open = false
 
     var body: some View {
-        GoalAddRowButton(row: GoalAddRules.shared.goalRow, palette: palette) { open = true }
+        GoalAddRowButton(row: GoalAddRules.shared.goalRow, palette: palette, gold: GoalsPageGold.shared.ADD_ROW_IS_GOLD) { open = true }
             .sheet(isPresented: $open) { GoalAddSheetView(palette: palette) { open = false } }
     }
 }
@@ -1115,8 +1125,9 @@ struct WeekSlotsView: View {
             HStack(spacing: 3) { // rhythm: ok (the slot rings are one mark)
                 ForEach(0..<max(total, 0), id: \.self) { i in
                     let on = i < filled
-                    Circle().fill(on ? palette.accent : Color.clear)
-                        .overlay(Circle().strokeBorder(on ? palette.accent : palette.textTertiary, lineWidth: 1.5))
+                    let lit = palette.goalsInk(GoalsPageGold.shared.RING_IS_GOLD)
+                    Circle().fill(on ? lit : Color.clear)
+                        .overlay(Circle().strokeBorder(on ? lit : palette.textTertiary, lineWidth: 1.5))
                         .frame(width: 9, height: 9)
                 }
             }
@@ -1132,7 +1143,7 @@ struct WeekSlotsView: View {
     }
 }
 
-/// Goals' MONEY CHALLENGES (Money manager 15): each challenge he set in Money with its streak, brass while a run is going.
+/// Goals' MONEY CHALLENGES (Money manager 15): each challenge he set in Money with its streak, in the strong ink while a run is going.
 /// No amounts, so it needs no Touch ID; clicking a row opens Money, which asks for it.
 private struct MoneyStreaksSection: View {
     let streaks: MoneyStreaksView
@@ -1159,7 +1170,7 @@ private struct MoneyStreakRow: View {
     let open: () -> Void
 
     var body: some View {
-        let lineColor: Color = row.lit ? palette.accent : palette.textSecondary
+        let lineColor: Color = row.lit ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary
         Button(action: open) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
@@ -1173,7 +1184,7 @@ private struct MoneyStreakRow: View {
     }
 }
 
-/// Goals' READING GOAL (reading and learning, slice 4): the year's goal, how many so far and the pace, brass on pace.
+/// Goals' READING GOAL (reading and learning, slice 4): the year's goal, how many so far and the pace, in the strong ink on pace.
 private struct ReadingGoalSection: View {
     let goal: ReadingGoalView
     let palette: MekaPalette
@@ -1190,7 +1201,7 @@ private struct ReadingGoalSection: View {
                         Text(goal.count).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
                     }
                     Text(goal.line).font(MekaType.itemMeta)
-                        .foregroundStyle(goal.lit ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(goal.lit ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                         .contentTransition(.opacity)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

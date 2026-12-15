@@ -51,7 +51,10 @@ class StudyImportScreensTest {
     // Walk-through 2026-11-15 A13: the link imports the same course the course page shows (3 modules, 8 lessons).
     private val link = StudyImportRules.link(StudyFixture.TITLE, StudyFixture.MODULES)
 
-    private fun open(theme: ThemeChoice = ThemeChoice.DARK): Pair<ShotApplication, MekaCore> {
+    private fun open(
+        theme: ThemeChoice = ThemeChoice.DARK, text: String = link,
+        line: String = "Add ${StudyFixture.TITLE} · 3 modules · 8 lessons?",
+    ): Pair<ShotApplication, MekaCore> {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val core = MekaCore(
@@ -60,7 +63,7 @@ class StudyImportScreensTest {
         )
         context.useCoreForScreens(core)
         runBlocking { core.tick() }
-        context.studyImport.value = link
+        context.studyImport.value = text
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MekaTheme {
@@ -69,7 +72,7 @@ class StudyImportScreensTest {
         }
         // Flaked once on CI (run 43618122560): the card took longer than 80 turns (about 2 s) on a busy runner while
         // GoalsRoute asks the core for the offer; it stops as soon as the card shows, so more turns only cost a slow run.
-        ScreenShots.awaitShows(compose, "import", "Add ${StudyFixture.TITLE} · 3 modules · 8 lessons?", turns = 320, atLeastMs = 30_000L)
+        ScreenShots.awaitShows(compose, "import", line, turns = 320, atLeastMs = 30_000L)
         compose.mainClock.advanceTimeBy(1_000L)
         compose.waitForIdle()
         return context to core
@@ -84,10 +87,25 @@ class StudyImportScreensTest {
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, StudyImportRules.LABEL)
         ScreenShots.assertShows(compose, name, StudyImportRules.NOTE)
+        // Week 8, A15: Add is the one gold thing while a course waits; the rest of Goals behind it is in ink.
+        ScreenShots.assertGoalsGold(compose, name, importing = true)
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun importCoverDark() = shoot("cover-dark-import", ThemeChoice.DARK)
     @Test @Config(qualifiers = ScreenShots.COVER) fun importCoverLight() = shoot("cover-light-import", ThemeChoice.LIGHT)
+
+    /** Week 8, A15: a link that can't be read has only Close, in ink, so + New habit keeps the page's gold. */
+    @Test
+    @Config(qualifiers = ScreenShots.COVER)
+    fun aLinkThatCantBeReadHasNoGoldInItsCard() {
+        val name = "cover-dark-import-unread"
+        open(text = "navilife://study/import?v=1", line = StudyImportRules.NOT_READ)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", name))
+        ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertShows(compose, name, StudyImportRules.CLOSE)
+        ScreenShots.assertGoalsGold(compose, name)
+    }
 
     @Test
     @Config(qualifiers = ScreenShots.COVER)

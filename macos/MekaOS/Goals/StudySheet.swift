@@ -26,7 +26,7 @@ struct StudySection: View {
                     openId = c.id
                 } label: {
                     HStack(spacing: MekaSpace.m) {
-                        StudyRing(fraction: Double(c.fraction), label: "\(c.pct)", size: 40, width: 4, sub: nil, palette: palette)
+                        StudyRing(fraction: Double(c.fraction), label: "\(c.pct)", size: 40, width: 4, sub: nil, palette: palette, gold: GoalsPageGold.shared.RING_IS_GOLD)
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                             // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps.
@@ -36,7 +36,7 @@ struct StudySection: View {
                             }
                         }
                         Spacer(minLength: MekaSpace.xs)
-                        Image(systemName: "chevron.right").foregroundStyle(palette.accent)
+                        Image(systemName: "chevron.right").foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                     }
                     .padding(.vertical, MekaSpace.xs)
                     .contentShape(Rectangle())
@@ -56,7 +56,7 @@ struct StudySection: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                     .accessibilityLabel("Undo: \(removed.line)")
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -66,12 +66,12 @@ struct StudySection: View {
                 }
             }
             // Walk-through week 5, A17: "+ Add course" is a row opening a sheet, not an open box on the page.
-            GoalAddRowButton(row: GoalAddRules.shared.courseRow, palette: palette) { adding = true }
+            GoalAddRowButton(row: GoalAddRules.shared.courseRow, palette: palette, gold: GoalsPageGold.shared.ADD_ROW_IS_GOLD) { adding = true }
                 .padding(.top, MekaSpace.xs)
             if said?.refused == true {
                 Text(said?.line ?? "")
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(palette.goalsInk(GoalsPageGold.shared.REFUSED_IS_GOLD))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -148,7 +148,7 @@ struct StudyImportCard: View {
                 .foregroundStyle(palette.textSecondary)
             Text(LoneWordGlue.shared.measured(line: offer.line))
                 .font(MekaType.body)
-                .foregroundStyle(offer.ok ? palette.textPrimary : palette.accent)
+                .foregroundStyle(palette.goalsInk(!offer.ok && GoalsPageGold.shared.REFUSED_IS_GOLD))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(offer.spoken)
             if offer.ok {
@@ -158,7 +158,8 @@ struct StudyImportCard: View {
                 if offer.ok {
                     Button(StudyImportRules.shared.ADD) { Task { await model.addStudyImport() } }
                         .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .font(MekaType.itemMeta)
+                        .foregroundStyle(palette.goalsInk(GoalsPageGold.shared.importAddIsGold(offer: offer)))
                         .keyboardShortcut(.defaultAction)
                         .accessibilityLabel("Add \(offer.title)")
                 }
@@ -187,6 +188,8 @@ struct StudyRing: View {
     let width: CGFloat
     let sub: String?
     let palette: MekaPalette
+    /// False on Goals, whose one gold is another button (GoalsPageGold).
+    var gold: Bool = true
     @State private var shown = false
 
     var body: some View {
@@ -194,7 +197,7 @@ struct StudyRing: View {
             // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light.
             Circle().stroke(palette.barTrack(dark: ringScheme == .dark), lineWidth: width)
             Circle().trim(from: 0, to: CGFloat(shown || reduceMotion ? min(max(fraction, 0), 1) : 0))
-                .stroke(palette.accent, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .stroke(palette.goalsInk(gold), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: fraction)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: shown)

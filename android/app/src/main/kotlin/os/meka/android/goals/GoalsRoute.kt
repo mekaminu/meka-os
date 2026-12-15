@@ -95,7 +95,9 @@ import os.meka.core.domain.GoalHabitChoiceRules
 import os.meka.core.domain.GoalSettingChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
+import os.meka.android.ask.litGold
 import os.meka.core.domain.Goals
+import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.HabitItem
 import os.meka.core.domain.HabitMark
 import os.meka.core.domain.HabitPace
@@ -166,6 +168,8 @@ fun GoalsRoute(core: MekaCore) {
         val t = importText ?: return@LaunchedEffect
         importOffer = runCatching { core.studyImportOffer(t) }.getOrNull()
     }
+    // Week 8, A15: the page's one gold is the import card's Add while a readable course waits, else + New habit.
+    val habitGold = GoalsPageGold.newHabitIsGold(importOffer.takeIf { importText != null })
     // Walk-through 2026-11-15 A17: on the open Fold Goals sits in the same centred 600 dp column as Study, Habits and
     // Fasting (it ran edge to edge, the fasting card's › ~1,700 px from its words); folded it fills the width as before.
     Box(Modifier.fillMaxSize().background(Meka.colors.background), contentAlignment = Alignment.TopCenter) {
@@ -202,8 +206,8 @@ fun GoalsRoute(core: MekaCore) {
             Text(
                 line ?: "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.",
                 style = MekaType.itemMeta,
-                color = if (view.behind > 0) Meka.colors.accent else Meka.colors.textSecondary,
-                modifier = Modifier.animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(1)),
+                color = if (view.behind > 0) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
+                modifier = Modifier.goalsMark(view.behind > 0 && GoalsPageGold.LINE_IS_GOLD).animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(1)),
             )
         }
         item(key = "fasting-label") { SectionLabel("Fasting", Modifier.appear(rememberAppearance(2))) }
@@ -214,8 +218,8 @@ fun GoalsRoute(core: MekaCore) {
             // The Habits screen (approved 2026-11-11): the day strip, lists, Do and Avoid, done → missed → clear.
             Row(Modifier.fillMaxWidth().appear(rememberAppearance(2)), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Habits", Modifier.weight(1f))
-                Text("Open Habits ›", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { haptics.light(); habitsOpen = true }.minTouch().testTag("goals-open-habits"))
+                Text("Open Habits ›", style = MekaType.itemMeta, color = goalsInk(GoalsPageGold.LINK_IS_GOLD),
+                    modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD).clickable(role = Role.Button) { haptics.light(); habitsOpen = true }.minTouch().testTag("goals-open-habits"))
             }
         }
         // Walk-through 2026-11-22 g4b 15: five habits (and an open one further down), then See all opens Habits.
@@ -239,21 +243,21 @@ fun GoalsRoute(core: MekaCore) {
         }
         view.habitsSeeAll(open)?.let { line ->
             item(key = "habits-see-all") {
-                Text(line, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+                Text(line, style = MekaType.itemMeta, color = goalsInk(GoalsPageGold.LINK_IS_GOLD),
+                    modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD).animateItem().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button) { haptics.light(); habitsOpen = true }
                         .minTouch().padding(horizontal = MekaSpace.xxs).testTag(GOALS_HABITS_SEE_ALL_TAG))
             }
         }
         // Walk-through week 5, A17: one card row opening its sheet, not an open "New habit…" box on the page.
         item(key = "add-habit") {
-            GoalAddRowView(os.meka.core.domain.GoalAddRules.habitRow, Modifier.animateItem().padding(top = MekaSpace.m).testTag(GOALS_ADD_HABIT_TAG)) { adding = Adding.HABIT }
+            GoalAddRowView(os.meka.core.domain.GoalAddRules.habitRow, Modifier.animateItem().padding(top = MekaSpace.m).testTag(GOALS_ADD_HABIT_TAG).goalsMark(habitGold), gold = habitGold) { adding = Adding.HABIT }
         }
         // A habit Meka made by hand named gym/workout/training: book it in place, keeping its ticks (Fold review 13:45, item 2).
         view.bookOffer?.let { h ->
             item(key = "book-${h.id}") {
                 Column(Modifier.animateItem().padding(top = MekaSpace.m)) {
-                    Action(SessionRules.bookOfferLabel(h.title)) { haptics.light(); act { core.letMekaBook(h.id); open = h.id } }
+                    Action(SessionRules.bookOfferLabel(h.title), gold = GoalsPageGold.LINK_IS_GOLD) { haptics.light(); act { core.letMekaBook(h.id); open = h.id } }
                     Text(SessionRules.BOOK_OFFER_CAPTION, style = MekaType.caption, color = Meka.colors.textTertiary)
                 }
             }
@@ -261,7 +265,7 @@ fun GoalsRoute(core: MekaCore) {
         // The Gym: one tap adds it with its sessions booked around the calendar (offered until a booked or gym-named habit exists).
         if (view.offersAddGym) item(key = "add-gym") {
             Column(Modifier.animateItem().padding(top = MekaSpace.m)) {
-                Action("Add Gym") { haptics.light(); act { open = core.addGym() } }
+                Action("Add Gym", gold = GoalsPageGold.LINK_IS_GOLD) { haptics.light(); act { open = core.addGym() } }
                 Text(
                     "Three times a week, evenings, an hour: Navilife books the sessions around your calendar and work, and rebooks a missed one.",
                     style = MekaType.caption, color = Meka.colors.textTertiary,
@@ -364,7 +368,7 @@ fun GoalsRoute(core: MekaCore) {
             )
         }
         item(key = "add-goal") {
-            GoalAddRowView(os.meka.core.domain.GoalAddRules.goalRow, Modifier.animateItem().padding(top = MekaSpace.m).testTag(GOALS_ADD_GOAL_TAG)) { adding = Adding.GOAL }
+            GoalAddRowView(os.meka.core.domain.GoalAddRules.goalRow, Modifier.animateItem().padding(top = MekaSpace.m).testTag(GOALS_ADD_GOAL_TAG), gold = GoalsPageGold.ADD_ROW_IS_GOLD) { adding = Adding.GOAL }
         }
         // Study plan, slice 1: courses with their modules and lessons, under the goals.
         item(key = "study") {
@@ -444,9 +448,10 @@ private fun HabitRow(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (expanded) "Hide settings" else "Show settings") { onToggle() },
             ) {
                 Text(h.title, style = MekaType.itemTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
-                Text(h.meta, style = MekaType.itemMeta, color = if (h.pace == HabitPace.BEHIND) Meka.colors.accent else Meka.colors.textSecondary)
+                Text(h.meta, style = MekaType.itemMeta, color = if (h.pace == HabitPace.BEHIND) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
+                    modifier = Modifier.goalsMark(h.pace == HabitPace.BEHIND && GoalsPageGold.LINE_IS_GOLD))
                 // A booked habit's week: "Booked Today 17:45 · Thu 17:45".
-                h.sessionLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                h.sessionLine?.let { Text(it, style = MekaType.caption, color = goalsInk(GoalsPageGold.LINE_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINE_IS_GOLD)) }
                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
                     if (h.weekly) WeekSlots(h.slotsFilled, h.weekTarget, h.week) else WeekDots(h.dots, h.dotsLabel, h.id)
                     if (h.streak >= 2) {
@@ -552,17 +557,18 @@ private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
 @Composable
 private fun WeekSlots(filled: Int, total: Int, week: List<Boolean>) {
     val reduced = Meka.reducedMotion
+    val lit = goalsInk(GoalsPageGold.RING_IS_GOLD)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.semantics { contentDescription = "$filled of $total this week" },
+        modifier = Modifier.semantics { contentDescription = "$filled of $total this week"; litGold = GoalsPageGold.RING_IS_GOLD && filled > 0 },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { // rhythm: ok (the slot rings are one mark)
             repeat(total) { i ->
                 val on = i < filled
-                val fill by animateColorAsState(if (on) Meka.colors.accent else Color.Transparent, MekaMotion.complete(reduced), label = "slot")
+                val fill by animateColorAsState(if (on) lit else Color.Transparent, MekaMotion.complete(reduced), label = "slot")
                 Box(
                     Modifier.size(9.dp).clip(CircleShape).background(fill)
-                        .border(1.5.dp, if (on) Meka.colors.accent else Meka.colors.textTertiary, CircleShape),
+                        .border(1.5.dp, if (on) lit else Meka.colors.textTertiary, CircleShape),
                 )
             }
         }
@@ -679,10 +685,11 @@ private fun GoalRowBody(
                     g.target?.let { Text(it, style = MekaType.body, color = Meka.colors.textSecondary) }
                     Text(g.meta, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
                     // A numeric goal with a due date: where it stands against the pace (slice 3).
-                    g.metric?.paceLine?.let { p -> Text(p, style = MekaType.caption, color = if (p.startsWith("Behind")) Meka.colors.accent else Meka.colors.textSecondary) }
+                    g.metric?.paceLine?.let { p -> Text(p, style = MekaType.caption, color = if (p.startsWith("Behind")) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary) }
                     // The next step, always shown: the first open task linked to it, else the next milestone, or a prompt.
                     AnimatedContent(g.nextLine, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) }, label = "next-step") { line ->
-                        Text(line, style = MekaType.caption, color = if (g.nextStep != null) Meka.colors.accent else Meka.colors.textTertiary)
+                        Text(line, style = MekaType.caption, color = if (g.nextStep != null) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textTertiary,
+                            modifier = Modifier.goalsMark(g.nextStep != null && GoalsPageGold.LINE_IS_GOLD))
                     }
                 }
             }
@@ -726,8 +733,8 @@ private fun GoalRowBody(
 internal fun ProgressRing(fill: Float, pct: Int) {
     // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
     val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
-    val accent = Meka.colors.accent
-    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+    val lit = goalsInk(GoalsPageGold.RING_IS_GOLD)
+    Box(Modifier.size(40.dp).goalsMark(GoalsPageGold.RING_IS_GOLD && fill > 0f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(40.dp)) {
             val stroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             val inset = stroke.width / 2
@@ -735,7 +742,7 @@ internal fun ProgressRing(fill: Float, pct: Int) {
             val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
             drawArc(track, 0f, 360f, false, topLeft, arcSize, style = stroke)
             val sweep = GoalRules.ringSweep((fill.coerceIn(0f, 1f) * 100).toInt())
-            if (sweep > 0f) drawArc(accent, -90f, sweep, false, topLeft, arcSize, style = stroke)
+            if (sweep > 0f) drawArc(lit, -90f, sweep, false, topLeft, arcSize, style = stroke)
         }
         Text("$pct", style = MekaType.caption, color = Meka.colors.textSecondary)
     }
@@ -936,11 +943,19 @@ internal fun unfold() = if (Meka.reducedMotion) fadeIn(MekaMotion.expand(true)) 
 @Composable
 internal fun fold() = if (Meka.reducedMotion) fadeOut(MekaMotion.expand(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false))
 
+/** Week 8, A15: what [GoalsPageGold] says is gold draws in the accent, the rest of Goals in the page's strong ink. */
 @Composable
-internal fun Action(label: String, critical: Boolean = false, onClick: () -> Unit) {
+internal fun goalsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Marks a node checked for gold, so the screen tests can count Goals' golds. */
+internal fun Modifier.goalsMark(gold: Boolean): Modifier = this.semantics { litGold = gold }
+
+/** [gold] false on Goals' own page, whose one gold is another button ([GoalsPageGold]). */
+@Composable
+internal fun Action(label: String, critical: Boolean = false, gold: Boolean = true, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else Meka.colors.accent,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.padding(vertical = MekaSpace.xxs).minTouch(),
+        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else goalsInk(gold),
+        modifier = (if (gold) Modifier else Modifier.goalsMark(false)).clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.padding(vertical = MekaSpace.xxs).minTouch(),
     )
 }
 
@@ -988,7 +1003,7 @@ const val GOALS_HABITS_SEE_ALL_TAG = "goals-habits-see-all"
 const val GOALS_ADD_GOAL_TAG = "goals-add-goal"
 
 /**
- * Goals' MONEY CHALLENGES (Money manager 15): each challenge he set in Money with its streak, brass while a run is going.
+ * Goals' MONEY CHALLENGES (Money manager 15): each challenge he set in Money with its streak, in the strong ink while a run is going.
  * No amounts, so no fingerprint here; a tap opens Money, which asks for it.
  */
 @Composable
@@ -1002,7 +1017,7 @@ private fun MoneyStreaksSection(m: MoneyStreaksView, modifier: Modifier, open: (
             ) {
                 Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
                 AnimatedContent(row.line, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "streak") { line ->
-                    Text(line, style = MekaType.itemMeta, color = if (row.lit) Meka.colors.accent else Meka.colors.textSecondary)
+                    Text(line, style = MekaType.itemMeta, color = if (row.lit) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary)
                 }
             }
         }
@@ -1011,7 +1026,7 @@ private fun MoneyStreaksSection(m: MoneyStreaksView, modifier: Modifier, open: (
     }
 }
 
-/** Goals' READING GOAL (reading and learning, slice 4): the year's goal, how many so far and the pace, brass on pace. */
+/** Goals' READING GOAL (reading and learning, slice 4): the year's goal, how many so far and the pace, in the strong ink on pace. */
 @Composable
 private fun ReadingGoalSection(g: ReadingGoalView, modifier: Modifier, open: () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -1027,7 +1042,7 @@ private fun ReadingGoalSection(g: ReadingGoalView, modifier: Modifier, open: () 
                 }
             }
             AnimatedContent(g.line, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "goal-pace") { line ->
-                Text(line, style = MekaType.itemMeta, color = if (g.lit) Meka.colors.accent else Meka.colors.textSecondary)
+                Text(line, style = MekaType.itemMeta, color = if (g.lit) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary)
             }
         }
         Text(ReadingGoalRules.FOOT, style = MekaType.caption, color = Meka.colors.textTertiary)

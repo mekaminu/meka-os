@@ -173,6 +173,8 @@ class GoalsScreensTest {
         // No fast runs in any fill: the small Fasting tile (Fasting rebuild slice 2) says so and when the next begins.
         ScreenShots.assertShows(compose, name, "Not fasting")
         ScreenShots.assertShows(compose, name, "Next fast from")
+        // Week 8, A15: + New habit is the page's one gold thing, wherever the page is scrolled to.
+        ScreenShots.assertGoalsGold(compose, name, scrolled = true)
         when (fill) {
             // Nothing set up: the pace line says what a habit does, never a bare heading.
             Fill.EMPTY -> ScreenShots.assertShows(compose, name, "Add a habit")
@@ -226,6 +228,7 @@ class GoalsScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertGoalsGold(compose, name, scrolled = true)
         // See all opens the Habits screen, which lists a habit Goals left out.
         if (fill == Fill.MANY) {
             compose.onNodeWithTag(GOALS_HABITS_SEE_ALL_TAG, useUnmergedTree = true).performClick()

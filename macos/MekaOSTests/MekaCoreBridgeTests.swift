@@ -4136,6 +4136,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         let bad = try await core.studyImportOffer(text: "navilife://study/import?v=1")
         XCTAssertFalse(bad.ok)
         XCTAssertEqual(bad.line, StudyImportRules.shared.NOT_READ)
+        // Week 8, A15: Goals' one gold is the import card's Add while a readable course waits, else + New habit.
+        XCTAssertTrue(GoalsPageGold.shared.importAddIsGold(offer: offer))
+        XCTAssertFalse(GoalsPageGold.shared.newHabitIsGold(offer: offer))
+        XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: bad))
+        XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: nil))
+        XCTAssertFalse(GoalsPageGold.shared.LINK_IS_GOLD)
+        XCTAssertFalse(GoalsPageGold.shared.RING_IS_GOLD)
     }
 
     func testStudyReachesSwift() async throws {

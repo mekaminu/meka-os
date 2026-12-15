@@ -23,7 +23,7 @@ struct FastingSection: View {
                             Circle().stroke(palette.track, lineWidth: 5) // A18: the track token
                             if s.isFasting {
                                 Circle().trim(from: 0, to: CGFloat(s.fraction))
-                                    .stroke(palette.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                    .stroke(palette.goalsInk(GoalsPageGold.shared.RING_IS_GOLD), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                     .rotationEffect(.degrees(-90))
                                     .animation(reduceMotion ? nil : .linear(duration: 1), value: s.fraction)
                             }
@@ -32,11 +32,11 @@ struct FastingSection: View {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             Text(s.tileTitle).font(MekaType.itemTitle).monospacedDigit().foregroundStyle(palette.textPrimary)
                             Text(s.subLine).font(MekaType.itemMeta).monospacedDigit()
-                                .foregroundStyle(s.isFasting ? palette.accent : palette.textSecondary)
+                                .foregroundStyle(s.isFasting ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                             Text(planLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                         }
                         Spacer(minLength: MekaSpace.xs)
-                        Image(systemName: "chevron.right").foregroundStyle(palette.accent)
+                        Image(systemName: "chevron.right").foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                     }
                     .padding(MekaSpace.m)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(hovering ? palette.surfaceRaised : palette.surface))

@@ -31,6 +31,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.today.SectionLabel
+import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.WorkoutRules
 import os.meka.core.facade.MekaCore
 
@@ -102,7 +103,7 @@ internal fun WorkoutsSection(core: MekaCore, modifier: Modifier = Modifier) {
         ) { Text(bgLine.orEmpty(), style = MekaType.caption, color = Meka.colors.textTertiary) }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
             when (a) {
-                WorkoutRules.Access.OFF -> Action("Turn on") {
+                WorkoutRules.Access.OFF -> Action("Turn on", gold = GoalsPageGold.LINK_IS_GOLD) {
                     haptics.light()
                     HealthWorkouts.setOn(context, true)
                     scope.launch {
@@ -114,15 +115,15 @@ internal fun WorkoutsSection(core: MekaCore, modifier: Modifier = Modifier) {
                     }
                 }
                 WorkoutRules.Access.NEEDS_PERMISSION -> {
-                    Action("Allow") { haptics.light(); ask.launch(setOf(HealthWorkouts.READ_EXERCISE)) }
-                    Action("Turn off") { turnOff() }
+                    Action("Allow", gold = GoalsPageGold.LINK_IS_GOLD) { haptics.light(); ask.launch(setOf(HealthWorkouts.READ_EXERCISE)) }
+                    Action("Turn off", gold = GoalsPageGold.LINK_IS_GOLD) { turnOff() }
                 }
                 WorkoutRules.Access.ON -> {
-                    if (!background && offered) Action("Allow in the background") {
+                    if (!background && offered) Action("Allow in the background", gold = GoalsPageGold.LINK_IS_GOLD) {
                         haptics.light()
                         askBackground.launch(setOf(HealthWorkouts.READ_EXERCISE, HealthWorkouts.READ_IN_BACKGROUND))
                     }
-                    Action("Turn off") { turnOff() }
+                    Action("Turn off", gold = GoalsPageGold.LINK_IS_GOLD) { turnOff() }
                 }
                 WorkoutRules.Access.UNAVAILABLE -> Unit
             }
