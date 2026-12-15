@@ -90,6 +90,7 @@ class WeekAheadTest {
         assertEquals(listOf("09:30 Dentist", "12:00 Team lunch"), v.days[0].lines.map { "${it.time} ${it.text}" })
         // Tuesday: PE (no time) before the evening, which starts before he's home from the office (commute slice 3).
         assertEquals(listOf("Max: PE", "Parents' evening · Before you're home · about 18:50"), v.days[1].lines.map { it.text })
+        assertEquals("Parents' evening" to "Before you're home · about 18:50", v.days[1].lines[1].let { it.title to it.markLine })
         assertTrue(v.days[1].lines[1].lit)
         // Wednesday: Netflix with its price under the "Due" mark (walk-through 2026-12-01, A17: "due" once); the spoken
         // line, which has no mark, still says it's due.

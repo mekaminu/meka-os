@@ -5671,6 +5671,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TradingGold.shared.anyGoldBesideLead())
         XCTAssertFalse(TradingGold.shared.reviewIsGold(kestrel: nil))
         XCTAssertFalse(TradingExportRules.shared.LINE.contains("HMRC"))
+        // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
+        XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
+        XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())
         // Found and fixing, week 8, A15: the whole day's Close is in the strong ink (the bedside clock's rule).
         XCTAssertFalse(BedsideGold.shared.anyGoldBesideLink())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.

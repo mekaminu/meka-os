@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -35,6 +36,9 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.WeekAheadPane
 import os.meka.android.ask.WEEK_AHEAD_CARD_TAG
 import os.meka.android.ask.WEEK_AHEAD_LINE_TAG
+import os.meka.android.ask.WEEK_AHEAD_LISTEN_TAG
+import os.meka.android.ask.WEEK_AHEAD_MARK_TAG
+import os.meka.android.ask.LitGoldKey
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.designsystem.Meka
@@ -214,7 +218,7 @@ class WeekAheadScreensTest {
         val v = core.weekAheadView.value
         val setting = core.weekAheadSettingView.value
         val lines = listOfNotNull(v.summary, v.mail, v.protectedLine, v.balance, v.goals.line.takeIf { it.isNotEmpty() }) +
-            v.sync.map { WeekAheadRules.syncParts(it).what } + v.days.flatMap { d -> d.lines.map { it.text } + listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ") } +
+            v.sync.map { WeekAheadRules.syncParts(it).what } + v.days.flatMap { d -> d.lines.flatMap { listOfNotNull(it.title, it.markLine) } + listOfNotNull(d.dayLine, d.weather, d.protectedLine).joinToString(" · ") } +
             v.goals.goals.flatMap { listOf(it.title, it.meta) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -223,16 +227,43 @@ class WeekAheadScreensTest {
         val listed = listOfNotNull(v.summary, v.balance)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         ScreenShots.assertPartsWhole(compose, name, listed)
-        ScreenShots.assertReadable(compose, name, v.days.flatMap { d -> d.lines.map { it.text } }, mustShow = false)
+        ScreenShots.assertReadable(compose, name, v.days.flatMap { d -> d.lines.flatMap { listOfNotNull(it.title, it.markLine) } }, mustShow = false)
         // The range under the title reads on one line ("This week · Wed 21 – Sun 25 Oct").
         ScreenShots.assertEachOneLine(compose, name, listOf("${v.title} · ${v.rangeLabel}"))
         assertInCards(name, v)
+        assertGold(name)
         // Walk-through week 5, A17: no open chip row for the Sunday heads-up; its times live in the row's sheet.
         (listOf("On", "Off") + setting.choices.map(LocalClock::formatMinute)).forEach { label ->
             if (compose.onAllNodes(hasText(label) and hasClickAction() and !hasTestTag(NOTIFY_CHOICE_ROW_TAG)).fetchSemanticsNodes().isNotEmpty()) {
                 fail("$name: a \"$label\" chip on the page; it belongs in the heads-up's sheet")
             }
         }
+    }
+
+    /** How many things drawn are marked gold ([gold] true) or checked and in ink (false). */
+    private fun marked(gold: Boolean) =
+        compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+
+    /**
+     * Found and fixing, week 8, A15: Listen is the page's one gold thing; Close, every event, Family sync's dots and the
+     * goals' ticks are marked and in ink (an event that needs a look in amber).
+     */
+    private fun assertGold(name: String) {
+        marked(true).forEach { n ->
+            if (n.config.getOrNull(SemanticsProperties.TestTag) != WEEK_AHEAD_LISTEN_TAG) fail("$name: something beside Listen is gold")
+        }
+        if (marked(true).size > 1) fail("$name: ${marked(true).size} gold things, not one")
+        if (marked(false).isEmpty()) fail("$name: nothing checked for gold")
+    }
+
+    /** Week 8, A15: the swimming lesson before he's home says so on a line of its own, under the lesson and its place. */
+    private fun assertSwimSaysWhy(name: String, v: os.meka.core.domain.WeekAheadView) {
+        val swim = v.days.first().lines.first { it.text.startsWith("Swimming lesson") }
+        val why = swim.markLine ?: fail("$name: the swimming lesson doesn't say why it needs a look (${swim.text})")
+        if (compose.onAllNodesWithTag(WEEK_AHEAD_MARK_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no reason under the swimming lesson")
+        ScreenShots.assertShows(compose, name, swim.title)
+        ScreenShots.assertShows(compose, name, why)
+        if (marked(true).size != 1) fail("$name: ${marked(true).size} gold things at the top, not Listen alone")
     }
 
     /**
@@ -316,14 +347,14 @@ class WeekAheadScreensTest {
             }
             Fill.ONE -> {
                 if (v.days.first().lines.none { "Swimming lesson" in it.text }) fail("$name: today's swimming lesson isn't on Wednesday")
-                ScreenShots.assertShows(compose, name, "Swimming lesson")
+                assertSwimSaysWhy(name, v)
             }
             Fill.MANY -> {
                 if (v.days.size != 5) fail("$name: ${v.days.size} days from Wednesday to Sunday")
                 if (v.sync.none { "office" in it }) fail("$name: the INSET day at the office isn't in the family sync (${v.sync})")
                 if (v.goals.line != "1 picked · up to 3") fail("$name: the goals say \"${v.goals.line}\"")
                 if (v.days.first { it.label.startsWith("Thu") }.dayLine != "Office 09:00–15:30") fail("$name: Thursday's day line ${v.days.first { it.label.startsWith("Thu") }.dayLine}")
-                ScreenShots.assertShows(compose, name, "Swimming lesson")
+                assertSwimSaysWhy(name, v)
                 // A13: Thursday has the parents' evening at 18:00, as Tomorrow and the bedside have it.
                 val thu = v.days.first { it.label.startsWith("Thu") }.lines
                 if (thu.none { it.time == "18:00" && it.text.startsWith("Parents' evening") }) fail("$name: Thursday has no parents' evening at 18:00 ($thu)")

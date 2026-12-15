@@ -209,28 +209,28 @@ class BalanceTest {
     fun theWeekAheadSaysWhatThePlanLeavesShort() {
         // Slice 3: the whole week as planned, even before it starts.
         assertEquals(
-            "Balance as planned · family 6 h of 8 h · health 2 h 15 of 3 h",
+            "Balance as planned · Family 6 h of 8 h · Health 2 h 15 of 3 h",
             BalanceRules.weekAheadLine(mon, true, cal, work, week, emptyList(), emptyMap(), childOf),
         )
         // The rest of this week: habits already ticked count (Friday's gym makes health 3 h).
         assertEquals(
-            "Balance with what's planned · family 6 h of 8 h",
+            "Balance with what's planned · Family 6 h of 8 h",
             BalanceRules.weekAheadLine(mon, false, cal, work, week, habits, emptyMap(), childOf),
         )
         // Every target met, and work over the hours he set.
         val targets = mapOf(BalanceArea.FAMILY to 6 * 60, BalanceArea.WORK to 35 * 60)
         assertEquals(
-            "Balance as planned · every target met · work 5 h over",
+            "Balance as planned · Every target met · Work 5 h over",
             BalanceRules.weekAheadLine(mon, true, cal, work, week, habits, targets, childOf),
         )
         assertEquals(
-            "Balance as planned · every target met · work within your hours",
+            "Balance as planned · Every target met · Work within your hours",
             BalanceRules.weekAheadLine(mon, true, cal, work, week, habits, mapOf(BalanceArea.FAMILY to 6 * 60), childOf),
         )
         // Read out after the week: hours in full.
         val ahead = WeekAheadView.EMPTY.copy(summary = "4 office days · 2 matches", spoken = "Your week ahead. 4 office days, 2 matches. Mon 12 Oct.")
-            .withBalance("Balance as planned · family 6 h of 8 h · health 2 h 15 of 3 h")
-        assertEquals("Balance as planned · family 6 h of 8 h · health 2 h 15 of 3 h", ahead.balance)
+            .withBalance("Balance as planned · Family 6 h of 8 h · Health 2 h 15 of 3 h")
+        assertEquals("Balance as planned · Family 6 h of 8 h · Health 2 h 15 of 3 h", ahead.balance)
         assertEquals(
             "Your week ahead. 4 office days, 2 matches. Balance as planned, family 6 hours of 8 hours, health 2 hours 15 of 3 hours. Mon 12 Oct.",
             ahead.spoken,
@@ -388,7 +388,7 @@ class BalanceTest {
         // The same title next week counts as planned too, and the trend counts it in every week.
         val nextWeek = week.map { it.copy(id = it.id + "n", startAtMs = it.startAtMs + 7 * 86_400_000L, endAtMs = it.endAtMs + 7 * 86_400_000L) }
         val line = BalanceRules.weekAheadLine(mon + 7, true, cal, work, nextWeek, emptyList(), emptyMap(), childOf, chosen)
-        assertTrue(line!!.contains("family 7 h of 8 h"), line)
+        assertTrue(line!!.contains("Family 7 h of 8 h"), line)
         val t = BalanceRules.trendMinutes(mon + 7, at(mon + 14, 9), cal, work, week + nextWeek, { emptyList() }, childOf, chosen)
         assertEquals(listOf(0, 0, 7 * 60, 7 * 60), t.map { it.second.getValue(BalanceArea.FAMILY) })
     }

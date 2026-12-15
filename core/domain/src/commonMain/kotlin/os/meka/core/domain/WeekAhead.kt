@@ -9,8 +9,9 @@ enum class WeekAheadKind { EVENT, FIXTURE, SCHOOL, DATE_NIGHT, DUE, APPOINTMENT,
 
 /**
  * One thing on a day of the week ahead: "17:30 · Barça v Getafe", "Theo: PE", "Date night from 19:00". [time] leads the
- * line when it has one ("All day" for an all-day event); [lit] colours it in the accent (the boys off while Meka is in
- * the office, a cancel-by date). [spoken] is the screen reader's label.
+ * line when it has one ("All day" for an all-day event); [lit] marks what needs a look (the boys off while Meka is in
+ * the office, a cancel-by date), drawn in amber ([WeekAheadGold]). [mark] is why, the end of [text], when the line has a
+ * reason of its own ("Before you're home · about 18:50", "last day to cancel"). [spoken] is the screen reader's label.
  */
 data class WeekAheadLine(
     val id: String,
@@ -19,7 +20,14 @@ data class WeekAheadLine(
     val text: String,
     val lit: Boolean,
     val spoken: String,
-)
+    val mark: String? = null,
+) {
+    /** [text] without its [mark]: what the row says first, in the strong ink. */
+    val title: String get() = mark?.let { text.removeSuffix(" · $it") } ?: text
+
+    /** [mark] as its own line under [title], starting with a capital: "Last day to cancel". */
+    val markLine: String? get() = mark?.replaceFirstChar { it.uppercaseChar() }
+}
 
 /**
  * One day of the week ahead: "Mon 12 Oct", what kind of day it is ("Office 09:00–17:30", "Work from home 09:00–15:30",
@@ -84,7 +92,7 @@ data class WeekAheadView(
     val mailNotice: String? = null,
     /** Protected time, slice 5: "Protected · Sat, Sun all day · 5 evenings from 19:00" ([ProtectedRules.weekLine]); null with none. */
     val protectedLine: String? = null,
-    /** Balance view, slice 3: "Balance as planned · family 6 h of 8 h · work 2 h over" ([BalanceRules.weekAheadLine]); null with nothing planned. */
+    /** Balance view, slice 3: "Balance as planned · Family 6 h of 8 h · Work 2 h over" ([BalanceRules.weekAheadLine]); null with nothing planned. */
     val balance: String? = null,
     /** Call assistant completeness: "Calls · your call assistant took 4 in the last 7 days · 1 urgent" ([CallWeekRules.line]); null with none. */
     val calls: String? = null,
@@ -100,7 +108,9 @@ data class WeekAheadView(
      */
     fun withBalance(line: String?): WeekAheadView {
         if (line == null) return copy(balance = null)
-        val said = line.replace(" · ", ", ").split(" ").joinToString(" ") { w ->
+        // Each part starts with a capital on the page ("Family 6 h of 8 h"); read out it is one sentence.
+        val said = line.split(" · ").mapIndexed { i, p -> if (i == 0) p else p.replaceFirstChar { it.lowercaseChar() } }
+            .joinToString(", ").split(" ").joinToString(" ") { w ->
             when (w) { "h" -> "hours"; "h," -> "hours,"; else -> w }
         } + "."
         val head = "Your week ahead. ${summary.replace(" · ", ", ")}."
@@ -214,6 +224,7 @@ object WeekAheadRules {
     const val MAX_SYNC = 6
     const val MAX_GOAL_CHOICES = 8
     const val QUIET = "A quiet week so far"
+    const val LAST_DAY_TO_CANCEL = "last day to cancel"
     /**
      * A family event names one of these (whole words, any case) in its title or calendar, or a name from About you
      * ([HouseholdNames.familyWords]; rule 13, never in the code).
@@ -301,7 +312,7 @@ object WeekAheadRules {
                     .joinToString(" · ")
                 val clash = clashes[e.id]
                 val shown = listOfNotNull(text, clash?.mark).joinToString(" · ")
-                out += Keyed(e.startAtMs, WeekAheadLine("e-${e.id}", kind, time, shown, clash != null, "$time, $shown"))
+                out += Keyed(e.startAtMs, WeekAheadLine("e-${e.id}", kind, time, shown, clash != null, "$time, $shown", clash?.mark))
             }
         }
         val office = isOfficeDay(inputs.work, day)
@@ -341,9 +352,10 @@ object WeekAheadRules {
             // Walk-through 2026-12-01, A17: the line sits under the "Due" mark, so "Due · Water bill due · £32.50" said
             // it twice; the text is "Water bill · £32.50" and the spoken line, which has no mark, keeps "due".
             val cost = r.costPence?.let { " · " + RenewalRules.formatPence(it) } ?: ""
-            val text = if (cancel) "${r.title} · last day to cancel" else r.title + cost
+            val text = if (cancel) "${r.title} · $LAST_DAY_TO_CANCEL" else r.title + cost
             val spoken = if (cancel) text else "${r.title} due$cost"
-            out += Keyed(window.startMs - 1, WeekAheadLine("r-${r.id}-${if (cancel) "c" else "d"}", WeekAheadKind.DUE, null, text, cancel, spoken))
+            out += Keyed(window.startMs - 1, WeekAheadLine("r-${r.id}-${if (cancel) "c" else "d"}", WeekAheadKind.DUE, null, text, cancel, spoken,
+                if (cancel) LAST_DAY_TO_CANCEL else null))
         }
         return out.sortedWith(compareBy<Keyed> { it.key }.thenBy { it.line.text }).map { it.line }
     }

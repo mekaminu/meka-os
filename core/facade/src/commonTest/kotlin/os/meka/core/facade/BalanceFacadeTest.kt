@@ -43,7 +43,7 @@ class BalanceFacadeTest {
         assertNull(v.rows.first { it.area == BalanceArea.FAMILY }.trendLine)
         // Slice 3: the week ahead (the rest of this week on a Friday) says what the plan leaves short.
         assertEquals(
-            "Balance with what's planned · family 0 h of 8 h · health 0 h of 3 h · self 0 h of 2 h",
+            "Balance with what's planned · Family 0 h of 8 h · Health 0 h of 3 h · Self 0 h of 2 h",
             fold.weekAheadView.value.balance,
         )
         assertTrue(fold.weekAheadView.value.spoken.contains("Balance with what's planned, family 0 hours of 8 hours, health 0 hours of 3 hours, self 0 hours of 2 hours."))
@@ -52,7 +52,7 @@ class BalanceFacadeTest {
         assertNull(fold.setBalanceTarget("FAMILY", 600))
         assertNull(fold.setBalanceTarget("SLEEP", 600))
         assertEquals("0 h of 10 h", fold.balanceView.value.rows.first { it.area == BalanceArea.FAMILY }.line)
-        assertTrue(fold.weekAheadView.value.balance!!.contains("family 0 h of 10 h"))
+        assertTrue(fold.weekAheadView.value.balance!!.contains("Family 0 h of 10 h"))
 
         fold.syncNow(); mac.syncNow()
         assertEquals("0 h of 10 h", mac.balanceView.value.rows.first { it.area == BalanceArea.FAMILY }.line)

@@ -61,6 +61,7 @@ import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.android.designsystem.TickRing
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.WeekAheadDay
+import os.meka.core.domain.WeekAheadGold
 import os.meka.core.domain.WeekAheadGoals
 import os.meka.core.domain.WeekAheadKind
 import os.meka.core.domain.WeekAheadLine
@@ -88,6 +89,9 @@ import os.meka.core.facade.MekaCore
  *
  * Walk-through 2026-11-22, A17 (g3b 10): the status lines, every day, Family sync and Goals for the week are cards
  * ([WeekCard]), not bare text on the page; the heads-up was already a card row.
+ *
+ * Found and fixing, week 8, A15: "▶ Listen" is the page's one gold thing ([WeekAheadGold]). A line that needs a look says
+ * why under it in the calendar's amber; Close, Family sync's dots and a picked goal's tick are in the page's ink.
  *
  * Motion: the pane springs up (MekaPane) with the More row's title travelling in; the summary cross-fades as it changes;
  * the days and the family sync stagger in 40 ms apart (the list's item motion as a day's lines change). Reduced motion:
@@ -125,8 +129,8 @@ fun WeekAheadPane(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            Text(closeLabel, style = MekaType.itemMeta, color = if (WeekAheadGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = WeekAheadGold.CLOSE_IS_GOLD })
         }
         item(key = "title") {
             Column(Modifier.appear(rememberAppearance(0))) {
@@ -189,7 +193,9 @@ fun WeekAheadPane(
                             Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).semantics(mergeDescendants = true) { contentDescription = line },
                             verticalAlignment = Alignment.Top,
                         ) {
-                            Box(Modifier.padding(top = MekaSpace.xs).size(6.dp).background(Meka.colors.accent, CircleShape))
+                            Box(Modifier.padding(top = MekaSpace.xs).size(6.dp)
+                                .background(if (WeekAheadGold.SYNC_DOT_IS_GOLD) Meka.colors.accent else Meka.colors.textTertiary, CircleShape)
+                                .semantics { litGold = WeekAheadGold.SYNC_DOT_IS_GOLD })
                             Column(Modifier.padding(start = MekaSpace.xs).weight(1f)) {
                                 parts.day?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
                                 Text(LoneWordGlue.measured(parts.what), style = MekaType.body, color = Meka.colors.textPrimary)
@@ -221,6 +227,10 @@ internal const val WEEK_AHEAD_CARD_TAG = "week-ahead-card"
 /** A day's event line and its day line, each laid at its dot (walk-through 2026-11-22, A22). */
 internal const val WEEK_AHEAD_LINE_TAG = "week-ahead-line"
 internal const val WEEK_AHEAD_DAY_META_TAG = "week-ahead-day-meta"
+
+/** Listen's words, the page's one gold thing, and the amber line under an event saying why it needs a look (week 8, A15). */
+internal const val WEEK_AHEAD_LISTEN_TAG = "week-ahead-listen"
+internal const val WEEK_AHEAD_MARK_TAG = "week-ahead-mark"
 
 /** Words inside a Week ahead card start this far in from its edge, as Lists' row cards. */
 internal val WEEK_CARD_INSET = MekaSpace.m
@@ -270,7 +280,8 @@ private fun GoalsPick(g: WeekAheadGoals, modifier: Modifier, onPick: (String, Bo
                     .padding(vertical = MekaSpace.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TickRing(goal.picked, Modifier.size(24.dp).clip(CircleShape))
+                TickRing(goal.picked, Modifier.size(24.dp).clip(CircleShape).semantics { litGold = goal.picked && WeekAheadGold.PICK_IS_GOLD },
+                    gold = WeekAheadGold.PICK_IS_GOLD)
                 Column(Modifier.padding(start = MekaSpace.m).weight(1f)) {
                     Text(goal.title, style = MekaType.body, color = Meka.colors.textPrimary)
                     Text(LoneWordGlue.measured(goal.meta), style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -292,7 +303,9 @@ private fun WeekListenPill(speaking: Boolean, modifier: Modifier = Modifier, onC
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = speaking, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "week-listen") { on ->
-            Text(if (on) "■  Stop" else "▶  Listen", style = MekaType.itemMeta, color = Meka.colors.accent)
+            Text(if (on) "■  Stop" else "▶  Listen", style = MekaType.itemMeta,
+                color = if (WeekAheadGold.LISTEN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.testTag(WEEK_AHEAD_LISTEN_TAG).semantics { litGold = WeekAheadGold.LISTEN_IS_GOLD })
         }
     }
 }
@@ -341,8 +354,15 @@ private fun WeekLine(l: WeekAheadLine) {
         // Walk-through 2026-11-22, A22 (g3b 12): "Quarterly planning with the design / and engineering / leads · Harbour
         // House" broke early with room left; laid at its dot it reads "… engineering leads / Harbour House". The row says
         // the whole line ([WeekAheadLine.spoken]), so the text adds nothing of its own for screen readers.
-        DotListText(l.text, style = MekaType.body, color = if (l.lit) Meka.colors.accent else Meka.colors.textPrimary, spoken = false,
-            modifier = Modifier.weight(1f).testTag(WEEK_AHEAD_LINE_TAG))
+        // Week 8, A15: what needs a look is the calendar's amber, never gold; with a reason of its own only the reason is.
+        val warning = if (WeekAheadGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+        val mark = l.markLine
+        Column(Modifier.weight(1f)) {
+            DotListText(l.title, style = MekaType.body, color = if (l.lit && mark == null) warning else Meka.colors.textPrimary, spoken = false,
+                modifier = Modifier.fillMaxWidth().testTag(WEEK_AHEAD_LINE_TAG).semantics { litGold = l.lit && mark == null && WeekAheadGold.WARNING_IS_GOLD })
+            if (mark != null) DotListText(mark, style = MekaType.caption, color = warning, spoken = false,
+                modifier = Modifier.fillMaxWidth().testTag(WEEK_AHEAD_MARK_TAG).semantics { litGold = WeekAheadGold.WARNING_IS_GOLD })
+        }
     }
 }
 

@@ -67,9 +67,10 @@ fun CheckRing(fraction: Float, rest: Color, accent: Color, onAccent: Color, modi
  * ring-and-check draw as completing a task, played when [done] turns true on this screen ([MotionMath.tickDraw]); the
  * circle also pops with a spring (0.9 → 1). Already done when it appears: shown done at once. Unticked: back to the
  * outline at once. Motion → Off: no draw, no pop. Callers put the click and screen-reader label on [modifier].
+ * [gold] false draws it in the strong ink, for a choice beside a page's one gold thing (Week ahead's goals; week 8, A15).
  */
 @Composable
-fun TickRing(done: Boolean, modifier: Modifier = Modifier) {
+fun TickRing(done: Boolean, modifier: Modifier = Modifier, gold: Boolean = true) {
     val reduced = Meka.reducedMotion
     val draw = remember { Animatable(if (done) 1f else 0f) }
     val seen = remember { arrayOfNulls<Boolean>(1) }
@@ -92,7 +93,9 @@ fun TickRing(done: Boolean, modifier: Modifier = Modifier) {
     )
     CheckRing(
         fraction = draw.value,
-        rest = Meka.colors.textTertiary, accent = Meka.colors.accent, onAccent = Meka.colors.onAccent,
+        rest = Meka.colors.textTertiary,
+        accent = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
+        onAccent = if (gold) Meka.colors.onAccent else Meka.colors.background,
         modifier = modifier.scale(pop),
     )
 }

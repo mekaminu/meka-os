@@ -649,8 +649,9 @@ object BalanceRules {
     /**
      * Slice 3 (2026-10-19): the week ahead's balance line for the week starting [weekStart], counted as planned: the
      * whole week's events and work hours (not only what has happened), and the habits already ticked in it. Names each
-     * area short of its target and work over its hours: "Balance as planned · family 6 h of 8 h · health 0 h of 3 h ·
-     * work 2 h over"; with each met: "Balance as planned · every target met · work within your hours". [next] says
+     * area short of its target and work over its hours: "Balance as planned · Family 6 h of 8 h · Health 0 h of 3 h ·
+     * Work 2 h over"; with each met: "Balance as planned · Every target met · Work within your hours". Every part starts
+     * with a capital, so a line that wraps at one dot and not another never mixes the two (week 8, A14's leftover). [next] says
      * whether it's next week (from Saturday) or the rest of this one. Null when nothing at all is planned or counted.
      */
     fun weekAheadLine(
@@ -671,14 +672,14 @@ object BalanceRules {
         for (a in listOf(BalanceArea.FAMILY, BalanceArea.HEALTH, BalanceArea.YOURSELF)) {
             val target = targets[a] ?: a.defaultMin ?: continue
             val n = minutes.getValue(a)
-            if (n < target) parts += "${a.label.lowercase()} ${hours(n)} of ${hours(target)}"
+            if (n < target) parts += "${a.label} ${hours(n)} of ${hours(target)}"
         }
         val workTarget = targets[BalanceArea.WORK] ?: scheduledMin(work, weekStart)
         val workN = minutes.getValue(BalanceArea.WORK)
-        val workOver = (workTarget > 0 && workN > workTarget).takeIf { it }?.let { "work ${hours(workN - workTarget)} over" }
+        val workOver = (workTarget > 0 && workN > workTarget).takeIf { it }?.let { "Work ${hours(workN - workTarget)} over" }
         val head = if (next) "Balance as planned" else "Balance with what's planned"
         return if (parts.isEmpty()) {
-            listOfNotNull(head, "every target met", workOver ?: "work within your hours".takeIf { workTarget > 0 }).joinToString(" · ")
+            listOfNotNull(head, "Every target met", workOver ?: "Work within your hours".takeIf { workTarget > 0 }).joinToString(" · ")
         } else (listOf(head) + parts + listOfNotNull(workOver)).joinToString(" · ")
     }
 

@@ -555,22 +555,26 @@ struct CheckRingView: View {
     let began: Date?
     /// Shown done and still (a tick that stays ticked once its draw is over), whatever `began` says.
     var done: Bool = false
+    /// False draws it in the strong ink, for a choice beside a page's one gold thing (week 8, A15).
+    var gold: Bool = true
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
     var body: some View {
+        let ink = gold ? palette.accent : palette.textPrimary
+        let onInk = gold ? palette.onAccent : palette.background
         TimelineView(.animation(minimumInterval: nil, paused: done || began == nil || reduceMotion)) { context in
             let f = fraction(at: context.date)
             ZStack {
                 Circle().strokeBorder(palette.textTertiary, lineWidth: 1.5)
                 Circle()
                     .trim(from: 0, to: MotionMath.checkRingDegrees(f) / 360)
-                    .stroke(palette.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .stroke(ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(0.75)
-                Circle().fill(palette.accent.opacity(MotionMath.checkFill(f)))
+                Circle().fill(ink.opacity(MotionMath.checkFill(f)))
                 CheckMark()
                     .trim(from: 0, to: MotionMath.checkStroke(f))
-                    .stroke(palette.onAccent, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .stroke(onInk, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             }
         }
     }
@@ -592,13 +596,15 @@ struct CheckRingView: View {
 struct TickRingView: View {
     let done: Bool
     let palette: MekaPalette
+    /// False draws it in the strong ink (Week ahead's goals; week 8, A15).
+    var gold: Bool = true
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @State private var seen: Bool?
     @State private var began: Date?
     @State private var drawing = 0
 
     var body: some View {
-        CheckRingView(palette: palette, began: began, done: done && began == nil)
+        CheckRingView(palette: palette, began: began, done: done && began == nil, gold: gold)
             .scaleEffect(done || reduceMotion ? 1 : 0.9)
             .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.5), value: done)
             .onAppear { seen = done }

@@ -14,6 +14,9 @@ import SwiftUI
 /// Goals, properly, item 6: **Goals for the week** — click up to three open goals to make them the week's goals (Today's
 /// "This week: …" line and the face's goal ring); with three picked the rest dim until one is unpicked.
 ///
+/// Found and fixing, week 8, A15: "▶ Listen" is the sheet's one gold thing (`WeekAheadGold`). A line that needs a look
+/// says why under it in the calendar's amber; Family sync's dots and a picked goal's tick are in the page's ink.
+///
 /// Motion: the sheet scale-fades (system); the summary cross-fades as it changes; the days and the family sync stagger
 /// in 40 ms apart; Listen's label cross-fades to "■ Stop"; the heads-up's menu shows the choice made. A goal's
 /// tick ring draws its check as it's picked; the line above cross-fades; the rest dim (opacity) once three are picked.
@@ -34,7 +37,8 @@ struct WeekAheadSheet: View {
             if !v.spoken.isEmpty {
                 Button { toggleListen() } label: {
                     Text(speaker.speaking ? "■  Stop" : "▶  Listen")
-                        .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        .font(MekaType.itemMeta)
+                        .foregroundStyle(WeekAheadGold.shared.LISTEN_IS_GOLD ? palette.accent : palette.textPrimary)
                         .contentTransition(.opacity)
                 }
                 .buttonStyle(.borderless)
@@ -79,7 +83,8 @@ struct WeekAheadSheet: View {
                             ForEach(v.sync, id: \.self) { line in
                                 let parts = WeekAheadRules.shared.syncParts(line: line)
                                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                                    Circle().fill(palette.accent).frame(width: 6, height: 6)
+                                    Circle().fill(WeekAheadGold.shared.SYNC_DOT_IS_GOLD ? palette.accent : palette.textTertiary)
+                                        .frame(width: 6, height: 6)
                                     VStack(alignment: .leading, spacing: 0) {
                                         if let day = parts.day {
                                             Text(LoneWordGlue.shared.kept(line: day)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -171,7 +176,8 @@ struct WeekAheadSheet: View {
                 let next = !goal.picked
                 Button { model.pickWeekGoal(id, on: next) } label: {
                     HStack(spacing: MekaSpace.m) {
-                        TickRingView(done: goal.picked, palette: palette).frame(width: 18, height: 18)
+                        TickRingView(done: goal.picked, palette: palette, gold: WeekAheadGold.shared.PICK_IS_GOLD)
+                            .frame(width: 18, height: 18)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(goal.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                             Text(LoneWordGlue.shared.kept(line: goal.meta)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -270,8 +276,15 @@ private struct WeekAheadDayView: View {
                     Text(l.time ?? WeekAheadDayView.mark(l.kind)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                         .frame(width: 52, alignment: .leading)
                     // "… engineering leads / Harbour House", never "… the design / and engineering / leads · Harbour House".
-                    DotListText(text: l.text, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
-                        .foregroundStyle(l.lit ? palette.accent : palette.textPrimary)
+                    // Week 8, A15: what needs a look is amber, never gold; with a reason of its own only the reason is.
+                    VStack(alignment: .leading, spacing: 0) {
+                        DotListText(text: l.title, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })
+                            .foregroundStyle(l.lit && l.markLine == nil ? warning : palette.textPrimary)
+                        if let why = l.markLine {
+                            DotListText(text: why, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                                .foregroundStyle(warning)
+                        }
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(l.spoken)
@@ -281,6 +294,8 @@ private struct WeekAheadDayView: View {
             }
         }
     }
+
+    private var warning: Color { WeekAheadGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     /// The lead mark for a line with no time: school, money due, bins, birthdays and gifts, trips, email, parcels, the rest a dot.
     static func mark(_ kind: WeekAheadKind) -> String {
