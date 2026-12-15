@@ -41,6 +41,9 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
+import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
+import os.meka.core.domain.CalendarsGold
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.PhoneCalendarRules
 import os.meka.core.facade.MekaCore
@@ -84,11 +87,11 @@ internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier
                         style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = if (refused) Modifier.clickable(role = Role.Button) { openAppSettings(context) }.minTouch() else Modifier)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(PhoneCalendarRules.ALLOW, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        Text(PhoneCalendarRules.ALLOW, style = MekaType.itemMeta, color = calendarsInk(CalendarsGold.PHONE_ALLOW_IS_GOLD),
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) {
                                 haptics.tick()
                                 if (refused) openAppSettings(context) else runCatching { ask.launch(Manifest.permission.READ_CALENDAR) }
-                            }.minTouch().testTag("phone-calendars-allow"))
+                            }.semantics { litGold = CalendarsGold.PHONE_ALLOW_IS_GOLD }.minTouch().testTag("phone-calendars-allow"))
                     }
                 }
             } else {

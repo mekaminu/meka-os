@@ -38,7 +38,10 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.CalendarsPane
 import os.meka.android.today.CALENDARS_CONNECT_SHEET_TAG
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
+import os.meka.android.ask.LIFE_ADD_QUIET_TAG
 import os.meka.android.ask.LIFE_EMPTY_TAG
+import os.meka.android.ask.LitGoldKey
 import os.meka.core.domain.CalendarsPageRules
 import os.meka.core.domain.LifePageRules
 import os.meka.android.today.WEATHER_HINT
@@ -251,6 +254,7 @@ class CalendarsScreensTest {
                 useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a weather line sends him to About you")
         ScreenShots.assertEachOneLine(compose, name, list.map { it.title } + CalendarAccessAction.entries.map { it.label } + "Reconnect")
         ScreenShots.assertReadable(compose, name, list.map { it.title }, mustShow = false)
+        assertOneGold(name, list)
         providerNeverAlone(name, core)
         // Walk-through 2026-11-02 A9: ON TODAY's rows, their On pills, Rename and Refresh are whole targets.
         // Walk-through 2026-12-01 A21: every tap on Calendars, worded or not, takes a whole 48 dp target.
@@ -308,6 +312,25 @@ class CalendarsScreensTest {
             }
         }
         return core
+    }
+
+    /**
+     * Found and fixing, week 8, A15: one gold thing (core CalendarsGold): the first ended sign-in's Reconnect, with + Add
+     * outlined, else + Add, else the empty card's button. Close, Refresh, the phone's Allow and Where I am now's button
+     * at least are marked and in ink.
+     */
+    private fun assertOneGold(name: String, list: List<ConnectedAccount>) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val ended = list.count { it.needsReconnect }
+        val lit = SemanticsMatcher.expectValue(LitGoldKey, true)
+        if (count(lit) != (if (ended > 0) 1 else 0)) fail("$name: ${count(lit)} gold things beside the add with $ended sign-ins ended")
+        if (ended > 0 && count(lit and hasText("Reconnect")) != 1) fail("$name: the gold thing isn't Reconnect")
+        val goldAdd = count(hasTestTag(LIFE_ADD_GOLD_TAG))
+        val quietAdd = count(hasTestTag(LIFE_ADD_QUIET_TAG))
+        if (goldAdd != (if (list.isNotEmpty() && ended == 0) 1 else 0)) fail("$name: $goldAdd gold + Add with $ended of ${list.size} sign-ins ended")
+        if (quietAdd != (if (ended > 0) 1 else 0)) fail("$name: $quietAdd outlined + Add with $ended of ${list.size} sign-ins ended")
+        val ink = count(SemanticsMatcher.expectValue(LitGoldKey, false))
+        if (ink < 4) fail("$name: only $ink things on Calendars checked for gold")
     }
 
     /** Found and fixing, week 8, A9: with calendars connected, the title has its ⓘ and + Add (no empty card). */
@@ -558,5 +581,6 @@ class CalendarsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnTodayLight() { onTodayShot("cover-light-many-on-today", ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun byHand() { byHand(calendars("inner-dark-by-hand", Fill.ONE)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun connectByHand() { connectByHand(calendars("cover-dark-empty-connect", Fill.EMPTY, shot = false)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverOneLight() { calendars("cover-light-one", Fill.ONE, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun weatherByHand() { weatherByHand(calendars("cover-dark-weather-by-hand", Fill.EMPTY, shot = false)) }
 }

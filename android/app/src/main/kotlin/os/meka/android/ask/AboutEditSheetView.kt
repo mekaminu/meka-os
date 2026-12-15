@@ -69,7 +69,7 @@ const val ABOUT_EDIT_SHEET_TAG = "about-edit-sheet"
  * One About you line's sheet (walk-through week 5, A17: no open input boxes on a page): the line's name, a field
  * holding what's there with its short example, the fuller how-to or what the line is for, and Close · Clear · Save.
  * Save (or Done on the keyboard) hands [onSave] what's typed (a blank clears, as before); Clear hands it a blank.
- * [refusal] (the words couldn't be kept) shows in the accent and the sheet stays open with the words to fix.
+ * [refusal] (the words couldn't be kept) shows in the critical colour and the sheet stays open with the words to fix.
  *
  * Motion: rises over a fading scrim (reduced motion: a cross-fade); the refusal cross-fades in; the scrim, Close or
  * Back closes it.
@@ -143,7 +143,7 @@ internal fun AboutEditSheetView(
                     )
                 }
                 Crossfade(refusal, animationSpec = MekaMotion.appear(reduced), label = "about-sheet-refusal") { r ->
-                    if (r != null) Text(r, style = MekaType.caption, color = Meka.colors.accent)
+                    if (r != null) Text(r, style = MekaType.caption, color = Meka.colors.critical)
                 }
                 Text(os.meka.core.domain.LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -156,7 +156,8 @@ internal fun AboutEditSheetView(
                                 .minTouch().padding(horizontal = MekaSpace.m))
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
+                    // Found and fixing, week 8, A15: Save, once it can be tapped, is the sheet's one gold thing.
+                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.textPrimary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
                             .minTouch().padding(horizontal = MekaSpace.m))
                     Text(

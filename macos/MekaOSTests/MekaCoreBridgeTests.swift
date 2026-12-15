@@ -4138,6 +4138,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(bad.line, StudyImportRules.shared.NOT_READ)
         // Week 8, A15: Goals' one gold is the import card's Add while a readable course waits, else + New habit.
         XCTAssertTrue(GoalsPageGold.shared.importAddIsGold(offer: offer))
+        // Week 8, A15: Calendars' one gold, the first ended sign-in's Reconnect, else + Add.
+        XCTAssertTrue(CalendarsGold.shared.addIsGold(ended: 0))
+        XCTAssertFalse(CalendarsGold.shared.addIsGold(ended: 1))
+        XCTAssertTrue(CalendarsGold.shared.reconnectIsGold(endedBefore: 0))
+        XCTAssertFalse(CalendarsGold.shared.reconnectIsGold(endedBefore: 1))
+        XCTAssertFalse(CalendarsGold.shared.anyGoldBesideLead())
+        XCTAssertFalse(LifePageRules.shared.QUIET_ADD_IS_GOLD)
         XCTAssertFalse(GoalsPageGold.shared.newHabitIsGold(offer: offer))
         XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: bad))
         XCTAssertTrue(GoalsPageGold.shared.newHabitIsGold(offer: nil))

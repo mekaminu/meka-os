@@ -277,7 +277,8 @@ internal fun GoalAddSheetFrame(
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                     verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    Text(GoalAddRules.CLOSE, style = MekaType.metaStrong, color = Meka.colors.accent,
+                    // Found and fixing, week 8, A15: Save or Add, once it can be tapped, is the sheet's one gold thing.
+                    Text(GoalAddRules.CLOSE, style = MekaType.metaStrong, color = Meka.colors.textPrimary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
                             .minTouch().padding(horizontal = MekaSpace.m))
                     Text(

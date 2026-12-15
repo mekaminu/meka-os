@@ -49,6 +49,9 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.ask.AboutEditSheetView
 import os.meka.android.notify.NotifyChoiceRowView
+import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
+import os.meka.core.domain.CalendarsGold
 import os.meka.core.domain.NotifyChoiceRow
 import os.meka.core.domain.WeatherPlaceChoiceRules
 import os.meka.core.facade.MekaCore
@@ -63,7 +66,7 @@ internal const val WEATHER_HINT = "Home and work for Today's weather line, the b
  *
  * Walk-through week 5, A17 (and g4a 9): no open "Your town" boxes on the page. Home and Work are each one card row
  * ("Home" · "Bedford", "Work" · "Not set") with the forecast's line inside it under the town, cross-fading as the server follows
- * ("Finding “Bedford”…" → "Forecast for Bedford · from Open-Meteo"), lit in the accent colour when the name couldn't be
+ * ("Finding “Bedford”…" → "Forecast for Bedford · from Open-Meteo"), in the calendar's amber when the name couldn't be
  * found; with no place the line says what's shown, never "add it in About you" under the row that sets it. A tap opens
  * About you's edit sheet ([AboutEditSheetView]: rises over a fading scrim, reduced motion a cross-fade) holding the
  * town, what it's for and what's sent, and Close · Use About you's · Save; a name that can't be a town keeps the sheet
@@ -125,16 +128,17 @@ private fun PlaceRow(row: NotifyChoiceRow, line: String, lit: Boolean, key: Stri
             label = "place-line-$key",
         ) { l ->
             Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.caption,
-                color = if (lit) Meka.colors.accent else Meka.colors.textTertiary)
+                color = calendarsWarning(lit, Meka.colors.textTertiary),
+                modifier = Modifier.semantics { litGold = lit && CalendarsGold.WARNING_IS_GOLD })
         }
     }, onOpen = onOpen)
 }
 
 /**
  * "Where I am now" (Places item 3): the switch, kept on this phone, off by default. Turn on asks Android for
- * approximate location (once; if refused, the line is lit "Needs location · tap to allow" and a tap opens MEKA's app
- * settings); Turn off forgets the last answer at once. The status line cross-fades and its colour blends to the
- * accent when it needs a look; the privacy words sit under it.
+ * approximate location (once; if refused, the line is amber, "Needs location · tap to allow" and a tap opens MEKA's app
+ * settings); Turn off forgets the last answer at once. The status line cross-fades and its colour blends to
+ * amber when it needs a look; the privacy words sit under it.
  */
 @Composable
 private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
@@ -155,7 +159,7 @@ private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
     }
     val view = core.hereSetting(on, permitted)
     val statusColor by animateColorAsState(
-        if (view.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "here-status",
+        calendarsWarning(view.lit, Meka.colors.textSecondary), MekaMotion.appear(reduced), label = "here-status",
     )
     val shape = RoundedCornerShape(MekaRadius.m)
     Column(
@@ -192,8 +196,8 @@ private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(view.actionLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+                Text(view.actionLabel, style = MekaType.itemMeta, color = calendarsInk(CalendarsGold.WEATHER_BUTTON_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = CalendarsGold.WEATHER_BUTTON_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
                         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
             }
         }

@@ -5,7 +5,7 @@ import SwiftUI
 /// another, and **Work** (Places item 2), About you's work unless he types another (rule 13: no place in the code); on office days Today's weather line and the brief
 /// say both, and the Day ring's rain follows where he'll be. Return saves a field (a name that can't be a town says
 /// so); a changed name also saves when the sheet closes (typing is never lost). The line under each cross-fades as the
-/// server follows ("Finding “Bedford”…" → "Forecast for Bedford · from Open-Meteo"), in the accent colour when the name
+/// server follows ("Finding “Bedford”…" → "Forecast for Bedford · from Open-Meteo"), in the calendar's amber when the name
 /// couldn't be found. Synced. The Mac keeps its fields (a simpler layout, as About you's); the Fold's Home and Work
 /// are rows opening a sheet (walk-through week 5, A17), and both read the core's lines and labels.
 struct WeatherPlaceSection: View {
@@ -51,6 +51,8 @@ private struct PlaceField: View {
     @State private var text = ""
     @State private var bad = false
 
+    /// A line that needs a look: the calendar's amber, as Week ahead's (`CalendarsGold.WARNING_IS_GOLD`).
+    private var warning: Color { CalendarsGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
     private var savedName: String { choice?.name ?? fallback }
     private var line: String {
         if bad { return WeatherPlaceChoiceRules.shared.BAD }
@@ -79,11 +81,11 @@ private struct PlaceField: View {
                         text = fallback
                         store("")
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.calendarsInk(CalendarsGold.shared.WEATHER_BUTTON_IS_GOLD))
                 }
             }
             Text(line).font(MekaType.caption)
-                .foregroundStyle(bad ? palette.critical : (choice?.lit == true ? palette.accent : palette.textTertiary))
+                .foregroundStyle(bad ? palette.critical : (choice?.lit == true ? warning : palette.textTertiary))
                 .id(line).transition(.opacity)
         }
         // Found and fixing week 8, A13 (g4b 8): the place, its field and the forecast's line are one card.

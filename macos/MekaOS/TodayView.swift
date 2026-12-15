@@ -984,6 +984,8 @@ struct TaskRow: View {
 /// Connected calendars. Connecting opens the provider's own sign-in page in the browser; MEKA OS never sees the
 /// password. The list refreshes whenever the app becomes active again (i.e. when the owner returns from the browser).
 /// Connected calendars and feeds; opened from Today's header or Ask's More list (sheet lives on the shell).
+/// Found and fixing, week 8, A15: one gold thing (`CalendarsGold`), the first ended sign-in's Reconnect, else + Add or
+/// the empty card's button; everything else is in ink.
 struct CalendarsSheet: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -996,9 +998,13 @@ struct CalendarsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             let rules = CalendarsPageRules.shared
+            let gold = CalendarsGold.shared
+            let ended = (model.accounts ?? []).filter { $0.needsReconnect }.count
+            let firstEnded = (model.accounts ?? []).firstIndex { $0.needsReconnect }
             LifePageHeader(
                 title: rules.TITLE, info: rules.info(anyEditable: (model.accounts ?? []).contains { $0.canEdit }),
                 palette: palette, infoOpen: $infoOpen,
+                quietAdd: !gold.addIsGold(ended: Int32(ended)),
                 emptyCardAdds: model.accounts.map { rules.emptyCardAdds(connected: Int32($0.count)) } ?? false,
                 onAdd: { MekaHaptics.tick(); connecting = true }
             )
@@ -1025,7 +1031,7 @@ struct CalendarsSheet: View {
                             // Calendar editing: read-only or editing allowed; the line cross-fades as it changes.
                             if let line = a.editingShown {
                                 Text(line).font(MekaType.caption)
-                                    .foregroundStyle(a.canEdit ? palette.accent : palette.textTertiary)
+                                    .foregroundStyle(a.canEdit ? palette.calendarsInk(gold.EDITING_LINE_IS_GOLD) : palette.textTertiary)
                                     .contentTransition(.opacity)
                             }
                         }
@@ -1035,6 +1041,8 @@ struct CalendarsSheet: View {
                             Button("Reconnect") {
                                 Task { await model.connectCalendar(provider, editing: CalendarAccessRules.shared.reconnectAsksEditing(canEdit: canEdit)) }
                             }
+                            .buttonStyle(MekaPressStyle())
+                            .foregroundStyle(palette.calendarsInk(gold.reconnectIsGold(endedBefore: i == firstEnded ? 0 : 1)))
                         }
                         if let action = a.editingAction {
                             Button(action.label) {
@@ -1046,7 +1054,7 @@ struct CalendarsSheet: View {
                                 }
                             }
                             .buttonStyle(MekaPressStyle())
-                            .foregroundStyle(canEdit ? palette.textSecondary : palette.accent)
+                            .foregroundStyle(canEdit ? palette.textSecondary : palette.calendarsInk(gold.EDITING_IS_GOLD))
                         }
                     }
                     .padding(MekaSpace.m)
@@ -1098,6 +1106,11 @@ struct CalendarsSheet: View {
             }
         }
     }
+}
+
+extension MekaPalette {
+    /// The accent where `CalendarsGold` says gold, else the page's strong ink.
+    func calendarsInk(_ gold: Bool) -> Color { gold ? accent : textPrimary }
 }
 
 /// "Plan my day": tasks fitted around events and fixtures, as a suggestion applied only on request.
@@ -1763,7 +1776,8 @@ private struct CalendarOnTodayRow: View {
                         MekaHaptics.tick()
                         renaming = true
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption)
+                    .foregroundStyle(palette.calendarsInk(CalendarsGold.shared.RENAME_IS_GOLD))
                     .accessibilityLabel(CalendarRenameRules.shared.title(c: choice))
                 }
             }

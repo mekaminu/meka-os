@@ -94,6 +94,9 @@ object LifePageRules {
      */
     fun addIsGold(blank: Boolean): Boolean = !blank
 
+    /** A + Add that has stepped back ([addIsGold] false): its outline and words are in ink, not gold (week 8, A15). */
+    const val QUIET_ADD_IS_GOLD = false
+
     /**
      * Whether the header's + Add is drawn (walk-through 2026-12-06 A15: Errands, Emergency, Dinners, Gifts, Kids, Facts,
      * Appointments, Trips and Life admin, blank, offered the outlined + Add beside the empty card's "Add an errand" /

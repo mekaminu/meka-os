@@ -60,8 +60,8 @@ struct LifePageHeader: View {
     }
 }
 
-/// A page's + Add pill: gold, or outlined in gold when `quiet` (walk-through 2026-12-01 A16: a blank page's empty card
-/// already holds the one gold button). The fill and text blend between the two (a cross-fade under Reduce Motion).
+/// A page's + Add pill: gold, or outlined in ink when `quiet` (walk-through 2026-12-01 A16: something else on the page
+/// already holds the one gold button; `LifePageRules.QUIET_ADD_IS_GOLD`). The fill and text blend between the two (a cross-fade under Reduce Motion).
 struct LifeAddButton: View {
     let quiet: Bool
     let palette: MekaPalette
@@ -70,11 +70,12 @@ struct LifeAddButton: View {
 
     var body: some View {
         let gold = LifePageRules.shared.addIsGold(blank: quiet)
+        let quietInk = LifePageRules.shared.QUIET_ADD_IS_GOLD ? palette.accent : palette.textPrimary
         Button(action: action) {
-            Text(LifePageRules.shared.ADD).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : palette.accent)
+            Text(LifePageRules.shared.ADD).font(MekaType.captionStrong).foregroundStyle(gold ? palette.onAccent : quietInk)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(Capsule().fill(gold ? palette.accent : Color.clear))
-                .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                .overlay(Capsule().stroke(gold ? palette.accent : quietInk, lineWidth: 1))
                 .fixedSize()
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: gold)
         }
