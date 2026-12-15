@@ -465,7 +465,9 @@ class NewsScreensTest {
         until { uk() }
         if (!uk()) fail("$name: ticking UK didn't choose it")
         if (!sheetOpen()) fail("$name: a tick closed the Topics sheet (several may be picked)")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
+        // The sheet itself (the shot was of the page behind it). Week 8, A15: only Done is gold, every tick in ink.
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("news", name))
+        ScreenShots.assertChoiceSheetGold(compose, name, several = true)
         tick("UK")
         until { !uk() }
         if (uk()) fail("$name: a second tick left UK chosen")
@@ -528,6 +530,7 @@ class NewsScreensTest {
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
         until { sheetOpen() }
         if (!sheetOpen()) fail("$name: Following opened no sheet")
+        ScreenShots.assertChoiceSheetGold(compose, name)
         val line = NewsChoiceRules.followingSheet(core.newsPlace.value.follows).choices.first { it.label == "Arsenal" }.line
         // The sheet keeps a lone last word with its neighbour (a no-break space), so it is read with plain spaces.
         val reads = SemanticsMatcher("reads \"$line\"") { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.replace('\u00A0', ' ') == line }

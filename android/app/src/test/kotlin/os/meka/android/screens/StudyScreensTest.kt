@@ -336,6 +336,7 @@ class StudyScreensTest {
         val satLit = hasContentDescription(StudyPlanChoiceRules.slotsSheet(input).choices.single { it.name == "sat" }.spoken)
         until { compose.onAllNodes(satLit).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(satLit).assertIsSelected()
+        ScreenShots.assertChoiceSheetGold(compose, "study-times-sheet", several = true)
         compose.onNode(hasText("Done") and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG))).performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }
         assertTrue(!sheetOpen(), "Done left the times sheet open")

@@ -84,6 +84,25 @@ object ScreenShots {
         if (cards < 3) fail("$name: $cards cards on the task sheet, not When's, the notes' and the checklist's")
     }
 
+    /**
+     * Found and fixing, week 8, A15: the open choice sheet keeps one gold thing (core ChoiceSheetGold): the chosen
+     * choice's dot, or Done where [several] may be ticked; with nothing chosen, none. Every dot and the button are checked.
+     */
+    fun assertChoiceSheetGold(compose: ComposeContentTestRule, name: String, several: Boolean = false) {
+        val inSheet = hasAnyAncestor(hasTestTag(os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG))
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m and inSheet, useUnmergedTree = true).fetchSemanticsNodes().size
+        fun marked(gold: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold)
+        val chosen = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+        val rows = count(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+        if (rows == 0) fail("$name: no choices in the sheet")
+        val want = if (several || count(chosen) == 1) 1 else 0
+        val gold = count(marked(true))
+        if (gold != want) fail("$name: $gold gold things in the choice sheet, not $want")
+        val right = if (several) count(marked(true) and hasText("Done")) else count(marked(true) and hasAnyAncestor(chosen))
+        if (right != want) fail("$name: the sheet's gold isn't ${if (several) "Done" else "the chosen choice's dot"}")
+        if (count(marked(false)) != rows + 1 - want) fail("$name: ${count(marked(false))} of the sheet's $rows dots and its button checked and in ink")
+    }
+
     /** Whether a blank page's empty card (with its one button) is on screen. */
     fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size

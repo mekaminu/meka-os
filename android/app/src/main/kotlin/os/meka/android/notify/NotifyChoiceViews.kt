@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.lightCardEdge
@@ -56,6 +57,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.core.domain.ChoiceSheetGold
 import os.meka.core.domain.NotifyChoice
 import os.meka.core.domain.NotifyChoiceRow
 import os.meka.core.domain.NotifyChoiceSheet
@@ -163,6 +165,9 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
  * With [keepOpen] true for a choice (quiet hours' On, walk-through week 6 A17) a tap saves it and the sheet stays open;
  * [extra] draws under the choices (quiet hours' From and Until), so what the choice unfolds is set in the sheet.
  *
+ * Found and fixing, week 8, A15: one gold thing per sheet, the chosen choice's dot, or Done with [several]
+ * ([ChoiceSheetGold]); the names, Close and the other dots are in ink.
+ *
  * Motion: rises over a fading scrim (reduced motion: a cross-fade); the lit dot blends its colour; a choice gives a
  * tick haptic.
  */
@@ -205,7 +210,7 @@ internal fun NotifyChoiceSheetView(
             ) {
                 Text(LoneWordGlue.kept(sheet.title), style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 sheet.choices.forEach { c ->
-                    ChoiceRow(c, several) {
+                    ChoiceRow(c, several, ChoiceSheetGold.dotIsGold(sheet, c, several)) {
                         if (several) { haptics.tick(); onChoose(c.name) }
                         else {
                             if (!c.lit || chooseLit) { haptics.tick(); onChoose(c.name) }
@@ -217,8 +222,8 @@ internal fun NotifyChoiceSheetView(
                 Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    Text(if (several) "Done" else "Close", style = MekaType.metaStrong, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
+                    Text(if (several) "Done" else "Close", style = MekaType.metaStrong, color = sheetInk(ChoiceSheetGold.buttonIsGold(several)),
+                        modifier = Modifier.semantics { litGold = ChoiceSheetGold.buttonIsGold(several) }.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
                             .minTouch().padding(horizontal = MekaSpace.m))
                 }
             }
@@ -226,9 +231,13 @@ internal fun NotifyChoiceSheetView(
     }
 }
 
+/** The accent where [ChoiceSheetGold] says gold, else the sheet's strong ink. */
 @Composable
-private fun ChoiceRow(c: NotifyChoice, several: Boolean, onTap: () -> Unit) {
-    val dot by animateColorAsState(if (c.lit) Meka.colors.accent else Meka.colors.hairline, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-dot")
+private fun sheetInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+@Composable
+private fun ChoiceRow(c: NotifyChoice, several: Boolean, gold: Boolean, onTap: () -> Unit) {
+    val dot by animateColorAsState(if (c.lit) sheetInk(gold) else Meka.colors.hairline, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-dot")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = if (several) Role.Checkbox else Role.RadioButton, onClick = onTap)
@@ -238,9 +247,9 @@ private fun ChoiceRow(c: NotifyChoice, several: Boolean, onTap: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(c.label, style = MekaType.body, color = if (c.lit) Meka.colors.accent else Meka.colors.textPrimary)
+            Text(c.label, style = MekaType.body, color = sheetInk(c.lit && ChoiceSheetGold.NAME_IS_GOLD))
             Text(LoneWordGlue.kept(c.line), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
+        Box(Modifier.size(12.dp).clip(CircleShape).background(dot).semantics { litGold = gold })
     }
 }

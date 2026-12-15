@@ -279,6 +279,7 @@ class NotificationsScreensTest {
         if (compose.onAllNodes(hasContentDescription("Until 15 minutes later") and inSheet).fetchSemanticsNodes().isEmpty())
             fail("$name: quiet hours on didn't unfold From and Until in the sheet")
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("notifications", "cover-dark-quiet-sheet"))
+        ScreenShots.assertChoiceSheetGold(compose, "cover-dark-quiet-sheet")
 
         tap("Until 15 minutes later")
         until { core.notificationSettings.value.quiet.endMinute == 7 * 60 + 15 }
@@ -341,7 +342,16 @@ class NotificationsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyAllowed() { pane("cover-dark-many-allowed", Fill.MANY, allowed = true) }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() {
+        val core = pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT)
+        // Week 8, A15: the sheet in Light too, quiet hours on with their times: the chosen dot is its one gold thing.
+        val q = core.notificationSettings.value.quiet
+        compose.onAllNodes(hasContentDescription(NotifyQuietChoiceRules.quietRow(q.enabled, q.summary).spoken) and hasClickAction())[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        until { compose.onAllNodesWithTag("notify-quiet-times").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("notifications", "cover-light-quiet-sheet"))
+        ScreenShots.assertChoiceSheetGold(compose, "cover-light-quiet-sheet")
+    }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.EMPTY)) }
