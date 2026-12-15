@@ -549,6 +549,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/study/cover-dark-add-lessons.png](docs/screens/fold/study/cover-dark-add-lessons.png)
 - [fold/study/cover-dark-course.png](docs/screens/fold/study/cover-dark-course.png)
 - [fold/study/cover-dark-from-screenshot.png](docs/screens/fold/study/cover-dark-from-screenshot.png)
+- [fold/study/cover-dark-import-unread.png](docs/screens/fold/study/cover-dark-import-unread.png)
 - [fold/study/cover-dark-import.png](docs/screens/fold/study/cover-dark-import.png)
 - [fold/study/cover-dark-lesson-dragged.png](docs/screens/fold/study/cover-dark-lesson-dragged.png)
 - [fold/study/cover-dark-lesson-planned.png](docs/screens/fold/study/cover-dark-lesson-planned.png)
