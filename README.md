@@ -93,6 +93,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/calendar/week-cover-dark-many.png](docs/screens/fold/calendar/week-cover-dark-many.png)
 - [fold/calendar/week-inner-dark-many.png](docs/screens/fold/calendar/week-inner-dark-many.png)
 - [fold/calendar/week-inner-light-many.png](docs/screens/fold/calendar/week-inner-light-many.png)
+- [fold/calendars/cover-dark-connect-by-hand.png](docs/screens/fold/calendars/cover-dark-connect-by-hand.png)
 - [fold/calendars/cover-dark-empty.png](docs/screens/fold/calendars/cover-dark-empty.png)
 - [fold/calendars/cover-dark-many.png](docs/screens/fold/calendars/cover-dark-many.png)
 - [fold/calendars/cover-dark-one.png](docs/screens/fold/calendars/cover-dark-one.png)
