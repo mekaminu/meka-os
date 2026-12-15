@@ -439,7 +439,8 @@ private fun StoryRow(core: MekaCore, n: NewsItem, modifier: Modifier, open: () -
             .lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClickLabel = "Open story") { open() }
             .testTag(NEWS_STORY_TAG)
-            .padding(MekaSpace.m),
+            // 8 dp inside, so the picture sits evenly in its corner and "MIT Technology Review · 5 h ago" keeps one line on the cover.
+            .padding(MekaSpace.xs),
         verticalAlignment = Alignment.Top,
     ) {
         // Full news hub, slice 1: the strong ink (Barça's colour) while new, the quiet colour once read; the change blends.

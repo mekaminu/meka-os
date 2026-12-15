@@ -308,7 +308,7 @@ class NewsScreensTest {
         ScreenShots.assertShows(compose, name, "News")
         // Found and fixing, week 8, A15: Close (never "‹ Ask"), the help behind the title's ⓘ, stories in cards, one gold.
         ScreenShots.assertShows(compose, name, "Close")
-        if (compose.onAllNodes(hasText(NewsRules.INFO.take(20), substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        if (compose.onAllNodes(hasText(LifePageRules.shown(NewsRules.INFO)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             fail("$name: the help is open on the page")
         assertListGold(core, name, topicsOpen = !lanesInView)
         // Walk-through 2026-12-01 A21: every row, link, chip and arrow on screen takes a whole 48 dp tap.
@@ -576,7 +576,7 @@ class NewsScreensTest {
         val core = setUp(ThemeChoice.DARK, Fill.MANY)
         untilShows(name, core.newsPlace.value.items.first().title)
         untilPictures(core)
-        fun open() = compose.onAllNodes(hasText(NewsRules.INFO.take(20), substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        fun open() = compose.onAllNodes(hasText(LifePageRules.shown(NewsRules.INFO)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         tap(name, "ⓘ", hasContentDescription(LifePageRules.INFO_LABEL))
         until { open() }
         if (!open()) fail("$name: the ⓘ opened nothing")
