@@ -347,7 +347,7 @@ object LoneWordGlue {
         return out
     }
 
-    private val PART_SEP = Regex(" · |\n")
+    private val PART_SEP = Regex(" · | ?\n")
 
     /** "0% ends", "10% higher": a percentage and the word after it never part ("10% · a drop" stays free). */
     private val PERCENT = Regex("(?<=\\d%) (?=[A-Za-z])")
@@ -625,7 +625,8 @@ object EvenRows {
  * dots kept a line from starting with one, so the wrapped line ended on one instead). Laid with the screen's own
  * measure ([lineCount]: how many lines a text takes at the width it's drawn), the parts go on a line while they fit;
  * where one doesn't, the line breaks there with no dot at either end. A part of one word never goes down alone: the part
- * before it goes with it. A line that fits whole, or has no dot, reads as [glue] makes it. Non-AI, pure.
+ * before it goes with it. A part that starts a line starts it with a capital ([raised]). A line that fits whole, or has no
+ * dot, reads as [glue] makes it. Non-AI, pure.
  */
 object DotBreak {
     const val BREAK = "\n"
@@ -633,7 +634,33 @@ object DotBreak {
     const val SHORT_LAST = 10
     private val NBSP = LifeTileRules.GLUE[0]
 
-    fun laid(line: String, lineCount: (String) -> Int, glue: (String) -> String = LoneWordGlue::measured): String {
+    fun laid(line: String, lineCount: (String) -> Int, glue: (String) -> String = LoneWordGlue::measured): String =
+        raised(atDots(line, lineCount, glue), lineCount)
+
+    /** What a raised line's break is written as: the space hangs unseen at the line's end and lets [plain] undo the capital. */
+    private const val RAISED = " $BREAK"
+    private val RAISED_AT = Regex(" $BREAK(.)")
+    private val PLAIN_WORD = Regex("[a-z][a-z'’-]*[,:;!?]?")
+    private val ADDRESS = Regex("[a-z0-9]\\.[a-z]")
+
+    /**
+     * Found and fixing week 8, A14: with its dot gone, "Home insurance renews Thu 5 Nov / keep it, or look around first?"
+     * read as one sentence missing its mark. A part that starts a line starts it with a capital, "… Thu 5 Nov / Keep it, or
+     * look around first?", so each line reads as its own. Left alone: a line that itself starts small, a word that isn't
+     * plain small letters ("iPhone", "1 due") and a web address; and when the capital would cost a line.
+     */
+    private fun raised(laid: String, lineCount: (String) -> Int): String {
+        if (!laid.contains(BREAK) || laid.first().isLowerCase()) return laid
+        val lines = laid.split(BREAK)
+        val out = lines.drop(1).fold(lines[0]) { done, l ->
+            val part = l.substringBefore("$NBSP·")
+            if (PLAIN_WORD.matches(l.split(' ', NBSP).first()) && !ADDRESS.containsMatchIn(part)) done + RAISED + l.replaceFirstChar { it.uppercaseChar() }
+            else done + BREAK + l
+        }
+        return if (lineCount(out) > lineCount(laid)) laid else out
+    }
+
+    private fun atDots(line: String, lineCount: (String) -> Int, glue: (String) -> String): String {
         val whole = glue(line)
         val parts = DateGlue.plain(line).trimEnd().split(" · ").filter { it.isNotEmpty() }
         if (lineCount(whole) <= 1) return whole
@@ -701,7 +728,11 @@ object DotBreak {
     }
 
     /** [laid] read back as one plain line, for search, speech and a screen test that compares it with its line. */
-    fun plain(laid: String): String = DateGlue.plain(laid).replace(BREAK, " · ")
+    fun plain(laid: String): String =
+        RAISED_AT.replace(DateGlue.plain(laid)) { " · " + it.groupValues[1].lowercase() }.replace(BREAK, " · ")
+
+    /** [laid]'s lines as the reader sees them, in plain spaces, for a screen test. */
+    fun lines(laid: String): List<String> = DateGlue.plain(laid).split(BREAK).map { it.trimEnd() }
 
     /**
      * A glue for [laid] that keeps [line]'s own no-break spaces (walk-through 2026-11-22, A22: a Life page row's grey

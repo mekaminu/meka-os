@@ -104,7 +104,7 @@ class NeedsYouDecideScreensTest {
         val laid = compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_WHAT_TAG, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { textOf(it) }
         if (laid.size != 2) fail("$name: the cards' lines aren't laid at their dots (${laid.size})")
         val task = laid.firstOrNull { os.meka.core.domain.DotBreak.plain(it) == whats[1] } ?: fail("$name: the task card's line is missing")
-        val taskLines = task.split(os.meka.core.domain.DotBreak.BREAK).map { os.meka.core.domain.DateGlue.plain(it) }
+        val taskLines = os.meka.core.domain.DotBreak.lines(task)
         if (taskLines != listOf(whats[1]) && taskLines != listOf("Task: Check the algorithm", "Today"))
             fail("$name: the task card's line is laid as $taskLines, not at its dot")
         ScreenShots.assertNoDotEndingALine(compose, name, whats)

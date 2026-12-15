@@ -9398,3 +9398,14 @@ Quality gate (5) of "a quality gate so Meka stops being the tester", Sunday's ru
 
 **Slice 1 (2026-12-15).** Evidence, from the deploy notices: Business Gmail read, Personal Outlook's inbox counted, its Autopilot never reached its result, every account and loop after it silent until the next restart. Hazards found in the code: `Integrations.syncAccount` held a `synchronized` block across every network call while all loops ran on virtual threads (JDK 21 pins the carrier; a 256 CPU task has one or two); the JDK HttpClient's request timeout ends when the headers arrive, so a body that stops never times out; one account after another on one thread; no socket timeout on the database. Built: `LoopBoard` and `AccountRuns` (Background.kt), `HttpClient.sendWithin` (HttpWithin.kt) for every answer read whole, `Thread.ofPlatform().daemon()` in place of `Thread.ofVirtual()`, a `ReentrantLock` with a 60 s wait per account, `socketTimeout` 300 s, the wire's `Latest.loops`, the publisher's "Background reading" notice and its retries (2, 10, 30 s) on reads and uploads. A check never ended marks its account as unreachable until a later one gets through. Streamed answers (the AI's lines, attachments, recordings) keep their own handling. The core rules' patterns were timed against hostile text of a preview's length: none on the mail sorting path spins. Tests: BackgroundTest, ReleasePublisherTest, NotifyDiagnosticsCodecTest.
 Landed e930b8e, ci run 49464974630 green; deploy run 49466839210 read every account, the bank and travel times again (first good reads since 2026-12-09) and published the phone update.
+
+- **Week 8 A14 (2026-12-15), finished: a wrapped " · " line reads as lines (g7b 3, g1b 7, g6 8, g5b 6, g1a 12).** Confirmed in
+  the code: `DotBreak` lays a line at its dots and drops the dot where it breaks (A22, by design), so the next line began
+  in small letters and read as one sentence with its mark missing. All five named lines go through it, as do hundreds
+  more, so the rule changed rather than their words: `DotBreak.laid` now starts a part that begins a line with a capital.
+  Left alone: a line that itself starts small, a first word that isn't plain small letters ("iPhone", "1 due"), a web
+  address, and any capital that would cost an extra line. The raised break is written " \n", its space hanging unseen, so
+  `DotBreak.plain` gives speech, search and tests the line exactly as it was; new `DotBreak.lines` reads a laid line as
+  drawn. Needs you on the open Fold: a box's head keeps 4 dp above it and the right column's empty card didn't; both now
+  use `NEEDS_YOU_BOX_TOP`. Tests: DotBreakTest (+2, the old readings updated), LoneWordGlueTest, the Swift
+  DotListTextTests, Bedside and Needs you decide shots, and the two-columns shot fails if the cards' tops differ.

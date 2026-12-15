@@ -15,7 +15,7 @@ class DotBreakTest {
     private fun laidLines(text: String, width: Int): List<String> = text.split(DotBreak.BREAK).flatMap { para ->
         val out = mutableListOf<String>()
         var cur = ""
-        for (w in para.split(' ').flatMap { it.chunked(width) }) {
+        for (w in para.trimEnd(' ').split(' ').flatMap { it.chunked(width) }) {
             cur = when {
                 cur.isEmpty() -> w
                 cur.length + 1 + w.length <= width -> "$cur $w"
@@ -76,7 +76,7 @@ class DotBreakTest {
             val laid = DotBreak.laid(line, { laidLines(it, 36).size }, LoneWordGlue::kept)
             val got = laidLines(laid, 36).map { it.replace(nbsp, ' ') }
             assertTrue(got.size == 2, got.toString())
-            got.forEach { l -> assertFalse(DotBreak.dotEndsLine(l), l); l.split(" · ").forEach { assertTrue(it in line.split(" · "), "$line broke inside: $it") } }
+            got.forEach { l -> assertFalse(DotBreak.dotEndsLine(l), l); l.split(" · ").forEach { assertTrue(line.split(" · ").any { p -> p.equals(it, ignoreCase = true) }, "$line broke inside: $it") } }
             assertEquals(line, DotBreak.plain(laid))
         }
     }
@@ -85,7 +85,7 @@ class DotBreakTest {
         // Walk-through 2026-11-22, A22: the cover's Plan tomorrow read "Thu 22 Oct · nothing / planned yet".
         val line = "Thu 22 Oct · nothing planned yet"
         val got = laidLines(DotBreak.laid(line, { laidLines(it, 24).size }, LoneWordGlue::kept), 24).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("Thu 22 Oct", "nothing planned yet"), got)
+        assertEquals(listOf("Thu 22 Oct", "Nothing planned yet"), got)
     }
 
     @Test fun aOneWordPartNeverGoesDownAlone() {
@@ -109,7 +109,7 @@ class DotBreakTest {
         val got = laidLines(DotBreak.laid(line, { laidLines(it, 40).size }), 40).map { it.replace(nbsp, ' ') }
         assertTrue(got.size == 2, got.toString())
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
-        assertEquals("imported Wed 21 Oct", got.last())
+        assertEquals("Imported Wed 21 Oct", got.last())
     }
 
     @Test fun studysNextLessonBreaksAtItsDot() {
@@ -125,7 +125,7 @@ class DotBreakTest {
         val line = CalendarAccountRules.statusLine("bank_holidays", "GOV.UK · England and Wales", "ok", "Tue 20 Oct 17:15", "Bank holidays")
         assertEquals("GOV.UK · England and Wales · synced Tue 20 Oct 17:15", line)
         val got = laidLines(DotBreak.laid(line, { laidLines(it, 36).size }, LoneWordGlue::kept), 36).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("GOV.UK · England and Wales", "synced Tue 20 Oct 17:15"), got)
+        assertEquals(listOf("GOV.UK · England and Wales", "Synced Tue 20 Oct 17:15"), got)
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
     }
 
@@ -141,7 +141,7 @@ class DotBreakTest {
         // Walk-through 2026-11-22, A22: "Your 2 accounts aren't in it / yet · add their balances".
         val line = "Your 2 accounts aren't in it yet · add their balances"
         val got = lines(line, 34)
-        assertEquals(listOf("Your 2 accounts aren't in it yet", "add their balances"), got)
+        assertEquals(listOf("Your 2 accounts aren't in it yet", "Add their balances"), got)
     }
 
     @Test fun anAddressAndItsReadingLineBreakAtADot() {
@@ -149,9 +149,9 @@ class DotBreakTest {
         val address = "0x12ab…9f3c · $2,140.00 · 4% below this month's high · updated 14:02"
         val got = lines(address, 40)
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
-        assertEquals("updated 14:02", got.last())
+        assertEquals("Updated 14:02", got.last())
         val foot = "All time +$412.50 · updated 14:02"
-        assertEquals(listOf("All time +$412.50", "updated 14:02"), lines(foot, 24))
+        assertEquals(listOf("All time +$412.50", "Updated 14:02"), lines(foot, 24))
     }
 
     @Test fun healthsRowLinesBreakAtADot() {
@@ -160,10 +160,10 @@ class DotBreakTest {
         val kept: (String) -> String = LoneWordGlue::kept
         fun keptLines(line: String, width: Int) =
             laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("Off", "switch it on in Work mode"), keptLines("Off · switch it on in Work mode", 26))
+        assertEquals(listOf("Off", "Switch it on in Work mode"), keptLines("Off · switch it on in Work mode", 26))
         val expired = "Outlook sign-in expired · not updating since Wed 20 Oct"
         val got = keptLines(expired, 30)
-        assertEquals(listOf("Outlook sign-in expired", "not updating since Wed 20 Oct"), got)
+        assertEquals(listOf("Outlook sign-in expired", "Not updating since Wed 20 Oct"), got)
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
         assertEquals(expired, DotBreak.plain(DotBreak.laid(expired, { laidLines(it, 30).size }, kept)))
     }
@@ -174,7 +174,7 @@ class DotBreakTest {
         val kept: (String) -> String = LoneWordGlue::kept
         val hint = DayListBoardRules.HINT
         val got = laidLines(DotBreak.laid(hint, { laidLines(it, 45).size }, kept), 45).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("Tap a task to move it to another day", "hold its ≡ to reorder"), got)
+        assertEquals(listOf("Tap a task to move it to another day", "Hold its ≡ to reorder"), got)
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
         assertEquals(hint, DotBreak.plain(DotBreak.laid(hint, { laidLines(it, 45).size }, kept)))
     }
@@ -185,7 +185,7 @@ class DotBreakTest {
         val kept: (String) -> String = LoneWordGlue::measured
         for (hint in listOf(NeedsYouOpenRules.HINT, NeedsYouOpenRules.HINT_MAC)) {
             val got = laidLines(DotBreak.laid(hint, { laidLines(it, 40).size }, kept), 40).map { it.replace(nbsp, ' ') }
-            assertEquals(hint.split(" · "), got)
+            assertEquals(hint.split(" · ").map { it.replaceFirstChar(Char::uppercaseChar) }, got)
             got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
             assertEquals(hint, DotBreak.plain(DotBreak.laid(hint, { laidLines(it, 40).size }, kept)))
         }
@@ -224,8 +224,8 @@ class DotBreakTest {
             laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
         val what = "Task: Check the algorithm · Today"
         assertEquals(listOf("Task: Check the algorithm", "Today"), laidAt(what, 28))
-        assertEquals(listOf("1 renewal due", "from your lists"), laidAt(NeedsYouGroupRules.listsLead("1 renewal due"), 20))
-        assertEquals(listOf("Ten-minute inbox", "one at a time"), laidAt(NeedsYouGroupRules.MAIL_LEAD, 24))
+        assertEquals(listOf("1 renewal due", "From your lists"), laidAt(NeedsYouGroupRules.listsLead("1 renewal due"), 20))
+        assertEquals(listOf("Ten-minute inbox", "One at a time"), laidAt(NeedsYouGroupRules.MAIL_LEAD, 24))
         for ((line, width) in listOf(what to 28, NeedsYouGroupRules.MAIL_LEAD to 24)) {
             laidAt(line, width).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(it.trimStart().startsWith("·"), it) }
             assertEquals(line, DotBreak.plain(DotBreak.laid(line, { laidLines(it, width).size }, kept)))
@@ -263,10 +263,10 @@ class DotBreakTest {
         // glue held each later part to the one before). Laid at their dots each part keeps a line of its own.
         val kept: (String) -> String = LoneWordGlue::kept
         val empty = laidLines(DotBreak.laid(ObiJobRules.EMPTY, { laidLines(it, 50).size }, kept), 50).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("Nothing asked yet", "try “find someone to service the boiler”"), empty)
+        assertEquals(listOf("Nothing asked yet", "Try “find someone to service the boiler”"), empty)
         val need = "Home insurance renews Thu 5 Nov · keep it, or look around first?"
         val got = laidLines(DotBreak.laid(need, { laidLines(it, 33).size }, kept), 33).map { it.replace(nbsp, ' ') }
-        assertEquals(listOf("Home insurance renews Thu 5 Nov", "keep it, or look around first?"), got)
+        assertEquals(listOf("Home insurance renews Thu 5 Nov", "Keep it, or look around first?"), got)
         (empty + got).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.alone(it), it) }
         assertEquals(need, DotBreak.plain(DotBreak.laid(need, { laidLines(it, 33).size }, kept)))
     }
@@ -278,7 +278,7 @@ class DotBreakTest {
         val kept: (String) -> String = LoneWordGlue::kept
         fun laidAt(s: String, w: Int) = laidLines(DotBreak.laid(s, { laidLines(it, w).size }, kept), w).map { it.replace(nbsp, ' ') }
         val birthday = "Sam's birthday · Sun 25 Oct · in 4 days · no gift ideas yet"
-        assertEquals(listOf("Sam's birthday · Sun 25 Oct", "in 4 days · no gift ideas yet"), laidAt(birthday, 36))
+        assertEquals(listOf("Sam's birthday · Sun 25 Oct", "In 4 days · no gift ideas yet"), laidAt(birthday, 36))
         val keeping = "Keeping 2 birthdays and anniversaries · next: Sam's birthday, Tue 3 Nov · in 13 days"
         val k = laidAt(keeping, 44)
         assertTrue(k.any { it.contains("in 13 days") }, k.toString())
@@ -345,5 +345,34 @@ class DotBreakTest {
         assertEquals("A forecast needs two whole months of statements", got.first())
         got.forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(LoneWordGlue.dotStartsLine(it), it) }
         assertEquals(MoneyForecast.NOT_READY, DotBreak.plain(DotBreak.laid(MoneyForecast.NOT_READY, { laidLines(it, 48).size })))
+    }
+
+    @Test fun aPartThatStartsALineStartsItWithACapital() {
+        // Found and fixing week 8, A14: with the dot gone, "… renews Thu 5 Nov / keep it, or look around first?" and "Work …
+        // leave 07:40 / home about 16:50" read as one sentence missing its mark; each line now reads as its own.
+        val work = "Work 09:00–15:30 · leave 07:40 · home about 16:50"
+        assertEquals(listOf("Work 09:00–15:30 · leave 07:40", "Home about 16:50"), lines(work, 34).map { it.trimEnd() })
+        val laid = DotBreak.laid(work, { laidLines(it, 34).size })
+        assertEquals(listOf("Work 09:00–15:30 · leave 07:40", "Home about 16:50"), DotBreak.lines(laid))
+        // Read out, searched or compared, it is still the plain line; where it fits, nothing changes.
+        assertEquals(work, DotBreak.plain(laid))
+        assertEquals(LoneWordGlue.measured(work), DotBreak.laid(work, { laidLines(it, 80).size }))
+    }
+
+    @Test fun aCapitalIsNeverPutWhereItDoesNotBelong() {
+        fun at(line: String, width: Int): List<String> {
+            val laid = DotBreak.laid(line, { laidLines(it, width).size })
+            assertEquals(line, DotBreak.plain(laid))
+            return DotBreak.lines(laid)
+        }
+        // A web address, a name with its own capitals and a figure stay as they are.
+        assertEquals("shoes.example · Personal", at("Oakfield Shoes of Bedford · shoes.example · Personal", 28).last())
+        assertEquals("iPhone backup done", at("Photos from the summer · iPhone backup done", 24).last())
+        assertEquals("2 bills due", at("3 events and the match · 2 bills due", 24).last())
+        // A line that itself starts small stays small throughout.
+        assertEquals(listOf("due Thursday the fifth", "pay it online today"), at("due Thursday the fifth · pay it online today", 24))
+        // Never at the cost of a line: when the capital would wrap the part again, it stays small.
+        val wide: (String) -> Int = { t -> t.split(DotBreak.BREAK).map { l -> if (l.trimEnd().length > 24 || l.startsWith("K")) 2 else 1 }.sum() }
+        assertEquals("keep it for a year", DotBreak.lines(DotBreak.laid("Home insurance renews · keep it for a year", wide)).last())
     }
 }

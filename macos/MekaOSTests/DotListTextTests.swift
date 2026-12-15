@@ -166,7 +166,7 @@ final class DotListTextTests: XCTestCase {
     func testHealthLinesBreakAtADot() {
         let off = "Off · switch it on in Work mode"
         let a = DotListLayout.laid(off, width: 120, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
-        XCTAssertEqual(a.components(separatedBy: "\n").first.map { DotBreak.shared.plain(laid: $0) }, "Off", a)
+        XCTAssertEqual(DotBreak.shared.lines(laid: a), ["Off", "Switch it on in Work mode"], a)
         let expired = "Outlook sign-in expired · not updating since Wed 20 Oct"
         let b = DotListLayout.laid(expired, width: 150, size: 11, glue: { LoneWordGlue.shared.kept(line: $0) })
         for laid in [a, b] {
@@ -205,8 +205,9 @@ final class DotListTextTests: XCTestCase {
                                                    (NeedsYouGroupRules.shared.MAIL_LEAD, 100, 11)]
         for (line, width, size) in cases {
             let laid = DotListLayout.laid(line, width: width, size: size, glue: { LoneWordGlue.shared.kept(line: $0) })
-            let lines = laid.components(separatedBy: "\n").map { DateGlue.shared.plain(line: $0) }
-            XCTAssertEqual(lines, line.components(separatedBy: " · "), laid)
+            // Week 8, A14: the part that starts a line starts it with a capital ("One at a time").
+            let lines = DotBreak.shared.lines(laid: laid)
+            XCTAssertEqual(lines, line.components(separatedBy: " · ").map { (p: String) -> String in p.prefix(1).uppercased() + String(p.dropFirst()) }, laid)
             XCTAssertEqual(DotBreak.shared.plain(laid: laid), line)
         }
         XCTAssertFalse(DotListLayout.laid("Task: Check the algorithm · Today", width: 600, size: 13,

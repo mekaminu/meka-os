@@ -1488,7 +1488,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groupHead(
     if (!shows) return
     item(key = "group-${group.id}") {
         NeedsYouGroupHeadView(head(group), { toggle(group) },
-            Modifier.animateItem().padding(top = MekaSpace.xxs).appear(rememberAppearance(1 + group.ordinal, play)))
+            Modifier.animateItem().padding(top = NEEDS_YOU_BOX_TOP).appear(rememberAppearance(1 + group.ordinal, play)))
     }
 }
 

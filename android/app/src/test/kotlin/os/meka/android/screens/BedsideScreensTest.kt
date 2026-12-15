@@ -266,8 +266,8 @@ class BedsideScreensTest {
         val drawn = ScreenShots.texts(compose).firstOrNull { DotBreak.plain(it) == DateGlue.plain(line) } ?: return
         if (DotBreak.BREAK !in drawn) return
         val parts = DateGlue.plain(line).split(" · ").toSet()
-        drawn.split(DotBreak.BREAK).forEach { l ->
-            DateGlue.plain(l).split(" · ").forEach { if (it !in parts) fail("$name: \"$line\" broke inside \"$it\"") }
+        DotBreak.lines(drawn).forEach { l ->
+            l.split(" · ").forEach { if (parts.none { p -> p.equals(it, ignoreCase = true) }) fail("$name: \"$line\" broke inside \"$it\"") }
         }
     }
 

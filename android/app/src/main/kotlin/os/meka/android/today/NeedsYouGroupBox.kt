@@ -164,13 +164,19 @@ internal fun NeedsYouGroupBoxEnd(modifier: Modifier = Modifier) {
 /** The tag the screen tests find the open Fold's empty right column's card by (week 8, A13). */
 internal const val NEEDS_YOU_RIGHT_EMPTY_TAG = "needs-you-right-empty"
 
+/**
+ * The space a box's head keeps above it (parting it from the box before). The right column's empty card keeps the same, so
+ * the two columns' first cards start level (week 8, A14: the card sat 4 dp higher than To decide).
+ */
+internal val NEEDS_YOU_BOX_TOP = MekaSpace.xxs
+
 /** The open Fold's right column with nothing in it: its one quiet line in a card shaped as the left column's boxes. */
 @Composable
 internal fun NeedsYouRightEmptyCard(modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(MekaRadius.m)
     Text(
         NeedsYouLayoutRules.RIGHT_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-        modifier = modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
+        modifier = modifier.padding(top = NEEDS_YOU_BOX_TOP).fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
             .testTag(NEEDS_YOU_RIGHT_EMPTY_TAG).padding(MekaSpace.m),
     )
 }

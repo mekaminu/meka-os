@@ -446,6 +446,11 @@ class NeedsYouScreensTest {
         val emptyCard = compose.onAllNodes(hasTestTag(NEEDS_YOU_RIGHT_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
             ?: fail("$name: the right column's line isn't in a card")
         if (emptyCard.boundsInRoot.width < right.width * 0.8f) fail("$name: the right column's card is ${emptyCard.boundsInRoot.width} wide in a ${right.width} column")
+        // Week 8, A14: the two columns' first cards start level (the empty card sat 4 dp higher than To decide).
+        val decideTop = compose.onAllNodes(hasTestTag(NEEDS_YOU_GROUP_TAG) and hasContentDescription(NeedsYouGroup.DECIDE.title, substring = true),
+            useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.top ?: fail("$name: no To decide box")
+        if (kotlin.math.abs(decideTop - emptyCard.boundsInRoot.top) > 1f)
+            fail("$name: the right column's card starts at ${emptyCard.boundsInRoot.top}, To decide at $decideTop")
         tap(name, "Open", hasText(NeedsYouStackRules.buttonLabels(top)[1]))
         until { !shows(hasTestTag(NEEDS_YOU_COLUMNS_TAG)) }
         if (shows(hasTestTag(NEEDS_YOU_COLUMNS_TAG))) fail("$name: opening a task kept the two columns")

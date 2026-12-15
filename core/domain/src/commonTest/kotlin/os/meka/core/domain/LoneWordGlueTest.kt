@@ -96,7 +96,7 @@ class LoneWordGlueTest {
         // reads "Nothing ticked off today" over "some days are like that", no dot at either end.
         val line = ShutdownRules.NOTHING_DONE
         val laid = DotBreak.laid(line, { s -> s.split(DotBreak.BREAK).sumOf { (it.length + 29) / 30 } }, LoneWordGlue::partHeld)
-        assertEquals(listOf("Nothing ticked off today", "some days are like that"), laid.split(DotBreak.BREAK).map { DateGlue.plain(it) })
+        assertEquals(listOf("Nothing ticked off today", "Some days are like that"), DotBreak.lines(laid))
         assertEquals(line, DotBreak.plain(laid))
     }
 
