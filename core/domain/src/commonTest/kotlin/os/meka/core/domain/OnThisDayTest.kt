@@ -37,6 +37,14 @@ class OnThisDayTest {
         assertFalse(OnThisDayRules.isPhoto(photo("h", 2024, 10, 15, name = "funny.gif")))
     }
 
+    /** Week 8, A13: the offer is a card with a title, one line and two buttons, not a line with its button in the words. */
+    @Test
+    fun theOfferSaysWhatItDoesApartFromItsButtons() {
+        assertEquals("On this day", OnThisDayRules.OFFER)
+        assertFalse(OnThisDayRules.TURN_ON in OnThisDayRules.OFFER_LINE)
+        assertFalse(OnThisDayRules.ALLOW in OnThisDayRules.DENIED)
+    }
+
     @Test
     fun nothingFromThisDateMeansNoPhoto() {
         assertNull(OnThisDayRules.pick(listOf(photo("a", 2024, 10, 14), photo("b", 2026, 10, 15)), today))

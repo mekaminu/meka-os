@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -143,7 +144,11 @@ fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLett
 
 @Composable
 internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, onAction: () -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+    // Week 8, A13: a choice's lines are in its card, so the cards sit the page's own step apart; Mute keeps its gap.
+    Column(
+        modifier.fillMaxWidth().padding(top = if (SpeakUpChoiceRules.isChoice(s)) 0.dp else MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+    ) {
         // Walk-through week 6, A17: a choice's row names it, so only Mute has a heading (never "YOUR TRAIN" over "Your train").
         SpeakUpChoiceRules.heading(s)?.let { h ->
             Text(h.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
@@ -151,8 +156,11 @@ internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () ->
         // A choice is a row saying what's chosen, opening its sheet (walk-through week 5, A17).
         val row = SpeakUpChoiceRules.row(s)
         if (row != null) {
-            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true, onOpen = onOpen)
-            s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
+            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(speakRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
+                under = if (s.steps.isEmpty()) null else ({
+                    s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                }),
+                onOpen = onOpen)
         } else {
             // Walk-through week 6, A18: Mute is a card like the rows above it (its state, what it means and its one
             // button inside), not bare page text under its heading.

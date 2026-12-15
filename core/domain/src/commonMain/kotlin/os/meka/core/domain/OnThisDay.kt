@@ -52,11 +52,12 @@ object OnThisDayRules {
     const val HIDE = "Not this one"
     const val TURN_OFF = "Turn off"
     const val OPEN_HINT = "Opens in Gallery"
-    /** The offer on screen, one short line (quality gate slice 48: the full how-to took three lines on the cover screen). */
-    const val OFFER = "📷 On this day in past years · Turn on"
-    /** What TalkBack reads for the offer: the full how-to. */
-    const val OFFER_SPOKEN = "On this day: a photo from this date in past years, in the evening. Picked on this phone, never uploaded. Turn on"
-    const val OFFER_LABEL = "On this day photo"
+    /** The offer's card (week 8, A13): its title, what it does, and its two buttons side by side. */
+    const val OFFER = "On this day"
+    const val OFFER_LINE = "A photo from this date in past years, each evening. It never leaves this phone."
+    const val TURN_ON = "Turn on"
+    /** Without photo access: Android's photo prompt, or the app's page once it was refused. */
+    const val ALLOW = "Allow photos"
     const val NOT_NOW = "Not now"
     const val NONE = "No photos from this date in past years · it'll look again tomorrow"
     const val PARTIAL = "On this day can see only the photos you picked · allow all photos to have it look through the years"

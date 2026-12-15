@@ -57,20 +57,17 @@ struct SpeakUpSheet: View {
                                 .accessibilityAddTraits(.isHeader)
                         }
                         if let sheet = choices.sheet(s: s) {
-                            HStack(spacing: MekaSpace.xs) {
-                                Text(LoneWordGlue.shared.kept(line: s.label)).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                                Spacer(minLength: MekaSpace.xs)
+                            // Week 8, A13 (as the Fold's): what the choice means sits inside its card, not loose under it.
+                            SettingCard(title: s.label, palette: palette) {
                                 choiceMenu(sheet, s.label)
-                            }
-                            ForEach(s.steps, id: \.self) { step in
-                                Text(LoneWordGlue.shared.kept(line: step)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                            } lines: {
+                                ForEach(s.steps, id: \.self) { step in SettingLine(text: step, palette: palette) }
                             }
                         } else {
                             muteCard(s)
                         }
                     }
-                    .padding(.top, MekaSpace.m)
+                    .padding(.top, choices.heading(s: s) == nil ? 0 : MekaSpace.m)
                     .staggeredAppear(i + 1)
                 }
                 Text(LoneWordGlue.shared.kept(line: v.footer)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -147,5 +144,40 @@ struct SpeakUpSheet: View {
             let next = await model.speakUpAction(label)
             withAnimation(MekaMotion.themeBlend(reduced: reduceMotion)) { if let next { view = next } }
         }
+    }
+}
+
+/// A setting on one raised card (walk-through 2026-12-13, A13, the Fold's choice row with its lines inside): its name with
+/// what's chosen beside it, and the lines saying what it means under them, never loose on the sheet.
+struct SettingCard<Control: View, Lines: View>: View {
+    let title: String
+    let palette: MekaPalette
+    @ViewBuilder let control: () -> Control
+    @ViewBuilder let lines: () -> Lines
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+            HStack(spacing: MekaSpace.xs) {
+                Text(LoneWordGlue.shared.kept(line: title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                Spacer(minLength: MekaSpace.xs)
+                control()
+            }
+            lines()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+    }
+}
+
+/// A line inside a [SettingCard]: what the choice means.
+struct SettingLine: View {
+    let text: String
+    let palette: MekaPalette
+
+    var body: some View {
+        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

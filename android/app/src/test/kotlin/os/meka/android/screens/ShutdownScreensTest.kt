@@ -55,6 +55,8 @@ import os.meka.core.domain.Feeling
 import os.meka.core.domain.FeelingChoiceRules
 import os.meka.core.domain.ShutdownCardChoiceRules
 import os.meka.core.domain.ShutdownMoveChoiceRules
+import os.meka.android.today.ON_THIS_DAY_CARD_TAG
+import os.meka.android.today.SHUTDOWN_FEELING_CARD_TAG
 import os.meka.android.today.SHUTDOWN_MOVE_TAG
 import os.meka.android.today.SHUTDOWN_SECTION_CARD_TAG
 import os.meka.core.domain.MekaSchema
@@ -237,7 +239,7 @@ class ShutdownScreensTest {
             fail("$name: the wake alarm suggests ${LocalClock.formatMinute(w.suggestion!!.minute)} with tomorrow starting at ${p.first?.time}")
         val lines = listOfNotNull(
             v.doneCountLine, ShutdownCardChoiceRules.under(v.cardOff, v.onLeave), h.first, p.workLine, h.counts, p.weatherLine,
-            p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER,
+            p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER_LINE,
         ) + v.left.mapNotNull { it.line } + p.rows.mapNotNull { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         // Walk-through 2026-12-01, A20: the rows' titles wrapped freely ("Ring the school about the / trip"); laid for their
@@ -259,6 +261,7 @@ class ShutdownScreensTest {
         assertInCards(name, v)
         if (compose.onAllNodes(hasText(OnThisDayRules.OFFER), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
             ScreenShots.assertOneLine(compose, name, OnThisDayRules.OFFER)
+            assertInside(name, ON_THIS_DAY_CARD_TAG, listOf(OnThisDayRules.OFFER, OnThisDayRules.OFFER_LINE, OnThisDayRules.TURN_ON, OnThisDayRules.NOT_NOW))
         }
     }
 
@@ -325,6 +328,19 @@ class ShutdownScreensTest {
         if (seen == 0) fail("$name: none of Shut down's sections were on screen to check")
     }
 
+    /** Found and fixing week 8, A13: each of [words] sits inside the card tagged [card], never loose on the page. */
+    private fun assertInside(name: String, card: String, words: List<String>) {
+        val cards = compose.onAllNodes(hasTestTag(card), useUnmergedTree = true).fetchSemanticsNodes()
+        if (cards.size != 1) fail("$name: ${cards.size} \"$card\" cards, not one")
+        words.forEach { w ->
+            val says = SemanticsMatcher("reads \"$w\"") { n ->
+                n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.replace('\u00A0', ' ') == w
+            }
+            if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(card)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: \"$w\" isn't inside its card")
+        }
+    }
+
     /** Tomorrow's titles start close to their times (slice 47: a 92 dp column pushed them far right). */
     private fun assertTomorrowTimesClose(name: String, titles: List<String>) {
         titles.forEach { t ->
@@ -368,7 +384,7 @@ class ShutdownScreensTest {
         // Measured inside the text's own layout: the node also holds the button's padding (CI run 1143: 88 vs 136 dp).
         val right = l.size.width - l.getLineRight(0)
         if (kotlin.math.abs(left - right) > 4f) fail("$name: Shut down's label isn't centred (${dp(left).toInt()} dp left, ${dp(right).toInt()} dp right)")
-        val notNow = textNodes(OnThisDayRules.NOT_NOW).firstOrNull() ?: return
+        val notNow = compose.onAllNodes(hasTestTag(ON_THIS_DAY_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return
         // The label's node is the whole button (its padding included).
         val band = dp(button.boundsInRoot.top - notNow.boundsInRoot.bottom)
         // 24 dp above the item plus the list's 8 dp between items: 32 (slice 47 drew 64).
@@ -571,6 +587,7 @@ class ShutdownScreensTest {
         if (offered) until { textNodes(FeelingRules.LIGHTEN).isNotEmpty() }
         if (offered && compose.onAllNodes(hasText(FeelingRules.LIGHTEN) and SemanticsMatcher.expectValue(ShutdownGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: Lighten tomorrow isn't outlined")
+        if (offered) assertInside(name, SHUTDOWN_FEELING_CARD_TAG, listOf(FeelingRules.LIGHTEN, FeelingRules.LEAVE, FeelingRules.pickedLine(Feeling.TIRED)))
         assertOneGold(name, core.shutdownView.value.doneToday)
     }
 
@@ -585,7 +602,8 @@ class ShutdownScreensTest {
         val core = setUp(ThemeChoice.DARK, Fill.ONE)
         if (core.shutdownView.value.cardOff) fail("$name: the card starts off")
         listOf("Turn off", "Turn on").forEach { l ->
-            if (compose.onAllNodes(hasText(l), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a \"$l\" pill is still on the page")
+            // On this day's own Turn on sits in its card (week 8, A13).
+            if (compose.onAllNodes(hasText(l) and !hasAnyAncestor(hasTestTag(ON_THIS_DAY_CARD_TAG)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a \"$l\" pill is still on the page")
         }
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
         fun choose(label: String, off: Boolean) {

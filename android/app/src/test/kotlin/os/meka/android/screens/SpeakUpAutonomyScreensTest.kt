@@ -229,6 +229,17 @@ class SpeakUpAutonomyScreensTest {
         v.sections.filter { SpeakUpChoiceRules.isChoice(it) }.forEach { s ->
             if (ScreenShots.texts(compose).any { DateGlue.plain(it) == s.label.uppercase() }) fail("$name: \"${s.label.uppercase()}\" heads the row that names it")
         }
+        // Week 8, A13: what each choice means sits inside its card, not loose on the page under it.
+        v.sections.filter { SpeakUpChoiceRules.isChoice(it) }.forEach { s ->
+            s.steps.forEach { step ->
+                val says = SemanticsMatcher("reads \"$step\"") { n ->
+                    n.config.getOrNull(SemanticsProperties.Text)?.any { DateGlue.plain(it.text) == step } == true
+                }
+                if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(speakRowTag(s.label))), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+                    fail("$name: \"$step\" sits outside the ${s.label} card")
+                }
+            }
+        }
         val mute = v.sections.last()
         when (fill) {
             Fill.EMPTY -> {

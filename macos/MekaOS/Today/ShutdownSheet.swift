@@ -28,7 +28,8 @@ struct ShutdownSheet: View {
                         leftCard(v).staggeredAppear(1)
 
                         // Week board, item (11): how he feels; Tired or Stretched offers to lighten tomorrow.
-                        FeelingSection(palette: palette).padding(.top, MekaSpace.xs).staggeredAppear(2)
+                        // Week 8, A13: the row and its offer sit on one card like the sections round them.
+                        WeekAheadCard(palette: palette) { FeelingSection(palette: palette) }.staggeredAppear(2)
 
                         tomorrowCard(v).staggeredAppear(2)
                         // The smart wake alarm (Alarms, slice 1): confirm MEKA's suggestion or set your own.
@@ -484,7 +485,7 @@ struct FeelingSection: View {
             .help(LoneWordGlue.shared.kept(line: sheet.note))
             .accessibilityLabel(row.spoken)
         }
-        .frame(maxWidth: 360)
+        .frame(maxWidth: .infinity)
     }
 
     /// Walk-through 2026-12-01 A16 / 2026-12-06 A15: an offer (Lighten tomorrow) outlined in the hairline with its words
@@ -507,7 +508,7 @@ struct FeelingSection: View {
             Text(label).font(MekaType.caption)
                 .foregroundStyle(selected ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(selected ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(selected ? palette.accent : palette.surface)) // on the raised card (A13)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: selected)
         }
         .buttonStyle(MekaPressStyle())

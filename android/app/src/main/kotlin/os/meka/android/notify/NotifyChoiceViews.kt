@@ -68,24 +68,48 @@ const val NOTIFY_CHOICE_SHEET_TAG = "notify-choice-sheet"
  * left, what's chosen on the right ("Morning brief" · "Digest"), and ›; a tap opens [NotifyChoiceSheetView].
  * [raised] draws it on the raised surface, for a row inside a card (Habits' open habit). With [enabled] false it is
  * dimmed, without ›, and opens nothing. With [stacked] the value reads under the title (Reflect's questions), so a
- * long title keeps the row's width.
+ * long title keeps the row's width. With [under] the lines saying what the choice means sit inside the card, under the
+ * title (Speaking up, Obi's voice); a tap anywhere on the card opens the sheet.
  */
 @Composable
 internal fun NotifyChoiceRowView(
     row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, stacked: Boolean = false,
-    onOpen: () -> Unit,
+    under: (@Composable () -> Unit)? = null, onOpen: () -> Unit,
 ) {
     // Walk-through 2026-11-22, A22 (g5a 12): in Light a page-level choice row (Autonomy's Pause everything, Notifications'
     // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
     // draws the cards' 1 dp track edge in Light, none in Dark. A raised row sits inside a card that already has one.
     val shape = RoundedCornerShape(MekaRadius.m)
+    val card = modifier.fillMaxWidth().clip(shape).then(if (raised) Modifier else Modifier.lightCardEdge(shape))
+        .background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
+        .semantics(mergeDescendants = true) { contentDescription = row.spoken }
+    if (under == null) {
+        NotifyChoiceRowWords(row, card.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG), enabled, stacked)
+    } else {
+        // Found and fixing week 8, A13: what a choice means sits inside its card, not loose on the page under it. The
+        // lines are their own TalkBack stop, so the row still reads as its title and what's chosen.
+        Column(card.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG)) {
+            NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked)
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = MekaSpace.xxs).semantics(mergeDescendants = true) {}.testTag(NOTIFY_CHOICE_UNDER_TAG),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+            ) { under() }
+        }
+    }
+}
+
+/** The lines inside a choice row's card, under its title (week 8, A13), for the screen tests. */
+const val NOTIFY_CHOICE_UNDER_TAG = "notify-choice-under"
+
+/** A choice row's title line when lines follow it in the card: tight to them, the card itself being the 48 dp tap. */
+private val UNDER_ROW_MIN = 32.dp
+
+/** A choice row's words: the title, what's chosen, and ›. */
+@Composable
+private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabled: Boolean, stacked: Boolean) {
     Row(
-        modifier.fillMaxWidth().clip(shape).then(if (raised) Modifier else Modifier.lightCardEdge(shape))
-            .background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
-            .semantics(mergeDescendants = true) { contentDescription = row.spoken }
-            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
-            .testTag(NOTIFY_CHOICE_ROW_TAG),
+        modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

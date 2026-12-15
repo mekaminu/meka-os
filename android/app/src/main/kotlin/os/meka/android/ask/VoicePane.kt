@@ -297,6 +297,16 @@ const val VOICE_FACE_ROW_TAG = "voice-face-row"
 const val VOICE_MEMORY_ROW_TAG = "voice-memory-row"
 const val VOICE_MEMORY_LINE_TAG = "voice-memory-line"
 const val VOICE_LIVE_ROW_TAG = "voice-live-row"
+/** What Obi remembers' kept notes and Forget all, one card (week 8, A13), for the screen tests. */
+const val VOICE_NOTES_CARD_TAG = "voice-notes-card"
+
+/** A setting's card on Obi's voice page: its tag for the screen tests and the Light edge. */
+@Composable
+private fun Modifier.voiceRow(tag: String): Modifier = testTag(tag).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+
+/** A line inside a setting's card: what the choice means. */
+@Composable
+private fun VoiceLine(text: String) = Text(LoneWordGlue.kept(text), style = MekaType.caption, color = Meka.colors.textSecondary)
 
 internal data class VoiceScreen(
     val sir: Boolean?,
@@ -370,69 +380,74 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
         Text(VoicePickerRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.VOICE)).appear(rememberAppearance(0)))
         Text(LoneWordGlue.kept(VoicePickerRules.INTRO), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
+        // Found and fixing week 8, A13: each setting is one card, its row and the lines saying what it means, with no
+        // heading repeating the row ("FACE" over "Face") and nothing loose on the page between the cards.
         s.sir?.let { on ->
             // The companion, slice 3: how Navilife addresses him in Ask, Talk and Hello.
-            Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(CompanionRules.CALL_TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
-                // Walk-through week 5, A17: a row saying what's chosen, opening a sheet of the choices, not a chip row.
-                os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.callRow(on), Modifier.testTag(VOICE_CALL_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
-                ) { haptics.tick(); sheet = CompanionRules.CALL_TITLE }
-                Crossfade(on, animationSpec = MekaMotion.appear(reduced), label = "call-line") { now ->
-                    Text(LoneWordGlue.kept(CompanionRules.callLine(now)), style = MekaType.caption, color = Meka.colors.textTertiary)
-                }
-            }
+            // Walk-through week 5, A17: a row saying what's chosen, opening a sheet of the choices, not a chip row.
+            os.meka.android.notify.NotifyChoiceRowView(
+                VoiceChoiceRules.callRow(on), Modifier.appear(rememberAppearance(1)).voiceRow(VOICE_CALL_ROW_TAG), raised = true,
+                under = {
+                    Crossfade(on, animationSpec = MekaMotion.appear(reduced), label = "call-line") { now -> VoiceLine(CompanionRules.callLine(now)) }
+                },
+            ) { haptics.tick(); sheet = CompanionRules.CALL_TITLE }
         }
         // Obi's face, slice 3: Face On · Off (on by default); until the face's files are kept, a line says the orb stays.
-        Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            Text(os.meka.core.domain.FaceLook.SETTING_TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
-            os.meka.android.notify.NotifyChoiceRowView(
-                VoiceChoiceRules.faceRow(s.faceOn), Modifier.testTag(VOICE_FACE_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
-            ) { haptics.tick(); sheet = os.meka.core.domain.FaceLook.SETTING_TITLE }
-            if (!s.faceReady) Text(LoneWordGlue.kept(os.meka.core.domain.FaceLook.WAITING_LINE), style = MekaType.caption, color = Meka.colors.textTertiary)
-        }
+        os.meka.android.notify.NotifyChoiceRowView(
+            VoiceChoiceRules.faceRow(s.faceOn), Modifier.appear(rememberAppearance(1)).voiceRow(VOICE_FACE_ROW_TAG), raised = true,
+            under = if (s.faceReady) null else ({ VoiceLine(os.meka.core.domain.FaceLook.WAITING_LINE) }),
+        ) { haptics.tick(); sheet = os.meka.core.domain.FaceLook.SETTING_TITLE }
         s.remembers?.let { on ->
             // The companion, slice 5: what Navilife remembers of earlier chats, viewable and clearable.
-            Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(CompanionMemoryRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
-                os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.memoryRow(on), Modifier.testTag(VOICE_MEMORY_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
-                ) { haptics.tick(); sheet = CompanionMemoryRules.TITLE }
-                Crossfade(on to s.memoryRows, animationSpec = MekaMotion.appear(reduced), label = "memory") { (now, rows) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        // Walk-through 2026-11-22, A22 (g5a 14): where it wraps it breaks at its dot ("… where you left off
-                        // / 3 notes"), never "… pick up where you / left off · 3 notes" with room left on the line.
-                        os.meka.android.designsystem.DotListText(
-                            if (!now) CompanionMemoryRules.OFF_LINE else CompanionMemoryRules.onLine(rows.size),
-                            style = MekaType.caption, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept,
-                            modifier = Modifier.testTag(VOICE_MEMORY_LINE_TAG),
-                        )
-                        if (now && rows.isEmpty()) Text(CompanionMemoryRules.EMPTY, style = MekaType.caption, color = Meka.colors.textTertiary)
-                        rows.forEach { row -> Text(row, style = MekaType.body, color = Meka.colors.textPrimary) }
-                        if (rows.isNotEmpty()) {
-                            Text(CompanionMemoryRules.FORGET_ALL, style = MekaType.itemMeta, color = Meka.colors.accent,
-                                modifier = Modifier.clickable(role = Role.Button) { a.forgetAll() }.minTouch())
+            os.meka.android.notify.NotifyChoiceRowView(
+                VoiceChoiceRules.memoryRow(on), Modifier.appear(rememberAppearance(2)).voiceRow(VOICE_MEMORY_ROW_TAG), raised = true,
+                under = {
+                    Crossfade(on to s.memoryRows.size, animationSpec = MekaMotion.appear(reduced), label = "memory") { (now, count) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                            // Walk-through 2026-11-22, A22 (g5a 14): where it wraps it breaks at its dot ("… where you left off
+                            // / 3 notes"), never "… pick up where you / left off · 3 notes" with room left on the line.
+                            os.meka.android.designsystem.DotListText(
+                                if (!now) CompanionMemoryRules.OFF_LINE else CompanionMemoryRules.onLine(count),
+                                style = MekaType.caption, color = Meka.colors.textSecondary, glue = LoneWordGlue::kept,
+                                modifier = Modifier.testTag(VOICE_MEMORY_LINE_TAG),
+                            )
+                            if (now && count == 0) VoiceLine(CompanionMemoryRules.EMPTY)
                         }
+                    }
+                },
+            ) { haptics.tick(); sheet = CompanionMemoryRules.TITLE }
+            // The kept notes and Forget all in a card of their own; it cross-fades away when they're forgotten or off.
+            Crossfade(if (on) s.memoryRows else emptyList(), animationSpec = MekaMotion.appear(reduced), label = "memory-notes") { rows ->
+                if (rows.isNotEmpty()) {
+                    val shape = RoundedCornerShape(MekaRadius.m)
+                    Column(
+                        Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(VOICE_NOTES_CARD_TAG)
+                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                    ) {
+                        rows.forEach { row -> Text(LoneWordGlue.kept(row), style = MekaType.body, color = Meka.colors.textPrimary) }
+                        os.meka.android.designsystem.TouchPill(CompanionMemoryRules.FORGET_ALL, Meka.colors.surface, Meka.colors.textPrimary) { a.forgetAll() }
                     }
                 }
             }
         }
         s.live?.let { lv ->
             // Obi's Live mode, slice 2: real-time conversation on Gemini Live, off until he turns it on.
-            Column(Modifier.padding(vertical = MekaSpace.xs).appear(rememberAppearance(3)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(lv.title.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
-                Text(LoneWordGlue.kept(lv.intro), style = MekaType.caption, color = Meka.colors.textTertiary)
+            Column(Modifier.appear(rememberAppearance(3)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 // On · Off in its sheet, the same order as Face and Memory (walk-through A11).
                 os.meka.android.notify.NotifyChoiceRowView(
-                    VoiceChoiceRules.liveRow(lv.on), Modifier.testTag(VOICE_LIVE_ROW_TAG).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
+                    VoiceChoiceRules.liveRow(lv.on), Modifier.voiceRow(VOICE_LIVE_ROW_TAG), raised = true,
+                    under = {
+                        VoiceLine(lv.intro)
+                        Crossfade(lv.line to lv.meterLine, animationSpec = MekaMotion.appear(reduced), label = "live-line") { (line, meter) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                                VoiceLine(line)
+                                meter?.let { VoiceLine(it) }
+                            }
+                        }
+                        VoiceLine(lv.sharing)
+                    },
                 ) { haptics.tick(); sheet = os.meka.core.domain.LiveTalkRules.TITLE }
-                Crossfade(lv.line to lv.meterLine, animationSpec = MekaMotion.appear(reduced), label = "live-line") { (line, meter) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                        Text(LoneWordGlue.kept(line), style = MekaType.caption, color = if (lv.on) Meka.colors.accent else Meka.colors.textTertiary)
-                        meter?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
-                    }
-                }
-                Text(LoneWordGlue.kept(lv.sharing), style = MekaType.caption, color = Meka.colors.textTertiary)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = lv.showVoices,
                     enter = fadeIn(MekaMotion.appear(reduced)) + androidx.compose.animation.expandVertically(),

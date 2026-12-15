@@ -222,7 +222,7 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
         // On this day (Screenshots and photos, slice 4): a photo from this date in past years, picked on the phone.
         // Never in work hours: only once the evening has started (work's end, else 20:00).
         if (v.evening) item(key = "on-this-day") {
-            OnThisDaySection(Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(3)))
+            OnThisDaySection(Modifier.animateItem().appear(rememberAppearance(3)))
         }
 
         item(key = "shut") {
@@ -438,7 +438,7 @@ private fun ShutDownCheck(visible: Boolean, line: String) {
 }
 
 @Composable
-private fun ShutdownChip(label: String, onClick: () -> Unit) {
+internal fun ShutdownChip(label: String, onClick: () -> Unit) {
     Text(
         label, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 1,
         // Quality gate slice 47: the chip answers a 48 dp touch; the pill itself stays its drawn size.
@@ -492,7 +492,7 @@ private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = 
 
 /** Walk-through 2026-12-01 A16 / 2026-12-06 A15: an offer on Shut down (Lighten tomorrow) outlined in the hairline, never gold. */
 @Composable
-private fun OutlinedQuietChip(label: String, onClick: () -> Unit) {
+internal fun OutlinedQuietChip(label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.caption, color = shutOutlineWords(), maxLines = 1,
@@ -586,6 +586,8 @@ internal fun DailyReceiptLine(r: DailyReceipt, onOpen: () -> Unit, modifier: Mod
 
 internal const val DAILY_RECEIPT_TAG = "today-receipt"
 internal const val SHUTDOWN_FEELING_ROW_TAG = "shutdown-feeling-row"
+/** How are you feeling?'s offer, held line or what a tap did, in its card (week 8, A13), for the screen tests. */
+internal const val SHUTDOWN_FEELING_CARD_TAG = "shutdown-feeling-card"
 
 /**
  * "How are you feeling?" (Week board, item (11)): Good · Tired · Stretched, kept on this phone only for a week. Tired
@@ -633,7 +635,9 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
             exit = if (reduced) fadeOut(MekaMotion.appear(true)) else fadeOut(MekaMotion.appear(false)) + shrinkVertically(),
         ) {
             val o = offer
-            if (o != null) Column(Modifier.padding(top = MekaSpace.xs)) {
+            // Found and fixing week 8, A13: the offer, the held line and what a tap did are each a card like the page's
+            // others, not loose words between them.
+            if (o != null) ShutCard(Modifier.padding(top = MekaSpace.xs), SHUTDOWN_FEELING_CARD_TAG) {
                 Text(LoneWordGlue.kept(o.line), style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                 o.holdLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
                 Text(LoneWordGlue.kept(FeelingRules.pickedLine(o.feeling)), style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -679,7 +683,7 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
             exit = fadeOut(MekaMotion.appear(reduced)),
         ) {
             val line = held
-            if (line != null) Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+            if (line != null) ShutCard(Modifier.padding(top = MekaSpace.xs), SHUTDOWN_FEELING_CARD_TAG) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 Text(
                     AlertHoldRules.RESUME, style = MekaType.itemMeta, color = shutLinkInk(),
@@ -694,14 +698,14 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
                             }
                         }.minTouch().padding(horizontal = MekaSpace.xs),
                 )
-            }
+            } }
         }
         AnimatedContent(
             targetState = did,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "feeling-did",
         ) { line ->
-            if (line != null) Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+            if (line != null) ShutCard(Modifier.padding(top = MekaSpace.xs), SHUTDOWN_FEELING_CARD_TAG) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 undo?.let { u ->
                     Text(
@@ -719,7 +723,7 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
                             }.minTouch().padding(horizontal = MekaSpace.xs),
                     )
                 }
-            }
+            } }
         }
     }
 }

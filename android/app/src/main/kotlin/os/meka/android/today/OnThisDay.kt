@@ -56,7 +56,6 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
-import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.CivilDate
 import os.meka.core.domain.MemoryPhoto
@@ -167,9 +166,12 @@ private sealed interface Memory {
     data class Shown(val pick: OnThisDayPick, val uri: Uri, val image: ImageBitmap?) : Memory
 }
 
+/** On this day's card on Shut down (week 8, A13), for the screen tests. */
+internal const val ON_THIS_DAY_CARD_TAG = "on-this-day-card"
+
 /**
- * The shutdown pane's ON THIS DAY section. Off: one quiet line offering it (Turn on asks for photo access; Not now puts
- * it away for good). On: the photo (tap → Gallery), "3 years ago · Sun 15 Oct 2023", Another · Not this one · Turn off
+ * The shutdown pane's On this day card. Off: what it is with Turn on (asks for photo access) and Not now (puts it away
+ * for good). On: the photo (tap → Gallery), "3 years ago · Sun 15 Oct 2023", Another · Not this one · Turn off
  * and "Picked on this phone · never uploaded". Motion: the photo cross-fades in (and to the next on Another, with a
  * tick haptic); turning on gives a light haptic; reduced motion: the same cross-fades, shorter.
  */
@@ -221,30 +223,26 @@ internal fun OnThisDaySection(modifier: Modifier = Modifier) {
         memory = if (image == null) Memory.None else Memory.Shown(pick, uri, image)
     }
 
-    Column(modifier.fillMaxWidth()) {
+    // Found and fixing week 8, A13: the offer, the photo and every line about it sit in one card like the page's others
+    // (they were bare lines with "Not now" stranded under the first); with nothing to say there is no card at all.
+    if (!on && offerGone && note == null) return
+    ShutCard(modifier, ON_THIS_DAY_CARD_TAG) {
         when {
             !on && offerGone -> note?.let { Caption(it) }
             !on -> {
-                Text(
-                    LoneWordGlue.kept(if (refused) OnThisDayRules.DENIED else OnThisDayRules.OFFER),
-                    style = MekaType.caption, color = Meka.colors.textSecondary,
-                    // Quality gate slice 47: a 48 dp touch even when the offer fits one line (unfolded).
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Switch) { turnOn() }
-                        .semantics { contentDescription = if (refused) OnThisDayRules.DENIED else OnThisDayRules.OFFER_SPOKEN }
-                        .minTouch().padding(vertical = MekaSpace.xs),
-                )
-                Text(
-                    OnThisDayRules.NOT_NOW, style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clickable(role = Role.Button) {
+                Text(OnThisDayRules.OFFER, style = MekaType.body, color = Meka.colors.textPrimary)
+                Caption(if (refused) OnThisDayRules.DENIED else OnThisDayRules.OFFER_LINE)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    OutlinedQuietChip(if (refused) OnThisDayRules.ALLOW else OnThisDayRules.TURN_ON) { turnOn() }
+                    ShutdownChip(OnThisDayRules.NOT_NOW) {
                         haptics.tick(); OnThisDayStore.dismissOffer(context); offerGone = true
-                    }.minTouch(),
-                )
+                    }
+                }
             }
             access == ScreenshotWatch.Access.NONE -> {
-                Text(
-                    LoneWordGlue.kept(OnThisDayRules.DENIED), style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clickable(role = Role.Button) { turnOn() }.minTouch().padding(vertical = MekaSpace.xs),
-                )
+                Text(OnThisDayRules.OFFER, style = MekaType.body, color = Meka.colors.textPrimary)
+                Caption(OnThisDayRules.DENIED)
+                OutlinedQuietChip(OnThisDayRules.ALLOW) { turnOn() }
             }
             else -> {
                 SectionLabel(OnThisDayRules.LABEL)
@@ -280,10 +278,10 @@ internal fun OnThisDaySection(modifier: Modifier = Modifier) {
                 ) {
                     val shown = memory as? Memory.Shown
                     if (shown != null && shown.pick.ofCount > 1) {
-                        Chip(OnThisDayRules.ANOTHER) { haptics.tick(); index = shown.pick.index + 1 }
+                        ShutdownChip(OnThisDayRules.ANOTHER) { haptics.tick(); index = shown.pick.index + 1 }
                     }
                     if (shown != null) {
-                        Chip(OnThisDayRules.HIDE) {
+                        ShutdownChip(OnThisDayRules.HIDE) {
                             haptics.tick()
                             OnThisDayStore.hide(context, shown.pick.photo.id)
                             note = OnThisDayRules.HIDDEN
@@ -291,7 +289,7 @@ internal fun OnThisDaySection(modifier: Modifier = Modifier) {
                             hiddenCount++
                         }
                     }
-                    Chip(OnThisDayRules.TURN_OFF) {
+                    ShutdownChip(OnThisDayRules.TURN_OFF) {
                         haptics.tick(); OnThisDayStore.set(context, false); on = false
                         memory = Memory.Loading; photos = null; note = OnThisDayRules.TURNED_OFF
                     }
@@ -306,14 +304,5 @@ internal fun OnThisDaySection(modifier: Modifier = Modifier) {
 
 @Composable
 private fun Caption(text: String) {
-    Text(text, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xxs))
-}
-
-@Composable
-private fun Chip(label: String, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { onClick() }.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-    )
+    Text(LoneWordGlue.kept(text), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
 }

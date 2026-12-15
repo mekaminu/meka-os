@@ -10,7 +10,7 @@ mac_where: Ask → Daily → Shut down the day
 what: an evening moment: what got done, what carries over to tomorrow, tomorrow's first thing and the wake alarm.
 how: It comes as a card at work's end (20:00 on other days); open it and tap Shut down.
 tip: The wake alarm it suggests counts the commute and your time to get ready.
-tip: On the Fold it can end with a photo from this date in past years (On this day): Turn on at the bottom of the pane. The photo stays on the phone.
+tip: On the Fold it can end with a photo from this date in past years (On this day): tap Turn on in the On this day card near the bottom. The photo stays on the phone.
 tip: Before an office day, Tomorrow names your first train and when to leave for it ("First train · the 07:42 · leave by 07:32"), from the train you caught on recent mornings, with how it has run. It needs Home station and Time to the train in About you.
 tip: Not ready yet? Later on the card (or its heads-up) puts it off an hour, never past 23:00. Evening card at the foot of the pane says On or Off; tap it and choose Off to stop the evening card and its heads-up for good (the pane still opens from Ask → Daily); on annual leave days it doesn't come unless you open it.
 tip: Say "shut down the day" to Talk to open it. On the Galaxy Watch the evening shows "6 done · 2 left for tomorrow" with Shut down and Later.

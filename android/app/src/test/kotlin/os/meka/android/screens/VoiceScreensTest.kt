@@ -47,6 +47,7 @@ import os.meka.android.ask.VOICE_CALL_ROW_TAG
 import os.meka.android.ask.VOICE_FACE_ROW_TAG
 import os.meka.android.ask.VOICE_LIVE_ROW_TAG
 import os.meka.android.ask.VOICE_MEMORY_ROW_TAG
+import os.meka.android.ask.VOICE_NOTES_CARD_TAG
 import os.meka.core.domain.VoiceChoiceRules
 import os.meka.core.domain.LocalCalendar
 import os.meka.core.domain.ServerSpeedRules
@@ -244,6 +245,19 @@ class VoiceScreensTest {
             }
             ScreenShots.assertNoDotEndingALine(compose, name, listOf(memory))
         }
+        // Week 8, A13: the lines that say what a choice means, and the kept notes with Forget all, sit inside cards; no
+        // heading repeats the row that names it.
+        fun inside(tag: String, words: String) {
+            val says = SemanticsMatcher("reads \"$words\"") { n ->
+                n.config.getOrNull(SemanticsProperties.Text)?.any { DateGlue.plain(it.text) == words } == true
+            }
+            if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: \"$words\" sits outside its card ($tag)")
+        }
+        s.sir?.let { inside(VOICE_CALL_ROW_TAG, CompanionRules.callLine(it)) }
+        s.live?.let { lv -> listOfNotNull(lv.intro, lv.line, lv.meterLine, lv.sharing).forEach { inside(VOICE_LIVE_ROW_TAG, it) } }
+        if (s.remembers == true && s.memoryRows.isNotEmpty()) (s.memoryRows + CompanionMemoryRules.FORGET_ALL).forEach { inside(VOICE_NOTES_CARD_TAG, it) }
+        rows.forEach { r -> if (ScreenShots.texts(compose).any { DateGlue.plain(it) == r.title.uppercase() }) fail("$name: \"${r.title.uppercase()}\" heads the row that names it") }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value } + listOf("▶  Sample"))
         assertSamplePills(name)
         assertTouchTargets(name)

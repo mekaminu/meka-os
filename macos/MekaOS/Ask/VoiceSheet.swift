@@ -52,26 +52,23 @@ struct VoiceSheet: View {
     /// cross-fade; Reduce Motion: cross-fades.
     private func liveBlock(_ lv: LiveSettingsView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(lv.title.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textSecondary)
-            Text(lv.intro).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            // On · Off, the same order as Face and Memory (walk-through A11), in a menu (week 5, A17).
-            choiceMenu(choices.liveSheet(on: lv.on)) { name in
-                if let on = choices.liveNamed(on: lv.on, name: name) { model.setLiveOn(on.boolValue) }
-            }
-            .accessibilityLabel("Obi's Live mode")
-            Text(lv.line).font(MekaType.caption).foregroundStyle(lv.on ? palette.accent : palette.textTertiary)
-                .id(lv.line)
-                .transition(.opacity)
-                .fixedSize(horizontal: false, vertical: true)
-            if let meter = lv.meterLine {
-                Text(meter).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            // Week 8, A13 (as the Fold's): Live's row and every line about it sit on one card.
+            SettingCard(title: lv.title, palette: palette) {
+                // On · Off, the same order as Face and Memory (walk-through A11), in a menu (week 5, A17).
+                choiceMenu(choices.liveSheet(on: lv.on)) { name in
+                    if let on = choices.liveNamed(on: lv.on, name: name) { model.setLiveOn(on.boolValue) }
+                }
+                .accessibilityLabel("Obi's Live mode")
+            } lines: {
+                SettingLine(text: lv.intro, palette: palette)
+                SettingLine(text: lv.line, palette: palette)
+                    .id(lv.line)
                     .transition(.opacity)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let meter = lv.meterLine {
+                    SettingLine(text: meter, palette: palette).transition(.opacity)
+                }
+                SettingLine(text: lv.sharing, palette: palette)
             }
-            Text(lv.sharing).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             if lv.showVoices {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     Text(LiveTalkRules.shared.VOICE_TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
@@ -136,15 +133,16 @@ struct VoiceSheet: View {
     /// The companion, slice 3: how Navilife addresses him in Ask, Talk and Hello, by name or "sir", on every device.
     private var callMe: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(CompanionRules.shared.CALL_TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textSecondary)
-            choiceMenu(choices.callSheet(sir: model.callsSir)) { name in
-                if let sir = choices.callNamed(sir: model.callsSir, name: name) { model.setCallsSir(sir.boolValue) }
+            // Week 8, A13: each setting is one card, its name, what's chosen and the lines about it.
+            SettingCard(title: CompanionRules.shared.CALL_TITLE, palette: palette) {
+                choiceMenu(choices.callSheet(sir: model.callsSir)) { name in
+                    if let sir = choices.callNamed(sir: model.callsSir, name: name) { model.setCallsSir(sir.boolValue) }
+                }
+            } lines: {
+                SettingLine(text: CompanionRules.shared.callLine(sir: model.callsSir), palette: palette)
+                    .id(model.callsSir)
+                    .transition(.opacity)
             }
-            Text(CompanionRules.shared.callLine(sir: model.callsSir)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .id(model.callsSir)
-                .transition(.opacity)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, MekaSpace.xs)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.callsSir)
@@ -153,28 +151,40 @@ struct VoiceSheet: View {
     /// The companion, slice 5: what Navilife remembers of earlier chats, with Remember / Don't remember and Forget all.
     private var memory: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(CompanionMemoryRules.shared.TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textSecondary)
-            choiceMenu(choices.memorySheet(on: model.remembersChats)) { name in
-                if let on = choices.memoryNamed(on: model.remembersChats, name: name) { model.setRemembersChats(on.boolValue) }
-            }
-            // Walk-through 2026-11-22, A22: where it wraps it breaks at its dot ("… where you left off / 3 notes"), never
-            // "… pick up where you / left off · 3 notes" with room left on the line.
-            DotListText(text: model.remembersChats ? CompanionMemoryRules.shared.onLine(count: Int32(model.memoryRows.count)) : CompanionMemoryRules.shared.OFF_LINE,
-                        style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
-                .foregroundStyle(palette.textTertiary)
-            if model.remembersChats && model.memoryRows.isEmpty {
-                Text(CompanionMemoryRules.shared.EMPTY).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(model.memoryRows, id: \.self) { row in
-                Text(row).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
+            SettingCard(title: CompanionMemoryRules.shared.TITLE, palette: palette) {
+                choiceMenu(choices.memorySheet(on: model.remembersChats)) { name in
+                    if let on = choices.memoryNamed(on: model.remembersChats, name: name) { model.setRemembersChats(on.boolValue) }
+                }
+            } lines: {
+                // Walk-through 2026-11-22, A22: where it wraps it breaks at its dot ("… where you left off / 3 notes"), never
+                // "… pick up where you / left off · 3 notes" with room left on the line.
+                DotListText(text: model.remembersChats ? CompanionMemoryRules.shared.onLine(count: Int32(model.memoryRows.count)) : CompanionMemoryRules.shared.OFF_LINE,
+                            style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                    .foregroundStyle(palette.textSecondary)
+                if model.remembersChats && model.memoryRows.isEmpty {
+                    SettingLine(text: CompanionMemoryRules.shared.EMPTY, palette: palette)
+                }
             }
             if !model.memoryRows.isEmpty {
-                Button(CompanionMemoryRules.shared.FORGET_ALL) { model.forgetChats() }
-                    .buttonStyle(.link)
+                // The kept notes and Forget all in a card of their own (as the Fold's).
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                    ForEach(model.memoryRows, id: \.self) { row in
+                        Text(row).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .transition(.opacity)
+                    }
+                    Button(CompanionMemoryRules.shared.FORGET_ALL) { model.forgetChats() }
+                        .buttonStyle(MekaPressStyle())
+                        .font(MekaType.itemMeta)
+                        .foregroundStyle(palette.textPrimary)
+                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                        .background(palette.surface, in: Capsule())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .lightCardEdge(palette)
+                .transition(.opacity)
             }
         }
         .padding(.vertical, MekaSpace.xs)
@@ -187,18 +197,17 @@ struct VoiceSheet: View {
     private var face: some View {
         let store = MacFaceStore.shared
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(FaceLook.shared.SETTING_TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textSecondary)
-            choiceMenu(choices.faceSheet(on: store.on)) { name in
-                if let on = choices.faceNamed(on: store.on, name: name) {
-                    MekaHaptics.tick()
-                    store.setOn(on.boolValue)
+            SettingCard(title: FaceLook.shared.SETTING_TITLE, palette: palette) {
+                choiceMenu(choices.faceSheet(on: store.on)) { name in
+                    if let on = choices.faceNamed(on: store.on, name: name) {
+                        MekaHaptics.tick()
+                        store.setOn(on.boolValue)
+                    }
                 }
-            }
-            if !store.ready {
-                Text(FaceLook.shared.WAITING_LINE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
+            } lines: {
+                if !store.ready {
+                    SettingLine(text: FaceLook.shared.WAITING_LINE, palette: palette).transition(.opacity)
+                }
             }
         }
         .padding(.vertical, MekaSpace.xs)
