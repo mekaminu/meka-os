@@ -96,6 +96,8 @@ import os.meka.core.domain.GoalSettingChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.android.ask.litGold
+import os.meka.android.today.sheetChipFill
+import os.meka.android.today.sheetChipInk
 import os.meka.core.domain.Goals
 import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.HabitItem
@@ -961,20 +963,21 @@ internal fun Action(label: String, critical: Boolean = false, gold: Boolean = tr
 
 /** A label and its chips, wrapping onto more lines rather than sliding one off the edge (walk-through A11, News' "Football E"); [lit] marks the current one. */
 @Composable
-internal fun Chips(label: String?, options: List<Pair<String, Boolean>>, choose: (Int) -> Unit) {
+internal fun Chips(label: String?, options: List<Pair<String, Boolean>>, gold: Boolean = true, choose: (Int) -> Unit) {
     Column {
         label?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
         FlowRow(Modifier.padding(top = MekaSpace.xxs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            options.forEachIndexed { i, (text, lit) -> Chip(text, lit) { choose(i) } }
+            options.forEachIndexed { i, (text, lit) -> Chip(text, lit, gold) { choose(i) } }
         }
     }
 }
 
+/** [gold] false fills a chosen chip with the strong ink, on a page whose one gold is elsewhere (Fasting). */
 @Composable
-private fun Chip(label: String, lit: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "chip")
+private fun Chip(label: String, lit: Boolean, gold: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (lit) sheetChipFill(gold) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "chip")
     Text(
-        label, style = MekaType.caption, color = if (lit) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
+        label, style = MekaType.caption, color = if (lit) sheetChipInk(gold) else Meka.colors.textPrimary, maxLines = 1,
         // Walk-through 2026-11-22 A21: the chip is drawn as before, its tap a whole 48 dp in place.
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .semantics { selected = lit }

@@ -4145,6 +4145,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(CalendarsGold.shared.reconnectIsGold(endedBefore: 1))
         XCTAssertFalse(CalendarsGold.shared.anyGoldBesideLead())
         XCTAssertFalse(LifePageRules.shared.QUIET_ADD_IS_GOLD)
+        // Week 8, A15: Fasting's one gold, the ring while a fast runs, else Start fast.
+        XCTAssertTrue(FastingGold.shared.ringIsGold(fasting: true))
+        XCTAssertFalse(FastingGold.shared.mainIsGold(fasting: true))
+        XCTAssertTrue(FastingGold.shared.mainIsGold(fasting: false))
+        XCTAssertFalse(FastingGold.shared.anyGoldBesideLead())
         XCTAssertFalse(GoalsPageGold.shared.habitAddIsGold(offer: offer))
         XCTAssertTrue(GoalsPageGold.shared.habitAddIsGold(offer: bad))
         XCTAssertTrue(GoalsPageGold.shared.habitAddIsGold(offer: nil))

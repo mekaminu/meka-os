@@ -20,15 +20,15 @@ data class FastingStage(
     val toHours: Int,
 )
 
-/** How the evidence badge is coloured: gold for strong, plain for moderate, amber for early. */
+/** How the evidence badge is coloured: the strong ink for strong, plain for moderate, amber for early. */
 enum class EvidenceTone { STRONG, MODERATE, EARLY }
 
 /** One row of the stages list. */
 data class FastingStageRow(
     val stage: FastingStage,
-    /** The fast has reached it (its dot gold). */
+    /** The fast has reached it (its dot in ink). */
     val reached: Boolean,
-    /** The fast is in it now (its dot glows, its row lit). */
+    /** The fast is in it now (its dot in the strong ink, its row raised). */
     val here: Boolean,
     val tone: EvidenceTone,
 )

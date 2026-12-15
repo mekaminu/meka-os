@@ -29,6 +29,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.core.domain.FastingGold
 import os.meka.core.domain.FastingRules
 import os.meka.core.domain.FastingView
 
@@ -71,16 +72,16 @@ internal fun UntilPicker(v: FastingView, start: (Long) -> Unit) {
     val pick = FastingRules.untilPick(now, untilMs)
     val reduced = Meka.reducedMotion
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs), modifier = Modifier.padding(top = MekaSpace.xxs)) {
-        Chips("Ends on", days.map { it.label to (it.epochDay == chosen.epochDay) }) { i -> haptics.tick(); day = days[i].epochDay }
+        Chips("Ends on", days.map { it.label to (it.epochDay == chosen.epochDay) }, gold = FastingGold.ACTION_IS_GOLD) { i -> haptics.tick(); day = days[i].epochDay }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
             Text("At", style = MekaType.caption, color = Meka.colors.textTertiary)
-            Action("‹") { haptics.tick(); minute = FastingRules.stepUntilTime(minute, -1) }
+            Action("‹", gold = FastingGold.ACTION_IS_GOLD) { haptics.tick(); minute = FastingRules.stepUntilTime(minute, -1) }
             AnimatedContent(
                 targetState = FastingRules.hm(minute),
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "until-time",
             ) { t -> Text(t, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { contentDescription = "Ends at $t" }) }
-            Action("›") { haptics.tick(); minute = FastingRules.stepUntilTime(minute, 1) }
+            Action("›", gold = FastingGold.ACTION_IS_GOLD) { haptics.tick(); minute = FastingRules.stepUntilTime(minute, 1) }
         }
         AnimatedContent(
             targetState = pick,
@@ -88,7 +89,7 @@ internal fun UntilPicker(v: FastingView, start: (Long) -> Unit) {
             label = "until-line",
         ) { p -> Text(p.line, style = MekaType.caption, color = if (p.ok) Meka.colors.textSecondary else Meka.colors.critical) }
         AnimatedVisibility(pick.ok, enter = unfold(), exit = fold()) {
-            Action("Start fast until ${chosen.label} ${FastingRules.hm(minute)}") { start(untilMs) }
+            Action("Start fast until ${chosen.label} ${FastingRules.hm(minute)}", gold = FastingGold.ACTION_IS_GOLD) { start(untilMs) }
         }
     }
 }

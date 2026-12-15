@@ -14,6 +14,8 @@ import SwiftUI
 /// Start and End give a light haptic, the rest a tick; this week's rings fill on the replan spring; an extended fast
 /// reaching its goal bursts the ring once (once per fast on this Mac). Reduce Motion: no sweep, breath or burst; the
 /// unfolds cross-fade.
+///
+/// One gold thing (week 8, A15, core FastingGold): the ring while a fast runs, else Start fast.
 struct FastingSheet: View {
     /// The mockup's title and ring time at the Mac's scale (the phone's 28 and 46 sp, FastingBesideRules, as the Mac's
     /// greeting is to the phone's: 26 to 34).
@@ -74,7 +76,7 @@ struct FastingSheet: View {
                 .frame(maxWidth: .infinity)
                 .staggeredAppear(1)
             if let done = v.current?.doneLine {
-                Text(done).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                Text(done).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
                     .frame(maxWidth: .infinity)
                     .transition(.opacity)
             }
@@ -106,7 +108,7 @@ struct FastingSheet: View {
                     }
                 }) {
                     Text(s.planChip).font(MekaType.captionStrong)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(palette.goalsInk(FastingGold.shared.PLAN_IS_GOLD))
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(Capsule().fill(palette.surfaceRaised))
                 }
@@ -140,7 +142,7 @@ struct FastingSheet: View {
             HStack {
                 Text(label).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 Spacer()
-                Image(systemName: "pencil").font(MekaType.caption).foregroundStyle(palette.accent)
+                Image(systemName: "pencil").font(MekaType.caption).foregroundStyle(palette.goalsInk(FastingGold.shared.PENCIL_IS_GOLD))
             }
             Text(value).font(MekaType.metaStrong).monospacedDigit().foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -155,31 +157,34 @@ struct FastingSheet: View {
     }
 
     private func mainBlock(_ v: FastingView, _ s: FastingScreen) -> some View {
-        VStack(spacing: MekaSpace.xs) {
+        // Start fast is filled gold; End fast is outlined in ink, the ring having the sheet's gold.
+        let gold = FastingGold.shared.mainIsGold(fasting: s.isFasting)
+        let ink = palette.goalsInk(gold)
+        return VStack(spacing: MekaSpace.xs) {
             Button {
                 MekaHaptics.light()
                 if s.isFasting { model.endFast() } else { model.startFast(minutesAgo: 0) }
             } label: {
                 Text(s.mainLabel).font(MekaType.metaStrong)
-                    .foregroundStyle(s.isFasting ? palette.accent : palette.onAccent)
+                    .foregroundStyle(gold ? palette.onAccent : ink)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, MekaSpace.m)
-                    .background(Capsule().fill(s.isFasting ? palette.surface : palette.accent))
-                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                    .background(Capsule().fill(gold ? ink : palette.surface))
+                    .overlay(Capsule().stroke(ink, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(MekaPressStyle())
             .accessibilityIdentifier("fasting-main")
             if let id = s.undoEndId {
                 Button(FastingScreenRules.shared.UNDO_END) { MekaHaptics.tick(); model.resumeFast(id) }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.goalsInk(FastingGold.shared.ACTION_IS_GOLD))
                     .transition(.opacity)
             }
             HStack(spacing: MekaSpace.xs) {
                 Text(s.isFasting ? "Started by mistake?" : FastingScreenRules.shared.MORE_OPTIONS_PROMPT)
                     .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 Button(moreOpen ? "Close" : FastingScreenRules.shared.MORE_OPTIONS) { MekaHaptics.tick(); moreOpen.toggle() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.goalsInk(FastingGold.shared.ACTION_IS_GOLD))
             }
             if moreOpen { moreOptions(v, s).transition(.opacity) }
         }
@@ -212,7 +217,7 @@ struct FastingSheet: View {
                     }
                 }) { moreRow(R.longerRow()) }
                 Button(picking ? "Close" : "Pick a day and time") { MekaHaptics.tick(); picking.toggle() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong).foregroundStyle(palette.goalsInk(FastingGold.shared.ACTION_IS_GOLD))
                     .popover(isPresented: $picking, arrowEdge: .bottom) {
                         FastUntilPicker(defaultMs: until.first?.untilMs, palette: palette) { ms in
                             picking = false
@@ -247,7 +252,8 @@ struct FastingSheet: View {
     private func nowCard(_ n: FastingNowCard) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(FastingScreenRules.shared.NOW_TITLE.uppercased())
-                .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.accent)
+                .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                .foregroundStyle(FastingGold.shared.NOW_IS_GOLD ? palette.accent : palette.textTertiary)
             Text(n.stage.name).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
             Text(n.stage.body).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -261,8 +267,8 @@ struct FastingSheet: View {
         }
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.accent.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: MekaRadius.l).stroke(palette.accent.opacity(0.3), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surface))
+        .lightCardEdge(palette, radius: MekaRadius.l)
     }
 
     private func stages(_ s: FastingScreen) -> some View {
@@ -300,11 +306,10 @@ struct FastingSheet: View {
 
     private func stageRow(_ row: FastingStageRow, fasting: Bool) -> some View {
         let open = stageOpen == row.stage.id
-        // A18: the stage he's in deepens in Light (lifts in Dark), a stage ahead is the tertiary ink (the hairline was
-        // 1.2:1 in Light) and only Dark dims the rows ahead (FastingScreenRules.notYetAlpha), as on the Fold.
+        // A18: a stage ahead is the tertiary ink (the hairline was 1.2:1 in Light), and week 8 A15: the stage he's in is
+        // the strong ink and one passed the secondary, the ring having the sheet's gold; and only Dark dims the rows ahead (FastingScreenRules.notYetAlpha), as on the Fold.
         let dark = scheme == .dark
-        let here: Color = dark ? palette.accent.mix(with: .white, by: 0.3) : palette.accent.mix(with: .black, by: 0.25)
-        let dot: Color = row.here ? here : (row.reached ? palette.accent : palette.textTertiary)
+        let dot: Color = row.here ? palette.goalsInk(FastingGold.shared.STAGE_IS_GOLD) : (row.reached ? palette.textSecondary : palette.textTertiary)
         return Button {
             MekaHaptics.tick()
             stageOpen = open ? nil : row.stage.id
@@ -328,7 +333,7 @@ struct FastingSheet: View {
             }
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(row.here ? palette.accent.opacity(0.1) : palette.surface))
+            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(row.here ? palette.surfaceRaised : palette.surface))
             .lightCardEdge(palette)
             .opacity(fasting && !row.reached ? Double(FastingScreenRules.shared.notYetAlpha(dark: dark)) : 1)
             .contentShape(Rectangle())
@@ -346,7 +351,7 @@ struct FastingSheet: View {
                 SectionLabel("This week", palette)
                 Spacer()
                 if let line = s.weekLine {
-                    Text(line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(line).font(MekaType.caption).foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
                 }
             }
             if s.weekShown {
@@ -371,12 +376,12 @@ struct FastingSheet: View {
             ForEach(s.history, id: \.id) { h in
                 // One line as in the mockup: span · length · goal (beside the mockup, 2026-10-30, FastingBesideRules).
                 HStack(spacing: MekaSpace.xs) {
-                    Circle().fill(h.onGoal ? palette.accent : palette.accent.opacity(0.4)).frame(width: 9, height: 9)
+                    Circle().fill(h.onGoal ? palette.goalsInk(FastingGold.shared.PAST_IS_GOLD) : palette.textTertiary).frame(width: 9, height: 9)
                     Text(h.span).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary).lineLimit(1)
                     Spacer(minLength: MekaSpace.xs)
                     Text(h.length).font(MekaType.metaStrong).monospacedDigit().foregroundStyle(palette.textPrimary).lineLimit(1)
                     Text(FastingBesideRules.shared.goalOnRow(goal: h.goal)).font(MekaType.caption)
-                        .foregroundStyle(h.onGoal ? palette.accent : palette.textTertiary).lineLimit(1)
+                        .foregroundStyle(h.onGoal ? palette.goalsInk(FastingGold.shared.PAST_IS_GOLD) : palette.textTertiary).lineLimit(1)
                 }
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
@@ -460,7 +465,7 @@ private struct FastingBigRing: View {
                 if !s.isFasting {
                     Text(FastingRules.shared.IDLE_RING_CAPTION).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
-                Text(s.subLine).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.accent)
+                Text(s.subLine).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
                     .multilineTextAlignment(.center)
             }
             .frame(width: r * 1.5)
@@ -487,15 +492,11 @@ private struct FastWeekRing: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let ring: FastingWeekRing
     let palette: MekaPalette
-    @Environment(\.colorScheme) private var scheme
     @State private var shown: Double = 0
 
     var body: some View {
-        // Walk-through A14: in Light, today deepens toward black and a short day draws at 0.8, as on the Fold.
-        let dark = scheme == .dark
-        let color: Color = ring.onGoal ? palette.accent
-            : (ring.isToday ? (dark ? palette.accent.mix(with: .white, by: 0.3) : palette.accent.mix(with: .black, by: 0.25))
-                : palette.accent.opacity(dark ? 0.5 : 0.8))
+        // Week 8, A15: a day on goal is the strong ink, a short day or today's running fast the second grey, as on the Fold.
+        let color: Color = ring.onGoal ? palette.goalsInk(FastingGold.shared.PAST_IS_GOLD) : palette.textSecondary
         VStack(spacing: MekaSpace.xxs) {
             ZStack {
                 Circle().stroke(palette.track, lineWidth: 5) // A18: seen in Light too
@@ -507,7 +508,7 @@ private struct FastWeekRing: View {
             }
             .frame(width: 36, height: 36)
             Text(ring.day).font(ring.isToday ? MekaType.captionStrong : MekaType.caption)
-                .foregroundStyle(ring.isToday ? palette.accent : palette.textTertiary)
+                .foregroundStyle(ring.isToday ? palette.goalsInk(FastingGold.shared.PAST_IS_GOLD) : palette.textTertiary)
                 .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
@@ -518,14 +519,14 @@ private struct FastWeekRing: View {
     }
 }
 
-/// The evidence badge: gold for strong, plain for moderate, amber for early.
+/// The evidence badge: the strong ink for strong, plain for moderate, amber for early.
 private struct EvidenceBadge: View {
     let evidence: String
     let tone: EvidenceTone
     let palette: MekaPalette
 
     var body: some View {
-        let color: Color = tone == .strong ? palette.accent : (tone == .early ? palette.calendar3 : palette.textSecondary)
+        let color: Color = tone == .strong ? palette.goalsInk(FastingGold.shared.STAGE_IS_GOLD) : (tone == .early ? palette.calendar3 : palette.textSecondary)
         Text(evidence).font(MekaType.micro).foregroundStyle(color).lineLimit(1)
             .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
             .background(Capsule().fill(color.opacity(0.14)))

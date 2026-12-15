@@ -19,8 +19,14 @@ internal data class FastingInk(
     val knob: Color,
     /** A ring round the knob, so a pale knob still has an edge on a pale page (Light); null in Dark, as before. */
     val knobEdge: Color?,
-    /** The dot of the stage he's in: lifted toward white in Dark, deepened toward black in Light (as the week's today ring). */
+    /** The dot of the stage he's in: the strong ink (week 8, A15: the ring is the page's gold). */
     val stageHere: Color,
+    /** The dot of a stage already passed. */
+    val stageReached: Color,
+    /** This week's ring and History's dot for a fast on goal. */
+    val onGoal: Color,
+    /** The same for a short fast, or one still running today: the second grey, seen on the track in both themes. */
+    val short: Color,
     /** A stage's dot before it is reached (was the hairline, 1.2:1 in Light). */
     val stageAhead: Color,
     /** How far a not-yet stage row is dimmed while a fast runs ([FastingScreenRules.notYetAlpha]). */
@@ -34,7 +40,10 @@ internal data class FastingInk(
                 markAhead = c.textTertiary,
                 knob = lerp(light, Color.White, 0.5f),
                 knobEdge = if (dark) null else c.accent,
-                stageHere = if (dark) lerp(c.accent, Color.White, 0.3f) else lerp(c.accent, Color.Black, 0.25f),
+                stageHere = c.textPrimary,
+                stageReached = c.textSecondary,
+                onGoal = c.textPrimary,
+                short = c.textSecondary,
                 stageAhead = c.textTertiary,
                 notYetAlpha = FastingScreenRules.notYetAlpha(dark),
             )

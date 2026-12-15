@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.ask.LitGoldKey
+import os.meka.android.goals.FASTING_MAIN_TAG
+import os.meka.android.goals.FASTING_RING_TAG
 import os.meka.android.goals.FastingPane
 import os.meka.android.goals.GoalsRoute
 import os.meka.android.goals.HISTORY_ROW_TAG
@@ -132,6 +136,7 @@ class FastingScreensTest {
         // week and History; with neither on screen One's top is Many's byte for byte, so only its -below shot is kept.
         val topIsMany = fill == Fill.ONE && !ScreenShots.anyOnScreen(compose, listOf("THIS WEEK", "History", "HISTORY", FastingScreenRules.HISTORY_EMPTY))
         check(name)
+        assertOneGold(name, fasting = fill != Fill.EMPTY)
         ScreenShots.assertShows(compose, name, "Fasting")
         ScreenShots.assertShows(compose, name, "16:8")
         when (fill) {
@@ -164,6 +169,7 @@ class FastingScreensTest {
             settle()
             swipes++
             check(name)
+            assertOneGold(name, fasting = fill != Fill.EMPTY, scrolled = true)
         }
         ScreenShots.assertShows(compose, name, last)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("fasting", "$name-below"))
@@ -208,6 +214,22 @@ class FastingScreensTest {
                 if (kotlin.math.abs(gap - FastingBesideRules.ROW_GAP_DP) > 1f) fail("$name: $gap dp between two ${tag}s (the mockup's ${FastingBesideRules.ROW_GAP_DP})")
             }
         }
+    }
+
+    /**
+     * Found and fixing, week 8, A15: one gold thing (core FastingGold): the ring while a fast runs, else Start fast; the
+     * rest marked and in ink. [scrolled]: the lead may be off screen, so none in gold is right too.
+     */
+    private fun assertOneGold(name: String, fasting: Boolean, scrolled: Boolean = false) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val lit = SemanticsMatcher.expectValue(LitGoldKey, true)
+        val lead = hasTestTag(if (fasting) FASTING_RING_TAG else FASTING_MAIN_TAG)
+        val want = if (!scrolled || count(lead) > 0) 1 else 0
+        if (count(lit) != want) fail("$name: ${count(lit)} gold things on Fasting, not $want")
+        if (count(lit and lead) != want) fail("$name: Fasting's gold isn't ${if (fasting) "the ring" else "Start fast"}")
+        // The back link, the plan chip, the ring's line, the other of ring and button and More options at least.
+        val ink = count(SemanticsMatcher.expectValue(LitGoldKey, false))
+        if (ink < (if (scrolled) 1 else 5)) fail("$name: only $ink other things on Fasting checked for gold")
     }
 
     private fun check(name: String) {
@@ -328,6 +350,7 @@ class FastingScreensTest {
         tap(FastingScreenRules.MORE_OPTIONS)
         ScreenShots.assertShows(compose, "more", "Started earlier")
         ScreenShots.assertShows(compose, "more", "check with your GP first")
+        assertOneGold("more", fasting = false)
         tap("Close")
         // The plan chip opens a sheet of the plans (walk-through week 5, A17: not an open chip row), each saying its
         // window; choosing 18:6 makes it the plan and closes the sheet.
@@ -342,6 +365,7 @@ class FastingScreensTest {
         awaitCore("Start fast") { core.fastingView.value.current != null }
         ScreenShots.assertShows(compose, "start", "End fast")
         ScreenShots.assertShows(compose, "start", "Goal")
+        assertOneGold("start", fasting = true)
         // The Started tile opens its choices.
         compose.onAllNodes(hasText("Started", substring = false), useUnmergedTree = true).fetchSemanticsNodes()
             .ifEmpty { fail("no Started tile") }
@@ -364,6 +388,7 @@ class FastingScreensTest {
         compose.onNodeWithTag("fasting-main").performClick()
         awaitCore("End fast") { core.fastingView.value.current == null }
         ScreenShots.assertShows(compose, "end", "Start fast")
+        assertOneGold("end", fasting = false)
         ScreenShots.assertShows(compose, "end", FastingScreenRules.UNDO_END)
         // Down to the stages: one opens its words and evidence.
         var swipes = 0

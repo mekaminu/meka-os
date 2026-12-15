@@ -2,6 +2,9 @@ package os.meka.android.goals
 
 import androidx.compose.animation.AnimatedVisibility
 import os.meka.core.domain.GoalsPageGold
+import os.meka.core.domain.FastingGold
+import os.meka.android.today.sheetChipFill
+import os.meka.android.today.sheetChipInk
 import os.meka.core.domain.MoneyTabs
 import os.meka.android.designsystem.minTouchSquare
 import androidx.compose.ui.semantics.stateDescription
@@ -91,6 +94,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.lightCardEdge
+import os.meka.android.ask.litGold
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.EvidenceTone
 import os.meka.android.notify.NotifyChoiceSheetView
@@ -180,6 +184,8 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
  * appear in the stagger; tiles, More options and stages unfold in place (expand spring, tick haptic); Start and End
  * give a light haptic; an extended fast reaching its goal bursts the ring once ([FastBurst]). Reduced motion: no
  * sweep, breath or burst; unfolds cross-fade.
+ *
+ * One gold thing (week 8, A15, core [FastingGold]): the ring while a fast runs, else Start fast.
  */
 @Composable
 internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Goals and habits") {
@@ -223,8 +229,8 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
         item(key = "top") { Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    backLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.weight(1f).clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch(),
+                    backLabel, style = MekaType.itemMeta, color = goalsInk(FastingGold.BACK_IS_GOLD),
+                    modifier = Modifier.weight(1f).goalsMark(FastingGold.BACK_IS_GOLD).clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch(),
                 )
                 PlanChip(s.planChip, planOpen) { haptics.tick(); planOpen = !planOpen }
             }
@@ -246,7 +252,8 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
         item(key = "ring") { BigRing(s, burst.value, Modifier.appear(rememberAppearance(1))) }
         cur?.doneLine?.let { done ->
             item(key = "done") {
-                Text(done, style = MekaType.itemTitle, color = Meka.colors.accent, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(done, style = MekaType.itemTitle, color = goalsInk(FastingGold.LINE_IS_GOLD), textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().goalsMark(FastingGold.LINE_IS_GOLD))
             }
         }
         if (s.isFasting) item(key = "tiles") {
@@ -278,13 +285,13 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
         }
         item(key = "main") {
             Column(Modifier.appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                MainButton(s.mainLabel, filled = !s.isFasting) {
+                MainButton(s.mainLabel, gold = FastingGold.mainIsGold(s.isFasting)) {
                     haptics.light()
                     if (s.isFasting) act { core.endFast() } else act { core.startFast(0) }
                 }
                 s.undoEndId?.let { id ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Action(FastingScreenRules.UNDO_END) { haptics.tick(); act { core.resumeFast(id) } }
+                        Action(FastingScreenRules.UNDO_END, gold = FastingGold.ACTION_IS_GOLD) { haptics.tick(); act { core.resumeFast(id) } }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -294,8 +301,8 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
                     )
                     Spacer(Modifier.width(MekaSpace.xs))
                     Text(
-                        if (moreOpen) "Close" else FastingScreenRules.MORE_OPTIONS, style = MekaType.captionStrong, color = Meka.colors.accent,
-                        modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); moreOpen = !moreOpen }.minTouch(),
+                        if (moreOpen) "Close" else FastingScreenRules.MORE_OPTIONS, style = MekaType.captionStrong, color = goalsInk(FastingGold.ACTION_IS_GOLD),
+                        modifier = Modifier.goalsMark(FastingGold.ACTION_IS_GOLD).clickable(role = Role.Button) { haptics.tick(); moreOpen = !moreOpen }.minTouch(),
                     )
                 }
                 AnimatedVisibility(moreOpen, enter = unfold(), exit = fold()) {
@@ -327,7 +334,7 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
                                     onClose = { moreSheet = null },
                                 )
                             }
-                            Action(if (picking) "Close" else "Pick a day and time") { haptics.tick(); picking = !picking }
+                            Action(if (picking) "Close" else "Pick a day and time", gold = FastingGold.ACTION_IS_GOLD) { haptics.tick(); picking = !picking }
                             AnimatedVisibility(picking, enter = unfold(), exit = fold()) {
                                 UntilPicker(v) { untilMs -> haptics.light(); picking = false; act { core.startFastUntil(untilMs, 0) } }
                             }
@@ -340,13 +347,13 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
             item(key = "now") {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l))
-                        .background(Meka.colors.accent.copy(alpha = 0.08f))
-                        .border(1.dp, Meka.colors.accent.copy(alpha = 0.3f), RoundedCornerShape(MekaRadius.l))
+                        .background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.l))
                         .padding(MekaSpace.m)
                         .appear(rememberAppearance(3)),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    Text(FastingScreenRules.NOW_TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.accent)
+                    Text(FastingScreenRules.NOW_TITLE.uppercase(), style = MekaType.sectionLabel,
+                        color = if (FastingGold.NOW_IS_GOLD) Meka.colors.accent else Meka.colors.textTertiary, modifier = Modifier.goalsMark(FastingGold.NOW_IS_GOLD))
                     Text(n.stage.name, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
                     Text(n.stage.body, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -413,7 +420,7 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
 
 @Composable
 private fun PlanChip(label: String, lit: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "plan-chip")
+    val bg by animateColorAsState(if (lit) sheetChipFill(FastingGold.PLAN_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "plan-chip")
     // Walk-through 2026-11-22 A21: the 48 dp box it already sat in takes the tap, not only the drawn chip.
     Box(
         Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onClick() }
@@ -421,8 +428,8 @@ private fun PlanChip(label: String, lit: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, style = MekaType.captionStrong, color = if (lit) Meka.colors.onAccent else Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+            label, style = MekaType.captionStrong, color = if (lit) sheetChipInk(FastingGold.PLAN_IS_GOLD) else goalsInk(FastingGold.PLAN_IS_GOLD),
+            modifier = Modifier.goalsMark(FastingGold.PLAN_IS_GOLD).clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )
     }
@@ -453,7 +460,7 @@ private fun BigRing(s: FastingScreen, burst: Float, modifier: Modifier = Modifie
     val spoken = "${s.topLine}. ${s.bigTime}. ${s.subLine}"
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val side = if (maxWidth < 300.dp) maxWidth else 300.dp
-        Box(Modifier.size(side).semantics { contentDescription = spoken }.testTag("fasting-ring"), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(side).semantics { contentDescription = spoken; litGold = FastingGold.ringIsGold(s.isFasting) }.testTag(FASTING_RING_TAG), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(side)) {
                 val stroke = 16.dp.toPx()
                 val r = size.minDimension / 2 - stroke / 2 - 8.dp.toPx()
@@ -492,7 +499,7 @@ private fun BigRing(s: FastingScreen, burst: Float, modifier: Modifier = Modifie
                 Text(s.topLine.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
                 Text(s.bigTime, style = FastingTime, color = Meka.colors.textPrimary)
                 if (!s.isFasting) Text(FastingRules.IDLE_RING_CAPTION, style = MekaType.caption, color = Meka.colors.textTertiary)
-                Text(s.subLine, style = MekaType.caption, color = Meka.colors.accent, textAlign = TextAlign.Center)
+                Text(s.subLine, style = MekaType.caption, color = goalsInk(FastingGold.LINE_IS_GOLD), textAlign = TextAlign.Center, modifier = Modifier.goalsMark(FastingGold.LINE_IS_GOLD))
             }
         }
     }
@@ -512,33 +519,34 @@ private fun EditTile(label: String, value: String, open: Boolean, modifier: Modi
         // The pencil sits beside the label, so the value has the tile's whole width.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-            Text("✎", style = MekaType.caption, color = Meka.colors.accent)
+            Text("✎", style = MekaType.caption, color = goalsInk(FastingGold.PENCIL_IS_GOLD), modifier = Modifier.goalsMark(FastingGold.PENCIL_IS_GOLD))
         }
         Text(value, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
     }
 }
 
+/** Start fast filled in gold, or End fast outlined in ink while the ring has the page's gold ([FastingGold]). */
 @Composable
-private fun MainButton(label: String, filled: Boolean, onClick: () -> Unit) {
+private fun MainButton(label: String, gold: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
-    val accent = Meka.colors.accent
+    val ink = goalsInk(gold)
     Box(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (filled) accent else Meka.colors.surface)
-            .border(1.dp, accent, shape)
+        Modifier.fillMaxWidth().goalsMark(gold).clip(shape)
+            .background(if (gold) ink else Meka.colors.surface)
+            .border(1.dp, ink, shape)
             .clickable(role = Role.Button) { onClick() }
             .padding(vertical = MekaSpace.m)
-            .testTag("fasting-main"),
+            .testTag(FASTING_MAIN_TAG),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MekaType.metaStrong, color = if (filled) Meka.colors.onAccent else accent)
+        Text(label, style = MekaType.metaStrong, color = if (gold) Meka.colors.onAccent else ink)
     }
 }
 
 @Composable
 private fun Badge(evidence: String, tone: EvidenceTone) {
     val color = when (tone) {
-        EvidenceTone.STRONG -> Meka.colors.accent
+        EvidenceTone.STRONG -> goalsInk(FastingGold.STAGE_IS_GOLD)
         EvidenceTone.EARLY -> Meka.colors.calendar3
         EvidenceTone.MODERATE -> Meka.colors.textSecondary
     }
@@ -551,18 +559,17 @@ private fun Badge(evidence: String, tone: EvidenceTone) {
 
 @Composable
 private fun StageRow(row: FastingStageRow, fasting: Boolean, open: Boolean, onClick: () -> Unit) {
-    val accent = Meka.colors.accent
     val ink = FastingInk.of(Meka.colors, Meka.theme.isDark)
     val dot = when {
         row.here -> ink.stageHere
-        row.reached -> accent
+        row.reached -> ink.stageReached
         else -> ink.stageAhead
     }
     val dim = fasting && !row.reached
     val pad by animateDpAsState(if (open) MekaSpace.xs else 0.dp, MekaMotion.expand(Meka.reducedMotion), label = "stage-pad")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-            .background(if (row.here) accent.copy(alpha = 0.1f) else Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+            .background(if (row.here) Meka.colors.surfaceRaised else Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { onClick() }
             .graphicsLayer { alpha = if (dim) ink.notYetAlpha else 1f }
             // The row is the 48 dp touch target and no taller (was 64 dp: 8 dp more above and below); open, it keeps
@@ -575,7 +582,7 @@ private fun StageRow(row: FastingStageRow, fasting: Boolean, open: Boolean, onCl
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             // The dot sits on the name's line (the re-shot: it hung below it).
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(MekaSpace.xs).clip(CircleShape).background(dot))
+                Box(Modifier.size(MekaSpace.xs).goalsMark(FastingGold.STAGE_IS_GOLD).clip(CircleShape).background(dot))
                 Spacer(Modifier.width(MekaSpace.m))
                 Text(row.stage.name, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(MekaSpace.xs))
@@ -596,7 +603,7 @@ private fun WeekSection(s: FastingScreen, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("THIS WEEK", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f).semantics { heading() })
-            s.weekLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+            s.weekLine?.let { Text(it, style = MekaType.caption, color = goalsInk(FastingGold.LINE_IS_GOLD), modifier = Modifier.goalsMark(FastingGold.LINE_IS_GOLD)) }
         }
         if (s.weekShown) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
@@ -613,18 +620,13 @@ private fun WeekRing(d: FastingWeekRing, modifier: Modifier) {
     val reduced = Meka.reducedMotion
     val fill = remember(d.day) { Animatable(if (reduced) d.fill else 0f) }
     LaunchedEffect(d.fill) { fill.animateTo(d.fill, MekaMotion.replan(reduced)) }
-    val accent = Meka.colors.accent
-    // Walk-through A14 (2026-11-02): in Light, a short day at half alpha and today lifted toward white were near invisible
-    // on the pale track; Light deepens today toward black and draws a short day at 0.8, so every day reads in both themes.
-    val dark = Meka.theme.isDark
-    val color = when {
-        d.onGoal -> accent
-        d.isToday -> if (dark) lerp(accent, Color.White, 0.3f) else lerp(accent, Color.Black, 0.25f)
-        else -> accent.copy(alpha = if (dark) 0.5f else 0.8f)
-    }
+    // Week 8, A15: a day on goal is the strong ink, a short day or today's running fast the second grey ([FastingInkTest]
+    // keeps both readable on the track in Dark and Light, walk-through A14 2026-11-02).
+    val ink = FastingInk.of(Meka.colors, Meka.theme.isDark)
+    val color = if (d.onGoal) ink.onGoal else ink.short
     val track = Meka.colors.track
     Column(modifier.semantics { contentDescription = d.spoken }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Canvas(Modifier.size(40.dp)) {
+        Canvas(Modifier.size(40.dp).goalsMark(FastingGold.PAST_IS_GOLD)) {
             val stroke = 5.dp.toPx()
             val tl = Offset(stroke / 2, stroke / 2)
             val arc = Size(size.width - stroke, size.height - stroke)
@@ -633,13 +635,14 @@ private fun WeekRing(d: FastingWeekRing, modifier: Modifier) {
         }
         Text(
             d.day, style = if (d.isToday) MekaType.captionStrong else MekaType.caption, maxLines = 1,
-            color = if (d.isToday) accent else Meka.colors.textTertiary,
+            color = if (d.isToday) goalsInk(FastingGold.PAST_IS_GOLD) else Meka.colors.textTertiary,
         )
     }
 }
 
 @Composable
 private fun HistoryLine(h: FastingHistoryRow, modifier: Modifier = Modifier) {
+    val ink = FastingInk.of(Meka.colors, Meka.theme.isDark)
     // One line as in the mockup: span · length · goal, the row the 48 dp touch target (beside the mockup, 2026-10-30).
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
@@ -647,7 +650,7 @@ private fun HistoryLine(h: FastingHistoryRow, modifier: Modifier = Modifier) {
             .padding(horizontal = MekaSpace.m).minTouch().testTag(HISTORY_ROW_TAG),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(if (h.onGoal) Meka.colors.accent else Meka.colors.accent.copy(alpha = 0.4f)))
+        Box(Modifier.size(9.dp).clip(CircleShape).background(if (h.onGoal) ink.onGoal else Meka.colors.textTertiary))
         Spacer(Modifier.width(MekaSpace.xs))
         Text(h.span, style = MekaType.itemMeta, color = Meka.colors.textPrimary, maxLines = 1, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(MekaSpace.xs))
@@ -655,11 +658,13 @@ private fun HistoryLine(h: FastingHistoryRow, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(MekaSpace.xs))
         Text(
             FastingBesideRules.goalOnRow(h.goal), style = MekaType.caption, maxLines = 1, textAlign = TextAlign.End,
-            color = if (h.onGoal) Meka.colors.accent else Meka.colors.textTertiary,
+            color = if (h.onGoal) goalsInk(FastingGold.PAST_IS_GOLD) else Meka.colors.textTertiary,
         )
     }
 }
 
+internal const val FASTING_RING_TAG = "fasting-ring"
+internal const val FASTING_MAIN_TAG = "fasting-main"
 internal const val STAGE_ROW_TAG = "fasting-stage-row"
 internal const val HISTORY_ROW_TAG = "fasting-history-row"
 internal const val FASTING_STAGES_INFO_TAG = "fasting-stages-info"

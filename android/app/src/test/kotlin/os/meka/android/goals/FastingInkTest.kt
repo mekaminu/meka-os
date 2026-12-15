@@ -33,6 +33,7 @@ class FastingInkTest {
                 assertTrue(contrast(ink.markAhead, bg) >= 3.0, "dark=$dark: a marker ahead is ${contrast(ink.markAhead, bg)}:1")
                 assertTrue(contrast(ahead, bg) >= 3.0, "dark=$dark: a not-yet stage dot is ${contrast(ahead, bg)}:1")
                 assertTrue(contrast(ink.stageHere, bg) >= 3.0, "dark=$dark: the stage he's in is ${contrast(ink.stageHere, bg)}:1")
+                assertTrue(contrast(ink.stageReached, bg) >= 3.0, "dark=$dark: a stage passed is ${contrast(ink.stageReached, bg)}:1")
             }
         }
     }
@@ -49,6 +50,18 @@ class FastingInkTest {
         }
         // Light's track was surfaceRaised, 1.1:1 on the page.
         assertTrue(contrast(MekaLightColors.surfaceRaised, MekaLightColors.background) < 1.5)
+    }
+
+    /** Week 8, A15: the week's rings are in ink; on goal and short must still read on the track, and apart. */
+    @Test
+    fun theWeeksRingsReadOnTheirTrack() {
+        themes.forEach { (dark, c) ->
+            val ink = FastingInk.of(c, dark)
+            assertTrue(contrast(ink.onGoal, ink.track) >= 3.0, "dark=$dark: a day on goal is ${contrast(ink.onGoal, ink.track)}:1 on the track")
+            assertTrue(contrast(ink.short, ink.track) >= 3.0, "dark=$dark: a short day is ${contrast(ink.short, ink.track)}:1 on the track")
+            assertTrue(contrast(ink.onGoal, ink.short) >= 1.5, "dark=$dark: on goal and short look the same")
+            assertTrue(ink.onGoal != c.accent && ink.short != c.accent && ink.stageHere != c.accent && ink.stageReached != c.accent)
+        }
     }
 
     @Test
