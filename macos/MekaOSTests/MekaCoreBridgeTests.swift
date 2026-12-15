@@ -5667,6 +5667,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: the Train queue keeps gold to "+ Add a link".
         XCTAssertTrue(QueueGold.shared.ADD_ROW_IS_GOLD)
         XCTAssertFalse(QueueGold.shared.anyGoldBesideLead())
+        // Found and fixing, week 8, A15: the whole day's Close is in the strong ink (the bedside clock's rule).
+        XCTAssertFalse(BedsideGold.shared.anyGoldBesideLink())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.
         XCTAssertTrue(VaultPage.shared.info(deviceLine: "").hasPrefix(DocumentRules.shared.VAULT_LINE))
         XCTAssertFalse(VaultPage.shared.helpOnPage(onVault: true))

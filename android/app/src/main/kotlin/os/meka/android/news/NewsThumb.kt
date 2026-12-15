@@ -47,7 +47,7 @@ const val PICTURE_TAG = "news-picture"
 const val TILE_TAG = "news-tile"
 
 @Composable
-fun NewsThumb(core: MekaCore, item: NewsItem, modifier: Modifier, corner: Dp = MekaRadius.s, initialStyle: TextStyle = MekaType.itemTitle) {
+fun NewsThumb(core: MekaCore, item: NewsItem, modifier: Modifier, corner: Dp = MekaRadius.s, initialStyle: TextStyle = MekaType.itemTitle, gold: Boolean = true) {
     val key = item.imageKey
     val picture by produceState<ImageBitmap?>(initialValue = null, key) {
         value = key?.let { k ->
@@ -65,7 +65,7 @@ fun NewsThumb(core: MekaCore, item: NewsItem, modifier: Modifier, corner: Dp = M
             if (p != null) {
                 Image(p, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                val tint = if (barca) Meka.colors.barca else Meka.colors.accent
+                val tint = if (barca) Meka.colors.barca else if (gold) Meka.colors.accent else Meka.colors.textSecondary
                 Box(Modifier.fillMaxSize().background(tint.copy(alpha = TILE_TINT)), contentAlignment = Alignment.Center) {
                     Text(item.tileMark, style = initialStyle, color = tint, maxLines = 1, softWrap = false)
                 }

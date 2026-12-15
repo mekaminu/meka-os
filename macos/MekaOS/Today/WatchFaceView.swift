@@ -372,7 +372,8 @@ struct DayRingSheet: View {
                 Button("Close", action: onClose)
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    // Week 8, A15: the ring is the sheet's gold; the way back is in the strong ink.
+                    .foregroundStyle(BedsideGold.shared.SHEET_BACK_IS_GOLD ? palette.accent : palette.textPrimary)
                     .keyboardShortcut(.cancelAction)
             }
             DayRingView(ring: ring, play: play, played: { play = .still }, palette: palette, size: 320, tiles: tiles, onOpenArc: onOpenArc)

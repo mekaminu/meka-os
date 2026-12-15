@@ -297,6 +297,8 @@ class BedsideScreensTest {
         // Walk-through 2026-11-22 g3b 10: the heading and its lines sit in one card, words 16 dp in, not bare on black;
         // when the section opens something, the card itself is the tap.
         assertInCard(name, listOf(v.heading.uppercase()) + v.lines.map { LoneWordGlue.kept(it) }, opens = v.opens != null)
+        // ‹ Back and the alarm, and by day the strip's two stories (none when empty or in quiet hours).
+        assertGold(name, link = v.opens != null && !v.dim, inInk = if (scene == Scene.EMPTY || v.dim) 2 else 4)
         // The watch face beside the time on the inner screen's clock half.
         if (compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: no watch face beside the time")
@@ -325,6 +327,21 @@ class BedsideScreensTest {
         if (scene.alarm && scene.section != BedsideSection.EVENING && (!v.alarmSet || !v.alarmLine.startsWith("Alarm 06:30"))) {
             fail("$name: the alarm reads \"${v.alarmLine}\"")
         }
+    }
+
+    /** How many things on screen are marked gold ([gold] true) or checked and in ink (false). */
+    private fun marked(gold: Boolean) =
+        compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+
+    /**
+     * Found and fixing, week 8, A15: of the clock's words only the card's link is gold ([link]), and nothing is in quiet
+     * hours or with nothing to open; at least [inInk] others (‹ Back, the alarm, each story) are marked and in ink.
+     */
+    private fun assertGold(name: String, link: Boolean, inInk: Int) {
+        val gold = marked(true)
+        if (gold.size != (if (link) 1 else 0)) fail("$name: ${gold.size} gold things, not ${if (link) 1 else 0}")
+        if (link && gold.single().config.getOrNull(SemanticsProperties.TestTag) != BEDSIDE_LINK_TAG) fail("$name: the gold thing isn't the card's link")
+        if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things checked for gold, not $inInk")
     }
 
     private fun assertInCard(name: String, words: List<String>, opens: Boolean) {
@@ -385,6 +402,7 @@ class BedsideScreensTest {
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.alarmLine))
         ScreenShots.assertEachOneLine(compose, name, listOf(LoneWordGlue.kept(v.alarmLine), v.dateLabel))
         if (dimmed != v.dim) fail("$name: the screen saver told the screen dim = $dimmed, but quiet hours say ${v.dim}")
+        assertGold(name, link = false, inInk = 1)
         // Nothing to press on the screen saver: a touch ends it.
         if (compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().isNotEmpty()) fail("$name: the screen saver has something to tap")
     }
@@ -456,6 +474,8 @@ class BedsideScreensTest {
         tap(name, "the watch face", hasTestTag(WATCH_FACE_TAG))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         ScreenShots.assertShows(compose, name, WatchFaceRules.BEDSIDE_SHEET_BACK)
+        // The ring is the sheet's gold: its ‹ Clock is in ink, as the clock's ‹ Back and alarm under it.
+        assertGold(name, link = false, inInk = 3)
         tap(name, WatchFaceRules.BEDSIDE_SHEET_BACK, hasText(WatchFaceRules.BEDSIDE_SHEET_BACK))
         if (compose.onAllNodes(hasText(WatchFaceRules.BEDSIDE_SHEET_BACK)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: ‹ Clock didn't drop the day away")

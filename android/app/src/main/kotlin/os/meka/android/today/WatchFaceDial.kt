@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,8 @@ import os.meka.android.designsystem.MotionPrefs
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.ask.litGold
+import os.meka.core.domain.BedsideGold
 import os.meka.core.domain.DayArc
 import os.meka.core.domain.DayRing
 import os.meka.core.domain.DayRingLive
@@ -442,8 +445,9 @@ fun DayRingSheet(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l),
     ) {
-        Text(backLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        // Week 8, A15: the ring is the sheet's gold; the way back is in the strong ink (BedsideGold).
+        Text(backLabel, style = MekaType.itemMeta, color = if (BedsideGold.SHEET_BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = BedsideGold.SHEET_BACK_IS_GOLD })
         Column(Modifier.padding(bottom = MekaSpace.l).appear(rememberAppearance(0))) {
             Text("Your whole day", style = MekaType.greeting, color = Meka.colors.textPrimary)
             Text(if (onOpenArc != null) "Midnight at the top · tap an arc to open it" else "Midnight at the top", style = MekaType.itemMeta, color = Meka.colors.textSecondary,

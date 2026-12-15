@@ -82,6 +82,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.android.ask.litGold
 import os.meka.android.news.NewsPane
 import os.meka.android.news.NewsTickerStrip
 import os.meka.android.news.rememberTickerMode
@@ -89,6 +90,7 @@ import os.meka.android.today.BriefPane
 import os.meka.android.today.DayRingSheet
 import os.meka.android.today.WatchFaceDial
 import os.meka.android.today.ShutdownPane
+import os.meka.core.domain.BedsideGold
 import os.meka.core.domain.BedsideOpens
 import os.meka.core.domain.BedsideTickerRules
 import os.meka.core.domain.BedsideView
@@ -126,6 +128,9 @@ import os.meka.core.facade.MekaCore
  * mic was, breathing and warm while Needs you has cards) springs the Talk pane up over the clock, which greets him by
  * name with what matters now and then listens ([BedsideTalkPane]: Ask's field and orb, the same recogniser and
  * yes-before-anything); "‹ Clock" or Back drops it away. While it is up the screen leaves quiet hours' dimming so the answer can be read.
+ *
+ * Found and fixing, week 8, A15: the face and the orb are the clock's gold; of the words only the card's link is
+ * ([BedsideGold]), and none in quiet hours. ‹ Back, the alarm and the news strip are in the page's ink.
  *
  * Motion: the clock fades up and the lower lines stagger in; the face draws itself in (the quick draw) as the clock
  * appears; changed digits roll up each minute; dimming blends the colours across; the strip fades in and out. Reduced
@@ -252,14 +257,19 @@ private fun BedsideClockContent(core: MekaCore, fold: FoldState, onBack: () -> U
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             ) { id -> newsOpen = id }
         }
-        // ‹ Back, quiet in the clock's corner (dimmer in quiet hours, like the clock).
+        // ‹ Back, quiet in the clock's corner (in quiet hours the clock's faint ink).
+        val backInk by animateColorAsState(
+            when { v.dim -> Meka.colors.textTertiary; BedsideGold.BACK_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
+            MekaMotion.themeBlend(Meka.reducedMotion), label = "bedside-back",
+        )
         Text(
-            os.meka.core.domain.BedsideBackRules.LEAVE_CLOCK, style = MekaType.itemMeta, color = Meka.colors.accent,
+            os.meka.core.domain.BedsideBackRules.LEAVE_CLOCK, style = MekaType.itemMeta, color = backInk,
             modifier = Modifier.align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(MekaSpace.m).alpha(if (v.dim) 0.5f else 1f)
+                .padding(MekaSpace.m)
                 // The click before minTouch, so the whole 48 dp answers (quality gate slice 63: it was 17 dp).
-                .clickable(role = Role.Button, onClickLabel = "Leave the bedside clock") { onBack() }.minTouch(),
+                .clickable(role = Role.Button, onClickLabel = "Leave the bedside clock") { onBack() }.minTouch()
+                .semantics { litGold = BedsideGold.BACK_IS_GOLD },
         )
         MekaPane(visible = open == BedsideOpens.BRIEF) {
             BriefPane(core, onClose = { open = null }, closeLabel = os.meka.core.domain.BedsideBackRules.label(overClock = true))
@@ -306,7 +316,7 @@ private fun BedsideNews(
         NewsTickerStrip(
             core, ticker, BedsideTickerRules.mode(todayMode, charging), Modifier.alpha(BedsideTickerRules.alpha(Meka.theme.isDark)),
             openStory = { openNews(it) }, openMatch = { openNews("") },
-            speedDpPerS = BedsideTickerRules.SPEED_DP_PER_S, stillInset = MekaSpace.gutter,
+            speedDpPerS = BedsideTickerRules.SPEED_DP_PER_S, stillInset = MekaSpace.gutter, gold = BedsideGold.NEWS_IS_GOLD,
         )
     }
 }
@@ -369,12 +379,13 @@ private fun DayHalf(
     val haptics = rememberMekaHaptics()
     val text by animateColorAsState(if (v.dim) Meka.colors.textTertiary else Meka.colors.textPrimary, MekaMotion.themeBlend(reduced), label = "day")
     val alarmColor by animateColorAsState(
-        when { v.dim -> Meka.colors.textTertiary; v.alarmSet -> Meka.colors.accent; else -> Meka.colors.textTertiary },
+        when { v.dim || !v.alarmSet -> Meka.colors.textTertiary; BedsideGold.ALARM_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
         MekaMotion.themeBlend(reduced), label = "alarm",
     )
     Column(modifier.padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l), verticalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(2)), verticalAlignment = Alignment.CenterVertically) {
-            Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor, modifier = Modifier.weight(1f))
+            Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor,
+                modifier = Modifier.weight(1f).semantics { litGold = BedsideGold.ALARM_IS_GOLD })
             // "Hello, Navilife" slice 2: the Hello orb where the mic was; a tap greets him, then listens.
             os.meka.android.ask.BedsideHelloOrb(needsYou, onHello, dim = v.dim, onPlaced = onOrbPlaced, speaking = speaking)
         }
@@ -404,11 +415,12 @@ private fun DayHalf(
                     color = if (v.dim) Meka.colors.textTertiary else Meka.colors.textSecondary, modifier = Modifier.weight(1f),
                 )
                 if (opens != null) {
+                    val gold = BedsideGold.linkIsGold(opens, v.dim)
                     Text(
                         if (opens == BedsideOpens.BRIEF) "Open the brief ›" else "See tomorrow ›",
                         style = MekaType.caption, maxLines = 1, softWrap = false,
-                        color = if (v.dim) Meka.colors.textTertiary else Meka.colors.accent,
-                        modifier = Modifier.padding(start = MekaSpace.m).testTag(BEDSIDE_LINK_TAG),
+                        color = if (gold) Meka.colors.accent else Meka.colors.textTertiary,
+                        modifier = Modifier.padding(start = MekaSpace.m).testTag(BEDSIDE_LINK_TAG).semantics { litGold = gold },
                     )
                 }
             }
@@ -534,8 +546,9 @@ private fun BedsideTalkPane(core: MekaCore, onClose: () -> Unit) {
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(MekaSpace.gutter),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text(TalkStartRules.BEDSIDE_BACK, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onClose() }.minTouch())
+            Text(TalkStartRules.BEDSIDE_BACK, style = MekaType.itemMeta, color = if (BedsideGold.SHEET_BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onClose() }.minTouch()
+                    .semantics { litGold = BedsideGold.SHEET_BACK_IS_GOLD })
             Text(TalkStartRules.BEDSIDE_TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.appear(rememberAppearance(0)))
             // Search isn't reachable at the bedside: when asking can't work, the field's tap just closes the pane.
             os.meka.android.ask.AskMekaSection(core, undo, openSearch = { _, _ -> onClose() }, modifier = Modifier.appear(rememberAppearance(1)), matches = false)
@@ -595,7 +608,7 @@ private fun BedsideDreamContent(core: MekaCore, onDim: (Boolean) -> Unit) {
     val primary by animateColorAsState(if (v.dim) Meka.colors.textTertiary else Meka.colors.textPrimary, MekaMotion.themeBlend(reduced), label = "dreamClock")
     val secondary by animateColorAsState(if (v.dim) Meka.colors.textTertiary else Meka.colors.textSecondary, MekaMotion.themeBlend(reduced), label = "dreamDate")
     val alarmColor by animateColorAsState(
-        when { v.dim -> Meka.colors.textTertiary; v.alarmSet -> Meka.colors.accent; else -> Meka.colors.textTertiary },
+        when { v.dim || !v.alarmSet -> Meka.colors.textTertiary; BedsideGold.ALARM_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
         MekaMotion.themeBlend(reduced), label = "dreamAlarm",
     )
     val ringAlpha by animateFloatAsState(WatchFaceRules.bedsideAlpha(v.dim), MekaMotion.themeBlend(reduced), label = "dreamRing")
@@ -632,7 +645,7 @@ private fun BedsideDreamContent(core: MekaCore, onDim: (Boolean) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
-                Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor)
+                Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor, modifier = Modifier.semantics { litGold = BedsideGold.ALARM_IS_GOLD })
                 Spacer(Modifier.height(MekaSpace.xs))
                 Text(v.heading.uppercase(), style = MekaType.sectionLabel, color = secondary)
                 AnimatedContent(

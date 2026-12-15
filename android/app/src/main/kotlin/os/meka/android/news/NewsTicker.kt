@@ -1,5 +1,6 @@
 package os.meka.android.news
 
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.lightCardEdge
 
@@ -131,15 +132,17 @@ fun NewsTickerStrip(
      * bedside) passes the page's gutter so its first card lines up with the words above it (walk-through 2026-11-02, A14).
      */
     stillInset: Dp = 0.dp,
+    /** Whether the lettered tiles, ▸ and ‹ › are gold; the bedside keeps them in ink (week 8, A15: [os.meka.core.domain.BedsideGold]). */
+    gold: Boolean = true,
 ) {
     val list = remember(ticker) { cards(ticker) }
     if (list.isEmpty() || mode == TickerMode.OFF) return
     val open: (TickerCard) -> Unit = { c -> when (c) { is TickerCard.Match -> openMatch(c.m.event); is TickerCard.Story -> openStory(c.item.id) } }
-    if (Meka.reducedMotion) StillTicker(core, list, modifier, open, stillInset) else DriftingTicker(core, list, mode, modifier, open, speedDpPerS, stillInset)
+    if (Meka.reducedMotion) StillTicker(core, list, modifier, open, stillInset, gold) else DriftingTicker(core, list, mode, modifier, open, speedDpPerS, stillInset, gold)
 }
 
 @Composable
-private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerMode, modifier: Modifier, open: (TickerCard) -> Unit, speedDpPerS: Float, stillInset: Dp) {
+private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerMode, modifier: Modifier, open: (TickerCard) -> Unit, speedDpPerS: Float, stillInset: Dp, gold: Boolean) {
     val density = LocalDensity.current.density
     val haptics = rememberMekaHaptics()
     val scroll = rememberScrollState()
@@ -202,7 +205,7 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
                     horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    list.forEach { c -> Card(core, c, Modifier, open, hidden = fits && copy != 1) }
+                    list.forEach { c -> Card(core, c, Modifier, open, hidden = fits && copy != 1, gold = gold) }
                 }
             }
         }
@@ -221,7 +224,7 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(36.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
-                    Text("▸", style = MekaType.itemMeta, color = Meka.colors.accent)
+                    Text("▸", style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary)
                 }
             }
         }
@@ -230,7 +233,7 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
 
 /** Reduced motion: one card at a time, ‹ 2 of 12 › to page (wrapping), cross-fading between cards. */
 @Composable
-private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifier, open: (TickerCard) -> Unit, inset: Dp) {
+private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifier, open: (TickerCard) -> Unit, inset: Dp, gold: Boolean) {
     var index by remember { mutableIntStateOf(0) }
     val haptics = rememberMekaHaptics()
     Row(modifier.fillMaxWidth().height(STRIP_HEIGHT).padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
@@ -238,15 +241,15 @@ private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifi
             targetState = index.coerceIn(0, list.size - 1),
             transitionSpec = { fadeIn(MekaMotion.appear(true)) togetherWith fadeOut(MekaMotion.appear(true)) },
             label = "ticker-page", modifier = Modifier.weight(1f),
-        ) { i -> Card(core, list[i], Modifier.fillMaxWidth(), open, hidden = false) }
+        ) { i -> Card(core, list[i], Modifier.fillMaxWidth(), open, hidden = false, gold = gold) }
         if (list.size > 1) {
             // Walk-through 2026-12-01 A21: ‹ and › are whole 48 × 48 taps (they were the glyph and 16 dp each side, ~39 wide).
-            Text("‹", style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text("‹", style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Previous headline") {
                     haptics.tick(); index = TickerRules.page(index, -1, list.size)
                 }.minTouchSquare())
             Text(TickerRules.pageLabel(index, list.size), style = MekaType.caption, color = Meka.colors.textTertiary)
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text("›", style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Next headline") {
                     haptics.tick(); index = TickerRules.page(index, 1, list.size)
                 }.minTouchSquare())
@@ -256,11 +259,12 @@ private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifi
 
 /** One card: a story's picture, title (regular weight: news is context) and "Sport · 2 h ago"; or the match line. */
 @Composable
-private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (TickerCard) -> Unit, hidden: Boolean) {
+private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (TickerCard) -> Unit, hidden: Boolean, gold: Boolean) {
     // The copies either side of the middle set are for the seamless loop only: screen readers hear one set.
     val sem = if (hidden) Modifier.clearAndSetSemantics { }
     else Modifier.semantics(mergeDescendants = true) {
         contentDescription = when (c) { is TickerCard.Match -> c.m.line; is TickerCard.Story -> TickerRules.spoken(c.item) }
+        if (!gold) litGold = false
     }
     Row(
         modifier.then(sem).height(STRIP_HEIGHT - 8.dp).widthIn(max = 300.dp)
@@ -281,7 +285,7 @@ private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (Ticke
                 ) { line -> Text(line, style = MekaType.itemMeta, color = Meka.colors.barca, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             is TickerCard.Story -> {
-                NewsThumb(core, c.item, Modifier.size(width = 56.dp, height = 42.dp))
+                NewsThumb(core, c.item, Modifier.size(width = 56.dp, height = 42.dp), gold = gold)
                 Column(Modifier.padding(start = MekaSpace.xs).width(200.dp)) {
                     Text(c.item.title, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
