@@ -321,10 +321,10 @@ internal const val CALENDAR_INFO_TAG = "calendar-info"
 internal fun CalendarInfoButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberMekaHaptics()
     Box(
-        modifier.size(MekaSpace.l).minTouchSquareInPlace().clip(CircleShape)
+        // The tag before clearAndSetSemantics, which would clear it from the node otherwise.
+        modifier.size(MekaSpace.l).minTouchSquareInPlace().clip(CircleShape).testTag(CALENDAR_INFO_TAG)
             .clickable(role = Role.Button) { haptics.tick(); onClick() }
-            .clearAndSetSemantics { contentDescription = CalendarTabHelp.SPOKEN; role = Role.Button }
-            .testTag(CALENDAR_INFO_TAG),
+            .clearAndSetSemantics { contentDescription = CalendarTabHelp.SPOKEN; role = Role.Button },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(MekaSpace.l).border(1.dp, Meka.colors.textTertiary, CircleShape), contentAlignment = Alignment.Center) {
