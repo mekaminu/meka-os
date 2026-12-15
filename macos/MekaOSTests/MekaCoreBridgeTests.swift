@@ -5664,6 +5664,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(VaultGold.shared.anyGoldBesideLead())
         XCTAssertFalse(VaultGold.shared.exportIsGold(onVault: true))
         XCTAssertTrue(VaultGold.shared.exportIsGold(onVault: false))
+        // Found and fixing, week 8, A15: the Train queue keeps gold to "+ Add a link".
+        XCTAssertTrue(QueueGold.shared.ADD_ROW_IS_GOLD)
+        XCTAssertFalse(QueueGold.shared.anyGoldBesideLead())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.
         XCTAssertTrue(VaultPage.shared.info(deviceLine: "").hasPrefix(DocumentRules.shared.VAULT_LINE))
         XCTAssertFalse(VaultPage.shared.helpOnPage(onVault: true))

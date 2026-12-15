@@ -5,6 +5,9 @@ import SwiftUI
 /// saved for the commute (shared on the Fold, or pasted in the "+ Add a link" sheet), newest first. Click one to open it; Done when read or
 /// listened to (it moves to "Done lately", with Back), Remove for good. Only Strings cross to the core.
 ///
+/// Found and fixing, week 8, A15: "+ Add a link" is the sheet's one gold thing (`QueueGold`); each row's Done and Back and
+/// a refused link's line are in the strong ink.
+///
 /// Motion: the sheet scale-fades (system); the summary and the field's line cross-fade; rows stagger in and move
 /// between Waiting and Done lately on the expand spring; a save or Done gives a light haptic, a refusal, Back or Remove
 /// a tick. Reduce Motion: cross-fades.
@@ -32,11 +35,11 @@ struct TrainQueueSheet: View {
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                 .staggeredAppear(1)
             // Walk-through week 5, A17: no open link box on the page; "+ Add a link" is a row opening the link's sheet.
-            GoalAddRowButton(row: QueueRules.shared.addRow, palette: palette) { adding = true }
+            GoalAddRowButton(row: QueueRules.shared.addRow, palette: palette, gold: QueueGold.shared.ADD_ROW_IS_GOLD) { adding = true }
                 .staggeredAppear(2)
             if let said {
                 Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)
-                    .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(!said.refused ? palette.textSecondary : QueueGold.shared.REFUSED_IS_GOLD ? palette.accent : palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -45,7 +48,7 @@ struct TrainQueueSheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     if !v.waiting.isEmpty { label("Waiting") }
                     ForEach(v.waiting, id: \.id) { row in
-                        QueueRowView(row: row, palette: palette, primary: "Done",
+                        QueueRowView(row: row, palette: palette, primary: QueueGold.shared.DONE,
                                      onOpen: { open(row.url) },
                                      onPrimary: { model.queueDone(row.id, done: true) },
                                      onRemove: { model.removeFromQueue(row.id) })
@@ -121,7 +124,7 @@ private struct QueueRowView: View {
             Button(primary, action: onPrimary)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(QueueGold.shared.ROW_ACTION_IS_GOLD ? palette.accent : palette.textPrimary)
                 .accessibilityLabel("\(primary): \(row.title)")
             Button("Remove", action: onRemove)
                 .buttonStyle(MekaPressStyle())

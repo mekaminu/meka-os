@@ -37,6 +37,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.QueueGold
 import os.meka.core.domain.QueueRow
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.QueueRules
@@ -52,7 +53,8 @@ import kotlin.test.fail
  * inner screens, Dark (and the full one in Light). Saved under `train-queue/` and read for nonsense, cut lines, broken
  * words, split dates, times and numbers, a word left alone or a line starting with a dot, the field's hint on one line,
  * and every button answering a 48 dp touch. By hand: a pasted link is saved at the top; Done moves a row to Done lately,
- * Back brings it back, Remove takes it off. Invented data only (rule 13).
+ * Back brings it back, Remove takes it off; a kept article opens in the reader and its Done files it. Every state keeps
+ * one gold thing (week 8, A15). Invented data only (rule 13).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,7 +77,7 @@ class TrainQueueScreensTest {
             (1..4).joinToString("") { "<p>$PARA ($it)</p>" } + "</article></body></html>"
     }
 
-    private enum class Fill { EMPTY, ONE, MANY }
+    private enum class Fill { EMPTY, ONE, KEPT, MANY }
 
     private fun core(): MekaCore = MekaCore(
         householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = null,
@@ -91,6 +93,11 @@ class TrainQueueScreensTest {
         when (fill) {
             Fill.EMPTY -> Unit
             Fill.ONE -> add(core, "https://www.bbc.co.uk/news/rail-1", "Why the trains run late")
+            Fill.KEPT -> {
+                val kept = add(core, "https://www.bbc.co.uk/news/rail-1", "Why the trains run late")
+                core.queueToFetch()
+                if (!core.saveQueuePage(kept, HTML)) fail("the article's words weren't kept")
+            }
             Fill.MANY -> {
                 val done = add(core, "https://www.theguardian.com/travel/sleeper-trains", "Sleeper trains are back")
                 val kept = add(core, "https://www.bbc.co.uk/news/rail-1", "Why the trains run late")
@@ -203,11 +210,12 @@ class TrainQueueScreensTest {
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         assertTouchTargets(name)
+        assertListGold(name)
         if (name.startsWith("cover")) actionsUnderWords(name, rows)
         ScreenShots.assertReadable(compose, name, rows.map { it.title }, mustShow = false)
         when (fill) {
             Fill.EMPTY -> if (v.summary != QueueRules.EMPTY_SUMMARY) fail("$name: the empty queue says \"${v.summary}\"")
-            Fill.ONE -> if (v.summary != "1 article for the train") fail("$name: one article reads \"${v.summary}\"")
+            Fill.ONE, Fill.KEPT -> if (v.summary != "1 article for the train") fail("$name: one article reads \"${v.summary}\"")
             Fill.MANY -> {
                 if (v.waiting.size != 3 || v.done.size != 1) fail("$name: ${v.waiting.size} waiting, ${v.done.size} done")
                 if (core.queuePages.value.size != 1) fail("$name: ${core.queuePages.value.size} articles kept offline")
@@ -218,6 +226,48 @@ class TrainQueueScreensTest {
             }
         }
         return core
+    }
+
+    /** How many things on screen are marked gold ([gold] true) or checked and in ink (false). */
+    private fun marked(gold: Boolean) =
+        compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+
+    /** Found and fixing, week 8, A15: the list's one gold thing is "+ Add a link"; Close and each row's button are in ink. */
+    private fun assertListGold(name: String) {
+        val gold = marked(true)
+        if (gold.size != 1) fail("$name: ${gold.size} gold things, not 1")
+        if (gold.single().config.getOrNull(SemanticsProperties.TestTag) != QUEUE_ADD_ROW_TAG) fail("$name: the gold thing isn't + Add a link")
+        // Close and every row button drawn are marked too, so an unmarked page can't pass.
+        val buttons = listOf("Done: ", "Back: ").sumOf {
+            compose.onAllNodes(hasContentDescription(it, substring = true), useUnmergedTree = true).fetchSemanticsNodes().size
+        }
+        if (marked(false).size < 1 + buttons) fail("$name: only ${marked(false).size} things checked for gold, with $buttons row buttons")
+    }
+
+    /** The reader by hand: the kept article opens in it, its one gold is Done, and Done files it and goes back to the list. */
+    private fun readByHand(core: MekaCore) {
+        val name = "train-queue-reader"
+        val row = core.queueView.value.waiting.single()
+        val open = compose.onAllNodes(hasContentDescription("Read ${row.spoken}", substring = true) and hasClickAction())
+        until { open.fetchSemanticsNodes().isNotEmpty() }
+        if (open.fetchSemanticsNodes().isEmpty()) fail("$name: the kept article doesn't open in the reader")
+        open[0].performSemanticsAction(SemanticsActions.OnClick)
+        val done = compose.onAllNodes(hasContentDescription("Done: ${row.title}") and hasClickAction())
+        until { compose.onAllNodes(hasText(PARA, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("train-queue", "cover-dark-reader"))
+        ScreenShots.assertShows(compose, name, "‹ Train queue")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        assertTouchTargets(name)
+        val gold = marked(true)
+        if (gold.size != 1) fail("$name: ${gold.size} gold things, not 1")
+        val said = gold.single().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        if (said != "${QueueGold.DONE}: ${row.title}") fail("$name: \"$said\" is gold, not Done")
+        if (marked(false).size != 2) fail("$name: the way back and Open online aren't checked for gold")
+        done[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { core.queueView.value.done.any { it.id == row.id } }
+        if (core.queueView.value.done.none { it.id == row.id }) fail("$name: Done left the article waiting")
+        ScreenShots.assertShows(compose, name, "DONE LATELY")
+        assertListGold(name)
     }
 
     /**
@@ -281,6 +331,7 @@ class TrainQueueScreensTest {
         until { core.queueView.value.done.any { it.id == top.id } }
         if (core.queueView.value.done.none { it.id == top.id }) fail("$name: Done left \"${top.title}\" waiting")
         ScreenShots.assertShows(compose, name, "DONE LATELY")
+        assertListGold(name)
 
         tap("Back: ${top.title}")
         until { core.queueView.value.waiting.any { it.id == top.id } }
@@ -298,4 +349,5 @@ class TrainQueueScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.ONE)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun reader() { readByHand(pane("cover-dark-kept", Fill.KEPT)) }
 }

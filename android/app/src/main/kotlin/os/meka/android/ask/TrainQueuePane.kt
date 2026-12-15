@@ -66,6 +66,7 @@ import os.meka.android.shell.SharedMotion
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.QueueAdded
+import os.meka.core.domain.QueueGold
 import os.meka.core.domain.QueueRow
 import os.meka.core.domain.QueueRules
 import os.meka.core.domain.ReaderPage
@@ -77,8 +78,11 @@ import os.meka.core.facade.MekaCore
  * podcasts shared to MEKA (the share sheet's For the train) or pasted in the "+ Add a link" sheet, newest first. Tap one to open it in its
  * app or the browser; Done when read or listened to (it moves to "Done lately", with Back), Remove for good.
  *
+ * Found and fixing, week 8, A15: "+ Add a link" is the list's one gold thing ([QueueGold]); Close, each row's Done, Back
+ * and "saved to read offline" are in the page's ink. The reader's one gold is Done (Open online once its words have gone).
+ *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the summary and the field's line
- * cross-fade (the line blends to the accent when refused, with a tick haptic; a save gives a light haptic); rows
+ * cross-fade (the line blends to the strong ink when refused, with a tick haptic; a save gives a light haptic); rows
  * stagger in 40 ms apart and move between Waiting and Done lately with the list's item motion. Reduced motion:
  * cross-fades.
  */
@@ -119,7 +123,7 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
     var infoOpen by rememberSaveable { mutableStateOf(false) }
     var said by remember { mutableStateOf<QueueAdded?>(null) }
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "queue-said",
+        if (said?.refused != true) Meka.colors.textSecondary else if (QueueGold.REFUSED_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "queue-said",
     )
 
     LazyColumn(
@@ -128,8 +132,8 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            Text(closeLabel, style = MekaType.itemMeta, color = if (QueueGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = QueueGold.CLOSE_IS_GOLD })
         }
         item(key = "title") {
             // Walk-through 2026-12-06 A15: what the queue keeps offline is behind the title's ⓘ, not open under the rows.
@@ -150,7 +154,7 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
             // Walk-through week 5, A17 (the train-queue shots): no open "Paste a link" box on the page in every state; one
             // "+ Add a link" card row opens the link's sheet. Its line (saved, already there) cross-fades under the row.
             Column(Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                GoalAddRowView(QueueRules.addRow, Modifier.testTag(QUEUE_ADD_ROW_TAG)) { adding = true }
+                GoalAddRowView(QueueRules.addRow, Modifier.testTag(QUEUE_ADD_ROW_TAG).semantics { litGold = QueueGold.ADD_ROW_IS_GOLD }, gold = QueueGold.ADD_ROW_IS_GOLD) { adding = true }
                 Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "queue-line") { l ->
                     l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = saidColor) }
                 }
@@ -165,7 +169,7 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
                 offline = pages[r.id],
                 onlineOnly = online[r.id],
                 onOpen = { if (pages[r.id] != null) { haptics.tick(); onRead(r.id) } else open(context, r.url) },
-                primary = "Done",
+                primary = QueueGold.DONE,
                 onPrimary = { haptics.light(); scope.launch { runCatching { core.queueDone(r.id, true) } } },
                 onRemove = { haptics.tick(); scope.launch { runCatching { core.removeFromQueue(r.id) } } },
             )
@@ -247,7 +251,8 @@ internal fun QueueRowView(
                 Text(LoneWordGlue.kept(row.meta), style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 // "6 min read · saved to read offline" fades in once the phone has kept the article's words.
                 AnimatedVisibility(offline != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
-                    Text(LoneWordGlue.kept(offline.orEmpty()), style = MekaType.caption, color = Meka.colors.accent, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(LoneWordGlue.kept(offline.orEmpty()), style = MekaType.caption, color = if (QueueGold.OFFLINE_IS_GOLD) Meka.colors.accent else ink,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { litGold = QueueGold.OFFLINE_IS_GOLD })
                 }
                 // "Online only for now · …" fades in (tertiary) when the phone couldn't keep the words: a paywall, an app page.
                 AnimatedVisibility(offline == null && onlineOnly != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
@@ -259,10 +264,10 @@ internal fun QueueRowView(
         val side = if (under) 0.dp else MekaSpace.xs
         val actions: @Composable () -> Unit = {
             Text(
-                primary, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
+                primary, style = MekaType.caption, color = if (QueueGold.ROW_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClick = onPrimary).minTouch()
-                    .semantics { contentDescription = "$primary: ${row.title}" }
+                    .semantics { contentDescription = "$primary: ${row.title}"; litGold = QueueGold.ROW_ACTION_IS_GOLD }
                     .padding(horizontal = side, vertical = MekaSpace.xs),
             )
             Text(
@@ -315,8 +320,8 @@ private fun QueueReader(core: MekaCore, id: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "back") {
-            Text("‹ Train queue", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onBack() }.minTouch())
+            Text("‹ Train queue", style = MekaType.itemMeta, color = if (QueueGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onBack() }.minTouch().semantics { litGold = QueueGold.CLOSE_IS_GOLD })
         }
         val p = page
         item(key = "title") {
@@ -348,19 +353,22 @@ private fun QueueReader(core: MekaCore, id: String, onBack: () -> Unit) {
             }
         }
         item(key = "actions") {
+            val lead = QueueGold.readerLead(waiting = row?.done == false, missing = missing)
             Row(Modifier.padding(top = MekaSpace.l), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
                 if (row != null && !row.done) {
-                    Text("Done", style = MekaType.itemMeta, color = Meka.colors.accent,
+                    val gold = lead == QueueGold.DONE
+                    Text(QueueGold.DONE, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
                         modifier = Modifier.clickable(role = Role.Button) {
                             haptics.light()
                             scope.launch { runCatching { core.queueDone(id, true) } }
                             onBack()
-                        }.minTouch().semantics { contentDescription = "Done: ${row.title}" })
+                        }.minTouch().semantics { contentDescription = "Done: ${row.title}"; litGold = gold })
                 }
                 if (row != null) {
-                    Text(ReaderRules.OPEN_ONLINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                    val gold = lead == ReaderRules.OPEN_ONLINE
+                    Text(ReaderRules.OPEN_ONLINE, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textSecondary,
                         modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); open(context, row.url) }.minTouch()
-                            .semantics { contentDescription = "Open ${row.title} online" })
+                            .semantics { contentDescription = "Open ${row.title} online"; litGold = gold })
                 }
             }
         }
