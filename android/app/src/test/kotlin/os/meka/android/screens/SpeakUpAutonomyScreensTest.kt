@@ -278,8 +278,10 @@ class SpeakUpAutonomyScreensTest {
             Fill.MANY -> "Said today: 0 of 3" to listOf("Said today: 0 of 3", "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
         }
         val topIsCopy = theme == ThemeChoice.DARK && !ScreenShots.anyOnScreen(compose, differs)
-        // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn.
-        val below = ScreenShots.shootBelow(compose, "speak-up", name, LoneWordGlue.kept(last), settle = { turns(1_000) })
+        // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn;
+        // a button's label ([TouchPill]) is drawn plain.
+        val drawn = if (fill == Fill.ONE) last else LoneWordGlue.kept(last)
+        val below = ScreenShots.shootBelow(compose, "speak-up", name, drawn, settle = { turns(1_000) })
         if (topIsCopy && below) java.io.File(ScreenShots.path("speak-up", name)).delete()
     }
 
