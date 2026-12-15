@@ -107,17 +107,25 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.LEAVE)).appear(rememberAppearance(0)),
+                    emptyCardAdds = LeavePageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = LeavePageRules.ADD_CHOICES.singleOrNull()?.key; said = null; addOpen = true },
                 )
             }
             item(key = "summary") {
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "leave-summary") { s ->
-                        Text(s, style = MekaType.caption, color = if (v.daysLeft < 0) Meka.colors.accent else Meka.colors.textSecondary)
-                    }
-                    Crossfade(v.yearLine, animationSpec = MekaMotion.appear(reduced), label = "leave-year") { s ->
-                        if (s.isNotEmpty()) Text(s, style = MekaType.caption, color = Meka.colors.textTertiary)
+                    if (LeavePageRules.blank(v)) {
+                        // Found and fixing, week 8, A12: nothing booked says it once, in one raised card with its one button.
+                        LifeEmptyCard(LeavePageRules.EMPTY_LINE, LeavePageRules.ADD_FIRST) {
+                            haptics.tick(); addChosen = LeavePageRules.ADD_LEAVE; said = null; addOpen = true
+                        }
+                    } else {
+                        Crossfade(LeavePageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "leave-summary") { s ->
+                            s?.let { Text(it, style = MekaType.caption, color = if (v.daysLeft < 0) Meka.colors.accent else Meka.colors.textSecondary) }
+                        }
+                        Crossfade(v.yearLine, animationSpec = MekaMotion.appear(reduced), label = "leave-year") { s ->
+                            if (s.isNotEmpty()) Text(s, style = MekaType.caption, color = Meka.colors.textTertiary)
+                        }
                     }
                     // What the last add or Book said, while no sheet is open.
                     val line = if (addOpen || rowKey != null) null else said
@@ -126,7 +134,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
             }
-            item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            if (page.tiles.isNotEmpty()) item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
             page.cards.forEachIndexed { i, c ->
                 item(key = "card-${c.key}") {
                     LifePageCard(
@@ -136,7 +144,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            item(key = "note") {
+            if (!LeavePageRules.blank(v)) item(key = "note") {
                 Text(LoneWordGlue.kept(LeaveRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary,
                     modifier = Modifier.animateItem().padding(top = MekaSpace.l))
             }

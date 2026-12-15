@@ -286,7 +286,7 @@ class KeptPlacesScreensTest {
                 ScreenShots.assertShows(compose, name, v.summary)
                 // The page shape (slice 9): the three numbers, and Booked's first row (or its empty line).
                 val page = core.leavePage(v)
-                if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
+                if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 // Walk-through 2026-11-22, A22 (g6-lifeb-00): the foot broke its quote, "the brief says “Annual / leave ·
                 // no work”"; no laid line of it opens a quote it doesn't close.
@@ -307,7 +307,17 @@ class KeptPlacesScreensTest {
                     if (Regex("""\d+ days?""").matches(r.whenText)) fail("$name: ${r.name} reads \"${r.whenText}\" beside \"${r.line}\"")
                 }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
-                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(LeavePageRules.BOOKED_EMPTY))
+                if (fill == Fill.EMPTY) {
+                    // Week 8 A12: said once, in one raised card with its one button; no "No …" tiles and no second add.
+                    ScreenShots.assertShows(compose, name, LeavePageRules.ADD_FIRST)
+                    val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+                    listOf("leave to come", "to book", "+ Add", "Booked").forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank Annual leave page")
+                    }
+                    if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+                        fail("$name: the blank Annual leave line isn't in its one raised card")
+                    }
+                }
                 if (fill == Fill.EMPTY && v.summary != LeaveRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nothing booked")
                 if (fill == Fill.MANY && v.booked.size + v.taken.size != 5) fail("$name: ${v.booked.size + v.taken.size} rows for five stretches")
                 if (fill == Fill.MANY && v.holidays.isEmpty()) fail("$name: no school holidays after typing two")

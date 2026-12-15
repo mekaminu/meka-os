@@ -3064,7 +3064,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-01 A18: Family in the Life page shape on the Mac too.
         let page = FamilyPageRules.shared.page(v: nil, lead: SchoolLeadRules.shared.view(s: SchoolLead(dayTask: true, early: true, prepTask: true, dayBefore: true), autoOn: true))
         XCTAssertEqual(page.title, "Family")
-        XCTAssertEqual(page.tileCount, 3)
+        // Found and fixing, week 8, A12: no link on, so no "None joined / None waiting" tiles.
+        XCTAssertEqual(page.tileCount, 0)
         XCTAssertEqual(page.cardCount, 2)
         XCTAssertEqual(page.addChoiceCount, 0)
         XCTAssertEqual(FamilyPageRules.shared.addNote(v: nil), "Checking…")
@@ -5730,6 +5731,12 @@ final class MekaCoreBridgeTests: XCTestCase {
 
     func testLeaveSteppersShareTheWidestValue() {
         XCTAssertEqual(LeavePageRules.shared.STEPPER_WIDEST, "60 days")
+        // Found and fixing, week 8, A12: nothing booked or entered is a blank page with one button, on the Mac too.
+        XCTAssertTrue(LeavePageRules.shared.blank(view: LeaveView.companion.EMPTY))
+        XCTAssertNil(LeavePageRules.shared.headerLine(view: LeaveView.companion.EMPTY))
+        XCTAssertEqual(LeavePageRules.shared.page(view: LeaveView.companion.EMPTY, today: 20_000).tileCount, 0)
+        XCTAssertTrue(SchoolPageRules.shared.blank(view: SchoolView.companion.EMPTY))
+        XCTAssertEqual(SchoolPageRules.shared.page(view: SchoolView.companion.EMPTY, today: 20_000).cardCount, 0)
         XCTAssertEqual(LeavePageRules.shared.yearStartLabel(month: 4), "1 Apr")
     }
 

@@ -61,18 +61,28 @@ struct LeaveSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.leavePage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil }
                 }
                 .staggeredAppear(0)
                 if adding { addForm(page) }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(v.summary).font(MekaType.caption)
-                        .foregroundStyle(v.daysLeft < 0 ? palette.accent : palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
-                    if !v.yearLine.isEmpty {
+                    if rules.blank(view: v) {
+                        // Found and fixing, week 8, A12: nothing booked says it once, in one raised card with its button.
+                        if !adding {
+                            LifeEmptyCard(line: rules.EMPTY_LINE, button: rules.ADD_FIRST, palette: palette) {
+                                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; said = nil }
+                            }
+                            .transition(.opacity)
+                        }
+                    } else if let line = rules.headerLine(view: v) {
+                        Text(line).font(MekaType.caption)
+                            .foregroundStyle(v.daysLeft < 0 ? palette.accent : palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
+                    }
+                    if !rules.blank(view: v), !v.yearLine.isEmpty {
                         Text(v.yearLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: v.yearLine)
@@ -86,7 +96,9 @@ struct LeaveSheet: View {
                     }
                 }
                 .staggeredAppear(1)
-                LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                if page.tileCount > 0 {
+                    LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.m) {
                         ForEach(0..<Int(page.cardCount), id: \.self) { i in
@@ -100,8 +112,10 @@ struct LeaveSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        Text(LoneWordGlue.shared.kept(line: LeaveRules.shared.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if !rules.blank(view: v) {
+                            Text(LoneWordGlue.shared.kept(line: LeaveRules.shared.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxHeight: 420)

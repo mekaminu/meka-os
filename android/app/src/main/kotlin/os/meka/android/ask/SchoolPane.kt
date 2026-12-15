@@ -122,13 +122,19 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SCHOOL)).appear(rememberAppearance(0)),
+                    emptyCardAdds = SchoolPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); said = null; addOpen = true },
                 )
             }
             item(key = "summary") {
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "school-summary") { s ->
+                    if (SchoolPageRules.blank(v)) {
+                        // Found and fixing, week 8, A12: nothing entered says it once, in one raised card with its one button.
+                        LifeEmptyCard(SchoolPageRules.EMPTY_LINE, SchoolPageRules.ADD_FIRST) {
+                            haptics.tick(); said = null; addChosen = SchoolPageRules.ADD_OFF; addOpen = true
+                        }
+                    } else Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "school-summary") { s ->
                         Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
                     }
                     // What the last add said, while no sheet is open.
@@ -138,7 +144,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
             }
-            item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            if (page.tiles.isNotEmpty()) item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
             page.cards.forEachIndexed { i, c ->
                 item(key = "card-${c.key}") {
                     LifePageCard(
@@ -148,7 +154,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            item(key = "shared") {
+            if (!SchoolPageRules.blank(v)) item(key = "shared") {
                 Text(SchoolRules.SHARED, style = MekaType.caption, color = Meka.colors.textTertiary,
                     modifier = Modifier.animateItem().padding(top = MekaSpace.l))
             }

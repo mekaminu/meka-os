@@ -51,6 +51,19 @@ object SchoolPageRules {
     /** The answer lines that mean nothing was read (shown in the accent, the words kept in the field to fix). */
     fun isNotRead(line: String?): Boolean = line == SchoolRules.NOT_READ || line == SchoolTerms.INSET_NONE
 
+    /**
+     * Found and fixing, week 8, A12: with nothing entered the page read "No / No / None" over three cards that each said
+     * "None coming up. Tap + Add and pick …". Now [EMPTY_LINE] says it once in one raised card with [ADD_FIRST] under it;
+     * only the council's holidays follow, and only while there are some to fill in.
+     */
+    const val EMPTY_LINE = SchoolRules.EMPTY_LINE
+
+    /** The blank page's one button under [EMPTY_LINE]; it opens + Add on A day off. */
+    const val ADD_FIRST = "Add a day off"
+
+    /** Whether the page is blank: no day off, school date or weekly thing. */
+    fun blank(view: SchoolView): Boolean = view.off.isEmpty() && view.dates.isEmpty() && view.weekly.isEmpty()
+
     const val OFF_EMPTY = "None coming up. Tap + Add and pick “A day off”."
     const val DATES_EMPTY = "None coming up. Tap + Add and pick “A school date”."
     const val WEEKLY_EMPTY = "Nothing weekly. Tap + Add and pick “Every week”."
@@ -205,7 +218,13 @@ object SchoolPageRules {
         return if (n == 0) PageTile("None", "weekly yet", false) else PageTile("$n", "every week", false)
     }
 
+    /** The page; a blank one has no tiles and keeps only a council card with something to fill in. */
     fun page(view: SchoolView, today: Long): LifePageView {
+        if (blank(view)) {
+            val council = councilRows(view.terms)
+            val cards = if (council.isEmpty()) emptyList() else listOf(LifePageRules.card(COUNCIL, cardTitle(COUNCIL), council))
+            return LifePageView(TITLE, INFO, emptyList(), cards, ADD_TITLE, ADD_CHOICES)
+        }
         val cards = buildList {
             add(LifePageRules.card(OFF, cardTitle(OFF), allRows(view, OFF, today), empty = OFF_EMPTY))
             add(LifePageRules.card(DATES, cardTitle(DATES), allRows(view, DATES, today), empty = DATES_EMPTY))

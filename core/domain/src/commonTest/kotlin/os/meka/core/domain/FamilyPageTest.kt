@@ -27,8 +27,8 @@ class FamilyPageTest {
         assertEquals("Family", p.title)
         // The sharing note is behind the ⓘ, not on the page.
         assertTrue("Nothing else of yours leaves Navilife" in p.info)
-        assertEquals(listOf("None", "None", "4 of 4"), p.tiles.map { it.number })
-        assertTrue(p.tiles.all(LifePageRules::readsWhole))
+        // Week 8 A12: no "None joined / None waiting"; Shared with says it isn't shared.
+        assertTrue(p.tiles.isEmpty())
         assertEquals(listOf("Shared with", "School emails"), p.cards.map { it.title })
         assertEquals("No one yet · + Add makes Jordan's link to the shopping list", p.cards[0].empty)
         // + Add offers the partner's link, and its sheet needs no note.
@@ -51,11 +51,21 @@ class FamilyPageTest {
         assertTrue(card.rows[1].line.startsWith("Needs the task on the day"))
         assertEquals(SchoolLeadRules.DAY_TASK, FamilyPageRules.leadOf(first.key))
         // The reminder riding on the task that's off is off too.
-        assertEquals("2 of 4", FamilyPageRules.tiles(null, off)[2].number)
+        assertEquals("2 of 4", FamilyPageRules.tiles(oneWaiting(), off).last().number)
         assertNull(FamilyPageRules.schoolNote(off))
         val allOff = SchoolLeadRules.view(SchoolLead(), autoOn = false)
         assertNotNull(FamilyPageRules.schoolNote(allOff))
-        assertEquals("Off", FamilyPageRules.tiles(null, allOff)[2].number)
+        assertEquals("Off", FamilyPageRules.tiles(oneWaiting(), allOff).last().number)
+    }
+
+    private fun oneWaiting() = FamilyRules.view(listOf(member("a", "riley", FamilyState.WAITING, at(sat, 9))), now, cal, partner = "Riley")
+
+    @Test
+    fun theTilesCountOnlyWhatThereIs() {
+        // Week 8 A12: one link waiting is "1 waiting", never "None joined" beside it.
+        assertEquals(listOf("waiting", "school steps on"), FamilyPageRules.tiles(oneWaiting(), lead).map { it.label })
+        val off = FamilyRules.view(listOf(member("a", "riley", FamilyState.OFF, at(sat, 9))), now, cal, partner = "Riley")
+        assertTrue(FamilyPageRules.tiles(off, lead).isEmpty())
     }
 
     @Test

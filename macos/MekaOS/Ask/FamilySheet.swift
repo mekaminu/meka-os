@@ -56,7 +56,9 @@ struct FamilySheet: View {
                 if model.family == nil {
                     SkeletonRows(count: 2, palette: palette)
                 } else {
-                    LifeNumberTiles(page: page, palette: palette).staggeredAppear(1)
+                    if page.tileCount > 0 {
+                        LifeNumberTiles(page: page, palette: palette).staggeredAppear(1)
+                    }
                     ScrollView {
                         VStack(alignment: .leading, spacing: MekaSpace.m) {
                             ForEach(0..<Int(page.cardCount), id: \.self) { i in

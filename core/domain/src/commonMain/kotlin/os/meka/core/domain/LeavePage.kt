@@ -25,6 +25,22 @@ object LeavePageRules {
     /** Booked's empty line while only next leave year's stretches are booked. */
     const val BOOKED_EMPTY_THIS_YEAR = "Nothing else to come this leave year"
     const val GONE = "That isn't on your leave now"
+
+    /**
+     * Found and fixing, week 8, A12: with nothing booked the page said so twice (the header's line and Booked's), offered
+     * two adds and read "No / leave to come", "No / holidays to book". Now [EMPTY_LINE] says it once in one raised card
+     * with [ADD_FIRST] under it, and only Allowance follows (it can be set before any leave is booked).
+     */
+    const val EMPTY_LINE = LeaveRules.EMPTY_LINE
+
+    /** The blank page's one button under [EMPTY_LINE]; it opens + Add on A stretch of leave. */
+    const val ADD_FIRST = "Add a stretch of leave"
+
+    /** Whether the page is blank: no stretch to come or taken, and no school holiday to book work days for. */
+    fun blank(view: LeaveView): Boolean = view.booked.isEmpty() && view.taken.isEmpty() && view.holidays.isEmpty()
+
+    /** The line under the header, or null when the page's cards already say it (nothing booked, beside school holidays). */
+    fun headerLine(view: LeaveView): String? = view.summary.takeUnless { blank(view) || it == EMPTY_LINE || it.isBlank() }
     const val DAYS_A_YEAR = "Days a year"
     const val YEAR_STARTS = "Leave year starts"
 
@@ -118,7 +134,12 @@ object LeavePageRules {
         return if (open > 0) PageTile("$open", if (open == 1) "holiday to book" else "holidays to book", v.holidays.any { it.nudge }) else LifePageRules.none("holidays to book")
     }
 
+    /** The page; a blank one has no tiles and keeps only Allowance (its raised card says the rest). */
     fun page(view: LeaveView, today: Long): LifePageView {
+        if (blank(view)) {
+            val allowance = LifePageRules.settings(ALLOWANCE, ALLOWANCE, allRows(view, ALLOWANCE, today))
+            return LifePageView(TITLE, INFO, emptyList(), listOf(allowance), ADD_TITLE, ADD_CHOICES)
+        }
         val tiles = listOf(daysLeftTile(view), nextTile(view, today), holidaysTile(view))
         val cards = buildList {
             add(LifePageRules.card(BOOKED, BOOKED, allRows(view, BOOKED, today),

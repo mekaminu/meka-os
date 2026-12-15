@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -156,11 +157,21 @@ class LeavePageTest {
     @Test
     fun theEmptyPageSaysItInWordsWithTheAllowanceStillThere() {
         val p = LeavePageRules.page(view(emptyList(), emptyList()), sat)
-        assertEquals(listOf("25", "No", "No"), p.tiles.map { it.number })
-        assertTrue(p.tiles.all(LifePageRules::readsWhole))
-        assertEquals(listOf(LeavePageRules.BOOKED, LeavePageRules.ALLOWANCE), p.cards.map { it.key })
-        assertEquals(LeavePageRules.BOOKED_EMPTY, p.cards.first().empty)
-        assertTrue(p.cards.first().rows.isEmpty())
+        // Week 8 A12: no "No / leave to come" tiles and no empty Booked card; the raised card says it once.
+        assertTrue(LeavePageRules.blank(view(emptyList(), emptyList())))
+        assertNull(LeavePageRules.headerLine(view(emptyList(), emptyList())))
+        assertTrue(p.tiles.isEmpty())
+        assertEquals(listOf(LeavePageRules.ALLOWANCE), p.cards.map { it.key })
+        assertFalse("+ Add" in LeavePageRules.EMPTY_LINE)
+        // A school holiday still to book is something to show: the tiles and Booked's line are back, the header's isn't.
+        val holiday = view(emptyList(), listOf(halfTerm))
+        assertFalse(LeavePageRules.blank(holiday))
+        assertNull(LeavePageRules.headerLine(holiday))
+        val h = LeavePageRules.page(holiday, sat)
+        assertEquals(3, h.tiles.size)
+        assertTrue(h.tiles.all(LifePageRules::readsWhole))
+        assertEquals(LeavePageRules.BOOKED_EMPTY, h.cards.first().empty)
+        assertEquals(view().summary, LeavePageRules.headerLine(view()))
         val a = p.cards.last().rows.single()
         assertEquals("25 days a year", a.name)
         assertEquals("The leave year starts 1 Jan", a.line)

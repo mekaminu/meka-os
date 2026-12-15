@@ -28,14 +28,21 @@ class SchoolPageTest {
     private fun view(vararg items: SchoolItem) = SchoolRules.view(items.toList(), sat, work)
 
     @Test
-    fun anEmptySchoolIsThreeWordsAndFourEmptyCardsAtMost() {
+    fun anEmptySchoolIsOneLineAndItsButton() {
         val p = SchoolPageRules.page(SchoolView.EMPTY, sat)
-        assertEquals(3, p.tiles.size)
-        assertEquals(listOf("No", "No", "None"), p.tiles.map { it.number })
-        assertTrue(p.tiles.all(LifePageRules::readsWhole))
-        assertTrue(p.tiles.none { it.lit })
-        assertEquals(listOf("Days off", "Dates", "Every week"), p.cards.map { it.title })
-        assertEquals(listOf(SchoolPageRules.OFF_EMPTY, SchoolPageRules.DATES_EMPTY, SchoolPageRules.WEEKLY_EMPTY), p.cards.map { it.empty })
+        // Week 8 A12: no "No / No / None" over three cards each saying "None coming up"; the raised card says it once.
+        assertTrue(SchoolPageRules.blank(SchoolView.EMPTY))
+        assertTrue(p.tiles.isEmpty())
+        assertTrue(p.cards.isEmpty())
+        assertFalse("+ Add" in SchoolPageRules.EMPTY_LINE)
+        // One weekly thing in: the numbers and the other cards' lines are back, each reading whole.
+        val one = view(item(SchoolKind.WEEKLY, "PE", sat, weekday = 2))
+        assertFalse(SchoolPageRules.blank(one))
+        val q = SchoolPageRules.page(one, sat)
+        assertEquals(listOf("No", "No", "1"), q.tiles.map { it.number })
+        assertTrue(q.tiles.all(LifePageRules::readsWhole))
+        assertEquals(listOf("Days off", "Dates", "Every week"), q.cards.map { it.title }.take(3))
+        assertEquals(listOf(SchoolPageRules.OFF_EMPTY, SchoolPageRules.DATES_EMPTY), q.cards.take(2).map { it.empty })
         assertEquals(SchoolPageRules.ADD_CHOICES, p.addChoices)
         assertEquals("Add to School", p.addTitle)
     }

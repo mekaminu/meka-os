@@ -261,14 +261,14 @@ class AdminPlacesScreensTest {
                 ScreenShots.assertShows(compose, name, v.summary)
                 if (fill == Fill.EMPTY && v.summary != SchoolRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nothing entered")
                 if (fill != Fill.EMPTY && v.isEmpty) fail("$name: nothing kept from what was typed")
-                // The page shape (slice 14): the three numbers, and Days off's first row (or its empty line).
+                // The page shape (slice 14): the three numbers, and Days off's first row (a blank page has neither).
                 val page = core.schoolPage(v)
-                if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
+                if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 // A7: half term's Mon 26 Oct (Tue–Fri are booked leave) and the INSET day the Monday back.
                 if (fill == Fill.MANY && page.tiles[1].number != "2") fail("$name: \"${page.tiles[1].number} ${page.tiles[1].label}\", not the 2 days Annual leave leaves open")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
-                page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 // Walk-through 2026-12-06, A9: the half term's row says why only Mon 26 is left to cover.
                 if (fill == Fill.MANY) {
                     val half = page.cards.first().rows.firstOrNull { it.name == "Half term" } ?: fail("$name: no half term row")
@@ -276,7 +276,17 @@ class AdminPlacesScreensTest {
                     ScreenShots.assertShows(compose, name, half.line)
                 }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
-                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(SchoolPageRules.OFF_EMPTY))
+                if (fill == Fill.EMPTY) {
+                    // Week 8 A12: said once, in one raised card with its one button; no "No …" tiles, no card saying "None coming up".
+                    ScreenShots.assertShows(compose, name, SchoolPageRules.ADD_FIRST)
+                    val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+                    listOf("coming up", "school dates ahead", "weekly yet", "+ Add", "Every week").forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank School page")
+                    }
+                    if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+                        fail("$name: the blank School line isn't in its one raised card")
+                    }
+                }
                 // Slice 16's findings: with no council to offer, the council card never asks him to pick one.
                 v.terms?.takeIf { it.choices.isEmpty() && it.refresh == null && it.filled == null }?.let { t ->
                     if ("Pick" in t.line) fail("$name: \"${t.line}\" asks him to pick a council with none to pick")

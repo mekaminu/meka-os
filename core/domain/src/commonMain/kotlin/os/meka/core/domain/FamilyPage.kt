@@ -10,7 +10,7 @@ package os.meka.core.domain
  * - one gold **+ Add** whose sheet offers "A link for <partner>" (About you's partner) when one can be made, and
  *   otherwise one line saying why not (no partner yet, their link is already on, or this device isn't connected), so
  *   the page never shows a button that can't work;
- * - three tiles: how many joined, how many links wait to be opened, how many school steps are on;
+ * - tiles once there is a link on: how many joined, how many wait to be opened, how many school steps are on ([tiles]);
  * - **Shared with**: one row per link (on first, then up to three turned off), each opening a sheet with Turn off;
  * - **School emails**: one card of the four switches ("Task on the day · On"), each opening its On · Off sheet.
  *
@@ -90,17 +90,23 @@ object FamilyPageRules {
     /** The line under School emails while school events are off altogether (it says why every switch is dimmed); else null. */
     fun schoolNote(lead: SchoolLeadView?): String? = lead?.line?.takeIf { it == SchoolLeadRules.OFF_LINE }
 
+    /**
+     * The page's numbers (found and fixing, week 8, A12: "None joined / None waiting" over a card already saying it isn't
+     * shared read as broken). With no link on there are none, as Shared with says so itself; otherwise only what there is
+     * to count ("1 waiting", never "None joined" beside it), then the school steps.
+     */
     fun tiles(v: FamilyView?, lead: SchoolLeadView?): List<PageTile> {
         val rows = v?.rows.orEmpty()
         val joined = rows.count { it.state == FamilyState.JOINED }
         val waiting = rows.count { it.state == FamilyState.WAITING }
+        if (joined + waiting == 0) return emptyList()
         val school = lead?.rows.orEmpty()
         val autoOn = lead != null && schoolNote(lead) == null
         val schoolTile = if (!autoOn) PageTile("Off", "for school emails", false)
         else PageTile("${school.count { it.on }} of ${school.size}", "school steps on", false)
-        return listOf(
-            if (joined == 0) LifePageRules.none("joined") else PageTile("$joined", "joined", false),
-            if (waiting == 0) LifePageRules.none("waiting") else PageTile("$waiting", "waiting", true),
+        return listOfNotNull(
+            if (joined == 0) null else PageTile("$joined", "joined", false),
+            if (waiting == 0) null else PageTile("$waiting", "waiting", true),
             schoolTile,
         )
     }

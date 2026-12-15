@@ -151,7 +151,7 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
             if (v == null) {
                 SkeletonRows(2, Modifier.padding(top = MekaSpace.xs))
             } else {
-                LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(1)))
+                if (page.tiles.isNotEmpty()) LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(1)))
                 page.cards.forEachIndexed { i, c ->
                     LifePageCard(
                         c, Modifier.testTag(familyCardTag(c.key)).appear(rememberAppearance(2 + i)),

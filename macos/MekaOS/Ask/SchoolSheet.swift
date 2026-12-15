@@ -80,16 +80,26 @@ struct SchoolSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.schoolPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: rules.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); said = nil }
                 }
                 .staggeredAppear(0)
                 if adding { addForm(page, v) }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                    if rules.blank(view: v) {
+                        // Found and fixing, week 8, A12: nothing entered says it once, in one raised card with its button.
+                        if !adding {
+                            LifeEmptyCard(line: rules.EMPTY_LINE, button: rules.ADD_FIRST, palette: palette) {
+                                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; addChoice = rules.ADD_OFF; said = nil }
+                            }
+                            .transition(.opacity)
+                        }
+                    } else {
+                        Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                    }
                     if !adding, let said {
                         Text(said).font(MekaType.caption)
                             .foregroundStyle(rules.isNotRead(line: said) ? palette.accent : palette.textSecondary)
@@ -99,7 +109,9 @@ struct SchoolSheet: View {
                     }
                 }
                 .staggeredAppear(1)
-                LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                if page.tileCount > 0 {
+                    LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.m) {
                         ForEach(0..<Int(page.cardCount), id: \.self) { i in
@@ -113,8 +125,10 @@ struct SchoolSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        Text(SchoolRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if !rules.blank(view: v) {
+                            Text(SchoolRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxHeight: 420)

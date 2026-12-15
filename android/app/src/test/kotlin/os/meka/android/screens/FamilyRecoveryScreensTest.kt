@@ -262,7 +262,7 @@ class FamilyRecoveryScreensTest {
     }
 
     /**
-     * Walk-through 2026-12-01 A18: Family is in the Life page shape: the ⓘ and + Add, three tiles, Shared with and School
+     * Walk-through 2026-12-01 A18: Family is in the Life page shape: the ⓘ and + Add, its tiles, Shared with and School
      * emails as cards; the sharing note isn't a paragraph on the page, no summary repeats the rows, and no button on the
      * page makes a link or turns one off (+ Add's sheet and each link's sheet do).
      */
@@ -270,7 +270,10 @@ class FamilyRecoveryScreensTest {
         if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ")
         if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
         val tiles = compose.onAllNodes(hasTestTag(LIFE_TILE_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
-        if (tiles != 3) fail("$name: $tiles tiles, not 3")
+        // Week 8 A12: only what there is to count, never "None joined / None waiting".
+        val want = FamilyPageRules.tiles(v, SchoolLeadRules.view(os.meka.core.domain.SchoolLead(), autoOn = true))
+        if (tiles != want.size) fail("$name: $tiles tiles, not ${want.size}")
+        if (want.any { it.number == "None" || it.number == "No" }) fail("$name: a tile counts nothing ($want)")
         listOf(FamilyPageRules.LINKS_KEY, FamilyPageRules.SCHOOL_KEY).forEach { k ->
             if (compose.onAllNodes(hasTestTag(familyCardTag(k)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no $k card")
         }
