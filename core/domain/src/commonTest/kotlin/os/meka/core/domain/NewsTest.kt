@@ -165,7 +165,7 @@ class NewsTest {
         assertNull(place.detail("2")) // left out as a duplicate
         assertNull(place.detail("3")!!.previousId)
 
-        assertEquals("No topics chosen · pick some below", NewsRules.place(all, choices(), now).emptyLine)
+        assertEquals("No topics chosen · pick some under Topics", NewsRules.place(all, choices(), now).emptyLine)
         assertEquals("No headlines in the last two days · they refresh every hour", NewsRules.place(emptyList(), choices("ai"), now).emptyLine)
     }
 

@@ -53,7 +53,7 @@ object NewsChoiceRules {
         title = "Follow",
         hint = "Arsenal, Lamine Yamal",
         spokenHint = "Type a team, a person, a company or a word to follow. Commas follow several at once.",
-        note = "Stories naming it lead News, the ticker and the brief, whatever their topic. Commas follow several at once.",
+        note = "They lead the ticker and the brief too. Commas follow several at once.",
         addLabel = "Follow",
     )
 

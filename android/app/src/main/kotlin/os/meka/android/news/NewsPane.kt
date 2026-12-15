@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -65,9 +66,12 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.litGold
 import os.meka.android.goals.GoalAddRowView
 import os.meka.android.goals.LineAddSheetView
 import os.meka.android.notify.NotifyChoiceRowView
@@ -75,10 +79,12 @@ import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.android.calendar.EventDetailPane
+import os.meka.core.domain.BackLabelRules
 import os.meka.core.domain.CalendarEvent
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.NewsChoiceRules
 import os.meka.core.domain.NewsDetail
+import os.meka.core.domain.NewsGold
 import os.meka.core.domain.NewsItem
 import os.meka.core.domain.NewsLane
 import os.meka.core.domain.NewsMatchday
@@ -102,7 +108,11 @@ private const val SWIPE_DP = 72f
  * Pictures (images slice): each story shows the picture its feed names, made small by the server and fetched from it
  * by key ([NewsThumb]); the detail leads with it. A tile with the source's initial stands in until it arrives.
  *
- * Full news hub, slice 1: a brass dot marks a story not read yet (Barça's colour on Barça); opening it marks it read on
+ * Found and fixing, week 8, A15: one gold thing at a time ([NewsGold]): Mark all read while something is new, "+ Follow a
+ * name or word" while Topics is unfolded, Topics when the page is empty for want of them, and Read full story in a
+ * story. Close and Topics lead the page, the title has its ⓘ, and every story is a card.
+ *
+ * Full news hub, slice 1: a dot (the strong ink) marks a story not read yet (Barça's colour on Barça); opening it marks it read on
  * both apps and its dot and title fade to the quieter colours. Over the lanes "12 new · 6 read" with **Mark all read**
  * (Undo for 6 s); each lane's name carries "3 new". In a story, **Save for the train** puts its link in the train
  * queue, then "✓ In your train queue".
@@ -112,11 +122,13 @@ private const val SWIPE_DP = 72f
  * haptic. Reduced motion: cross-fades only.
  */
 @Composable
-fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask", startStoryId: String? = null) {
+fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelRules.CLOSE, startStoryId: String? = null) {
     val place by core.newsPlace.collectAsState()
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     var topicsOpen by rememberSaveable { mutableStateOf(false) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    val lead = NewsGold.lead(place, topicsOpen)
     var openId by rememberSaveable { mutableStateOf(startStoryId) }
     // The match's detail; the last one is kept while the pane leaves.
     var eventOpen by remember { mutableStateOf<CalendarEvent?>(null) }
@@ -182,18 +194,25 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask",
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text(backLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(backLabel, style = MekaType.itemMeta, color = inkOr(NewsGold.CLOSE_IS_GOLD),
+                        modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = NewsGold.CLOSE_IS_GOLD }.minTouch())
+                    // Quality gate slice 43: a 48 dp touch, like every other button (it was the words plus 4 dp).
+                    val gold = lead == NewsGold.Lead.TOPICS
+                    Text(if (topicsOpen) "Done" else "Topics", style = MekaType.itemMeta, color = inkOr(gold),
+                        modifier = Modifier.testTag("news-topics").clickable(role = Role.Button) { topicsOpen = !topicsOpen }
+                            .semantics { litGold = gold }.minTouch().padding(horizontal = MekaSpace.xs))
+                }
             }
             item(key = "title") {
-                Row(Modifier.fillMaxWidth().padding(bottom = MekaSpace.m).appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(bottom = MekaSpace.xs)) {
                     // The title arrives from Ask's More row.
-                    Text("News", style = MekaType.greeting, color = Meka.colors.textPrimary,
-                        modifier = Modifier.weight(1f).sharedTitleInPane(SharedMotion.paneKey(MoreItem.NEWS)))
-                    // Quality gate slice 43: a 48 dp touch, like every other button (it was the words plus 4 dp).
-                    Text(if (topicsOpen) "Done" else "Topics", style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.testTag("news-topics").clickable(role = Role.Button) { topicsOpen = !topicsOpen }
-                            .minTouch().padding(horizontal = MekaSpace.xs))
+                    LifePageHeader(
+                        "News", NewsRules.INFO, infoOpen,
+                        titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NEWS)).appear(rememberAppearance(0)),
+                        onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                        onAdd = null,
+                    )
                 }
             }
             item(key = "topics") {
@@ -239,7 +258,8 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask",
                         }
                         if (place.canFollowMore) {
                             Box(Modifier.padding(top = if (place.follows.isEmpty()) MekaSpace.m else MekaSpace.xs)) {
-                                GoalAddRowView(NewsChoiceRules.followRow, Modifier.testTag(NEWS_FOLLOW_ROW_TAG)) { followAdding = true }
+                                val gold = lead == NewsGold.Lead.FOLLOW
+                                GoalAddRowView(NewsChoiceRules.followRow, Modifier.testTag(NEWS_FOLLOW_ROW_TAG).semantics { litGold = gold }, gold = gold) { followAdding = true }
                             }
                         }
                         AnimatedContent(followNote, label = "follow-note") { note ->
@@ -250,13 +270,13 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask",
                                 }
                             } else {
                                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(LoneWordGlue.kept(note), style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.weight(1f))
+                                    Text(LoneWordGlue.kept(note), style = MekaType.caption, color = inkOr(NewsGold.NOTE_IS_GOLD), modifier = Modifier.weight(1f))
                                     unfollowed?.let { name ->
-                                        Text("Undo", style = MekaType.captionStrong, color = Meka.colors.accent,
+                                        Text("Undo", style = MekaType.captionStrong, color = inkOr(NewsGold.NOTE_IS_GOLD),
                                             modifier = Modifier.clickable(role = Role.Button) {
                                                 haptics.tick()
                                                 scope.launch { runCatching { core.newsFollow(name) }; unfollowed = null; followNote = null }
-                                            }.minTouch().padding(horizontal = MekaSpace.xs))
+                                            }.semantics { litGold = NewsGold.NOTE_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs))
                                     }
                                 }
                             }
@@ -266,7 +286,7 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Ask",
             }
             place.unreadLine?.let { line ->
                 item(key = "unread") {
-                    UnreadRow(line, place.canMarkAllRead, markedLine, Modifier.padding(bottom = MekaSpace.m).animateItem().appear(rememberAppearance(1)),
+                    UnreadRow(line, place.canMarkAllRead, lead == NewsGold.Lead.MARK_ALL_READ, markedLine, Modifier.padding(bottom = MekaSpace.m).animateItem().appear(rememberAppearance(1)),
                         markAll = {
                             haptics.tick()
                             scope.launch {
@@ -337,6 +357,7 @@ private fun MatchdayRow(md: NewsMatchday, modifier: Modifier, open: () -> Unit) 
     val reducedLine = Meka.reducedMotion
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+            .lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClickLabel = "Open the match") { open() }
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.m),
         verticalAlignment = Alignment.CenterVertically,
@@ -354,11 +375,11 @@ private fun MatchdayRow(md: NewsMatchday, modifier: Modifier, open: () -> Unit) 
 }
 
 /**
- * "12 new · 6 read" with Mark all read (accent) while anything is new; after it, "Marked 12 read" with Undo. The line
+ * "12 new · 6 read" with Mark all read (the list's one gold, unless Topics is unfolded) while anything is new; after it, "Marked 12 read" with Undo. The line
  * and the action cross-fade.
  */
 @Composable
-private fun UnreadRow(line: String, canMark: Boolean, marked: String?, modifier: Modifier, markAll: () -> Unit, undo: () -> Unit) {
+private fun UnreadRow(line: String, canMark: Boolean, markIsGold: Boolean, marked: String?, modifier: Modifier, markAll: () -> Unit, undo: () -> Unit) {
     val reduced = Meka.reducedMotion
     AnimatedContent(
         targetState = marked to (line to canMark),
@@ -367,15 +388,16 @@ private fun UnreadRow(line: String, canMark: Boolean, marked: String?, modifier:
         label = "news-unread",
     ) { (m, l) ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(LoneWordGlue.kept(m ?: l.first), style = MekaType.itemMeta, color = if (m != null) Meka.colors.accent else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+            Text(LoneWordGlue.kept(m ?: l.first), style = MekaType.itemMeta, color = if (m != null) inkOr(NewsGold.NOTE_IS_GOLD) else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
             val action = when {
                 m != null -> "Undo" to undo
                 l.second -> "Mark all read" to markAll
                 else -> null
             }
             action?.let { (label, go) ->
-                Text(label, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { go() }.minTouch().padding(horizontal = MekaSpace.xs))
+                val gold = if (m != null) NewsGold.NOTE_IS_GOLD else markIsGold
+                Text(label, style = MekaType.itemMeta, color = inkOr(gold),
+                    modifier = Modifier.clickable(role = Role.Button) { go() }.semantics { litGold = gold }.minTouch().padding(horizontal = MekaSpace.xs))
             }
         }
     }
@@ -389,14 +411,14 @@ private fun LaneHeader(lane: NewsLane, modifier: Modifier) {
                 style = MekaType.sectionLabel, color = Meka.colors.barca,
                 modifier = Modifier.padding(bottom = MekaSpace.xxs).testTag("news-lane-header"))
         } else {
-            // Quality gate slice 44: the grey name and the gold count are one text, so they share a baseline (as two
+            // Quality gate slice 44: the grey name and the stronger count are one text, so they share a baseline (as two
             // texts in a centred row the label's bottom padding lifted "AI" above "· 2 NEW").
             val tertiary = Meka.colors.textTertiary
-            val accent = Meka.colors.accent
+            val count = inkOr(NewsGold.NEW_IS_GOLD)
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = tertiary)) { append(lane.label.uppercase()) }
-                    lane.unreadLabel?.let { withStyle(SpanStyle(color = accent)) { append(" · " + it.uppercase()) } }
+                    lane.unreadLabel?.let { withStyle(SpanStyle(color = count)) { append(" · " + it.uppercase()) } }
                 },
                 style = MekaType.sectionLabel, color = tertiary,
                 modifier = Modifier.padding(bottom = MekaSpace.xxs).testTag("news-lane-header"),
@@ -407,23 +429,25 @@ private fun LaneHeader(lane: NewsLane, modifier: Modifier) {
 }
 
 /**
- * A story: a small dot (Barça's colour on Barça stories), the title (regular weight: news is context, not something to
+ * A story, its own card: a small dot (Barça's colour on Barça stories), the title (regular weight: news is context, not something to
  * act on), "Sport · 2 h ago", and its picture on the right (the source's tile until it arrives, or when there is none).
  */
 @Composable
 private fun StoryRow(core: MekaCore, n: NewsItem, modifier: Modifier, open: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+            .lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClickLabel = "Open story") { open() }
-            .padding(vertical = MekaSpace.xs),
+            .testTag(NEWS_STORY_TAG)
+            .padding(MekaSpace.m),
         verticalAlignment = Alignment.Top,
     ) {
-        // Full news hub, slice 1: brass (Barça's colour) while new, the quiet colour once read; the change blends.
+        // Full news hub, slice 1: the strong ink (Barça's colour) while new, the quiet colour once read; the change blends.
         val dot by animateColorAsState(
             when {
                 n.read -> Meka.colors.textTertiary.copy(alpha = 0.4f)
                 n.topic == "barca" -> Meka.colors.barca
-                else -> Meka.colors.accent
+                else -> inkOr(NewsGold.NEW_IS_GOLD)
             },
             MekaMotion.appear(Meka.reducedMotion), label = "news-dot",
         )
@@ -434,7 +458,7 @@ private fun StoryRow(core: MekaCore, n: NewsItem, modifier: Modifier, open: () -
             Text(n.title, style = MekaType.body, color = titleColour)
             Text(LoneWordGlue.kept(n.meta), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        NewsThumb(core, n, Modifier.padding(start = MekaSpace.xs, top = 2.dp).size(width = 72.dp, height = 54.dp)) // rhythm: ok (lines the picture up with the title)
+        NewsThumb(core, n, Modifier.padding(start = MekaSpace.xs, top = 2.dp).size(width = 72.dp, height = 54.dp), gold = NewsGold.TILE_IS_GOLD) // rhythm: ok (lines the picture up with the title)
     }
 }
 
@@ -454,7 +478,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
     var savedLine by remember(d.item.id) { mutableStateOf<Pair<String, Boolean>?>(null) }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l)
+        Modifier.fillMaxSize().testTag(NEWS_DETAIL_TAG).padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l)
             .pointerInput(d.item.id) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragged = 0f },
@@ -470,8 +494,8 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
             },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            Text("Close", style = MekaType.itemMeta, color = inkOr(NewsGold.CLOSE_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = NewsGold.CLOSE_IS_GOLD }.minTouch())
             Spacer(Modifier.weight(1f))
             Text(d.position, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
@@ -494,7 +518,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 if (s.item.imageKey != null) {
                     NewsThumb(
                         core, s.item, Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(bottom = MekaSpace.l),
-                        corner = MekaRadius.m, initialStyle = MekaType.greeting,
+                        corner = MekaRadius.m, initialStyle = MekaType.greeting, gold = NewsGold.TILE_IS_GOLD,
                     )
                 }
                 Text(s.item.title, style = MekaType.greeting, color = Meka.colors.textPrimary)
@@ -512,7 +536,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                         modifier = Modifier.padding(top = MekaSpace.xl).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
                             .background(Meka.colors.accent)
                             .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-                            .semantics { contentDescription = "Read full story on ${s.item.source}, opens the browser" }
+                            .semantics { contentDescription = "Read full story on ${s.item.source}, opens the browser"; litGold = NewsGold.READ_IS_GOLD }
                             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
                     )
                 }
@@ -525,10 +549,10 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                         label = "news-train",
                     ) { (queued, line) ->
                         when {
-                            line != null && line.second -> Text(line.first, style = MekaType.itemMeta, color = Meka.colors.accent)
+                            line != null && line.second -> Text(line.first, style = MekaType.itemMeta, color = inkOr(NewsGold.NOTE_IS_GOLD))
                             queued -> Text("✓ In your train queue" + (line?.let { "" } ?: " · Ask → Daily → Train queue"), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                             else -> Text(
-                                "Save for the train", style = MekaType.itemMeta, color = Meka.colors.accent,
+                                "Save for the train", style = MekaType.itemMeta, color = inkOr(NewsGold.STORY_ACTION_IS_GOLD),
                                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
                                     .clickable(role = Role.Button) {
                                         scope.launch {
@@ -536,6 +560,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                                             savedLine = r?.let { it.line to it.refused }
                                         }
                                     }
+                                    .semantics { litGold = NewsGold.STORY_ACTION_IS_GOLD }
                                     .minTouch().padding(horizontal = MekaSpace.l),
                             )
                         }
@@ -550,15 +575,20 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
     }
 }
 
+/** The accent where [NewsGold] says gold, else the page's strong ink. */
+@Composable
+private fun inkOr(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
 /** "3 of 18" → 3. */
 private fun NewsDetail.index(): Int = position.substringBefore(' ').toIntOrNull() ?: 0
 
 @Composable
 private fun NavButton(label: String, id: String?, go: (String) -> Unit) {
     Text(
-        label, style = MekaType.itemMeta, color = if (id != null) Meka.colors.accent else Meka.colors.textTertiary,
+        label, style = MekaType.itemMeta, color = if (id != null) inkOr(NewsGold.STORY_ACTION_IS_GOLD) else Meka.colors.textTertiary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .then(if (id != null) Modifier.clickable(role = Role.Button) { go(id) } else Modifier)
+            .semantics { litGold = id != null && NewsGold.STORY_ACTION_IS_GOLD }
             .minTouch().padding(horizontal = MekaSpace.l),
     )
 }
@@ -568,3 +598,7 @@ const val NEWS_FOLLOWING_ROW_TAG = "news-following-row"
 const val NEWS_TOPICS_ROW_TAG = "news-topics-row"
 const val NEWS_SOURCES_ROW_TAG = "news-sources-row"
 const val NEWS_FOLLOW_ROW_TAG = "news-follow-row"
+
+/** The tags of a story's card on the list and of an opened story's page. */
+const val NEWS_STORY_TAG = "news-story"
+const val NEWS_DETAIL_TAG = "news-detail-page"

@@ -284,6 +284,9 @@ data class NewsPlace(
 
 /** Pure rules, unit-tested without a replica. */
 object NewsRules {
+    /** Behind the title's ⓘ (walk-through 2026-12-13, A15: News had no ⓘ). */
+    const val INFO = "Your topics, newest first, each story once. A dot marks one you haven't opened. " +
+        "Topics is where you choose topics and sources, and follow a name or word."
     /** Headlines shown in the brief. */
     const val MAX_IN_BRIEF = 5
     /** Older headlines are left out: the brief is about this morning. */
@@ -659,8 +662,8 @@ object NewsRules {
         val hiddenBySources = order.filter { t -> t !in shown && freshAll.any { it.topic == t } && fresh.none { it.topic == t } }.toSet()
         val empty = when {
             lanes.isNotEmpty() -> null
-            chosen.isEmpty() && follows.isEmpty() -> "No topics chosen · pick some below"
-            chosen.isEmpty() -> "Nothing naming what you follow in the last two days · pick some topics below"
+            chosen.isEmpty() && follows.isEmpty() -> "No topics chosen · pick some under Topics"
+            chosen.isEmpty() -> "Nothing naming what you follow in the last two days · pick some under Topics to see more"
             hiddenBySources.isNotEmpty() -> "Nothing from the sources you have on · turn some back on under Topics"
             else -> "No headlines in the last two days · they refresh every hour"
         }

@@ -39,8 +39,10 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
+import os.meka.android.news.NEWS_DETAIL_TAG
 import os.meka.android.news.NEWS_FOLLOWING_ROW_TAG
 import os.meka.android.news.NEWS_FOLLOW_ROW_TAG
+import os.meka.android.news.NEWS_STORY_TAG
 import os.meka.android.news.NEWS_TOPICS_ROW_TAG
 import os.meka.android.news.NewsPane
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
@@ -48,8 +50,10 @@ import os.meka.android.news.PICTURE_TAG
 import os.meka.android.news.TILE_TAG
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.HeadlineFields
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.NewsChoiceRules
+import os.meka.core.domain.NewsGold
 import os.meka.core.domain.NewsRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.facade.NewsImagesApi
@@ -253,6 +257,44 @@ class NewsScreensTest {
         turns(1_000)
     }
 
+    /** How many things on screen are marked gold ([gold] true) or checked and in ink (false), in a story's page or the list. */
+    private fun marked(gold: Boolean, inStory: Boolean = false) = compose.onAllNodes(
+        SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold) and
+            (if (inStory) hasAnyAncestor(hasTestTag(NEWS_DETAIL_TAG)) else !hasAnyAncestor(hasTestTag(NEWS_DETAIL_TAG))),
+        useUnmergedTree = true,
+    ).fetchSemanticsNodes()
+
+    /** What a marked thing says, or the words of the button it sits in. */
+    private fun says(n: androidx.compose.ui.semantics.SemanticsNode): String =
+        n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("").orEmpty()
+
+    /** Found and fixing, week 8, A15: the list's one gold thing is its lead ([NewsGold.lead]); Close and the rest are in ink. */
+    private fun assertListGold(core: MekaCore, name: String, topicsOpen: Boolean = false) {
+        val gold = marked(true)
+        when (val lead = NewsGold.lead(core.newsPlace.value, topicsOpen)) {
+            null -> if (gold.isNotEmpty()) fail("$name: ${gold.map(::says)} gold with nothing to lead with")
+            else -> {
+                if (gold.size != 1) fail("$name: ${gold.map(::says)} gold, not one thing")
+                val right = when (lead) {
+                    NewsGold.Lead.MARK_ALL_READ -> says(gold.single()) == "Mark all read"
+                    NewsGold.Lead.TOPICS -> gold.single().config.getOrNull(SemanticsProperties.TestTag) == "news-topics"
+                    NewsGold.Lead.FOLLOW -> gold.single().config.getOrNull(SemanticsProperties.TestTag) == NEWS_FOLLOW_ROW_TAG
+                }
+                if (!right) fail("$name: \"${says(gold.single())}\" is gold, not $lead")
+            }
+        }
+        if (marked(false).isEmpty()) fail("$name: Close isn't checked for gold")
+    }
+
+    /** A story's page keeps gold to Read full story, or to nothing without a link. */
+    private fun assertStoryGold(name: String, hasLink: Boolean) {
+        val gold = marked(true, inStory = true).map(::says)
+        if (hasLink && (gold.size != 1 || !gold.single().startsWith("Read full story"))) fail("$name: $gold gold, not Read full story alone")
+        if (!hasLink && gold.isNotEmpty()) fail("$name: $gold gold in a story with no link")
+        if (marked(false, inStory = true).size < 3) fail("$name: Close, Previous and Next aren't checked for gold")
+    }
+
     private fun check(core: MekaCore, name: String, lanesInView: Boolean = true) {
         if (lanesInView && core.newsPlace.value.items.any { it.imageKey != null }) untilPictures(core)
         compose.waitForIdle()
@@ -264,6 +306,11 @@ class NewsScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "News")
+        // Found and fixing, week 8, A15: Close (never "‹ Ask"), the help behind the title's ⓘ, stories in cards, one gold.
+        ScreenShots.assertShows(compose, name, "Close")
+        if (compose.onAllNodes(hasText(NewsRules.INFO.take(20), substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: the help is open on the page")
+        assertListGold(core, name, topicsOpen = !lanesInView)
         // Walk-through 2026-12-01 A21: every row, link, chip and arrow on screen takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val place = core.newsPlace.value
@@ -516,9 +563,29 @@ class NewsScreensTest {
         untilPictures(core)
         if (core.newsPlace.value.unreadLine != "All read · new stories get a dot") fail("$name: after Mark all read \"${core.newsPlace.value.unreadLine}\"")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
+        assertListGold(core, name)
         tap(name, "Undo", hasText("Undo"))
         untilShows(name, LoneWordGlue.kept("6 new · 1 read"))
         ScreenShots.assertShows(compose, name, "Mark all read")
+    }
+
+    /** The title's ⓘ opens what the page is, and closes it again; each story drawn is a card that opens it. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theInfoOpensByHand() {
+        val name = "cover-dark-help"
+        val core = setUp(ThemeChoice.DARK, Fill.MANY)
+        untilShows(name, core.newsPlace.value.items.first().title)
+        untilPictures(core)
+        fun open() = compose.onAllNodes(hasText(NewsRules.INFO.take(20), substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        tap(name, "ⓘ", hasContentDescription(LifePageRules.INFO_LABEL))
+        until { open() }
+        if (!open()) fail("$name: the ⓘ opened nothing")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        if (compose.onAllNodes(hasTestTag(NEWS_STORY_TAG) and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no story cards")
+        tap(name, "ⓘ", hasContentDescription(LifePageRules.INFO_LABEL))
+        until { !open() }
+        if (open()) fail("$name: a second tap left the help open")
     }
 
     /** A story opens its detail with its place in the run; Next moves on; a bare story never offers a missing button. */
@@ -540,6 +607,7 @@ class NewsScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
+        assertStoryGold(name, hasLink = true)
         var i = 0
         while (!core.newsPlace.value.items.first { it.id == first.id }.read && i++ < 60) { Thread.sleep(50); turns(100) }
         if (!core.newsPlace.value.items.first { it.id == first.id }.read) fail("$name: opening the story didn't mark it read")
@@ -569,5 +637,6 @@ class NewsScreensTest {
         ScreenShots.assertSensible(compose, name)
         val shown = ScreenShots.texts(compose)
         if (shown.any { "Read full story" in it || "Read the full story" in it }) fail("$name: a story with no link points at Read full story")
+        assertStoryGold(name, hasLink = false)
     }
 }

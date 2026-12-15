@@ -14,7 +14,10 @@ import SwiftUI
 /// Pictures (images slice): each story shows the picture its feed names, made small by the server and fetched from it
 /// by key (`NewsThumb`); the detail leads with it. A tile with the source's initial stands in until it arrives, and the
 /// picture cross-fades in over it (Reduce Motion: a short fade).
-/// Full news hub, slice 1: a brass dot marks a story not read yet; opening it marks it read on both apps (dot and title
+/// Found and fixing, week 8, A15: one gold thing at a time (`NewsGold`): Mark all read while something is new, or Topics
+/// when the page is empty for want of them; Read full story in a story. The help and the sources' captions are behind
+/// the title's ⓘ, and every story is a card.
+/// Full news hub, slice 1: a dot (the strong ink) marks a story not read yet; opening it marks it read on both apps (dot and title
 /// fade to the quieter colours); "12 new · 6 read" with Mark all read (Undo for 6 s); each lane's name says "3 new";
 /// in a story, Save for the train puts its link in the train queue.
 /// Slice 2: Topics → Sources lists every source in the chosen topics with its story count, a switch each (synced; off
@@ -34,6 +37,7 @@ struct NewsSheet: View {
     @State private var marked: String?
     @State private var trainLine: CoreModel.QueueSaid?
     @State private var followAdding = false
+    @State private var infoOpen = false
     @State private var followNote: String?
     @State private var unfollowed: String?
 
@@ -70,7 +74,7 @@ struct NewsSheet: View {
     private func followRow(_ place: NewsPlace) -> some View {
         // Walk-through week 5, A17: no open Follow box on the page; "+ Follow a name or word" opens the Follow sheet.
         if place.canFollowMore {
-            GoalAddRowButton(row: NewsChoiceRules.shared.followRow, palette: palette) { followAdding = true }
+            GoalAddRowButton(row: NewsChoiceRules.shared.followRow, palette: palette, gold: false) { followAdding = true }
         }
         // Walk-through week 6, A17: no line saying what following does again; only what just changed, or why the card went.
         // The VStack is always there so the Follow sheet and the note's timer stay attached with no line showing.
@@ -78,14 +82,14 @@ struct NewsSheet: View {
             if let line = followNote ?? place.followsLine {
                 HStack {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption)
-                        .foregroundStyle(followNote != nil ? palette.accent : palette.textTertiary)
+                        .foregroundStyle(followNote != nil ? ink(NewsGold.shared.NOTE_IS_GOLD) : palette.textTertiary)
                         .contentTransition(.opacity)
                     Spacer()
                     if let name = unfollowed, followNote != nil {
                         Button("Undo") {
                             Task { _ = await model.newsFollow(name); unfollowed = nil; followNote = nil }
                         }
-                        .buttonStyle(.borderless).foregroundStyle(palette.accent)
+                        .buttonStyle(.borderless).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
                     }
                 }
                 .transition(.opacity)
@@ -154,9 +158,10 @@ struct NewsSheet: View {
 
     @ViewBuilder
     private func list(_ place: NewsPlace) -> some View {
-        HStack {
-            Text("News").font(MekaType.upNextTitle).staggeredAppear(0)
-            Spacer()
+        let lead = NewsGold.shared.lead(place: place, topicsOpen: false)
+        HStack(alignment: .top) {
+            LifePageHeader(title: "News", info: info(place), palette: palette, infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             Menu("Topics") {
                 // Walk-through week 5, A17: Topics is one "Topics · Barça, AI +2" submenu of ticks from the core's
                 // sheet, as the Fold's row and sheet, each saying what being chosen does.
@@ -183,23 +188,17 @@ struct NewsSheet: View {
                 }
             }
             .menuStyle(.borderlessButton).fixedSize()
-        }
-        Text(LoneWordGlue.shared.kept(line: "Spanish sources: " + place.spanishLine + " · " + place.sourcesCaption))
-            .font(MekaType.caption).foregroundStyle(palette.textTertiary).staggeredAppear(0)
-            .contentTransition(.opacity).animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: place.spanishSources)
-        if let line = place.sourcesLine {
-            Text(LoneWordGlue.shared.kept(line: "Sources: " + line)).font(MekaType.caption).foregroundStyle(palette.textTertiary).staggeredAppear(0)
-                .contentTransition(.opacity).animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: line)
+            .tint(ink(lead == .topics)).foregroundStyle(ink(lead == .topics))
         }
         followRow(place).staggeredAppear(0)
         if let line = place.unreadLine {
             HStack {
                 Text(LoneWordGlue.shared.kept(line: marked ?? line)).font(MekaType.itemMeta)
-                    .foregroundStyle(marked != nil ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(marked != nil ? ink(NewsGold.shared.NOTE_IS_GOLD) : palette.textSecondary)
                     .contentTransition(.opacity)
                 Spacer()
                 if marked != nil {
-                    Button("Undo") { model.newsUndoAllRead(); marked = nil }.buttonStyle(.borderless).foregroundStyle(palette.accent)
+                    Button("Undo") { model.newsUndoAllRead(); marked = nil }.buttonStyle(.borderless).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
                 } else if place.canMarkAllRead {
                     Button("Mark all read") {
                         Task {
@@ -207,7 +206,7 @@ struct NewsSheet: View {
                             if n > 0 { marked = "Marked \(n) read" }
                         }
                     }
-                    .buttonStyle(.borderless).foregroundStyle(palette.accent)
+                    .buttonStyle(.borderless).foregroundStyle(ink(lead == .markAllRead))
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .help("Marks every story here read, on both apps (⇧⌘K)")
                 }
@@ -236,10 +235,10 @@ struct NewsSheet: View {
                                 .foregroundStyle(palette.barca)
                                 .padding(.bottom, MekaSpace.xxs)
                         } else {
-                            // Quality gate slice 44: the grey name and the gold count are one text, so they share
+                            // Quality gate slice 44: the grey name and the stronger count are one text, so they share
                             // a baseline (in a centred HStack the label's bottom padding lifted it above the count).
                             (Text(lane.label.uppercased()).foregroundStyle(palette.textTertiary)
-                                + Text(lane.unreadLabel.map { " · " + $0.uppercased() } ?? "").foregroundStyle(palette.accent))
+                                + Text(lane.unreadLabel.map { " · " + $0.uppercased() } ?? "").foregroundStyle(ink(NewsGold.shared.NEW_IS_GOLD)))
                                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                                 .padding(.bottom, MekaSpace.xxs)
                         }
@@ -287,6 +286,7 @@ struct NewsSheet: View {
         }
         .padding(MekaSpace.m)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .padding(.bottom, MekaSpace.m)
         .accessibilityElement(children: .combine)
     }
@@ -295,7 +295,7 @@ struct NewsSheet: View {
     private func detail(_ d: NewsDetail) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack {
-                Button("‹ News") { close() }.buttonStyle(.borderless).foregroundStyle(palette.accent)
+                Button("‹ News") { close() }.buttonStyle(.borderless).foregroundStyle(ink(NewsGold.shared.CLOSE_IS_GOLD))
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Text(d.position).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -303,7 +303,7 @@ struct NewsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     if d.item.imageKey != nil {
-                        NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle)
+                        NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle, gold: NewsGold.shared.TILE_IS_GOLD)
                             .aspectRatio(16.0 / 9.0, contentMode: .fit)
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, MekaSpace.xs)
@@ -325,7 +325,7 @@ struct NewsSheet: View {
                         // Save for the train (full news hub, slice 1): the link into the train queue, on both apps.
                         Group {
                             if let t = trainLine, t.refused {
-                                Text(t.line).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                                Text(t.line).font(MekaType.itemMeta).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
                             } else if d.item.queued {
                                 Text("✓ In your train queue" + (trainLine == nil ? " · Ask → Daily → Train queue" : ""))
                                     .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -354,6 +354,16 @@ struct NewsSheet: View {
         }
     }
 
+    /// The accent where `NewsGold` says gold, else the page's strong ink.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
+
+    /// Behind the ⓘ: what the page is, then where the stories come from and which sources are off.
+    private func info(_ place: NewsPlace) -> String {
+        var lines = [NewsRules.shared.INFO, "Spanish sources: " + place.spanishLine + " · " + place.sourcesCaption]
+        if let line = place.sourcesLine { lines.append("Sources: " + line) }
+        return lines.map { LoneWordGlue.shared.kept(line: $0) }.joined(separator: "\n")
+    }
+
     private func open(_ id: String, forward: Bool) {
         MekaHaptics.tick()
         self.forward = forward
@@ -372,7 +382,7 @@ struct NewsSheet: View {
     }
 }
 
-/// A story: a small dot (Barça's colour for Barça), the title in the regular weight (news is context), "Sport · 2 h ago",
+/// A story, its own card: a small dot (Barça's colour for Barça), the title in the regular weight (news is context), "Sport · 2 h ago",
 /// and its picture on the right.
 private struct StoryRow: View {
     let item: NewsItem
@@ -383,22 +393,25 @@ private struct StoryRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: MekaSpace.xs) {
-            // Full news hub, slice 1: brass (Barça's colour) while new, the quiet colour once read; the change blends.
-            Circle().fill(item.read ? palette.textTertiary.opacity(0.4) : (item.topic == "barca" ? palette.barca : palette.accent))
+            // Full news hub, slice 1: the strong ink (Barça's colour) while new, the quiet colour once read; the change blends.
+            Circle().fill(item.read ? palette.textTertiary.opacity(0.4) : (item.topic == "barca" ? palette.barca : NewsGold.shared.NEW_IS_GOLD ? palette.accent : palette.textPrimary))
                 .frame(width: 6, height: 6)
                 .padding(.top, MekaSpace.xs)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: item.read)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(item.title).font(MekaType.body)
-                    .foregroundStyle(hovering ? palette.accent : (item.read ? palette.textSecondary : palette.textPrimary))
+                    .foregroundStyle(item.read && !hovering ? palette.textSecondary : palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(LoneWordGlue.shared.kept(line: item.meta)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             Spacer(minLength: MekaSpace.xs)
-            NewsThumb(item: item, palette: palette).frame(width: 72, height: 54).padding(.top, 2) // rhythm: ok (lines the picture up with the title's first line)
+            NewsThumb(item: item, palette: palette, gold: NewsGold.shared.TILE_IS_GOLD).frame(width: 72, height: 54).padding(.top, 2) // rhythm: ok (lines the picture up with the title's first line)
         }
-        .padding(.vertical, MekaSpace.xs).padding(.horizontal, MekaSpace.xs)
+        .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(palette.textTertiary.opacity(hovering ? 0.6 : 0), lineWidth: 1))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture { open() }
@@ -419,6 +432,8 @@ struct NewsThumb: View {
     let palette: MekaPalette
     var corner: CGFloat = MekaRadius.s
     var initialFont: Font = MekaType.itemTitle
+    /// False on News itself, whose one gold is its lead (`NewsGold`); Today's cards keep the accent tile.
+    var gold: Bool = true
     @State private var picture: NSImage?
 
     var body: some View {
@@ -428,7 +443,7 @@ struct NewsThumb: View {
                 Image(nsImage: picture).resizable().scaledToFill()
                     .transition(.opacity)
             } else {
-                let tint = item.topic == "barca" ? palette.barca : palette.accent
+                let tint = item.topic == "barca" ? palette.barca : gold ? palette.accent : palette.textSecondary
                 ZStack {
                     Rectangle().fill(tint.opacity(0.16))
                     Text(item.tileMark).font(initialFont).foregroundStyle(tint).lineLimit(1).fixedSize()

@@ -134,7 +134,7 @@ class CommandCentreTest {
     @Test
     fun newsUnderComingUpIsLeftOutWhenThereIsNothingAndKeepsTheMatch() {
         assertNull(CommandCentreRules.newsGlance(NewsPlace.EMPTY, CommandCentreRules.NEWS_ALONE))
-        assertNull(CommandCentreRules.newsGlance(NewsPlace(emptyList(), emptyList(), "No topics chosen · pick some below"), 4))
+        assertNull(CommandCentreRules.newsGlance(NewsPlace(emptyList(), emptyList(), "No topics chosen · pick some under Topics"), 4))
         val e = ev("espn-1", at(tue6, 21), at(tue6, 23), provider = "fixtures")
         val md = NewsMatchday("espn-1", "Barça v Real Madrid", "Barça v Real Madrid · 21:00 · in 11 h", false, e)
         val g = CommandCentreRules.newsGlance(NewsPlace(emptyList(), emptyList(), null, md), 4)!!

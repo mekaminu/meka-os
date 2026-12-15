@@ -224,7 +224,7 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
                 .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(ChecklistRules.COMPLETE_OFFER, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(ChecklistRules.COMPLETE_OFFER, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).padding(end = MekaSpace.xs))
             Text(
                 "Complete", style = MekaType.itemMeta, color = if (TaskSheetGold.SECOND_BUTTON_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
                 modifier = Modifier.goldMark(TaskSheetGold.SECOND_BUTTON_IS_GOLD).sheetButton(TaskSheetGold.SECOND_BUTTON_IS_GOLD)
