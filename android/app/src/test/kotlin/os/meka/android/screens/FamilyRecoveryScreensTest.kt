@@ -43,6 +43,9 @@ import os.meka.core.domain.LifePageRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import os.meka.android.ask.LitGoldKey
+import os.meka.android.ask.RECOVERY_CARD_TAG
 import os.meka.android.ask.RecoveryKeyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -52,6 +55,7 @@ import os.meka.core.domain.FamilyRules
 import os.meka.core.domain.Household
 import os.meka.core.domain.HouseholdNames
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.RecoveryKeyPageRules
 import os.meka.core.domain.RecoveryKeyRules
 import os.meka.core.domain.SchoolLeadChoiceRules
 import os.meka.core.domain.SchoolLeadRules
@@ -95,7 +99,11 @@ class FamilyRecoveryScreensTest {
     private val hour = 3_600_000L
     private val day = 24 * hour
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        /** Words only Recovery key's ⓘ says ([RecoveryKeyPageRules.INFO]). */
+        const val HELP_WORDS = "away from both"
+    }
 
     private enum class Fill { EMPTY, ONE, MANY }
 
@@ -364,11 +372,15 @@ class FamilyRecoveryScreensTest {
         ScreenShots.assertShows(compose, name, "Recovery key")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.line))
         ScreenShots.assertEachOneLine(compose, name, listOf(v.action))
-        val lines = listOfNotNull(v.line, RecoveryKeyRules.HOW, v.pageProblem)
+        val lines = listOfNotNull(v.line, v.pageProblem)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         // The replace warning comes with the new words, not on the page (walk-through week 8 A6, g10 3).
         v.warning?.let { if (ScreenShots.anyOnScreen(compose, listOf(it))) fail("$name: the replace warning sits on the page") }
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+        // Week 8, A15: no help open on the page; the status, its button and a problem are one card; one gold thing at most.
+        listOf(HELP_WORDS, "photograph").forEach { if (helpShown(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
+        ScreenShots.assertInCard(compose, name, RECOVERY_CARD_TAG, listOf(LoneWordGlue.kept(v.line), v.action) + listOfNotNull(v.pageProblem?.let(LoneWordGlue::kept)))
+        assertRecoveryGold(name, v.action.takeIf { connected && fill != Fill.ONE })
         when {
             !connected -> {
                 if (v.problem != RecoveryKeyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
@@ -386,6 +398,66 @@ class FamilyRecoveryScreensTest {
             fill == Fill.MANY -> if (v.line != "Used Mon 19 Oct to connect the Mac · it no longer works, so make a new one") fail("$name: a used key reads \"${v.line}\"")
         }
         return core
+    }
+
+    private fun helpShown(words: String) =
+        compose.onAllNodes(ScreenShots.plainText(words, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15 (core RecoveryKeyPageRules): [gold] is the one gold thing on Recovery key (null: nothing is); Close is in ink. */
+    private fun assertRecoveryGold(name: String, gold: String?) {
+        fun marked(on: Boolean, m: SemanticsMatcher? = null): Int {
+            val lit = SemanticsMatcher.expectValue(LitGoldKey, on)
+            return compose.onAllNodes(if (m == null) lit else lit and m, useUnmergedTree = true).fetchSemanticsNodes().size
+        }
+        val want = if (gold == null) 0 else 1
+        if (marked(true) != want) fail("$name: ${marked(true)} gold things on Recovery key, not $want")
+        if (gold != null && marked(true, hasAnyDescendant(hasText(gold))) != 1) fail("$name: the gold thing isn't \"$gold\"")
+        if (marked(false, hasText("Close")) != 1) fail("$name: Close isn't in ink")
+    }
+
+    /** Works by hand (week 8, A15): the ⓘ opens the help and folds it away. */
+    private fun recoveryHelpByHand() {
+        val name = "cover-dark-help"
+        recovery(name, Fill.EMPTY)
+        fun tapInfo() {
+            compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+            turns()
+        }
+        tapInfo()
+        if (!helpShown(RecoveryKeyPageRules.INFO)) fail("$name: the ⓘ didn't open the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("recovery", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        tapInfo()
+        if (helpShown(HELP_WORDS)) fail("$name: the ⓘ left the help open")
+    }
+
+    /** Works by hand: words that don't match say so over Save, nothing is sent, and the words can be shown again. */
+    private fun recoveryMismatchByHand() {
+        val name = "cover-dark-mismatch"
+        val server = Server()
+        val core = setUp(ThemeChoice.DARK, server)
+        show { RecoveryKeyPane(core, onClose = {}) }
+        until("$name: the screen never read the server") { core.recoveryKeyView.value != null }
+        tapPill("Make a recovery key")
+        tapPill(RecoveryKeyRules.WRITE_DOWN)
+        texts(Regex("^Word \\d{1,2}$")).forEach { label ->
+            compose.onAllNodes(hasContentDescription(label) and hasSetTextAction())[0].performTextInput("zzzz")
+            turns(500)
+        }
+        tapPill("Save")
+        untilShows(name, LoneWordGlue.kept(RecoveryKeyRules.NOT_MATCHING))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("recovery", name))
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
+        if (server.verifier != null) fail("$name: a key was saved from words that don't match")
+        assertRecoveryGold(name, "Save")
+        tapPill(RecoveryKeyPageRules.BACK_TO_WORDS)
+        ScreenShots.assertShows(compose, name, "Your 24 words")
+        assertRecoveryGold(name, RecoveryKeyRules.WRITE_DOWN)
+    }
+
+    private fun tapPill(label: String) {
+        compose.onAllNodes(hasText(label) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns()
     }
 
     /** Every drawn text that matches [pattern] whole. */
@@ -414,10 +486,16 @@ class FamilyRecoveryScreensTest {
         val shown = texts(Regex("^\\d{1,2} [a-z]+$"))
         if (shown.size != 24) fail("$area: ${shown.size} numbered words on screen, not 24")
         ScreenShots.assertEachOneLine(compose, area, shown)
+        // Week 8, A15: what matters while writing stays open over the words; "I've written them down" is the gold thing.
+        if (!helpShown(RecoveryKeyPageRules.WORDS_NOTE)) fail("$area: the words don't say to keep them off the phone")
+        assertRecoveryGold(area, RecoveryKeyRules.WRITE_DOWN)
+        ScreenShots.assertWholeTargets(compose, area, everyTap = true)
         compose.onAllNodes(hasText(RecoveryKeyRules.WRITE_DOWN) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
         ScreenShots.assertShows(compose, area, RecoveryKeyRules.CONFIRM)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("recovery", "$area-confirm"))
+        assertRecoveryGold(area, null)
+        ScreenShots.assertWholeTargets(compose, area, everyTap = true)
         val asked = shown.associate { it.substringBefore(' ').toInt() to it.substringAfter(' ') }
         val labels = texts(Regex("^Word \\d{1,2}$"))
         if (labels.size != RecoveryKeyRules.CONFIRM_WORDS) fail("$area: asks for ${labels.size} words, not ${RecoveryKeyRules.CONFIRM_WORDS}")
@@ -429,9 +507,12 @@ class FamilyRecoveryScreensTest {
                 compose.mainClock.advanceTimeBy(100)
             }
         }
+        turns(1_000)
+        assertRecoveryGold(area, "Save")
         compose.onAllNodes(hasText("Save") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         until("$area: Save didn't send the key (${core.recoveryKeyView.value})") { server.verifier != null }
         untilShows(area, LoneWordGlue.kept(RecoveryKeyRules.SAVED))
+        assertRecoveryGold(area, null)
         if (asked.values.any { server.verifier!!.contains(it) }) fail("$area: a word reached the server")
     }
 
@@ -453,5 +534,7 @@ class FamilyRecoveryScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun recoveryCoverUsedLight() { recovery("cover-light-used", Fill.MANY, theme = ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun recoveryInnerOne() { recovery("inner-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun recoveryByHandCover() { recoveryByHand("cover-dark-by-hand") }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun recoveryHelp() { recoveryHelpByHand() }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun recoveryMismatch() { recoveryMismatchByHand() }
     @Test @Config(qualifiers = ScreenShots.INNER) fun recoveryByHandInner() { recoveryByHand("inner-dark-by-hand") }
 }

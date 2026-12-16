@@ -4704,6 +4704,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         let rules = RecoveryKeyRules.shared
         XCTAssertEqual(rules.typedLine(text: ""), "Type the 24 words")
         XCTAssertFalse(rules.readable(text: "abandon ability"))
+        // Week 8, A15: the help is behind the ⓘ, and Save is gold only once every word is typed.
+        let page = RecoveryKeyPageRules.shared
+        XCTAssertTrue(page.INFO.contains("away from both"))
+        XCTAssertTrue(page.WORDS_NOTE.contains("Don't photograph them"))
+        XCTAssertFalse(page.makeIsGold(view: offline, saved: false))
+        XCTAssertFalse(page.lineWarns(view: offline, saved: false))
+        XCTAssertFalse(page.saveIsGold(answers: ["act", "", "zoo"], busy: false))
+        XCTAssertTrue(page.saveIsGold(answers: ["act", "art", "zoo"], busy: false))
     }
 
     func testWatchLinkReachesSwift() {

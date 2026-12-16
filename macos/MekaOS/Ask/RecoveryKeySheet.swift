@@ -10,10 +10,12 @@ import SwiftUI
 /// sheet's state: never stored or synced, dropped when the sheet closes, handed to the core once to save.
 ///
 /// Motion: the sheet scale-fades (system); a shimmer until the server answers; the status line cross-fades and blends to
-/// the accent while there's no usable key; Make gives a light haptic and the status cross-fades into the words, which
+/// amber once a key is used up; Make gives a light haptic and the status cross-fades into the words, which
 /// fade in row by row (the stagger); "I've written them down" cross-fades to the three fields; Save gives a light haptic
 /// once saved and the words cross-fade back to the status ("Saved · keep the paper somewhere safe"); words that don't
-/// match or a problem fade and drop in (accent) with a tick haptic. Reduce Motion: cross-fades, no stagger.
+/// match or a problem fade and drop in (amber) with a tick haptic. Reduce Motion: cross-fades, no stagger.
+/// Found and fixing, week 8, A15 (`RecoveryKeyPageRules`, as the Fold's): the help is behind the title's ⓘ, the status, its
+/// button and a problem are one card, and one thing at a time is gold: Make, "I've written them down", then Save.
 struct RecoveryKeySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -23,13 +25,18 @@ struct RecoveryKeySheet: View {
     @State private var confirming = false
     @State private var saved = false
     @State private var answers = ["", "", ""]
+    @State private var infoOpen = false
+    private var page: RecoveryKeyPageRules { RecoveryKeyPageRules.shared }
+    /// Amber, as Obi's voice's and Calendars' warnings.
+    private var warning: Color { page.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     private enum Stage { case status, words, confirm }
     private var stage: Stage { draft == nil ? .status : (confirming ? .confirm : .words) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Recovery key").font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(title: page.TITLE, info: page.INFO, palette: palette, infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             Group {
                 switch stage {
                 case .status: status
@@ -38,12 +45,6 @@ struct RecoveryKeySheet: View {
                 }
             }
             .transition(.opacity)
-            // Said once: while not connected the row already says so (walk-through week 8 A6, g10 2).
-            if let problem = model.recoveryKey?.pageProblem {
-                Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
             HStack {
                 Spacer()
                 Button("Done") { close() }.keyboardShortcut(stage == .status ? KeyboardShortcut.defaultAction : KeyboardShortcut.cancelAction)
@@ -65,19 +66,34 @@ struct RecoveryKeySheet: View {
     @ViewBuilder private var status: some View {
         if let view = model.recoveryKey {
             let line = saved ? RecoveryKeyRules.shared.SAVED : view.line
-            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.body)
-                .foregroundStyle(view.lit && !saved ? palette.accent : palette.textSecondary)
-                .contentTransition(.opacity)
-                .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: line)
-                .staggeredAppear(1)
-            Text(LoneWordGlue.shared.kept(line: RecoveryKeyRules.shared.HOW)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .staggeredAppear(1)
-            // Greyed while Make can't work; the replace warning shows with the new words (walk-through week 8 A6).
-            pill(view.action, enabled: !model.recoveryBusy && view.canMake, action: make).staggeredAppear(2)
+            VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.body)
+                    .foregroundStyle(page.lineWarns(view: view, saved: saved) ? warning : palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: line)
+                problemLine
+                // Greyed while Make can't work; the replace warning shows with the new words (walk-through week 8 A6).
+                pill(view.action, enabled: !model.recoveryBusy && view.canMake, gold: page.makeIsGold(view: view, saved: saved),
+                     fill: palette.surface, action: make)
+            }
+            .padding(MekaSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .lightCardEdge(palette)
+            .staggeredAppear(1)
         } else {
             Text("Checking…").font(MekaType.body).foregroundStyle(palette.textSecondary)
             SkeletonRows(count: 1, palette: palette)
+        }
+    }
+
+    /// Said once: while not connected the status line already says so (walk-through week 8 A6, g10 2).
+    @ViewBuilder private var problemLine: some View {
+        if let problem = model.recoveryKey?.pageProblem {
+            Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
         }
     }
 
@@ -85,10 +101,10 @@ struct RecoveryKeySheet: View {
         if let d = draft {
             let rows = d.rows
             Text("Your 24 words").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-            Text(LoneWordGlue.shared.kept(line: RecoveryKeyRules.shared.HOW)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            Text(LoneWordGlue.shared.kept(line: page.WORDS_NOTE)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let warning = model.recoveryKey?.warning {
-                Text(LoneWordGlue.shared.kept(line: warning)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            if let replaces = model.recoveryKey?.warning {
+                Text(LoneWordGlue.shared.kept(line: replaces)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -108,13 +124,12 @@ struct RecoveryKeySheet: View {
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
             .lightCardEdge(palette)
             .accessibilityElement(children: .combine)
-            HStack(spacing: MekaSpace.l) {
-                pill(RecoveryKeyRules.shared.WRITE_DOWN, enabled: true) {
+            HStack(spacing: MekaSpace.xs) {
+                pill(RecoveryKeyRules.shared.WRITE_DOWN, enabled: true, gold: page.WRITTEN_IS_GOLD) {
                     MekaHaptics.light(); confirming = true
                 }
                 .staggeredAppear(rows.count + 1)
-                Button("Not now") { MekaHaptics.tick(); draft = nil }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                pill(page.NOT_NOW, enabled: true, gold: page.BACK_IS_GOLD) { MekaHaptics.tick(); draft = nil }
             }
         }
     }
@@ -134,25 +149,24 @@ struct RecoveryKeySheet: View {
                 }
                 .staggeredAppear(i + 1)
             }
-            HStack(spacing: MekaSpace.l) {
-                pill(model.recoveryBusy ? "Saving…" : "Save",
-                     enabled: !model.recoveryBusy && answers.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty },
-                     action: save)
+            problemLine
+            HStack(spacing: MekaSpace.xs) {
+                let ready = page.saveIsGold(answers: answers, busy: model.recoveryBusy)
+                pill(model.recoveryBusy ? "Saving…" : "Save", enabled: ready, gold: ready, action: save)
                     .keyboardShortcut(.defaultAction)
-                Button("Show the words again") { MekaHaptics.tick(); confirming = false }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    .disabled(model.recoveryBusy)
+                pill(page.BACK_TO_WORDS, enabled: !model.recoveryBusy, gold: page.BACK_IS_GOLD) { MekaHaptics.tick(); confirming = false }
             }
         }
     }
 
-    private func pill(_ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    /// Filled gold where `RecoveryKeyPageRules` says so, else a quiet pill in ink.
+    private func pill(_ label: String, enabled: Bool, gold: Bool, fill: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.itemMeta)
-            .foregroundStyle(enabled ? palette.accent : palette.textTertiary)
+            .foregroundStyle(gold ? palette.onAccent : (enabled ? palette.textPrimary : palette.textTertiary))
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(palette.surfaceRaised, in: Capsule())
+            .background(gold ? palette.accent : (fill ?? palette.surfaceRaised), in: Capsule())
             .disabled(!enabled)
     }
 

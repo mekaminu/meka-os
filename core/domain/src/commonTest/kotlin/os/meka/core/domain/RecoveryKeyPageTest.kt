@@ -1,0 +1,52 @@
+package os.meka.core.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Found and fixing, week 8, A15: Recovery key's help is behind the ⓘ and it keeps one gold thing at a time. */
+class RecoveryKeyPageTest {
+    private val page = RecoveryKeyPageRules
+    private fun pane(state: String?, problem: String? = null) =
+        RecoveryKeyRules.pane(state?.let { RecoveryKeyRules.Status(it, createdAtMs = 0, usedAtMs = 0) }, 0, LocalCalendar.UTC, problem)
+
+    @Test
+    fun makeIsGoldOnlyWhileNoKeyWorksAndItCanBePressed() {
+        assertTrue(page.makeIsGold(pane(RecoveryKeyRules.Status.NONE), saved = false))
+        assertTrue(page.makeIsGold(pane(RecoveryKeyRules.Status.USED), saved = false))
+        assertFalse(page.makeIsGold(pane(RecoveryKeyRules.Status.READY), saved = false))
+        assertFalse(page.makeIsGold(pane(null, RecoveryKeyRules.OFFLINE), saved = false))
+        assertFalse(page.makeIsGold(pane(null, RecoveryKeyRules.NOT_CONNECTED), saved = false))
+        assertFalse(page.makeIsGold(pane(RecoveryKeyRules.Status.NONE), saved = true))
+    }
+
+    @Test
+    fun onlyAUsedKeysLineWarns() {
+        assertTrue(page.lineWarns(pane(RecoveryKeyRules.Status.USED), saved = false))
+        assertFalse(page.lineWarns(pane(RecoveryKeyRules.Status.USED), saved = true))
+        listOf(RecoveryKeyRules.Status.NONE, RecoveryKeyRules.Status.READY, null).forEach {
+            assertFalse(page.lineWarns(pane(it), saved = false), "$it")
+        }
+        assertFalse(page.WARNING_IS_GOLD)
+    }
+
+    @Test
+    fun saveIsGoldOnceAllThreeWordsAreTyped() {
+        assertFalse(page.saveIsGold(listOf("", "", ""), busy = false))
+        assertFalse(page.saveIsGold(listOf("act", "zoo", " "), busy = false))
+        assertTrue(page.saveIsGold(listOf("act", "zoo", "art"), busy = false))
+        assertFalse(page.saveIsGold(listOf("act", "zoo", "art"), busy = true))
+        assertFalse(page.saveIsGold(emptyList(), busy = false))
+    }
+
+    @Test
+    fun theHelpIsSaidOnceAndTheWarningStaysWithTheWords() {
+        listOf("24 words", "away from both", "never sees the words", "works once").forEach { assertTrue(it in page.INFO, it) }
+        // What matters while writing is open over the words, not only behind the ⓘ.
+        assertTrue("Don't photograph them" in page.WORDS_NOTE)
+        assertTrue("in order" in page.WORDS_NOTE)
+        assertFalse("photograph" in page.INFO)
+        assertEquals(emptyList(), ScreenSenseRules.problems(listOf(page.INFO, page.WORDS_NOTE)))
+    }
+}

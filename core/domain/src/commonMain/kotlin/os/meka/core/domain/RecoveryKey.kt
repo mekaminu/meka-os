@@ -194,8 +194,6 @@ object RecoveryKeyRules {
     /** True when [answers] (in [RecoveryKeyDraft.confirmPositions]' order) are the draft's words. */
     fun confirms(draft: RecoveryKeyDraft, answers: List<String>): Boolean = confirms(draft.words, draft.confirmPositions, answers)
 
-    const val HOW = "Write the 24 words on paper, in order, and keep it at home away from your phone and Mac. " +
-        "If you lose both, the words connect a new one. Navilife never sees them; don't photograph them or keep them in notes."
     const val WRITE_DOWN = "I've written them down"
     const val CONFIRM = "Type these words from your paper"
     const val NOT_MATCHING = "Those words don't match · check the paper and try again"
@@ -224,6 +222,7 @@ object RecoveryKeyRules {
         return RecoveryKeyView(
             v.line, v.action, v.lit, replaceWarning(status), problem,
             canMake = status != null, pageProblem = problem ?: if (status == null) OFFLINE else null,
+            used = status?.state == Status.USED,
         )
     }
 
@@ -280,4 +279,6 @@ data class RecoveryKeyView(
     val problem: String?,
     val canMake: Boolean = true,
     val pageProblem: String? = problem,
+    /** The key connected a device and no longer works (its line is amber: [RecoveryKeyPageRules.lineWarns]). */
+    val used: Boolean = false,
 )

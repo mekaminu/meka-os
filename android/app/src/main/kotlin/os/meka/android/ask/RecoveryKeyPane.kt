@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package os.meka.android.ask
 
 import os.meka.android.designsystem.lightCardEdge
@@ -6,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,12 +42,15 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,7 +73,9 @@ import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.RecoveryKeyDraft
+import os.meka.core.domain.RecoveryKeyPageRules
 import os.meka.core.domain.RecoveryKeyRules
+import os.meka.core.domain.RecoveryKeyView
 import os.meka.core.facade.MekaCore
 
 /**
@@ -77,11 +86,14 @@ import os.meka.core.facade.MekaCore
  * words live only in this composition: never saved state, never stored or synced.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; a shimmer until the server answers; the
- * status line cross-fades and blends to the accent while there's no usable key; Make gives a light haptic and the
+ * status line cross-fades, amber once a key is used up; Make gives a light haptic and the
  * status cross-fades into the words, which fade in row by row (the stagger, 40 ms apart); "I've written them down"
  * cross-fades to the three fields; Save gives a light haptic once saved and the words cross-fade back to the status
- * ("Saved · keep the paper somewhere safe"); words that don't match or a problem unfold in the accent (expand spring)
- * with a tick haptic. Reduced motion: cross-fades, no stagger.
+ * ("Saved · keep the paper somewhere safe"); words that don't match or a problem unfold in amber (expand spring)
+ * with a tick haptic; the title's ⓘ unfolds the help on the expand spring. Reduced motion: cross-fades, no stagger.
+ *
+ * Found and fixing, week 8, A15 ([RecoveryKeyPageRules]): the help is behind the ⓘ, the status, its button and a problem
+ * are one card, and one thing at a time is gold: Make, "I've written them down", then Save.
  */
 @Composable
 fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
@@ -93,11 +105,10 @@ fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     val answers = remember { mutableStateListOf("", "", "") }
     LaunchedEffect(Unit) { runCatching { core.refreshRecoveryKey() } }
     SecureWhile(draft != null)
-    val enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false))
-    val exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false))
 
     fun close() { draft = null; confirming = false; answers.indices.forEach { answers[it] = "" }; onClose() }
 
@@ -119,10 +130,13 @@ fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { close() }.minTouch())
-        Text(MoreItem.RECOVERY.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.RECOVERY)).appear(rememberAppearance(0)))
+        Text("Close", style = MekaType.itemMeta, color = if (RecoveryKeyPageRules.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { close() }.minTouch().semantics { litGold = RecoveryKeyPageRules.CLOSE_IS_GOLD })
+        LifePageHeader(
+            RecoveryKeyPageRules.TITLE, RecoveryKeyPageRules.INFO, infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.RECOVERY)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
         val stage = when { draft == null -> 0; !confirming -> 1; else -> 2 }
         AnimatedContent(
             stage, label = "recovery-stage",
@@ -136,36 +150,59 @@ fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
                     draft = core.makeRecoveryKey()
                 }
                 s == 1 -> WordsSection(d, view?.warning, onWritten = { haptics.light(); confirming = true }, onCancel = { haptics.tick(); draft = null })
-                else -> ConfirmSection(d, answers, busy, onSave = { save() }, onBack = { haptics.tick(); confirming = false })
+                else -> ConfirmSection(d, answers, busy, view?.pageProblem, onSave = { save() }, onBack = { haptics.tick(); confirming = false })
             }
-        }
-        // Said once: while not connected the row already says so (walk-through week 8 A6, g10 2).
-        val problem = view?.pageProblem
-        AnimatedVisibility(problem != null, enter = enter, exit = exit) {
-            Text(LoneWordGlue.kept(problem.orEmpty()), style = MekaType.caption, color = Meka.colors.accent)
         }
     }
 }
 
+/** A problem, unfolding in amber; null folds it away. Said once: not connected is the status line's (week 8 A6, g10 2). */
 @Composable
-private fun StatusSection(view: os.meka.core.domain.RecoveryKeyView?, saved: Boolean, busy: Boolean, onMake: () -> Unit) {
+private fun ProblemLine(problem: String?) {
     val reduced = Meka.reducedMotion
-    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        if (view == null) {
-            SkeletonRows(1, Modifier.padding(top = MekaSpace.xs))
-            return@Column
-        }
+    // The last words stay while the line folds away.
+    var last by remember { mutableStateOf(problem.orEmpty()) }
+    LaunchedEffect(problem) { if (problem != null) last = problem }
+    AnimatedVisibility(
+        problem != null,
+        enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+        exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+    ) {
+        Text(LoneWordGlue.kept(problem ?: last), style = MekaType.caption, color = recoveryWarning())
+    }
+}
+
+/** Amber, as Obi's voice's and Calendars' warnings. */
+@Composable
+private fun recoveryWarning(): Color = if (RecoveryKeyPageRules.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
+/** Settings → Recovery key's status card, for the screen tests. */
+const val RECOVERY_CARD_TAG = "recovery-card"
+
+@Composable
+private fun StatusSection(view: RecoveryKeyView?, saved: Boolean, busy: Boolean, onMake: () -> Unit) {
+    val reduced = Meka.reducedMotion
+    if (view == null) {
+        SkeletonRows(1, Modifier.padding(top = MekaSpace.xs))
+        return
+    }
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        Modifier.fillMaxWidth().appear(rememberAppearance(1)).clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised)
+            .testTag(RECOVERY_CARD_TAG).padding(MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+    ) {
         val line = if (saved) RecoveryKeyRules.SAVED else view.line
-        val color = androidx.compose.animation.animateColorAsState(
-            if (view.lit && !saved) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "recovery-lit",
+        val color = animateColorAsState(
+            if (RecoveryKeyPageRules.lineWarns(view, saved)) recoveryWarning() else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "recovery-line-ink",
         ).value
         Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "recovery-line") { l ->
-            Text(LoneWordGlue.kept(l), style = MekaType.body, color = color, modifier = Modifier.appear(rememberAppearance(1)))
+            Text(LoneWordGlue.kept(l), style = MekaType.body, color = color)
         }
-        Text(LoneWordGlue.kept(RecoveryKeyRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
+        ProblemLine(view.pageProblem)
         // Greyed while Make can't work (not connected, or the server hasn't answered); the replace warning shows with
         // the new words, where it matters, not on the page (walk-through week 8 A6, g10 2–3).
-        Pill(view.action, enabled = !busy && view.canMake, modifier = Modifier.appear(rememberAppearance(2)), onClick = onMake)
+        Pill(view.action, enabled = !busy && view.canMake, gold = RecoveryKeyPageRules.makeIsGold(view, saved), fill = Meka.colors.surface, onClick = onMake)
     }
 }
 
@@ -173,7 +210,7 @@ private fun StatusSection(view: os.meka.core.domain.RecoveryKeyView?, saved: Boo
 private fun WordsSection(draft: RecoveryKeyDraft, warning: String?, onWritten: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text("Your 24 words", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
-        Text(LoneWordGlue.kept(RecoveryKeyRules.HOW), style = MekaType.caption, color = Meka.colors.textTertiary)
+        Text(LoneWordGlue.kept(RecoveryKeyPageRules.WORDS_NOTE), style = MekaType.caption, color = Meka.colors.textSecondary)
         warning?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).padding(MekaSpace.m),
@@ -194,17 +231,16 @@ private fun WordsSection(draft: RecoveryKeyDraft, warning: String?, onWritten: (
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l), verticalAlignment = Alignment.CenterVertically) {
-            Pill(RecoveryKeyRules.WRITE_DOWN, enabled = true, modifier = Modifier.appear(rememberAppearance(draft.rows.size + 1)), onClick = onWritten)
-            Text("Not now", style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.clickable(role = Role.Button) { onCancel() }.minTouch())
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            Pill(RecoveryKeyRules.WRITE_DOWN, enabled = true, gold = RecoveryKeyPageRules.WRITTEN_IS_GOLD, modifier = Modifier.appear(rememberAppearance(draft.rows.size + 1)), onClick = onWritten)
+            Pill(RecoveryKeyPageRules.NOT_NOW, enabled = true, gold = RecoveryKeyPageRules.BACK_IS_GOLD, onClick = onCancel)
         }
     }
 }
 
 @Composable
 private fun ConfirmSection(
-    draft: RecoveryKeyDraft, answers: MutableList<String>, busy: Boolean, onSave: () -> Unit, onBack: () -> Unit,
+    draft: RecoveryKeyDraft, answers: MutableList<String>, busy: Boolean, problem: String?, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(RecoveryKeyRules.CONFIRM, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
@@ -228,22 +264,28 @@ private fun ConfirmSection(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l), verticalAlignment = Alignment.CenterVertically) {
-            Pill(if (busy) "Saving…" else "Save", enabled = !busy && answers.all { it.isNotBlank() }, onClick = onSave)
-            Text("Show the words again", style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.clickable(role = Role.Button, enabled = !busy) { onBack() }.minTouch())
+        // Over the buttons, so the keyboard doesn't hide why Save said no.
+        ProblemLine(problem)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            val ready = RecoveryKeyPageRules.saveIsGold(answers, busy)
+            Pill(if (busy) "Saving…" else "Save", enabled = ready, gold = ready, onClick = onSave)
+            Pill(RecoveryKeyPageRules.BACK_TO_WORDS, enabled = !busy, gold = RecoveryKeyPageRules.BACK_IS_GOLD, onClick = onBack)
         }
     }
 }
 
+/** Filled gold where [RecoveryKeyPageRules] says so, else a quiet pill in ink ([fill]: the page's card tone, or the page's on a card). */
 @Composable
-private fun Pill(label: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Pill(label: String, enabled: Boolean, gold: Boolean, modifier: Modifier = Modifier, fill: Color = Meka.colors.surfaceRaised, onClick: () -> Unit) {
+    val reduced = Meka.reducedMotion
+    val back by animateColorAsState(if (gold) Meka.colors.accent else fill, MekaMotion.appear(reduced), label = "recovery-pill")
     Box(
-        modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        modifier.clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(back)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { litGold = gold }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MekaType.itemMeta, color = if (enabled) Meka.colors.accent else Meka.colors.textTertiary)
+        Text(label, style = MekaType.itemMeta, color = if (gold) Meka.colors.onAccent else if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
     }
 }
 
