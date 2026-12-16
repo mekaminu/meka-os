@@ -226,7 +226,8 @@ class MoneyBillsTidyScreensTest {
     fun aCardDueSoonIsAmberAndDoneIsItsSheetsOneGoldThing() {
         // Week 8, A15: due in two days, with Paid and Charge card on: the warning is amber, Paid and the switch in ink.
         val core = open()
-        val id = (core.moneyView.value.cards ?: fail("no cards view with a card marked")).rows.first { it.name == "Platinum Card" }.id
+        // By its account: Bills says the card's short name ("Platinum card"), the account keeps the one imported.
+        val id = core.moneyView.value.accounts.first { it.name == "Platinum Card" }.id
         runBlocking {
             check(!core.moneyCardField(id, MoneyCards.DUE, "23rd").refused)
             check(!core.moneyCardKind(id, card = true, charge = true).refused)
