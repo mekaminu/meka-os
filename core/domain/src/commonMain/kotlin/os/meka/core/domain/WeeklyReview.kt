@@ -636,8 +636,8 @@ object ReviewPageGold {
      * row's label, Balance's Undo, the still-open rows' "Was due / Was planned / Planned today" dates, and the Wins and
      * Reflect lines while Obi asks (so an empty week's "Nothing yet. A line or two…" read in gold). Now those read in the
      * page's ink: the Add a win label and Undo in the strong ink, the open dates and Obi's asking line in the strong ink
-     * (still the line that changes), so the finish button alone is gold. A met habit or target keeps its gold: gold
-     * means a good week (A14), it isn't a second action.
+     * (still the line that changes), so the finish button alone is gold. (A met habit or target kept its gold until
+     * week 8's A15, [MET_IS_GOLD].)
      */
     const val ADD_WIN_IS_GOLD = false
 
@@ -649,4 +649,17 @@ object ReviewPageGold {
 
     /** The Wins line and the Reflect title while Obi asks are never gold ([ADD_WIN_IS_GOLD]). */
     const val ASKING_IS_GOLD = false
+
+    /**
+     * Week 8, A15 (walk-through 2026-12-13, g3a 5): Balance's bars were gold both short and met, beside a met habit's
+     * line and dots and every goal's bar. A met target or habit, a ticked day and a goal's progress are now in the
+     * strong ink, so the finish button is the only gold thing on the page ([BalanceRow.tone] for Balance's three inks).
+     */
+    const val MET_IS_GOLD = false
+
+    /** What kept slipping on the Board, and a win or reflection that didn't save: the calendar's amber. */
+    const val WARNING_IS_GOLD = false
+
+    /** A reviewed week's check is the page's gold, unless the reflection's form is open and its Save is. */
+    fun checkIsGold(reflecting: Boolean): Boolean = !reflecting
 }

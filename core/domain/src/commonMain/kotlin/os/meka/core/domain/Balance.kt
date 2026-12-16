@@ -123,6 +123,9 @@ data class BalanceChoices(val map: Map<String, BalanceArea?> = emptyMap(), val t
  */
 data class BalanceItem(val area: BalanceArea, val title: String, val day: Long, val minutes: Int, val ticks: Int = 0)
 
+/** Week 8, A15: how a Balance figure reads: a met target (strong ink), work over its hours (amber), else grey. Never gold. */
+enum class BalanceTone { MET, OVER, QUIET }
+
 /** One area's row: "Family" · "6 h 30 of 8 h" · "1 h 30 to go"; [pct] of the target for its bar (0–100). */
 data class BalanceRow(
     val area: BalanceArea,
@@ -135,9 +138,8 @@ data class BalanceRow(
     /** "Met", "1 h 30 to go", "2 h short", "3 h over", "Within your hours"; null with nothing to say. */
     val status: String?,
     /**
-     * The status in the accent: a target met. Walk-through 2026-12-06 A14 (g3a 4, g3b 11): work over its target was lit
-     * too, so gold meant "over" on Work and "met" on the rows beside it; gold is now only ever a good week, and work
-     * over says so in strong ink ([over]).
+     * A target met. Walk-through 2026-12-06 A14 (g3a 4, g3b 11): work over its target was lit too, so one ink meant
+     * "over" on Work and "met" on the rows beside it; lit is only ever a good week, and work over has its own ([tone]).
      */
     val lit: Boolean,
     /** Up to [BalanceRules.MAX_ITEMS] of what counted, biggest first: "Football U10s · Sat · 1 h 30". */
@@ -154,19 +156,25 @@ data class BalanceRow(
     val trendTargetPct: Int = 0,
     /** "Last 4 weeks · met in 2 · about 6 h 30 a week" (work: "over in 3"); null when all four are empty. */
     val trendLine: String? = null,
-    /**
-     * Walk-through 2026-11-22 A18 (g4b 10): the bar's fill in the accent. Work's bar fills with his hours whether or
-     * not anything is met, so it stays neutral unless he went over; a full gold bar beside "0 of 3 targets met" read as met.
-     */
-    val barLit: Boolean = true,
 ) {
-    /** A14: work over its target (the status, the bar and the over weeks in strong ink, never the accent). */
+    /** A14: work over its target (the status, the bar and the over weeks in amber, never as a met target). */
     val over: Boolean get() = area == BalanceArea.WORK && targetMin > 0 && minutes > targetMin
 
-    /** A14: [w] of this row's trend in the accent: a met week; work's over weeks never are (see [weekOver]). */
+    /**
+     * Week 8, A15: the ink of the status and the bar. A short area's bar was gold like a met one's, beside Review's one
+     * gold button; now a met target is in the strong ink, a short one grey and work over its hours amber. Work within
+     * its hours stays grey: its bar fills whether or not anything is met (walk-through 2026-11-22 A18, g4b 10).
+     */
+    val tone: BalanceTone get() = if (lit) BalanceTone.MET else if (over) BalanceTone.OVER else BalanceTone.QUIET
+
+    /** A15: the ink of [w]'s little bar in the trend, the same three. */
+    fun weekTone(w: BalanceWeek): BalanceTone =
+        if (weekLit(w)) BalanceTone.MET else if (weekOver(w)) BalanceTone.OVER else BalanceTone.QUIET
+
+    /** A14: [w] of this row's trend is a met week; work's over weeks never are (see [weekOver]). */
     fun weekLit(w: BalanceWeek): Boolean = w.met && area != BalanceArea.WORK
 
-    /** A14: [w] is a week work went over its target, drawn in strong ink. */
+    /** A14: [w] is a week work went over its target, drawn in amber. */
     fun weekOver(w: BalanceWeek): Boolean = w.met && area == BalanceArea.WORK
 }
 
@@ -580,7 +588,6 @@ object BalanceRules {
                 "${a.label}: ${spokenHours(n)} of ${spokenHours(target)}" + (status?.let { ", ${it.lowercase()}" } ?: "") +
                     (trendLine?.let { ". $it" } ?: ""),
                 weeks, targetPct, trendLine,
-                barLit = a != BalanceArea.WORK,
             )
         }
         val others = rows.filter { it.area != BalanceArea.WORK }

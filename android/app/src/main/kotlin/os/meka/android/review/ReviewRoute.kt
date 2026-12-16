@@ -342,7 +342,7 @@ internal fun Week(
                 Modifier.fillMaxWidth().padding(top = MekaSpace.xl).appear(rememberAppearance(11)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ReviewedCheck(v.reviewed)
+                ReviewedCheck(v.reviewed, gold = ReviewPageGold.checkIsGold(reflecting))
                 Spacer(Modifier.height(MekaSpace.xs))
                 val line = v.reviewedLine
                 if (v.reviewed && line != null) {
@@ -416,17 +416,18 @@ private fun Line(title: String, detail: String, index: Int, lit: Boolean = false
     }
 }
 
-/** A habit: its name, "5 of 7 · met", and the week's days as dots (filled where ticked). */
+/** A habit: its name, "5 of 7 · met", and the week's days as dots (filled where ticked), in ink (week 8, A15). */
 @Composable
 private fun HabitLine(h: ReviewHabit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(h.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(h.line, style = MekaType.itemMeta, color = if (h.met) Meka.colors.accent else Meka.colors.textSecondary)
+            Text(h.line, style = MekaType.itemMeta, color = if (h.met) ReviewInk.met(Meka.colors) else Meka.colors.textSecondary,
+                modifier = Modifier.semantics { litGold = h.met && ReviewPageGold.MET_IS_GOLD })
         }
         Row(Modifier.padding(top = MekaSpace.xxs).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             h.days.forEach { on ->
-                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) Meka.colors.accent else os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark)).testTag("review-day-dot"))
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (on) ReviewInk.met(Meka.colors) else os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark)).testTag("review-day-dot"))
             }
         }
     }
@@ -442,7 +443,8 @@ private fun GoalLine(g: ReviewGoal, modifier: Modifier) {
         Text(g.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
         // Walk-through 2026-12-06 A14: the empty track in the bars' ink, seen in Light.
         Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("review-goal-track")) {
-            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(ReviewInk.met(Meka.colors))
+                .semantics { litGold = ReviewPageGold.MET_IS_GOLD })
         }
         Text(LoneWordGlue.kept(g.line), style = MekaType.itemMeta, color = Meka.colors.textTertiary)
     }
@@ -464,7 +466,7 @@ private fun NorthStarLine(m: NorthStarMetric, modifier: Modifier) {
 
 /** The check that pops when the week is reviewed (reduced motion: fades in). */
 @Composable
-private fun ReviewedCheck(visible: Boolean) {
+private fun ReviewedCheck(visible: Boolean, gold: Boolean) {
     val reduced = Meka.reducedMotion
     AnimatedVisibility(
         visible = visible,
@@ -476,7 +478,8 @@ private fun ReviewedCheck(visible: Boolean) {
         // Walk-through 2026-12-06 A11 (g3b 3): a reviewed week shows its state, not the call to action again. The mark
         // was a filled gold pill that read as a live "Done reviewing" button; it is now words in ink with a gold check,
         // no fill and no edge, like the Mac's, and never counts as the page's gold action.
-        val accent = Meka.colors.accent
+        // Week 8, A15: the check is gold only while the reflection's Save isn't showing.
+        val accent = if (gold) Meka.colors.accent else Meka.colors.textPrimary
         val ink = Meka.colors.textPrimary
         val check = ReviewRules.DONE_REVIEWING_MARK.substringBefore(' ')
         val words = ReviewRules.DONE_REVIEWING_MARK.removePrefix(check)

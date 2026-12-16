@@ -168,7 +168,7 @@ struct ReviewScreen: View {
                     // The finish control keeps its words once done (A18 g4b 14): the check and "Done reviewing".
                     Text(ReviewRules.shared.DONE_REVIEWING_MARK)
                         .font(MekaType.itemTitle)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ReviewPageGold.shared.checkIsGold(reflecting: reflecting) ? palette.accent : palette.textPrimary)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
                 } else if ReviewPageGold.shared.outlined(label: ReviewRules.shared.DONE_REVIEWING, reflecting: reflecting) {
@@ -257,11 +257,11 @@ private struct HabitWeekRow: View {
             HStack {
                 Text(habit.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
-                Text(habit.line).font(MekaType.itemMeta).foregroundStyle(habit.met ? palette.accent : palette.textSecondary)
+                Text(habit.line).font(MekaType.itemMeta).foregroundStyle(habit.met ? reviewMetInk(palette) : palette.textSecondary)
             }
             HStack(spacing: 4) { // rhythm: ok (the week's day ticks, one mark)
                 ForEach(Array(habit.days.enumerated()), id: \.offset) { _, on in
-                    Circle().fill(on.boolValue ? palette.accent : palette.emptyDot(dark: scheme == .dark)).frame(width: 8, height: 8)
+                    Circle().fill(on.boolValue ? reviewMetInk(palette) : palette.emptyDot(dark: scheme == .dark)).frame(width: 8, height: 8)
                 }
             }
             .accessibilityHidden(true)
@@ -287,7 +287,7 @@ private struct GoalWeekRow: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.barTrack(dark: scheme == .dark))
-                    Capsule().fill(palette.accent).frame(width: geo.size.width * shown)
+                    Capsule().fill(reviewMetInk(palette)).frame(width: geo.size.width * shown)
                 }
             }
             .frame(height: 6)

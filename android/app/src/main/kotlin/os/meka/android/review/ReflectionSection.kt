@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -131,7 +132,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
         if (r.board.planned > 0) {
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
                 Text(LoneWordGlue.kept(r.board.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-                r.board.slippingLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                r.board.slippingLine?.let { Text(it, style = MekaType.caption, color = ReviewInk.warning(Meka.colors), modifier = Modifier.semantics { litGold = ReviewPageGold.WARNING_IS_GOLD }) }
             }
         }
 
@@ -150,7 +151,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
             Form(r, act) { editing = false }
         }
         Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "reflect-said") { l ->
-            l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary) }
+            l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = saidInk(said?.refused == true)) }
         }
         WhenRow(r, act)
     }

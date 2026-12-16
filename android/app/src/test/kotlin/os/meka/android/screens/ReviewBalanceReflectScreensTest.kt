@@ -40,9 +40,11 @@ import os.meka.android.review.ReflectionActions
 import os.meka.android.review.Week
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
+import os.meka.android.review.BALANCE_BAR_TAG
 import os.meka.android.review.BALANCE_COUNT_ROW_TAG
 import os.meka.android.review.BALANCE_TARGET_ROW_TAG
 import os.meka.core.domain.BalanceArea
+import os.meka.core.domain.BalanceTone
 import os.meka.core.domain.BalanceCountChoiceRules
 import os.meka.core.domain.BalanceChoices
 import os.meka.core.domain.BalanceRules
@@ -350,6 +352,20 @@ class ReviewBalanceReflectScreensTest {
         if (slivers.isNotEmpty()) fail("$name: a trend bar under 2 dp tall (${slivers.map { it.size.height / d }})")
     }
 
+    /**
+     * Found and fixing, week 8, A15 (core ReviewPageGold): the finish button (or the reflection's Save) is Review's one
+     * gold thing, so no target, habit, goal's bar or warning is; at least [marked] of them on screen are checked.
+     */
+    private fun assertOneGold(name: String, marked: Int = 0) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val lit = count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true))
+        if (lit > 0) fail("$name: $lit things in gold beside Review's one button")
+        val buttons = count(SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true))
+        if (buttons > 1) fail("$name: $buttons gold buttons on Review, not one")
+        val ink = count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false))
+        if (ink < marked) fail("$name: only $ink things on Review checked for gold, not $marked")
+    }
+
     private fun assertLines(name: String, fill: Fill) {
         val b = balance(fill)
         val r = reflection(fill)
@@ -381,17 +397,23 @@ class ReviewBalanceReflectScreensTest {
         shoot("$name-balance")
         if (!onScreen(b.line)) fail("$name: the balance's line \"${b.line}\" isn't on screen")
         assertLines("$name-balance", fill)
-        // Walk-through 2026-11-22 A18 (g4b 10): within his hours work's line is said once, and its bar isn't gold.
+        // Walk-through 2026-11-22 A18 (g4b 10): within his hours work's line is said once, and its bar isn't a met one's.
         val workRow = b.rows.first { it.area == BalanceArea.WORK }
         if (workRow.items.none { !it.startsWith(BalanceRules.INSIDE_HOURS) } && onScreen(BalanceRules.INSIDE_HOURS)) {
             fail("$name: \"${BalanceRules.INSIDE_HOURS}\" repeats work's line \"${workRow.line}\"")
         }
         // Walk-through 2026-12-01 A9 (g4b 3): "Your work hours" is never the split's name under "… of your 40 h 30".
         if (onScreen("Your work hours")) fail("$name: \"Your work hours\" names the split under \"${workRow.line}\"")
-        if (workRow.barLit) fail("$name: work's bar is gold")
-        // Walk-through 2026-12-06 A14 (g3a 4): gold is only ever a good week, so no work status or over week is gold.
-        if (workRow.lit) fail("$name: work's \"${workRow.status}\" is gold")
-        if (workRow.trend.any { workRow.weekLit(it) }) fail("$name: a work week is gold in the trend")
+        // Week 8, A15 (g3a 5): a bar reads as its status does: met, work over or short, and nothing here is gold.
+        b.rows.forEach { r ->
+            val want = when { r.status == "Met" -> BalanceTone.MET; r.over -> BalanceTone.OVER; else -> BalanceTone.QUIET }
+            if (r.tone != want) fail("$name: ${r.label}'s \"${r.status}\" reads as ${r.tone}, not $want")
+        }
+        assertOneGold("$name-balance", marked = 1)
+        if (compose.onAllNodesWithTag(BALANCE_BAR_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no balance bar checked for gold")
+        // Walk-through 2026-12-06 A14 (g3a 4): met is only ever a good week, so no work status or week is.
+        if (workRow.lit) fail("$name: work's \"${workRow.status}\" reads as met")
+        if (workRow.trend.any { workRow.weekLit(it) }) fail("$name: a work week reads as met in the trend")
         // Walk-through 2026-12-13 A8 (g3a 1): the review's step habit is in Health as its ticked days, never a time.
         val health = b.rows.first { it.area == BalanceArea.HEALTH }
         if (health.items.any { it.startsWith("Walk 10k steps") && !it.contains("ticked") }) fail("$name: a step habit counts time: ${health.items}")
@@ -402,6 +424,7 @@ class ReviewBalanceReflectScreensTest {
         var last = "$name-balance"
         if (ScreenShots.shootUnlessSame(compose, "review", "$name-balance-foot", last)) last = "$name-balance-foot"
         assertLines("$name-balance-foot", fill)
+        assertOneGold("$name-balance-foot")
         if (fill == Fill.MANY) {
             if (b.unclear.size < 3) fail("$name: the fixture should have events to count (${b.unclear.map { it.title }})")
             if (!onScreen(BalanceCountChoiceRules.CAPTION)) fail("$name: no \"Count as\" rows under the events with no clear area")
@@ -414,6 +437,7 @@ class ReviewBalanceReflectScreensTest {
         ScreenShots.shootUnlessSame(compose, "review", "$name-reflect", last)
         if (!onScreen(r.title)) fail("$name: the reflection's title \"${r.title}\" isn't on screen")
         assertLines("$name-reflect", fill)
+        assertOneGold("$name-reflect")
         when (fill) {
             Fill.EMPTY -> {
                 if (onScreen(r.wentWellPrompt)) fail("$name: the questions show on a Saturday before Reflect now")

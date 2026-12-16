@@ -48,7 +48,7 @@ struct ReflectionSection: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(LoneWordGlue.shared.kept(line: r.board.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         if let slip = r.board.slippingLine {
-                            Text(slip).font(MekaType.caption).foregroundStyle(palette.accent)
+                            Text(slip).font(MekaType.caption).foregroundStyle(reviewWarningInk(palette))
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ struct ReflectionSection: View {
                 }
                 if let s = said, s.week == r.weekStart {
                     Text(LoneWordGlue.shared.kept(line: s.said.line)).font(MekaType.caption)
-                        .foregroundStyle(s.said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(s.said.refused ? reviewWarningInk(palette) : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: s.said)
@@ -280,7 +280,8 @@ struct ReflectionSection: View {
                     model.removeReflection(gone.week, removed: false)
                     removed = nil
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption)
+                .foregroundStyle(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
             }
         }
         if journalOpen {

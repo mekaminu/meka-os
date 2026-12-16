@@ -63,18 +63,19 @@ import os.meka.core.domain.LoneWordGlue
 /** The tag the screen tests find a "Count as" row by. */
 const val BALANCE_COUNT_ROW_TAG = "balance-count-row"
 const val BALANCE_TARGET_ROW_TAG = "balance-target-row"
+internal const val BALANCE_BAR_TAG = "balance-bar"
 
 /** A grey line as drawn: durations and the last words kept together (quality gate slice 62). */
 private fun shown(line: String): String = LoneWordGlue.kept(DurationGlue.kept(line))
 
 /**
  * Balance view in the weekly review (V2, slice 1): the reviewed week's time across Work, Family, Health and Self, each
- * with its bar against his target, a status ("Met" in the accent, "2 h short", "3 h over" for work in strong ink) and
+ * with its bar against his target, a status ("Met" in the strong ink, "2 h short" in grey, "3 h over" for work in amber; never gold, week 8 A15) and
  * what counted; "Targets ›" unfolds a card row per area ("Family" · "8 h a week") opening a sheet of its choices
  * (synced; week 5 A17, they were chips). The sources line says what is counted.
  *
  * Motion (catalogue "Weekly review"): the section staggers in with the review's others; each bar fills on appear and
- * glides to a new target; statuses cross-fade and blend to the accent; Targets unfolds in place (expand spring, the
+ * glides to a new target; statuses cross-fade and blend to their ink; Targets unfolds in place (expand spring, the
  * chevron turns, tick haptic); a target's sheet rises over a fading scrim, its lit dot blends, a choice ticks. Reduced motion: cross-fades, bars set.
  *
  * Slice 5: "Count as …": each event with no clear area is listed under the balance as a row opening a sheet (Family,
@@ -117,14 +118,13 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
     val fill = remember(r.area) { Animatable(if (reduced) r.pct / 100f else 0f) }
     LaunchedEffect(r.pct) { fill.animateTo(r.pct / 100f, MekaMotion.replan(reduced)) }
     val statusColor by animateColorAsState(
-        // Walk-through 2026-12-06 A14 (g3a 4): gold is only a met target; work over its target says so in strong ink.
-        when { r.lit -> Meka.colors.accent; r.over -> Meka.colors.textPrimary; else -> Meka.colors.textSecondary },
+        // Week 8, A15: a met target in the strong ink, a short one grey, work over its hours amber; Review's gold is its button.
+        ReviewInk.balance(Meka.colors, r.tone),
         MekaMotion.appear(reduced), label = "balance-status",
     )
-    // Walk-through 2026-11-22 A18 (g4b 10): work's bar stays neutral within his hours (the core's barLit), as a full
-    // gold bar read as met beside "0 of 3 targets met".
+    // The bar says what the status says: a short area's was gold like a met one's (walk-through 2026-12-13, g3a 5).
     val barColor by animateColorAsState(
-        when { r.barLit -> Meka.colors.accent; r.over -> Meka.colors.textPrimary; else -> Meka.colors.textSecondary },
+        ReviewInk.balance(Meka.colors, r.tone),
         MekaMotion.themeBlend(reduced), label = "balance-bar",
     )
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
@@ -132,13 +132,13 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
             Text(r.label, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             r.status?.let { s ->
                 Crossfade(s, animationSpec = MekaMotion.appear(reduced), label = "balance-status-text") {
-                    Text(it, style = MekaType.itemMeta, color = statusColor)
+                    Text(it, style = MekaType.itemMeta, color = statusColor, modifier = Modifier.semantics { litGold = r.lit && ReviewPageGold.MET_IS_GOLD })
                 }
             }
         }
         // Walk-through 2026-12-06 A14 (g3a 6): Family's and Health's empty tracks were near-white on Light's page.
         Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("balance-track")) {
-            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(barColor))
+            Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(barColor).semantics { litGold = r.lit && ReviewPageGold.MET_IS_GOLD }.testTag(BALANCE_BAR_TAG))
         }
         Text(shown(r.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         r.items.forEach { Text(shown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
@@ -157,8 +157,8 @@ internal val TREND_BAR_CORNER = 2.dp
 internal val TREND_BAR_MIN = 2.dp
 
 /**
- * Slice 2: the last four weeks as four small bars (oldest first), the met ones in the accent (work's over weeks in strong
- * ink, walk-through 2026-12-06 A14: gold never means over), a hairline at
+ * Slice 2: the last four weeks as four small bars (oldest first), the met ones in the strong ink (work's over weeks in
+ * amber, week 8 A15; none in gold), a hairline at
  * the target, each week's Monday under its bar. Bars rise one after another on appear and glide to a new week; reduced
  * motion sets them.
  */
@@ -174,7 +174,7 @@ private fun TrendBars(r: BalanceRow) {
                 rise.animateTo(w.pct / 100f, MekaMotion.replan(reduced))
             }
             val color by animateColorAsState(
-                when { r.weekLit(w) -> Meka.colors.accent; r.weekOver(w) -> Meka.colors.textPrimary; else -> Meka.colors.textTertiary },
+                ReviewInk.balance(Meka.colors, r.weekTone(w), quiet = Meka.colors.textTertiary),
                 MekaMotion.themeBlend(reduced), label = "trend-bar",
             )
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

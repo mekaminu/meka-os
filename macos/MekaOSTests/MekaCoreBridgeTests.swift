@@ -3665,8 +3665,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         let r = BalanceRow(
             area: .family, label: "Family", minutes: 390, targetMin: 480, pct: 0, line: "", status: nil, lit: false,
             items: [], moreItems: 0, choices: [240, 360, 480, 600, 840].map { KotlinInt(int: $0) }, defaultTarget: true,
-            spoken: "Family", trend: [], trendTargetPct: 0, trendLine: nil, barLit: true
+            spoken: "Family", trend: [], trendTargetPct: 0, trendLine: nil
         )
+        // Week 8, A15: nothing met yet, so its status and bar are grey, never gold.
+        XCTAssertTrue(r.tone == .quiet)
         XCTAssertEqual(rules.row(r: r).value, "8 h a week")
         let sheet = rules.sheet(r: r)
         XCTAssertEqual(sheet.title, "Family target a week")
@@ -5568,6 +5570,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(ReviewPageGold.shared.OPEN_DATE_IS_GOLD)
         XCTAssertFalse(ReviewPageGold.shared.ASKING_IS_GOLD)
         XCTAssertFalse(ReviewPageGold.shared.gold(label: ReviewPageGold.shared.UNDO, reflecting: false))
+        // Week 8, A15: a met target, a habit, a goal's bar and a warning aren't gold; the check is while Save isn't.
+        XCTAssertFalse(ReviewPageGold.shared.MET_IS_GOLD)
+        XCTAssertFalse(ReviewPageGold.shared.WARNING_IS_GOLD)
+        XCTAssertTrue(ReviewPageGold.shared.checkIsGold(reflecting: false))
+        XCTAssertFalse(ReviewPageGold.shared.checkIsGold(reflecting: true))
     }
 
     func testTripListsBesideOnTheMac() {

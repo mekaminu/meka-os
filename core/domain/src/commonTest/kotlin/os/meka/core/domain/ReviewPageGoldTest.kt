@@ -40,4 +40,12 @@ class ReviewPageGoldTest {
         assertFalse(ReviewPageGold.OPEN_DATE_IS_GOLD)
         assertFalse(ReviewPageGold.ASKING_IS_GOLD)
     }
+
+    /** Week 8, A15: a met target or habit, a goal's bar and a warning are in ink; the check is gold only without Save. */
+    @Test
+    fun theWeeksFiguresArentGold() {
+        assertFalse(ReviewPageGold.MET_IS_GOLD)
+        assertFalse(ReviewPageGold.WARNING_IS_GOLD)
+        for (r in listOf(true, false)) assertTrue(ReviewPageGold.checkIsGold(r) != ReviewPageGold.gold(ReviewPageGold.SAVE, r))
+    }
 }

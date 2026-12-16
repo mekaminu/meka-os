@@ -201,6 +201,20 @@ class ReviewScreensTest {
         if (!line.endsWith(wantInt)) fail("$name: Interruptions read \"$line\" over last week's $lastInt (want \"…$wantInt\")")
     }
 
+    /**
+     * Found and fixing, week 8, A15 (core ReviewPageGold): the finish button (or the reflection's Save) is Review's one
+     * gold thing, so no target, habit, goal's bar or warning is; at least [marked] of them on screen are checked.
+     */
+    private fun assertOneGold(name: String, marked: Int = 0) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val lit = count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true))
+        if (lit > 0) fail("$name: $lit things in gold beside Review's one button")
+        val buttons = count(SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true))
+        if (buttons > 1) fail("$name: $buttons gold buttons on Review, not one")
+        val ink = count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false))
+        if (ink < marked) fail("$name: only $ink things on Review checked for gold, not $marked")
+    }
+
     private fun assertLines(name: String, fill: Fill) {
         val v = week(fill)
         val w = winsView(fill)
@@ -215,6 +229,7 @@ class ReviewScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertEachOneLine(compose, name, v.stillOpen.map { it.detail } + v.habits.map { it.line } + listOf(v.rangeLabel))
         assertCarInsuranceDay(name, v)
+        assertOneGold(name)
         assertWeeksAgree(name)
         assertTouchTargets(name)
     }
@@ -283,6 +298,9 @@ class ReviewScreensTest {
                 if (lit > 0) fail("$name: $lit still-open dates or lines in gold beside Done reviewing")
                 val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
                 if (checked == 0) fail("$name: no still-open date checked for gold")
+                // Week 8, A15: a met habit's line and a goal's bar are in ink.
+                v.habits.firstOrNull { it.met }?.let { scrollTo(it.title); assertOneGold("$name-habits", marked = 1) } ?: fail("$name: no met habit to check")
+                v.goals.firstOrNull()?.let { scrollTo(it.title); assertOneGold("$name-goals", marked = 1) } ?: fail("$name: no goal to check")
                 // A18 g4b 14: fasting and Lists each under their own heading; the week ahead headed as on a quiet week.
                 scrollTo(ReviewRules.FASTING_TITLE.uppercase())
                 if (!onScreen(ReviewRules.FASTING_TITLE.uppercase())) fail("$name: the fasts have no Fasting heading")

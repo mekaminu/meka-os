@@ -100,18 +100,22 @@ class BalanceTest {
         assertEquals("40 h 30 of your 40 h 30", w.line)
         assertEquals(100, w.pct)
         assertTrue(w.items.isEmpty(), "the hours are the line already: ${w.items}")
-        assertFalse(w.barLit)
-        assertTrue(empty.rows.filter { it.area != BalanceArea.WORK }.all { it.barLit })
+        assertEquals(BalanceTone.QUIET, w.tone)
+        // Week 8, A15 (g3a 5): a short area's bar was gold like a met one's; now it's grey as its words are.
+        assertTrue(empty.rows.filter { it.area != BalanceArea.WORK }.all { it.tone == BalanceTone.QUIET })
         // Work outside the hours still shows how the total splits.
         val v = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, emptyMap(), childOf)
         // Walk-through 2026-12-01 A9 (g4b 3): the part inside his hours isn't "Your work hours" under "… of your 40 h 30".
         assertTrue(row(v, BalanceArea.WORK).items.none { it.startsWith("Your work hours") })
         assertEquals(listOf("Inside your hours · 39 h 30", "Client call · Mon · 30 min"), row(v, BalanceArea.WORK).items)
-        // Over his target: said in strong ink, never gold (walk-through 2026-12-06 A14: gold is only a good week).
+        // Over his target: amber, never as a met one (walk-through 2026-12-06 A14; week 8, A15).
         val over = BalanceRules.view(mon, at(mon + 7, 9), cal, work, week, habits, mapOf(BalanceArea.WORK to 35 * 60), childOf)
         assertTrue(row(over, BalanceArea.WORK).over)
         assertFalse(row(over, BalanceArea.WORK).lit)
-        assertFalse(row(over, BalanceArea.WORK).barLit)
+        assertEquals(BalanceTone.OVER, row(over, BalanceArea.WORK).tone)
+        over.rows.filter { it.area != BalanceArea.WORK }.forEach { r ->
+            assertEquals(if (r.status == "Met") BalanceTone.MET else BalanceTone.QUIET, r.tone, r.label)
+        }
     }
 
     @Test
@@ -188,9 +192,11 @@ class BalanceTest {
         val tw = row(tight, BalanceArea.WORK)
         assertTrue(tw.trend.any { tw.weekOver(it) })
         assertTrue(tw.trend.none { tw.weekLit(it) })
+        assertTrue(tw.trend.none { tw.weekTone(it) == BalanceTone.MET })
         val th = row(tight, BalanceArea.HEALTH)
         assertEquals(listOf(false, true, false, true), th.trend.map { th.weekLit(it) })
         assertTrue(th.trend.none { th.weekOver(it) })
+        assertEquals(listOf(BalanceTone.QUIET, BalanceTone.MET, BalanceTone.QUIET, BalanceTone.MET), th.trend.map { th.weekTone(it) })
     }
 
     @Test

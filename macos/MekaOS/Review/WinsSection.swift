@@ -37,7 +37,7 @@ struct WinsSection: View {
             GoalAddRowButton(row: wins.addRow, palette: palette, gold: ReviewPageGold.shared.ADD_WIN_IS_GOLD) { adding = true }
             if let s = said, s.week == weekStart {
                 Text(s.said.line).font(MekaType.caption)
-                    .foregroundStyle(s.said.refused ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(s.said.refused ? reviewWarningInk(palette) : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: s.said)

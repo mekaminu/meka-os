@@ -87,7 +87,7 @@ internal fun LazyListScope.winsItems(
     item(key = "win-field") {
         val reduced = Meka.reducedMotion
         val color by animateColorAsState(
-            if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "win-said",
+            saidInk(said?.refused == true), MekaMotion.appear(reduced), label = "win-said",
         )
         var adding by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
