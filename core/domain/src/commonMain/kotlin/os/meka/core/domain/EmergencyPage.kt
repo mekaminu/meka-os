@@ -11,7 +11,9 @@ package os.meka.core.domain
  */
 object EmergencyPageRules {
     const val TITLE = "Emergency card"
-    const val INFO = "One page your partner can open from their family page in a hurry: who to call, where important things are, and key accounts by name. Passwords, PINs and card or account numbers are turned away."
+    /** Everything the page used to say at its foot too (week 8, A15: help sits behind the ⓘ, [EmergencyGold]). */
+    const val INFO = "One page your partner can open from their family page in a hurry: who to call, where important things are, and key accounts by name. " +
+        "They can read it but can't change it. Passwords, PINs and card or account numbers are turned away; write where they're kept instead."
     const val ADD_TITLE = "Add to the emergency card"
     const val GONE = "That line isn't on the card now"
     /** A line with only a name. */
@@ -37,7 +39,7 @@ object EmergencyPageRules {
     /**
      * Walk-through 2026-12-01 A17: a blank card said how to start four times (the summary "Empty. Add who to call…",
      * three "None … yet" tiles and three cards each naming "+ Add"), unlike its sibling pages. Now, like Facts and
-     * Errands, it says it once in one raised card with [ADD_FIRST] under it, and no tiles, cards or shared note follow
+     * Errands, it says it once in one raised card with [ADD_FIRST] under it, and no tiles or cards follow
      * until a line is added. The ⓘ still says who sees the card and what is turned away.
      */
     const val EMPTY_LINE = "Nothing here yet. Add who to call, where important things are and key accounts by name, for example GP: Dr Patel, 01632 123456."
@@ -53,9 +55,6 @@ object EmergencyPageRules {
 
     /** Whether the three numbers show: not on a blank card. */
     fun showsTiles(view: EmergencyView): Boolean = !blank(view)
-
-    /** Whether the shared note sits under the cards: not on a blank card. */
-    fun showsNote(view: EmergencyView): Boolean = !blank(view)
 
     /** The line under the header: [EMPTY_LINE] on a blank card, else the view's summary. */
     fun summary(view: EmergencyView): String = if (blank(view)) EMPTY_LINE else view.summary

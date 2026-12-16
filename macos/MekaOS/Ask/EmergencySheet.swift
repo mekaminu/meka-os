@@ -7,12 +7,15 @@ import SwiftUI
 /// numbers (to call, things placed, key accounts), then Who to call, Where things are and Key accounts (five rows each,
 /// See all for the rest). A line opens in place with ‹ Emergency card back: the whole line, a field to change its
 /// details, and Remove. his wife reads the same card on her family page. A line holding a password, PIN or card or
-/// account number is turned away: the line under the field says why in the accent and the words stay to fix. Only
+/// account number is turned away: the line under the field says why in amber and the words stay to fix. Only
 /// Strings cross to the core.
+///
+/// Found and fixing, week 8, A15 (`EmergencyGold`, as the Fold's): the help is all behind the title's ⓘ, none at the
+/// foot of the page; + Add is the page's one gold thing; the back link and the part picked are in ink.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's choices and field and the ⓘ unfold on the
 /// expand spring; a line opens and closes with a cross-fade and slide from the trailing edge; the answer line
-/// cross-fades (a refused line lit in the accent); an add gives a light haptic, a refusal or Remove a tick. Reduce
+/// cross-fades (a refused line in amber); an add gives a light haptic, a refusal or Remove a tick. Reduce
 /// Motion: cross-fades.
 struct EmergencySheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -30,18 +33,23 @@ struct EmergencySheet: View {
     /// The card whose rows are all shown (See all), if any: a part's key.
     @State private var showAll: String?
 
+    private var gold: EmergencyGold { EmergencyGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
+
     var body: some View {
         let rules = EmergencyPageRules.shared
         let v = model.emergency ?? EmergencyView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil; said = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 lineDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let card = showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(v.groups.first(where: { $0.section == card })?.label ?? rules.TITLE)
                     .font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
@@ -73,7 +81,7 @@ struct EmergencySheet: View {
                     summaryLine(v)
                     if !adding, let said {
                         Text(said.line).font(MekaType.caption)
-                            .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(said.refused ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -95,10 +103,6 @@ struct EmergencySheet: View {
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key; said = nil; changeText = "" }
                             })
                             .staggeredAppear(3 + i)
-                        }
-                        if page.tileCount > 0 {
-                            Text(EmergencyRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -147,7 +151,7 @@ struct EmergencySheet: View {
                     }
                 if let said {
                     Text(said.line).font(MekaType.caption)
-                        .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(said.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
@@ -210,7 +214,7 @@ struct EmergencySheet: View {
                     .accessibilityLabel(rules.spokenHint(choice: choice))
                     .onSubmit { submit(choice) }
                 if let said, said.refused {
-                    Text(said.line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(said.line).font(MekaType.caption).foregroundStyle(warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -231,11 +235,13 @@ struct EmergencySheet: View {
     }
 
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let chipGold = lit && gold.CHOICE_IS_GOLD
+        return Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(chipGold ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(chipGold ? palette.accent : (lit ? palette.surfaceRaised : Color.clear)))
+                .overlay(Capsule().strokeBorder(lit ? ink(chipGold) : palette.hairline, lineWidth: 1))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

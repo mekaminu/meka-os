@@ -224,7 +224,7 @@ internal object HelpIndex {
             keywords = listOf("emergency card", "emergency", "in case of emergency"),
             what = "who to call, where important documents are and key accounts by name, ready when it matters.",
             how = "Tap + Add, pick Someone to call, Where something is or A key account, and type one line: \"GP: Dr Patel, 01632 123456\".",
-            tips = listOf("The three numbers up top are how many to call, things placed and key accounts.", "Tap a line to see it whole, type new details to change it, or Remove it.", "Passwords, PINs and card or account numbers are turned away; write where they're kept instead."),
+            tips = listOf("The three numbers up top are how many to call, things placed and key accounts.", "Tap a line to see it whole, type new details to change it, or Remove it.", "The ⓘ beside the title says who can open the card and what stays off it.", "Passwords, PINs and card or account numbers are turned away; write where they're kept instead."),
             fold = HelpPlace.EMERGENCY,
             foldWhere = "Ask → Life → Emergency card",
             mac = HelpPlace.EMERGENCY,

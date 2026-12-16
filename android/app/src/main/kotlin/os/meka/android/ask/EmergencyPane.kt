@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -41,8 +42,8 @@ import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.EmergencyAdded
+import os.meka.core.domain.EmergencyGold
 import os.meka.core.domain.EmergencyPageRules
-import os.meka.core.domain.EmergencyRules
 import os.meka.core.domain.LifePageRules
 import os.meka.core.facade.MekaCore
 
@@ -57,12 +58,15 @@ const val EMERGENCY_ALL_SHEET_TAG = "emergency-all-sheet"
  * key account, each a field in the sheet: "GP: Dr Patel, 01632 123456"), three numbers (to call, things placed, key
  * accounts), then Who to call, Where things are and Key accounts (five rows each, See all for the rest). A line's row
  * opens its sheet with its details, a field to change them and Remove. his wife reads the same card on her family
- * page. A line holding a password, PIN or card or account number is turned away: the line under the field says why,
- * lit in the accent, and the words stay in the field to fix.
+ * page. A line holding a password, PIN or card or account number is turned away: the line under the field says why in
+ * amber, and the words stay in the field to fix.
+ *
+ * Week 8, A15 (core [EmergencyGold]): the help is all behind the title's ⓘ, none at the foot of the page. + Add is the
+ * page's one gold thing; Close, the part picked and Remove are in ink.
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); the answer line cross-fades and blends to the accent when refused (tick haptic; an add a light
+ * (LifePageParts); the answer line cross-fades and blends to amber when refused (tick haptic; an add a light
  * haptic); a line's details cross-fade as they change. Reduced motion: cross-fades.
  */
 @Composable
@@ -82,7 +86,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "em-said",
+        if (said?.refused == true) emergencyWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "em-said",
     )
     fun add(section: String, text: String, onDone: () -> Unit) {
         scope.launch {
@@ -99,8 +103,8 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = if (EmergencyGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = EmergencyGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -145,16 +149,10 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            if (EmergencyPageRules.showsNote(v)) {
-                item(key = "shared") {
-                    Text(EmergencyRules.SHARED, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-                }
-            }
         }
         // + Add: which part, then one typed line.
-        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-            AddChoiceRows(page.addChoices, addChosen) { c -> haptics.tick(); said = null; addChosen = c.key }
+        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = EmergencyGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+            AddChoiceRows(page.addChoices, addChosen, chosenIsGold = EmergencyGold.CHOICE_IS_GOLD) { c -> haptics.tick(); said = null; addChosen = c.key }
             addChosen?.let { choice ->
                 Field(
                     EmergencyPageRules.hint(choice), value = addText, onValue = { addText = it },
@@ -166,7 +164,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
         // See all: every line of one part; a tap opens its sheet.
         val all = allCard
         val allTitle = page.cards.firstOrNull { it.key == all }?.title ?: EmergencyPageRules.TITLE
-        LifeSheet(all != null, allTitle, EMERGENCY_ALL_SHEET_TAG, onClose = { allCard = null }) {
+        LifeSheet(all != null, allTitle, EMERGENCY_ALL_SHEET_TAG, closeIsGold = EmergencyGold.CLOSE_IS_GOLD, onClose = { allCard = null }) {
             if (all != null) EmergencyPageRules.allRows(v, all).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
@@ -182,7 +180,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
         // A line's sheet: its part and details, a field to change them, Remove.
         val openKey = rowKey
         val row = openKey?.let { EmergencyPageRules.line(v, it) }
-        LifeSheet(openKey != null, row?.title ?: EmergencyPageRules.TITLE, EMERGENCY_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(openKey != null, row?.title ?: EmergencyPageRules.TITLE, EMERGENCY_ROW_SHEET_TAG, closeIsGold = EmergencyGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (row == null) {
                 if (openKey != null) Text(EmergencyPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
@@ -198,18 +196,22 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }
                 }
                 Text(
-                    "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
+                    "Remove", style = MekaType.caption, color = if (EmergencyGold.REMOVE_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button) {
                             haptics.tick()
                             rowKey = null
                             scope.launch { runCatching { core.removeEmergency(row.id) } }
                         }
-                        .semantics { contentDescription = "Remove ${row.title}" }
-                        // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-                        .minTouch().padding(horizontal = MekaSpace.xs),
+                        .semantics { contentDescription = "Remove ${row.title}"; litGold = EmergencyGold.REMOVE_IS_GOLD }
+                        // Works by hand (quality gate (3)): a 48 dp touch, the word starting where the lines above it do.
+                        .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
                 )
             }
         }
     }
 }
+
+/** A line that was turned away: amber. */
+@Composable
+private fun emergencyWarning(): Color = if (EmergencyGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3

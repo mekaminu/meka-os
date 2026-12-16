@@ -3428,6 +3428,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(empty.groups.map(\.label), ["Who to call", "Where things are", "Key accounts"])
         XCTAssertEqual(empty.groups.map(\.section), ["call", "documents", "accounts"])
         XCTAssertEqual(empty.summary, rules.EMPTY_SUMMARY)
+        // Week 8, A15: the help is all behind the ⓘ; + Add is the page's one gold thing.
+        XCTAssertTrue(EmergencyPageRules.shared.INFO.contains("can't change it"))
+        XCTAssertTrue(EmergencyGold.shared.ADD_IS_GOLD)
+        XCTAssertFalse(EmergencyGold.shared.CLOSE_IS_GOLD || EmergencyGold.shared.CHOICE_IS_GOLD || EmergencyGold.shared.WARNING_IS_GOLD)
     }
 
     func testMealPlanReachesSwift() {

@@ -240,6 +240,7 @@ private fun SheetWord(label: String, gold: Boolean, spoken: String, onClick: () 
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken; litGold = gold }
-            .minTouch().padding(horizontal = MekaSpace.xs),
+            // The first word starts where the lines above it do; the room goes after each word.
+            .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
     )
 }

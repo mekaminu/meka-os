@@ -39,7 +39,6 @@ class EmergencyPageTest {
         assertTrue(p.tiles.isEmpty())
         assertTrue(p.cards.isEmpty())
         assertFalse(EmergencyPageRules.showsTiles(v))
-        assertFalse(EmergencyPageRules.showsNote(v))
         assertEquals(EmergencyPageRules.EMPTY_LINE, EmergencyPageRules.summary(v))
         assertFalse("+ Add" in EmergencyPageRules.EMPTY_LINE)
         assertEquals("Add someone to call", EmergencyPageRules.ADD_FIRST)

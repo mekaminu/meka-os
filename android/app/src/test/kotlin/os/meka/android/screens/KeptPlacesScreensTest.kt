@@ -57,6 +57,7 @@ import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DateNightPageRules
 import os.meka.core.domain.DateNightRules
+import os.meka.core.domain.EmergencyGold
 import os.meka.core.domain.EmergencyPageRules
 import os.meka.core.domain.EmergencyRules
 import os.meka.core.domain.EmergencySection
@@ -342,6 +343,9 @@ class KeptPlacesScreensTest {
                 else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' count said again under the header")
                 // The page shape (slice 12): the three numbers, and Who to call's first row.
                 val page = core.emergencyPage(v)
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
+                assertNoEmergencyHelp(name)
+                assertGold(name, null, inInk = listOf(hasText("Close")))
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
@@ -349,10 +353,10 @@ class KeptPlacesScreensTest {
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
                 if (fill == Fill.EMPTY) {
                     // Walk-through 2026-12-01 A17: said once, with one button; no "Empty." summary, no "None" tiles, no
-                    // three cards naming "+ Add", no shared note.
+                    // three cards naming "+ Add".
                     ScreenShots.assertShows(compose, name, EmergencyPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
-                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "accounts yet", "Who to call", "Key accounts", EmergencyRules.SHARED.take(24)).forEach { w ->
+                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "accounts yet", "Who to call", "Key accounts").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank emergency card, beside \"${EmergencyPageRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("Nothing here yet") }
@@ -390,7 +394,7 @@ class KeptPlacesScreensTest {
                 val page = core.factsPage(v)
                 // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
                 assertNoFactsHelp(name)
-                assertFactsGold(name, null, inInk = listOf(hasText("Close")))
+                assertGold(name, null, inInk = listOf(hasText("Close")))
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
@@ -817,6 +821,55 @@ class KeptPlacesScreensTest {
         emergencyByHand(shoot(Place.EMERGENCY, "cover-dark-emergency-by-hand", Fill.MANY))
         ScreenShots.reshootAfterHand(compose, Place.EMERGENCY.area, "cover-dark-emergency-by-hand") // walk-through A15
     }
+    /** Week 8, A15: words only the Emergency card's ⓘ says ([EmergencyPageRules.INFO]); the page's foot that said them is gone. */
+    private fun assertNoEmergencyHelp(name: String) {
+        listOf("family page", "turned away", "card or account numbers").forEach { w ->
+            if (shows(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; someone to call opens their sheet, where
+     * nothing is gold; + Add's sheet, a part picked and a PIN turned away, has no gold either (the refusal is amber).
+     */
+    private fun emergencyHelpByHand() {
+        val name = "cover-dark-help"
+        val p = Place.EMERGENCY
+        val core = shoot(p, name, Fill.MANY)
+        val sheet = hasAnyAncestor(hasTestTag(EMERGENCY_ROW_SHEET_TAG))
+        val addSheet = hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(EmergencyPageRules.INFO)
+        tap(p, name, "the ⓘ", info)
+        until { shows(help) }
+        if (!shows(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(EmergencyPageRules.INFO))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, name))
+        tap(p, name, "the ⓘ", info)
+        until { !shows(help) }
+        assertNoEmergencyHelp(name)
+        val gp = core.emergencyView.value.groups.first { it.section == EmergencySection.CALL.key }.rows.first()
+        tap(p, name, gp.title, hasText(gp.title) and !sheet)
+        until { shows(hasContentDescription("Remove ${gp.title}")) }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-line-sheet"))
+        assertGold("$name, a line's sheet", null, inInk = listOf(hasContentDescription("Remove ${gp.title}"), hasText("Close") and sheet))
+        tap(p, name, "the sheet's Close", hasText("Close") and sheet)
+        until { !shows(sheet) }
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val choice = EmergencyPageRules.ADD_CHOICES.last()
+        tap(p, name, choice.label, hasText(choice.label) and addSheet)
+        until { shows(hasContentDescription(EmergencyPageRules.spokenHint(choice.key)) and hasSetTextAction()) }
+        type(p, name, EmergencyPageRules.spokenHint(choice.key), "Bank PIN: 4821")
+        until { shows(hasText(EmergencyRules.REFUSED_SECRET)) }
+        if (!shows(hasText(EmergencyRules.REFUSED_SECRET))) fail("$name: a PIN wasn't turned away")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-add-refused"))
+        assertGold("$name, + Add's sheet", null, inInk = listOf(hasText("Close") and addSheet))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun emergencyHelp() { emergencyHelpByHand() }
+
     /** Week 8, A15: words only What Navilife knows' ⓘ says ([FactsPageRules.INFO]); the page's foot that said them is gone. */
     private fun assertNoFactsHelp(name: String) {
         listOf("in your own Navilife data only", "only when a question needs it", "bank or ID numbers").forEach { w ->
@@ -824,8 +877,8 @@ class KeptPlacesScreensTest {
         }
     }
 
-    /** Week 8, A15 ([FactsGold]): [gold] is the one thing that says it's gold (null: nothing does); each of [inInk] says it isn't. */
-    private fun assertFactsGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
+    /** Week 8, A15 ([FactsGold], [EmergencyGold]): [gold] is the one thing that says it's gold (null: nothing does); each of [inInk] says it isn't. */
+    private fun assertGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
         fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
         fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
         val want = if (gold == null) 0 else 1
@@ -859,7 +912,7 @@ class KeptPlacesScreensTest {
         until { shows(hasContentDescription(kept.copySpoken)) }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-fact-sheet"))
         assertNoFactsHelp(name)
-        assertFactsGold("$name, a fact's sheet", hasContentDescription(kept.copySpoken).takeIf { FactsGold.COPY_IS_GOLD }, inInk = listOf(
+        assertGold("$name, a fact's sheet", hasContentDescription(kept.copySpoken).takeIf { FactsGold.COPY_IS_GOLD }, inInk = listOf(
             hasText(FactRules.KEPT_LINE) and sheet, hasContentDescription("${kept.aiButton}: ${kept.label}"),
             hasContentDescription("Remove ${kept.label}"), hasText("Close") and sheet,
         ))
