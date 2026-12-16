@@ -5733,6 +5733,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyMoreGold.shared.anyGoldBesideLead())
         XCTAssertTrue(MoneyMoreGold.shared.saveIsGold(name: "Treats"))
         XCTAssertFalse(MoneyMoreGold.shared.saveIsGold(name: " "))
+        // Found and fixing, week 8, A15: a payment's sheet keeps gold to Done, or to Create once a new category has a name.
+        XCTAssertFalse(MoneyPaymentGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(MoneyPaymentGold.shared.createIsGold(making: true, name: "Treats"))
+        XCTAssertFalse(MoneyPaymentGold.shared.doneIsGold(making: true, name: "Treats"))
+        XCTAssertTrue(MoneyPaymentGold.shared.doneIsGold(making: true, name: " "))
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())

@@ -3,12 +3,14 @@ package os.meka.android.ask
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,6 +70,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.minTouch
+import os.meka.core.domain.MoneyPaymentGold
 import os.meka.core.domain.MoneyPaymentSheet
 import os.meka.core.domain.MoneySorter
 import os.meka.core.domain.MoneySaved
@@ -80,6 +83,8 @@ import os.meka.core.domain.MoneyTxnRow
  * the day and account, category chips in his order (lit where it is), what a pick does, Shared · Always shared · Side
  * hustle, the last change's line with Undo, and Done. A tap on the dim, Back or Done closes it. The sheet stays open after a
  * pick so the chip lights and the "Moved N payments…" line shows under the chips.
+ *
+ * One gold thing (week 8, A15, core [MoneyPaymentGold]): the New category form's Create once it has a name, else Done.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalAnimationApi::class)
 @Composable
@@ -103,6 +108,10 @@ internal fun PaymentSheet(
         val r = row ?: shown[0] ?: return@AnimatedVisibility
         // "+ New category": the form takes the chips' place until Create or Cancel (motion: Expand / collapse).
         var making by rememberSaveable(r.id) { mutableStateOf(false) }
+        // The form's name, colour and icon are held here, so Done knows when Create is the one to do next; each time the
+        // form opens it starts afresh.
+        var forms by rememberSaveable(r.id) { mutableStateOf(0) }
+        val draft = key(r.id, forms) { rememberCategoryDraft("", MoneyOwnCategories.nextTone(own), MoneyIcon.DOTS) }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = MotionMath.scrimAlpha(1f)))
@@ -146,7 +155,8 @@ internal fun PaymentSheet(
                             verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
                         ) {
                             Text(p.merchant, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                            if (so == null) Text(p.amount, style = MekaType.nowTitle, color = if (p.moneyIn) Meka.colors.accent else Meka.colors.textPrimary)
+                            if (so == null) Text(p.amount, style = MekaType.nowTitle, color = spendInk(p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD),
+                                modifier = Modifier.semantics { litGold = p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD })
                         }
                         Text(moneyShown(so?.line ?: MoneyPaymentSheet.sub(p)), style = MekaType.caption, color = Meka.colors.textSecondary)
                     }
@@ -162,23 +172,24 @@ internal fun PaymentSheet(
                         own = own,
                         onCreate = { name, tone, icon -> making = false; onNewCategory(name, tone, icon) },
                         onCancel = { making = false },
+                        draft = draft,
                     ) else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             for (c in if (so != null) MoneySorter.chips(order, own) else MoneyPaymentSheet.chips(order, r.category, own)) {
-                                TripPill(c.label, on = c.on, tag = "money-sheet-cat-${c.key}", description = c.spoken) { if (!c.on) onCategory(c.key) }
+                                TripPill(c.label, on = c.on, tag = "money-sheet-cat-${c.key}", description = c.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { if (!c.on) onCategory(c.key) }
                             }
-                            if (!r.moneyIn) TripPill(MoneyOwnCategories.NEW, tag = "money-sheet-new", description = MoneyOwnCategories.NEW_SPOKEN) { making = true }
+                            if (!r.moneyIn) TripPill(MoneyOwnCategories.NEW, tag = "money-sheet-new", description = MoneyOwnCategories.NEW_SPOKEN, gold = MoneyPaymentGold.CHIP_IS_GOLD) { forms++; making = true }
                         }
                         Text(moneyShown(MoneyPaymentSheet.ruleLine(r)), style = MekaType.caption, color = Meka.colors.textTertiary)
                     }
                 }
                 Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "money-sheet-said") { s ->
                     if (s != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Text(moneyShown(s.line), style = MekaType.caption, color = if (s.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                        Text(moneyShown(s.line), style = MekaType.caption, color = refusedInk(s.refused),
                             modifier = Modifier.weight(1f).testTag("money-sheet-said"))
                         s.undo?.let { u ->
-                            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
+                            Text("Undo", style = MekaType.itemMeta, color = spendInk(MoneyPaymentGold.LINK_IS_GOLD),
+                                modifier = Modifier.semantics { litGold = MoneyPaymentGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
                                     .minTouch().padding(MekaSpace.xs).testTag("money-sheet-undo"))
                         }
                     }
@@ -188,7 +199,7 @@ internal fun PaymentSheet(
                         modifier = Modifier.padding(top = MekaSpace.xs))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         for (t in MoneyPaymentSheet.toggles(r)) {
-                            TripPill(t.label, on = t.on, tag = "money-sheet-mark-${t.mark.name.lowercase()}", description = t.spoken) { onMark(t.mark, !t.on) }
+                            TripPill(t.label, on = t.on, tag = "money-sheet-mark-${t.mark.name.lowercase()}", description = t.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { onMark(t.mark, !t.on) }
                         }
                     }
                 } else {
@@ -201,12 +212,18 @@ internal fun PaymentSheet(
                         Text(MoneySorter.SKIP, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
                     }
                 }
+                // The pill keeps its place and size and blends to an outline while Create leads (as MoneyDetailSheet's Done).
+                val doneGold = MoneyPaymentGold.doneIsGold(making, draft.name.value)
+                val pill = RoundedCornerShape(MekaRadius.pill)
+                val fill by animateColorAsState(if (doneGold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "money-sheet-done-fill")
+                val ink by animateColorAsState(if (doneGold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-sheet-done-ink")
                 Box(
-                    Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                        .clickable(role = Role.Button, onClick = onClose).minTouch().padding(MekaSpace.xs).testTag("money-sheet-done"),
+                    Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(pill).background(fill)
+                        .then(if (doneGold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, pill))
+                        .clickable(role = Role.Button, onClick = onClose).semantics { litGold = doneGold }.minTouch().padding(MekaSpace.xs).testTag("money-sheet-done"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(MoneyPaymentSheet.DONE, style = MekaType.metaStrong, color = Meka.colors.onAccent)
+                    Text(MoneyPaymentSheet.DONE, style = MekaType.metaStrong, color = ink)
                 }
             }
         }
@@ -296,7 +313,7 @@ internal fun NewCategoryForm(
             Box(
                 Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (ready) Meka.colors.accent else Meka.colors.surfaceRaised)
                     .clickable(role = Role.Button, enabled = ready) { create() }
-                    .semantics { if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
+                    .semantics { litGold = ready; if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
                     .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs).testTag("money-new-create"),
                 contentAlignment = Alignment.Center,
             ) {

@@ -1810,7 +1810,7 @@ struct MoneySheet: View {
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: MekaSpace.xs, alignment: .leading)], alignment: .leading, spacing: MekaSpace.xs) {
                         ForEach(MoneySorter.shared.chips(order: order, own: own), id: \.key) { c in
-                            sheetPill(c.label, on: c.on, spoken: c.spoken) {
+                            sheetPill(c.label, on: c.on, spoken: c.spoken, gold: MoneyPaymentGold.shared.CHIP_IS_GOLD) {
                                 guard !c.on else { return }
                                 let cat = c.key
                                 MekaHaptics.light()
@@ -1822,7 +1822,7 @@ struct MoneySheet: View {
                                 }
                             }
                         }
-                        sheetPill(MoneyOwnCategories.shared.NEW, on: false, spoken: MoneyOwnCategories.shared.NEW_SPOKEN) {
+                        sheetPill(MoneyOwnCategories.shared.NEW, on: false, spoken: MoneyOwnCategories.shared.NEW_SPOKEN, gold: MoneyPaymentGold.shared.CHIP_IS_GOLD) {
                             MekaHaptics.tick()
                             newCategoryName = ""
                             newCategoryTone = MoneyOwnCategories.shared.nextTone(own: own)
@@ -1843,11 +1843,7 @@ struct MoneySheet: View {
                     .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
                     .background(palette.surfaceRaised, in: Capsule())
                     Spacer()
-                    Button(MoneyPaymentSheet.shared.DONE) { sorting = false }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.metaStrong).foregroundStyle(palette.onAccent)
-                        .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
-                        .background(palette.accent, in: Capsule())
-                        .keyboardShortcut(.defaultAction)
+                    paymentDone { sorting = false }
                 }
                 .padding(.top, MekaSpace.xs)
             } else {
@@ -1857,11 +1853,7 @@ struct MoneySheet: View {
                 if let s = said { saidLine(s) }
                 HStack {
                     Spacer()
-                    Button(MoneyPaymentSheet.shared.DONE) { sorting = false }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.metaStrong).foregroundStyle(palette.onAccent)
-                        .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
-                        .background(palette.accent, in: Capsule())
-                        .keyboardShortcut(.defaultAction)
+                    paymentDone { sorting = false }
                 }
             }
         }
@@ -2029,7 +2021,7 @@ struct MoneySheet: View {
                 HStack(alignment: .top) {
                     Text(r.merchant).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Text(r.amount).font(MekaType.nowTitle).foregroundStyle(r.moneyIn ? palette.accent : palette.textPrimary)
+                    Text(r.amount).font(MekaType.nowTitle).foregroundStyle(palette.spendInk(r.moneyIn && MoneyPaymentGold.shared.MONEY_IN_IS_GOLD))
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(MoneyPaymentSheet.shared.spoken(row: r))
@@ -2043,14 +2035,14 @@ struct MoneySheet: View {
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: MekaSpace.xs, alignment: .leading)], alignment: .leading, spacing: MekaSpace.xs) {
                         ForEach(MoneyPaymentSheet.shared.chips(order: order, current: r.category, own: own), id: \.key) { c in
-                            sheetPill(c.label, on: c.on, spoken: c.spoken) {
+                            sheetPill(c.label, on: c.on, spoken: c.spoken, gold: MoneyPaymentGold.shared.CHIP_IS_GOLD) {
                                 guard !c.on else { return }
                                 let key = c.key
                                 Task { said = await model.setMoneyCategory(txnId: id, category: key) }
                             }
                         }
                         if !r.moneyIn {
-                            sheetPill(MoneyOwnCategories.shared.NEW, on: false, spoken: MoneyOwnCategories.shared.NEW_SPOKEN) {
+                            sheetPill(MoneyOwnCategories.shared.NEW, on: false, spoken: MoneyOwnCategories.shared.NEW_SPOKEN, gold: MoneyPaymentGold.shared.CHIP_IS_GOLD) {
                                 MekaHaptics.tick()
                                 newCategoryName = ""
                                 newCategoryTone = MoneyOwnCategories.shared.nextTone(own: own)
@@ -2067,7 +2059,7 @@ struct MoneySheet: View {
                     .padding(.top, MekaSpace.xs)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: MekaSpace.xs, alignment: .leading)], alignment: .leading, spacing: MekaSpace.xs) {
                     ForEach(MoneyPaymentSheet.shared.toggles(row: r), id: \.label) { t in
-                        sheetPill(t.label, on: t.on, spoken: t.spoken) {
+                        sheetPill(t.label, on: t.on, spoken: t.spoken, gold: MoneyPaymentGold.shared.CHIP_IS_GOLD) {
                             let on = !t.on
                             // A plain number crosses into the Task, never the Kotlin enum.
                             let which = t.mark == MoneySheetMark.need ? 3
@@ -2088,13 +2080,7 @@ struct MoneySheet: View {
                 }
                 HStack {
                     Spacer()
-                    Button(MoneyPaymentSheet.shared.DONE) { sheetTxn = nil }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.metaStrong)
-                        .foregroundStyle(palette.onAccent)
-                        .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
-                        .background(palette.accent, in: Capsule())
-                        .keyboardShortcut(.defaultAction)
+                    paymentDone { sheetTxn = nil }
                 }
             }
             .padding(MekaSpace.m)
@@ -2166,6 +2152,7 @@ struct MoneySheet: View {
                     .foregroundStyle(ready ? palette.onAccent : palette.textTertiary)
                     .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
                     .background(ready ? palette.accent : palette.surfaceRaised, in: Capsule())
+                    .keyboardShortcut(ready ? KeyboardShortcut.defaultAction : nil)
                     .disabled(!ready)
             } }
         }
@@ -2328,7 +2315,25 @@ struct MoneySheet: View {
         }
     }
 
+    /// Done on a payment's popover and the sorter (week 8, A15, core `MoneyPaymentGold`): gold, and Return's, unless the New
+    /// category form's Create is the one to do next; then it is outlined in ink and Return makes the category.
+    private func paymentDone(_ action: @escaping () -> Void) -> some View {
+        let gold = MoneyPaymentGold.shared.doneIsGold(making: makingCategory, name: newCategoryName)
+        let ink: Color = gold ? palette.onAccent : palette.textPrimary
+        let fill: Color = gold ? palette.accent : palette.surfaceRaised
+        let ring: Color = gold ? Color.clear : palette.hairline
+        return Button(MoneyPaymentSheet.shared.DONE, action: action)
+            .buttonStyle(MekaPressStyle()).font(MekaType.metaStrong).foregroundStyle(ink)
+            .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
+            .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(ring, lineWidth: 1))
+            .keyboardShortcut(gold ? KeyboardShortcut.defaultAction : nil)
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: gold)
+    }
+
     private func createCategory(txnId: String?) {
+        // Return in the name field can reach both the field and Create: only the first one makes it.
+        guard makingCategory else { return }
         guard let txnId, let name = MoneyOwnCategories.shared.clean(raw: newCategoryName) else { return }
         let tone = newCategoryTone
         let icon = newCategoryIcon

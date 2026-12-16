@@ -1492,7 +1492,7 @@ private fun warningInk(lit: Boolean) = when { !lit -> Meka.colors.textSecondary;
 
 /** What a Money field answered: a refusal in the strong ink, anything else grey. */
 @Composable
-private fun refusedInk(refused: Boolean) = when { !refused -> Meka.colors.textSecondary; TradingGold.REFUSED_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary }
+internal fun refusedInk(refused: Boolean) = when { !refused -> Meka.colors.textSecondary; TradingGold.REFUSED_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary }
 
 /** A sheet's own "said" line (the page's is under the dim): what the last write did, in the strong ink when refused. */
 @Composable

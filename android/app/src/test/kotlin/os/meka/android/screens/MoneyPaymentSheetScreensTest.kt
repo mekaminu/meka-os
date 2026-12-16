@@ -155,6 +155,8 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-sheet-cat-groceries"), "no Groceries chip")
         assertTrue(shows("money-sheet-mark-payment_shared"), "no Shared toggle")
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-payment-sheet")
+        // Week 8, A15: Done is the one gold thing; the amount, every category, New category and the marks are in ink.
+        ScreenShots.assertPaymentSheetGold(compose, "cover-dark-payment-sheet", inInk = 10)
         compose.onNodeWithTag("money-sheet-cat-fun", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         // The write runs on the core's own thread; wait for it to land in the view.
@@ -176,6 +178,12 @@ class MoneyPaymentSheetScreensTest {
         assertEquals(fromPayee, core.moneyView.value.month!!.txns.count { it.merchant == moved.merchant && it.category == "fun" })
         awaitTag("money-sheet-said", "no line after the pick")
         awaitTag("money-sheet-undo", "no Undo after the pick")
+        ScreenShots.assertPaymentSheetGold(compose, "a payment moved, with Undo", inInk = 10)
+        // A mark switched on is ringed in ink, as the picked category is.
+        tap("money-sheet-mark-payment_shared")
+        waitFor(core) { core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.shared == true }
+        ScreenShots.assertPaymentSheetGold(compose, "a payment moved and shared", inInk = 10)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-payment-sheet-marked"))
         compose.onNodeWithTag("money-sheet-done", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         if (shows("money-sheet")) fail("Done didn't close the sheet")
@@ -188,6 +196,7 @@ class MoneyPaymentSheetScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-light-payment-sheet"))
         assertTrue(shows("money-sheet"), "the payment sheet didn't open")
         ScreenShots.assertNoBrokenWords(compose, "cover-light-payment-sheet")
+        ScreenShots.assertPaymentSheetGold(compose, "cover-light-payment-sheet", inInk = 10)
     }
 
     private fun tap(tag: String) {
@@ -205,12 +214,15 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-sheet-new"), "no + New category chip")
         tap("money-sheet-new")
         assertTrue(shows("money-new-category"), "the New category form didn't open")
+        // Week 8, A15: Done leads until the category has a name, then Create does and Done is outlined.
+        ScreenShots.assertPaymentSheetGold(compose, "the New category form without a name", inInk = 1)
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("money-new-name")), useUnmergedTree = true).performTextInput("Treats")
         settle()
         tap("money-new-tone-3")
         tap("money-new-icon-cup")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-new-category"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-new-category")
+        ScreenShots.assertPaymentSheetGold(compose, "cover-dark-new-category", inInk = 1, createLeads = true)
         tap("money-new-create")
         var i = 0
         while (core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.categoryLabel != "Treats" && i++ < 160) {
@@ -228,6 +240,7 @@ class MoneyPaymentSheetScreensTest {
         if (shows("money-new-category")) fail("the form stayed open after Create")
         awaitTag("money-sheet-cat-${own.key}", "no chip for his new category")
         awaitTag("money-sheet-undo", "no Undo after making it")
+        ScreenShots.assertPaymentSheetGold(compose, "cover-dark-new-category-made", inInk = 10)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-new-category-made"))
     }
 

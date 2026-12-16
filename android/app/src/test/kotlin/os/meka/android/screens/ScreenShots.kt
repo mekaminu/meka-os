@@ -138,6 +138,19 @@ object ScreenShots {
         if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things beside Done checked for gold, not $inInk")
     }
 
+    /**
+     * Week 8, A15 (core MoneyPaymentGold): a payment's sheet, or the sorter, keeps one gold thing: Done, or the New category
+     * form's Create ([createLeads]) once it has a name; at least [inInk] other things on it say they're not.
+     */
+    fun assertPaymentSheetGold(compose: ComposeContentTestRule, name: String, inInk: Int, createLeads: Boolean = false) {
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold) and hasAnyAncestor(hasTestTag("money-sheet")), useUnmergedTree = true,
+        ).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }
+        val want = if (createLeads) "money-new-create" else "money-sheet-done"
+        if (marked(true) != listOf(want)) fail("$name: gold on the payment sheet is ${marked(true)}, not $want alone")
+        if (marked(false).size < inInk) fail("$name: only ${marked(false)} on the payment sheet checked for gold, not $inInk")
+    }
+
     /** Whether a blank page's empty card (with its one button) is on screen. */
     fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size

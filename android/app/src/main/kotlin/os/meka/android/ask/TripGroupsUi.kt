@@ -2,6 +2,7 @@ package os.meka.android.ask
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -96,13 +98,25 @@ internal fun rememberTripGroupEdits(): TripGroupEdits = remember { TripGroupEdit
 
 /** A small pill button on the sheet and the group menu (48 dp target, on the 8/16 rhythm). */
 @Composable
-internal fun TripPill(label: String, on: Boolean = false, tag: String? = null, description: String = label, onClick: () -> Unit) {
+internal fun TripPill(
+    label: String, on: Boolean = false, tag: String? = null, description: String = label,
+    // Week 8, A15: false on a sheet with its own gold button (a payment's): the chosen pill is the raised fill ringed in the
+    // strong ink, the others clear in the hairline, as MoneyChip's, and the pill says so for the checks.
+    gold: Boolean = true,
+    onClick: () -> Unit,
+) {
     val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "trip-pill")
+    val pill = RoundedCornerShape(MekaRadius.pill)
+    val bg by animateColorAsState(
+        when { on && gold -> Meka.colors.accent; on || gold -> Meka.colors.surfaceRaised; else -> Meka.colors.surfaceRaised.copy(alpha = 0f) },
+        MekaMotion.appear(reduced), label = "trip-pill",
+    )
+    val ring by animateColorAsState(if (on) Meka.colors.textPrimary else Meka.colors.hairline, MekaMotion.appear(reduced), label = "trip-pill-ring")
     Text(
-        label, style = MekaType.caption, color = if (on) Meka.colors.onAccent else Meka.colors.textPrimary,
+        label, style = MekaType.caption, color = when { on && gold -> Meka.colors.onAccent; on || gold -> Meka.colors.textPrimary; else -> Meka.colors.textSecondary },
         maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+        modifier = Modifier.clip(pill).background(bg)
+            .then(if (gold) Modifier else Modifier.border(1.dp, ring, pill).semantics { litGold = false })
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description; if (on) stateDescription = "Selected" }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
