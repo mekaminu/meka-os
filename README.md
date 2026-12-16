@@ -316,6 +316,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/cover-dark-plan-whatif.png](docs/screens/fold/money/cover-dark-plan-whatif.png)
 - [fold/money/cover-dark-plan.png](docs/screens/fold/money/cover-dark-plan.png)
 - [fold/money/cover-dark-sorter.png](docs/screens/fold/money/cover-dark-sorter.png)
+- [fold/money/cover-dark-spending-sort.png](docs/screens/fold/money/cover-dark-spending-sort.png)
 - [fold/money/cover-dark-trading-add-address.png](docs/screens/fold/money/cover-dark-trading-add-address.png)
 - [fold/money/cover-dark-trading-alerts-sheet.png](docs/screens/fold/money/cover-dark-trading-alerts-sheet.png)
 - [fold/money/cover-dark-trading-equity.png](docs/screens/fold/money/cover-dark-trading-equity.png)
