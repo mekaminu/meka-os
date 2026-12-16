@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.MekaApplication
@@ -53,13 +53,16 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.work.CallerLookup
 import os.meka.android.work.PhoneCallLog
 import os.meka.android.work.VoiceMessagePlayer
 import os.meka.core.domain.CallDetail
+import os.meka.core.domain.ActivityPageRules
 import os.meka.core.domain.CallLogRow
 import os.meka.core.domain.CallLogRules
+import os.meka.core.domain.CallLogView
 import os.meka.core.domain.ScamAskRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.VoiceRecordingRules
@@ -69,6 +72,22 @@ import os.meka.core.domain.VoiceRecordingRules
  * [key] the caller's block-list key; Activity opens on Calls with that call unfolded ([CallLogRules.target]).
  */
 data class CallOpen(val heldId: String, val key: String?)
+
+/** The calls the section shows, named from this phone's contacts; the page's ⓘ explains them only while there are any. */
+@Composable
+internal fun rememberCallLog(): CallLogView {
+    val context = LocalContext.current
+    val app = context.applicationContext as MekaApplication
+    val core = app.core
+    val calls by core.heldCalls.collectAsState()
+    val blocked by core.blockedCallers.collectAsState()
+    val lists by app.captures.lists.collectAsState()
+    // Slice 6: with the calls this phone screened (rang through, sent to the assistant, stopped), kept on the phone only.
+    val phone by remember { PhoneCallLog.calls(context) }.collectAsState()
+    // Scam call fix, slice 3: numbers he marked Fine aren't asked about again (this phone only).
+    val fine by remember { PhoneCallLog.fine(context) }.collectAsState()
+    return remember(calls, blocked, lists, phone, fine) { core.callLogOf(calls, CallerLookup.names(context), lists, phone, fine) }
+}
 
 /**
  * Activity → Calls (call notifications, slice 4): RECENT CALLS — the call assistant's messages, the calls missed at
@@ -86,14 +105,7 @@ internal fun CallLogSection(index: Int, onNote: (String?) -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as MekaApplication
     val core = app.core
-    val calls by core.heldCalls.collectAsState()
-    val blocked by core.blockedCallers.collectAsState()
-    val lists by app.captures.lists.collectAsState()
-    // Slice 6: with the calls this phone screened (rang through, sent to the assistant, stopped), kept on the phone only.
-    val phone by remember { PhoneCallLog.calls(context) }.collectAsState()
-    // Scam call fix, slice 3: numbers he marked Fine aren't asked about again (this phone only).
-    val fine by remember { PhoneCallLog.fine(context) }.collectAsState()
-    val view = remember(calls, blocked, lists, phone, fine) { core.callLogOf(calls, CallerLookup.names(context), lists, phone, fine) }
+    val view = rememberCallLog()
     if (view.isEmpty) return
     val haptics = rememberMekaHaptics()
     val scope = rememberCoroutineScope()
@@ -111,7 +123,8 @@ internal fun CallLogSection(index: Int, onNote: (String?) -> Unit) {
     Column(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Spacer(Modifier.height(MekaSpace.m))
         Text(CallLogRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Text(LoneWordGlue.measured(CallLogRules.sectionLine(view.line)), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // What the section holds is behind the page's ⓘ (week 8, A15); here only how many.
+        view.line?.let { Text(LoneWordGlue.measured(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         view.days.forEach { day ->
             Text(day.label, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
             day.rows.forEach { row ->
@@ -207,7 +220,7 @@ private fun CallRowView(
         }
     }
     Column(
-        Modifier.fillMaxWidth().bringIntoViewRequester(bring).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+        Modifier.fillMaxWidth().bringIntoViewRequester(bring).clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button, onClickLabel = if (expanded) "Fold away" else "Show what happened") { onToggle() }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -240,6 +253,7 @@ private fun CallRowView(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CallDetailView(
     id: String,
@@ -258,11 +272,11 @@ private fun CallDetailView(
 ) {
     val reduced = Meka.reducedMotion
     Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        // The small timeline: a brass dot per step, the line between them.
+        // The small timeline: a quiet dot per step (nothing here is his to tap), the line between them.
         Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             d.timeline.forEach { step ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Meka.colors.accent))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(Meka.colors.textTertiary))
                     Spacer(Modifier.width(MekaSpace.xs))
                     Text(step, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
@@ -284,14 +298,14 @@ private fun CallDetailView(
         ) { (canListen, gone, canUndo) ->
             when {
                 canListen -> Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    VoiceMessagePlayer(id, fetch)
+                    VoiceMessagePlayer(id, fetch, ink = activityInk(ActivityPageRules.ACTION_IS_GOLD))
                     d.deleteRecording?.let { label ->
-                        Action(label, Meka.colors.critical, Modifier.semantics { contentDescription = "Delete the recording from ${d.who}" }) { onDeleteRecording() }
+                        ActivityPill(label, spoken = "Delete the recording from ${d.who}", critical = true) { onDeleteRecording() }
                     }
                 }
                 gone != null -> Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
                     Text(gone, style = MekaType.caption, color = Meka.colors.textTertiary)
-                    if (canUndo) Action("Undo", Meka.colors.accent) { onUndoDelete() }
+                    if (canUndo) ActivityPill("Undo") { onUndoDelete() }
                 }
                 else -> Spacer(Modifier.height(0.dp))
             }
@@ -302,35 +316,27 @@ private fun CallDetailView(
             d.scamAsk != null && d.number != null && d.key != null,
             enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced)),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
-                Text(d.scamAsk ?: ScamAskRules.QUESTION, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                Text(d.scamAsk ?: ScamAskRules.QUESTION, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.align(Alignment.CenterVertically))
                 val number = d.number
                 val key = d.key
                 if (number != null && key != null) {
-                    Action(d.scam ?: ScamAskRules.SCAM, Meka.colors.critical, Modifier.semantics { contentDescription = "It was a scam: block ${d.who}" }) { onScam(number) }
-                    Action(d.fine ?: ScamAskRules.FINE, Meka.colors.accent, Modifier.semantics { contentDescription = "It was fine: don't ask about ${d.who} again" }) { onFine(key) }
+                    ActivityPill(d.scam ?: ScamAskRules.SCAM, spoken = "It was a scam: block ${d.who}", critical = true) { onScam(number) }
+                    ActivityPill(d.fine ?: ScamAskRules.FINE, spoken = "It was fine: don't ask about ${d.who} again") { onFine(key) }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
+        // Slim pills (week 8, A15), going down a line rather than off the folded screen's edge.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             val number = d.number
-            if (d.callBack != null && number != null) Action(d.callBack!!, Meka.colors.accent) { onCallBack(number) }
+            if (d.callBack != null && number != null) ActivityPill(d.callBack!!) { onCallBack(number) }
             d.block?.let { label ->
-                Action(label, Meka.colors.critical, Modifier.semantics { contentDescription = "Block ${d.who}" }) { onBlock() }
+                ActivityPill(label, spoken = "Block ${d.who}", critical = true) { onBlock() }
             }
             val key = d.key
-            if (d.unblock != null && key != null) Action(d.unblock!!, Meka.colors.accent) { onUnblock(key) }
-            if (d.notSpam != null && key != null) Action(d.notSpam!!, Meka.colors.accent) { onNotSpam(key) }
-            d.reportFraud?.let { label -> Action(label, Meka.colors.accent) { onReport() } }
+            if (d.unblock != null && key != null) ActivityPill(d.unblock!!) { onUnblock(key) }
+            if (d.notSpam != null && key != null) ActivityPill(d.notSpam!!) { onNotSpam(key) }
+            d.reportFraud?.let { label -> ActivityPill(label) { onReport() } }
         }
     }
-}
-
-@Composable
-private fun Action(label: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.itemMeta, color = color,
-        modifier = modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onClick() }
-            .minTouch().padding(vertical = MekaSpace.xs),
-    )
 }

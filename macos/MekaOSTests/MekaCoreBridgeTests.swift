@@ -1463,6 +1463,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(rules.keptLine(count: 2).hasSuffix("Export saves all 2 entries"))
         XCTAssertEqual(rules.LABEL, "Export")
         XCTAssertEqual(UndoOutcome.tooLate.line, "Too late to undo · change it by hand")
+        // Week 8, A15: the help is behind the ⓘ, a paragraph each, and nothing on the page is gold.
+        let page = ActivityPageRules.shared
+        XCTAssertEqual(page.info(kept: nil, stopped: false, calls: false, running: []), page.HELP)
+        XCTAssertTrue(page.info(kept: rules.keptLine(count: 2), stopped: true, calls: true, running: ["Obi's Live · 1 talk"]).hasSuffix("Obi's Live · 1 talk"))
+        XCTAssertFalse(page.ACTION_IS_GOLD || page.CLOSE_IS_GOLD || page.SHOW_NAME_IS_GOLD)
+        XCTAssertEqual(page.exportRow.title, rules.LABEL)
     }
 
     /// Activity's filter (activity log, slice 3): chips for the kinds there are, and the days narrowed to one kind.

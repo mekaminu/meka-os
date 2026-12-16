@@ -10,7 +10,8 @@ import UniformTypeIdentifiers
 /// to "Undone at 09:12"; the filter (All · Reminders · Done for you · Calendar · Calls · Other, only the kinds there are)
 /// is one Show menu (tick haptic) and the days cross-fade; Blocked calls (spam calls still ring, slice 4: numbers
 /// the block list stopped lately, with Unblock / Block again) shows under it for All and Calls, its rows cross-fading,
-/// then Recent calls (call notifications, slice 4), a click unfolding a call's detail on the expand spring; MEKA's AI today ("Talk 6 · Ask 2 · 3¢") and MEKA's voice lines (how quickly it answered on this Mac lately, the month's characters) fade in once known. Reduce Motion:
+/// then Recent calls (call notifications, slice 4), a click unfolding a call's detail on the expand spring. Week 8, A15: the title's ⓘ holds the help, how long things are
+/// kept and the AI, voice and Live lines; nothing on the page is gold (`ActivityPageRules`). Reduce Motion:
 /// cross-fades.
 struct ActivitySheet: View {
     @Environment(CoreModel.self) private var model
@@ -26,41 +27,32 @@ struct ActivitySheet: View {
     /// Delete recording on a call: its Undo is offered for 5 s (the core writes the deletion after the same wait).
     @State private var undoRecording: String?
     @State private var exporting = false
+    @State private var infoOpen = false
+    private let page = ActivityPageRules.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Activity").font(MekaType.upNextTitle).staggeredAppear(0)
-            if let line = model.aiTodayLine {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if let line = model.voiceTimingLine {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if let line = model.heardTimingLine {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if let line = model.voiceUsageLine {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if let line = model.liveActivityLine {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
+            // Week 8, A15: what Activity is, what its two call lists hold, how long things are kept and how quickly
+            // Navilife answered are all help, behind the title's ⓘ.
+            LifePageHeader(
+                title: "Activity",
+                info: page.info(
+                    kept: keptLine, stopped: !(model.blockedCallers?.stopped.isEmpty ?? true), calls: !(model.callLog?.isEmpty ?? true),
+                    running: [model.aiTodayLine, model.voiceUsageLine, model.liveActivityLine, model.voiceTimingLine, model.heardTimingLine]
+                        .compactMap { $0 }
+                ),
+                palette: palette, infoOpen: $infoOpen, showsAdd: false
+            ) {}
+                .staggeredAppear(0)
             if let view = model.activity, !view.isEmpty {
                 // Walk-through A22: where the week's parts wrap, the line breaks at a dot and drops it.
                 // Week 6, A17: with Blocked calls below, its cards count the calls stopped; the line here doesn't too.
-                DotListText(text: ActivityRules.shared.introLine(view: view, stoppedBelow: !(model.blockedCallers?.stopped.isEmpty ?? true)), style: .itemMeta)
-                    .foregroundStyle(palette.textSecondary)
-                    .staggeredAppear(0)
+                let week = ActivityRules.shared.introLine(view: view, stoppedBelow: !(model.blockedCallers?.stopped.isEmpty ?? true))
+                if !week.isEmpty {
+                    DotListText(text: week, style: .itemMeta)
+                        .foregroundStyle(palette.textSecondary)
+                        .staggeredAppear(0)
+                }
                 if let note = model.activityNote {
                     Text(note).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).transition(.opacity)
                 }
@@ -104,15 +96,10 @@ struct ActivitySheet: View {
                             }
                             .staggeredAppear(i + 2)
                         }
-                        if let kept = keptLine {
-                            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                Text(LoneWordGlue.shared.measured(line: kept)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Button(ActivityExportRules.shared.LABEL + "…") { export() }
-                                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
-                                    .disabled(exporting)
-                            }
-                            .transition(.opacity)
+                        if keptLine != nil {
+                            pill(ActivityExportRules.shared.LABEL + "…", spoken: page.exportRow.spoken, onPage: true) { export() }
+                                .disabled(exporting)
+                                .transition(.opacity)
                         }
                     }
                     .id(filter.name)
@@ -120,10 +107,11 @@ struct ActivitySheet: View {
                 }
                 .frame(maxHeight: 460)
             } else {
-                Text(LoneWordGlue.shared.measured(line: model.activity?.emptyLine ?? ActivityRules.shared.EMPTY_LINE))
-                    .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .staggeredAppear(1)
+                LifeEmptyNote(
+                    line: model.activity?.emptyLine ?? ActivityRules.shared.EMPTY_LINE,
+                    how: LoneWordGlue.shared.kept(line: ActivityRules.shared.EMPTY_HOW), palette: palette
+                )
+                .staggeredAppear(1)
             }
             HStack {
                 Spacer()
@@ -135,10 +123,6 @@ struct ActivitySheet: View {
         .frame(width: 500)
         .background(palette.surface)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.activityNote)
-        .animation(MekaMotion.appear(reduced: reduceMotion), value: model.voiceUsageLine)
-        .animation(MekaMotion.appear(reduced: reduceMotion), value: model.voiceTimingLine)
-        .animation(MekaMotion.appear(reduced: reduceMotion), value: model.aiTodayLine)
-        .animation(MekaMotion.appear(reduced: reduceMotion), value: model.liveActivityLine)
         .task { await model.refreshVoiceUsage() }
         .task(id: undoRecording) {
             guard undoRecording != nil else { return }
@@ -147,6 +131,24 @@ struct ActivitySheet: View {
         }
         .task(id: model.activity?.weekLine) { keptLine = await model.activityKeptLine() }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: keptLine)
+    }
+
+    /// Week 8, A15: nothing on Activity is gold.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
+
+    /// Undo, Unblock, Export and a call's own actions: a slim pill in ink, as the Fold's; `critical` blocks or deletes.
+    private func pill(
+        _ label: String, spoken: String? = nil, critical: Bool = false, onPage: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(label).font(MekaType.itemMeta)
+                .foregroundStyle(critical ? palette.critical : ink(page.ACTION_IS_GOLD))
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
+                .background(onPage ? palette.surfaceRaised : palette.surface, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel(spoken ?? label)
     }
 
     /// Completeness: Export — the whole log as a CSV, saved where he picks.
@@ -182,9 +184,11 @@ struct ActivitySheet: View {
             Text(StoppedCallRules.shared.TITLE.uppercased())
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(palette.textTertiary)
-            Text(LoneWordGlue.shared.measured(line: StoppedCallRules.shared.sectionLine(stoppedLine: view.stoppedLine)))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let line = view.stoppedLine {
+                Text(LoneWordGlue.shared.measured(line: line))
+                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(view.stopped, id: \.key) { row in
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.number).font(MekaType.body).foregroundStyle(palette.textPrimary)
@@ -193,11 +197,9 @@ struct ActivitySheet: View {
                         .id(row.why).transition(.opacity)
                     let key = row.key
                     if row.blocked {
-                        Button(StoppedCallRules.shared.UNBLOCK_LABEL) { model.unblockCaller(key) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        pill(StoppedCallRules.shared.UNBLOCK_LABEL) { model.unblockCaller(key) }
                     } else {
-                        Button(StoppedCallRules.shared.BLOCK_AGAIN_LABEL) { model.reblockCaller(key) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        pill(StoppedCallRules.shared.BLOCK_AGAIN_LABEL) { model.reblockCaller(key) }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,9 +219,11 @@ struct ActivitySheet: View {
             Text(CallLogRules.shared.TITLE.uppercased())
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(palette.textTertiary)
-            Text([view.line, CallLogRules.shared.HINT].compactMap { $0 }.joined(separator: ". "))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let line = view.line {
+                Text(LoneWordGlue.shared.measured(line: line))
+                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(view.days, id: \.label) { day in
                 Text(day.label).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 ForEach(day.rows, id: \.id) { row in callRow(row) }
@@ -267,7 +271,7 @@ struct ActivitySheet: View {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 ForEach(d.timeline, id: \.self) { step in
                     HStack(spacing: MekaSpace.xs) {
-                        Circle().fill(palette.accent).frame(width: 6, height: 6)
+                        Circle().fill(palette.textTertiary).frame(width: 6, height: 6)
                         Text(step).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     }
                 }
@@ -290,46 +294,38 @@ struct ActivitySheet: View {
             Group {
                 if d.listen != nil {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        VoiceMessagePlayerView(id: id, palette: palette)
+                        VoiceMessagePlayerView(id: id, palette: palette, ink: ink(page.ACTION_IS_GOLD))
                         if let label = d.deleteRecording {
-                            Button(label) { undoRecording = id; model.deleteCallRecording(id) }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.critical)
-                                .accessibilityLabel("Delete the recording from \(d.who)")
+                            pill(label, spoken: "Delete the recording from \(d.who)", critical: true) { undoRecording = id; model.deleteCallRecording(id) }
                         }
                     }
                 } else if let gone = d.recordingGone {
                     HStack(spacing: MekaSpace.m) {
                         Text(gone).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                         if undoRecording == id {
-                            Button("Undo") { undoRecording = nil; model.undoDeleteCallRecording(id) }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                            pill("Undo") { undoRecording = nil; model.undoDeleteCallRecording(id) }
                         }
                     }
                 }
             }
             .transition(.opacity)
-            HStack(spacing: MekaSpace.m) {
+            HStack(spacing: MekaSpace.xs) {
                 if let label = d.callBack, let number = d.number,
                    let url = URL(string: "tel:" + number.filter { $0.isNumber || $0 == "+" }) {
-                    Button(label) { MekaHaptics.light(); NSWorkspace.shared.open(url) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    pill(label) { MekaHaptics.light(); NSWorkspace.shared.open(url) }
                 }
                 if let label = d.block {
-                    Button(label) { model.blockLoggedCaller(id) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.critical)
+                    pill(label, spoken: "Block \(d.who)", critical: true) { model.blockLoggedCaller(id) }
                 }
                 if let label = d.unblock, let key = d.key {
-                    Button(label) { model.unblockCaller(key) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    pill(label) { model.unblockCaller(key) }
                 }
                 if let label = d.notSpam, let key = d.key {
-                    Button(label) { model.dismissSuspectedCaller(key) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    pill(label) { model.dismissSuspectedCaller(key) }
                 }
                 // Scam call fix, slice 3: a number he marked a scam on the Fold can be reported to Action Fraud from here.
                 if let label = d.reportFraud, let url = URL(string: ScamAskRules.shared.ACTION_FRAUD_URL) {
-                    Button(label) { MekaHaptics.light(); NSWorkspace.shared.open(url) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    pill(label) { MekaHaptics.light(); NSWorkspace.shared.open(url) }
                 }
             }
         }
@@ -354,8 +350,7 @@ struct ActivitySheet: View {
                     if let undone = row.undoneLine {
                         Text(undone).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     } else if row.canUndo {
-                        Button("Undo") { model.undoActivity(row.id) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        pill("Undo") { model.undoActivity(row.id) }
                     }
                 }
                 .transition(.opacity)

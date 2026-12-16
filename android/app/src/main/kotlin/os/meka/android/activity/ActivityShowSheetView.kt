@@ -49,9 +49,12 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.MotionMath
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.ActivityFilter
+import os.meka.android.ask.litGold
+import os.meka.core.domain.ActivityPageRules
 import os.meka.core.domain.ActivityShowChoice
 import os.meka.core.domain.ActivityShowRow
 import os.meka.core.domain.ActivityShowSheet
@@ -60,19 +63,21 @@ import os.meka.core.domain.LoneWordGlue
 /** The tags the screen tests find Activity's Show row and its sheet by. */
 const val ACTIVITY_SHOW_ROW_TAG = "activity-show-row"
 const val ACTIVITY_SHOW_SHEET_TAG = "activity-show-sheet"
+/** Export at the foot, a row like Show. */
+const val ACTIVITY_EXPORT_TAG = "activity-export"
 
 /**
  * Activity's Show row (walk-through week 5, A17: no open chip rows on a page): one card row, "Show" over what's shown
  * ("Calls · 2 of 9"), and ›; a tap opens [ActivityShowSheetView].
  */
 @Composable
-internal fun ActivityShowRowView(row: ActivityShowRow, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+internal fun ActivityShowRowView(row: ActivityShowRow, modifier: Modifier = Modifier, tag: String = ACTIVITY_SHOW_ROW_TAG, onOpen: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = row.spoken }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
-            .testTag(ACTIVITY_SHOW_ROW_TAG),
+            .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
@@ -136,9 +141,9 @@ internal fun ActivityShowSheetView(sheet: ActivityShowSheet, onChoose: (Activity
                 Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
+                    Text("Close", style = MekaType.metaStrong, color = activityInk(ActivityPageRules.CLOSE_IS_GOLD),
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
-                            .minTouch().padding(horizontal = MekaSpace.m))
+                            .semantics { litGold = ActivityPageRules.CLOSE_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.m))
                 }
             }
         }
@@ -147,7 +152,7 @@ internal fun ActivityShowSheetView(sheet: ActivityShowSheet, onChoose: (Activity
 
 @Composable
 private fun ChoiceRow(c: ActivityShowChoice, onTap: () -> Unit) {
-    val dot by animateColorAsState(if (c.lit) Meka.colors.accent else Meka.colors.hairline, MekaMotion.appear(Meka.reducedMotion), label = "activity-show-dot")
+    val dot by animateColorAsState(if (ActivityPageRules.showDotIsGold(c)) Meka.colors.accent else Meka.colors.hairline, MekaMotion.appear(Meka.reducedMotion), label = "activity-show-dot")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.RadioButton, onClick = onTap)
@@ -157,9 +162,9 @@ private fun ChoiceRow(c: ActivityShowChoice, onTap: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(c.label, style = MekaType.body, color = if (c.lit) Meka.colors.accent else Meka.colors.textPrimary)
+            Text(c.label, style = MekaType.body, color = activityInk(c.lit && ActivityPageRules.SHOW_NAME_IS_GOLD))
             Text(c.line, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
+        Box(Modifier.size(12.dp).clip(CircleShape).background(dot).semantics { litGold = ActivityPageRules.showDotIsGold(c) })
     }
 }

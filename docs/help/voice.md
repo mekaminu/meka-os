@@ -12,8 +12,8 @@ how: Pick a voice there and play a sample; tap Obi calls you, Face, What Obi rem
 tip: The ⓘ beside the title says how the page works and how to get a better phone (or Mac) voice for when Obi's can't be reached; what Live sends to Google is in Live's own sheet (on the Mac, on its card).
 tip: On a slow connection the first words can take a moment; offline it says "Using the phone's voice while offline" once and carries on in the phone's own voice.
 tip: Obi talks a touch quicker than before, with a small natural pause after a quick reaction ("Oh nice."), and each sentence of his answer is made ready as he writes it, so there are no gaps between them (Amazon voices; Google's voices keep their own pace).
-tip: Ask → More → Activity shows how quickly the voice answered; clips heard over Bluetooth or car audio are marked "+ Bluetooth", about 0.2 s more.
-tip: In Talk the first words of an answer come with the answer itself, so Navilife starts speaking without a second wait; Activity marks those "with the answer".
+tip: The ⓘ beside Activity's title shows how quickly the voice answered; clips heard over Bluetooth or car audio are marked "+ Bluetooth", about 0.2 s more.
+tip: In Talk the first words of an answer come with the answer itself, so Navilife starts speaking without a second wait; Activity's ⓘ marks those "with the answer".
 tip: At the top, Obi calls you lets you choose whether it calls you by your name or "sir" in Ask, Talk and Hello; the choice follows you to every device.
 tip: Under it, What Obi remembers lists a line about each proper chat (kept 30 days in your own data) so Ask, Talk and Hello can pick up where you left off; choose Don't remember to start fresh each time (it forgets them too), or Forget all.
 tip: At the foot of Obi's voice, Speed shows your last 20 hellos and spoken answers: how long each took to start (aim: a hello within 0.6 s of your tap, an answer within 1.5 s of you finishing) and where the wait went (sending, the answer, the voice). It holds times, never what was said; Clear empties it.

@@ -245,9 +245,9 @@ object ActivityRules {
         if (i.kind != ActivityKind.CHANGED || i.changes.isEmpty() || i.source == MailSentActivityRules.SOURCE) return false
         return nowMs - i.atMs > UNDO_DAYS * 86_400_000L
     }
-    const val EMPTY_LINE =
-        "Nothing yet. When Navilife reminds you or sends a digest it shows here with why, as do the calendar edits you " +
-            "make in Navilife; once it does things for you, each one shows here too and can be undone."
+    /** A blank Activity says so in one card (week 8, A15); the rest is behind the ⓘ ([ActivityPageRules.HELP]). */
+    const val EMPTY_LINE = "Nothing yet"
+    const val EMPTY_HOW = "What Navilife does for you shows here, with why"
 
     /** Entry id for a notice: one entry however many devices posted it (the key is stable per notice). */
     fun noticeId(key: String): String = "n" + fnv64("notice:$key")
@@ -545,8 +545,8 @@ object ActivityRules {
         return ActivityView(if (shown.isEmpty()) "" else weekLine, days, EMPTY_LINE)
     }
 
-    /** Activity's line under its title: the empty line, or "What Navilife did and why. This week: …." (A28: drawn held). */
-    fun introLine(view: ActivityView): String = if (view.isEmpty) view.emptyLine else "What Navilife did and why. ${view.weekLine}."
+    /** Activity's line under its title: the week's, "This week: 1 reminder · 2 changes"; "" while the log is empty (its card says so). */
+    fun introLine(view: ActivityView): String = if (view.isEmpty) "" else view.weekLine
 
     /**
      * Walk-through week 6, A17: with Blocked calls on the page ([stoppedBelow]), each number's card says how many of
@@ -555,8 +555,7 @@ object ActivityRules {
      */
     fun introLine(view: ActivityView, stoppedBelow: Boolean): String {
         if (view.isEmpty || !stoppedBelow) return introLine(view)
-        val week = weekLineWithoutStopped(view.weekLine)
-        return if (week.isEmpty()) "What Navilife did and why." else "What Navilife did and why. $week."
+        return weekLineWithoutStopped(view.weekLine)
     }
 
     /** [ActivityView.weekLine] without its calls-stopped part (always the last); "" when that was all it said. */

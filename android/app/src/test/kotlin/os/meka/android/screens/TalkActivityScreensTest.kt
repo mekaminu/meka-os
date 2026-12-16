@@ -99,6 +99,8 @@ class TalkActivityScreensTest {
         const val SETTLE_MS = 3_000L
         /** Words only Talk's ⓘ says ([TalkPageRules.FOLD_INFO]). */
         const val HELP_WORDS = "Anyone nearby can talk to it"
+        /** Words only Activity's ⓘ says on a full day ([os.meka.core.domain.ActivityPageRules.info]). */
+        val ACTIVITY_HELP = listOf("What Navilife did and why", "don't ring or notify", "Kept in your data")
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -297,6 +299,7 @@ class TalkActivityScreensTest {
             Fill.EMPTY -> {
                 if (!v.isEmpty) fail("$name: ${rows.size} rows with nothing done")
                 ScreenShots.assertShows(compose, name, v.emptyLine)
+                ScreenShots.assertShows(compose, name, ActivityRules.EMPTY_HOW)
             }
             Fill.ONE -> if (rows.size != 1) fail("$name: ${rows.size} rows for one thing done: $rows")
             Fill.MANY -> {
@@ -336,14 +339,41 @@ class TalkActivityScreensTest {
         // Walk-through A28: the line under the title ("1 / reminder"), the stopped calls' line ("stopped.") and the kept
         // line (a lone "log.") wrap whole, and none starts with a dot.
         val lines = listOfNotNull(
-            ActivityRules.introLine(v, core.blockedCallers.value.stopped.isNotEmpty()),
-            core.blockedCallers.value.stoppedLine?.let { StoppedCallRules.sectionLine(it) },
-            runBlocking { runCatching { core.activityKeptLine() }.getOrNull() },
+            ActivityRules.introLine(v, core.blockedCallers.value.stopped.isNotEmpty()).takeIf { it.isNotEmpty() },
+            core.blockedCallers.value.stoppedLine,
         )
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
+        // Week 8, A15: the help, how long things are kept and what the two call lists hold wait behind the ⓘ, and nothing
+        // on the page is gold; Close, each Undo and each Unblock are marked, so an unmarked page can't pass.
+        for (w in ACTIVITY_HELP) if (ScreenShots.texts(compose).any { DateGlue.plain(it).contains(w) }) fail("$name: help sits open on the page: \"$w\"")
+        assertNoActivityGold(name, atLeastMarked = if (fill == Fill.EMPTY) 1 else 2)
         return core
+    }
+
+    private fun assertNoActivityGold(name: String, atLeastMarked: Int, gold: Int = 0) {
+        fun count(lit: Boolean) = compose.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, lit), useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+        if (count(true) != gold) fail("$name: ${count(true)} gold things on Activity, not $gold")
+        if (count(false) < atLeastMarked) fail("$name: only ${count(false)} things checked for gold")
+    }
+
+    /** The ⓘ by hand: every part of the help unfolds under the title, wrapped whole, and folds away again. */
+    private fun activityHelpByHand(name: String) {
+        fun tapInfo() {
+            compose.onNode(androidx.compose.ui.test.hasContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL) and hasClickAction())
+                .performSemanticsAction(SemanticsActions.OnClick)
+            repeat(10) { compose.mainClock.advanceTimeBy(SETTLE_MS / 5); compose.waitForIdle() }
+        }
+        fun shows(words: String) = ScreenShots.texts(compose).any { DateGlue.plain(it).contains(words) }
+        tapInfo()
+        for (w in ACTIVITY_HELP) if (!shows(w)) fail("$name: the ⓘ doesn't say \"$w\"")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("activity", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        tapInfo()
+        for (w in ACTIVITY_HELP) if (shows(w)) fail("$name: \"$w\" stayed after the ⓘ was tapped again")
     }
 
     /** Works by hand: Show → Reminders narrows the days to its kind, and Undo takes a change back. */
@@ -360,6 +390,8 @@ class TalkActivityScreensTest {
         val sheet = ActivityRules.showSheet(v, ActivityFilter.ALL) ?: fail("Activity: no Show sheet for $chips")
         if (compose.onAllNodes(hasTestTag(ACTIVITY_SHOW_SHEET_TAG)).fetchSemanticsNodes().isEmpty()) fail("Activity: Show didn't open its sheet")
         sheet.choices.forEach { c -> ScreenShots.assertShows(compose, "cover-dark-by-hand", c.label) }
+        // Week 8, A15: the sheet's one gold thing is the dot of what is shown.
+        assertNoActivityGold("cover-dark-by-hand", atLeastMarked = sheet.choices.size, gold = 1)
         compose.onAllNodes(hasText(reminders.filter.label) and hasClickAction())[0].performClick()
         repeat(10) { compose.mainClock.advanceTimeBy(SETTLE_MS); compose.waitForIdle() }
         if (compose.onAllNodes(hasTestTag(ACTIVITY_SHOW_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()) fail("Activity: the Show sheet stayed open after a choice")
@@ -397,5 +429,6 @@ class TalkActivityScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun activityCoverManyLight() { activity("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun activityInnerEmpty() { activity("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun activityInnerMany() { activity("inner-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun activityHelp() { activity("cover-dark-help", Fill.MANY); activityHelpByHand("cover-dark-help") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun activityByHand() { activityByHand(activity("cover-dark-by-hand", Fill.MANY)) }
 }

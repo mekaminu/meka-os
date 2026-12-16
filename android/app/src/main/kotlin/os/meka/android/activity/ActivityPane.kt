@@ -33,10 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.ask.LifeEmptyNote
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -45,6 +51,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
+import os.meka.core.domain.ActivityPageRules
 import os.meka.core.domain.ActivityRow
 import os.meka.core.domain.ActivityFilter
 import os.meka.core.domain.ActivityRules
@@ -67,14 +74,19 @@ import os.meka.android.designsystem.sharedTitleInPane
  * Other, only the kinds there are) opens a sheet rising over a scrim, a choice ticks and the days cross-fade; Blocked calls (spam
  * calls still ring, slice 4: numbers whose calls the block list stopped, with Unblock / Block again) fades in under the
  * filter for All and Calls, and a row's line cross-fades between "Blocked …" and "Unblocked …" with a light haptic; Recent
- * calls (call notifications, slice 4) follows it, a tap unfolding a call's detail on the expand spring; MEKA's AI today ("Talk 6 · Ask 2 · 3¢") and MEKA's voice lines (how quickly it answered on this phone lately, the
- * month's characters) fade in once known. Reduced motion: cross-fades.
+ * calls (call notifications, slice 4) follows it, a tap unfolding a call's detail on the expand spring. Reduced motion: cross-fades.
+ *
+ * Found and fixing, week 8, A15: the title's ⓘ (tick haptic, the expand spring) holds the help, how long things are kept
+ * and the lines about Navilife's AI, voice and Live; nothing on the page is gold ([ActivityPageRules]), its buttons are
+ * slim pills in ink.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Close") {
     val view by core.activityView.collectAsState()
     val blocked by core.blockedCallers.collectAsState()
+    val callLog = rememberCallLog()
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     // What the last undo did, when it wasn't simply "Undone" (that shows on the row itself).
@@ -122,51 +134,30 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        Text("Activity", style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ACTIVITY)).appear(rememberAppearance(0)))
-        DotListText(
-            // Walk-through A28: "1 / reminder", "stopped." and a lone "log." ended lines; Activity's lines wrap whole.
-            // A22: and where the week's parts wrap, the line breaks at a dot and drops it ("(1 digest) ·" ended a line).
-            // Week 6, A17: with Blocked calls below, its cards count the calls stopped; the line here doesn't too.
-            ActivityRules.introLine(view, blocked.stopped.isNotEmpty()),
-            style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)),
+        Text(closeLabel, style = MekaType.itemMeta, color = activityInk(ActivityPageRules.CLOSE_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = ActivityPageRules.CLOSE_IS_GOLD }.minTouch())
+        // Week 8, A15: what Activity is, what its two call lists hold, how long things are kept and how quickly Navilife
+        // answered are all help, behind the title's ⓘ; nothing is added here, so there is no + Add.
+        LifePageHeader(
+            "Activity",
+            ActivityPageRules.info(
+                keptLine, stopped = blocked.stopped.isNotEmpty(), calls = !callLog.isEmpty,
+                running = listOfNotNull(aiLine, voiceLine, liveLine, timingLine, heardLine),
+            ),
+            infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ACTIVITY)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen },
+            onAdd = null,
         )
-        AnimatedContent(
-            targetState = aiLine,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "activity-ai-today",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary) else Spacer(Modifier.height(0.dp))
-        }
-        AnimatedContent(
-            targetState = voiceLine,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "activity-voice",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary) else Spacer(Modifier.height(0.dp))
-        }
-        AnimatedContent(
-            targetState = liveLine,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "activity-live",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary) else Spacer(Modifier.height(0.dp))
-        }
-        AnimatedContent(
-            targetState = timingLine,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "activity-voice-timing",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary) else Spacer(Modifier.height(0.dp))
-        }
-        AnimatedContent(
-            targetState = heardLine,
-            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-            label = "activity-heard-timing",
-        ) { line ->
-            if (line != null) Text(LoneWordGlue.measured(line), style = MekaType.caption, color = Meka.colors.textTertiary) else Spacer(Modifier.height(0.dp))
+        if (view.isEmpty) {
+            LifeEmptyNote(view.emptyLine, ActivityRules.EMPTY_HOW, Modifier.appear(rememberAppearance(0)))
+        } else {
+            // Walk-through A28: "1 / reminder" ended a line; Activity's lines wrap whole. A22: where the week's parts wrap,
+            // the line breaks at a dot and drops it. Week 6, A17: with Blocked calls below, its cards count the calls
+            // stopped; the line here doesn't too, and goes when that was all it said.
+            ActivityRules.introLine(view, blocked.stopped.isNotEmpty()).takeIf { it.isNotEmpty() }?.let {
+                DotListText(it, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
+            }
         }
         note?.let { Text(LoneWordGlue.measured(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         // Filter (slice 3): only shown when there's more than one kind of thing; this phone's choice, never synced.
@@ -202,10 +193,9 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
                     Column(Modifier.fillMaxWidth().appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Spacer(Modifier.height(MekaSpace.m))
                         Text(StoppedCallRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-                        Text(
-                            LoneWordGlue.measured(StoppedCallRules.sectionLine(blocked.stoppedLine)),
-                            style = MekaType.caption, color = Meka.colors.textTertiary,
-                        )
+                        blocked.stoppedLine?.let {
+                            Text(LoneWordGlue.measured(it), style = MekaType.caption, color = Meka.colors.textTertiary)
+                        }
                         stopped.forEach { row ->
                             StoppedCallRowView(row) {
                                 haptics.light()
@@ -234,26 +224,43 @@ fun ActivityPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = "Clos
                         }
                     }
                 }
-                // Completeness: what's kept, and Export (the whole log, not just these days).
-                keptLine?.let { kept ->
-                    Column(Modifier.fillMaxWidth().appear(rememberAppearance(shown.days.size + 2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                // Completeness: Export (the whole log, not just these days); what's kept and how long is behind the ⓘ.
+                if (keptLine != null) {
+                    Column(Modifier.fillMaxWidth().appear(rememberAppearance(shown.days.size + 2))) {
                         Spacer(Modifier.height(MekaSpace.m))
-                        Text(LoneWordGlue.measured(kept), style = MekaType.caption, color = Meka.colors.textTertiary)
-                        Text(
-                            os.meka.core.domain.ActivityExportRules.LABEL, style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                scope.launch {
-                                    val f = runCatching { core.activityExport() }.getOrNull() ?: return@launch
-                                    note = f.line
-                                    if (f.csv != null && f.fileName != null) { exportCsv = f.csv; runCatching { saveCsv.launch(f.fileName!!) } }
-                                }
-                            }.minTouch().padding(vertical = MekaSpace.xxs),
-                        )
+                        ActivityShowRowView(ActivityPageRules.exportRow, tag = ACTIVITY_EXPORT_TAG) {
+                            scope.launch {
+                                val file = runCatching { core.activityExport() }.getOrNull() ?: return@launch
+                                note = file.line
+                                if (file.csv != null && file.fileName != null) { exportCsv = file.csv; runCatching { saveCsv.launch(file.fileName!!) } }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** Activity's inks (week 8, A15): nothing on the page is gold. */
+@Composable
+internal fun activityInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/**
+ * Undo, Unblock and a call's own actions: a whole slim pill in ink inside its 48 dp tap, never a bare word in gold;
+ * [critical] for the ones that block or delete.
+ */
+@Composable
+internal fun ActivityPill(
+    label: String, modifier: Modifier = Modifier, spoken: String? = null, critical: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val gold = !critical && ActivityPageRules.ACTION_IS_GOLD
+    TouchPill(
+        label, fill = Meka.colors.surface,
+        ink = if (critical) Meka.colors.critical else activityInk(gold),
+        modifier = modifier.semantics { litGold = gold }, spoken = spoken, onClick = onClick,
+    )
 }
 
 @Composable
@@ -278,11 +285,7 @@ private fun ActivityRowView(row: ActivityRow, undo: () -> Unit) {
             ) { (undone, canUndo) ->
                 when {
                     undone != null -> Text(undone, style = MekaType.caption, color = Meka.colors.textSecondary)
-                    canUndo -> Text(
-                        "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { undo() }
-                            .minTouch().padding(vertical = MekaSpace.xxs),
-                    )
+                    canUndo -> ActivityPill("Undo") { undo() }
                     else -> Spacer(Modifier.height(0.dp))
                 }
             }
@@ -309,12 +312,7 @@ private fun StoppedCallRowView(row: StoppedCallerRow, toggle: () -> Unit) {
             ) { (why, isBlocked) ->
                 Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(LoneWordGlue.kept(why), style = MekaType.caption, color = Meka.colors.textTertiary)
-                    Text(
-                        if (isBlocked) StoppedCallRules.UNBLOCK_LABEL else StoppedCallRules.BLOCK_AGAIN_LABEL,
-                        style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { toggle() }
-                            .minTouch().padding(vertical = MekaSpace.xxs),
-                    )
+                    ActivityPill(if (isBlocked) StoppedCallRules.UNBLOCK_LABEL else StoppedCallRules.BLOCK_AGAIN_LABEL) { toggle() }
                 }
             }
         }
