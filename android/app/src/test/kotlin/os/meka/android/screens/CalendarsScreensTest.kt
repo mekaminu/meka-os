@@ -557,8 +557,10 @@ class CalendarsScreensTest {
         if (!shows("look like a town")) fail("Calendars: \"<b>\" wasn't refused with why")
         if (field().fetchSemanticsNodes().isEmpty()) fail("Calendars: a refused name closed Home's sheet")
         type("Oakfield")
-        repeat(40) {
-            if (core.weatherView.value.placeChoice.name == "Oakfield") return@repeat
+        // The town reaches the view before the save returns, and the sheet closes only then: wait (in real time) for both.
+        fun saved() = core.weatherView.value.placeChoice.name == "Oakfield" && field().fetchSemanticsNodes().isEmpty()
+        for (i in 1..100) {
+            if (saved()) break
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
             compose.mainClock.advanceTimeBy(100)
