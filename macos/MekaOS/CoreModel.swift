@@ -1049,7 +1049,6 @@ final class CoreModel {
         }
         // Plain strings from here on: the Kotlin object stays on the main actor.
         let json = file.json
-        let totalLine = file.summary.totalLine
         exportSummary = file.summary
         let panel = NSSavePanel()
         panel.nameFieldStringValue = file.fileName
@@ -1062,7 +1061,7 @@ final class CoreModel {
             MekaHaptics.light()
             withAnimation(reduced ? MekaMotion.appear(reduced: true) : .spring(response: 0.35, dampingFraction: 0.6)) {
                 exportSaved = true
-                exportOutcome = "Saved \(url.lastPathComponent) · \(totalLine)"
+                exportOutcome = YourDataPageRules.shared.savedLine(fileName: url.lastPathComponent)
             }
         } catch {
             exportOutcome = "Couldn't save there: \(error.localizedDescription)"
@@ -2609,7 +2608,25 @@ final class CoreModel {
         }
     }
 
-    /// Undo on the Tomorrow sheet's moved line: the task goes back to tomorrow, its time as it was; the line goes.
+    /// Tomorrow's + Add (week 8, A15): the line becomes a task on tomorrow, its time and length read from the words, and
+    /// the sheet says so with an Undo. Only Strings cross to the core.
+    func addForTomorrow(_ text: String) {
+        guard let core else { return }
+        tomorrowCanUndo = false
+        Task {
+            do {
+                guard let line = try await core.addForTomorrow(text: text) else { return }
+                tomorrowSaid = line
+                tomorrowCanUndo = true
+            } catch {
+                tomorrowSaid = TomorrowPageRules.shared.failedLine(text: text)
+            }
+            showShutdownView()
+        }
+    }
+
+    /// Undo on the Tomorrow sheet's line: the moved task goes back to tomorrow, its time as it was, or the one just added
+    /// goes; the line goes with it.
     func undoTomorrowMove() {
         guard tomorrowCanUndo, let core else { return }
         MekaHaptics.tick()

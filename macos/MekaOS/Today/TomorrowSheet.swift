@@ -20,7 +20,9 @@ struct TomorrowPeekView: View {
                     .id(peek.line)
                     .transition(.opacity)
                 Spacer(minLength: MekaSpace.xs)
-                Text("›").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                // Week 8, A15: in ink; Today's one gold is Up next's.
+                Text("›").font(MekaType.itemMeta)
+                    .foregroundStyle(TomorrowPageRules.shared.PEEK_IS_GOLD ? palette.accent : palette.textSecondary)
             }
             .padding(.horizontal, MekaSpace.l)
             .padding(.vertical, MekaSpace.xs)
@@ -40,6 +42,8 @@ struct TomorrowPeekView: View {
 /// The Tomorrow sheet on the Mac, from the peek or the date under the greeting: tomorrow's work line, train, weather and
 /// school over its events and tasks in time order. A task ticks off, or moves from its Move menu to Today (its time
 /// kept while still ahead) or the Day after. Synced with the Fold.
+/// Found and fixing, week 8, A15 (core TomorrowPageRules): the shared page shape, its help behind the title's ⓘ; + Add,
+/// its one gold thing, opens a sheet with one line for a task on tomorrow, and what it added is said with an Undo.
 /// Motion: sections stagger in; a ticked or moved row leaves at once and the rest glide (replan); the line saying what
 /// moved fades in. Reduce Motion: cross-fades.
 struct TomorrowSheet: View {
@@ -50,12 +54,15 @@ struct TomorrowSheet: View {
     /// Tomorrow on Today, slice 3: the task open for editing (its full detail in place of the list) while it's still
     /// tomorrow's; moved to another day, done or deleted, the list comes back.
     @State private var editingID: String?
+    @State private var infoOpen = false
+    @State private var adding = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let v = model.shutdown, let task = ShutdownRules.shared.taskOf(p: v.tomorrow, taskId: editingID) {
                 Button("‹ Tomorrow") { editingID = nil }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta)
+                    .foregroundStyle(TomorrowPageRules.shared.CLOSE_IS_GOLD ? palette.accent : palette.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 DetailView(task: task, palette: palette)
                     .frame(height: 480)
@@ -72,11 +79,19 @@ struct TomorrowSheet: View {
         .animation(MekaMotion.expand(reduced: reduceMotion), value: editingID)
         .padding(MekaSpace.l)
         .frame(width: 480)
+        .sheet(isPresented: $adding) {
+            LineAddSheet(sheet: TomorrowPageRules.shared.addSheet, palette: palette,
+                         canAdd: { TomorrowPageRules.shared.canAdd(text: $0) }, close: { adding = false }) { typed in
+                model.addForTomorrow(typed)
+            }
+        }
     }
 
     @ViewBuilder private var list: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Tomorrow").font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(title: TomorrowPageRules.shared.TITLE, info: TomorrowPageRules.shared.info(mac: true),
+                           palette: palette, infoOpen: $infoOpen) { adding = true }
+                .staggeredAppear(0)
             if let v = model.shutdown {
                 let p = v.tomorrow
                 let rows = model.tomorrowRows(p.rows)
@@ -84,7 +99,7 @@ struct TomorrowSheet: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         // Walk-through 2026-11-22 A15: the date and the counts share one label row, and the rest of the
                         // day is one card of facts in one style (ShutdownRules.facts): the first thing, work, the first
-                        // train, weather, school, bills, study; lit ones in the accent. It was four sentence lines in four
+                        // train, weather, school, bills, study; lit ones in amber. It was four sentence lines in four
                         // sizes and greys with no card, and said "Due tomorrow" under the "Tomorrow" title.
                         let heading = ShutdownRules.shared.heading(p: p, titled: true)
                         HStack(alignment: .firstTextBaseline) {
@@ -105,14 +120,14 @@ struct TomorrowSheet: View {
                                 // Walk-through 2026-11-22: the moved line has an Undo, as the Fold's Undo bar.
                                 if model.tomorrowCanUndo {
                                     Button("Undo") { model.undoTomorrowMove() }
-                                        .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                                        .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                                         .accessibilityIdentifier("tomorrow-undo")
                                 }
                             }
                             .transition(.opacity)
                         }
                         if rows.isEmpty && p.bills == nil && p.study == nil {
-                            Text("Nothing planned for tomorrow yet.")
+                            Text(TomorrowPageRules.shared.EMPTY)
                                 .font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
                                 .padding(MekaSpace.xs)
                                 .tomorrowRowCard(palette)
@@ -203,11 +218,13 @@ private struct TomorrowTaskRow: View {
     }
 }
 
-/// Tomorrow's facts (ShutdownRules.facts) in one raised card, one style, lit ones in the accent; nothing when there are
+/// Tomorrow's facts (ShutdownRules.facts) in one raised card, one style, lit ones in amber (week 8, A15); nothing when there are
 /// none. Shared by the Tomorrow sheet and Shut down's tomorrow block (walk-through 2026-11-22 A15).
 struct TomorrowFactsCard: View {
     let facts: [TomorrowFact]
     let palette: MekaPalette
+
+    private var warning: Color { TomorrowPageRules.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     var body: some View {
         if !facts.isEmpty {
@@ -216,7 +233,7 @@ struct TomorrowFactsCard: View {
                     // Found and fixing week 6, A20 (g3b 12): a fact that wraps breaks at a dot and drops it, each part
                     // whole ("Work 09:00–15:30 · leave / 07:40" split the leaving time from its word).
                     DotListText(text: fact.text, style: .itemMeta, glue: { LoneWordGlue.shared.partHeld(line: $0) })
-                        .foregroundStyle(fact.lit ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(fact.lit ? warning : palette.textSecondary)
                         .accessibilityLabel(fact.spoken ?? fact.text)
                 }
             }

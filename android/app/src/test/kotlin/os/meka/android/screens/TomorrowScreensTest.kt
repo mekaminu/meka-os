@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlin.random.Random
@@ -45,6 +46,9 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
+import os.meka.android.ask.LitGoldKey
+import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.today.TOMORROW_MOVE_TAG
 import os.meka.android.today.TOMORROW_ROW_CARD_TAG
@@ -60,6 +64,8 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.MekaSchema
 import os.meka.core.domain.ShutdownRules
 import os.meka.core.domain.TomorrowMoveChoiceRules
+import os.meka.core.domain.TomorrowPageRules
+import os.meka.core.domain.LifePageRules
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.HlcClock
 import os.meka.core.sync.InMemoryReplicaStore
@@ -90,11 +96,11 @@ class TomorrowScreensTest {
     private val london = TimeZone.of("Europe/London")
     private val now = 1_792_606_200_000L // Wed 21 Oct 2026, 19:10 in London
 
-    private fun setUp(theme: ThemeChoice): Pair<MekaCore, Pair<String, String>> {
+    private fun setUp(theme: ThemeChoice, empty: Boolean = false): Pair<MekaCore, Pair<String, String>> {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val store = InMemoryReplicaStore()
-        seed(store)
+        if (!empty) seed(store)
         val core = MekaCore(
             householdId = "hh", deviceId = "android", store = store, transport = null,
             secureRandom = Random(27), timeZone = { london }, nowMs = { now },
@@ -104,7 +110,7 @@ class TomorrowScreensTest {
             core.tick()
             // Walk-through 2026-11-15 A13: the Thursday the bedside and Week ahead show (ShotLife), the gym at 07:00
             // first, the school call, the water bill due (Tomorrow on Today, slice 2) and the parents' evening at 18:00.
-            val made = ShotLife.addThursday(core, core.todayEpochDay() + 1)
+            val made = if (empty) "" to "" else ShotLife.addThursday(core, core.todayEpochDay() + 1)
             core.tick()
             made
         }
@@ -250,6 +256,7 @@ class TomorrowScreensTest {
         // Walk-through 2026-12-01 A21: Close, the rows and their Today pills take a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         assertTrue(!showsLine(peek.line), "$name: the peek's line is drawn over the sheet")
+        assertPageShape(name)
         assertTrue(!shows("‹ Today"), "$name: the sheet still says ‹ Today")
         val close = compose.onAllNodes(hasText(os.meka.core.domain.BackLabelRules.CLOSE) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(close.isNotEmpty(), "$name: no Close on the sheet")
@@ -383,6 +390,66 @@ class TomorrowScreensTest {
         until { closes() <= sheetCloses }
         assertTrue(closes() <= sheetCloses, "$name: the detail stayed open after the task left tomorrow")
     }
+
+    /** Week 8, A15: the shared page shape: the ⓘ by the title, its help folded away, and + Add the page's one gold thing. */
+    private fun assertPageShape(name: String) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(1, count(info), "$name: no ⓘ by the title")
+        assertEquals(1, count(hasTestTag(LIFE_ADD_GOLD_TAG)), "$name: not one gold + Add")
+        assertEquals(0, count(SemanticsMatcher.expectValue(LitGoldKey, true)), "$name: something beside + Add is gold")
+        assertEquals(1, count(SemanticsMatcher.expectValue(LitGoldKey, false)), "$name: Close isn't checked for gold")
+        assertTrue(!helpOpen(), "$name: the help is open on the page")
+    }
+
+    private val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
+
+    private fun helpOpen() = compose.onAllNodes(hasText(LifePageRules.shown(TomorrowPageRules.info(mac = false))), useUnmergedTree = true)
+        .fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15: an empty tomorrow, its ⓘ, then + Add by hand: the task lands on tomorrow and Undo takes it away. */
+    private fun addByHand(name: String) {
+        val (core, _) = setUp(ThemeChoice.DARK, empty = true)
+        page(sheet = true)
+        until { shows(TomorrowPageRules.EMPTY) }
+        assertTrue(shows(TomorrowPageRules.EMPTY), "$name: an empty tomorrow says nothing")
+        assertPageShape(name)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-empty"))
+        compose.onAllNodes(info, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { helpOpen() }
+        assertTrue(helpOpen(), "$name: the ⓘ doesn't unfold the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-help"))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        compose.onAllNodes(info, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { !helpOpen() }
+        assertTrue(!helpOpen(), "$name: the help stayed open")
+
+        val sheet = TomorrowPageRules.addSheet
+        val field = hasContentDescription(sheet.spokenHint) and SemanticsMatcher.keyIsDefined(SemanticsActions.SetText)
+        val add = hasContentDescription("${sheet.addLabel}, ${sheet.title}") and hasClickAction()
+        fun sheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        fun addDark() = compose.onAllNodes(add, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.contains(SemanticsProperties.Disabled) == true
+        compose.onNodeWithTag(LIFE_ADD_GOLD_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        until { sheetOpen() }
+        assertTrue(sheetOpen(), "$name: + Add opened no sheet")
+        assertTrue(addDark(), "$name: Add is lit with nothing typed")
+        compose.onAllNodes(field, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Book the MOT 14:00 30m")) }
+        until { !addDark() }
+        assertTrue(!addDark(), "$name: Add stayed dark with a task typed")
+        compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("tomorrow", "$name-add"))
+        compose.onAllNodes(add, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { !sheetOpen() }
+        assertTrue(!sheetOpen(), "$name: the sheet stayed open after Add")
+        until { shows("Added “Book the MOT”") && core.shutdownView.value.tomorrow.rows.isNotEmpty() && shows("14:00") }
+        val row = core.shutdownView.value.tomorrow.rows.single()
+        assertEquals("Book the MOT" to "14:00", row.title to row.time, "$name: the task added")
+        assertTrue(shows("Added “Book the MOT”"), "$name: nothing says what was added")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-added"))
+        compose.onAllNodes(hasText("Undo") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { core.shutdownView.value.tomorrow.rows.isEmpty() && shows(TomorrowPageRules.EMPTY) }
+        assertTrue(core.shutdownView.value.tomorrow.rows.isEmpty(), "$name: Undo left the added task on tomorrow")
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun tomorrowAddByHand() = addByHand("cover-dark")
 
     // On the Fold's cover screen (walk-through A4: the shots were Robolectric's default 320 × 470).
     @Test @Config(qualifiers = ScreenShots.COVER) fun tomorrowDark() = run(ThemeChoice.DARK, "fold-dark")

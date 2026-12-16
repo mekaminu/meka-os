@@ -45,6 +45,6 @@ object YourDataPageRules {
             .filter { it.isNotEmpty() }
             .joinToString(LifePageRules.PARAGRAPH)
 
-    /** "Saved meka-export-2026-10-07.json · 312 items". */
-    fun savedLine(fileName: String, totalLine: String): String = "Saved $fileName · $totalLine"
+    /** "Saved meka-export-2026-10-07.json": how much is in it is already said over it. */
+    fun savedLine(fileName: String): String = "Saved $fileName"
 }

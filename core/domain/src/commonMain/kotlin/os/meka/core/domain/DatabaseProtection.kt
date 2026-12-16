@@ -90,7 +90,7 @@ object DatabaseProtectionRules {
      * plain words, no "SQLCipher, AES-256" or "Keystore" on screen (the engine and key store are in ADR-002).
      */
     const val PHONE_LINE: String =
-        "Everything Navilife keeps on this phone is encrypted, with a key that never leaves the phone."
+        "Everything on this phone is encrypted, with a key that never leaves it."
 
     /** The one-time note after a file was set aside. */
     fun setAsideLine(asideName: String): String =

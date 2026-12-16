@@ -66,6 +66,12 @@ import os.meka.core.domain.TaskMove
 import os.meka.core.domain.TomorrowFact
 import os.meka.core.domain.TomorrowMoveChoiceRules
 import os.meka.android.notify.NotifyChoiceSheetView
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.litGold
+import os.meka.android.goals.LineAddSheetView
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import os.meka.core.domain.TomorrowPageRules
 import os.meka.core.domain.TomorrowPeek
 import os.meka.android.designsystem.DotListText
 import os.meka.core.domain.TomorrowRow
@@ -95,7 +101,9 @@ internal fun TomorrowPeekCard(peek: TomorrowPeek, onOpen: () -> Unit, modifier: 
             // Walk-through 2026-11-22 A22: "… 1 event · / 2 tasks · 1 bill due …" wrapped on a dot; it breaks at one now.
             DotListText(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, glue = LoneWordGlue::kept, maxLines = 2)
         }
-        Text("›", style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.padding(start = MekaSpace.xs))
+        // Week 8, A15: in ink; Today's one gold is Up next's.
+        Text("›", style = MekaType.itemMeta, color = if (TomorrowPageRules.PEEK_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
+            modifier = Modifier.padding(start = MekaSpace.xs))
     }
 }
 
@@ -106,6 +114,10 @@ const val TOMORROW_UNDO_TAG = "tomorrow-undo"
  * The Tomorrow sheet, from the peek or the date under the greeting (any time of day): tomorrow's work line, train,
  * weather and school over its events and tasks in time order. A task ticks off (Today's ring and haptic), or moves to
  * **Today** or the **Day after** from its row's Move › sheet (its time kept; today only while it's still ahead). Synced with the Mac.
+ *
+ * Found and fixing, week 8, A15 (core [TomorrowPageRules]): the shared page shape. The title's ⓘ unfolds the help (tick
+ * haptic, the expand spring) and + Add, the page's one gold thing, opens a sheet with one line for a task on tomorrow;
+ * what it added goes on the Undo bar.
  *
  * Motion: the pane springs up (MekaPane); the header and rows stagger in; a ticked or moved row leaves in the same
  * frame (taps feel instant) and the rest glide into place; the line saying what moved fades in. Reduced motion:
@@ -124,6 +136,8 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
     val reduced = Meka.reducedMotion
     val undo = rememberEventUndo()
     var failed by remember { mutableStateOf<String?>(null) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val onFail: (String) -> Unit = { failed = it }
     val tick: (String) -> Unit = { id -> failed = null; undo.clear(); TaskTaps.move(scope, id, TaskMove.DONE, onFail) { core.complete(id) } }
     fun move(id: String, toToday: Boolean) {
@@ -143,12 +157,18 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text(closeLabel, style = MekaType.itemMeta,
+                    color = if (TomorrowPageRules.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }
+                        .semantics { litGold = TomorrowPageRules.CLOSE_IS_GOLD }.minTouch())
             }
             item(key = "title") {
-                Text("Tomorrow", style = MekaType.greeting, color = Meka.colors.textPrimary,
-                    modifier = Modifier.padding(bottom = MekaSpace.xs).appear(rememberAppearance(0)))
+                LifePageHeader(
+                    TomorrowPageRules.TITLE, TomorrowPageRules.info(mac = false), infoOpen,
+                    titleModifier = Modifier.appear(rememberAppearance(0)),
+                    onInfo = { haptics.tick(); infoOpen = !infoOpen },
+                    onAdd = { haptics.light(); adding = true },
+                )
             }
             item(key = "header") { TomorrowSheetHeader(v, Modifier.appear(rememberAppearance(1))) }
             item(key = "said") {
@@ -163,7 +183,7 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
             }
             if (rows.isEmpty() && v.tomorrow.bills == null && v.tomorrow.study == null) {
                 item(key = "empty") {
-                    Text("Nothing planned for tomorrow yet.", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
+                    Text(TomorrowPageRules.EMPTY, style = MekaType.itemMeta, color = Meka.colors.textTertiary,
                         modifier = Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard().padding(vertical = MekaSpace.m))
                 }
             }
@@ -192,6 +212,22 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                 }
             }
         }
+        if (adding) LineAddSheetView(
+            TomorrowPageRules.addSheet, canAdd = TomorrowPageRules::canAdd, maxLength = TomorrowPageRules.MAX_LENGTH,
+            onAdd = { typed ->
+                failed = null
+                scope.launch {
+                    try {
+                        core.addForTomorrow(typed)?.let { line -> undo.show(line) { core.undoTomorrowMove() } }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed = TomorrowPageRules.failedLine(typed)
+                    }
+                }
+            },
+            onClose = { adding = false },
+        )
         EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).testTag(TOMORROW_UNDO_TAG))
     }
 }
@@ -210,7 +246,7 @@ private fun Modifier.tomorrowRowCard(): Modifier {
 /**
  * Walk-through 2026-11-22 A15: the sheet's header under its "Tomorrow" title. The date and the counts share one label row
  * ("THU 22 OCT" · "1 event · 2 tasks"), and the rest of the day is one card of facts in one style
- * ([ShutdownRules.facts]): the first thing, work, the first train, weather, school, bills, study; lit ones in the accent.
+ * ([ShutdownRules.facts]): the first thing, work, the first train, weather, school, bills, study; lit ones in amber.
  * It was four sentence lines in four sizes and greys with no card, and said "Due tomorrow" under the title.
  */
 @Composable
@@ -234,7 +270,7 @@ private fun TomorrowSheetHeader(v: ShutdownView, modifier: Modifier) {
 }
 
 /**
- * Tomorrow's facts ([ShutdownRules.facts]) in one raised card, one style, lit ones in the accent; nothing when there are
+ * Tomorrow's facts ([ShutdownRules.facts]) in one raised card, one style, lit ones in amber (week 8, A15); nothing when there are
  * none. Shared by the Tomorrow sheet and Shut down's tomorrow block (walk-through 2026-11-22 A15).
  */
 @Composable
@@ -252,7 +288,11 @@ internal fun TomorrowFactsCard(facts: List<TomorrowFact>, modifier: Modifier = M
             // the work line never reads "Work 09:00–15:30 · leave / 07:40 · home about 16:50".
             DotListText(
                 f.text, style = MekaType.itemMeta,
-                color = if (f.lit) Meka.colors.accent else Meka.colors.textSecondary,
+                color = when {
+                    !f.lit -> Meka.colors.textSecondary
+                    TomorrowPageRules.WARNING_IS_GOLD -> Meka.colors.accent
+                    else -> Meka.colors.calendar3
+                },
                 glue = LoneWordGlue::partHeld,
                 spoken = f.spoken == null,
                 textModifier = Modifier.testTag("tomorrow-fact").then(

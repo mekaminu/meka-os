@@ -1144,6 +1144,26 @@ class AskMekaFacadeTest {
     }
 
     @Test
+    fun tomorrowsAddPutsATaskOnTomorrowAndUndoTakesItAway() = runTest {
+        // Week 8, A15: + Add on the Tomorrow page, its time and length read from the words.
+        val c = core()
+        assertNull(c.addForTomorrow("30m"))
+        assertEquals("Added “Book the MOT” · 30 min", c.addForTomorrow("Book the MOT 14:00 30m"))
+        c.tick()
+        val row = c.shutdownView.value.tomorrow.rows.single()
+        assertEquals("Book the MOT", row.title)
+        assertEquals("14:00", row.time)
+        assertTrue(c.undoTomorrowMove())
+        c.tick()
+        assertTrue(c.shutdownView.value.tomorrow.rows.isEmpty())
+        assertFalse(c.undoTomorrowMove())
+        // With no time it is tomorrow's, any time.
+        assertEquals("Added “Ring the bank”", c.addForTomorrow("Ring the bank"))
+        c.tick()
+        assertNull(c.shutdownView.value.tomorrow.rows.single().time)
+    }
+
+    @Test
     fun everyCardCanBeTakenBack() = runTest {
         val c = core()
         c.addTask("Book dentist")

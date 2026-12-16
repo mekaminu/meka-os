@@ -7229,26 +7229,48 @@ class MekaCore(
         val t = tasks.get(taskId)?.takeIf { !it.lifecycle.isTerminal } ?: throw os.meka.core.domain.ValidationException("That task isn't open any more")
         val day = if (toToday) today else today + 2
         // Walk-through 2026-11-22 (Tomorrow's moved line had no Undo): where it was, for [undoTomorrowMove].
-        val was = TomorrowUndo(taskId, os.meka.core.domain.TaskWhenRules.dayOf(t, today, cal), os.meka.core.domain.TaskWhenRules.minuteOf(t, today, cal))
+        val was = TomorrowUndo.Moved(taskId, os.meka.core.domain.TaskWhenRules.dayOf(t, today, cal), os.meka.core.domain.TaskWhenRules.minuteOf(t, today, cal))
         tasks.setWhen(taskId, day, os.meka.core.domain.ShutdownRules.movedMinute(t, day, today, cal.minuteOfDay(nowMs()), cal))
         tomorrowUndo = was
         followBlocks(listOf(taskId))
         os.meka.core.domain.ShutdownRules.movedLine(t.title, day, today)
     }
     /**
-     * Undo on the Tomorrow sheet's moved line: the last task [moveTomorrowTask] moved goes back to its day and time.
+     * Tomorrow's + Add (week 8, A15): the line put on tomorrow as the Day list adds it, its time, length and area read from
+     * the words. Returns the bar's line ("Added “Book the MOT” · 30 min"; [undoTomorrowMove] takes it back), or null when
+     * there is no task in the words.
+     */
+    suspend fun addForTomorrow(text: String): String? {
+        val line = os.meka.core.domain.TomorrowPageRules.addedLine(text) ?: return null
+        val added = addToDayList(text, ZoneCalendar(timeZone).epochDayOf(nowMs()) + 1) ?: return null
+        onCore { tomorrowUndo = TomorrowUndo.Added(added.ids) }
+        return line
+    }
+    /**
+     * Undo on the Tomorrow sheet's line: what [addForTomorrow] just added goes again, or the last task [moveTomorrowTask]
+     * moved goes back to its day and time.
      * Once only; false when there's nothing to undo, the task is done or gone, or its day has passed.
      */
     suspend fun undoTomorrowMove(): Boolean = onCore {
         val u = tomorrowUndo ?: return@onCore false
         tomorrowUndo = null
+        if (u is TomorrowUndo.Added) {
+            val open = u.ids.filter { id -> tasks.get(id)?.lifecycle?.isTerminal == false }
+            open.forEach { tasks.delete(it) }
+            followBlocks(open)
+            return@onCore open.isNotEmpty()
+        }
+        if (u !is TomorrowUndo.Moved) return@onCore false
         tasks.get(u.taskId)?.takeIf { !it.lifecycle.isTerminal } ?: return@onCore false
         if (u.day < ZoneCalendar(timeZone).epochDayOf(nowMs())) return@onCore false
         tasks.setWhen(u.taskId, u.day, u.minute)
         followBlocks(listOf(u.taskId))
         true
     }
-    private class TomorrowUndo(val taskId: String, val day: Long, val minute: Int?)
+    private sealed interface TomorrowUndo {
+        class Moved(val taskId: String, val day: Long, val minute: Int?) : TomorrowUndo
+        class Added(val ids: List<String>) : TomorrowUndo
+    }
     private var tomorrowUndo: TomorrowUndo? = null
     /** "Move the rest to tomorrow": everything still left from today waits for tomorrow. */
     suspend fun carryAllToTomorrow() = onCore {

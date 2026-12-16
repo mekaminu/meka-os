@@ -95,7 +95,7 @@ data class TomorrowHeading(val label: String, val first: String?, val counts: St
 /**
  * One line of the Tomorrow sheet's card ([ShutdownRules.facts]): "Starts at 07:00 · Gym before work", the work day, the
  * first train, the weather, school, bills, study. Every fact is drawn in the one style; [lit] ones (a train that often runs
- * late, school kit, a last day to cancel) in the accent. [spoken] is the screen reader's sentence when it differs.
+ * late, school kit, a last day to cancel) in amber ([TomorrowPageRules]). [spoken] is the screen reader's sentence when it differs.
  */
 data class TomorrowFact(val text: String, val lit: Boolean = false, val spoken: String? = null)
 

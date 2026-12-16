@@ -5853,6 +5853,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(YourDataPageRules.shared.info(device: DataExport.shared.MAC, deviceLine: "").hasSuffix(VaultPage.shared.EXPORT_FILE))
         XCTAssertTrue(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: false))
         XCTAssertFalse(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: true))
+        // Found and fixing, week 8, A15: Tomorrow keeps gold to + Add, whose line is read as the Day list's.
+        XCTAssertFalse(TomorrowPageRules.shared.CLOSE_IS_GOLD)
+        XCTAssertTrue(TomorrowPageRules.shared.canAdd(text: TomorrowPageRules.shared.addSheet.hint))
+        XCTAssertFalse(TomorrowPageRules.shared.canAdd(text: "30m"))
+        XCTAssertTrue(TomorrowPageRules.shared.info(mac: true).contains("click its name"))
         XCTAssertTrue(VaultPage.shared.ADD_IN_HEADER)
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
         XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())

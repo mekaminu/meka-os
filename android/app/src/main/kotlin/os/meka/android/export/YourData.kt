@@ -115,7 +115,7 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(file.json.encodeToByteArray()) }
                         ?: error("no stream")
                 }
-                ExportPhase.Saved(YourDataPageRules.savedLine(file.fileName, file.summary.totalLine))
+                ExportPhase.Saved(YourDataPageRules.savedLine(file.fileName))
             }.getOrElse { ExportPhase.Failed("Couldn't save the file there. Try another place.") }
             if (phase is ExportPhase.Saved) haptics.light()
         }
