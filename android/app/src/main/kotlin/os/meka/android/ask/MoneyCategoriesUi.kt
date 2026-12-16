@@ -73,6 +73,7 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.lists.Field
 import os.meka.core.domain.MoneyChallenges
 import os.meka.core.domain.MoneyIcon
+import os.meka.core.domain.MoneyMoreGold
 import os.meka.core.domain.MoneyOwnCategories
 import os.meka.core.domain.MoneyOwnCategory
 import os.meka.core.domain.MoneyOwnRow
@@ -203,7 +204,7 @@ internal fun OwnCategorySheet(
                         startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, buttons = false, lookFolded = true,
                     )
                     FlowRow(Modifier.padding(top = MekaSpace.xs).piece("hide"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        TripPill(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide",
+                        MoneyChip(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide", gold = MoneyMoreGold.CHIP_IS_GOLD,
                             description = MoneyOwnCategories.HIDE + if (r.hidden) ", on" else ", off") { onHide(!r.hidden) }
                     }
                     // Money, his categories in caps (2026-10-27): a monthly cap on this one, counting its payees.
@@ -236,14 +237,14 @@ internal fun OwnCategorySheet(
                         asking, modifier = Modifier.piece("delete"), label = "money-own-delete",
                         transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
                     ) { ask ->
-                        if (!ask) Text(MoneyOwnCategories.DELETE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+                        if (!ask) Text(MoneyOwnCategories.DELETE, style = MekaType.itemMeta, color = deleteInk(),
+                            modifier = Modifier.semantics { litGold = MoneyMoreGold.DELETE_IS_GOLD }.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                                 .clickable(role = Role.Button) { asking = true }.minTouch().padding(MekaSpace.xs).testTag("money-own-delete"))
                         else Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             Text(MoneyOwnCategories.deleteAsk(r.name, r.payees), style = MekaType.body, color = Meka.colors.textPrimary)
                             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                                Text(MoneyOwnCategories.DELETE_YES, style = MekaType.itemMeta, color = Meka.colors.accent,
-                                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onDelete() }
+                                Text(MoneyOwnCategories.DELETE_YES, style = MekaType.itemMeta, color = deleteInk(),
+                                    modifier = Modifier.semantics { litGold = MoneyMoreGold.DELETE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onDelete() }
                                         .minTouch().padding(MekaSpace.xs).testTag("money-own-delete-yes"))
                                 Text(MoneyOwnCategories.KEEP, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false }
@@ -259,7 +260,8 @@ internal fun OwnCategorySheet(
                 // Walk-through A26: Cancel · Save at the sheet's foot, under everything they finish, and always in view
                 // (the body scrolls above them). Save writes the name, colour and icon only when they changed, then closes;
                 // Hide, the cap, Merge and Delete act as they are tapped.
-                val ready = MoneyOwnCategories.clean(draft.name.value) != null
+                // Week 8, A15: Save is the sheet's one gold thing, while the category has a name.
+                val ready = MoneyMoreGold.saveIsGold(draft.name.value)
                 Row(
                     Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m)
                         .testTag("money-own-foot"),
@@ -278,7 +280,7 @@ internal fun OwnCategorySheet(
                                 }
                                 onClose()
                             }
-                            .semantics { if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
+                            .semantics { litGold = ready; if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
                             .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs).testTag("money-own-save"),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -289,6 +291,10 @@ internal fun OwnCategorySheet(
         }
     }
 }
+
+/** Delete category (week 8, A15, [MoneyMoreGold]): the critical red, as every Delete on Money. */
+@Composable
+private fun deleteInk() = if (MoneyMoreGold.DELETE_IS_GOLD) Meka.colors.accent else Meka.colors.critical
 
 /** After the cap's bar has grown, a frame or two more before the body settles its lower edge (week 8, A7). */
 private const val OWN_SETTLE_EXTRA_MS = 80L
@@ -312,11 +318,11 @@ private fun OwnSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> 
                 .background(Meka.colors.surfaceRaised).minTouch().padding(horizontal = MekaSpace.m).testTag("money-own-said-bar"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text(moneyShown(s.line), style = MekaType.caption, color = if (s.refused) Meka.colors.accent else Meka.colors.textPrimary,
+            Text(moneyShown(s.line), style = MekaType.caption, color = Meka.colors.textPrimary,
                 modifier = Modifier.weight(1f).padding(vertical = MekaSpace.xs).testTag("money-own-said"))
             s.undo?.let { u ->
-                Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
+                Text("Undo", style = MekaType.itemMeta, color = spendInk(MoneyMoreGold.LINK_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyMoreGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
                         .minTouch().padding(MekaSpace.xs).testTag("money-own-undo"))
             }
         }

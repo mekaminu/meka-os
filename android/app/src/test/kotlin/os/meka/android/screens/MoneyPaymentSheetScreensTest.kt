@@ -240,6 +240,15 @@ class MoneyPaymentSheetScreensTest {
         settle()
     }
 
+    /** Week 8, A15: Save is the Edit category sheet's one gold thing; at least [inInk] other things on it say they're not. */
+    private fun assertOwnSheetGold(name: String, inInk: Int) {
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold).and(hasAnyAncestor(hasTestTag("money-own-sheet"))), useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        assertEquals(listOf("money-own-save"), marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on the sheet")
+        assertTrue(marked(false).size >= inInk, "$name: only ${marked(false).size} things beside Save checked for gold, not $inInk")
+    }
+
     /** Slice 3: Accounts → YOUR CATEGORIES; a tap opens the category's sheet: edit, hide from the ring, merge, delete. */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun hisCategoriesAreManagedFromAccounts() {
@@ -260,6 +269,7 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-own-sheet"), "the category's sheet didn't open")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category")
+        assertOwnSheetGold("cover-dark-own-category", inInk = 2)
         // Found and fixing week 6, A3 (A12 still): with the colour and icon folded into one row, the name and the cap field
         // are whole between the head and Cancel · Save on the cover, never half a "Treats" or a hint cut by the foot.
         assertWholeInBody("money-new-name", "cover-dark-own-category")
@@ -278,8 +288,11 @@ class MoneyPaymentSheetScreensTest {
         tap("money-own-hide")
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.hidden == true }
         assertTrue(core.moneyView.value.ownRows.single().hidden, "Hide from the ring didn't land")
+        assertOwnSheetGold("hidden from the ring", inInk = 3)
         tap("money-own-delete")
         assertTrue(shows("money-own-delete-yes"), "Delete didn't ask first")
+        assertOwnSheetGold("cover-dark-own-category-delete", inInk = 3)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-delete"))
         tap("money-own-delete-yes")
         waitFor(core) { core.moneyView.value.ownRows.isEmpty() }
         assertTrue(core.moneyView.value.ownRows.isEmpty(), "the category wasn't deleted")
@@ -356,6 +369,7 @@ class MoneyPaymentSheetScreensTest {
         val cap = core.moneyView.value.ownRows.single().cap ?: fail("the cap didn't land")
         assertEquals("£10 of £15", cap.amount)
         assertTrue(shows("money-own-cap"), "the cap's bar didn't show in the sheet")
+        assertOwnSheetGold("cover-dark-own-category-cap", inInk = 4)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-cap"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category-cap")
         // Walk-through 2026-11-08, A17: with the sheet scrolled to the cap, the category's head is still whole at the

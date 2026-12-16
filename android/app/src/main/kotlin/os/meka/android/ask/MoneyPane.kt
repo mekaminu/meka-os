@@ -161,6 +161,7 @@ import os.meka.core.domain.TradingAddRow
 import os.meka.core.domain.SpendingGold
 import os.meka.core.domain.MoneyAccountsGold
 import os.meka.core.domain.MoneyDataGold
+import os.meka.core.domain.MoneyMoreGold
 import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
 import os.meka.core.domain.TradingKestrelView
@@ -1305,7 +1306,7 @@ fun MoneyPane(
     }
     MoneyDetailSheet(moreOpen, title = { MoneyMore.title(it, v) }, tag = "money-more-sheet", done = MoneyMore.DONE, onClose = { moreSheet = null },
         // (As it leaves, moreOpen is null: Done keeps the look it had.)
-        doneGold = if (moreOpen == null || moreOpen == MoneyMoreKind.DATA) MoneyDataGold.doneIsGold(account, busy) else null) { kind ->
+        doneGold = if (moreOpen == null || moreOpen == MoneyMoreKind.DATA) MoneyDataGold.doneIsGold(account, busy) else MoneyMoreGold.DONE_IS_GOLD) { kind ->
         when (kind) {
             MoneyMoreKind.SIDE_HUSTLE -> v.business?.let { b ->
                 BusinessBlock(b, Modifier,
@@ -1419,7 +1420,8 @@ fun MoneyPane(
         SheetSaid(said)
     }
     // Net worth's typed things: each with Remove (Undo in the said line), and the field to add or update one.
-    MoneyDetailSheet(otherOpen, title = { MoneyWorthOther.TITLE }, tag = "money-other-sheet", done = MoneyWorthOther.DONE, onClose = { otherSheet = false }) { w ->
+    MoneyDetailSheet(otherOpen, title = { MoneyWorthOther.TITLE }, tag = "money-other-sheet", done = MoneyWorthOther.DONE, onClose = { otherSheet = false },
+        doneGold = MoneyMoreGold.DONE_IS_GOLD) { w ->
         WorthOtherDetails(w,
             onAdd = { text -> scope.launch { runCatching { core.moneyWorthAdd(text) }.getOrNull()?.let(say) } },
             onRemove = { id -> haptics.tick(); scope.launch { runCatching { core.moneyWorthRemove(id) }.getOrNull()?.let(say) } })
@@ -1471,6 +1473,11 @@ internal fun spendInk(gold: Boolean) = if (gold) Meka.colors.accent else Meka.co
 @Composable
 internal fun spendWarning(lit: Boolean, quiet: androidx.compose.ui.graphics.Color = Meka.colors.textSecondary) =
     when { !lit -> quiet; SpendingGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
+
+/** The More sheets and a cap's bar (week 8, A15, [MoneyMoreGold]): what needs a look in Money's amber, never gold; else [quiet]. */
+@Composable
+internal fun moreWarning(lit: Boolean, quiet: androidx.compose.ui.graphics.Color = Meka.colors.textSecondary) =
+    when { !lit -> quiet; MoneyMoreGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
 
 /** Trading (week 8, A15, [TradingGold]): a gain in the page's strong ink, its "+" says it; gold is for the tab's lead. */
 @Composable
@@ -2109,9 +2116,9 @@ private fun TxnRow(
 }
 
 /**
- * Slice 13: SIDE HUSTLE AND TAX — the tax year so far (in, out, profit in brass), the share to put aside with its chips,
- * the trading allowance, the biggest costs, last tax year, the next Self Assessment dates (lit within 30 days) and each
- * account's Side hustle account switch. Figures cross-fade as they change (MekaMotion.appear honours reduced motion).
+ * Slice 13: SIDE HUSTLE AND TAX — the tax year so far (in, out, profit), the share to put aside with its chips,
+ * the trading allowance, the biggest costs, last tax year and the next Self Assessment dates (amber within 30 days). Its
+ * sheet's one gold thing is Done (week 8, A15, core [MoneyMoreGold]). Figures cross-fade as they change (MekaMotion.appear honours reduced motion).
  */
 @Composable
 private fun BusinessBlock(
@@ -2125,7 +2132,8 @@ private fun BusinessBlock(
             Column(Modifier.semantics(mergeDescendants = true) { contentDescription = b.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 b.yearLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 Crossfade(profit, animationSpec = MekaMotion.appear(reduced), label = "money-biz-profit") { l ->
-                    Text(l, style = MekaType.itemTitle, color = if (b.profitUp) Meka.colors.accent else Meka.colors.textPrimary)
+                    Text(l, style = MekaType.itemTitle, color = spendInk(b.profitUp && MoneyMoreGold.FIGURE_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = b.profitUp && MoneyMoreGold.FIGURE_IS_GOLD })
                 }
                 Crossfade(listOfNotNull(b.inLine, b.outLine).joinToString("\n"), animationSpec = MekaMotion.appear(reduced), label = "money-biz-inout") { l ->
                     Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary)
@@ -2138,12 +2146,9 @@ private fun BusinessBlock(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 b.chips.forEach { c ->
-                    val col by animateColorAsState(if (c.on) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-biz-chip-${c.key}")
-                    Text(c.label, style = MekaType.caption, color = col,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                            .clickable(role = Role.Button) { if (!c.on) onSetAside(c.key) }
-                            .semantics { contentDescription = "Put aside ${c.label}" + if (c.on) ", chosen" else "" }
-                            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
+                    key(c.key) {
+                        MoneyChip(c.label, c.on, tag = "money-biz-chip-${c.key}", description = "Put aside ${c.label}", gold = MoneyMoreGold.CHIP_IS_GOLD) { if (!c.on) onSetAside(c.key) }
+                    }
                 }
             }
             b.allowanceLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
@@ -2161,7 +2166,8 @@ private fun BusinessBlock(
             b.export?.let { e -> ExportBlock(e, exporting = false, onExport = onExport) }
             b.dates.forEach { d ->
                 Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                    Text(d.line, style = MekaType.body, color = if (d.lit) Meka.colors.accent else Meka.colors.textPrimary)
+                    Text(d.line, style = MekaType.body, color = moreWarning(d.lit, Meka.colors.textPrimary),
+                        modifier = Modifier.semantics { litGold = d.lit && MoneyMoreGold.WARNING_IS_GOLD })
                     Text(moneyShown(d.title), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
@@ -2175,7 +2181,7 @@ private fun BusinessBlock(
 }
 
 /**
- * Slice 13c: FROM YOUR BUSINESS EMAIL — each email's money with whether the statements show it (lit when they should by
+ * Slice 13c: FROM YOUR BUSINESS EMAIL — each email's money with whether the statements show it (amber when they should by
  * now and don't), its subject as a quote, and a Business chip that counts the matched payment's payer as the side
  * hustle's. Lines cross-fade as a match lands (MekaMotion.appear honours reduced motion).
  */
@@ -2192,7 +2198,8 @@ private fun BusinessMailBlock(m: MoneyBusinessMailView, onBusinessTxn: (String) 
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
                     Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
                     Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "money-biz-mail-${r.id}") { l ->
-                        Text(moneyShown(l), style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary)
+                        Text(moneyShown(l), style = MekaType.caption, color = moreWarning(r.lit),
+                            modifier = Modifier.semantics { litGold = r.lit && MoneyMoreGold.WARNING_IS_GOLD })
                     }
                     r.quote?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
@@ -2295,14 +2302,14 @@ private fun YearBlock(yv: os.meka.core.domain.MoneyYearView, modifier: Modifier,
     }
 }
 
-/** Slice 15: one allowance or cap — its title and amount, a bar that grows to its share (brass from 90%), what's left and Remove. */
+/** Slice 15: one allowance or cap — its title and amount, a bar that grows to its share (amber from 90%), what's left and Remove. */
 @Composable
 internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
     val reduced = Meka.reducedMotion
     var shown by remember { mutableStateOf(if (reduced) b.share else 0f) }
     LaunchedEffect(b.share) { shown = b.share }
     val share by animateFloatAsState(shown, MekaMotion.appear(reduced), label = "money-chal-bar-${b.key}")
-    val bar by animateColorAsState(if (b.lit) Meka.colors.accent else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "money-chal-c-${b.key}")
+    val bar by animateColorAsState(moreWarning(b.lit, Meka.colors.textTertiary), MekaMotion.appear(reduced), label = "money-chal-c-${b.key}")
     Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Row(Modifier.semantics(mergeDescendants = true) { contentDescription = b.spoken }, verticalAlignment = Alignment.CenterVertically) {
             Text(b.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
@@ -2315,7 +2322,8 @@ internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Crossfade(b.line, animationSpec = MekaMotion.appear(reduced), label = "money-chal-line-${b.key}", modifier = Modifier.weight(1f)) { l ->
-                Text(moneyShown(l), style = MekaType.caption, color = if (b.lit) Meka.colors.accent else Meka.colors.textSecondary)
+                Text(moneyShown(l), style = MekaType.caption, color = moreWarning(b.lit),
+                    modifier = Modifier.semantics { litGold = b.lit && MoneyMoreGold.WARNING_IS_GOLD })
             }
             Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(b.key) }
@@ -2325,9 +2333,8 @@ internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
 }
 
 /**
- * Slice 14: SHARED WITH <PARTNER> — since when, what each paid, the split with its chips, who owes whom (in brass when
- * someone does), this month's shared total, what the partner paid (Remove), a field to type it and Settled up. Lines
- * cross-fade as they change (MekaMotion.appear honours reduced motion).
+ * Slice 14: SHARED WITH <PARTNER> — since when, what each paid, the split with its chips, who owes whom, this month's shared total, what the partner paid (Remove), a field to type it and Settled up. Its
+ * sheet's one gold thing is Done (week 8, A15, core [MoneyMoreGold]). Lines cross-fade as they change (MekaMotion.appear honours reduced motion).
  */
 @Composable
 private fun SharedBlock(
@@ -2341,9 +2348,9 @@ private fun SharedBlock(
         sh.balanceLine?.let { bal ->
             Column(Modifier.semantics(mergeDescendants = true) { contentDescription = sh.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 sh.sinceLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
-                val col by animateColorAsState(if (sh.balanceLit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-shared-bal")
                 Crossfade(bal, animationSpec = MekaMotion.appear(reduced), label = "money-shared-balance") { l ->
-                    Text(l, style = MekaType.itemTitle, color = col)
+                    Text(l, style = MekaType.itemTitle, color = spendInk(sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD })
                 }
                 Crossfade(listOfNotNull(sh.youLine, sh.partnerLine, sh.splitLine).joinToString("\n"), animationSpec = MekaMotion.appear(reduced), label = "money-shared-lines") { l ->
                     Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary)
@@ -2351,18 +2358,15 @@ private fun SharedBlock(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 sh.chips.forEach { c ->
-                    val col by animateColorAsState(if (c.on) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-shared-chip-${c.key}")
-                    Text(c.label, style = MekaType.caption, color = col,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                            .clickable(role = Role.Button) { if (!c.on) onShare(c.key) }
-                            .semantics { contentDescription = "Your share ${c.label}" + if (c.on) ", chosen" else "" }
-                            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
+                    key(c.key) {
+                        MoneyChip(c.label, c.on, tag = "money-shared-chip-${c.key}", description = "Your share ${c.label}", gold = MoneyMoreGold.CHIP_IS_GOLD) { if (!c.on) onShare(c.key) }
+                    }
                 }
             }
             sh.settle?.let { label ->
-                Text(label, style = MekaType.caption, color = Meka.colors.accent,
+                Text(label, style = MekaType.caption, color = spendInk(MoneyMoreGold.LINK_IS_GOLD),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onSettle)
-                        .semantics { contentDescription = "$label with ${sh.partner}" }.minTouch().padding(MekaSpace.xs))
+                        .semantics { contentDescription = "$label with ${sh.partner}"; litGold = MoneyMoreGold.LINK_IS_GOLD }.minTouch().padding(MekaSpace.xs))
             }
             sh.monthLine?.let { l ->
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-shared-month") { x ->

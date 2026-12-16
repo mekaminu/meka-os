@@ -52,6 +52,7 @@ import os.meka.core.domain.MoneyBankSync
 import os.meka.core.domain.MoneyBusiness
 import os.meka.core.domain.MoneyMore
 import os.meka.core.domain.MoneyRules
+import os.meka.core.domain.MoneyShared
 import os.meka.core.domain.MoneyWorth
 import os.meka.core.domain.MoneyWorthOther
 import os.meka.core.domain.MoneyTotal
@@ -288,6 +289,34 @@ class MoneyAccountsScreensTest {
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theSideHustleAndSharedCostsSheetsKeepGoldToDone() {
+        // Week 8, A15: the profit, who owes whom, the chosen share and Settled up are in ink; each sheet's one gold thing is Done.
+        val core = open()
+        val current = core.moneyView.value.accounts.first { it.name == "Current account" }
+        runBlocking {
+            check(!core.moneyBusinessAccount(current.id, true).refused)
+            check(!core.moneySharedAdd("Groceries £42.50").refused)
+            core.tick()
+        }
+        settle()
+        assertTrue(core.moneyView.value.business?.profitLine != null, "no tax year for the side hustle")
+        assertTrue(core.moneyView.value.shared?.balanceLit == true, "nobody owes anyone")
+        pick(MoneyTab.ACCOUNTS)
+        scrollTo("money-more-card")
+        tap("money-more-side_hustle")
+        assertTrue(shows("money-biz-chip-20"), "no shares to put aside")
+        assertDataSheetGold("cover-dark-side-hustle-sheet", "money-more-sheet-done", inInk = 7)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-side-hustle-sheet"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-side-hustle-sheet")
+        tap("money-more-sheet-done")
+        tap("money-more-shared_costs")
+        assertTrue(shows("money-shared-chip-50") && showsText(MoneyShared.SETTLE), "no split or Settled up on the shared costs")
+        assertDataSheetGold("cover-dark-shared-costs-sheet", "money-more-sheet-done", inInk = 6)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-shared-costs-sheet"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-shared-costs-sheet")
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER)
     fun aBankToReconnectMakesOpenLunchFlowTheTabsOneGoldThing() {
         // Week 8, A15: the banks' line, each Reconnect line and the account's row are amber, Refresh is in ink.
         val store = InMemoryReplicaStore()
@@ -352,6 +381,7 @@ class MoneyAccountsScreensTest {
         assertTrue(shows("money-worth-remove-n-pension"), "the sheet doesn't list the pension with Remove")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-worth-other-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-worth-other-sheet")
+        assertGold("cover-dark-worth-other-sheet", listOf("money-other-sheet-done"), inInk = 1)
         tap("money-worth-remove-n-pension")
         // Remove runs on the core and the money view is rebuilt off the main thread: give it a moment.
         fun gone() = core.moneyView.value.worth?.rows?.none { it.id == "n-pension" } == true

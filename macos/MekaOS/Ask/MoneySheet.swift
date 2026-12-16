@@ -1135,7 +1135,7 @@ struct MoneySheet: View {
         .moneyCard(palette)
     }
 
-    /// Slice 15: one allowance or cap — its title and amount, a bar to its share (brass from 90%), what's left and Remove.
+    /// Slice 15: one allowance or cap — its title and amount, a bar to its share (amber from 90%), what's left and Remove.
     private func challengeBar(_ b: MoneyChallengeBar) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             HStack {
@@ -1145,9 +1145,9 @@ struct MoneySheet: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(b.spoken)
-            MoneyBar(share: min(Double(b.share), 1), lit: b.lit, palette: palette, reduced: reduceMotion)
+            MoneyBar(share: min(Double(b.share), 1), lit: b.lit, palette: palette, reduced: reduceMotion, litInk: palette.moreWarning(true))
             HStack {
-                Text(b.line).font(MekaType.caption).foregroundStyle(b.lit ? palette.accent : palette.textSecondary).contentTransition(.opacity)
+                Text(b.line).font(MekaType.caption).foregroundStyle(palette.moreWarning(b.lit)).contentTransition(.opacity)
                 Spacer()
                 Button("Remove") {
                     let key = b.key
@@ -1160,8 +1160,8 @@ struct MoneySheet: View {
         .padding(.top, MekaSpace.xs)
     }
 
-    /// Slice 14: SHARED WITH <PARTNER> — since when, what each paid, the split with its chips, who owes whom (in brass
-    /// when someone does), this month's shared total, what the partner paid (Remove), a field to type it and Settled up.
+    /// Slice 14: SHARED WITH <PARTNER> — since when, what each paid, the split with its chips, who owes whom, this
+    /// month's shared total, what the partner paid (Remove), a field to type it and Settled up.
     private func shared(_ sh: MoneySharedView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             MoneyLabel(sh.head, palette: palette).padding(.top, MekaSpace.xs)
@@ -1171,7 +1171,7 @@ struct MoneySheet: View {
             if let bal = sh.balanceLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let l = sh.sinceLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(bal).font(MekaType.itemTitle).foregroundStyle(sh.balanceLit ? palette.accent : palette.textPrimary).contentTransition(.opacity)
+                    Text(bal).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(sh.balanceLit && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
                     if let l = sh.youLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.partnerLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.splitLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
@@ -1180,22 +1180,17 @@ struct MoneySheet: View {
                 .accessibilityLabel(sh.spoken)
                 HStack(spacing: MekaSpace.xs) {
                     ForEach(sh.chips, id: \.key) { c in
-                        Button {
-                            guard !c.on else { return }
-                            let key = c.key
+                        let key = c.key
+                        let chosen = c.on
+                        sheetPill(c.label, on: chosen, spoken: "Your share \(c.label)", gold: MoneyMoreGold.shared.CHIP_IS_GOLD) {
+                            guard !chosen else { return }
                             Task { said = await model.moneySharedShare(key: key) }
-                        } label: {
-                            Text(c.label).font(MekaType.caption).foregroundStyle(c.on ? palette.accent : palette.textSecondary)
-                                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .accessibilityLabel("Your share \(c.label)\(c.on ? ", chosen" : "")")
                     }
                 }
                 if let label = sh.settle {
                     Button(label) { Task { said = await model.moneySharedSettle() } }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyMoreGold.shared.LINK_IS_GOLD))
                         .accessibilityLabel("\(label) with \(sh.partner)")
                 }
                 if let l = sh.monthLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
@@ -1232,7 +1227,7 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: sh.balanceLine)
     }
 
-    /// Slice 13c: FROM YOUR BUSINESS EMAIL — each email's money with whether the statements show it (lit when they
+    /// Slice 13c: FROM YOUR BUSINESS EMAIL — each email's money with whether the statements show it (amber when they
     /// should by now and don't), its subject as a quote, and a Business chip that counts the matched payment's payer as
     /// the side hustle's. Lines cross-fade as a match lands.
     private func businessMail(_ m: MoneyBusinessMailView) -> some View {
@@ -1243,7 +1238,7 @@ struct MoneySheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(r.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        Text(r.line).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary).contentTransition(.opacity)
+                        Text(r.line).font(MekaType.caption).foregroundStyle(palette.moreWarning(r.lit)).contentTransition(.opacity)
                         if let q = r.quote {
                             Text(q).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1).truncationMode(.tail)
                         }
@@ -1270,8 +1265,8 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: m.line)
     }
 
-    /// Slice 13: SIDE HUSTLE AND TAX — the tax year so far (profit in brass), the share to put aside with its chips, the
-    /// trading allowance, the biggest costs, last tax year, the next Self Assessment dates (lit within 30 days) and each
+    /// Slice 13: SIDE HUSTLE AND TAX — the tax year so far, the share to put aside with its chips, the
+    /// trading allowance, the biggest costs, last tax year, the next Self Assessment dates (amber within 30 days) and each
     /// account's Side hustle account switch.
     private func business(_ b: MoneyBusinessView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -1282,7 +1277,7 @@ struct MoneySheet: View {
             if let profit = b.profitLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let y = b.yearLine { Text(y).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(profit).font(MekaType.itemTitle).foregroundStyle(b.profitUp ? palette.accent : palette.textPrimary).contentTransition(.opacity)
+                    Text(profit).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(b.profitUp && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
                     if let i = b.inLine { Text(i).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let o = b.outLine { Text(o).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                 }
@@ -1291,17 +1286,12 @@ struct MoneySheet: View {
                 if let a = b.setAsideLine { Text(a).font(MekaType.body).foregroundStyle(palette.textPrimary).contentTransition(.opacity) }
                 HStack(spacing: MekaSpace.xs) {
                     ForEach(b.chips, id: \.key) { c in
-                        Button {
-                            guard !c.on else { return }
-                            let key = c.key
+                        let key = c.key
+                        let chosen = c.on
+                        sheetPill(c.label, on: chosen, spoken: "Put aside \(c.label)", gold: MoneyMoreGold.shared.CHIP_IS_GOLD) {
+                            guard !chosen else { return }
                             Task { said = await model.moneySetAside(key: key) }
-                        } label: {
-                            Text(c.label).font(MekaType.caption).foregroundStyle(c.on ? palette.accent : palette.textSecondary)
-                                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .accessibilityLabel("Put aside \(c.label)\(c.on ? ", chosen" : "")")
                     }
                 }
                 if let l = b.allowanceLine {
@@ -1323,7 +1313,7 @@ struct MoneySheet: View {
                 if let e = b.export { tradingExport(e, business: true) }
                 ForEach(b.dates, id: \.day) { d in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(d.line).font(MekaType.body).foregroundStyle(d.lit ? palette.accent : palette.textPrimary)
+                        Text(d.line).font(MekaType.body).foregroundStyle(palette.moreWarning(d.lit, quiet: palette.textPrimary))
                         Text(d.title).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
@@ -2245,7 +2235,7 @@ struct MoneySheet: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 newCategoryForm(txnId: nil, editing: id)
-                sheetPill(MoneyOwnCategories.shared.HIDE, on: r.hidden, spoken: MoneyOwnCategories.shared.HIDE + (r.hidden ? ", on" : ", off")) {
+                sheetPill(MoneyOwnCategories.shared.HIDE, on: r.hidden, spoken: MoneyOwnCategories.shared.HIDE + (r.hidden ? ", on" : ", off"), gold: MoneyMoreGold.shared.CHIP_IS_GOLD) {
                     let hide = !r.hidden
                     MekaHaptics.tick()
                     Task { said = await model.hideMoneyCategory(id: id, hidden: hide) }
@@ -2290,14 +2280,14 @@ struct MoneySheet: View {
                             ownSheet = nil
                             Task { said = await model.deleteMoneyCategory(id: id) }
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical)
                         Button(MoneyOwnCategories.shared.KEEP) { askingDelete = false }
                             .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     }
                     .transition(.opacity)
                 } else {
                     Button(MoneyOwnCategories.shared.DELETE) { MekaHaptics.tick(); askingDelete = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical)
                         .padding(.top, MekaSpace.xs)
                 }
                 // Walk-through A26: Cancel · Save at the foot, under Hide, the cap and Merge. Save writes the name, colour
@@ -2305,7 +2295,8 @@ struct MoneySheet: View {
                 // Found and fixing week 5, A12: what the last write did, with Undo, rises as a bar just above Cancel · Save,
                 // never inline among the fields (reduced motion fades it).
                 if let s = said { ownSaidBar(s) }
-                let ready = MoneyOwnCategories.shared.clean(raw: newCategoryName) != nil
+                // Week 8, A15: Save is the popover's one gold thing, while the category has a name.
+                let ready = MoneyMoreGold.shared.saveIsGold(name: newCategoryName)
                 HStack {
                     Button(MoneyOwnCategories.shared.CANCEL) { ownSheet = nil; askingDelete = false }
                         .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)

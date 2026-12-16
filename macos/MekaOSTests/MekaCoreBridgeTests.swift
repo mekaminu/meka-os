@@ -5726,6 +5726,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyAccountsGold.shared.anyGoldBesideLead())
         XCTAssertFalse(MoneyAccountsGold.shared.openBankIsGold(b: nil))
         XCTAssertTrue(MoneyAccountsGold.shared.SHEET_DONE_IS_GOLD)
+        // Found and fixing, week 8, A15: the side hustle's, shared costs' and Edit category's sheets keep gold to Done or Save.
+        XCTAssertFalse(MoneyMoreGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(MoneyMoreGold.shared.saveIsGold(name: "Treats"))
+        XCTAssertFalse(MoneyMoreGold.shared.saveIsGold(name: " "))
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())
