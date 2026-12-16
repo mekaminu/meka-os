@@ -453,6 +453,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/people/inner-dark-empty.png](docs/screens/fold/people/inner-dark-empty.png)
 - [fold/people/inner-dark-many.png](docs/screens/fold/people/inner-dark-many.png)
 - [fold/protected/cover-dark-empty.png](docs/screens/fold/protected/cover-dark-empty.png)
+- [fold/protected/cover-dark-held.png](docs/screens/fold/protected/cover-dark-held.png)
+- [fold/protected/cover-dark-help.png](docs/screens/fold/protected/cover-dark-help.png)
 - [fold/protected/cover-dark-many.png](docs/screens/fold/protected/cover-dark-many.png)
 - [fold/protected/cover-dark-one.png](docs/screens/fold/protected/cover-dark-one.png)
 - [fold/protected/cover-light-many.png](docs/screens/fold/protected/cover-light-many.png)
