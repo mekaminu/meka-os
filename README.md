@@ -12,6 +12,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/about-you/inner-dark-many.png](docs/screens/fold/about-you/inner-dark-many.png)
 - [fold/activity/cover-dark-by-hand.png](docs/screens/fold/activity/cover-dark-by-hand.png)
 - [fold/activity/cover-dark-empty.png](docs/screens/fold/activity/cover-dark-empty.png)
+- [fold/activity/cover-dark-help.png](docs/screens/fold/activity/cover-dark-help.png)
 - [fold/activity/cover-dark-many.png](docs/screens/fold/activity/cover-dark-many.png)
 - [fold/activity/cover-dark-one.png](docs/screens/fold/activity/cover-dark-one.png)
 - [fold/activity/cover-light-many.png](docs/screens/fold/activity/cover-light-many.png)
