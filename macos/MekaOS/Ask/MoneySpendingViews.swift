@@ -26,9 +26,15 @@ extension MekaPalette {
 
     func moneyLine(_ tone: MoneyTone) -> Color {
         if tone == MoneyTone.good { return success }
-        if tone == MoneyTone.over { return accent }
+        if tone == MoneyTone.over { return spendWarning }
         return textSecondary
     }
+
+    /// Spending (week 8, A15, core `SpendingGold`): over usual or worth a look, Money's amber as on Trading, never gold.
+    var spendWarning: Color { SpendingGold.shared.WARNING_IS_GOLD ? accent : money3 }
+
+    /// Spending's links, arrows and money in: the strong ink; gold is for the tab's lead, Sort them.
+    func spendInk(_ gold: Bool) -> Color { gold ? accent : textPrimary }
 }
 
 /// The nearest system symbol for the mockup's category icons.
@@ -136,7 +142,7 @@ struct MoneyTilesView: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(t.label).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
                     // The figure whole ("£2,125.91"), stepping down to fit rather than cut (walk-through 2026-11-08, A3).
-                    Text(t.value).font(MekaType.metaStrong).foregroundStyle(t.lit ? palette.accent : palette.textPrimary).lineLimit(1)
+                    Text(t.value).font(MekaType.metaStrong).foregroundStyle(palette.spendInk(t.lit && SpendingGold.shared.MONEY_IN_IS_GOLD)).lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .contentTransition(.opacity)
                 }
@@ -192,7 +198,7 @@ struct MoneySpendRowView: View {
     }
 }
 
-/// A section's head in caps with an accent link on the right ("All 10 ›", "See all 42 ›").
+/// A section's head in caps with a link in the strong ink on the right ("All 10 ›", "See all 42 ›").
 /// A card's label as the approved mockup draws it (Money's mockup check, item 8): small, letter-spaced caps in the
 /// secondary text colour at regular weight (`MekaType.cardLabel`), quiet over its card's numbers. Every Money tab's card
 /// labels use it; `color` for the money check's brass one.
@@ -225,7 +231,8 @@ struct MoneyHeadWithLink: View {
             MoneyLabel(head, palette: palette)
             Spacer()
             if let l = link {
-                Button(l, action: onLink).buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                Button(l, action: onLink).buttonStyle(MekaPressStyle()).font(MekaType.caption)
+                    .foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
             }
         }
         .padding(.top, MekaSpace.xs)

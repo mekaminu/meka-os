@@ -91,6 +91,19 @@ class MoneyScreensTest {
         compose.mainClock.advanceTimeBy(100)
     }
 
+    /**
+     * Found and fixing, week 8, A15 (g2a 8): on Spending the only gold thing is "Sort them ›" when it is on screen; [checked]
+     * other things must have said they're in ink, so an unmarked gold line can't pass unseen.
+     */
+    private fun assertSpendingGold(name: String, checked: Int) {
+        fun marked(gold: Boolean) = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val gold = marked(true).map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: "unnamed" }
+        val want = if (compose.onAllNodesWithTag("money-sort-them", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) emptyList() else listOf("money-sort-them")
+        if (gold != want) fail("$name: gold on Spending is $gold, not $want")
+        val ink = marked(false).size
+        if (ink < checked) fail("$name: only $ink things on Spending checked for gold, not $checked")
+    }
+
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, tab: MoneyTab = MoneyTabs.FIRST) {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
@@ -225,6 +238,8 @@ class MoneyScreensTest {
             MoneyTabs.empty(tab, v)?.let { ScreenShots.assertShows(compose, name, it) }
             return
         }
+        // Close and the mic at least; with a month in, the arrows, a tile and the ring's line too.
+        assertSpendingGold(name, checked = if (fill == Fill.EMPTY) 2 else 5)
         when (fill) {
             // Nothing in: the line says how to start, never a month of "£0".
             Fill.EMPTY -> {

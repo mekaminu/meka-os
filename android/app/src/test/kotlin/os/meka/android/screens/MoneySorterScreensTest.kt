@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -125,6 +126,11 @@ class MoneySorterScreensTest {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         settle()
+        // Week 8, A15: Sort them is Spending's one gold thing, whatever else is on screen with it.
+        fun marked(gold: Boolean) = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(listOf("money-sort-them"), marked(true).map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: "unnamed" })
+        assertTrue(marked(false).size >= 3, "only ${marked(false).size} things beside Sort them checked for gold")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-spending-sort"))
         tap("money-unsorted")
         assertTrue(shows("money-sort-head"), "the sorter didn't open")
         assertTrue(shows("money-sort-skip"), "no Skip in the sorter")

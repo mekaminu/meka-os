@@ -19,6 +19,8 @@ struct MoneyAskBarView: View {
     var short: String? = nil
     var spoken: String = MoneyChat.shared.BAR_SPOKEN
     var micSpoken: String = MoneyChatSpoken.shared.MIC_SPOKEN
+    /// Money's tabs each have their own gold lead, so there the mic is in ink (week 8, A15, `SpendingGold`).
+    var micGold: Bool = true
     let onOpen: () -> Void
 
     /// The money bar's own short form; another bar (Your team's) keeps its words, cut with "…" if it must be.
@@ -44,7 +46,7 @@ struct MoneyAskBarView: View {
             .accessibilityLabel(spoken)
             // Slice 3: the mockup's mic opens Obi · money with Dictation already listening.
             Button { MekaHaptics.tick(); onMic() } label: {
-                Image(systemName: "mic").font(MekaType.body).foregroundStyle(palette.accent)
+                Image(systemName: "mic").font(MekaType.body).foregroundStyle(palette.spendInk(micGold))
                     .frame(width: 32, height: 32).contentShape(Circle())
             }
             .buttonStyle(MekaPressStyle())

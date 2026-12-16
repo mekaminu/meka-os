@@ -75,6 +75,7 @@ import os.meka.core.domain.MoneySpending
 import os.meka.core.domain.MoneySpendingView
 import os.meka.core.domain.MoneyTile
 import os.meka.core.domain.MoneyTone
+import os.meka.core.domain.SpendingGold
 
 /**
  * Money redesign (B2), the Spending tab in the approved mockup's look (docs/design/money/Main.dc.html): the ring with
@@ -178,7 +179,8 @@ internal fun MoneyRing(s: MoneySpendingView, focus: String?, modifier: Modifier 
                 Text(c.big, style = MekaType.greeting, color = Meka.colors.textPrimary)
                 c.sub?.let { sub ->
                     Text(moneyShown(sub), style = MekaType.caption.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), textAlign = TextAlign.Center,
-                        color = toneColor(c.tone, Meka.colors.success, Meka.colors.accent, Meka.colors.textSecondary))
+                        color = toneColor(c.tone, Meka.colors.success, spendWarning(true), Meka.colors.textSecondary),
+                        modifier = Modifier.semantics { litGold = c.tone == MoneyTone.OVER && SpendingGold.WARNING_IS_GOLD })
                 }
             }
         }
@@ -227,7 +229,8 @@ internal fun MoneyTiles(tiles: List<MoneyTile>, modifier: Modifier = Modifier) {
                     // Walk-through A3 (2026-11-08): the figure whole ("£2,125.91", never "£2,125."), stepping down to
                     // fit three tiles on the closed Fold rather than cutting at the point; one size for the three.
                     BasicText(
-                        t.value, style = valueStyle.copy(color = if (t.lit) Meka.colors.accent else Meka.colors.textPrimary), maxLines = 1, softWrap = false,
+                        t.value, style = valueStyle.copy(color = spendInk(t.lit && SpendingGold.MONEY_IN_IS_GOLD)), maxLines = 1, softWrap = false,
+                        modifier = Modifier.semantics { litGold = t.lit && SpendingGold.MONEY_IN_IS_GOLD },
                         autoSize = TextAutoSize.StepBased(minFontSize = TILE_VALUE_MIN, maxFontSize = valueSize, stepSize = 0.5.sp), // type: ok (metaStrong at the size every tile's figure fits)
                     )
                 }
@@ -276,19 +279,20 @@ internal fun MoneySpendRowView(r: MoneySpendRow, picked: Boolean, modifier: Modi
                 Box(Modifier.fillMaxWidth(bar.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(tone))
             }
             Text(r.note, style = MekaType.caption, maxLines = 2,
-                color = toneColor(r.noteTone, Meka.colors.success, Meka.colors.accent, Meka.colors.textSecondary))
+                color = toneColor(r.noteTone, Meka.colors.success, spendWarning(true), Meka.colors.textSecondary),
+                modifier = Modifier.semantics { litGold = r.noteTone == MoneyTone.OVER && SpendingGold.WARNING_IS_GOLD })
         }
     }
 }
 
-/** A section's head in caps with an accent link on the right ("All 10 ›", "See all 42 ›"). */
+/** A section's head in caps with a link in the strong ink on the right ("All 10 ›", "See all 42 ›"). */
 @Composable
 internal fun MoneyHeadWithLink(head: String, link: String?, modifier: Modifier = Modifier, onLink: () -> Unit) {
     Row(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
         MoneyLabel(head, modifier = Modifier.weight(1f))
         link?.let { l ->
-            Text(l, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onLink).minTouch()
+            Text(l, style = MekaType.caption, color = spendInk(SpendingGold.LINK_IS_GOLD),
+                modifier = Modifier.semantics { litGold = SpendingGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onLink).minTouch()
                     .padding(horizontal = MekaSpace.xs))
         }
     }
@@ -304,14 +308,14 @@ internal fun MoneyDayHead(d: MoneyPayDay, modifier: Modifier = Modifier) {
 }
 
 /**
- * Needs and wants: the view chips over Spending's ring (the mockup's Categories · Needs vs wants). Each is a 44 dp pill,
- * the picked one lit; the ring and rows cross-fade between the views (they're keyed by category, so the list animates).
+ * Needs and wants: the view chips over Spending's ring (the mockup's Categories · Needs vs wants). Each takes a 48 dp tap,
+ * the picked one ringed in the strong ink (week 8, A15: a gold fill beside the tab's lead); the ring and rows cross-fade between the views (they're keyed by category, so the list animates).
  */
 @Composable
 internal fun MoneyViewChips(needs: Boolean, modifier: Modifier = Modifier, onPick: (Boolean) -> Unit) {
     Row(modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         for (c in os.meka.core.domain.MoneyNeeds.views(needs)) {
-            TripPill(c.label, on = c.on, tag = "money-view-${if (c.needs) "needs" else "categories"}", description = c.spoken) { onPick(c.needs) }
+            MoneyChip(c.label, on = c.on, tag = "money-view-${if (c.needs) "needs" else "categories"}", description = c.spoken, gold = SpendingGold.VIEW_CHIP_IS_GOLD) { onPick(c.needs) }
         }
     }
 }
@@ -335,8 +339,9 @@ internal fun MoneyLookRowView(r: MoneyLookRow, open: Boolean, modifier: Modifier
                 Modifier.fillMaxWidth().minTouch().semantics(mergeDescendants = true) { contentDescription = r.spoken },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                Text(r.name, style = MekaType.body, color = if (r.lit) Meka.colors.accent else Meka.colors.textPrimary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(r.name, style = MekaType.body, color = spendWarning(r.lit, quiet = Meka.colors.textPrimary),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { litGold = r.lit && SpendingGold.WARNING_IS_GOLD })
                 if (r.amount.isNotEmpty()) Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
                 val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.expand(reduced), label = "money-look-chevron")
                 Text("›", style = MekaType.body, color = Meka.colors.textTertiary,
@@ -349,8 +354,8 @@ internal fun MoneyLookRowView(r: MoneyLookRow, open: Boolean, modifier: Modifier
             ) {
                 Column(Modifier.padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(moneyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary)
-                    Text(MoneyWatch.FINE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onFine)
+                    Text(MoneyWatch.FINE, style = MekaType.itemMeta, color = spendInk(SpendingGold.LINK_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = SpendingGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onFine)
                             .minTouch().testTag("money-look-fine-${r.id}"))
                     Text(moneyShown(MoneyWatch.FOOT), style = MekaType.caption, color = Meka.colors.textTertiary)
                 }
@@ -360,11 +365,12 @@ internal fun MoneyLookRowView(r: MoneyLookRow, open: Boolean, modifier: Modifier
 }
 
 /**
- * Money review: under Spending's category rows, "52 payments without a category" with Sort them in the accent, as one
+ * Money review: under Spending's category rows, "52 payments without a category" with Sort them, the tab's one gold thing
+ * ([SpendingGold.sortIsGold]), as one
  * card row; a tap opens the quick sorter (the payment sheet, one payee at a time).
  */
 @Composable
-internal fun MoneyUnsortedRow(u: MoneyUnsortedView, modifier: Modifier = Modifier, onSort: () -> Unit) {
+internal fun MoneyUnsortedRow(u: MoneyUnsortedView, gold: Boolean, modifier: Modifier = Modifier, onSort: () -> Unit) {
     Row(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button, onClick = onSort).minTouch()
@@ -375,6 +381,6 @@ internal fun MoneyUnsortedRow(u: MoneyUnsortedView, modifier: Modifier = Modifie
     ) {
         // A15: "2 payments without a / category" left "category" alone on the cover.
         Text(moneyShown(u.line), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-        Text(MoneySorter.ACTION + " ›", style = MekaType.itemMeta, color = Meka.colors.accent)
+        Text(MoneySorter.ACTION + " ›", style = MekaType.itemMeta, color = spendInk(gold), modifier = Modifier.semantics { litGold = gold }.testTag("money-sort-them"))
     }
 }

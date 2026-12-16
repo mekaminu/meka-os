@@ -158,6 +158,7 @@ import os.meka.core.domain.MoneyTotal
 import os.meka.core.domain.MoneyWorthOtherRow
 import os.meka.core.domain.MoneyTradingLayout
 import os.meka.core.domain.TradingAddRow
+import os.meka.core.domain.SpendingGold
 import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
 import os.meka.core.domain.TradingKestrelView
@@ -627,7 +628,7 @@ fun MoneyPane(
                 haptics.tick(); said = null; chatListen = listen; chatOpen = true
                 scope.launch { chatTry = runCatching { core.moneyChatSuggestions() }.getOrDefault(emptyList()) }
             }
-            MoneyAskBar(Modifier.animateItem().appear(rememberAppearance(2)), onMic = { openChat(true) }) { openChat(false) }
+            MoneyAskBar(Modifier.animateItem().appear(rememberAppearance(2)), micGold = SpendingGold.MIC_IS_GOLD, onMic = { openChat(true) }) { openChat(false) }
         }
         MoneyTabs.empty(tab, v)?.let { e ->
             item(key = "tab-empty-${tab.name}") {
@@ -689,7 +690,7 @@ fun MoneyPane(
                         Text(l, style = MekaType.body, color = Meka.colors.textPrimary)
                     }
                     m.vsLine?.let { vs ->
-                        val c by animateColorAsState(if (m.vsLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-vs")
+                        val c by animateColorAsState(spendWarning(m.vsLit), MekaMotion.appear(reduced), label = "money-vs")
                         Crossfade(vs, animationSpec = MekaMotion.appear(reduced), label = "money-vs-line") { l ->
                             Text(moneyShown(l), style = MekaType.caption, color = c)
                         }
@@ -701,7 +702,7 @@ fun MoneyPane(
                 item(key = "travel-banner") {
                     Crossfade(b, animationSpec = MekaMotion.appear(reduced), label = "money-travel-banner",
                         modifier = Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(3))) { l ->
-                        Text(l, style = MekaType.body, color = Meka.colors.accent)
+                        Text(l, style = MekaType.body, color = spendInk(SpendingGold.TRAVEL_IS_GOLD), modifier = Modifier.semantics { litGold = SpendingGold.TRAVEL_IS_GOLD })
                     }
                 }
             }
@@ -745,8 +746,8 @@ fun MoneyPane(
                 }
                 MoneyLook.moreLabel(looks.size, allLooks)?.let { more ->
                     item(key = "alerts-more") {
-                        Text(more, style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.animateItem().clip(RoundedCornerShape(MekaRadius.m))
+                        Text(more, style = MekaType.itemMeta, color = spendInk(SpendingGold.LINK_IS_GOLD),
+                            modifier = Modifier.animateItem().semantics { litGold = SpendingGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m))
                                 .clickable(role = Role.Button) { haptics.tick(); allLooks = !allLooks }.minTouch().testTag("money-looks-more"))
                     }
                 }
@@ -997,8 +998,8 @@ fun MoneyPane(
                             MoneySpending.allLabel(ringSp.rows.size, allCats)?.let { l ->
                                 // A19: the chips' row is padded xs at its top, so "All N ›" takes the same top
                                 // padding and its centre sits on the chips' centre, not xs/2 above it.
-                                Text(l, style = MekaType.caption, color = Meka.colors.accent,
-                                    modifier = Modifier.padding(top = MekaSpace.xs).testTag("money-cats-all")
+                                Text(l, style = MekaType.caption, color = spendInk(SpendingGold.LINK_IS_GOLD),
+                                    modifier = Modifier.padding(top = MekaSpace.xs).semantics { litGold = SpendingGold.LINK_IS_GOLD }.testTag("money-cats-all")
                                         .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { allCats = !allCats }.minTouch()
                                         .padding(horizontal = MekaSpace.xs))
                             }
@@ -1023,7 +1024,7 @@ fun MoneyPane(
             // Money review: "52 payments without a category · Sort them" under the rows opens the quick sorter.
             m.unsorted?.takeIf { has(MoneySection.UNSORTED) }?.let { u ->
                 item(key = "unsorted") {
-                    MoneyUnsortedRow(u, Modifier.animateItem().appear(rememberAppearance(5))) {
+                    MoneyUnsortedRow(u, SpendingGold.sortIsGold(m), Modifier.animateItem().appear(rememberAppearance(5))) {
                         haptics.tick(); said = null; sortSkipped = emptySet(); sortDone = emptySet(); sorting = true
                     }
                 }
@@ -1160,8 +1161,8 @@ fun MoneyPane(
                 if (s != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(moneyShown(s.line), style = MekaType.caption, color = c, modifier = Modifier.weight(1f))
                     s.undo?.let { u ->
-                        Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
+                        Text("Undo", style = MekaType.caption, color = spendInk(SpendingGold.LINK_IS_GOLD),
+                            modifier = Modifier.semantics { litGold = SpendingGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
                                 scope.launch {
                                     runCatching { core.undoMoneyCategory(u) }
                                     haptics.light()
@@ -1450,6 +1451,15 @@ fun MoneyPane(
     }
     }
 }
+
+/** Spending (week 8, A15, [SpendingGold]): the page's strong ink; gold is for the tab's lead, Sort them. */
+@Composable
+internal fun spendInk(gold: Boolean) = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Spending: over usual or worth a look, in Money's amber as Trading's warnings are, never gold; [quiet] when it isn't. */
+@Composable
+internal fun spendWarning(lit: Boolean, quiet: androidx.compose.ui.graphics.Color = Meka.colors.textSecondary) =
+    when { !lit -> quiet; SpendingGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
 
 /** Trading (week 8, A15, [TradingGold]): a gain in the page's strong ink, its "+" says it; gold is for the tab's lead. */
 @Composable
@@ -2023,10 +2033,10 @@ private fun ReviewBlock(r: TradingReviewView) {
 
 @Composable
 private fun Arrow(glyph: String, spoken: String, enabled: Boolean, onClick: () -> Unit) {
-    Text(glyph, style = MekaType.itemTitle, color = if (enabled) Meka.colors.accent else Meka.colors.textTertiary,
+    Text(glyph, style = MekaType.itemTitle, color = if (enabled) spendInk(SpendingGold.ARROW_IS_GOLD) else Meka.colors.textTertiary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = enabled, onClick = onClick)
             // Walk-through 2026-12-01 A21: a whole 48 × 48 target, never only the glyph and its sides (about 40 dp wide).
-            .semantics { contentDescription = spoken }.minTouchSquare().padding(horizontal = MekaSpace.m))
+            .semantics { contentDescription = spoken; litGold = enabled && SpendingGold.ARROW_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
 }
 
 @Composable
@@ -2035,7 +2045,7 @@ private fun CategoryRow(c: MoneyCategoryRow, modifier: Modifier) {
     var shown by remember { mutableStateOf(if (reduced) c.share else 0f) }
     LaunchedEffect(c.share) { shown = c.share }
     val share by animateFloatAsState(shown, MekaMotion.appear(reduced), label = "money-bar-${c.key}")
-    val bar by animateColorAsState(if (c.over) Meka.colors.accent else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "money-bar-c-${c.key}")
+    val bar by animateColorAsState(if (c.over) spendWarning(true) else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "money-bar-c-${c.key}")
     Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = c.spoken },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2045,7 +2055,7 @@ private fun CategoryRow(c: MoneyCategoryRow, modifier: Modifier) {
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
             Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(bar))
         }
-        Text(moneyShown(c.line), style = MekaType.caption, color = if (c.over) Meka.colors.accent else Meka.colors.textSecondary)
+        Text(moneyShown(c.line), style = MekaType.caption, color = spendWarning(c.over), modifier = Modifier.semantics { litGold = c.over && SpendingGold.WARNING_IS_GOLD })
     }
 }
 
@@ -2077,7 +2087,8 @@ private fun TxnRow(
             t.receipt?.let { r -> Text(moneyShown(r), style = MekaType.caption, color = Meka.colors.textSecondary) }
             t.receiptDetail?.let { d -> Text(d, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 2) }
         }
-        Text(t.amount, style = MekaType.body, color = if (t.moneyIn) Meka.colors.accent else Meka.colors.textPrimary)
+        Text(t.amount, style = MekaType.body, color = spendInk(t.moneyIn && SpendingGold.MONEY_IN_IS_GOLD),
+            modifier = Modifier.semantics { litGold = t.moneyIn && SpendingGold.MONEY_IN_IS_GOLD })
     }
 }
 

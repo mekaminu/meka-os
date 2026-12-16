@@ -96,6 +96,8 @@ internal fun MoneyAskBar(
     micSpoken: String = MoneyChatSpoken.MIC_SPOKEN,
     tag: String = "money-ask-bar",
     micTag: String = "money-ask-mic",
+    /** Money's tabs each have their own gold lead, so there the mic is in ink (week 8, A15, core SpendingGold). */
+    micGold: Boolean = true,
     onOpen: () -> Unit,
 ) {
     Row(
@@ -137,11 +139,11 @@ internal fun MoneyAskBar(
         Box(
             Modifier.testTag(micTag).clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onMic)
-                .clearAndSetSemantics { contentDescription = micSpoken; role = Role.Button }
+                .clearAndSetSemantics { contentDescription = micSpoken; role = Role.Button; litGold = micGold }
                 // Walk-through 2026-11-02 A8: a full finger-sized round target, not the glyph's width.
                 .size(MekaSpace.touch),
             contentAlignment = Alignment.Center,
-        ) { MicGlyph(Meka.colors.accent) }
+        ) { MicGlyph(spendInk(micGold)) }
     }
 }
 

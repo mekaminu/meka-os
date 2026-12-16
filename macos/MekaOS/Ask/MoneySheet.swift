@@ -177,7 +177,7 @@ struct MoneySheet: View {
                         .staggeredAppear(2)
                 } else {
                     // Ask Obi: the bar on every tab opens Obi · money.
-                    MoneyAskBarView(palette: palette, onMic: { openChat(listen: true) }) { openChat(listen: false) }
+                    MoneyAskBarView(palette: palette, onMic: { openChat(listen: true) }, micGold: SpendingGold.shared.MIC_IS_GOLD) { openChat(listen: false) }
                     .frame(maxWidth: MoneyMacLayout.askWidth, alignment: .leading)
                     .staggeredAppear(2)
                     .popover(isPresented: $chatOpen, arrowEdge: .bottom) { chatPanel(v) }
@@ -367,13 +367,13 @@ struct MoneySheet: View {
             } else {
             Text(m.spentLine).font(MekaType.body).foregroundStyle(palette.textPrimary).contentTransition(.opacity)
             if let vs = m.vsLine {
-                Text(vs).font(MekaType.caption).foregroundStyle(m.vsLit ? palette.accent : palette.textSecondary).contentTransition(.opacity)
+                Text(vs).font(MekaType.caption).foregroundStyle(m.vsLit ? palette.spendWarning : palette.textSecondary).contentTransition(.opacity)
             }
             }
             }
             if let b = v.travel?.banner, has(.travelBanner, v), on("travel-banner", col) {
                 // Slice 17: abroad, or a trip near — the card to use leads this month.
-                Text(b).font(MekaType.body).foregroundStyle(palette.accent).contentTransition(.opacity)
+                Text(b).font(MekaType.body).foregroundStyle(palette.spendInk(SpendingGold.shared.TRAVEL_IS_GOLD)).contentTransition(.opacity)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, MekaSpace.xxs)
             }
             if let rv = v.review, has(.review, v), on("review", col) { review(rv).transition(.opacity) }
@@ -385,7 +385,7 @@ struct MoneySheet: View {
                 ForEach(MoneyLook.shared.shown(rows: looks, open: allLooks), id: \.id) { r in lookRow(r).transition(.opacity) }
                 if let more = MoneyLook.shared.moreLabel(rows: Int32(looks.count), open: allLooks) {
                     Button(more) { MekaHaptics.tick(); allLooks.toggle() }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
                 }
             }
             // Money redesign (B3): the Bills tab's card, then the month's bills by date (to come first, paid greyed).
@@ -532,7 +532,7 @@ struct MoneySheet: View {
                     HStack(spacing: MekaSpace.xs) {
                         ForEach(MoneyNeeds.shared.views(needs: needsView), id: \.label) { c in
                             let wantsNeeds = c.needs
-                            sheetPill(c.label, on: c.on, spoken: c.spoken) {
+                            sheetPill(c.label, on: c.on, spoken: c.spoken, gold: SpendingGold.shared.VIEW_CHIP_IS_GOLD) {
                                 guard wantsNeeds != needsView else { return }
                                 MekaHaptics.tick()
                                 withAnimation(MekaMotion.appear(reduced: reduceMotion)) { needsView = wantsNeeds; focus = nil }
@@ -540,7 +540,7 @@ struct MoneySheet: View {
                         }
                         Spacer(minLength: 0)
                         if let l = MoneySpending.shared.allLabel(rows: Int32(sp.rows.count), open: allCats) {
-                            Button(l) { allCats.toggle() }.buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                            Button(l) { allCats.toggle() }.buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
                         }
                     }
                     .padding(.top, MekaSpace.xs)
@@ -1722,7 +1722,7 @@ struct MoneySheet: View {
                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { openLook = open ? nil : id }
             } label: {
                 HStack(spacing: MekaSpace.xs) {
-                    Text(r.name).font(MekaType.body).foregroundStyle(r.lit ? palette.accent : palette.textPrimary).lineLimit(1)
+                    Text(r.name).font(MekaType.body).foregroundStyle(r.lit ? palette.spendWarning : palette.textPrimary).lineLimit(1)
                     Spacer()
                     if !r.amount.isEmpty { Text(r.amount).font(MekaType.body).foregroundStyle(palette.textPrimary) }
                     Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary).rotationEffect(.degrees(open ? 90 : 0))
@@ -1734,7 +1734,7 @@ struct MoneySheet: View {
             if open {
                 Text(r.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
                 Button(MoneyWatch.shared.FINE) { fineLook(id) }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
                     .accessibilityLabel(MoneyLook.shared.FINE_SPOKEN)
                 Text(MoneyWatch.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
@@ -1770,6 +1770,7 @@ struct MoneySheet: View {
             HStack {
                 Text(LoneWordGlue.shared.measured(line: u.line)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 Spacer()
+                // Week 8, A15: Spending's one gold thing (core `SpendingGold.sortIsGold`: this row only shows with some to sort).
                 Text(MoneySorter.shared.ACTION + " ›").font(MekaType.itemMeta).foregroundStyle(palette.accent)
             }
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
@@ -1971,8 +1972,8 @@ struct MoneySheet: View {
                 Spacer()
                 Text(c.amount).font(MekaType.body).foregroundStyle(palette.textPrimary)
             }
-            MoneyBar(share: Double(c.share), lit: c.over, palette: palette, reduced: reduceMotion)
-            Text(c.line).font(MekaType.caption).foregroundStyle(c.over ? palette.accent : palette.textSecondary)
+            MoneyBar(share: Double(c.share), lit: c.over, palette: palette, reduced: reduceMotion, litInk: palette.spendWarning)
+            Text(c.line).font(MekaType.caption).foregroundStyle(c.over ? palette.spendWarning : palette.textSecondary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(c.spoken)
@@ -2005,7 +2006,7 @@ struct MoneySheet: View {
                     }
                 }
                 Spacer()
-                Text(t.amount).font(MekaType.body).foregroundStyle(t.moneyIn ? palette.accent : palette.textPrimary)
+                Text(t.amount).font(MekaType.body).foregroundStyle(palette.spendInk(t.moneyIn && SpendingGold.shared.MONEY_IN_IS_GOLD))
             }
             .contentShape(Rectangle())
         }
@@ -2343,14 +2344,20 @@ struct MoneySheet: View {
         Task { said = await model.addMoneyCategory(name: name, tone: tone, icon: icon, txnId: txnId) }
     }
 
-    private func sheetPill(_ label: String, on: Bool, spoken: String, action: @escaping () -> Void) -> some View {
-        Button(label, action: action)
+    /// With [gold] false (Spending's view chips, week 8, A15) the chosen pill is the raised fill ringed in the strong ink and
+    /// the other clear in the hairline, as Trading's ranges.
+    private func sheetPill(_ label: String, on: Bool, spoken: String, gold: Bool = true, action: @escaping () -> Void) -> some View {
+        let ink: Color = gold ? (on ? palette.onAccent : palette.textPrimary) : (on ? palette.textPrimary : palette.textSecondary)
+        let fill: Color = gold ? (on ? palette.accent : palette.surfaceRaised) : (on ? palette.surfaceRaised : Color.clear)
+        let ring: Color = gold ? Color.clear : (on ? palette.textPrimary : palette.hairline)
+        return Button(label, action: action)
             .buttonStyle(MekaPressStyle())
             .font(MekaType.caption)
             .lineLimit(1)
-            .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
+            .foregroundStyle(ink)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(on ? palette.accent : palette.surfaceRaised, in: Capsule())
+            .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(ring, lineWidth: 1))
             .accessibilityLabel(spoken)
             .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -2413,7 +2420,7 @@ struct MoneySheet: View {
             Spacer()
             if let u = s.undo {
                 Button("Undo") { Task { _ = await model.undoMoneyCategory(token: u); said = nil } }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
             }
         }
         .transition(.opacity)
@@ -3397,13 +3404,15 @@ private struct MoneyBar: View {
     let lit: Bool
     let palette: MekaPalette
     let reduced: Bool
+    /// What [lit] wears when it isn't the accent (Spending's over bars, amber).
+    var litInk: Color? = nil
     @State private var shown: Double = 0
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(palette.surfaceRaised)
-                Capsule().fill(lit ? palette.accent : palette.textTertiary)
+                Capsule().fill(lit ? (litInk ?? palette.accent) : palette.textTertiary)
                     .frame(width: g.size.width * min(max(shown, 0), 1))
             }
         }

@@ -5714,6 +5714,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TradingGold.shared.anyGoldBesideLead())
         XCTAssertFalse(TradingGold.shared.reviewIsGold(kestrel: nil))
         XCTAssertFalse(TradingExportRules.shared.LINE.contains("HMRC"))
+        // Found and fixing, week 8, A15: Money's Spending keeps gold to Sort them; with every payment sorted, nothing is gold.
+        XCTAssertFalse(SpendingGold.shared.anyGoldBesideLead())
+        XCTAssertFalse(SpendingGold.shared.sortIsGold(m: nil))
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())
