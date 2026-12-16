@@ -63,6 +63,13 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric fetches its Android runtime itself, into ~/.m2 (outside Gradle's cache), so every run downloaded it
+      # and Maven's rate limit (429) failed every screen test at once (ci runs 49695391640 and 49698407681).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Build, unit test, lint
         run: tools/ci-run.sh ./gradlew :android:app:assembleDebug :android:app:testDebugUnitTest :android:app:compileDebugAndroidTestKotlin :android:app:lintDebug :wear:app:assembleDebug :wear:app:lintDebug
       # Quality gate: the screens drawn on the Fold's cover and inner sizes (BoardScreensTest and friends), kept for review.
