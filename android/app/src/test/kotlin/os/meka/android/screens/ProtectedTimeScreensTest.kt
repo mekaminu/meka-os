@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -30,18 +31,32 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.LitGoldKey
+import os.meka.android.ask.PROTECTED_TODAY_TAG
 import os.meka.android.ask.ProtectedTimePane
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.core.domain.EntityTypes
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.MailNeedsRules
 import os.meka.core.domain.ProtectedChoiceRules
 import os.meka.core.domain.ProtectedMailRules
+import os.meka.core.domain.ProtectedPageRules
 import os.meka.core.domain.ProtectedRules
 import os.meka.core.facade.MekaCore
+import os.meka.core.sync.HlcClock
 import os.meka.core.sync.InMemoryReplicaStore
+import os.meka.core.sync.InMemoryServerOpStore
+import os.meka.core.sync.Op
+import os.meka.core.sync.PullRequest
+import os.meka.core.sync.PushRequest
+import os.meka.core.sync.SyncService
+import os.meka.core.sync.SyncTransport
 import kotlin.random.Random
 import kotlin.test.fail
 
@@ -53,7 +68,8 @@ import kotlin.test.fail
  * starting a line with a dot, each choice row's value on one line, and every
  * button answering a 48 dp touch. Walk-through week 5, A17: no open chip rows; each choice is a row opening a sheet. By
  * hand: Evenings from → 19:30 moves the evening and closes the sheet; Work mail → Shows as it comes and back; Open tonight, just this once lifts tonight and says
- * so, and Undo puts it back. Invented data only (rule 13).
+ * so, and Undo puts it back. Week 8, A15: the help is behind the title's ⓘ, today's line and its button are one card, the
+ * held mail's line is in Work mail's, and only "Protect tonight again" is gold. Invented data only (rule 13).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -66,14 +82,36 @@ class ProtectedTimeScreensTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private val now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
+    private var now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        const val HOUR = 3_600_000L
+        /** Words only the title's ⓘ says ([ProtectedPageRules.info]). */
+        const val HELP_WORDS = "never put a task into"
+        const val MAIL_HELP_WORDS = "Security alerts"
+    }
 
-    private enum class Fill { EMPTY, ONE, MANY }
+    /** HELD: evenings from 19:00, three hours later (20:15), with a business email waiting. */
+    private enum class Fill { EMPTY, ONE, MANY, HELD }
+
+    private class Server(val service: SyncService) : SyncTransport {
+        override suspend fun push(request: PushRequest) = service.push(request)
+        override suspend fun pull(request: PullRequest) = service.pull(request)
+    }
+
+    private val serverOps = InMemoryServerOpStore()
+
+    private fun businessEmail() {
+        val clock = HlcClock("server", { now })
+        val fields = MailNeedsRules.serverFields("Business", "Sam Taylor", null, "Invoice question", "Hello", now - HOUR, 1)
+        fields.entries.forEachIndexed { i, (f, v) ->
+            serverOps.append(Op("srv$i", "hh", EntityTypes.MAIL_ITEM, MailNeedsRules.itemId("acc1", "m1"), f, v, clock.now(), emptyList(), "server"))
+        }
+    }
 
     private fun core(): MekaCore = MekaCore(
-        householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = null,
+        householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = Server(SyncService(serverOps)),
         secureRandom = Random(49), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
     )
 
@@ -84,6 +122,11 @@ class ProtectedTimeScreensTest {
             Fill.MANY -> {
                 core.setProtectedTime(true, 19 * 60, true)
                 core.setProtectedOpenToday(true)
+            }
+            Fill.HELD -> {
+                businessEmail()
+                core.setProtectedTime(true, 19 * 60, false)
+                core.syncNow()
             }
         }
     }
@@ -130,6 +173,7 @@ class ProtectedTimeScreensTest {
     private fun pane(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, shoot: Boolean = true): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
+        if (fill == Fill.HELD) now += 3 * HOUR
         val core = core()
         context.useCoreForScreens(core)
         runBlocking {
@@ -156,7 +200,7 @@ class ProtectedTimeScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "Protected time")
         val v = core.protectedView.value
-        val lines = listOfNotNull(v.summary, v.todayLine, v.mailLine, ProtectedRules.NOTE, if (v.on) ProtectedMailRules.NOTE else null)
+        val lines = listOfNotNull(v.summary, v.todayLine, v.mailLine)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.summary))
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -177,6 +221,12 @@ class ProtectedTimeScreensTest {
         }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value })
         assertTouchTargets(name)
+        // Week 8, A15: no help open on the page; today's line and its button are one card, the held mail's line is in
+        // Work mail's card; one gold thing at most.
+        listOf(HELP_WORDS, MAIL_HELP_WORDS).forEach { if (helpShown(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
+        ScreenShots.assertInCard(compose, name, PROTECTED_TODAY_TAG, listOfNotNull(v.todayLine?.let(LoneWordGlue::kept), ProtectedPageRules.action(v)))
+        ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOfNotNull(v.mailLine?.let(LoneWordGlue::kept)))
+        assertGold(name, "Protect tonight again".takeIf { fill == Fill.MANY }, quiet = "Open tonight, just this once".takeIf { v.openAction != null })
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         when (fill) {
             Fill.EMPTY -> {
@@ -196,8 +246,47 @@ class ProtectedTimeScreensTest {
                 ScreenShots.assertShows(compose, name, "Protect tonight again")
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.Lifted.EVENING.line))
             }
+            Fill.HELD -> {
+                if (v.mailLine != "Held now · 1 business email till tomorrow 07:00") fail("$name: the held mail's line reads \"${v.mailLine}\"")
+            }
         }
         return core
+    }
+
+    private fun helpShown(words: String) =
+        compose.onAllNodes(ScreenShots.plainText(words, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15 ([ProtectedPageRules]): [gold] is the page's one gold thing (null: nothing is); Close and [quiet] are in ink. */
+    private fun assertGold(name: String, gold: String?, quiet: String? = null) {
+        fun marked(on: Boolean, m: SemanticsMatcher? = null): Int {
+            val lit = SemanticsMatcher.expectValue(LitGoldKey, on)
+            return compose.onAllNodes(if (m == null) lit else lit and m, useUnmergedTree = true).fetchSemanticsNodes().size
+        }
+        val want = if (gold == null) 0 else 1
+        if (marked(true) != want) fail("$name: ${marked(true)} gold things, not $want")
+        if (gold != null && marked(true, hasAnyDescendant(hasText(gold))) != 1) fail("$name: the gold thing isn't \"$gold\"")
+        if (quiet != null && marked(false, hasAnyDescendant(hasText(quiet))) != 1) fail("$name: \"$quiet\" isn't in ink")
+        if (marked(false, hasText("Close")) != 1) fail("$name: Close isn't in ink")
+    }
+
+    /** Works by hand (week 8, A15): the ⓘ opens the help, true to the settings, and folds it away. */
+    private fun helpByHand() {
+        val name = "cover-dark-help"
+        val core = pane(name, Fill.ONE, shoot = false)
+        fun tapInfo() {
+            compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+            turns()
+        }
+        val info = ProtectedPageRules.info(core.protectedView.value)
+        tapInfo()
+        if (!helpShown(info)) fail("$name: the ⓘ didn't open the help")
+        if (!helpShown(MAIL_HELP_WORDS)) fail("$name: the help doesn't say which mail waits")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("protected", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertClocksWhole(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(info))
+        tapInfo()
+        if (helpShown(HELP_WORDS)) fail("$name: the ⓘ left the help open")
     }
 
     /**
@@ -240,10 +329,11 @@ class ProtectedTimeScreensTest {
         val lift = compose.onAllNodes(hasText("Open tonight, just this once") and hasClickAction())
         if (lift.fetchSemanticsNodes().isEmpty()) fail("$name: no Open tonight, just this once")
         lift[0].performSemanticsAction(SemanticsActions.OnClick)
-        val done = LoneWordGlue.kept(ProtectedRules.Lifted.EVENING.done)
+        val done = LoneWordGlue.kept(ProtectedRules.Lifted.EVENING.line)
         until { core.protectedView.value.openToday && onScreen(done) }
         if (!core.protectedView.value.openToday) fail("$name: Open tonight left tonight protected")
-        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.Lifted.EVENING.done))
+        ScreenShots.assertShows(compose, name, done)
+        assertGold(name, "Protect tonight again")
         // Week 5 A11: the by-hand shot shows what the taps did (19:30, tonight opened), not the one state again.
         turns()
         compose.waitForIdle()
@@ -255,12 +345,15 @@ class ProtectedTimeScreensTest {
         until { !core.protectedView.value.openToday && onScreen("Open tonight, just this once") }
         if (core.protectedView.value.openToday) fail("$name: Undo left tonight lifted")
         ScreenShots.assertShows(compose, name, "Open tonight, just this once")
+        assertGold(name, null, quiet = "Open tonight, just this once")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverHeld() { pane("cover-dark-held", Fill.HELD) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun help() { helpByHand() }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.ONE, shoot = false)) }

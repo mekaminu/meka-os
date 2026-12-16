@@ -460,8 +460,9 @@ object ProtectedMailRules {
     const val LABEL = "Work mail"
     const val ON = "Waits till morning"
     const val OFF = "Shows as it comes"
-    const val NOTE = "Emails to the Business account wait while it's protected and come back at 07:00 on your next " +
-        "day that isn't. Security alerts and replies you've started still show."
+    /** Which mail waits, in the title's ⓘ ([ProtectedPageRules.info]). */
+    const val NOTE = "Emails to your Business account wait through protected time and come back at 07:00 on your next " +
+        "day that isn't protected. Security alerts and replies you've started still show."
 
     /** An email that waits: the business account's, not a security alert or a note to self, and no reply of his on the way or failed. */
     fun holdable(i: MailItem): Boolean =

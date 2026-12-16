@@ -3616,6 +3616,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Slice 5: the brief's and the week ahead's lines are plain optional Strings on their views.
         XCTAssertNil(MorningBriefView.companion.EMPTY.protectedLine)
         XCTAssertNil(WeekAheadView.companion.EMPTY.protectedLine)
+        // Week 8, A15: the help is behind the ⓘ, and only protecting tonight again is gold.
+        let page = ProtectedPageRules.shared
+        let off = ProtectedView.companion.EMPTY
+        XCTAssertTrue(page.info(v: off).hasPrefix(rules.NOTE))
+        XCTAssertTrue(page.info(v: off).hasSuffix(page.MAIL_LATER))
+        XCTAssertNil(page.action(v: off))
+        XCTAssertFalse(page.actionIsGold(v: off))
     }
 
     func testReflectAnswersReachSwift() {

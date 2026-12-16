@@ -13,38 +13,27 @@ import SwiftUI
 /// once; it cross-fades to "Protect tonight again" (week 5 A8: verbs; today's line is in the text colour). Only a Bool
 /// crosses to the core.
 /// Quality gate slice 49: the sheet's lines keep their last words and dots together (LoneWordGlue), like the Fold's.
+/// Found and fixing, week 8, A15 (`ProtectedPageRules`, as the Fold's): the two open paragraphs are behind the title's ⓘ,
+/// today's line and its button are one card, and only "Protect tonight again" is gold, while he has opened it.
 struct ProtectedTimeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
+    @State private var infoOpen = false
+    private var page: ProtectedPageRules { ProtectedPageRules.shared }
 
     var body: some View {
         let v = model.protectedTime ?? ProtectedView.companion.EMPTY
-        let rules = ProtectedRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Protected time").font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(title: page.TITLE, info: page.info(v: v), palette: palette, infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             Text(LoneWordGlue.shared.kept(line: v.summary)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                 .staggeredAppear(1)
-            if let today = v.todayLine {
-                Text(LoneWordGlue.shared.kept(line: today)).font(MekaType.caption).foregroundStyle(palette.textPrimary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: today)
-                    .transition(.opacity)
-            }
-            if let action = v.openAction ?? v.undoAction {
-                let open = !v.openToday
-                Button(action) { model.setProtectedOpenToday(open: open) }
-                    .buttonStyle(.plain)
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: action)
-                    .transition(.opacity)
-            }
+            if let today = v.todayLine { todayCard(v, line: today) }
             // Walk-through week 5, A17: each choice is one menu saying what's chosen ("Evenings from: 19:00"), as the
             // Fold's row and sheet, not a row of chips.
             let choices = ProtectedChoiceRules.shared
@@ -63,23 +52,16 @@ struct ProtectedTimeSheet: View {
             .staggeredAppear(3)
             if v.on {
                 // Slice 3: work mail waits until morning.
-                let mail = ProtectedMailRules.shared
                 menu(choices.mailSheet(v: v)) { name in
                     if let hold = choices.mailNamed(name: name) { model.setProtectedMail(hold: hold.boolValue) }
                 }
                 if let held = v.mailLine {
-                    Text(LoneWordGlue.shared.kept(line: held)).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(LoneWordGlue.shared.kept(line: held)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: held)
                         .transition(.opacity)
                 }
-                Text(LoneWordGlue.shared.kept(line: mail.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(LoneWordGlue.shared.kept(line: rules.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, MekaSpace.xs)
-                .staggeredAppear(6)
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -93,6 +75,33 @@ struct ProtectedTimeSheet: View {
         .padding(MekaSpace.l)
         .frame(width: 560)
         .background(palette.surface)
+    }
+
+    /// How today stands, and the button that opens it just this once or protects it again (slice 4), in one card.
+    private func todayCard(_ v: ProtectedView, line: String) -> some View {
+        let open = !v.openToday
+        let gold = page.actionIsGold(v: v)
+        return VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
+            if let action = page.action(v: v) {
+                Button(action) { model.setProtectedOpenToday(open: open) }
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(gold ? palette.accent : palette.surface, in: Capsule())
+                    .contentTransition(.opacity)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: action)
+            }
+        }
+        .padding(MekaSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+        .transition(.opacity)
     }
 
     /// A choice as one menu: the sheet's title, the lit choice shown, a pick passes its name back.
