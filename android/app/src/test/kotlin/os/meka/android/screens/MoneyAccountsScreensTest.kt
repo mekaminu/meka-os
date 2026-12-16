@@ -236,6 +236,15 @@ class MoneyAccountsScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-accounts-data-sheet")
         // Week 8, A15: one gold thing on the sheet, Done until the account is named, then Import.
         assertDataSheetGold("cover-dark-accounts-data-sheet", "money-more-sheet-done", inInk = 2)
+        // Walk-through week 5 A14: no developer copy, and the account hint sits on one line in its field.
+        for (w in listOf("server", "its key")) if (showsText(w)) fail("the import sheet still says \"$w\"")
+        val hint = compose.onAllNodes(ScreenShots.plainText(MoneyRules.ACCOUNT_HINT, substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().first().boundsInRoot
+        assertTrue(hint.height < 30f * compose.density.density, "the account hint wraps (${hint.height} px tall)")
+        // Walk-through A26: the sheet stops short of the screen's top edge.
+        val sheetTop = compose.onNodeWithTag("money-more-sheet").fetchSemanticsNode().boundsInRoot.top
+        assertTrue(sheetTop >= 16f, "the money data sheet sits against the top edge (top $sheetTop)")
+        // Named (after the hint's check, which needs the field empty): Import takes the gold.
         val field = compose.onNode(hasSetTextAction().and(hasAnyAncestor(hasTestTag("money-more-sheet"))), useUnmergedTree = true)
         field.performTextInput("Joint account")
         settle()
@@ -245,14 +254,6 @@ class MoneyAccountsScreensTest {
         assertEquals("Joint account", field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text, "the keyboard's Done cleared the account's name")
         assertDataSheetGold("cover-dark-accounts-data-sheet-named", "money-import-file", inInk = 2)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-accounts-data-sheet-named"))
-        // Walk-through week 5 A14: no developer copy, and the account hint sits on one line in its field.
-        for (w in listOf("server", "its key")) if (showsText(w)) fail("the import sheet still says \"$w\"")
-        val hint = compose.onAllNodes(ScreenShots.plainText(MoneyRules.ACCOUNT_HINT, substring = true), useUnmergedTree = true)
-            .fetchSemanticsNodes().first().boundsInRoot
-        assertTrue(hint.height < 30f * compose.density.density, "the account hint wraps (${hint.height} px tall)")
-        // Walk-through A26: the sheet stops short of the screen's top edge.
-        val sheetTop = compose.onNodeWithTag("money-more-sheet").fetchSemanticsNode().boundsInRoot.top
-        assertTrue(sheetTop >= 16f, "the money data sheet sits against the top edge (top $sheetTop)")
         // Delete all asks first, and Cancel keeps everything.
         tap("money-delete-all")
         assertTrue(showsText(MoneyRules.DELETE_ASK), "Delete all didn't ask first")
