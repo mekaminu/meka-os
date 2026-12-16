@@ -49,6 +49,7 @@ import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.LeaveGold
 import os.meka.core.domain.LeavePageRules
 import os.meka.core.domain.LeaveRules
+import os.meka.core.domain.LeaveView
 import os.meka.core.facade.MekaCore
 
 /** The pane's own list, for the hand tests' bounded scrolls (quality gate (3)). */
@@ -94,8 +95,10 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
     val saidColor by animateColorAsState(
         if (refused) leaveWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "leave-said",
     )
-    fun settings(days: Int, month: Int) {
+    // Each step starts from what's kept now, not from what was last drawn, so a quick second tap never steps from the old value.
+    fun settings(step: (LeaveView) -> Pair<Int, Int>) {
         haptics.tick()
+        val (days, month) = step(core.leaveView.value)
         scope.launch { runCatching { core.setLeaveAllowance(days, month) } }
     }
 
@@ -237,13 +240,13 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                 isAllowance -> {
                     Stepper(
                         LeavePageRules.DAYS_A_YEAR, LeaveRules.daysWord(v.allowance),
-                        less = { settings((v.allowance - 1).coerceAtLeast(LeaveRules.MIN_ALLOWANCE), v.yearStartMonth) },
-                        more = { settings((v.allowance + 1).coerceAtMost(LeaveRules.MAX_ALLOWANCE), v.yearStartMonth) },
+                        less = { settings { (it.allowance - 1).coerceAtLeast(LeaveRules.MIN_ALLOWANCE) to it.yearStartMonth } },
+                        more = { settings { (it.allowance + 1).coerceAtMost(LeaveRules.MAX_ALLOWANCE) to it.yearStartMonth } },
                     )
                     Stepper(
                         LeavePageRules.YEAR_STARTS, LeavePageRules.yearStartLabel(v.yearStartMonth),
-                        less = { settings(v.allowance, LeavePageRules.monthBefore(v.yearStartMonth)) },
-                        more = { settings(v.allowance, LeavePageRules.monthAfter(v.yearStartMonth)) },
+                        less = { settings { it.allowance to LeavePageRules.monthBefore(it.yearStartMonth) } },
+                        more = { settings { it.allowance to LeavePageRules.monthAfter(it.yearStartMonth) } },
                     )
                     Text(v.allowanceLine, style = MekaType.caption, color = Meka.colors.textTertiary)
                 }
