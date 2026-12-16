@@ -413,7 +413,15 @@ class NeedsYouMailScreensTest {
         assertTouchTargets(name)
 
         tap(name, MailNeedsRules.DONE, hasContentDescription(spokenDone(core, lunch)))
-        until { !onCard(core, lunch) }
+        // Flaked on CI (run 49727204749): the undo bar stays 5 s, and [until]'s settle and the reshoot spend 4 of them, so a
+        // slow core let it go before it was checked. This waits in real time, a frame at a time (2.6 s of the clock at most).
+        fun undoBar() = compose.onAllNodesWithTag(os.meka.android.calendar.UNDO_BAR_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        var waited = 0
+        while ((onCard(core, lunch) || !undoBar()) && waited++ < 160) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(25)
+            compose.mainClock.advanceTimeBy(16)
+        }
         if (onCard(core, lunch)) fail("$name: Done left \"Are you free for lunch on Friday?\" on From your mail")
         // Walk-through 2026-11-15 A12 ("needs-you mail-by-hand = mail"): the shot was cover-dark-mail's opening screen;
         // it is taken again once Done has taken the first email off the card.
