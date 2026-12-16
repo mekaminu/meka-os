@@ -285,6 +285,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money-plan-goals-unfolded.png](docs/screens/fold/money-plan-goals-unfolded.png)
 - [fold/money-plan-save-cover.png](docs/screens/fold/money-plan-save-cover.png)
 - [fold/money/cover-dark-account-sheet.png](docs/screens/fold/money/cover-dark-account-sheet.png)
+- [fold/money/cover-dark-accounts-data-sheet-named.png](docs/screens/fold/money/cover-dark-accounts-data-sheet-named.png)
 - [fold/money/cover-dark-accounts-data-sheet.png](docs/screens/fold/money/cover-dark-accounts-data-sheet.png)
 - [fold/money/cover-dark-accounts-layout.png](docs/screens/fold/money/cover-dark-accounts-layout.png)
 - [fold/money/cover-dark-accounts-more.png](docs/screens/fold/money/cover-dark-accounts-more.png)
