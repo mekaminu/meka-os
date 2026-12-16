@@ -1047,6 +1047,17 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(VoicePickerRules.shared.sampleLine(words: VoicePickerRules.shared.SAMPLE), VoicePickerRules.shared.SAMPLE_STOCK)
     }
 
+    /// Week 8, A15: Notifications says its rule once, behind the ⓘ, true to the settings; only Turn on is gold.
+    func testNotificationsPageReachesSwift() {
+        let page = NotificationsPageRules.shared
+        let info = page.info(settings: nil, mac: true)
+        XCTAssertTrue(info.contains("so quiet in between is normal"))
+        XCTAssertTrue(info.contains(NotifyRules.shared.quietNote(digestsOn: true)))
+        XCTAssertTrue(info.contains(page.DIGEST_IS))
+        XCTAssertTrue(page.ALLOW_IS_GOLD)
+        XCTAssertFalse(page.TEST_IS_GOLD)
+    }
+
     /// Week 8, A15: Obi's voice keeps its help behind the ⓘ and one gold thing; the Mac's Live card says what goes to Google.
     func testVoicePageReachesSwift() {
         let page = VoicePageRules.shared

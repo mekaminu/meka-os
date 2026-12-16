@@ -24,10 +24,10 @@ object VoicePageRules {
     /** Why another voice speaks, or no English voice being installed: amber, never gold. */
     const val WARNING_IS_GOLD = false
 
-    /** The title's ⓘ. */
+    /** The title's ⓘ; "▶ Sample" is held together, so "▶" never ends a line. */
     fun info(mac: Boolean): String {
         val device = if (mac) "Mac" else "phone"
-        return "${VoicePickerRules.INTRO} ▶ Sample reads the start of today's brief, or a stock line until it's ready. " +
+        return "${VoicePickerRules.INTRO} ▶\u00A0Sample reads the start of today's brief, or a stock line until it's ready. " +
             "This $device's own voices speak when Obi's can't be reached; their speed and pitch are kept on this $device only. " +
             "Speed, at the foot, holds times, never what you said. ${VoicePickerRules.help(mac)}"
     }

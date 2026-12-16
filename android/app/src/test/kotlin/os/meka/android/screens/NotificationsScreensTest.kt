@@ -36,12 +36,15 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.android.notify.NotificationsPane
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DeviceAlerts
 import os.meka.core.domain.NoticeSource
 import os.meka.core.domain.NoticeTier
 import os.meka.core.domain.NotificationSettings
+import os.meka.core.domain.NotificationsPageRules
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.NotifyRules
 import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.NotifyQuietChoiceRules
@@ -73,7 +76,11 @@ class NotificationsScreensTest {
 
     private val now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        /** Words only the title's ⓘ says ([NotificationsPageRules.info]). */
+        const val HELP_WORDS = "A digest is one quiet round-up"
+    }
 
     private enum class Fill { EMPTY, ONE, MANY }
 
@@ -187,8 +194,13 @@ class NotificationsScreensTest {
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val p = core.notificationPreview.value
         val s = core.notificationSettings.value
-        val lines = listOfNotNull(NotifyQuietChoiceRules.pageLine(p), p.digestLine, p.explainLine.ifEmpty { null }, NotifyRules.DIGEST_NOTE, NotifyRules.TIER_NOTE)
+        val lines = listOfNotNull(NotifyQuietChoiceRules.pageLine(p), p.digestLine)
         lines.forEach { if (!onScreen(it)) fail("$name: \"$it\" isn't on screen") }
+        // Week 8, A15 ("three versions of the same rule"): the rule is said once, behind the ⓘ.
+        listOf(p.explainLine, NotificationsPageRules.DIGEST_IS, NotificationsPageRules.kinds(s.digestsOn), NotificationsPageRules.SAFETY, HELP_WORDS)
+            .forEach { if (onScreen(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
+        ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(if (allowed) "Send a test" else "Allow notifications"))
+        assertGold(name, allowed)
         // Walk-through week 6, A17 (g5b 5): the quiet hours are said once, by their row: not under the title (only while
         // they hold, "Quiet until …"), not by a heading over the row, not by open From / Until steppers under it.
         if (!p.quietNow && onScreen(p.quietLine)) fail("$name: \"${p.quietLine}\" under the title repeats the quiet hours' row")
@@ -253,6 +265,37 @@ class NotificationsScreensTest {
             }
         }
         return core
+    }
+
+    /** Week 8, A15: Allow notifications is the one gold thing while the system blocks Navilife, else nothing; Close and Send a test are in ink. */
+    private fun assertGold(name: String, allowed: Boolean) {
+        fun marked(gold: Boolean, m: SemanticsMatcher? = null): Int {
+            val lit = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold)
+            return compose.onAllNodes(if (m == null) lit else lit and m, useUnmergedTree = true).fetchSemanticsNodes().size
+        }
+        val want = if (allowed) 0 else 1
+        if (marked(true) != want) fail("$name: ${marked(true)} gold things, not $want")
+        if (marked(true, androidx.compose.ui.test.hasAnyDescendant(hasText("Allow notifications"))) != want) fail("$name: the gold thing isn't Allow notifications")
+        if (marked(false, hasText("Close")) != 1) fail("$name: Close isn't in ink")
+        if (allowed && marked(false, androidx.compose.ui.test.hasAnyDescendant(hasText("Send a test"))) != 1) fail("$name: Send a test isn't in ink")
+    }
+
+    /** Works by hand (week 8, A15): the ⓘ opens the help, true to the settings, and folds it away. */
+    private fun helpByHand() {
+        val name = "cover-dark-help"
+        val core = pane(name, Fill.ONE)
+        fun tapInfo() {
+            compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+            turns()
+        }
+        val info = NotificationsPageRules.info(core.notificationSettings.value, mac = false)
+        tapInfo()
+        if (!onScreen(info)) fail("$name: the ⓘ didn't open the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("notifications", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(info))
+        tapInfo()
+        if (onScreen(HELP_WORDS)) fail("$name: the ⓘ left the help open")
     }
 
     /** Works by hand: quiet hours on; Until 15 minutes later; the midday digest off; Morning brief moved to Digest. */
@@ -354,5 +397,6 @@ class NotificationsScreensTest {
     }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun help() { helpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.EMPTY)) }
 }

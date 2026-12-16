@@ -1307,9 +1307,9 @@ object NotifyRules {
     /** Quiet hours' switch row: "21:30–06:45" beside the On pill (walk-through A29: it read "On · …" beside "On"), else [QUIET_OFF]. */
     fun quietRow(enabled: Boolean, summary: String): String = if (enabled) summary else QUIET_OFF
     /**
-     * The note under quiet hours' times, true to the governor: with digests on, a heads-up in quiet hours rides in the
-     * next digest; with them off (found and fixing week 5, A8: it promised "the next digest" with both off) heads-ups and
-     * decisions wait until quiet hours end. Critical things post either way.
+     * What quiet hours hold back, said in the Mac's ⓘ ([NotificationsPageRules]), true to the governor: with digests on,
+     * a heads-up in quiet hours rides in the next digest; with them off (found and fixing week 5, A8: it promised "the
+     * next digest" with both off) heads-ups and decisions wait until quiet hours end. Critical things post either way.
      */
     fun quietNote(digestsOn: Boolean): String =
         if (digestsOn) "Heads-ups that fall in quiet hours wait for the next digest, decisions until quiet hours end. Only critical things come through."
@@ -1324,9 +1324,6 @@ object NotifyRules {
         phoneOff -> "This phone is set to Off below, so Navilife posts nothing here."
         else -> null
     }
-    const val DIGEST_NOTE = "One quiet round-up of what's due: renewals, things to chase, decisions to review, overdue tasks."
-    const val TIER_NOTE = "Heads-up: a notification at the time. Digest: in the midday or evening round-up. App only: never a " +
-        "notification. Nothing here sends anything for you."
     const val MIDDAY = NotificationSettings.MIDDAY
     const val EVENING = NotificationSettings.EVENING
     /** The sources the settings sheet lists (approvals aren't adjustable, so they aren't listed). */

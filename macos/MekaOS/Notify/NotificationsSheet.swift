@@ -3,12 +3,17 @@ import SwiftUI
 
 /// Notification settings on the Mac (governor v1): what this Mac posts, quiet hours, the two digests and which tier
 /// each kind of notice uses. Quiet hours, digests and tiers sync with the Fold; "This Mac" is this Mac's own.
-/// Motion: sections stagger in; the quiet-hour times unfold when turned on; the preview lines cross-fade.
+/// Motion: sections stagger in; the quiet-hour times unfold when turned on; the preview lines cross-fade; the ⓘ's words
+/// unfold on the expand spring.
+/// Found and fixing, week 8, A15 (`NotificationsPageRules`, as the Fold's): the rule the sheet said in four paragraphs is
+/// behind the title's ⓘ, and Turn on, while macOS blocks Navilife, is the one gold thing.
 struct NotificationsSheet: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
+    @State private var infoOpen = false
+    private var page: NotificationsPageRules { NotificationsPageRules.shared }
 
     private static let step = 15
     private static let devices: [DeviceAlerts] =
@@ -51,7 +56,9 @@ struct NotificationsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Notifications").font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(title: page.TITLE, info: page.info(settings: model.notifySettings, mac: true), palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // Walk-through week 6, A17 (g5b 5): the quiet hours' row says their times; up here only "Quiet until 06:45".
                 if let quiet = model.notifyPreview.flatMap({ quietChoices.pageLine(preview: $0) }) {
@@ -61,13 +68,6 @@ struct NotificationsSheet: View {
             }
             .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             .staggeredAppear(0)
-            // Notifications never seen, slice 3: why silence between digests isn't broken.
-            if let explain = model.notifyPreview?.explainLine, !explain.isEmpty {
-                Text(LoneWordGlue.shared.kept(line: explain)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .staggeredAppear(0)
-            }
 
             // Notifications never seen, the Mac's half: say plainly when nothing can reach this Mac.
             if let off = MacNotifyRules.shared.offLine(allowed: model.notificationsAllowed, macOff: model.macAlerts == .off) {
@@ -77,6 +77,12 @@ struct NotificationsSheet: View {
                     Spacer(minLength: 0)
                     if !model.notificationsAllowed {
                         Button("Turn on") { model.turnOnNotifications() }
+                            .buttonStyle(MekaPressStyle())
+                            .font(MekaType.itemMeta)
+                            .foregroundStyle(page.ALLOW_IS_GOLD ? palette.onAccent : palette.textPrimary)
+                            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                            .background(page.ALLOW_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
+                            .accessibilityLabel("Turn on notifications")
                     }
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -125,9 +131,6 @@ struct NotificationsSheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     stepper("From", value: quietStart) { model.setQuietHours(enabled: true, start: $0, end: quietEnd) }
                     stepper("Until", value: quietEnd) { model.setQuietHours(enabled: true, start: quietStart, end: $0) }
-                    Text(LoneWordGlue.shared.kept(line: NotifyRules.shared.quietNote(digestsOn: model.notifySettings?.digestsOn ?? true)))
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
@@ -141,9 +144,6 @@ struct NotificationsSheet: View {
                 }
             }
             .staggeredAppear(3)
-            Text(LoneWordGlue.shared.kept(line: NotifyRules.shared.DIGEST_NOTE))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
 
             section("WHAT GOES WHERE", 4)
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -167,10 +167,6 @@ struct NotificationsSheet: View {
                 }
             }
             .staggeredAppear(4)
-
-            Text(LoneWordGlue.shared.kept(line: NotifyRules.shared.TIER_NOTE))
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
 
             HStack {
                 Spacer()

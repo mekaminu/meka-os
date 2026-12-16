@@ -1,7 +1,5 @@
 package os.meka.android.notify
 
-import os.meka.android.designsystem.lightCardEdge
-
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -14,7 +12,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,20 +36,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import os.meka.android.MekaApplication
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
-import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -65,6 +63,7 @@ import os.meka.core.domain.LocalClock
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.NoticeSource
 import os.meka.core.domain.NotificationSettings
+import os.meka.core.domain.NotificationsPageRules
 import os.meka.core.domain.NotifyQuietChoiceRules
 import os.meka.core.domain.NotifyRules
 import os.meka.core.domain.NotifyTestRules
@@ -84,6 +83,10 @@ private const val STEP_MINUTES = 15
  * sheet when On is chosen there (week 6, A17: they were open on the page under a heading repeating the row); the
  * "what happens next" lines cross-fade as settings change. Reduced motion: cross-fades only.
  *
+ * Found and fixing, week 8, A15 ([NotificationsPageRules]): the rule the page said in three paragraphs is behind the
+ * title's ⓘ (its words unfold on the expand spring, tick haptic); Allow, Send a test and what the test came to sit in the
+ * Alerts card, Allow being the page's one gold thing.
+ *
  * Quality gate slice 57: the chips wrap onto new lines instead of scrolling off the cover screen's edge; every chip,
  * switch row and − / + answers a 48 dp touch; the pane's lines keep their last words and dots together ([LoneWordGlue]).
  */
@@ -96,6 +99,7 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
     val device by governor.device.collectAsState()
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(WorkAlerts.canPost(context)) }
     LaunchedEffect(Unit) {
@@ -110,10 +114,14 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         Modifier.fillMaxSize().testTag("notifications-pane").verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        Text("Notifications", style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NOTIFICATIONS)).appear(rememberAppearance(0)))
+        Text("Close", style = MekaType.itemMeta, color = if (NotificationsPageRules.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = NotificationsPageRules.CLOSE_IS_GOLD })
+        // Week 8, A15: the rule the page said three times is said once, behind the title's ⓘ.
+        LifePageHeader(
+            NotificationsPageRules.TITLE, NotificationsPageRules.info(settings, mac = false), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NOTIFICATIONS)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
         Column(Modifier.appear(rememberAppearance(0))) {
             // Walk-through week 6, A17 (g5b 5): the quiet hours' row says their times; up here only "Quiet until 06:45".
             val quietLine = NotifyQuietChoiceRules.pageLine(preview)
@@ -126,12 +134,6 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
             }
             Crossfade(preview.digestLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "digest-line") {
                 Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-            }
-            // Slice 3: why silence between digests isn't broken.
-            if (preview.explainLine.isNotEmpty()) {
-                Crossfade(preview.explainLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "explain-line") {
-                    Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xxs))
-                }
             }
         }
 
@@ -150,16 +152,6 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         Label("This phone", 1)
         // Walk-through week 5, A17: no open chip rows on a page; one row says what's chosen and opens the choices.
         var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
-        NotifyChoiceRowView(NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1))) { sheetFor = DEVICE_SHEET }
-        if (!allowed && device != DeviceAlerts.OFF) {
-            PillButton("Allow notifications") {
-                if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else runCatching {
-                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                }
-            }
-        }
-
         // Send a test (slice 2): a local notification and a push through MEKA's server, each with what came of it.
         val testRun by NotifyTester.run.collectAsState()
         var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -170,29 +162,44 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         // Walk-through week 6, A13 (g5b 1): Send a test only when a test can arrive, so Allow is the one gold action while
         // the system blocks Navilife and nothing is offered under "posts nothing here".
         val canTest = NotifyRules.canSendTest(allowed, device == DeviceAlerts.OFF)
-        if (canTest) PillButton(if (testRun == null || testView?.done == true) "Send a test" else "Sending a test…") {
-            if (testRun == null || testView?.done == true) {
-                haptics.tick(); nowMs = System.currentTimeMillis()
-                NotifyTester.start(context.applicationContext as MekaApplication)
+        val canAllow = !allowed && device != DeviceAlerts.OFF
+        // Week 8, A15: what to do about this phone's alerts, and what a test came to, sit in the Alerts card; Allow is the
+        // page's one gold thing, Send a test is in ink.
+        val under: @Composable () -> Unit = {
+            if (canAllow) CardPill("Allow notifications", NotificationsPageRules.ALLOW_IS_GOLD) {
+                if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else runCatching {
+                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                }
             }
-        }
-        AnimatedVisibility(
-            canTest && testView != null,
-            enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
-            exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
-        ) {
-            Column(Modifier.padding(top = MekaSpace.xxs)) {
-                testView?.let { v ->
-                    Crossfade(v.localLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "test-local") {
-                        Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = testColor(v.localOk))
+            if (canTest) CardPill(if (testRun == null || testView?.done == true) "Send a test" else "Sending a test…", NotificationsPageRules.TEST_IS_GOLD) {
+                if (testRun == null || testView?.done == true) {
+                    haptics.tick(); nowMs = System.currentTimeMillis()
+                    NotifyTester.start(context.applicationContext as MekaApplication)
+                }
+            }
+            AnimatedVisibility(
+                canTest && testView != null,
+                enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
+                exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
+            ) {
+                Column {
+                    testView?.let { v ->
+                        Crossfade(v.localLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "test-local") {
+                            Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = testColor(v.localOk))
+                        }
+                        Crossfade(v.pushLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "test-push") {
+                            Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = testColor(v.pushOk))
+                        }
+                        v.hint?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                     }
-                    Crossfade(v.pushLine, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "test-push") {
-                        Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = testColor(v.pushOk))
-                    }
-                    v.hint?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 }
             }
         }
+        NotifyChoiceRowView(
+            NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1)),
+            under = under.takeIf { canAllow || canTest },
+        ) { sheetFor = DEVICE_SHEET }
 
         Spacer(Modifier.height(MekaSpace.m))
         // Walk-through week 5, A17: the switch is a card row ("Quiet hours" · "22:00–07:00" ›) opening On · Off.
@@ -207,7 +214,6 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
                 sheetFor = DIGEST_SHEET + minute
             }
         }
-        Text(LoneWordGlue.kept(NotifyRules.DIGEST_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
 
         Spacer(Modifier.height(MekaSpace.m))
         Label("What goes where", 4)
@@ -216,7 +222,6 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
                 NotifyChoiceRowView(NotifyRules.tierRow(settings, source)) { sheetFor = source.name }
             }
         }
-        Text(LoneWordGlue.kept(NotifyRules.TIER_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
         Spacer(Modifier.height(MekaSpace.xl))
 
         when (val open = sheetFor) {
@@ -294,11 +299,11 @@ private fun TimeStepper(label: String, minute: Int, onChange: (Int) -> Unit) {
     }
 }
 
+/** A button inside the Alerts card: filled gold where the page's rules say so, else a quiet pill in ink. */
 @Composable
-private fun PillButton(label: String, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.itemTitle, color = Meka.colors.accent,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .clickable(role = Role.Button) { onClick() }.minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+private fun CardPill(label: String, gold: Boolean, onClick: () -> Unit) {
+    TouchPill(
+        label, if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
+        Modifier.semantics { litGold = gold }, onClick = onClick,
     )
 }
