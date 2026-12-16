@@ -574,6 +574,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/study/inner-dark-course.png](docs/screens/fold/study/inner-dark-course.png)
 - [fold/talk/cover-dark-by-hand.png](docs/screens/fold/talk/cover-dark-by-hand.png)
 - [fold/talk/cover-dark-changed.png](docs/screens/fold/talk/cover-dark-changed.png)
+- [fold/talk/cover-dark-help.png](docs/screens/fold/talk/cover-dark-help.png)
+- [fold/talk/cover-dark-open-sheet.png](docs/screens/fold/talk/cover-dark-open-sheet.png)
 - [fold/talk/cover-dark.png](docs/screens/fold/talk/cover-dark.png)
 - [fold/talk/cover-light.png](docs/screens/fold/talk/cover-light.png)
 - [fold/talk/inner-dark.png](docs/screens/fold/talk/inner-dark.png)
