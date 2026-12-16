@@ -1,6 +1,14 @@
 package os.meka.android.screens
 
+import android.net.Uri
 import android.os.Looper
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import java.io.ByteArrayOutputStream
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +53,7 @@ import os.meka.core.domain.DocumentRules
 import os.meka.core.domain.DatabaseProtectionRules
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.VaultPage
+import os.meka.core.domain.YourDataPageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.facade.MekaCore
 import os.meka.core.sync.InMemoryReplicaStore
@@ -79,6 +88,16 @@ class VaultScreensTest {
 
     private companion object { const val SETTLE_MS = 3_000L }
 
+    /** Android's own save screen, answering at once with [saveTo] (nothing picked while it is null). */
+    private var saveTo: Uri? = null
+    private val saveScreen = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, saveTo)
+            }
+        }
+    }
+
     private enum class Place(val area: String, val title: String) { VAULT("vault", "Vault"), YOUR_DATA("your-data", "Your data") }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -102,11 +121,13 @@ class VaultScreensTest {
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            MekaTheme {
-                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
-                    when (place) {
-                        Place.VAULT -> YourData(core, onClose = {}, vaultLine = DocumentRules.VAULT_LINE)
-                        Place.YOUR_DATA -> YourData(core, onClose = {})
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides saveScreen) {
+                MekaTheme {
+                    Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
+                        when (place) {
+                            Place.VAULT -> YourData(core, onClose = {}, vaultLine = DocumentRules.VAULT_LINE)
+                            Place.YOUR_DATA -> YourData(core, onClose = {})
+                        }
                     }
                 }
             }
@@ -116,8 +137,8 @@ class VaultScreensTest {
         // The export's count comes from the core's own thread (a LaunchedEffect), so wait for it in real time too.
         val summary = runBlocking { core.exportSummary() }
         // Walk-through 2026-12-13 A12 (g13b 1): with nothing kept one line says so, not a count under what exports.
-        val lead = LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary))
-        val waitFor = if (DataExport.showsCount(summary)) summary.totalLine else lead
+        val lead = YourDataPageRules.lead(summary)?.let { LoneWordGlue.kept(it) }
+        val waitFor = lead ?: summary.totalLine
         var n = 0
         while (compose.onAllNodes(hasText(waitFor), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() && n++ < 80) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -135,12 +156,12 @@ class VaultScreensTest {
         ScreenShots.assertShows(compose, name, place.title)
         // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
-        ScreenShots.assertShows(compose, name, lead)
+        lead?.let { ScreenShots.assertShows(compose, name, it) }
         if ("documents" !in DataExport.intro(DataExport.PHONE)) fail("$name: the export's line doesn't name documents")
         val shown = ScreenShots.texts(compose)
         if (shown.any { "when the Vault lands" in DateGlue.plain(it) }) fail("$name: the export still waits on the Vault")
         if (DataExport.showsCount(summary)) ScreenShots.assertShows(compose, name, summary.totalLine)
-        else if (shown.any { DateGlue.plain(it) == summary.totalLine || "Everything on this" in DateGlue.plain(it) }) fail("$name: nothing to export said twice")
+        else if (shown.any { DateGlue.plain(it) == summary.totalLine || "1 item" == DateGlue.plain(it) }) fail("$name: nothing to export said twice")
         // Week 8, A13: what it saves, the count and the button are one card.
         ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
             listOfNotNull(lead, summary.totalLine.takeIf { DataExport.showsCount(summary) }, DataExport.EXPORT_BUTTON))
@@ -166,8 +187,60 @@ class VaultScreensTest {
             if (fill == Fill.MANY && v.rows.size != 6) fail("$name: ${v.rows.size} rows for six documents")
             if (fill == Fill.MANY && v.rows.none { it.statusLit }) fail("$name: the licence running out next month isn't lit")
             assertGoldOnlyOnAdd(name, atLeast = if (fill == Fill.MANY) 2 else 1)
+        } else {
+            assertYourDataPage(name, gold = if (summary.total > 0) 1 else 0)
         }
         return core
+    }
+
+    /**
+     * Week 8, A15: Your data in the shared page shape: no second name over its card, no small print under the button, no
+     * + Add, its help behind the title's ⓘ, and [gold] gold things: Export everything, or none with nothing to export.
+     */
+    private fun assertYourDataPage(name: String, gold: Int) {
+        ScreenShots.assertShows(compose, name, VaultPage.CLOSE)
+        val shown = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+        if ("EXPORT EVERYTHING" in shown) fail("$name: the page names itself twice")
+        if (shown.any { LifePageRules.ADD in it }) fail("$name: + Add with nothing to add here")
+        val help = listOf(DataExport.intro(DataExport.PHONE), VaultPage.EXPORT_FILE, DatabaseProtectionRules.PHONE_LINE).map { DateGlue.plain(it) }
+        help.firstOrNull { h -> shown.any { h in it } }?.let { fail("$name: \"$it\" still on the page") }
+        fun lit(v: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, v), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        if (lit(true) != gold) fail("$name: ${lit(true)} gold things on Your data, not $gold")
+        if (lit(true) + lit(false) < 2) fail("$name: Close and the export aren't both checked for gold")
+    }
+
+    /** Export everything by hand: the file is written where he picked, its line says so, and nothing on the page is gold after. */
+    private fun exportByHand(name: String) {
+        val uri = Uri.parse("content://shots/meka-export.json")
+        val written = ByteArrayOutputStream()
+        Shadows.shadowOf(ApplicationProvider.getApplicationContext<ShotApplication>().contentResolver).registerOutputStream(uri, written)
+        saveTo = uri
+        compose.onNodeWithText(DataExport.EXPORT_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
+        fun saved() = ScreenShots.texts(compose).any { DateGlue.plain(it).startsWith("Saved meka-export-") }
+        until { saved() }
+        if (!saved()) fail("$name: nothing says the file was saved")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("your-data", name))
+        if (DataExport.FORMAT !in written.toString()) fail("$name: the file picked holds no export")
+        ScreenShots.assertShows(compose, name, YourDataPageRules.AGAIN)
+        ScreenShots.assertNoBrokenWords(compose, name)
+        assertYourDataPage(name, gold = 0)
+    }
+
+    /** The ⓘ by hand: the whole of the help unfolds under the title, shot open, and folds away again. */
+    private fun yourDataHelpByHand(name: String) {
+        val info = compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction(), useUnmergedTree = true)
+        if (info.fetchSemanticsNodes().size != 1) fail("$name: no ⓘ by Your data's title")
+        val words = LifePageRules.shown(YourDataPageRules.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE))
+        fun open() = compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        info[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { open() }
+        if (!open()) fail("$name: the ⓘ doesn't unfold the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("your-data", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        info[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { !open() }
+        if (open()) fail("$name: the ⓘ's help stayed open")
     }
 
     /**
@@ -182,14 +255,14 @@ class VaultScreensTest {
         }
         val shown = ScreenShots.texts(compose)
         val gone = listOf(DocumentRules.ADD_ROW, DocumentRules.ADD_ANOTHER_ROW, DocumentRules.VAULT_LINE, DocumentRules.NOTE,
-            VaultPage.EXPORT_FILE, DatabaseProtectionRules.PHONE_LINE)
+            DataExport.intro(DataExport.PHONE), VaultPage.EXPORT_FILE, DatabaseProtectionRules.PHONE_LINE)
         gone.firstOrNull { g -> shown.any { DateGlue.plain(g) in DateGlue.plain(it) } }?.let { fail("$name: \"$it\" still on the page") }
         if (shown.any { "encrypted" in it }) fail("$name: the page says \"encrypted\" outside its ⓘ")
         val info = compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction(), useUnmergedTree = true)
         if (info.fetchSemanticsNodes().size != 1) fail("$name: no ⓘ by the Vault's title")
         info[0].performSemanticsAction(SemanticsActions.OnClick)
         until { false }
-        val words = LifePageRules.shown(VaultPage.info(DatabaseProtectionRules.PHONE_LINE))
+        val words = LifePageRules.shown(VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE))
         if (compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the ⓘ doesn't unfold the Vault's help")
         info[0].performSemanticsAction(SemanticsActions.OnClick)
         until { false }
@@ -328,5 +401,13 @@ class VaultScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataCoverEmpty() { shoot(Place.YOUR_DATA, "cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataCoverMany() { shoot(Place.YOUR_DATA, "cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataCoverManyLight() { shoot(Place.YOUR_DATA, "cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataByHand() {
+        shoot(Place.YOUR_DATA, "cover-dark-by-hand", Fill.ONE)
+        yourDataHelpByHand("cover-dark-help")
+    }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataSavedByHand() {
+        shoot(Place.YOUR_DATA, "cover-dark-to-save", Fill.ONE)
+        exportByHand("cover-dark-saved")
+    }
     @Test @Config(qualifiers = ScreenShots.INNER) fun yourDataInnerMany() { shoot(Place.YOUR_DATA, "inner-dark-many", Fill.MANY) }
 }

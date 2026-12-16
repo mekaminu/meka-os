@@ -20,9 +20,8 @@ class DataExportTest {
         assertEquals(0, s.total)
         assertEquals("Nothing to export yet", s.totalLine)
         // Walk-through 2026-12-13 A12 (g13b 1): said once, in place of the sentence saying what exports.
-        assertEquals(DataExport.EMPTY_LINE, DataExport.lead(DataExport.PHONE, s))
+        assertEquals(DataExport.EMPTY_LINE, YourDataPageRules.lead(s))
         assertFalse(DataExport.showsCount(s))
-        assertEquals(DataExport.intro(DataExport.PHONE), DataExport.lead(DataExport.PHONE, null))
         assertEquals("", s.partsLine)
     }
 
@@ -47,7 +46,6 @@ class DataExportTest {
         val s = DataExport.summary(data)
         assertEquals("2 items", s.totalLine)
         assertTrue(DataExport.showsCount(s))
-        assertEquals(DataExport.intro(DataExport.MAC), DataExport.lead(DataExport.MAC, s))
         assertEquals("1 task · 1 step", s.partsLine)
     }
 
@@ -100,7 +98,7 @@ class DataExportTest {
     @Test
     fun introNamesDocumentsAndTheDevice() {
         assertTrue("documents" in DataExport.intro(DataExport.PHONE), "the Vault's documents are in the file")
-        assertTrue(DataExport.intro(DataExport.MAC).startsWith("Everything on this Mac "))
+        assertTrue(DataExport.intro(DataExport.MAC).startsWith("Export saves everything on this Mac "))
         assertFalse("Vault lands" in DataExport.intro(DataExport.PHONE))
         assertTrue(DataExport.TYPES.contains(EntityTypes.VAULT_DOC))
     }

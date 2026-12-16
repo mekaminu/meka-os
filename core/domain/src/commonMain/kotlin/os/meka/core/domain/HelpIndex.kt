@@ -877,9 +877,9 @@ internal object HelpIndex {
         HelpEntry(
             id = "your-data",
             title = "Your data",
-            keywords = listOf("your data", "export", "export my data", "delete all", "backup"),
-            what = "everything on this device as one file, and deleting it all.",
-            how = "Export asks where to save the file.",
+            keywords = listOf("your data", "export", "export my data", "backup"),
+            what = "everything on this device as one file you can keep.",
+            how = "Export everything asks where to save the file; the ⓘ by the title says what it holds.",
             tips = listOf(),
             fold = HelpPlace.YOUR_DATA,
             foldWhere = "Ask → Settings → Your data",

@@ -13,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,8 +57,8 @@ import os.meka.core.domain.DataExport
 import os.meka.core.domain.DatabaseProtectionRules
 import os.meka.core.domain.ExportSummary
 import os.meka.core.domain.LoneWordGlue
-import os.meka.core.domain.VaultGold
 import os.meka.core.domain.VaultPage
+import os.meka.core.domain.YourDataPageRules
 import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.litGold
 import androidx.compose.foundation.border
@@ -77,7 +76,7 @@ import os.meka.android.designsystem.sharedTitleInPane
 private sealed interface ExportPhase {
     data object Idle : ExportPhase
     data object Preparing : ExportPhase
-    data class Saved(val fileName: String, val line: String) : ExportPhase
+    data class Saved(val line: String) : ExportPhase
     data class Failed(val message: String) : ExportPhase
 }
 
@@ -85,6 +84,9 @@ private sealed interface ExportPhase {
  * Your data (build plan M1, export and backup): everything on this phone as one JSON file, saved wherever Meka picks
  * (Downloads, Drive, a USB stick) with Android's own save screen. MEKA writes only to the file chosen there and sends
  * nothing anywhere. Shown in a pane from Today's header and as the Vault screen on the open Fold.
+ *
+ * Found and fixing, week 8, A15 (core [YourDataPageRules]): in the shared page shape, its help behind the title's ⓘ (tick
+ * haptic, the expand spring), the page one card; Export everything is its one gold thing until the file is saved.
  *
  * Motion: sections stagger in; a shimmer runs while the file is built; the check pops (spring) with a light haptic
  * once it's saved. Reduced motion: cross-fades.
@@ -113,7 +115,7 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(file.json.encodeToByteArray()) }
                         ?: error("no stream")
                 }
-                ExportPhase.Saved(file.fileName, file.summary.totalLine)
+                ExportPhase.Saved(YourDataPageRules.savedLine(file.fileName, file.summary.totalLine))
             }.getOrElse { ExportPhase.Failed("Couldn't save the file there. Try another place.") }
             if (phase is ExportPhase.Saved) haptics.light()
         }
@@ -142,8 +144,9 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         if (onClose != null) {
-            Text(VaultPage.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            Text(VaultPage.CLOSE, style = MekaType.itemMeta, color = exportInk(YourDataPageRules.CLOSE_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }
+                    .semantics { litGold = YourDataPageRules.CLOSE_IS_GOLD }.minTouch())
         }
         // Over Ask the title arrives from its More row; as the Vault it arrives across the shell from Ask's Vault row.
         val titleMotion = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.YOUR_DATA)).sharedPlace(LocalPlaceTitleKey.current)
@@ -152,28 +155,36 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
             // Walk-through 2026-12-06 A15 (g12b 5): the Vault in the shared page shape, its ⓘ holding what the line under
             // the title and the help on the page said ([VaultPage.info]), + Add the one gold, opening the document sheet.
             LifePageHeader(
-                VaultPage.TITLE, VaultPage.info(DatabaseProtectionRules.PHONE_LINE), infoOpen, titleModifier = titleMotion,
+                VaultPage.TITLE, VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE), infoOpen, titleModifier = titleMotion,
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.light(); adding = true },
             )
             // The Vault (V2, slice 1): the documents and when they run out, above the export.
             VaultDocuments(core, firstIndex = 1, adding = adding, onAdding = { adding = it })
         } else {
-            Text("Your data", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = titleMotion)
+            LifePageHeader(
+                YourDataPageRules.TITLE, YourDataPageRules.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE), infoOpen,
+                titleModifier = titleMotion, onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+            )
         }
 
-        Spacer(Modifier.height(MekaSpace.m))
-        Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
-        // Found and fixing week 8, A13 (g13b 1): what it saves, the count, the button and the help are one card, not loose
-        // on the page.
+        if (YourDataPageRules.showsLabel(onVault)) {
+            Spacer(Modifier.height(MekaSpace.m))
+            Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
+        }
+        // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15: what it
+        // saves and where to keep it are behind the title's ⓘ.
         val card = RoundedCornerShape(MekaRadius.m)
         Column(
             Modifier.fillMaxWidth().appear(rememberAppearance(1)).clip(card).lightCardEdge(card).background(Meka.colors.surface)
                 .testTag(EXPORT_CARD_TAG).padding(MekaSpace.m),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text(LoneWordGlue.kept(DataExport.lead(DataExport.PHONE, summary)), style = MekaType.body, color = Meka.colors.textSecondary)
+            YourDataPageRules.lead(summary)?.let {
+                Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textSecondary)
+            }
             val s = summary
+            val gold = YourDataPageRules.exportIsGold(onVault, s?.total ?: 1, saved = phase is ExportPhase.Saved)
             if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
             else if (DataExport.showsCount(s)) Column {
                 Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
@@ -185,19 +196,14 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                     when (p) {
                         ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
                         is ExportPhase.Failed -> Column {
-                            Text(p.message, style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.padding(bottom = MekaSpace.xs))
-                            ExportButton("Try again", onVault = onVault) { export() }
+                            Text(p.message, style = MekaType.itemMeta, color = exportWarning(), modifier = Modifier.padding(bottom = MekaSpace.xs))
+                            ExportButton(YourDataPageRules.TRY_AGAIN, gold) { export() }
                         }
-                        is ExportPhase.Saved -> ExportButton("Export again", filled = false, onVault = onVault) { export() }
+                        is ExportPhase.Saved -> ExportButton(YourDataPageRules.AGAIN, gold = false) { export() }
                         // Quality gate slice 42: with nothing to export the button is dimmed and says so, never a dead tap.
-                        ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, enabled = summary?.total != 0, onVault = onVault) { export() }
+                        ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, gold, enabled = summary?.total != 0) { export() }
                     }
                 }
-            }
-            // On the Vault these are in its ⓘ ([VaultPage.helpOnPage]).
-            if (VaultPage.helpOnPage(onVault)) {
-                Text(VaultPage.EXPORT_FILE, style = MekaType.caption, color = Meka.colors.textTertiary)
-                Text(DatabaseProtectionRules.PHONE_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
             }
         }
     }
@@ -217,40 +223,45 @@ private fun SavedCheck(saved: ExportPhase.Saved?) {
             fadeIn(MekaMotion.appear(false)),
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = MekaSpace.m)) {
-            Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent).padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)) {
-                Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent)
-            }
-            saved?.let {
-                Text("Saved ${it.fileName} · ${it.line}", style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                    modifier = Modifier.padding(top = MekaSpace.xs))
-            }
+        // A quiet ✓ beside the file's name, never a filled gold pill that reads as a second button (week 8, A15).
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = MekaSpace.s).semantics { litGold = YourDataPageRules.SAVED_IS_GOLD },
+            horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+        ) {
+            Text("✓", style = MekaType.itemMeta, color = exportInk(YourDataPageRules.SAVED_IS_GOLD))
+            saved?.let { Text(LoneWordGlue.kept(it.line), style = MekaType.itemMeta, color = Meka.colors.textPrimary) }
         }
     }
 }
 
+/** Your data's inks (week 8, A15): the strong ink for whatever isn't its one gold thing. */
+@Composable
+private fun exportInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** An export that couldn't be put together or saved: amber. */
+@Composable
+private fun exportWarning(): Color = if (YourDataPageRules.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
 /**
- * Export everything's button: filled gold on Your data, where it is the one action; on the Vault (walk-through
- * 2026-12-06 A15, [VaultGold.exportIsGold]) "+ Add a document" is the gold, so it is outlined in the hairline with its
- * words in the strong ink. An unfilled button's words are the strong ink on the Vault, gold on Your data.
+ * Export everything's button: filled gold on Your data while it is the one thing to do
+ * ([YourDataPageRules.exportIsGold]); on the Vault, once the file is saved and with nothing to export it is outlined in
+ * the hairline with its words in ink.
  */
 @Composable
-private fun ExportButton(label: String, filled: Boolean = true, enabled: Boolean = true, onVault: Boolean = false, onClick: () -> Unit) {
-    val gold = VaultGold.exportIsGold(onVault)
-    val lit = filled && enabled && gold
+private fun ExportButton(label: String, gold: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Row(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (lit) Meka.colors.accent else if (gold) Meka.colors.surfaceRaised else Color.Transparent)
+            .background(if (gold) Meka.colors.accent else Color.Transparent)
             .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, shape))
             .clickable(enabled = enabled, role = Role.Button) { onClick() }
-            .semantics { litGold = gold && enabled }
+            .semantics { litGold = gold }
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        horizontalArrangement = Arrangement.Center,
     ) {
         Text(label, style = MekaType.itemTitle, color = when {
-            lit -> Meka.colors.onAccent
+            gold -> Meka.colors.onAccent
             !enabled -> Meka.colors.textTertiary
-            gold -> Meka.colors.accent
             else -> Meka.colors.textPrimary
         })
     }

@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class VaultPageTest {
     @Test
     fun theInfoSaysEachThingOnceAndEncryptedOnce() {
-        val info = VaultPage.info(DatabaseProtectionRules.PHONE_LINE)
+        val info = VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE)
         assertTrue(info.startsWith(DocumentRules.VAULT_LINE))
         assertEquals(1, Regex("in time to renew").findAll(info).count())
         // "encrypted" once, by the phone's line; the export's file says it isn't.
@@ -21,15 +21,14 @@ class VaultPageTest {
 
     @Test
     fun aBlankDeviceLineIsLeftOut() {
-        val info = VaultPage.info("  ")
+        val info = VaultPage.info(DataExport.PHONE, "  ")
         assertFalse("  " in info)
         assertTrue(info.endsWith(VaultPage.EXPORT_FILE))
     }
 
     @Test
-    fun helpStandsOnThePageOnlyOnYourData() {
-        assertFalse(VaultPage.helpOnPage(onVault = true))
-        assertTrue(VaultPage.helpOnPage(onVault = false))
+    fun theExportsSentenceIsInTheInfoToo() {
+        assertTrue(DataExport.intro(DataExport.MAC) in VaultPage.info(DataExport.MAC, ""))
         assertTrue(VaultPage.ADD_IN_HEADER)
     }
 }

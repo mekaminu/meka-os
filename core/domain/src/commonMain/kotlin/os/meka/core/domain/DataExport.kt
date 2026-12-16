@@ -47,9 +47,9 @@ object DataExport {
     /** The export's button with nothing exported yet (shown dimmed while there is nothing to export). */
     const val EXPORT_BUTTON = "Export everything"
 
-    /** The line under EXPORT EVERYTHING on both apps; documents are in the file since the Vault landed (quality gate slice 42). */
+    /** What the file holds, behind the ⓘ of Your data and the Vault (week 8, A15); documents are in the file since the Vault landed (quality gate slice 42). */
     fun intro(device: String): String =
-        "Everything on this $device as one file you can keep: tasks, steps, lists, renewals, goals, habits, fasts, " +
+        "Export saves everything on this $device as one file you can keep: tasks, steps, lists, renewals, goals, habits, fasts, " +
             "calendar events, documents and settings."
 
     /**
@@ -58,10 +58,7 @@ object DataExport {
      */
     const val EMPTY_LINE = "Nothing to export yet. Once you've added something, it all saves from here as one file you can keep."
 
-    /** The line under EXPORT EVERYTHING: [EMPTY_LINE] with nothing kept yet, else [intro] (also while [summary] loads). */
-    fun lead(device: String, summary: ExportSummary?): String = if (summary?.total == 0) EMPTY_LINE else intro(device)
-
-    /** Whether the count ("312 items") shows under the line: never with nothing kept, which [lead] says by itself. */
+    /** Whether the count ("312 items") shows: never with nothing kept, which [YourDataPageRules.lead] says by itself. */
     fun showsCount(summary: ExportSummary): Boolean = summary.total > 0
 
     /** What is exported, in file order. Never-renamed wire names (ADR-008). */

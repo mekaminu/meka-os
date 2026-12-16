@@ -28,17 +28,12 @@ object VaultPage {
 
     /**
      * The ⓘ's words: what the Vault does, then names and dates, copies, how this device keeps it ([deviceLine]:
-     * [DatabaseProtectionRules.PHONE_LINE] on the Fold, the Mac's own line on the Mac), then the export's file.
+     * [DatabaseProtectionRules.PHONE_LINE] on the Fold, the Mac's own line on the Mac), then what the export saves from
+     * this [device] (week 8, A15: that sentence sat open over its button) and its file. A paragraph each.
      * "Encrypted" is said once, by the device's line; a blank [deviceLine] is left out.
      */
-    fun info(deviceLine: String): String =
-        listOf(DocumentRules.VAULT_LINE, NUMBERS, COPIES, deviceLine.trim(), EXPORT_FILE)
+    fun info(device: String, deviceLine: String): String =
+        listOf("${DocumentRules.VAULT_LINE} $NUMBERS", COPIES, deviceLine.trim(), "${DataExport.intro(device)} $EXPORT_FILE")
             .filter { it.isNotEmpty() }
-            .joinToString(" ")
-
-    /**
-     * Whether the help lines (the documents' notes, the export file's and the database's) stand on the page: only on
-     * Your data, which has no ⓘ; on the Vault they are in [info].
-     */
-    fun helpOnPage(onVault: Boolean): Boolean = !onVault
+            .joinToString(LifePageRules.PARAGRAPH)
 }

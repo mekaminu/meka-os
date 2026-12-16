@@ -11,20 +11,28 @@ struct YourDataSection: View {
     let palette: MekaPalette
     /// Index the section's stagger starts at (the Vault's title comes first).
     var firstIndex = 0
-    /// On the Vault the file's and the database's lines are in its ⓘ (walk-through 2026-12-06 A15, `VaultPage.helpOnPage`).
+    /// Under the Vault's documents: labelled, and never gold (week 8, A15, `YourDataPageRules`).
     var onVault = false
+
+    private var rules: YourDataPageRules { YourDataPageRules.shared }
+    /// A file that couldn't be put together or saved: amber, as the Fold's.
+    private var warning: Color { rules.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("EXPORT EVERYTHING")
-                .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
-                .staggeredAppear(firstIndex)
-            // Found and fixing week 8, A13 (g13b 1): what it saves, the count, the button and the help are one card, not
-            // loose on the page.
+            if rules.showsLabel(onVault: onVault) {
+                Text("EXPORT EVERYTHING")
+                    .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
+                    .staggeredAppear(firstIndex)
+            }
+            // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15:
+            // what it saves and where to keep it are behind the title's ⓘ.
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text(DataExport.shared.lead(device: DataExport.shared.MAC, summary: model.exportSummary))
-                    .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let lead = rules.lead(summary: model.exportSummary) {
+                    Text(lead)
+                        .font(MekaType.body).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Group {
                     if let s = model.exportSummary {
                         if DataExport.shared.showsCount(summary: s) {
@@ -45,11 +53,11 @@ struct YourDataSection: View {
                 if let outcome = model.exportOutcome {
                     HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                         if model.exportSaved {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.accent)
+                            Image(systemName: "checkmark").foregroundStyle(rules.SAVED_IS_GOLD ? palette.accent : palette.textPrimary)
                                 .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                         }
                         Text(outcome).font(MekaType.itemMeta)
-                            .foregroundStyle(model.exportSaved ? palette.textPrimary : palette.critical)
+                            .foregroundStyle(model.exportSaved ? palette.textPrimary : warning)
                     }
                     .transition(.opacity)
                 }
@@ -57,21 +65,13 @@ struct YourDataSection: View {
                     SkeletonRows(count: 1, rowHeight: 8, palette: palette).transition(.opacity)
                 }
                 HStack {
-                    Button(model.exportSaved ? "Export Again…" : "Export Everything…") {
-                        Task { await model.exportEverything(reduced: reduceMotion) }
+                    // Gold while it is the one thing to do; plain on the Vault, with nothing to save and once it is saved.
+                    if rules.exportIsGold(onVault: onVault, total: model.exportSummary?.total ?? 1, saved: model.exportSaved) {
+                        exportButton.buttonStyle(.borderedProminent).tint(palette.accent)
+                    } else {
+                        exportButton
                     }
-                    .disabled(model.exporting || model.exportSummary?.total == 0)
                     Spacer()
-                }
-                if VaultPage.shared.helpOnPage(onVault: onVault) {
-                    Text(VaultPage.shared.EXPORT_FILE)
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if VaultPage.shared.helpOnPage(onVault: onVault), let line = model.databaseLine {
-                    Text(line)
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,16 +86,31 @@ struct YourDataSection: View {
         // counts in the export at once.
         .task(id: model.documents?.summary) { await model.loadExportSummary() }
     }
+
+    private var exportButton: some View {
+        Button(model.exportSaved ? "Export Again…" : "Export Everything…") {
+            Task { await model.exportEverything(reduced: reduceMotion) }
+        }
+        .disabled(model.exporting || model.exportSummary?.total == 0)
+    }
 }
 
-/// The export as a sheet, from Today's header or File → Export All Data… (⇧⌘E).
+/// The export as a sheet, from Today's header or File → Export All Data… (⇧⌘E). Week 8, A15: in the shared page shape,
+/// its help behind the title's ⓘ.
 struct YourDataSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(CoreModel.self) private var model
     let palette: MekaPalette
+    @State private var infoOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Your data").font(MekaType.upNextTitle).staggeredAppear(0)
+            LifePageHeader(
+                title: YourDataPageRules.shared.TITLE,
+                info: YourDataPageRules.shared.info(device: DataExport.shared.MAC, deviceLine: model.databaseLine ?? ""),
+                palette: palette, infoOpen: $infoOpen, showsAdd: false
+            ) {}
+            .staggeredAppear(0)
             YourDataSection(palette: palette, firstIndex: 1)
             HStack {
                 Spacer()
@@ -122,7 +137,7 @@ struct VaultScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.m) {
                 LifePageHeader(
-                    title: VaultPage.shared.TITLE, info: VaultPage.shared.info(deviceLine: model.databaseLine ?? ""),
+                    title: VaultPage.shared.TITLE, info: VaultPage.shared.info(device: DataExport.shared.MAC, deviceLine: model.databaseLine ?? ""),
                     palette: palette, infoOpen: $infoOpen
                 ) { adding = true }
                 .staggeredAppear(0)

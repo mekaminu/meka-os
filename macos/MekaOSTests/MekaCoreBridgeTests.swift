@@ -5848,8 +5848,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: the whole day's Close is in the strong ink (the bedside clock's rule).
         XCTAssertFalse(BedsideGold.shared.anyGoldBesideLink())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.
-        XCTAssertTrue(VaultPage.shared.info(deviceLine: "").hasPrefix(DocumentRules.shared.VAULT_LINE))
-        XCTAssertFalse(VaultPage.shared.helpOnPage(onVault: true))
+        XCTAssertTrue(VaultPage.shared.info(device: DataExport.shared.MAC, deviceLine: "").hasPrefix(DocumentRules.shared.VAULT_LINE))
+        // Found and fixing, week 8, A15: Your data's help is behind its ⓘ; its export is gold until the file is saved.
+        XCTAssertTrue(YourDataPageRules.shared.info(device: DataExport.shared.MAC, deviceLine: "").hasSuffix(VaultPage.shared.EXPORT_FILE))
+        XCTAssertTrue(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: false))
+        XCTAssertFalse(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: true))
         XCTAssertTrue(VaultPage.shared.ADD_IN_HEADER)
         // Walk-through 2026-12-06 A15: Mail keeps one gold, its lead (the first Connect, an ended sign-in's Reconnect, or Approve).
         XCTAssertFalse(MailPageGold.shared.anyGoldBesideLead())
