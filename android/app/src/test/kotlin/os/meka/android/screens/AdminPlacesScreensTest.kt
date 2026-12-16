@@ -534,6 +534,8 @@ class AdminPlacesScreensTest {
         tap(p, name, today.letter, hasContentDescription("${chore.title}, ${today.spoken}"))
         until { core.kidsView.value.kids.first { it.name == "Sam" }.money.chores.first().days.first { it.today }.done }
         val pay = core.kidsView.value.kids.first { it.name == "Sam" }.money.payLabel ?: fail("$name: nothing to mark paid for Sam")
+        // The core has the tick before the sheet is drawn again: wait for the new amount, or the old one is still up.
+        until { shows(hasContentDescription("$pay to Sam for this week")) }
         assertNoKidsHelp(name)
         assertKidsGold("$name, Sam's chores", hasContentDescription("$pay to Sam for this week"), inInk = listOf(hasTestTag("kid-chore-dot"), hasText("Close") and sheet))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-chores-sheet"))
