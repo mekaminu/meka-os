@@ -246,7 +246,9 @@ class StudyScreensTest {
         val c = core.studyView.value.course(id)!!
         val help = StudyPageRules.info(c, c.plan, mac = false)
         listOf(c.plan.how!!, c.suggested!!, StudyPageRules.HOLD_HELP).forEach { assertTrue(it in help, "$name: the ⓘ leaves out \"$it\"") }
+        // The tap's write reaches the composition through the main looper, so the looper and the clock run by turns.
         tapSpoken(LifePageRules.INFO_LABEL)
+        until { shown(c.plan.how!!) }
         compose.mainClock.advanceTimeBy(1_500L)
         compose.waitForIdle()
         ScreenShots.assertShows(compose, name, c.plan.how!!)
@@ -258,8 +260,7 @@ class StudyScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         assertOneGold(name)
         tapSpoken(LifePageRules.INFO_LABEL)
-        compose.mainClock.advanceTimeBy(1_500L)
-        compose.waitForIdle()
+        until { !shown(c.plan.how!!) }
         assertNoHelp(core, id, name)
     }
 
