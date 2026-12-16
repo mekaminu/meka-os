@@ -212,8 +212,13 @@ object LifePageRules {
 
 /** Ask → Life → Car in the page shape (slice 1 of "every page under Ask in one shape"). */
 object CarPageRules {
-    const val INFO = "Navilife keeps your cars' dates, where you parked and fuel prices near you, and reminds you a month and a week before anything is due."
-    const val MAC_INFO = "Navilife keeps your cars' dates and reminds you a month and a week before anything is due. Where you parked and fuel prices near you are on your phone; a parking timer is on both."
+    /** Week 8, A15 ([CarGold]): the parking timer's help, once a line under its field. */
+    const val TIMER_HELP = "A parking timer reminds you 10 minutes before it ends; you can paste in the parking app's confirmation and Navilife reads when that is."
+    /** Week 8, A15: what opened a car's Bluetooth sheet. */
+    const val BLUETOOTH_HELP = "Pick each car's Bluetooth and, when it disconnects, Navilife saves where you parked, or asks to. When it connects again, the spot is cleared."
+    /** All the page's help on the Fold: what it does, how parking works, and what stays on the phone. */
+    const val INFO = "Navilife keeps your cars' dates, where you parked and fuel prices near you, and reminds you a month and a week before anything is due.\n\n$TIMER_HELP $BLUETOOTH_HELP\n\n${ParkingRules.PRIVACY}"
+    const val MAC_INFO = "Navilife keeps your cars' dates and reminds you a month and a week before anything is due. Where you parked and fuel prices near you are on your phone.\n\n$TIMER_HELP The timer is on your phone too."
     const val ADD_TITLE = "Add to Car"
     const val DATES = "Dates"
     const val PARKED = "Parked"
@@ -236,9 +241,8 @@ object CarPageRules {
      * Walk-through 2026-12-01 A16: Car with two cars had about nine gold things to tap (+ Add, All dates ›, Find my car ›,
      * See all ›, Allow ›, a gold Pick on a Bluetooth row, Stop timer, and in the Fuel sheet the whole notice line and
      * Change). Now the page's one gold action is + Add (on a blank page, [ADD_FIRST]); every card link, the timer's
-     * Stop timer and Clear, and the Fuel sheet's Change are drawn in the page's ink, still one tap. Lit dates and a
-     * timer running low stay gold: they say "soon", they aren't buttons. A sheet keeps its own one gold action (Allow or
-     * Look again in the Fuel sheet).
+     * Stop timer and Clear, and the Fuel sheet's Change are drawn in the page's ink, still one tap. The sheets' one gold
+     * thing each, and what is amber, are [CarGold]'s (week 8, A15).
      */
     fun gold(action: String, blank: Boolean): Boolean = if (blank) action == ADD_FIRST else action == LifePageRules.ADD
 
@@ -247,7 +251,7 @@ object CarPageRules {
     const val ADD_DATE = "date"
     val ADD_CHOICES = listOf(
         AddChoice(ADD_PARKED, "Where I parked", "Saves where you are now; type the bay after"),
-        AddChoice(ADD_TIMER, "A parking timer", "e.g. 2 hours, or until 15:30"),
+        AddChoice(ADD_TIMER, "A parking timer", "2 hours, until 15:30, or a pasted confirmation"),
         AddChoice(ADD_DATE, "A date", "MOT, tax, insurance or service: opens the car's dates"),
     )
 

@@ -9,8 +9,11 @@ import SwiftUI
 /// confirmation pasted in; with two cars, chips pick which) or A date. Only Strings and an Int32 cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's choices and the ⓘ unfold on the expand spring; a
-/// timer's line cross-fades as the minutes go and its colour blends to brass; chips blend as chosen. Reduce Motion:
+/// timer's line cross-fades as the minutes go and its colour blends to amber; chips blend as chosen. Reduce Motion:
 /// cross-fades.
+///
+/// Found and fixing, week 8, A15 (`CarGold`, as the Fold's): the help is all behind the title's ⓘ; + Add is the page's one
+/// gold thing; a timer running out and a refused line (its words stay to fix) are amber; chips, Undo and Stop timer are in ink.
 struct CarSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -24,6 +27,11 @@ struct CarSheet: View {
     @State private var infoOpen = false
     @State private var adding = false
     @State private var addChoice: String?
+
+    private var gold: CarGold { CarGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
 
     var body: some View {
         let rules = ParkingTimerRules.shared
@@ -67,18 +75,16 @@ struct CarSheet: View {
                                 .onSubmit {
                                     let typed = text
                                     guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                                    text = ""
                                     undoCar = nil
                                     let notRead = rules.NOT_READ
                                     model.setParkingTimer(forCar, typed) { line in
                                         said = line ?? notRead
                                         refused = line == nil
-                                        if line != nil { adding = false; addChoice = nil }
+                                        if line != nil { text = ""; adding = false; addChoice = nil }
                                     }
                                 }
-                            // Slice 5: a RingGo/JustPark confirmation pasted into the field is read on the Mac too.
-                            Text(ParkingConfirmationRules.shared.PASTE_HINT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            // Slice 5: a RingGo/JustPark confirmation pasted into the field is read on the Mac too; the
+                            // ⓘ says so (week 8, A15).
                         }
                     }
                     .padding(MekaSpace.m)
@@ -98,7 +104,7 @@ struct CarSheet: View {
                 }
                 if let said {
                     HStack {
-                        Text(said).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)
+                        Text(said).font(MekaType.caption).foregroundStyle(refused ? warning : palette.textSecondary)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
                         if let id = undoCar {
@@ -107,7 +113,7 @@ struct CarSheet: View {
                                 undoCar = nil
                                 self.said = nil
                             }
-                            .buttonStyle(.link)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
                         }
                     }
                 }
@@ -152,7 +158,7 @@ struct CarSheet: View {
                     Text(ParkingRules.shared.heading(title: row.title)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
                 Text(row.line).font(MekaType.body)
-                    .foregroundStyle(row.lit ? palette.accent : palette.textPrimary)
+                    .foregroundStyle(row.lit ? warning : palette.textPrimary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
                 if let note = row.note {
@@ -200,9 +206,9 @@ struct CarSheet: View {
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(lit ? (gold.CHOICE_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? ink(gold.CHOICE_IS_GOLD) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

@@ -95,7 +95,6 @@ object ParkingRules {
 
     const val TITLE = "Car"
     const val ROW_LINE = "Where you parked, and each car's MOT, tax and service"
-    const val PARK = "I've parked here"
     const val FIND = "Find my car"
     const val DROVE_OFF = "Drove off"
     /**
@@ -117,7 +116,6 @@ object ParkingRules {
     const val NO_FIX = "Couldn't find where you are · try again, or type the bay"
     const val NO_PERMISSION = "Needs precise location · tap to allow"
     const val LOCATION_OFF = "Location is off on the phone · turn it on to save the spot"
-    const val NOT_PARKED = "Not parked · tap “I've parked here” when you leave the car"
     const val WHICH_CAR = "Which car?"
     const val PRIVACY = "Where you park syncs to your watch so it can point to the car, and is forgotten when you drive off. The bay's photo stays on this phone: never synced, sent or backed up. Open in Maps hands the spot to your maps app only when you tap it."
     const val DATES_LINE = "MOT, tax, insurance and service · in Lists → Renewals"
@@ -605,9 +603,9 @@ object ParkingRules {
         return if (TalkOpenRules.request(plain, TalkOpenRules.FOLD) == TalkPlace.CAR) TalkCar(plain, carId) else null
     }
 
-    /** "the Golf isn't saved as parked · tap “I've parked here” when you leave it". */
+    /** "the Golf isn't saved as parked · tap + Add when you leave it". */
     fun notParkedLine(title: String): String =
-        "${title.replaceFirstChar { it.titlecaseChar() }} isn't saved as parked · tap “$PARK” when you leave it"
+        "${title.replaceFirstChar { it.titlecaseChar() }} isn't saved as parked · tap + Add when you leave it"
 
     /**
      * Which car's Find my car opens when Talk opens the pane ([carId]: the car Talk named, or null for "where did I

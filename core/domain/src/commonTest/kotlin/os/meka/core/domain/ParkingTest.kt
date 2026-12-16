@@ -292,7 +292,7 @@ class ParkingTest {
         assertEquals(FindFirst(CarRules.CAR_IDS[1], null), ParkingRules.findFirst(rows, null, two))
         assertEquals(FindFirst(CarRules.CAR_IDS[1], null), ParkingRules.findFirst(rows, CarRules.CAR_IDS[1], two))
         assertEquals(
-            FindFirst(null, "The Golf isn't saved as parked · tap “I've parked here” when you leave it"),
+            FindFirst(null, "The Golf isn't saved as parked · tap + Add when you leave it"),
             ParkingRules.findFirst(rows, CarRules.ENTITY_ID, two),
         )
         assertEquals(FindFirst(null, null), ParkingRules.findFirst(emptyList(), null, two))

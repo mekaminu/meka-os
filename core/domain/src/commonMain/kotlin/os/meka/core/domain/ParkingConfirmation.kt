@@ -55,7 +55,6 @@ data class ParkingShareView(
 object ParkingConfirmationRules {
     const val ACTION = "Parking timer"
     const val WHICH_CAR = "Which car?"
-    const val PASTE_HINT = "Or paste the parking app's confirmation: Navilife reads when it ends"
 
     /** Names that say "this is a parking confirmation" on their own (lower case → as shown). */
     private val PROVIDERS = listOf(

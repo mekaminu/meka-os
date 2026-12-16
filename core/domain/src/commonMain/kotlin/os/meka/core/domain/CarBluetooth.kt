@@ -47,16 +47,15 @@ object CarBluetoothRules {
     const val QUIET_FIX_MS = 15_000L
 
     const val HEADING = "BLUETOOTH"
-    const val INTRO = "Pick each car's Bluetooth: when it disconnects, Navilife saves where you parked. When it connects again, the spot is cleared."
     const val PICK = "Pick"
     const val CHANGE = "Change"
     const val NONE = "None"
-    const val NOT_LINKED = "Not linked · tap “I've parked here” yourself"
+    const val NOT_LINKED = "Not linked · save the spot yourself with + Add"
     const val NEEDS_PERMISSION = "Allow Nearby devices so Navilife can see the car's Bluetooth"
     const val ALLOW = "Allow"
     const val NO_DEVICES = "No paired devices · pair the car with the phone first (Settings → Connections → Bluetooth)"
     const val BLUETOOTH_OFF = "Bluetooth is off on the phone"
-    const val ALWAYS_LINE = "To save the spot without a tap, allow location “All the time” (Android asks on its own page)"
+    const val ALWAYS_LINE = "Allow location “All the time” to save it without a tap"
     const val ALWAYS_ON = "Saves the spot by itself when the car switches off"
     const val TAP_ON = "When the car switches off, a notification asks to save the spot"
 

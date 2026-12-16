@@ -5524,6 +5524,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(CarPageRules.shared.gold(action: LifePageRules.shared.ADD, blank: false))
         XCTAssertFalse(CarPageRules.shared.gold(action: CarPageRules.shared.ALL_DATES, blank: false))
         XCTAssertFalse(CarPageRules.shared.gold(action: ParkingTimerRules.shared.STOP, blank: false))
+        // Week 8, A15: Car's help is behind the ⓘ; chips, Undo and a timer running out aren't gold beside + Add.
+        XCTAssertTrue(CarPageRules.shared.MAC_INFO.contains("parking app's confirmation"))
+        XCTAssertFalse(CarGold.shared.CHOICE_IS_GOLD || CarGold.shared.UNDO_IS_GOLD || CarGold.shared.WARNING_IS_GOLD)
         // Walk-through 2026-12-01 A16: Work mode's one gold button is the switch; Back to my hours is in ink.
         XCTAssertEqual(WorkPageGold.shared.switchLabel(atWork: true), "Stop work now")
         XCTAssertTrue(WorkPageGold.shared.gold(label: WorkPageGold.shared.START))

@@ -467,7 +467,7 @@ class LoneWordGlueTest {
     fun aShortQuoteStaysWhole() {
         // Walk-through 2026-11-22, A22 (g6-lifeb-00): Leave's foot broke its quote, "the brief says “Annual / leave · no work”".
         val kept = LoneWordGlue.kept(LeavePageRules.INFO)
-        assertTrue(kept.contains("“Annual${nb}leave${nb}·${nb}no${nb}work”."), kept)
+        assertTrue(kept.contains("“Annual${nb}leave${nb}·${nb}no${nb}work”"), kept)
         assertEquals(LeavePageRules.INFO, DateGlue.plain(kept))
         // A long quote still wraps inside itself.
         val long = "Say “please move my dentist appointment to next week” to Obi"

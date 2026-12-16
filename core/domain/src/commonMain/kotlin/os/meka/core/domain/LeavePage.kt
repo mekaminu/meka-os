@@ -14,7 +14,7 @@ package os.meka.core.domain
 object LeavePageRules {
     const val TITLE = LeaveRules.TITLE
     /** All the page's help (week 8, A15: none at its foot, [LeaveGold]). */
-    const val INFO = "Your leave allowance and each stretch you book against it; only work days count, and a day booked twice counts once. Booked leave is a day off on both apps: no work band, no commute, and the brief says “Annual leave · no work”. Nothing is sent anywhere."
+    const val INFO = "Your leave allowance and each stretch you book against it; only work days count, and a day booked twice counts once. Booked leave is a day off on both apps: no work band, no commute, and “Annual leave · no work” in the brief. Nothing is sent anywhere."
     const val ADD_TITLE = "Add to Annual leave"
     const val BOOKED = "Booked"
     /** Walk-through 2026-11-15 A10: stretches whose days count against the next leave year, kept out of Booked. */
@@ -47,7 +47,7 @@ object LeavePageRules {
 
     const val ADD_LEAVE = "leave"
     val ADD_CHOICES = listOf(
-        AddChoice(ADD_LEAVE, "A stretch of leave", "A day or a stretch, e.g. 27–30 Oct or ${LeaveRules.ADD_HINT}"),
+        AddChoice(ADD_LEAVE, "A stretch of leave", "A day or a stretch, e.g. 27–30 Oct"),
     )
 
     /** The field's hint (the old page's, so TalkBack names it the same). */

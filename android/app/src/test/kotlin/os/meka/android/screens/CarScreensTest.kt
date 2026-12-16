@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -35,10 +36,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.CAR_BLUETOOTH_SHEET_TAG
 import os.meka.android.ask.CAR_FUEL_SHEET_TAG
 import os.meka.android.ask.CAR_LIST_TAG
 import os.meka.android.ask.CAR_PARKED_SHEET_TAG
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
+import os.meka.android.ask.CarBluetooth
 import os.meka.android.ask.CarPane
 import os.meka.android.ask.ParkingStore
 import os.meka.android.designsystem.Meka
@@ -46,6 +49,8 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.CarBluetoothRules
+import os.meka.core.domain.CarLink
 import os.meka.core.domain.CarPageRules
 import os.meka.core.domain.CarRules
 import os.meka.core.domain.FuelKind
@@ -173,6 +178,9 @@ class CarScreensTest {
             val quietLinks = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).fetchSemanticsNodes()
             if (quietLinks.isEmpty()) fail("$name: no card link or Stop timer to check")
         }
+        // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink and nothing but + Add is gold.
+        assertNoCarHelp(name)
+        assertGold(name, null, inInk = listOf(hasText("Close")))
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertShows(compose, name, ParkingRules.TITLE)
@@ -415,6 +423,109 @@ class CarScreensTest {
         ScreenShots.assertShows(compose, name, "The Golf")
     }
 
+    private fun shown(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15: words only Car's ⓘ says ([CarPageRules.INFO]). */
+    private fun assertNoCarHelp(name: String) {
+        listOf("10 minutes before it ends", "when it disconnects", "the spot is cleared", "never synced").forEach { w ->
+            if (shown(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /** Exactly [gold] is marked gold (none for null), and each of [inInk] is marked as in ink. + Add has its own tag. */
+    private fun assertGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val want = if (gold == null) 0 else 1
+        if (count(marked(true)) != want) fail("$name: ${count(marked(true))} gold things, not $want")
+        if (gold != null && count(marked(true) and gold) != 1) fail("$name: the gold thing isn't ${gold.description}")
+        inInk.forEach { if (count(marked(false) and it) == 0) fail("$name: ${it.description} isn't in ink") }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; a parked car's sheet has Find my car as
+     * its one gold thing, in ink once the arrow shows; the Fuel sheet's is Allow; a car's Bluetooth sheet opens on the
+     * device, not on paragraphs, with Allow its one gold thing; a timer that can't be read is turned away in amber and
+     * stays in the field to fix.
+     */
+    private fun carHelpByHand() {
+        val name = "cover-dark-help"
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT)
+        CarBluetooth.store(context, mapOf(CarRules.ENTITY_ID to CarLink(CarRules.ENTITY_ID, "00:11:22:33:44:55", "Golf Audio")))
+        shoot(name, Fill.ONE)
+        fun snap(shot: String) = compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("car", shot))
+        fun tap(what: String, m: SemanticsMatcher) {
+            reach(name, m and hasClickAction(), what)[0].performSemanticsAction(SemanticsActions.OnClick)
+        }
+        fun openSheet(what: String, m: SemanticsMatcher, tag: String) {
+            tap(what, m)
+            until { shown(hasTestTag(tag)) }
+            if (!shown(hasTestTag(tag))) fail("$name: $what opened no sheet")
+        }
+        fun closeIt(tag: String) = hasText("Close") and hasAnyAncestor(hasTestTag(tag))
+        fun closeSheet(tag: String) {
+            tap("the sheet's Close", closeIt(tag))
+            until { !shown(hasTestTag(tag)) }
+        }
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(CarPageRules.INFO)
+        tap("the ⓘ", info)
+        until { shown(help) }
+        if (!shown(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(CarPageRules.INFO))
+        snap(name)
+        tap("the ⓘ", info)
+        until { !shown(help) }
+        assertNoCarHelp(name)
+
+        // A parked car's sheet: Find my car leads; with the arrow open nothing does until he is close.
+        openSheet("the parked row", hasText("Level 3", substring = true), CAR_PARKED_SHEET_TAG)
+        val find = hasContentDescription("${ParkingRules.FIND}: ", substring = true)
+        val photo = hasContentDescription("${ParkingRules.PHOTO}: ", substring = true)
+        snap("cover-dark-parked-sheet")
+        assertGold("$name, a parked car's sheet", find, inInk = listOf(photo, closeIt(CAR_PARKED_SHEET_TAG)))
+        tap("Find my car", find)
+        val hide = hasContentDescription("${ParkingRules.HIDE_FIND}: ", substring = true)
+        until { shown(hide) && !shown(find) }
+        assertGold("$name, the arrow open", null, inInk = listOf(hide))
+        tap("Hide the arrow", hide)
+        until { shown(find) && !shown(hide) }
+        closeSheet(CAR_PARKED_SHEET_TAG)
+
+        // Fuel: Allow leads while there are no prices.
+        openSheet("the Fuel card's See all", hasText("${CarPageRules.FUEL_MORE} ›"), CAR_FUEL_SHEET_TAG)
+        assertGold("$name, the Fuel sheet", hasContentDescription("Allow: fuel prices"), inInk = listOf(closeIt(CAR_FUEL_SHEET_TAG)))
+        closeSheet(CAR_FUEL_SHEET_TAG)
+
+        // Bluetooth: the device first, no paragraphs; Allow leads while the spot can't be saved without a tap.
+        openSheet("the car's Bluetooth row", ScreenShots.plainText("Golf Audio", substring = true), CAR_BLUETOOTH_SHEET_TAG)
+        snap("cover-dark-bluetooth-sheet")
+        assertNoCarHelp("$name, the Bluetooth sheet")
+        if (!shown(ScreenShots.plainText(CarBluetoothRules.TAP_ON))) fail("$name: the Bluetooth sheet doesn't say what happens when the car switches off")
+        assertGold("$name, the Bluetooth sheet", hasText(CarBluetoothRules.ALLOW), inInk = listOf(closeIt(CAR_BLUETOOTH_SHEET_TAG)))
+        ScreenShots.assertWholeTargets(compose, "$name, the Bluetooth sheet", everyTap = true)
+        closeSheet(CAR_BLUETOOTH_SHEET_TAG)
+
+        // + Add → A parking timer: a line it can't read is turned away, and stays in the field.
+        openSheet("+ Add", hasContentDescription("Add"), LIFE_ADD_SHEET_TAG)
+        tap("A parking timer", hasText(CarPageRules.ADD_CHOICES.first { it.key == CarPageRules.ADD_TIMER }.label))
+        val field = hasContentDescription(ParkingTimerRules.HINT) and hasSetTextAction()
+        until { shown(field) }
+        reach(name, field, "the timer's field")[0].performTextInput("soon")
+        until { false }
+        compose.onAllNodes(field)[0].performImeAction()
+        val refusal = ScreenShots.plainText(ParkingTimerRules.NOT_READ) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))
+        until { shown(refusal) }
+        if (!shown(refusal)) fail("$name: a timer with no time wasn't turned away")
+        if (!shown(hasText("soon") and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        snap("cover-dark-add-refused")
+        assertNoCarHelp("$name, + Add's sheet")
+        assertGold("$name, + Add's sheet", null, inInk = listOf(closeIt(LIFE_ADD_SHEET_TAG)))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun carHelp() { carHelpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun carCoverEmpty() { shoot("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun carCoverOne() {
         val core = shoot("cover-dark-one", Fill.ONE)

@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.catch
@@ -82,6 +84,7 @@ import os.meka.android.shell.SharedMotion
 import os.meka.android.today.HereLocation
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.CarBluetoothRules
+import os.meka.core.domain.CarGold
 import os.meka.core.domain.CarLink
 import os.meka.core.domain.CarPageRules
 import os.meka.core.domain.LifePageRules
@@ -133,8 +136,12 @@ import os.meka.core.facade.MekaCore
  * arrow snaps, unfold and fades become cross-fades. Slice 4: the photo fades in once loaded (a new one cross-fades
  * over the old), a tap grows it to full width and back; a kept photo gives a light haptic, a refusal blends the line
  * to the accent with a tick. Reduced motion: cross-fades. Slice 6: the fuel line cross-fades through "Looking up…" to
- * its answer, the forecourt rows arrive with the list's item motion (the cheapest lit in brass), a car's fuel choices
- * unfold with the expand spring; reduced motion: cross-fades.
+ * its answer, the forecourt rows arrive with the list's item motion (the cheapest in the strong ink), a car's fuel
+ * choices unfold with the expand spring; reduced motion: cross-fades.
+ *
+ * Week 8, A15 (core [CarGold]): the help is all behind the title's ⓘ, none open in a sheet. + Add is the page's one gold
+ * thing, and each sheet has at most one: Find my car, Allow or Look again while there are no prices, Directions, or a
+ * car's Bluetooth's Allow. A refused line (its words stay to fix) and a timer running out are amber, the rest in ink.
  */
 @Composable
 fun CarPane(
@@ -163,8 +170,10 @@ fun CarPane(
     var timerSaid by remember { mutableStateOf<String?>(null) }
     var timerRefused by remember { mutableStateOf(false) }
     var timerUndo by remember { mutableStateOf<String?>(null) }
+    // What the timer's field holds (kept after a refusal, to fix).
+    var timerText by remember { mutableStateOf("") }
     val timerSaidColor by animateColorAsState(
-        if (timerRefused) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "timer-said-color",
+        if (timerRefused) carWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "timer-said-color",
     )
     // Slice 8: Talk named a car ("where's the Golf?"): its Find my car, or a line saying it isn't saved as parked.
     LaunchedEffect(findFirst, findCar) {
@@ -196,7 +205,7 @@ fun CarPane(
         }
     }
     val saidColor by animateColorAsState(
-        if (refused) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "park-said",
+        if (refused) carWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "park-said",
     )
     LaunchedEffect(parkFirst) { parkFirst?.let { startPark(it) } }
     // Car and parking, slice 4: the bay's photo, by the phone's camera app, kept on this phone only.
@@ -294,17 +303,21 @@ fun CarPane(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            Text("Close", style = MekaType.itemMeta, color = carInk(CarGold.CLOSE_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = CarGold.CLOSE_IS_GOLD })
         }
         item(key = "title") {
             LifePageHeader(
-                page.title, "${page.info}\n\n${ParkingRules.PRIVACY}", infoOpen,
+                page.title, page.info, infoOpen,
                 titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CAR)).appear(rememberAppearance(0)),
                 // Car's empty card only opens the dates; + Add also parks and starts a timer, so it stays, outlined.
                 quietAdd = CarPageRules.blank(cars, rows, timers),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
-                onAdd = { haptics.tick(); addChosen = null; addOpen = true },
+                onAdd = {
+                    haptics.tick(); addChosen = null; addOpen = true
+                    // A line turned away last time isn't said again over a fresh start.
+                    if (timerRefused) { timerSaid = null; timerRefused = false }
+                },
             )
         }
         if (CarPageRules.blank(cars, rows, timers)) {
@@ -328,13 +341,13 @@ fun CarPane(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Drove off · ${ParkingRules.titleOf(u.carId, cars)}", style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.weight(1f))
-                        Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
+                        Text("Undo", style = MekaType.caption, color = carInk(CarGold.UNDO_IS_GOLD),
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
                                 haptics.light()
                                 spots = spots + (u.carId to u)
                                 ParkingStore.store(context, spots)
                                 undo = null
-                            }.minTouch().padding(MekaSpace.xs))
+                            }.semantics { litGold = CarGold.UNDO_IS_GOLD }.minTouch().padding(MekaSpace.xs))
                     }
                 }
             }
@@ -388,11 +401,11 @@ fun CarPane(
                             s?.let { Text(it, style = MekaType.caption, color = timerSaidColor, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                         }
                         timerUndo?.let { id ->
-                            Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
+                            Text("Undo", style = MekaType.caption, color = carInk(CarGold.UNDO_IS_GOLD),
                                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
                                     haptics.light()
                                     scope.launch { if (core.undoEndParkingTimer(id)) timerSaid = null; timerUndo = null }
-                                }.minTouch().padding(MekaSpace.xs))
+                                }.semantics { litGold = CarGold.UNDO_IS_GOLD }.minTouch().padding(MekaSpace.xs))
                         }
                     }
                 }
@@ -400,8 +413,8 @@ fun CarPane(
         }
     }
     // + Add: where I parked (which car, with two), a parking timer (its field and the pasted confirmation), a date.
-    LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-        AddChoiceRows(page.addChoices, addChosen) { c ->
+    LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = CarGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+        AddChoiceRows(page.addChoices, addChosen, chosenIsGold = CarGold.CHOICE_IS_GOLD) { c ->
             haptics.tick()
             when (c.key) {
                 CarPageRules.ADD_PARKED -> if (carChoices.isEmpty()) { addOpen = false; startPark(ParkingRules.onlyCar(cars)) } else addChosen = c.key
@@ -421,31 +434,36 @@ fun CarPane(
                 ?: ParkingRules.onlyCar(cars).takeIf { carChoices.isEmpty() } ?: carChoices.firstOrNull()?.first ?: ParkingRules.onlyCar(cars)
             if (carChoices.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    carChoices.forEach { (id, title) -> Chip(ParkingRules.heading(title), id == forCar) { timerCar = id } }
+                    carChoices.forEach { (id, title) ->
+                        Chip(
+                            ParkingRules.heading(title), id == forCar, litFill = carInk(CarGold.CHOICE_IS_GOLD),
+                            litInk = if (CarGold.CHOICE_IS_GOLD) Meka.colors.onAccent else Meka.colors.background,
+                        ) { timerCar = id }
+                    }
                 }
             }
-            Field(ParkingTimerRules.HINT) { text ->
+            Field(ParkingTimerRules.HINT, value = timerText, onValue = { timerText = it }, keep = true) { text ->
                 scope.launch {
                     val line = core.setParkingTimer(forCar, text)
                     timerSaid = line ?: ParkingTimerRules.NOT_READ
                     timerRefused = line == null
                     timerUndo = null
-                    if (line != null) { haptics.light(); addOpen = false } else haptics.tick()
+                    if (line != null) { haptics.light(); timerText = ""; addOpen = false } else haptics.tick()
                 }
             }
-            // Slice 5: a RingGo/JustPark confirmation pasted into the field (or shared to Navilife) is read here too.
-            Text(os.meka.core.domain.ParkingConfirmationRules.PASTE_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
+            // Slice 5: a RingGo/JustPark confirmation pasted into the field (or shared to Navilife) is read here too; the
+            // choice's own line and the ⓘ say so (week 8, A15).
             if (timerRefused) timerSaid?.let { Text(it, style = MekaType.caption, color = timerSaidColor) }
         }
     }
     // Slice 4: the Fuel card's sheet: where the prices come from (or what's missing) with Allow / Look again, each
     // fuel's summary and every forecourt (a tap: directions), then each car's fuel with Change.
-    LifeSheet(fuelSheet, CarPageRules.FUEL, CAR_FUEL_SHEET_TAG, onClose = { fuelSheet = false }) {
+    LifeSheet(fuelSheet, CarPageRules.FUEL, CAR_FUEL_SHEET_TAG, closeIsGold = CarGold.CLOSE_IS_GOLD, onClose = { fuelSheet = false }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Crossfade(fuel.line, animationSpec = MekaMotion.appear(reduced), modifier = Modifier.weight(1f), label = "fuel-line") { l ->
                 // g7 7: drawn through the glue, so "… about 1 km is / sent" goes down whole.
                 // Walk-through 2026-12-01 A16: the notice ("Allow location to see …") is read, not tapped, so it's never gold;
-                // Allow or Look again beside it is the sheet's one gold action.
+                // Allow or Look again beside it is the sheet's one gold thing while there are no prices to read ([CarGold]).
                 Text(LifePageRules.shown(l), style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -455,12 +473,13 @@ fun CarPane(
                 else -> FUEL_AGAIN
             }
             action?.let { a ->
-                Text(a, style = MekaType.caption, color = Meka.colors.accent,
+                val gold = CarGold.fuelActionIsGold(fuel)
+                Text(a, style = MekaType.caption, color = carInk(gold),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
                         haptics.tick()
                         if (a == FUEL_ALLOW && !HereLocation.permitted(context)) askCoarse.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                         else fuelTick++
-                    }.semantics { contentDescription = "$a: fuel prices" }.minTouch().padding(MekaSpace.xs))
+                    }.semantics { contentDescription = "$a: fuel prices"; litGold = gold }.minTouch().padding(MekaSpace.xs))
             }
         }
         fuel.blocks.forEach { b ->
@@ -485,41 +504,25 @@ fun CarPane(
     }
     // A forecourt's row: its price, how far and how fresh, and Directions in his maps app (only on his tap).
     val court = forecourt?.let { CarPageRules.fuelRowOf(fuel, it) }
-    LifeSheet(court != null, court?.second?.title ?: CarPageRules.FUEL, CAR_FORECOURT_SHEET_TAG, onClose = { forecourt = null }) {
+    LifeSheet(court != null, court?.second?.title ?: CarPageRules.FUEL, CAR_FORECOURT_SHEET_TAG, closeIsGold = CarGold.CLOSE_IS_GOLD, onClose = { forecourt = null }) {
         val (b, r) = court ?: return@LifeSheet
-        Text("${b.fuel.label} · ${r.price}", style = MekaType.body, color = if (r.cheapest) Meka.colors.accent else Meka.colors.textPrimary)
+        Text("${b.fuel.label} · ${r.price}", style = MekaType.body, color = carInk(r.cheapest && CarGold.PICK_IS_GOLD))
         Text(r.line, style = MekaType.caption, color = if (r.stale) Meka.colors.textTertiary else Meka.colors.textSecondary)
         if (r.cheapest) b.saving?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
-        Text(FUEL_DIRECTIONS, style = MekaType.metaStrong, color = Meka.colors.accent,
+        Text(FUEL_DIRECTIONS, style = MekaType.metaStrong, color = carInk(CarGold.DIRECTIONS_IS_GOLD),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) {
                 haptics.tick(); directions(context, r); forecourt = null
-            }.semantics { contentDescription = "$FUEL_DIRECTIONS: ${r.title}" }.minTouch().padding(horizontal = MekaSpace.m))
+            }.semantics { contentDescription = "$FUEL_DIRECTIONS: ${r.title}"; litGold = CarGold.DIRECTIONS_IS_GOLD }.minTouch().padding(end = MekaSpace.m + MekaSpace.m))
     }
-    // A car's Bluetooth row: how it works, the mode (and Allow all the time), and the phone's paired devices to pick.
+    // A car's Bluetooth row: what it's linked to and the phone's paired devices to pick, then, once one is linked, what
+    // happens when the car switches off (and Allow all the time). How it works is behind the page's ⓘ (week 8, A15).
     val btCar = cars.cars.firstOrNull { it.carId == picking }
-    LifeSheet(btAllowed && btCar != null, ParkingRules.heading(btCar?.title ?: CarPageRules.BLUETOOTH), CAR_BLUETOOTH_SHEET_TAG, onClose = { picking = null }) {
+    LifeSheet(btAllowed && btCar != null, ParkingRules.heading(btCar?.title ?: CarPageRules.BLUETOOTH), CAR_BLUETOOTH_SHEET_TAG, closeIsGold = CarGold.CLOSE_IS_GOLD, onClose = { picking = null }) {
         val c = btCar ?: return@LifeSheet
-        Text(CarBluetoothRules.INTRO, style = MekaType.caption, color = Meka.colors.textSecondary)
-        if (links.isNotEmpty()) {
-            Text(CarBluetoothRules.modeLine(always), style = MekaType.caption, color = Meka.colors.textSecondary)
-            if (!always) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(CarBluetoothRules.ALWAYS_LINE, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-                    Text(CarBluetoothRules.ALLOW, style = MekaType.caption, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                            haptics.tick()
-                            if (ParkingStore.precise(context)) askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                            else askPreciseForAlways.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                        }.minTouch().padding(MekaSpace.xs))
-                }
-            }
-        }
         BluetoothRow(
-            title = c.title, link = links[c.carId], open = true,
+            link = links[c.carId],
             choices = CarBluetoothRules.choices(CarBluetooth.paired(context), links, c.carId, cars),
             bluetoothOn = CarBluetooth.bluetoothOn(context),
-            modifier = Modifier,
-            onToggle = { haptics.tick(); picking = null },
             onPick = { d ->
                 haptics.light()
                 links = if (d == null) CarBluetoothRules.unlink(links, c.carId)
@@ -528,10 +531,24 @@ fun CarPane(
                 picking = null
             },
         )
+        if (links.isNotEmpty()) {
+            Text(LifePageRules.shown(CarBluetoothRules.modeLine(always)), style = MekaType.caption, color = Meka.colors.textSecondary)
+            if (!always) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(LifePageRules.shown(CarBluetoothRules.ALWAYS_LINE), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
+                    Text(CarBluetoothRules.ALLOW, style = MekaType.caption, color = carInk(CarGold.ALWAYS_ALLOW_IS_GOLD),
+                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
+                            haptics.tick()
+                            if (ParkingStore.precise(context)) askAlways.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                            else askPreciseForAlways.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        }.semantics { litGold = CarGold.ALWAYS_ALLOW_IS_GOLD }.minTouch().padding(MekaSpace.xs))
+                }
+            }
+        }
     }
     // A parked car's row: Find my car, the bay's photo, the bay typed from the sign and Drove off.
     val sheetRow = rows.firstOrNull { it.carId == parkedSheet }
-    LifeSheet(sheetRow != null, ParkingRules.heading(sheetRow?.title ?: ParkingRules.TITLE), CAR_PARKED_SHEET_TAG, onClose = { parkedSheet = null }) {
+    LifeSheet(sheetRow != null, ParkingRules.heading(sheetRow?.title ?: ParkingRules.TITLE), CAR_PARKED_SHEET_TAG, closeIsGold = CarGold.CLOSE_IS_GOLD, onClose = { parkedSheet = null }) {
         val r = sheetRow ?: return@LifeSheet
         ParkedCard(
             r, open = finding == r.carId, photoTick = photoTick, modifier = Modifier,
@@ -566,59 +583,51 @@ fun CarPane(
 }
 
 /**
- * One car's Bluetooth: "Bluetooth · MY VW 1234" (or not linked) with Pick/Change, unfolding the phone's paired devices
- * (car-looking ones first; one used by the other car says so) and None.
+ * One car's Bluetooth, in its sheet: the linked device ("Bluetooth · MY VW 1234") or not linked, then the phone's paired
+ * devices (car-looking ones first, the linked one ticked; one used by the other car says so) and None.
  */
 @Composable
-private fun BluetoothRow(
-    title: String, link: CarLink?, open: Boolean, choices: List<DeviceChoice>, bluetoothOn: Boolean, modifier: Modifier,
-    onToggle: () -> Unit, onPick: (DeviceChoice?) -> Unit,
-) {
+private fun BluetoothRow(link: CarLink?, choices: List<DeviceChoice>, bluetoothOn: Boolean, onPick: (DeviceChoice?) -> Unit) {
     val reduced = Meka.reducedMotion
-    Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
-            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text(ParkingRules.heading(title), style = MekaType.body, color = Meka.colors.textPrimary)
-                Crossfade(CarBluetoothRules.rowLine(link), animationSpec = MekaMotion.appear(reduced), label = "bt-line") { l ->
-                    Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
-                }
-            }
-            Text(if (link == null) CarBluetoothRules.PICK else CarBluetoothRules.CHANGE, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onToggle)
-                    .semantics { contentDescription = "Bluetooth for $title" }.minTouch().padding(MekaSpace.xs))
+    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+        Crossfade(CarBluetoothRules.rowLine(link), animationSpec = MekaMotion.appear(reduced), label = "bt-line") { l ->
+            Text(LifePageRules.shown(l), style = MekaType.body, color = Meka.colors.textPrimary)
         }
-        AnimatedVisibility(
-            open,
-            enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-            exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                when {
-                    choices.isEmpty() && !bluetoothOn -> Text(CarBluetoothRules.BLUETOOTH_OFF, style = MekaType.caption, color = Meka.colors.accent)
-                    choices.isEmpty() -> Text(CarBluetoothRules.NO_DEVICES, style = MekaType.caption, color = Meka.colors.textTertiary)
-                }
-                choices.forEach { d ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(d) }.minTouch()
-                            .padding(vertical = MekaSpace.xxs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(d.name, style = MekaType.body, color = if (d.chosen) Meka.colors.accent else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                        d.linkedTo?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
-                    }
-                }
-                if (link != null) {
-                    Text(CarBluetoothRules.NONE, style = MekaType.caption, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(null) }.minTouch().padding(MekaSpace.xs))
-                }
-            }
+        when {
+            choices.isEmpty() && !bluetoothOn -> Text(CarBluetoothRules.BLUETOOTH_OFF, style = MekaType.caption, color = carWarning())
+            choices.isEmpty() -> Text(LifePageRules.shown(CarBluetoothRules.NO_DEVICES), style = MekaType.caption, color = Meka.colors.textTertiary)
+        }
+        choices.forEach { d -> CarPick(d.name, d.chosen, note = d.linkedTo) { onPick(d) } }
+        if (link != null) {
+            Text(CarBluetoothRules.NONE, style = MekaType.caption, color = Meka.colors.textSecondary,
+                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(null) }.minTouch().padding(end = MekaSpace.m))
         }
     }
 }
+
+/** One of a short list to pick from (a paired device, a fuel): the one picked in the strong ink with a tick, the rest grey. */
+@Composable
+private fun CarPick(label: String, chosen: Boolean, note: String? = null, onPick: () -> Unit) {
+    val ink = if (chosen) carInk(CarGold.PICK_IS_GOLD) else Meka.colors.textSecondary
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPick)
+            .semantics { selected = chosen; litGold = chosen && CarGold.PICK_IS_GOLD }
+            .minTouch().padding(vertical = MekaSpace.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MekaType.body, color = ink, modifier = Modifier.weight(1f))
+        note?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
+        if (chosen) Text("✓", style = MekaType.body, color = ink, modifier = Modifier.padding(start = MekaSpace.xs).clearAndSetSemantics { })
+    }
+}
+
+/** Gold for the one thing that leads, else the strong ink. */
+@Composable
+private fun carInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A refused line, a timer running out, Bluetooth off: amber. */
+@Composable
+private fun carWarning(): Color = if (CarGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
 /** The pane's own list, so a test scrolls it and nothing else on screen. */
 internal const val CAR_LIST_TAG = "car-list"
@@ -639,7 +648,7 @@ private fun directions(context: android.content.Context, r: FuelPriceRow) {
 private const val FUEL_ALLOW = "Allow"
 private const val FUEL_AGAIN = "Look again"
 
-/** One forecourt: its name, the distance, postcode and how fresh the price is, and the price (brass when cheapest). A tap: directions. */
+/** One forecourt: its name, the distance, postcode and how fresh the price is, and the price (the cheapest in the strong ink, the rest grey). A tap: directions. */
 @Composable
 internal fun FuelRow(row: FuelPriceRow, modifier: Modifier, onOpen: () -> Unit) {
     Row(
@@ -653,7 +662,7 @@ internal fun FuelRow(row: FuelPriceRow, modifier: Modifier, onOpen: () -> Unit) 
             Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(row.line, style = MekaType.caption, color = if (row.stale) Meka.colors.textTertiary else Meka.colors.textSecondary)
         }
-        Text(row.price, style = MekaType.metaStrong, color = if (row.cheapest) Meka.colors.accent else Meka.colors.textPrimary)
+        Text(row.price, style = MekaType.metaStrong, color = if (row.cheapest) carInk(CarGold.PICK_IS_GOLD) else Meka.colors.textSecondary)
     }
 }
 
@@ -679,18 +688,14 @@ private fun FuelCarRow(title: String, fuel: FuelKind, open: Boolean, modifier: M
             exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
         ) {
             Column {
-                FuelKind.entries.forEach { k ->
-                    Text(k.label, style = MekaType.body, color = if (k == fuel) Meka.colors.accent else Meka.colors.textPrimary,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(k) }
-                            .minTouch().padding(vertical = MekaSpace.xxs))
-                }
+                FuelKind.entries.forEach { k -> CarPick(k.label, k == fuel) { onPick(k) } }
             }
         }
     }
 }
 
 /**
- * One car's parking timer: the time left (brass in its last ten minutes and once ended), the note he typed, +15 min /
+ * One car's parking timer: the time left (amber in its last ten minutes and once ended), the note he typed, +15 min /
  * +30 min / +1 h and Stop timer (Clear once ended; wrapping whole to the next line when the row is narrow). The line cross-fades as the minutes go.
  */
 // Walk-through 2026-11-22, A22 (g6d 11): in Light the parking timer card (and the parked, Bluetooth and fuel cards beside
@@ -699,7 +704,7 @@ private fun FuelCarRow(title: String, fuel: FuelKind, open: Boolean, modifier: M
 internal fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, onExtend: (Int) -> Unit, onEnd: () -> Unit) {
     val reduced = Meka.reducedMotion
     val lineColor by animateColorAsState(
-        if (row.lit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "timer-line",
+        if (row.lit) carWarning() else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "timer-line",
     )
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
@@ -727,7 +732,9 @@ internal fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, on
             Text(end, style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(MekaRadius.m))
                     .clickable(role = Role.Button, onClick = onEnd)
-                    .semantics { contentDescription = "$end: ${row.title}"; goldAction = gold }.minTouch().padding(MekaSpace.xs))
+                    .semantics { contentDescription = "$end: ${row.title}"; goldAction = gold }
+                    // On its own line (the cover) the word starts where the timer's line above does.
+                    .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs))
         }
     }
 }
@@ -747,7 +754,7 @@ private fun ParkedCard(
     ) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(ParkingRules.heading(row.title), style = MekaType.body, color = Meka.colors.textPrimary)
-            row.label?.let { Text(it, style = MekaType.metaStrong, color = Meka.colors.accent) }
+            row.label?.let { Text(it, style = MekaType.metaStrong, color = carInk(CarGold.PICK_IS_GOLD)) }
             Text(row.line, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         if (row.spot.photoAtMs != null) {
@@ -773,16 +780,17 @@ private fun ParkedCard(
         ) {
             // Walk-through A19: the link says what a tap does now ("Hide the arrow" while the arrow is shown).
             Crossfade(ParkingRules.findAction(open), animationSpec = MekaMotion.appear(reduced), label = "find-action") { action ->
-                Text(action, style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
+                val gold = CarGold.findIsGold(arrowShown = action == ParkingRules.HIDE_FIND)
+                Text(action, style = MekaType.caption, color = carInk(gold), maxLines = 1, softWrap = false,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onFind)
-                        .semantics { contentDescription = "$action: ${row.title}" }.minTouch().padding(MekaSpace.xs))
+                        .semantics { contentDescription = "$action: ${row.title}"; litGold = gold }.minTouch().padding(end = MekaSpace.xs + MekaSpace.xs))
             }
-            Text(ParkingRules.photoAction(row.spot), style = MekaType.caption, color = Meka.colors.accent, maxLines = 1, softWrap = false,
+            Text(ParkingRules.photoAction(row.spot), style = MekaType.caption, color = carInk(CarGold.PHOTO_IS_GOLD), maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPhoto)
-                    .semantics { contentDescription = "${ParkingRules.photoAction(row.spot)}: ${row.title}" }.minTouch().padding(MekaSpace.xs))
+                    .semantics { contentDescription = "${ParkingRules.photoAction(row.spot)}: ${row.title}"; litGold = CarGold.PHOTO_IS_GOLD }.minTouch().padding(end = MekaSpace.xs + MekaSpace.xs))
             Text(ParkingRules.DROVE_OFF, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDroveOff)
-                    .semantics { contentDescription = "${ParkingRules.DROVE_OFF}: ${row.title}" }.minTouch().padding(MekaSpace.xs))
+                    .semantics { contentDescription = "${ParkingRules.DROVE_OFF}: ${row.title}" }.minTouch().padding(end = MekaSpace.xs + MekaSpace.xs))
         }
         AnimatedVisibility(
             open,
@@ -841,7 +849,7 @@ private fun FindMyCar(spot: ParkedSpot, carTitle: String, photoKey: String) {
             }
         }
         Crossfade(view.line, animationSpec = MekaMotion.appear(reduced), label = "find-line") { l ->
-            Text(l, style = MekaType.nowTitle, color = if (view.close) Meka.colors.accent else Meka.colors.textPrimary,
+            Text(l, style = MekaType.nowTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         view.accuracy?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
