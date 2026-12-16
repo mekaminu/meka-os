@@ -21,6 +21,7 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.screens.ShotApplication
 import os.meka.core.domain.BargeInRules
 import os.meka.core.domain.TalkOnOpenRules
+import os.meka.core.domain.TalkPageRules
 import os.meka.core.domain.TalkSetupSection
 
 /**
@@ -52,9 +53,9 @@ class TalkOnLineInkTest {
         }
         compose.waitForIdle()
         for (s in sections) {
-            val ink = colourOf(s.status.take(24))
+            val ink = colourOf(TalkPageRules.card(s).line.take(20))
             assertNotEquals(s.label, colors.accent, ink)
-            assertEquals(s.label, colors.textPrimary, ink)
+            assertEquals(s.label, colors.textSecondary, ink) // week 8, A15: the line sits under its row, in its card
         }
     }
 

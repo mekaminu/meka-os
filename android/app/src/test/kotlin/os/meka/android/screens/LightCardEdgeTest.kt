@@ -493,10 +493,11 @@ class LightCardEdgeTest {
         if (!close(edge, MekaDarkColors.surface)) fail("Dark: Watch's row's edge is $edge, not the surface")
     }
 
+    /** Week 8, A15: the pill is gold now, inside a raised card; the card has the edge. */
     @Test
-    fun talksPillsHaveAnEdgeInLight() {
-        val talk = edgeOf(ThemeChoice.LIGHT, "talk-action", MekaLightColors.track, talkPill())
-        if (!close(talk, MekaLightColors.track)) fail("Light: Talk's pill's edge is $talk, not the track ink")
+    fun talksCardsHaveAnEdgeInLight() {
+        val talk = edgeOf(ThemeChoice.LIGHT, os.meka.android.ask.TALK_CARD_TAG, MekaLightColors.track, talkPill())
+        if (!close(talk, MekaLightColors.track)) fail("Light: Talk's card's edge is $talk, not the track ink")
     }
 
     /** Walk-through 2026-11-22, A22 (g6d 11): Car's parking timer card (and its fuel rows) were white on Light's page. */

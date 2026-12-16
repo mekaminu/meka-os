@@ -742,6 +742,14 @@ object HelloWakeRules {
         else -> minOf(MAX_DELAY_MS, RESTART_MS shl errorsInRow)
     }
 
+    /** When it listens, where the words go and how it shows, one sentence each ([TalkPageRules.how]). */
+    fun howSteps(mac: Boolean): List<String> = listOf(
+        if (mac) "It listens only while Navilife is in front, never in the background, and stops while you talk to it."
+        else "It listens only on the stand while charging, never in your pocket, and not in quiet hours.",
+        "Your words are recognised on this ${if (mac) "Mac" else "phone"} only: never sent anywhere, never kept.",
+        "While it listens the orb shows $LISTENING_LINE.", // walk-through A16: no quotes inside quotes
+    )
+
     /** The Talk pane's section (the Fold's, [mac] false) and the Mac's sheet's, with its switch; lit while on. */
     fun section(on: Boolean, mac: Boolean, available: Boolean = true): TalkSetupSection = TalkSetupSection(
         LABEL,
@@ -752,13 +760,8 @@ object HelloWakeRules {
             else -> "Off: tap the orb to say hello."
         },
         lit = on && available,
-        steps = listOf(
-            if (mac) "It listens only while Navilife is in front, never in the background, and stops while you talk to it."
-            else "It listens only on the stand while charging, never in your pocket, and not in quiet hours.",
-            "Your words are recognised on this ${if (mac) "Mac" else "phone"} only: never sent anywhere, never kept.",
-            "While it listens the orb shows $LISTENING_LINE.", // walk-through A16: no quotes inside quotes
+        steps = howSteps(mac) +
             if (mac) "Allow the microphone once by clicking the orb." else "Allow the microphone once by tapping the orb.",
-        ),
         action = if (!available) null else if (on) TURN_OFF else TURN_ON,
     )
 }

@@ -34,7 +34,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.ask.talkRowTag
+import os.meka.android.ask.LitGoldKey
+import os.meka.android.ask.TALK_CARD_TAG
 import os.meka.android.ask.TALK_CHANGED_TAG
+import androidx.compose.ui.test.SemanticsMatcher
+import os.meka.core.domain.LifePageRules
+import os.meka.core.domain.TalkPageRules
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.TalkChoiceRules
 import os.meka.android.ask.TalkAutoListen
@@ -90,7 +95,11 @@ class TalkActivityScreensTest {
         secureRandom = Random(53), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
     )
 
-    private companion object { const val SETTLE_MS = 3_000L }
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        /** Words only Talk's ⓘ says ([TalkPageRules.FOLD_INFO]). */
+        const val HELP_WORDS = "Anyone nearby can talk to it"
+    }
 
     private enum class Fill { EMPTY, ONE, MANY }
 
@@ -123,30 +132,65 @@ class TalkActivityScreensTest {
         settle("talk", name)
         val view = TalkStartRules.setup(mac = false, assistantHeld = false, samsung = false)
         ScreenShots.assertShows(compose, name, view.title)
-        ScreenShots.assertShows(compose, name, view.intro)
         val sections = view.sections + TalkOnOpenRules.section(listenOnOpen) + BargeInRules.section(talkOver)
-        ScreenShots.assertReadable(compose, name, sections.flatMap { listOf(it.status) + it.steps }, mustShow = false)
+        val cards = TalkPageRules.cards(sections)
+        ScreenShots.assertReadable(compose, name, cards.flatMap { listOf(it.line) + it.steps }, mustShow = false)
         // Walk-through week 5, A17: each switch is a row saying what's chosen (On / Off), no open Turn on / Turn off pill.
-        val rows = sections.mapNotNull { TalkChoiceRules.row(it) }
+        val rows = cards.mapNotNull { it.row }
         if (rows.size < 2) fail("$name: only ${rows.size} switch rows")
         rows.forEach { r -> if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no \"${r.title}\" row saying ${r.value}") }
         listOf(TalkOnOpenRules.TURN_ON, TalkOnOpenRules.TURN_OFF).forEach {
             if (compose.onAllNodes(hasText(it, substring = false)).fetchSemanticsNodes().isNotEmpty()) fail("$name: \"$it\" is still an open pill on the page")
         }
-        ScreenShots.assertEachOneLine(compose, name, sections.mapNotNull { it.action }.filter { a -> sections.any { it.action == a && !TalkChoiceRules.isSwitch(it) } } +
-            sections.map { it.label.uppercase() })
-        ScreenShots.assertNoLoneWords(compose, name, sections.flatMap { listOf(it.status) + it.steps } + view.intro)
-        // Walk-through 2026-11-22, A22 (g5a 14): "A quiet chime marks listening. Say nothing / for 6 seconds…" and "Opening
-        // Navilife from a notification never / starts listening." broke early; one short sentence a step, these fit a line.
-        val short = listOf(TalkOnOpenRules.CHIME, TalkOnOpenRules.NOTIFICATION_NEVER).map { os.meka.core.domain.LoneWordGlue.kept(it) }
-        val shown = short.filter { t -> listenOnOpen || t != os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.CHIME) }
-        shown.forEach { t -> if (compose.onAllNodes(hasText(t), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$t\" isn't on the page") }
-        // Walk-through week 8, A6 (g9b 2): the notification line shows once, and Off shows no On steps.
-        val never = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.NOTIFICATION_NEVER)), useUnmergedTree = true).fetchSemanticsNodes().size
-        if (never != 1) fail("$name: \"${TalkOnOpenRules.NOTIFICATION_NEVER}\" shows $never times")
-        if (!listenOnOpen && compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(TalkOnOpenRules.CHIME)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-            fail("$name: When I open Navilife is Off but says how it listens")
-        ScreenShots.assertEachOneLine(compose, name, shown)
+        ScreenShots.assertEachOneLine(compose, name, cards.mapNotNull { it.action } + cards.map { it.title })
+        ScreenShots.assertNoLoneWords(compose, name, cards.flatMap { listOf(it.line) + it.steps })
+        // Found and fixing week 8, A15 (g9b 12, "a wall of paragraphs"): each switch's one line is inside its card, the side
+        // button's setup in its own, and nothing else is on the page: the ways to start and the safety line are behind the
+        // ⓘ, how a switch works in its sheet.
+        cards.filter { it.row != null }.forEach { ScreenShots.assertInCard(compose, name, talkRowTag(it.title), listOf(it.line)) }
+        val side = cards.first()
+        ScreenShots.assertInCard(compose, name, TALK_CARD_TAG, listOf(side.title, side.line) + side.steps)
+        val help = sections.filter { s -> cards.none { it.title == s.label } }.flatMap { listOf(it.label.uppercase(), it.status) + it.steps } +
+            cards.mapNotNull { TalkPageRules.how(it.title, mac = false) } + view.intro + TalkOnOpenRules.CHIME + TalkOnOpenRules.NOTIFICATION_NEVER
+        help.forEach { ScreenShots.assertNotDrawn(compose, name, it, "it belongs behind the ⓘ or in a sheet") }
+        if (ScreenShots.texts(compose).any { HELP_WORDS in DateGlue.plain(it) }) fail("$name: the ⓘ's words are open from the start")
+        assertOneTalkGold(name)
+    }
+
+    /** Found and fixing week 8, A15: Open default apps is Talk's one gold thing until the side button is set up; Close is in ink. */
+    private fun assertOneTalkGold(name: String, inInk: Int = 1) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (marked(true) != 1) fail("$name: ${marked(true)} gold things, not Open default apps alone")
+        if (compose.onAllNodes(hasTestTag("talk-action") and SemanticsMatcher.expectValue(LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size != 1)
+            fail("$name: the gold thing isn't Open default apps")
+        if (marked(false) != inInk) fail("$name: ${marked(false)} things checked in ink, not $inInk")
+    }
+
+    private fun talkTurns() = repeat((SETTLE_MS / 100).toInt()) {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    /** Works by hand (week 8, A15): the ⓘ opens the help and folds it away; When I open's sheet says how it listens. */
+    private fun talkHelpByHand(name: String) {
+        fun tapInfo() {
+            compose.onNode(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            talkTurns()
+        }
+        fun open() = ScreenShots.texts(compose).any { HELP_WORDS in DateGlue.plain(it) }
+        tapInfo()
+        if (!open()) fail("$name: the ⓘ didn't open the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("talk", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(TalkPageRules.info(mac = false)))
+        tapInfo()
+        if (open()) fail("$name: the ⓘ left the help open")
+        compose.onAllNodes(hasTestTag(talkRowTag(TalkOnOpenRules.LABEL)) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        talkTurns()
+        val note = TalkChoiceRules.note(TalkOnOpenRules.LABEL, mac = false)
+        if (!ScreenShots.shows(compose, note)) fail("$name: the sheet doesn't say how it works: \"$note\"")
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("talk", "cover-dark-open-sheet"))
+        ScreenShots.assertChoiceSheetGold(compose, name)
     }
 
     /**
@@ -156,10 +200,8 @@ class TalkActivityScreensTest {
      */
     private fun talkOverByHand() {
         val off = BargeInRules.section(false)
-        fun turns() = repeat((SETTLE_MS / 100).toInt()) {
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-            compose.mainClock.advanceTimeBy(100)
-        }
+        fun turns() = talkTurns()
+        val offLine = TalkPageRules.card(off).line
         fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
         // Walk-through week 5, A17: Talk over's row opens its On · Off sheet; Off there turns it off and closes it. The tap
         // is the row's own click action, which needs no scroll (slice 27's scroll never went idle on the paused clock).
@@ -174,7 +216,7 @@ class TalkActivityScreensTest {
         if (sheetOpen()) fail("Talk: choosing Off didn't close the sheet")
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         if (TalkAutoListen.talkOver(context)) fail("Talk: Off didn't turn Talk over off")
-        ScreenShots.awaitShows(compose, "talk-by-hand", LoneWordGlue.kept(off.status))
+        ScreenShots.awaitShows(compose, "talk-by-hand", LoneWordGlue.kept(offLine))
         if (compose.onAllNodes(hasContentDescription(TalkChoiceRules.row(off)!!.spoken)).fetchSemanticsNodes().isEmpty()) {
             fail("Talk: the row doesn't say Off after choosing Off")
         }
@@ -183,11 +225,12 @@ class TalkActivityScreensTest {
         ScreenShots.assertShows(compose, "talk-by-hand", TalkChoiceRules.changedLine(false))
         if (compose.onAllNodesWithTag(TALK_CHANGED_TAG).fetchSemanticsNodes().size != 1) fail("Talk: the changed line shows other than once")
         ScreenShots.assertTallTarget(compose, "talk-by-hand", hasText(TalkChoiceRules.UNDO_LABEL) and hasClickAction())
+        assertOneTalkGold("talk-by-hand", inInk = 2) // Close and Undo
         // Walk-through 2026-11-15 A12 ("talk by-hand = default"): Talk over sits at the foot of the pane, so the opening
         // shot (the default page) never showed it turned off. Swipe down to its Off and shoot that as `-below`, dropping
         // the top copy; when it was on screen already, shoot the top again instead.
         val shot = "cover-dark-by-hand"
-        val below = ScreenShots.shootBelow(compose, "talk", shot, LoneWordGlue.kept(off.status), settle = {
+        val below = ScreenShots.shootBelow(compose, "talk", shot, LoneWordGlue.kept(offLine), settle = {
             repeat(10) {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 compose.mainClock.advanceTimeBy(100)
@@ -207,6 +250,8 @@ class TalkActivityScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkCoverLight() = talk("cover-light", theme = ThemeChoice.LIGHT)
     @Test @Config(qualifiers = ScreenShots.INNER) fun talkInner() = talk("inner-dark")
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkByHand() { talk("cover-dark-by-hand"); talkOverByHand() }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun talkHelp() { talk("cover-dark-help"); talkHelpByHand("cover-dark-help") }
 
     // ---- Activity ----
 

@@ -11,6 +11,7 @@ what: talk to Obi, Navilife's assistant, instead of typing: it answers aloud and
 how: Tap the mic in Ask's field. Under Settings → Talk you can make the side button or your headphones' button start it, and have it listen when Navilife opens.
 mac_how: Click the mic in Ask's field or press ⌥Space; macOS asks for the microphone and speech recognition the first time.
 tip: Tap the orb while it speaks to interrupt.
+tip: For one tap from the Fold's home screen, add the Talk widget: hold an empty spot → Widgets → Navilife → Talk to Navilife. It opens Navilife listening.
 tip: After Obi answers, the mic opens again by itself for about eight seconds ("Go on, I'm listening" under the orb), so you can just carry on talking without a tap. Say "thanks, Obi" or "that's all", or say nothing, and the conversation ends; talk over him any time to interrupt.
 tip: With signal, Google's online speech (Apple's on the Mac) writes down what you say, so it understands you better; with no signal the device's own recogniser listens. It stops listening about a second after you finish, and Activity's "Speech to Added" line shows how quickly what you asked to add went in.
 tip: Hello, Navilife: with nothing typed, Ask shows a gold constellation orb (points on a slowly turning sphere); tap it (click on the Mac) and Navilife greets you by name and says the few things that matter now (what's urgent, your next event or train, what's due today), then listens. It glows warm while something needs you.

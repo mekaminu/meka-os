@@ -40,6 +40,11 @@ object TalkStartRules {
     const val ACTION_ASSIST = "android.intent.action.ASSIST"
     const val ACTION_VOICE_COMMAND = "android.intent.action.VOICE_COMMAND"
     const val TITLE = "Talk"
+    const val HEADPHONES_LABEL = "Headphones and the car"
+    const val HOME_SCREEN_LABEL = "Home screen"
+    const val BEDSIDE_LABEL = "Bedside and the cover screen"
+    const val ON_THE_MAC_LABEL = "On the Mac"
+    const val SAFETY_LABEL = "Safety"
     const val SAFETY =
         "Anyone near the phone can talk to Navilife once it's listening, so nothing is sent, deleted or paid without a " +
             "spoken or tapped yes, and every change has Undo."
@@ -118,13 +123,13 @@ object TalkStartRules {
                 "Start talking to Navilife without reaching for the mic.",
                 listOf(
                     TalkSetupSection(
-                        "On the Mac",
+                        ON_THE_MAC_LABEL,
                         "Press ⌥Space while Navilife is in front, or click the mic beside Ask's field.",
                         lit = false,
                         steps = listOf("Talk to Navilife is also in the Edit menu."),
                         action = null,
                     ),
-                    TalkSetupSection("Safety", MAC_SAFETY, lit = false, steps = emptyList(), action = null),
+                    TalkSetupSection(SAFETY_LABEL, MAC_SAFETY, lit = false, steps = emptyList(), action = null),
                 ),
             )
         }
@@ -133,7 +138,7 @@ object TalkStartRules {
                 "Side button",
                 "Navilife is this phone's digital assistant: press and hold the side key and Navilife opens listening.",
                 lit = true,
-                steps = if (samsung) listOf("If holding the side key still wakes Bixby: Settings → Advanced features → Side button → Press and hold → Digital assistant.")
+                steps = if (samsung) listOf(TalkPageRules.BIXBY_TIP)
                 else emptyList(),
                 action = null,
             )
@@ -157,7 +162,7 @@ object TalkStartRules {
             listOf(
                 side,
                 TalkSetupSection(
-                    "Headphones and the car",
+                    HEADPHONES_LABEL,
                     "Hold the button on your headphones and Navilife opens listening. With Bluetooth headphones on, or in " +
                         "the car, opening Navilife starts listening too.",
                     lit = false,
@@ -168,21 +173,21 @@ object TalkStartRules {
                     action = null,
                 ),
                 TalkSetupSection(
-                    "Home screen",
+                    HOME_SCREEN_LABEL,
                     "Add the Talk widget: one tap opens Navilife listening.",
                     lit = false,
                     steps = listOf("Hold an empty spot on the home screen → Widgets → Navilife → $WIDGET_LABEL."),
                     action = null,
                 ),
                 TalkSetupSection(
-                    "Bedside and the cover screen",
+                    BEDSIDE_LABEL,
                     "Tap the mic on the bedside clock (the phone half folded on a table) or on the closed phone's now " +
                         "card, and Navilife starts listening.",
                     lit = false,
                     steps = listOf("At the bedside Navilife answers over the clock; Back returns to the clock."),
                     action = null,
                 ),
-                TalkSetupSection("Safety", SAFETY, lit = false, steps = emptyList(), action = null),
+                TalkSetupSection(SAFETY_LABEL, SAFETY, lit = false, steps = emptyList(), action = null),
             ),
         )
     }
@@ -216,6 +221,11 @@ object TalkOnOpenRules {
     const val FLOOR_DB = 20.0
 
     const val LABEL = "When I open Navilife"
+
+    /** What a noisy room does to a listening open. */
+    fun roomCheck(mac: Boolean): String =
+        "It checks the room first: if it's noisy it says “${if (mac) TalkProblem.TOO_NOISY.macLine else TalkProblem.TOO_NOISY.line}” instead of listening."
+
     const val TURN_ON = "Turn on"
     const val TURN_OFF = "Turn off"
 
@@ -290,7 +300,7 @@ object TalkOnOpenRules {
         // only its Off line (the sheet's On choice says what On does); On says how it listens, and the Fold leaves the
         // notification line to Headphones and the car, so the page says it once.
         steps = if (!on) emptyList() else listOfNotNull(
-            "It checks the room first: if it's noisy it says “${if (mac) TalkProblem.TOO_NOISY.macLine else TalkProblem.TOO_NOISY.line}” instead of listening.",
+            roomCheck(mac),
             // Walk-through 2026-11-22, A22 (g5a 14): as one step the two sentences broke "Say nothing / for 6 seconds…"
             // with a fifth of the cover's line empty, and "… never / starts listening." the same; one sentence a step,
             // each fits the folded phone's line.
@@ -315,6 +325,9 @@ object TalkOnOpenRules {
  */
 object TalkAnywhereRules {
     const val LABEL = "From any app"
+    const val SPACE_LINE = "While it's on, ⌥Space doesn't type a non-breaking space in other apps."
+    /** What to do when macOS refuses ⌥Space: the one step that stays on the page (found and fixing week 8, A15). */
+    const val TAKEN_FIX = "Quit or change the other app's shortcut, then turn this off and on again."
     const val DEFAULT_ON = true
     const val TURN_ON = "Turn on"
     const val TURN_OFF = "Turn off"
@@ -329,8 +342,8 @@ object TalkAnywhereRules {
         },
         lit = on && !taken,
         steps = listOfNotNull(
-            "While it's on, ⌥Space doesn't type a non-breaking space in other apps.",
-            if (on && taken) "Quit or change the other app's shortcut, then turn this off and on again." else null,
+            SPACE_LINE,
+            if (on && taken) TAKEN_FIX else null,
         ),
         action = if (on) TURN_OFF else TURN_ON,
     )

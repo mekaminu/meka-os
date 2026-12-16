@@ -23,8 +23,11 @@ import SwiftUI
 /// Walk-through week 5, A17: each switch is an On · Off menu under its label (`TalkChoiceRules`), not a Turn on / Turn off
 /// pill.
 ///
-/// Motion: the sheet scale-fades (system); sections stagger in; a choice gives a tick haptic and
-/// the status line blends to the accent while on (`themeBlend`, the words cross-fade). Reduce Motion: cross-fades.
+/// Found and fixing, week 8, A15: a card per switch (`TalkPageRules`), the ways to start and the safety line behind the
+/// title's ⓘ, and how a switch works in its menu's tooltip.
+///
+/// Motion: the sheet scale-fades (system); cards stagger in; the ⓘ's words unfold on the expand spring; a choice gives a
+/// tick haptic and the card's words cross-fade (`themeBlend`). Reduce Motion: cross-fades.
 struct TalkSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -43,6 +46,7 @@ struct TalkSheet: View {
     /// section says "Turned off just now" with Undo until the sheet closes.
     @State private var changedLabel: String?
     @State private var changedOn = false
+    @State private var infoOpen = false
 
     var body: some View {
         // The core's Mac sheet: On the Mac, From any app, When I open MEKA, Talk over MEKA, Safety.
@@ -51,48 +55,46 @@ struct TalkSheet: View {
                                                     talkOver: talkOver),
             wake: wake, wakeAvailable: MacHelloWake.available, welcome: welcome)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(view.title).font(MekaType.upNextTitle).staggeredAppear(0)
-            Text(view.intro).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Week 8, A15 (as the Fold's): the help is behind the title's ⓘ; the page is a card per switch.
+            LifePageHeader(title: view.title, info: page.info(mac: true, samsungAssistant: false), palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
                 .staggeredAppear(0)
-            ForEach(Array(view.sections.enumerated()), id: \.offset) { i, s in
+            ForEach(Array(page.shown(sections: view.sections).enumerated()), id: \.offset) { i, s in
+                let card = page.card(s: s)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(s.label.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                        .foregroundStyle(palette.textTertiary)
-                        .accessibilityAddTraits(.isHeader)
                     // Walk-through week 5, A17: a switch is one menu saying what's chosen (On / Off), as the Fold's
-                    // row and sheet, not an open Turn on / Turn off pill.
-                    if choices.isSwitch(s: s), let sheet = choices.sheet(label: s.label, on: choices.isOn(s: s), mac: true) {
-                        choiceMenu(sheet, s.label) { name in
-                            if let on = choices.named(on: choices.isOn(s: s), name: name)?.boolValue {
-                                toggle(s.label)
-                                changedLabel = s.label
-                                changedOn = on
-                            }
-                        }
-                        if changedLabel == s.label {
-                            HStack(spacing: MekaSpace.m) {
-                                Text(choices.changedLine(on: changedOn)).font(MekaType.caption)
-                                    .foregroundStyle(palette.textSecondary)
-                                Button(choices.UNDO_LABEL) {
+                    // row and sheet, not an open Turn on / Turn off pill. Its card holds what that means now.
+                    SettingCard(title: card.title, palette: palette) {
+                        if card.row != nil, let sheet = choices.sheet(label: s.label, on: choices.isOn(s: s), mac: true) {
+                            choiceMenu(sheet, s.label) { name in
+                                if let on = choices.named(on: choices.isOn(s: s), name: name)?.boolValue {
                                     toggle(s.label)
-                                    changedLabel = nil
+                                    changedLabel = s.label
+                                    changedOn = on
                                 }
-                                .buttonStyle(.link)
                             }
-                            .transition(.opacity)
                         }
+                    } lines: {
+                        SettingLine(text: card.line, palette: palette)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
+                        ForEach(card.steps, id: \.self) { step in SettingLine(text: step, palette: palette) }
                     }
-                    Text(LoneWordGlue.shared.kept(line: s.status)).font(MekaType.body).foregroundStyle(palette.textPrimary) // A22: never link gold
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: s.lit)
-                    ForEach(s.steps, id: \.self) { step in
-                        Text(LoneWordGlue.shared.kept(line: step)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                    if changedLabel == s.label {
+                        HStack(spacing: MekaSpace.m) {
+                            Text(choices.changedLine(on: changedOn)).font(MekaType.caption)
+                                .foregroundStyle(palette.textSecondary)
+                            Button(choices.UNDO_LABEL) {
+                                toggle(s.label)
+                                changedLabel = nil
+                            }
+                            .buttonStyle(.plain)
+                            .font(MekaType.itemMeta)
+                            .foregroundStyle(page.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
+                        }
+                        .transition(.opacity)
                     }
                 }
-                .padding(.top, MekaSpace.m)
                 .staggeredAppear(i + 1)
             }
             HStack {
@@ -107,6 +109,7 @@ struct TalkSheet: View {
     }
 
     private var choices: TalkChoiceRules { TalkChoiceRules.shared }
+    private var page: TalkPageRules { TalkPageRules.shared }
 
     /// One switch's On · Off menu, saying what's chosen; a pick sends only the choice's name (the core says what it sets).
     private func choiceMenu(_ sheet: NotifyChoiceSheet, _ what: String, pick: @escaping (String) -> Void) -> some View {

@@ -40,7 +40,9 @@ class TalkChoicesTest {
         assertTrue(s.choices[0].line.startsWith("Start talking while Navilife speaks"), s.choices[0].line)
         assertTrue(s.choices[1].line.startsWith("Tap the orb"), s.choices[1].line)
         assertTrue(s.choices.none { it.line.startsWith("On:") || it.line.startsWith("Off:") })
-        assertEquals("Kept on this phone only.", s.note)
+        // Found and fixing week 8, A15: the sheet says how the switch works, then where it's kept.
+        assertTrue("no words, no recording, nothing kept" in s.note, s.note)
+        assertTrue(s.note.endsWith("Kept on this phone only."), s.note)
         assertTrue(s.choices[0].spoken.endsWith(", chosen"))
         assertEquals(listOf("Off"), TalkChoiceRules.sheet(TalkOnOpenRules.LABEL, on = false, mac = true)!!.lit())
     }

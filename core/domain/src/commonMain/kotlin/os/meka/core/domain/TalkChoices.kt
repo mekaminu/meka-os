@@ -5,8 +5,8 @@ package os.meka.core.domain
  * Each section with a Turn on / Turn off pill (When I open Navilife, Say “Hey Obi”, Talk over Navilife; on the Mac also
  * From any app and Welcome back) now shows one card row saying what's chosen ("Talk over Navilife" · "On" ›) under its
  * label, opening a sheet of On and Off, the chosen one lit, each saying what it does (the section's own On / Off line,
- * so the page and the sheet never disagree). A choice saves as the pill did and closes the sheet; the status line and
- * the steps under the row stay. The side button's Open default apps is an action, not a switch, and stays a button.
+ * so the page and the sheet never disagree). A choice saves as the pill did and closes the sheet; the status line stays
+ * in the row's card, and how the switch works is the sheet's note ([TalkPageRules.how]; found and fixing week 8, A15). The side button's Open default apps is an action, not a switch, and stays a button.
  *
  * [named] gives the value a choice sets, or null when the name isn't a choice or is already in force. Reuses
  * Notifications' row and sheet shapes ([NotifyChoiceRow], [NotifyChoice], [NotifyChoiceSheet]). Pure; nothing stored.
@@ -35,14 +35,15 @@ object TalkChoiceRules {
     /**
      * The sheet for the switch called [label] ([on]: chosen now), on the Fold ([mac] false) or the Mac; null for a label
      * that isn't one of Talk's switches. Each choice's line is that section's On or Off line without its "On: " /
-     * "Off: ", and the note says where it's kept (and, for the two that listen, that turning it on asks for the mic).
+     * "Off: ", and the note says how it works and where it's kept (and, for the two that listen, that turning it on asks for
+     * the mic).
      */
     fun sheet(label: String, on: Boolean, mac: Boolean): NotifyChoiceSheet? {
         val onLine = section(label, true, mac)?.status ?: return null
         val offLine = section(label, false, mac)?.status ?: return null
         val picks = listOf(
-            Triple(ON, ON_LABEL, plain(onLine, "On: ")) to true,
-            Triple(OFF, OFF_LABEL, plain(offLine, "Off: ")) to false,
+            Triple(ON, ON_LABEL, plainLine(onLine)) to true,
+            Triple(OFF, OFF_LABEL, plainLine(offLine)) to false,
         )
         return NotifyChoiceSheet(label, note(label, mac), picks.map { (p, value) ->
             val lit = value == on
@@ -66,10 +67,11 @@ object TalkChoiceRules {
         else -> null
     }?.takeIf { it != on }
 
-    /** Where the switch is kept, and whether turning it on asks for the microphone. */
+    /** How the switch works, where it is kept, and whether turning it on asks for the microphone. */
     fun note(label: String, mac: Boolean): String {
         val kept = "Kept on this ${if (mac) "Mac" else "phone"} only."
-        return when (label) {
+        val how = TalkPageRules.how(label, mac)?.let { "$it " }.orEmpty()
+        return how + when (label) {
             TalkOnOpenRules.LABEL, HelloWakeRules.LABEL -> "$kept Turning it on asks for the microphone if it isn't allowed yet."
             else -> kept
         }
@@ -85,6 +87,7 @@ object TalkChoiceRules {
         else -> null
     }
 
-    private fun plain(line: String, prefix: String): String =
-        line.removePrefix(prefix).replaceFirstChar { it.uppercaseChar() }
+    /** A switch's "On: …" / "Off: …" line without the word its row already says. */
+    fun plainLine(line: String): String =
+        line.removePrefix("On: ").removePrefix("Off: ").replaceFirstChar { it.uppercaseChar() }
 }

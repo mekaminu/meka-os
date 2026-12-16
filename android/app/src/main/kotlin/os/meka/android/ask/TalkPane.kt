@@ -13,13 +13,10 @@ import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,10 +27,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -44,6 +43,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -55,7 +55,9 @@ import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.BargeInRules
 import os.meka.core.domain.HelloWakeRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.TalkCard
 import os.meka.core.domain.TalkOnOpenRules
+import os.meka.core.domain.TalkPageRules
 import os.meka.core.domain.TalkSetupSection
 import os.meka.core.domain.TalkStartRules
 import os.meka.core.domain.TalkChoiceRules
@@ -75,8 +77,12 @@ import os.meka.core.domain.TalkChoiceRules
  * what's chosen ("Talk over Navilife" · "On" ›) opening an On · Off sheet ([TalkChoiceRules]), not an open Turn on /
  * Turn off pill; the side button's Open default apps stays a button (an action, not a choice).
  *
- * Motion: the pane springs up (MekaPane) with the row's title travelling in; sections stagger in 40 ms apart; the side
- * button's status line blends to the accent once MEKA is the assistant; Open default apps presses in with a tick haptic.
+ * Found and fixing, week 8, A15: a card per thing he can set ([TalkPageRules.cards]); the other ways to start and the
+ * safety line are behind the title's ⓘ, how a switch works is in its own sheet, and Open default apps is the page's one
+ * gold thing until the side button is set up.
+ *
+ * Motion: the pane springs up (MekaPane) with the row's title travelling in; cards stagger in 40 ms apart; the ⓘ's words
+ * unfold on the expand spring; Open default apps gives a tick haptic.
  * Reduced motion: cross-fades.
  */
 @Composable
@@ -90,7 +96,9 @@ fun TalkPane(onClose: () -> Unit) {
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
     }
-    val view = TalkStartRules.setup(mac = false, assistantHeld = held, samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true))
+    val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    val view = TalkStartRules.setup(mac = false, assistantHeld = held, samsung = samsung)
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     var listenOnOpen by remember { mutableStateOf(TalkAutoListen.listenOnOpen(context)) }
     fun setListen(on: Boolean) {
         TalkAutoListen.setListenOnOpen(context, on)
@@ -152,15 +160,17 @@ fun TalkPane(onClose: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter).testTag("talk-pane"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-        Text(view.title, style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TALK)).appear(rememberAppearance(0)))
-        Text(view.intro, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
-        sections.forEachIndexed { i, s ->
+        Text("Close", style = MekaType.itemMeta, color = talkInk(TalkPageRules.CLOSE_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = TalkPageRules.CLOSE_IS_GOLD })
+        LifePageHeader(
+            view.title, TalkPageRules.info(mac = false, samsungAssistant = held && samsung), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TALK)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
+        TalkPageRules.shown(sections).forEachIndexed { i, s ->
             val justChanged = changed?.takeIf { it.first == s.label }?.second
             TalkSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label },
                 changed = justChanged, onUndo = { justChanged?.let { haptics.tick(); turn(s.label, !it); changed = null } }) {
@@ -174,18 +184,22 @@ fun TalkPane(onClose: () -> Unit) {
 /** The "Turned off just now" · Undo line under a switch just changed (walk-through week 8, A8), for the screen tests. */
 const val TALK_CHANGED_TAG = "talk-changed"
 
+/** Settings → Talk's cards without a switch (the side button; Hey Obi where it can't listen), for the screen tests. */
+const val TALK_CARD_TAG = "talk-card"
+
 /** Settings → Talk's switch rows (walk-through week 5, A17), by section label, for the screen tests. */
 fun talkRowTag(label: String): String = "talk-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
 internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit = {}, changed: Boolean? = null,
                          onUndo: () -> Unit = {}, onAction: () -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Text(s.label.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.semantics { heading() })
-        // A switch is a row saying what's chosen, opening its On · Off sheet (walk-through week 5, A17).
-        val row = TalkChoiceRules.row(s)
+    val card = TalkPageRules.card(s)
+    val row = card.row
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         if (row != null) {
-            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true, onOpen = onOpen)
+            // A switch is one card: its name and On / Off, and under them the one line saying what that means now.
+            os.meka.android.notify.NotifyChoiceRowView(row, Modifier.testTag(talkRowTag(s.label)).lightCardEdge(RoundedCornerShape(MekaRadius.m)), raised = true,
+                under = { TalkCardLines(card) }, onOpen = onOpen)
             // Walk-through week 8, A8 (g9b 3): a switch just changed says so, with Undo (fades in; a cross-fade under
             // reduced motion, as every appear).
             if (changed != null) {
@@ -193,28 +207,43 @@ internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(TalkChoiceRules.changedLine(changed), style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = Modifier.weight(1f))
-                    Text(TalkChoiceRules.UNDO_LABEL, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.padding(start = MekaSpace.m).clickable(role = Role.Button, onClick = onUndo).minTouch())
+                    Text(TalkChoiceRules.UNDO_LABEL, style = MekaType.itemMeta, color = talkInk(TalkPageRules.UNDO_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = TalkPageRules.UNDO_IS_GOLD }.padding(start = MekaSpace.m)
+                            .clickable(role = Role.Button, onClick = onUndo).minTouch())
                 }
             }
-        }
-        // Walk-through week 5, A22: the "On: …" line is plain words, never link gold (gold is only for taps; the row
-        // above already says On or Off).
-        Text(LoneWordGlue.kept(s.status), style = MekaType.body, color = Meka.colors.textPrimary)
-        s.steps.forEach { step -> Text(LoneWordGlue.kept(step), style = MekaType.caption, color = Meka.colors.textSecondary) }
-        s.action?.takeIf { row == null }?.let { label ->
-            Spacer(Modifier.height(MekaSpace.xs))
-            Box(
-                // Walk-through 2026-11-15, A21 part 9: the pale pill gets Light's 1 dp edge on the off-white page (none in Dark).
-                Modifier.clip(RoundedCornerShape(MekaRadius.pill)).lightCardEdge(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                    .testTag("talk-action").clickable(role = Role.Button, onClick = onAction)
+        } else {
+            val shape = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(TALK_CARD_TAG)
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
-                Text(label, style = MekaType.itemMeta, color = Meka.colors.accent)
+                Text(LoneWordGlue.kept(card.title), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                TalkCardLines(card)
+                card.action?.let { label ->
+                    TouchPill(
+                        label, if (TalkPageRules.SET_UP_IS_GOLD) Meka.colors.accent else Meka.colors.surface,
+                        if (TalkPageRules.SET_UP_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
+                        Modifier.testTag("talk-action").semantics { litGold = TalkPageRules.SET_UP_IS_GOLD }, onClick = onAction,
+                    )
+                }
             }
         }
     }
 }
+
+/** A card's words: how it stands, then what's left to do (walk-through week 5, A22: plain words, never link gold). */
+@Composable
+private fun TalkCardLines(card: TalkCard) {
+    (listOf(card.line) + card.steps).forEach { line ->
+        Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary)
+    }
+}
+
+/** The accent where [TalkPageRules] says gold, else the page's strong ink. */
+@Composable
+private fun talkInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
 /** MEKA holds Android's assistant role (chosen as the digital assistant app), so the side key's hold reaches it. */
 private fun isAssistant(context: Context): Boolean =

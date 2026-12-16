@@ -3726,6 +3726,19 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(choices.liveNamed(on: false, name: "maybe"))
     }
 
+    func testTalkPageReachesSwift() {
+        // Week 8, A15: Talk is a card per switch, its help behind the ⓘ and in each switch's own note.
+        let page = TalkPageRules.shared
+        let v = TalkAnywhereRules.shared.macSetup(anywhere: true, taken: true, listenOnOpen: false, talkOver: true)
+        let shown = page.shown(sections: v.sections)
+        XCTAssertEqual(shown.map(\.label), ["From any app", "When I open Navilife", "Talk over Navilife"])
+        let card = page.card(s: shown[0])
+        XCTAssertEqual(card.row?.value, "On")
+        XCTAssertEqual(card.steps, [TalkAnywhereRules.shared.TAKEN_FIX])
+        XCTAssertTrue(page.info(mac: true, samsungAssistant: false).contains("every change has Undo"))
+        XCTAssertFalse(page.UNDO_IS_GOLD)
+    }
+
     func testTalkChangedLineReachesSwift() {
         // Walk-through week 8, A8 (g9b 3): a Talk switch just changed says so under its menu, with Undo.
         let rules = TalkChoiceRules.shared
