@@ -260,7 +260,10 @@ private fun ConfirmSection(
                     ),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onSave() }),
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
-                        .padding(MekaSpace.m).semantics { contentDescription = label },
+                        .semantics { contentDescription = label },
+                    // The room round the words is inside the field, so a tap anywhere on its box types there (it was the
+                    // 19 dp line of type).
+                    decorationBox = { field -> Box(Modifier.padding(MekaSpace.m)) { field() } },
                 )
             }
         }
