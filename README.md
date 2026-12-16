@@ -655,6 +655,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/voice-notes/inner-dark-empty.png](docs/screens/fold/voice-notes/inner-dark-empty.png)
 - [fold/voice-notes/inner-dark-many.png](docs/screens/fold/voice-notes/inner-dark-many.png)
 - [fold/voice/cover-dark-empty.png](docs/screens/fold/voice/cover-dark-empty.png)
+- [fold/voice/cover-dark-help.png](docs/screens/fold/voice/cover-dark-help.png)
+- [fold/voice/cover-dark-live-sheet.png](docs/screens/fold/voice/cover-dark-live-sheet.png)
 - [fold/voice/cover-dark-many.png](docs/screens/fold/voice/cover-dark-many.png)
 - [fold/voice/cover-dark-one.png](docs/screens/fold/voice/cover-dark-one.png)
 - [fold/voice/cover-light-one.png](docs/screens/fold/voice/cover-light-one.png)
