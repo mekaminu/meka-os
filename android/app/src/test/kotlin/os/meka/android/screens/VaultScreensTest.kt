@@ -402,11 +402,8 @@ class VaultScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataCoverMany() { shoot(Place.YOUR_DATA, "cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataCoverManyLight() { shoot(Place.YOUR_DATA, "cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataByHand() {
-        shoot(Place.YOUR_DATA, "cover-dark-by-hand", Fill.ONE)
+        shoot(Place.YOUR_DATA, "cover-dark-one", Fill.ONE)
         yourDataHelpByHand("cover-dark-help")
-    }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun yourDataSavedByHand() {
-        shoot(Place.YOUR_DATA, "cover-dark-to-save", Fill.ONE)
         exportByHand("cover-dark-saved")
     }
     @Test @Config(qualifiers = ScreenShots.INNER) fun yourDataInnerMany() { shoot(Place.YOUR_DATA, "inner-dark-many", Fill.MANY) }

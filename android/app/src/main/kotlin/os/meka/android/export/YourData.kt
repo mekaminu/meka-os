@@ -225,7 +225,7 @@ private fun SavedCheck(saved: ExportPhase.Saved?) {
     ) {
         // A quiet ✓ beside the file's name, never a filled gold pill that reads as a second button (week 8, A15).
         Row(
-            Modifier.fillMaxWidth().padding(bottom = MekaSpace.s).semantics { litGold = YourDataPageRules.SAVED_IS_GOLD },
+            Modifier.fillMaxWidth().padding(bottom = MekaSpace.xs).semantics { litGold = YourDataPageRules.SAVED_IS_GOLD },
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             Text("✓", style = MekaType.itemMeta, color = exportInk(YourDataPageRules.SAVED_IS_GOLD))
