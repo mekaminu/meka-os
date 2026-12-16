@@ -2120,6 +2120,7 @@ private fun TxnRow(
  * the trading allowance, the biggest costs, last tax year and the next Self Assessment dates (amber within 30 days). Its
  * sheet's one gold thing is Done (week 8, A15, core [MoneyMoreGold]). Figures cross-fade as they change (MekaMotion.appear honours reduced motion).
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun BusinessBlock(
     b: MoneyBusinessView, modifier: Modifier, onSetAside: (String) -> Unit,
@@ -2144,7 +2145,8 @@ private fun BusinessBlock(
                     Text(x, style = MekaType.body, color = Meka.colors.textPrimary)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            // The five shares wrap on the cover, so the last never loses its "%".
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 b.chips.forEach { c ->
                     key(c.key) {
                         MoneyChip(c.label, c.on, tag = "money-biz-chip-${c.key}", description = "Put aside ${c.label}", gold = MoneyMoreGold.CHIP_IS_GOLD) { if (!c.on) onSetAside(c.key) }

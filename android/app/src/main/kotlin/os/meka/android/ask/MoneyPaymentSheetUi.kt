@@ -318,7 +318,8 @@ private fun LookRow(tone: Int, icon: MoneyIcon, onOpen: () -> Unit) {
         Text(MoneyOwnCategories.LOOK_LABEL, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
         Box(Modifier.size(24.dp).clip(CircleShape).background(Meka.colors.moneyTone(tone)))
         MoneyIconChip(icon, tone)
-        Text(MoneyOwnCategories.LOOK_CHANGE, style = MekaType.itemMeta, color = Meka.colors.accent)
+        Text(MoneyOwnCategories.LOOK_CHANGE, style = MekaType.itemMeta, color = spendInk(os.meka.core.domain.MoneyMoreGold.LINK_IS_GOLD),
+            modifier = Modifier.semantics { litGold = os.meka.core.domain.MoneyMoreGold.LINK_IS_GOLD })
     }
 }
 

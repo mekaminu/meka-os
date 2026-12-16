@@ -18,7 +18,7 @@ object MoneyMoreGold {
     const val CHIP_IS_GOLD = false
     /** A tax date within 30 days, an email's money not in the statements, a cap nearly used or over: amber. */
     const val WARNING_IS_GOLD = false
-    /** Settled up, and Undo on Edit category's bar. */
+    /** Settled up, Change on Edit category's colour and icon, and Undo on its bar. */
     const val LINK_IS_GOLD = false
     /** Delete category and the question's own Delete: the critical red. */
     const val DELETE_IS_GOLD = false

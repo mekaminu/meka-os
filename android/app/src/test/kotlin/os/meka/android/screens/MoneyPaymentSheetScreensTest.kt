@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -269,7 +270,7 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-own-sheet"), "the category's sheet didn't open")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category")
-        assertOwnSheetGold("cover-dark-own-category", inInk = 2)
+        assertOwnSheetGold("cover-dark-own-category", inInk = 3)
         // Found and fixing week 6, A3 (A12 still): with the colour and icon folded into one row, the name and the cap field
         // are whole between the head and Cancel · Save on the cover, never half a "Treats" or a hint cut by the foot.
         assertWholeInBody("money-new-name", "cover-dark-own-category")
@@ -288,10 +289,16 @@ class MoneyPaymentSheetScreensTest {
         tap("money-own-hide")
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.hidden == true }
         assertTrue(core.moneyView.value.ownRows.single().hidden, "Hide from the ring didn't land")
-        assertOwnSheetGold("hidden from the ring", inInk = 3)
+        assertOwnSheetGold("hidden from the ring", inInk = 4)
         tap("money-own-delete")
         assertTrue(shows("money-own-delete-yes"), "Delete didn't ask first")
-        assertOwnSheetGold("cover-dark-own-category-delete", inInk = 3)
+        assertOwnSheetGold("cover-dark-own-category-delete", inInk = 4)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("money-own-delete-yes", useUnmergedTree = true).performScrollTo()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        settle()
+        assertWholeInBody("money-own-delete-yes", "cover-dark-own-category-delete")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-delete"))
         tap("money-own-delete-yes")
         waitFor(core) { core.moneyView.value.ownRows.isEmpty() }
@@ -369,7 +376,7 @@ class MoneyPaymentSheetScreensTest {
         val cap = core.moneyView.value.ownRows.single().cap ?: fail("the cap didn't land")
         assertEquals("£10 of £15", cap.amount)
         assertTrue(shows("money-own-cap"), "the cap's bar didn't show in the sheet")
-        assertOwnSheetGold("cover-dark-own-category-cap", inInk = 4)
+        assertOwnSheetGold("cover-dark-own-category-cap", inInk = 5)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-cap"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category-cap")
         // Walk-through 2026-11-08, A17: with the sheet scrolled to the cap, the category's head is still whole at the

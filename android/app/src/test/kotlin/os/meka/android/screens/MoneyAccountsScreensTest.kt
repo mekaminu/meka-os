@@ -305,6 +305,9 @@ class MoneyAccountsScreensTest {
         scrollTo("money-more-card")
         tap("money-more-side_hustle")
         assertTrue(shows("money-biz-chip-20"), "no shares to put aside")
+        // The last share keeps its "%" on the cover: it's as wide as the first, not squeezed by the row's end.
+        fun wide(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+        assertTrue(wide("money-biz-chip-40") >= wide("money-biz-chip-10") - 4f, "40% is cut: ${wide("money-biz-chip-40")} px wide, 10% ${wide("money-biz-chip-10")}")
         assertDataSheetGold("cover-dark-side-hustle-sheet", "money-more-sheet-done", inInk = 7)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-side-hustle-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-side-hustle-sheet")
