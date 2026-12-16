@@ -153,6 +153,7 @@ class MoneySorterScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-sorter")
         // Week 8, A15: Done is the sorter's one gold thing; the categories and New category are in ink.
         ScreenShots.assertPaymentSheetGold(compose, "cover-dark-sorter", inInk = 8)
+        ScreenShots.assertPaymentFootInView(compose, "cover-dark-sorter", "money-sort-skip", "money-sheet-done")
         tap("money-sheet-cat-shopping")
         waitFor { core.moneyView.value.month?.unsorted?.items.orEmpty().none { it.row.merchant == MoneyShotMonth.UNSORTED[0] } }
         // Every payment from the payee moved, and the next payee is up.

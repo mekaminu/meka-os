@@ -151,6 +151,28 @@ object ScreenShots {
         if (marked(false).size < inInk) fail("$name: only ${marked(false)} on the payment sheet checked for gold, not $inInk")
     }
 
+    /**
+     * Week 8, A15: a payment's sheet, and the sorter, keep their foot in view however long the chips are: each of [foot]
+     * is drawn whole on the screen, inside the sheet and under the scrolling chips, and the payee's head sits above them.
+     */
+    fun assertPaymentFootInView(compose: ComposeContentTestRule, name: String, vararg foot: String) {
+        fun box(tag: String): Pair<Float, Float> {
+            val n = compose.onNode(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNode()
+            return n.positionInRoot.y to n.positionInRoot.y + n.size.height
+        }
+        val screen = box("screen")
+        val sheet = box("money-sheet")
+        val head = box("money-sheet-head")
+        val body = compose.onNode(hasTestTag("money-sheet-body"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        if (sheet.first < screen.first + 16f) fail("$name: the sheet $sheet sits against the top of the screen $screen")
+        if (head.first < sheet.first || body.top < head.second - 1f) fail("$name: the chips ${body.top} scroll over the payee $head")
+        for (tag in foot) {
+            val (top, bottom) = box(tag)
+            if (bottom <= top || bottom > minOf(sheet.second, screen.second) + 1f) fail("$name: $tag ($top to $bottom) runs off the sheet $sheet on $screen")
+            if (top < body.bottom - 1f) fail("$name: $tag ($top) sits among the chips, which end at ${body.bottom}")
+        }
+    }
+
     /** Whether a blank page's empty card (with its one button) is on screen. */
     fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size

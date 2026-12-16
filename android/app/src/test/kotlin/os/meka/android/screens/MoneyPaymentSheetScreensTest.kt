@@ -157,6 +157,7 @@ class MoneyPaymentSheetScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-payment-sheet")
         // Week 8, A15: Done is the one gold thing; the amount, every category, New category and the marks are in ink.
         ScreenShots.assertPaymentSheetGold(compose, "cover-dark-payment-sheet", inInk = 10)
+        ScreenShots.assertPaymentFootInView(compose, "cover-dark-payment-sheet", "money-sheet-done")
         compose.onNodeWithTag("money-sheet-cat-fun", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         // The write runs on the core's own thread; wait for it to land in the view.
@@ -184,6 +185,8 @@ class MoneyPaymentSheetScreensTest {
         waitFor(core) { core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.shared == true }
         ScreenShots.assertPaymentSheetGold(compose, "a payment moved and shared", inInk = 10)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-payment-sheet-marked"))
+        // What the pick did, with Undo, is a bar above Done, not a line below the edge among the chips.
+        ScreenShots.assertPaymentFootInView(compose, "cover-dark-payment-sheet-marked", "money-sheet-said-bar", "money-sheet-undo", "money-sheet-done")
         compose.onNodeWithTag("money-sheet-done", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         if (shows("money-sheet")) fail("Done didn't close the sheet")
@@ -197,6 +200,7 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-sheet"), "the payment sheet didn't open")
         ScreenShots.assertNoBrokenWords(compose, "cover-light-payment-sheet")
         ScreenShots.assertPaymentSheetGold(compose, "cover-light-payment-sheet", inInk = 10)
+        ScreenShots.assertPaymentFootInView(compose, "cover-light-payment-sheet", "money-sheet-done")
     }
 
     private fun tap(tag: String) {
@@ -223,6 +227,7 @@ class MoneyPaymentSheetScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-new-category"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-new-category")
         ScreenShots.assertPaymentSheetGold(compose, "cover-dark-new-category", inInk = 1, createLeads = true)
+        ScreenShots.assertPaymentFootInView(compose, "cover-dark-new-category", "money-new-cancel", "money-new-create", "money-sheet-done")
         tap("money-new-create")
         var i = 0
         while (core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.categoryLabel != "Treats" && i++ < 160) {

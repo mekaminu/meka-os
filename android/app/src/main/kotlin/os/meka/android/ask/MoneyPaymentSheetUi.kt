@@ -1,6 +1,13 @@
 package os.meka.android.ask
 
 import androidx.activity.compose.BackHandler
+import os.meka.android.designsystem.edgeFades
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -84,6 +91,9 @@ import os.meka.core.domain.MoneyTxnRow
  * hustle, the last change's line with Undo, and Done. A tap on the dim, Back or Done closes it. The sheet stays open after a
  * pick so the chip lights and the "Moved N payments…" line shows under the chips.
  *
+ * The payee stays at the top and Done (with the sorter's Skip, or the New category form's Cancel · Create) at the foot,
+ * the last change's line with Undo a bar above them; only the chips between scroll, so Done is always in view.
+ *
  * One gold thing (week 8, A15, core [MoneyPaymentGold]): the New category form's Create once it has a name, else Done.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalAnimationApi::class)
@@ -112,6 +122,9 @@ internal fun PaymentSheet(
         // form opens it starts afresh.
         var forms by rememberSaveable(r.id) { mutableStateOf(0) }
         val draft = key(r.id, forms) { rememberCategoryDraft("", MoneyOwnCategories.nextTone(own), MoneyIcon.DOTS) }
+        // The undo bar adds its own height to the sheet rather than taking it from the chips, as on Edit category.
+        var barPx by remember { mutableIntStateOf(0) }
+        val barDp = with(LocalDensity.current) { barPx.toDp() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = MotionMath.scrimAlpha(1f)))
@@ -120,7 +133,7 @@ internal fun PaymentSheet(
                     .testTag("money-sheet-dim"),
             )
             Column(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth()
+                Modifier.statusBarsPadding().padding(top = MekaSpace.xl).widthIn(max = 560.dp).fillMaxWidth()
                     .animateEnterExit(
                         enter = if (reduced) fadeIn(MekaMotion.expand(true)) else slideInVertically(MekaMotion.expand(false)) { it / 3 },
                         exit = if (reduced) fadeOut(MekaMotion.expand(true)) else slideOutVertically(MekaMotion.expand(false)) { it / 3 },
@@ -128,88 +141,102 @@ internal fun PaymentSheet(
                     .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .heightIn(max = 640.dp)
-                    .verticalScroll(rememberScrollState())
+                    .heightIn(max = PAYMENT_SHEET_MAX + barDp)
                     .navigationBarsPadding()
-                    .padding(MekaSpace.m)
                     .testTag("money-sheet"),
-                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 val so = sort ?: shownSort[0].takeIf { row == null }
-                so?.let { h ->
-                    Crossfade(h.head, animationSpec = MekaMotion.appear(reduced), label = "money-sort-head") { t ->
-                        Text(t, style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.testTag("money-sort-head"))
-                    }
-                }
-                // In the sorter the next payee cross-fades in after a pick or Skip.
-                AnimatedContent(
-                    r, label = "money-sheet-payee",
-                    transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) using SizeTransform(clip = false) },
-                    contentKey = { it.id },
-                ) { p ->
-                    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Row(
-                            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                                heading(); contentDescription = so?.spoken ?: MoneyPaymentSheet.spoken(p)
-                            },
-                            verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
-                        ) {
-                            Text(p.merchant, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                            if (so == null) Text(p.amount, style = MekaType.nowTitle, color = spendInk(p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD),
-                                modifier = Modifier.semantics { litGold = p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD })
+                Column(
+                    Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = MekaSpace.xs)
+                        .testTag("money-sheet-head"),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                ) {
+                    so?.let { h ->
+                        Crossfade(h.head, animationSpec = MekaMotion.appear(reduced), label = "money-sort-head") { t ->
+                            Text(t, style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.testTag("money-sort-head"))
                         }
-                        Text(moneyShown(so?.line ?: MoneyPaymentSheet.sub(p)), style = MekaType.caption, color = Meka.colors.textSecondary)
                     }
-                }
-                r.receipt?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
-                Text(MoneyPaymentSheet.CATEGORY_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                    modifier = Modifier.padding(top = MekaSpace.xs))
-                AnimatedContent(
-                    making, label = "money-sheet-new",
-                    transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
-                ) { form ->
-                    if (form) NewCategoryForm(
-                        own = own,
-                        onCreate = { name, tone, icon -> making = false; onNewCategory(name, tone, icon) },
-                        onCancel = { making = false },
-                        draft = draft,
-                    ) else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            for (c in if (so != null) MoneySorter.chips(order, own) else MoneyPaymentSheet.chips(order, r.category, own)) {
-                                TripPill(c.label, on = c.on, tag = "money-sheet-cat-${c.key}", description = c.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { if (!c.on) onCategory(c.key) }
+                    // In the sorter the next payee cross-fades in after a pick or Skip.
+                    AnimatedContent(
+                        r, label = "money-sheet-payee",
+                        transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) using SizeTransform(clip = false) },
+                        contentKey = { it.id },
+                    ) { p ->
+                        Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                            Row(
+                                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                                    heading(); contentDescription = so?.spoken ?: MoneyPaymentSheet.spoken(p)
+                                },
+                                verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
+                            ) {
+                                Text(p.merchant, style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                                if (so == null) Text(p.amount, style = MekaType.nowTitle, color = spendInk(p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD),
+                                    modifier = Modifier.semantics { litGold = p.moneyIn && MoneyPaymentGold.MONEY_IN_IS_GOLD })
                             }
-                            if (!r.moneyIn) TripPill(MoneyOwnCategories.NEW, tag = "money-sheet-new", description = MoneyOwnCategories.NEW_SPOKEN, gold = MoneyPaymentGold.CHIP_IS_GOLD) { forms++; making = true }
-                        }
-                        Text(moneyShown(MoneyPaymentSheet.ruleLine(r)), style = MekaType.caption, color = Meka.colors.textTertiary)
-                    }
-                }
-                Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "money-sheet-said") { s ->
-                    if (s != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Text(moneyShown(s.line), style = MekaType.caption, color = refusedInk(s.refused),
-                            modifier = Modifier.weight(1f).testTag("money-sheet-said"))
-                        s.undo?.let { u ->
-                            Text("Undo", style = MekaType.itemMeta, color = spendInk(MoneyPaymentGold.LINK_IS_GOLD),
-                                modifier = Modifier.semantics { litGold = MoneyPaymentGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
-                                    .minTouch().padding(MekaSpace.xs).testTag("money-sheet-undo"))
+                            Text(moneyShown(so?.line ?: MoneyPaymentSheet.sub(p)), style = MekaType.caption, color = Meka.colors.textSecondary)
                         }
                     }
                 }
-                if (so == null) {
-                    Text(MoneyPaymentSheet.MARKS_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                // Only the chips scroll, between the payee and the foot: they fade under the payee once scrolled and into the
+                // foot while more is below, and a row the undo bar's edge would cut glides up whole (EdgeSettle).
+                val body = rememberScrollState()
+                val edge = rememberEdgeSettle(said, body, reduced)
+                fun Modifier.piece(key: String) = edge.piece(this, key)
+                Column(
+                    Modifier.weight(1f, fill = false).fillMaxWidth().then(edge.viewport(Modifier)).clipToBounds()
+                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue }).verticalScroll(body)
+                        .padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs)
+                        .testTag("money-sheet-body"),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                ) {
+                    r.receipt?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                    Text(MoneyPaymentSheet.CATEGORY_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                         modifier = Modifier.padding(top = MekaSpace.xs))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        for (t in MoneyPaymentSheet.toggles(r)) {
-                            TripPill(t.label, on = t.on, tag = "money-sheet-mark-${t.mark.name.lowercase()}", description = t.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { onMark(t.mark, !t.on) }
+                    AnimatedContent(
+                        making, label = "money-sheet-new",
+                        transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
+                    ) { form ->
+                        if (form) NewCategoryForm(
+                            own = own,
+                            onCreate = { name, tone, icon -> making = false; onNewCategory(name, tone, icon) },
+                            draft = draft,
+                        ) else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                                for (c in if (so != null) MoneySorter.chips(order, own) else MoneyPaymentSheet.chips(order, r.category, own)) {
+                                    Box(Modifier.piece("cat-${c.key}")) {
+                                        TripPill(c.label, on = c.on, tag = "money-sheet-cat-${c.key}", description = c.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { if (!c.on) onCategory(c.key) }
+                                    }
+                                }
+                                if (!r.moneyIn) Box(Modifier.piece("new")) {
+                                    TripPill(MoneyOwnCategories.NEW, tag = "money-sheet-new", description = MoneyOwnCategories.NEW_SPOKEN, gold = MoneyPaymentGold.CHIP_IS_GOLD) { forms++; making = true }
+                                }
+                            }
+                            Text(moneyShown(MoneyPaymentSheet.ruleLine(r)), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.piece("rule"))
                         }
                     }
-                } else {
-                    // The sorter: Skip leaves this payee for later (it stays in Other) and the next one comes up.
-                    Box(
-                        Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-                            .clickable(role = Role.Button, onClick = onSkip).minTouch().padding(MekaSpace.xs).testTag("money-sort-skip"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(MoneySorter.SKIP, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
+                    if (so == null) {
+                        Text(MoneyPaymentSheet.MARKS_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                            modifier = Modifier.padding(top = MekaSpace.xs).piece("marks"))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                            for (t in MoneyPaymentSheet.toggles(r)) {
+                                Box(Modifier.piece("mark-${t.mark}")) {
+                                    TripPill(t.label, on = t.on, tag = "money-sheet-mark-${t.mark.name.lowercase()}", description = t.spoken, gold = MoneyPaymentGold.CHIP_IS_GOLD) { onMark(t.mark, !t.on) }
+                                }
+                            }
+                        }
+                    }
+                }
+                // What the last pick did, with Undo, rises as a bar above the foot, never below the edge among the chips.
+                SheetSaidBar(said, reduced, onUndo, "money-sheet", Modifier.onSizeChanged { barPx = it.height })
+                // The New category form's Cancel · Create sit above Done while it is open, so Create is in view however far
+                // the colours and icons are scrolled (motion: Expand / collapse; reduced motion fades).
+                AnimatedVisibility(
+                    visible = making,
+                    enter = if (reduced) fadeIn(MekaMotion.expand(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.expand(false)),
+                    exit = if (reduced) fadeOut(MekaMotion.expand(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.expand(false)),
+                ) {
+                    NewCategoryFoot(draft, onCancel = { making = false }) { name, tone, icon ->
+                        if (making) { making = false; onNewCategory(name, tone, icon) }
                     }
                 }
                 // The pill keeps its place and size and blends to an outline while Create leads (as MoneyDetailSheet's Done).
@@ -217,13 +244,27 @@ internal fun PaymentSheet(
                 val pill = RoundedCornerShape(MekaRadius.pill)
                 val fill by animateColorAsState(if (doneGold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "money-sheet-done-fill")
                 val ink by animateColorAsState(if (doneGold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-sheet-done-ink")
-                Box(
-                    Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(pill).background(fill)
-                        .then(if (doneGold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, pill))
-                        .clickable(role = Role.Button, onClick = onClose).semantics { litGold = doneGold }.minTouch().padding(MekaSpace.xs).testTag("money-sheet-done"),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m)
+                        .testTag("money-sheet-foot"),
+                    horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(MoneyPaymentSheet.DONE, style = MekaType.metaStrong, color = ink)
+                    // The sorter: Skip leaves this payee for later (it stays in Other) and the next one comes up.
+                    if (so != null) Box(
+                        Modifier.weight(1f).clip(pill).background(Meka.colors.surfaceRaised)
+                            .clickable(role = Role.Button, onClick = onSkip).minTouch().padding(MekaSpace.xs).testTag("money-sort-skip"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(MoneySorter.SKIP, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
+                    }
+                    Box(
+                        Modifier.weight(1f).clip(pill).background(fill)
+                            .then(if (doneGold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, pill))
+                            .clickable(role = Role.Button, onClick = onClose).semantics { litGold = doneGold }.minTouch().padding(MekaSpace.xs).testTag("money-sheet-done"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(MoneyPaymentSheet.DONE, style = MekaType.metaStrong, color = ink)
+                    }
                 }
             }
         }
@@ -232,20 +273,18 @@ internal fun PaymentSheet(
 
 /**
  * The New category form in the payment sheet: a name, one of the money palette's seven colours
- * (swatches, the chosen one ringed) and an icon (the money set, drawn in the chosen colour), then Create (which also puts
- * this payment's payee in it) or Cancel. A swatch or icon tap ticks; nothing is written until Create.
+ * (swatches, the chosen one ringed) and an icon (the money set, drawn in the chosen colour), then the sheet's
+ * foot: Create (which also puts this payment's payee in it) or Cancel. A swatch or icon tap ticks; nothing is written until Create.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NewCategoryForm(
-    own: List<MoneyOwnCategory>, onCreate: (String, Int, MoneyIcon) -> Unit, onCancel: () -> Unit,
+    own: List<MoneyOwnCategory>, onCreate: (String, Int, MoneyIcon) -> Unit,
     // Slice 3: the same form edits one of his (Accounts → YOUR CATEGORIES), starting from its name, colour and icon.
-    title: String = MoneyOwnCategories.TITLE, action: String = MoneyOwnCategories.CREATE,
+    title: String = MoneyOwnCategories.TITLE,
     startName: String = "", startTone: Int = MoneyOwnCategories.nextTone(own), startIcon: MoneyIcon = MoneyIcon.DOTS,
-    // Walk-through A26: the edit sheet holds the form's choices itself and puts Cancel · Save at its own foot, under Hide
-    // from the ring, the cap and Merge, so the form draws no buttons of its own there.
+    // The sheet holds the form's choices itself and draws its buttons at its own foot (Cancel · Create, Cancel · Save).
     draft: CategoryDraft = rememberCategoryDraft(startName, startTone, startIcon),
-    buttons: Boolean = true,
     // Found and fixing week 6, A3: the edit sheet on the cover starts with the colour and icon folded into one row, so the
     // name, the cap and Merge read whole without the body scrolling under its head or into Cancel · Save.
     lookFolded: Boolean = false,
@@ -304,24 +343,37 @@ internal fun NewCategoryForm(
                 }
             }
         }
-        if (buttons) Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            Text(MoneyOwnCategories.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
-                    .minTouch().padding(MekaSpace.xs).testTag("money-new-cancel"))
-            Spacer(Modifier.weight(1f))
-            val ready = MoneyOwnCategories.clean(name) != null
-            Box(
-                Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (ready) Meka.colors.accent else Meka.colors.surfaceRaised)
-                    .clickable(role = Role.Button, enabled = ready) { create() }
-                    .semantics { litGold = ready; if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
-                    .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs).testTag("money-new-create"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(action, style = MekaType.metaStrong, color = if (ready) Meka.colors.onAccent else Meka.colors.textTertiary)
-            }
+    }
+}
+
+/** The New category form's Cancel · Create at the payment sheet's foot; Create is the gold one once the form has a name. */
+@Composable
+private fun NewCategoryFoot(draft: CategoryDraft, onCancel: () -> Unit, onCreate: (String, Int, MoneyIcon) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).testTag("money-new-foot"),
+        horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(MoneyOwnCategories.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
+                .minTouch().padding(MekaSpace.xs).testTag("money-new-cancel"))
+        Spacer(Modifier.weight(1f))
+        val ready = MoneyOwnCategories.clean(draft.name.value) != null
+        Box(
+            Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (ready) Meka.colors.accent else Meka.colors.surfaceRaised)
+                .clickable(role = Role.Button, enabled = ready) {
+                    MoneyOwnCategories.clean(draft.name.value)?.let { onCreate(it, draft.tone.value, draft.icon.value) }
+                }
+                .semantics { litGold = ready; if (!ready) stateDescription = MoneyOwnCategories.NO_NAME }
+                .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs).testTag("money-new-create"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(MoneyOwnCategories.CREATE, style = MekaType.metaStrong, color = if (ready) Meka.colors.onAccent else Meka.colors.textTertiary)
         }
     }
 }
+
+/** The payment sheet's tallest height without its undo bar; the screen's own height still holds it short of the status bar. */
+private val PAYMENT_SHEET_MAX = 760.dp
 
 /** The folded "Colour and icon" row: its label, the chosen swatch and icon, then Change (48 dp, one tap opens the pickers). */
 @Composable

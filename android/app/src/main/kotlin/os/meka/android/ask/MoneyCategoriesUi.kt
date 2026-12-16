@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -179,29 +180,20 @@ internal fun OwnCategorySheet(
                 // chips row, Delete, the hint) glides up into full view, so the edge falls in the gap under it; while the
                 // bar shows, the body drops its bottom fade, so no half-faded chips sit against the bar (that read as the
                 // bar covering them). Reduced motion jumps rather than glides. His own scrolling is never taken over.
-                val pieces = remember { mutableMapOf<String, Rect>() }
-                val viewport = remember { arrayOf(Rect.Zero) }
-                val gapPx = with(LocalDensity.current) { MekaSpace.xs.toPx() } / 2f
-                fun Modifier.piece(key: String) = onGloballyPositioned { pieces[key] = Rect(it.positionInRoot(), it.size.toSize()) }
-                LaunchedEffect(said) {
-                    if (said == null) return@LaunchedEffect
-                    delay(MekaMotion.expandDurationMs.toLong() + OWN_SETTLE_EXTRA_MS)
-                    val by = MotionMath.settleEdge(viewport[0].bottom, pieces.values.map { it.top to it.bottom }, gapPx,
-                        (body.maxValue - body.value).toFloat())
-                    if (by > 0f) { if (reduced) body.scrollBy(by) else body.animateScrollBy(by) }
-                }
+                val edge = rememberEdgeSettle(said, body, reduced)
+                fun Modifier.piece(key: String) = edge.piece(this, key)
                 Column(
                     Modifier.weight(1f, fill = false).fillMaxWidth()
-                        .onGloballyPositioned { viewport[0] = Rect(it.positionInRoot(), it.size.toSize()) }.clipToBounds()
+                        .then(edge.viewport(Modifier)).clipToBounds()
                         .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue }).verticalScroll(body)
                         .padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.m, top = MekaSpace.xs)
                         .testTag("money-own-body"),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     NewCategoryForm(
-                        own = own, onCreate = onSave, onCancel = onClose,
-                        title = MoneyOwnCategories.EDIT_TITLE, action = MoneyOwnCategories.SAVE,
-                        startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, buttons = false, lookFolded = true,
+                        own = own, onCreate = onSave,
+                        title = MoneyOwnCategories.EDIT_TITLE,
+                        startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, lookFolded = true,
                     )
                     FlowRow(Modifier.padding(top = MekaSpace.xs).piece("hide"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         MoneyChip(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide", gold = MoneyMoreGold.CHIP_IS_GOLD,
@@ -256,7 +248,7 @@ internal fun OwnCategorySheet(
                 // Found and fixing week 5, A12: what the last write did ("Treats capped at £10 a month · on both devices
                 // Undo") rises as a bar just above Cancel · Save, never inline among the fields mid-sheet; reduced motion
                 // fades it. A refused line is lit; the next write replaces it.
-                OwnSaidBar(said, reduced, onUndo, Modifier.onSizeChanged { barPx = it.height })
+                SheetSaidBar(said, reduced, onUndo, "money-own", Modifier.onSizeChanged { barPx = it.height })
                 // Walk-through A26: Cancel · Save at the sheet's foot, under everything they finish, and always in view
                 // (the body scrolls above them). Save writes the name, colour and icon only when they changed, then closes;
                 // Hide, the cap, Merge and Delete act as they are tapped.
@@ -296,15 +288,41 @@ internal fun OwnCategorySheet(
 @Composable
 private fun deleteInk() = if (MoneyMoreGold.DELETE_IS_GOLD) Meka.colors.accent else Meka.colors.critical
 
-/** After the cap's bar has grown, a frame or two more before the body settles its lower edge (week 8, A7). */
-private const val OWN_SETTLE_EXTRA_MS = 80L
+/** After the undo bar (or the cap's bar) has grown, a frame or two more before the body settles its lower edge (week 8, A7). */
+private const val SETTLE_EXTRA_MS = 80L
 
 /** The Edit category sheet's tallest height without its undo bar; the bar adds its own height on top (week 7, A6). */
 private val OWN_SHEET_MAX = 680.dp
 
-/** The Edit category sheet's undo bar: the last write's line and Undo on a raised bar above the foot (rises; reduced motion fades). */
+/**
+ * Keeps a sheet's scrolling body from slicing a row beside the undo bar (week 8, A7): once the bar has risen, a marked
+ * [piece] the body's lower edge cuts glides up into full view. Reduced motion jumps; his own scrolling is never taken over.
+ */
+internal class EdgeSettle {
+    val pieces = mutableMapOf<String, Rect>()
+    var body = Rect.Zero
+    fun piece(m: Modifier, key: String): Modifier = m.onGloballyPositioned { pieces[key] = Rect(it.positionInRoot(), it.size.toSize()) }
+    fun viewport(m: Modifier): Modifier = m.onGloballyPositioned { body = Rect(it.positionInRoot(), it.size.toSize()) }
+}
+
+/** An [EdgeSettle] for the body scrolled by [scroll], which settles each time [said] brings a line. */
 @Composable
-private fun OwnSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun rememberEdgeSettle(said: MoneySaved?, scroll: ScrollState, reduced: Boolean): EdgeSettle {
+    val edge = remember { EdgeSettle() }
+    val gapPx = with(LocalDensity.current) { MekaSpace.xs.toPx() } / 2f
+    LaunchedEffect(said) {
+        if (said == null) return@LaunchedEffect
+        delay(MekaMotion.expandDurationMs.toLong() + SETTLE_EXTRA_MS)
+        val by = MotionMath.settleEdge(edge.body.bottom, edge.pieces.values.map { it.top to it.bottom }, gapPx,
+            (scroll.maxValue - scroll.value).toFloat())
+        if (by > 0f) { if (reduced) scroll.scrollBy(by) else scroll.animateScrollBy(by) }
+    }
+    return edge
+}
+
+/** A Money sheet's undo bar (Edit category, a payment, the sorter; its parts tagged from [tag]): the last write's line and Undo on a raised bar above the foot (rises; reduced motion fades). */
+@Composable
+internal fun SheetSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> Unit, tag: String, modifier: Modifier = Modifier) {
     val last = remember { arrayOfNulls<MoneySaved>(1) }
     if (said != null) last[0] = said
     AnimatedVisibility(
@@ -315,15 +333,15 @@ private fun OwnSaidBar(said: MoneySaved?, reduced: Boolean, onUndo: (String) -> 
         val s = said ?: last[0] ?: return@AnimatedVisibility
         Row(
             Modifier.fillMaxWidth().padding(horizontal = MekaSpace.m).clip(RoundedCornerShape(MekaRadius.l))
-                .background(Meka.colors.surfaceRaised).minTouch().padding(horizontal = MekaSpace.m).testTag("money-own-said-bar"),
+                .background(Meka.colors.surfaceRaised).minTouch().padding(horizontal = MekaSpace.m).testTag("$tag-said-bar"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text(moneyShown(s.line), style = MekaType.caption, color = Meka.colors.textPrimary,
-                modifier = Modifier.weight(1f).padding(vertical = MekaSpace.xs).testTag("money-own-said"))
+            Text(moneyShown(s.line), style = MekaType.caption, color = if (s.refused) refusedInk(true) else Meka.colors.textPrimary,
+                modifier = Modifier.weight(1f).padding(vertical = MekaSpace.xs).testTag("$tag-said"))
             s.undo?.let { u ->
                 Text("Undo", style = MekaType.itemMeta, color = spendInk(MoneyMoreGold.LINK_IS_GOLD),
                     modifier = Modifier.semantics { litGold = MoneyMoreGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
-                        .minTouch().padding(MekaSpace.xs).testTag("money-own-undo"))
+                        .minTouch().padding(MekaSpace.xs).testTag("$tag-undo"))
             }
         }
     }
