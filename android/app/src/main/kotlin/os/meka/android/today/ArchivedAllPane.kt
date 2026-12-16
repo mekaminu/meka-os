@@ -115,7 +115,9 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
     LaunchedEffect(sender, kind) { selected = emptySet(); confirming = false; page = 0 }
     var list by remember { mutableStateOf<ArchivedAllList?>(null) }
     val tick by core.archivedTick.collectAsState()
-    LaunchedEffect(sender, kind, tick) { list = runCatching { core.archivedAll(sender, kind) }.getOrNull() }
+    // A read cancelled by the next change (two ticks close together) or one that fails keeps the list shown: it used to
+    // set it to null, which left the page blank under its title (ci run 49910076115).
+    LaunchedEffect(sender, kind, tick) { runCatching { core.archivedAll(sender, kind) }.onSuccess { list = it } }
     val ask: (ArchivedEmailPreview, MailTidiedAction) -> Unit = { p, action ->
         haptics.light()
         scope.launch {

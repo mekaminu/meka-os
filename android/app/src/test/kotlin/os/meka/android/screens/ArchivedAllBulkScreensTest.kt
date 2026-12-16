@@ -168,6 +168,6 @@ class ArchivedAllBulkScreensTest {
         }
         if (said != "Moving 8 promos to Trash at Navilife's next check") fail("the bar said $said")
         if (onScreen("Trash all 8 promos")) fail("Trash all should go once they're asked")
-        if (!onScreen(MailTidiedAction.TRASH.pending)) fail("each row should say it's on its way to Trash")
+        if (!onScreen(MailTidiedAction.TRASH.pending)) fail("each row should say it's on its way to Trash: ${ScreenShots.texts(compose)}")
     }
 }

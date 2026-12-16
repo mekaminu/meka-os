@@ -341,7 +341,8 @@ internal fun ArchivedEmailPreviewPanel(
 ) {
     var p by remember { mutableStateOf<ArchivedEmailPreview?>(null) }
     // Read again whenever the card changes (an ask, the server's answer).
-    LaunchedEffect(r, refresh) { p = runCatching { core.archivedEmail(r.batchId, r.key) }.getOrNull() }
+    // A cancelled or failed read keeps the preview shown, as All tidied mail keeps its list; an email that's gone clears it.
+    LaunchedEffect(r, refresh) { runCatching { core.archivedEmail(r.batchId, r.key) }.onSuccess { p = it } }
     val pv = p ?: return
     Column(
         Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surface)
