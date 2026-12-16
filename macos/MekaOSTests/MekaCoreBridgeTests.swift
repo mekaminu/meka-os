@@ -2368,6 +2368,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(chores.readChore(typed: "Tidy room £1").first?.rewardPence?.int64Value, 100)
         XCTAssertEqual(chores.readPocket(typed: "lots").second as? String, chores.BAD_POCKET)
         XCTAssertFalse(KidMoney.companion.NONE.shown)
+        // Week 8, A15: the help is all behind the ⓘ; on a child's card only what waits for him is gold.
+        XCTAssertTrue(KidsPageRules.shared.INFO.contains("Lists → Renewals"))
+        let fee = KidFeeRow(id: "f1", title: "Football", line: "£35", due: true, dueDay: 20_742, spoken: "Football")
+        let kid = KidCard(name: "Alex", line: "", sizes: [], sizesLine: "Shoes 13", checkedLine: "", due: false, spoken: "Alex",
+                          fees: [fee], fitButton: rules.ALL_FIT, money: KidMoney.companion.NONE)
+        XCTAssertTrue(KidsGold.shared.feePaidIsGold(kid: kid, feeId: "f1"))
+        XCTAssertFalse(KidsGold.shared.fitIsGold(kid: kid))
+        XCTAssertFalse(KidsGold.shared.payIsGold(kid: kid, moneySheet: true))
+        XCTAssertFalse(KidsGold.shared.CLOSE_IS_GOLD || KidsGold.shared.WARNING_IS_GOLD)
     }
 
     func testReflectionRulesReachSwift() {

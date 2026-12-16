@@ -127,7 +127,6 @@ object KidsRules {
     const val NOT_SIZE = "A size has a number in it (13, 1½, 7–8 years, 26\") or is XS, S, M, L or XL, up to 16 characters."
     const val NOT_CHILD = "That child isn't in About you any more."
     const val CLEARED = "Cleared · Undo puts it back"
-    const val FOOT = "Kept in your own data (synced, encrypted). Typing a size counts as checking them; \"All still fit\" says so without changing one."
 
     private val LETTER_SIZES = setOf("XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL")
 
@@ -271,7 +270,6 @@ object KidsRules {
 
     const val FEE_HINT = "Add a fee… (Football £35 monthly from 1 Nov)"
     const val FEE_HEAD = "CLUB FEES"
-    const val FEE_FOOT = "On the radar as a bill too: one reminder 3 days before, in Lists → Renewals. Navilife never pays."
     const val FEE_NO_DATE = "Say when it's due: “Football £35 monthly from 1 Nov” or “Swimming £60 on the 5th every month”."
     const val FEE_NO_TITLE = "Say what it's for: “Football £35 monthly from 1 Nov”."
     const val FEE_BAD_COST = "Type the amount in pounds after a £, like £35 or £12.50."
@@ -495,7 +493,6 @@ object KidsWeekRules {
     const val HEAD = "THIS WEEK"
     const val DAYS = 7
     const val EMPTY = "Nothing in the next 7 days from School, club sessions or fees."
-    const val FOOT = "From School, the club sessions in your calendar and the club fees below."
     /** "No school · Half term · until Fri 30 Oct": a stretch off is listed once, on its first day in the 7. */
     const val UNTIL = "until"
 

@@ -9,10 +9,13 @@ import SwiftUI
 /// ‹ Kids back: a child's card (sizes with Undo, All still fit, club fees with Paid / Remove and the fee field, chores
 /// and pocket money), a fee's line with Paid and Remove (Undo), a child's chores and pocket money, or a thing this week.
 /// Only Strings and day numbers cross to the core; Navilife never pays a fee or moves money.
+/// Found and fixing, week 8, A15 (`KidsGold`, as the Fold's): the help is all behind the title's ⓘ, none at the foot of
+/// the page or an open row; + Add is the page's one gold thing and an open row has at most one (a child's card what waits
+/// for him, a fee's Paid, Paid £8); what is due and a refused line are amber, Undo and the chores' dots in ink.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's choices and field and the ⓘ unfold on the
 /// expand spring; a row opens and closes with a cross-fade and slide from the trailing edge; the lines cross-fade, the
-/// checked line and a refusal in the accent; a save gives a light haptic, a refusal a tick. Reduce Motion: cross-fades.
+/// checked line and a refusal in amber; a save gives a light haptic, a refusal a tick. Reduce Motion: cross-fades.
 struct KidsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -41,6 +44,10 @@ struct KidsSheet: View {
     @State private var showAll: String?
     /// A fee's open row: what Paid or Remove said (kept while the fee itself is gone, for its Undo).
     @State private var feeLine: CoreModel.KidSaid?
+    private var gold: KidsGold { KidsGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
 
     var body: some View {
         let rules = KidsPageRules.shared
@@ -48,7 +55,7 @@ struct KidsSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil; feeLine = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 ScrollView {
                     rowDetail(key, v)
                 }
@@ -56,7 +63,7 @@ struct KidsSheet: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let card = showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(rules.cardTitle(cardKey: card)).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -69,7 +76,7 @@ struct KidsSheet: View {
                                         Text(r.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                                     }
                                     Spacer(minLength: MekaSpace.xs)
-                                    Text(r.whenText).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textTertiary)
+                                    Text(r.whenText).font(MekaType.caption).foregroundStyle(r.lit ? palette.textPrimary : palette.textTertiary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -108,7 +115,7 @@ struct KidsSheet: View {
                     }
                     if !adding, let addSaid {
                         Text(addSaid.line).font(MekaType.caption)
-                            .foregroundStyle(addSaid.refused ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(addSaid.refused ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                     }
@@ -129,10 +136,6 @@ struct KidsSheet: View {
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key; addSaid = nil; feeLine = nil }
                             })
                             .staggeredAppear(3 + i)
-                        }
-                        if !KidsPageRules.shared.blank(view: v) {
-                            Text(KidsRules.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -159,18 +162,16 @@ struct KidsSheet: View {
                 .accessibilityAddTraits(.isHeader)
             if let kid = rules.kid(view: v, key: key) {
                 if rules.isMoney(key: key) {
-                    VStack(alignment: .leading, spacing: MekaSpace.xs) { money(kid) }
+                    VStack(alignment: .leading, spacing: MekaSpace.xs) { money(kid, alone: true) }
                 } else {
                     card(kid)
                 }
             } else if let fee = rules.feeRow(view: v, key: key), let owner = rules.feeOwner(view: v, key: key) {
                 feeDetail(kid: owner, fee: fee)
             } else if let thing = rules.weekThing(view: v, key: key) {
-                Text(thing.text).font(MekaType.body).foregroundStyle(thing.lit ? palette.accent : palette.textPrimary)
+                Text(thing.text).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(thing.spoken)
-                Text(KidsWeekRules.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             } else if feeLine == nil {
                 // Removed (here or on the Fold) while it was open.
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -178,7 +179,7 @@ struct KidsSheet: View {
             if let line = feeLine {
                 HStack(spacing: MekaSpace.xs) {
                     Text(line.line).font(MekaType.caption)
-                        .foregroundStyle(line.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(line.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let id = line.feeUndo {
                         Button("Undo") {
@@ -187,7 +188,7 @@ struct KidsSheet: View {
                                 else { feeLine = CoreModel.KidSaid(line: KidsRules.shared.FEE_NOTHING_TO_UNDO, refused: true, undo: nil) }
                             }
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
                     }
                 }
                 .contentTransition(.opacity)
@@ -204,7 +205,7 @@ struct KidsSheet: View {
         Text(kid.name).font(MekaType.caption).foregroundStyle(palette.textTertiary)
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
             Text(fee.line).font(MekaType.body)
-                .foregroundStyle(fee.due ? palette.accent : palette.textPrimary)
+                .foregroundStyle(fee.due ? warning : palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: fee.line)
@@ -213,7 +214,7 @@ struct KidsSheet: View {
             Button("Paid") {
                 Task { if let r = await model.kidFeePaid(id: id) { feeLine = r } }
             }
-            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.FEE_SHEET_PAID_IS_GOLD))
             .accessibilityLabel("\(fee.title) paid")
             Button("Remove") {
                 Task { if let r = await model.removeKidFee(id: id) { feeLine = r } }
@@ -221,8 +222,6 @@ struct KidsSheet: View {
             .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             .accessibilityLabel("Remove \(fee.title)")
         }
-        Text(KidsRules.shared.FEE_FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -244,7 +243,7 @@ struct KidsSheet: View {
                     .accessibilityLabel(rules.spokenHint(choice: choice))
                     .onSubmit { submit(choice) }
                 if let addSaid, addSaid.refused {
-                    Text(addSaid.line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(addSaid.line).font(MekaType.caption).foregroundStyle(warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -265,11 +264,13 @@ struct KidsSheet: View {
     }
 
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let chipGold = lit && gold.CHOICE_IS_GOLD
+        return Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(chipGold ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(chipGold ? palette.accent : (lit ? palette.surfaceRaised : Color.clear)))
+                .overlay(Capsule().strokeBorder(lit ? ink(chipGold) : palette.hairline, lineWidth: 1))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())
@@ -296,11 +297,11 @@ struct KidsSheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(ink(gold.fitIsGold(kid: kid)))
                 }
             }
             Text(kid.checkedLine).font(MekaType.caption)
-                .foregroundStyle(kid.due ? palette.accent : palette.textTertiary)
+                .foregroundStyle(kid.due ? warning : palette.textTertiary)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: kid.checkedLine)
             ForEach(kid.sizes, id: \.size) { row in
@@ -309,7 +310,7 @@ struct KidsSheet: View {
             if let line = said[kid.name] {
                 HStack(spacing: MekaSpace.xs) {
                     Text(line.line).font(MekaType.caption)
-                        .foregroundStyle(line.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(line.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let undo = line.undo, let size = undoSize[kid.name] {
                         Button("Undo") {
@@ -320,7 +321,7 @@ struct KidsSheet: View {
                         }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
                     }
                 }
                 .contentTransition(.opacity)
@@ -368,7 +369,7 @@ struct KidsSheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(fee.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Text(fee.line).font(MekaType.caption)
-                        .foregroundStyle(fee.due ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(fee.due ? warning : palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: fee.line)
                 }
@@ -379,7 +380,7 @@ struct KidsSheet: View {
                 Button("Paid") {
                     Task { if let r = await model.kidFeePaid(id: id) { feeSaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.feePaidIsGold(kid: kid, feeId: id)))
                 Button("Remove") {
                     Task { if let r = await model.removeKidFee(id: id) { feeSaid[name] = r } }
                 }
@@ -399,7 +400,7 @@ struct KidsSheet: View {
         if let line = feeSaid[name] {
             HStack(spacing: MekaSpace.xs) {
                 Text(line.line).font(MekaType.caption)
-                    .foregroundStyle(line.refused ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(line.refused ? warning : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let id = line.feeUndo {
                     Button("Undo") {
@@ -408,7 +409,7 @@ struct KidsSheet: View {
                             else { feeSaid[name] = CoreModel.KidSaid(line: KidsRules.shared.FEE_NOTHING_TO_UNDO, refused: true, undo: nil) }
                         }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
                 }
             }
             .contentTransition(.opacity)
@@ -419,7 +420,7 @@ struct KidsSheet: View {
     /// Slice 5: CHORES AND POCKET MONEY — the weekly amount, each chore with its dots, the field that adds one, the
     /// week's sum, Paid and the last action's line with Undo.
     @ViewBuilder
-    private func money(_ kid: KidCard) -> some View {
+    private func money(_ kid: KidCard, alone: Bool = false) -> some View {
         let name = kid.name
         let m = kid.money
         Text(KidChoreRules.shared.HEAD).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -460,7 +461,7 @@ struct KidsSheet: View {
         if m.paidLine != nil || m.payLabel != nil {
             HStack(spacing: MekaSpace.xs) {
                 Text(m.paidLine ?? "").font(MekaType.caption)
-                    .foregroundStyle(m.lit ? palette.accent : palette.textTertiary)
+                    .foregroundStyle(m.lit ? warning : palette.textTertiary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: m.paidLine)
                 Spacer()
@@ -468,7 +469,7 @@ struct KidsSheet: View {
                     Button(label) {
                         Task { if let r = await model.kidPocketMoneyPaid(child: name) { moneySaid[name] = r } }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.payIsGold(kid: kid, moneySheet: alone)))
                     .accessibilityLabel("\(label) to \(name) for this week")
                 }
             }
@@ -476,7 +477,7 @@ struct KidsSheet: View {
         if let line = moneySaid[name] {
             HStack(spacing: MekaSpace.xs) {
                 Text(line.line).font(MekaType.caption)
-                    .foregroundStyle(line.refused ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(line.refused ? warning : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let token = line.moneyUndo {
                     Button("Undo") {
@@ -485,19 +486,21 @@ struct KidsSheet: View {
                             else { moneySaid[name] = CoreModel.KidSaid(line: KidChoreRules.shared.NOTHING_TO_UNDO, refused: true, undo: nil) }
                         }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
                 }
             }
             .contentTransition(.opacity)
             .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
         }
-        if m.shown {
-            Text(KidChoreRules.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
-    /// One chore: title and line, Remove, and seven day dots (accent when ticked, ringed today, dimmed days to come).
+    /// A day dot's letter: on the dot's fill when ticked, dimmed for days still to come.
+    private func dotLetter(_ d: KidChoreDay) -> Color {
+        if d.done { return gold.DOT_IS_GOLD ? palette.onAccent : palette.surface }
+        return d.canTick ? palette.textSecondary : palette.textTertiary
+    }
+
+    /// One chore: title and line, Remove, and seven day dots (filled in the strong ink when ticked, ringed today, dimmed days to come).
     private func choreRow(name: String, chore: KidChoreRow) -> some View {
         let id = chore.id
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -523,10 +526,10 @@ struct KidsSheet: View {
                         Task { if let r = await model.tickKidChore(id: id, day: day) { moneySaid[name] = r } }
                     } label: {
                         Text(d.letter).font(MekaType.caption)
-                            .foregroundStyle(d.done ? palette.onAccent : (d.canTick ? palette.textSecondary : palette.textTertiary))
+                            .foregroundStyle(dotLetter(d))
                             .frame(width: 26, height: 26)
-                            .background(Circle().fill(d.done ? palette.accent : palette.surfaceRaised))
-                            .overlay(Circle().stroke(d.today ? palette.accent : Color.clear, lineWidth: 1))
+                            .background(Circle().fill(d.done ? ink(gold.DOT_IS_GOLD) : palette.surfaceRaised))
+                            .overlay(Circle().stroke(d.today ? ink(gold.DOT_IS_GOLD) : Color.clear, lineWidth: 1))
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: d.done)
                     }
                     .buttonStyle(.plain)

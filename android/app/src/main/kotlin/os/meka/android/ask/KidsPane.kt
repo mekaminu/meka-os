@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,10 +59,10 @@ import os.meka.core.domain.KidChoreRow
 import os.meka.core.domain.KidMoney
 import os.meka.core.domain.KidFeeRow
 import os.meka.core.domain.KidSaved
+import os.meka.core.domain.KidsGold
 import os.meka.core.domain.KidsPageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.KidsRules
-import os.meka.core.domain.KidsWeekRules
 import os.meka.core.facade.MekaCore
 
 /** The pane's own list, for the hand tests' bounded scrolls (quality gate (3)). */
@@ -80,9 +81,13 @@ const val KIDS_ALL_SHEET_TAG = "kids-all-sheet"
  * Remove, Undo, the chore and pocket money fields); a week's row the day and the thing. No children: a line and About
  * you ›. Navilife never pays a fee or moves money.
  *
+ * Week 8, A15 (core [KidsGold]): the help is all behind the title's ⓘ, none at the foot of the page or a sheet. + Add is
+ * the page's one gold thing; a sheet has at most one (a child's card what waits for him, a fee's Paid, Paid £8); what is
+ * due and a refused line are amber, Close, Undo and the chores' dots in ink.
+ *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); inside a sheet the lines cross-fade, the checked line and a refusal blend to the accent (tick
+ * (LifePageParts); inside a sheet the lines cross-fade, the checked line and a refusal blend to amber (tick
  * haptic; a save a light haptic), a chore dot's fill blends. Reduced motion: cross-fades.
  */
 @Composable
@@ -111,7 +116,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
     // The last add's answer: what was added, or why nothing was (lit, the words kept in the field).
     var addSaid by remember { mutableStateOf<KidSaved?>(null) }
     val addSaidColor by animateColorAsState(
-        if (addSaid?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kids-add-said",
+        if (addSaid?.refused == true) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kids-add-said",
     )
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
@@ -126,8 +131,8 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = kidsInk(KidsGold.CLOSE_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = KidsGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -167,14 +172,10 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                     )
                 }
             }
-            if (!KidsPageRules.blank(v)) item(key = "foot") {
-                Text(KidsRules.FOOT, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-            }
         }
         // + Add: which kind, then one typed line.
-        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-            AddChoiceRows(page.addChoices, addChosen) { c -> haptics.tick(); addSaid = null; addChosen = c.key }
+        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = KidsGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+            AddChoiceRows(page.addChoices, addChosen, chosenIsGold = KidsGold.CHOICE_IS_GOLD) { c -> haptics.tick(); addSaid = null; addChosen = c.key }
             addChosen?.let { choice ->
                 Field(
                     KidsPageRules.hint(choice), value = addText, onValue = { addText = it },
@@ -191,7 +192,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
         }
         // See all: every row of one card; a tap opens its sheet.
         val all = allCard
-        LifeSheet(all != null, all?.let(KidsPageRules::cardTitle) ?: KidsPageRules.TITLE, KIDS_ALL_SHEET_TAG, onClose = { allCard = null }) {
+        LifeSheet(all != null, all?.let(KidsPageRules::cardTitle) ?: KidsPageRules.TITLE, KIDS_ALL_SHEET_TAG, closeIsGold = KidsGold.CLOSE_IS_GOLD, onClose = { allCard = null }) {
             if (all != null) KidsPageRules.allRows(v, all, core.todayEpochDay()).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
@@ -206,16 +207,18 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
         }
         // A row's sheet: a child's card, a fee, a child's chores and pocket money, or a thing this week.
         val openKey = rowKey
-        LifeSheet(openKey != null, openKey?.let { KidsPageRules.sheetTitle(v, it) } ?: KidsPageRules.TITLE, KIDS_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(openKey != null, openKey?.let { KidsPageRules.sheetTitle(v, it) } ?: KidsPageRules.TITLE, KIDS_ROW_SHEET_TAG, closeIsGold = KidsGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (openKey == null) return@LifeSheet
             val kid = KidsPageRules.kid(v, openKey)
             val fee = KidsPageRules.fee(v, openKey)
             val week = KidsPageRules.weekItem(v, openKey)
             val moneyOf: @Composable (KidCard) -> Unit = { k ->
+                val payGold = KidsGold.payIsGold(k, moneySheet = KidsPageRules.isMoney(openKey))
                 val say: (KidSaved) -> Unit = { r -> if (r.refused) haptics.tick() else haptics.light(); moneySaid[k.name] = r }
                 KidMoneyView(
                     name = k.name,
                     money = k.money,
+                    payIsGold = payGold,
                     pocketText = pocketTexts[k.name] ?: k.money.pocketValue ?: "",
                     onPocketText = { pocketTexts[k.name] = it },
                     onPocket = { typed ->
@@ -314,7 +317,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                     fee?.let { (k, f) ->
                         Text(k.name, style = MekaType.caption, color = Meka.colors.textTertiary)
                         KidFeeRowView(
-                            f,
+                            f, paidIsGold = KidsGold.FEE_SHEET_PAID_IS_GOLD,
                             onPaid = {
                                 scope.launch {
                                     val r = runCatching { core.kidFeePaid(f.id) }.getOrNull() ?: return@launch
@@ -330,17 +333,16 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                                 }
                             },
                         )
-                        Text(KidsRules.FEE_FOOT, style = MekaType.caption, color = Meka.colors.textTertiary)
                     }
                     val line = feeLine?.takeIf { it.first == openKey }?.second
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "kids-fee-sheet-line") { s ->
                         if (s != null) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                                Text(s.line, style = MekaType.caption, color = if (s.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                                Text(s.line, style = MekaType.caption, color = if (s.refused) kidsWarning() else Meka.colors.textSecondary,
                                     modifier = Modifier.weight(1f))
                                 s.feeUndo?.let { id ->
-                                    Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
+                                    Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
+                                        modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
                                             scope.launch {
                                                 val ok = runCatching { core.undoKidFee(id) }.getOrDefault(false)
                                                 haptics.light()
@@ -354,9 +356,8 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                 }
                 week != null -> {
                     val (d, thing) = week
-                    Text(thing.text, style = MekaType.body, color = if (thing.lit) Meka.colors.accent else Meka.colors.textPrimary,
+                    Text(thing.text, style = MekaType.body, color = Meka.colors.textPrimary,
                         modifier = Modifier.semantics { contentDescription = thing.spoken })
-                    Text(KidsWeekRules.FOOT, style = MekaType.caption, color = Meka.colors.textTertiary)
                     if (d.items.size > 1) d.items.filter { it != thing }.forEach { other ->
                         Text(other.text, style = MekaType.caption, color = Meka.colors.textSecondary)
                     }
@@ -366,6 +367,14 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
         }
     }
 }
+
+/** Gold for the one thing that leads, else the strong ink ([KidsGold]). */
+@Composable
+private fun kidsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** What is due, and a line that was refused: amber. */
+@Composable
+private fun kidsWarning(): Color = if (KidsGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
 /** Kids: a child's size field's pill, then ":" and the size's key (walk-through A15 measures them). */
 internal const val KIDS_SIZE_FIELD_TAG = "kids-size-field"
@@ -399,10 +408,10 @@ private fun KidCardView(
 ) {
     val reduced = Meka.reducedMotion
     val checkedColor by animateColorAsState(
-        if (kid.due) Meka.colors.accent else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "kid-due-${kid.name}",
+        if (kid.due) kidsWarning() else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "kid-due-${kid.name}",
     )
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-said-${kid.name}",
+        if (said?.refused == true) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-said-${kid.name}",
     )
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
@@ -417,10 +426,10 @@ private fun KidCardView(
             }
             if (kid.sizesLine != null) {
                 Text(
-                    kid.fitButton, style = MekaType.caption, color = Meka.colors.accent,
+                    kid.fitButton, style = MekaType.caption, color = kidsInk(KidsGold.fitIsGold(kid)),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Button, onClick = onFit)
-                        .semantics { contentDescription = "${kid.name}'s sizes: ${kid.fitButton}" }
+                        .semantics { contentDescription = "${kid.name}'s sizes: ${kid.fitButton}"; litGold = KidsGold.fitIsGold(kid) }
                         .minTouch().padding(MekaSpace.xs),
                 )
             }
@@ -449,8 +458,8 @@ private fun KidCardView(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(s.line, style = MekaType.caption, color = saidColor, modifier = Modifier.weight(1f))
                     s.undo?.let { u ->
-                        Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
+                        Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
+                            modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
                                 .minTouch().padding(MekaSpace.xs))
                     }
                 }
@@ -459,19 +468,19 @@ private fun KidCardView(
         // Slice 2: club fees — each on the radar as a bill (one reminder 3 days before), Paid / Remove with Undo.
         Text(KidsRules.FEE_HEAD, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
         kid.fees.forEach { fee ->
-            KidFeeRowView(fee, onPaid = { onFeePaid(fee.id) }, onRemove = { onFeeRemove(fee.id) })
+            KidFeeRowView(fee, paidIsGold = KidsGold.feePaidIsGold(kid, fee.id), onPaid = { onFeePaid(fee.id) }, onRemove = { onFeeRemove(fee.id) })
         }
         Field(KidsRules.FEE_HINT, modifier = Modifier.fillMaxWidth(), value = feeText, onValue = onFeeText) { typed -> onAddFee(typed) }
         val feeSaidColor by animateColorAsState(
-            if (feeSaid?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-fee-said-${kid.name}",
+            if (feeSaid?.refused == true) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-fee-said-${kid.name}",
         )
         Crossfade(feeSaid, animationSpec = MekaMotion.appear(reduced), label = "kid-fee-line-${kid.name}") { s ->
             if (s != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(s.line, style = MekaType.caption, color = feeSaidColor, modifier = Modifier.weight(1f))
                     s.feeUndo?.let { id ->
-                        Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onFeeUndo(id) }
+                        Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
+                            modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onFeeUndo(id) }
                                 .minTouch().padding(MekaSpace.xs))
                     }
                 }
@@ -483,7 +492,7 @@ private fun KidCardView(
 
 /**
  * Slice 5: CHORES AND POCKET MONEY on a child's card: the weekly amount, each chore with its line and seven day dots
- * (brass when ticked; today ringed; days still to come dimmed and not tappable), Remove, the field that adds a chore,
+ * (filled in the strong ink when ticked; today ringed; days still to come dimmed and not tappable), Remove, the field that adds a chore,
  * the week's sum, what was marked paid and **Paid £8**, and the last action's line with Undo.
  * Motion: a dot's fill blends (MekaMotion.appear) with a light haptic; the lines cross-fade; reduced motion: cross-fades.
  */
@@ -491,6 +500,7 @@ private fun KidCardView(
 private fun KidMoneyView(
     name: String,
     money: KidMoney,
+    payIsGold: Boolean,
     pocketText: String,
     onPocketText: (String) -> Unit,
     onPocket: (String) -> Unit,
@@ -519,31 +529,30 @@ private fun KidMoneyView(
     if (money.paidLine != null || money.payLabel != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Crossfade(money.paidLine.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "kid-money-paid-$name", modifier = Modifier.weight(1f)) { l ->
-                Text(l, style = MekaType.caption, color = if (money.lit) Meka.colors.accent else Meka.colors.textTertiary)
+                Text(l, style = MekaType.caption, color = if (money.lit) kidsWarning() else Meka.colors.textTertiary)
             }
             money.payLabel?.let { label ->
-                Text(label, style = MekaType.caption, color = Meka.colors.accent,
+                Text(label, style = MekaType.caption, color = kidsInk(payIsGold),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                        .semantics { contentDescription = "$label to $name for this week" }.minTouch().padding(MekaSpace.xs))
+                        .semantics { contentDescription = "$label to $name for this week"; litGold = payIsGold }.minTouch().padding(MekaSpace.xs))
             }
         }
     }
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-money-said-$name",
+        if (said?.refused == true) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-money-said-$name",
     )
     Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "kid-money-line-$name") { s ->
         if (s != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(s.line, style = MekaType.caption, color = saidColor, modifier = Modifier.weight(1f))
                 s.moneyUndo?.let { token ->
-                    Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(token) }
+                    Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
+                        modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(token) }
                             .minTouch().padding(MekaSpace.xs))
                 }
             }
         }
     }
-    if (money.shown) Text(KidChoreRules.FOOT, style = MekaType.caption, color = Meka.colors.textTertiary)
 }
 
 /** Slice 5: one chore — title and line ("£1 each · 3 this week"), Remove, and a dot per day of this week to tick. */
@@ -568,13 +577,13 @@ private fun KidChoreRowView(chore: KidChoreRow, onTick: (Long) -> Unit, onRemove
     }
 }
 
-/** One day's dot: brass when ticked, ringed today, dimmed (and not tappable) for days still to come. */
+/** One day's dot: filled in the strong ink when ticked, ringed today, dimmed (and not tappable) for days still to come. */
 @Composable
 private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onTick: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (d.done) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "kid-dot-${d.day}")
+    val fill by animateColorAsState(if (d.done) kidsInk(KidsGold.DOT_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "kid-dot-${d.day}")
     val ink by animateColorAsState(
-        when { d.done -> Meka.colors.onAccent; d.canTick -> Meka.colors.textSecondary; else -> Meka.colors.textTertiary },
+        when { d.done -> if (KidsGold.DOT_IS_GOLD) Meka.colors.onAccent else Meka.colors.surface; d.canTick -> Meka.colors.textSecondary; else -> Meka.colors.textTertiary },
         MekaMotion.appear(reduced), label = "kid-dot-ink-${d.day}",
     )
     Box(
@@ -585,9 +594,9 @@ private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onTic
     ) {
         Box(
             // Walk-through 2026-11-08 A13: drawn up to 36 dp (was 32), as big as its seventh of the row allows.
-            Modifier.sizeIn(maxWidth = 36.dp, maxHeight = 36.dp).fillMaxWidth().aspectRatio(1f).testTag("kid-chore-dot")
+            Modifier.sizeIn(maxWidth = 36.dp, maxHeight = 36.dp).fillMaxWidth().aspectRatio(1f).testTag("kid-chore-dot").semantics { litGold = KidsGold.DOT_IS_GOLD }
                 .clip(CircleShape).background(fill)
-                .then(if (d.today) Modifier.border(1.dp, Meka.colors.accent, CircleShape) else Modifier),
+                .then(if (d.today) Modifier.border(1.dp, kidsInk(KidsGold.DOT_IS_GOLD), CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Text(d.letter, style = MekaType.itemMeta, color = ink)
@@ -595,12 +604,12 @@ private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onTic
     }
 }
 
-/** One club fee: its title and line ("£35 · every month · next Sun 1 Nov", brass when due within 3 days), Paid, Remove. */
+/** One club fee: its title and line ("£35 · every month · next Sun 1 Nov", amber when due within 3 days), Paid, Remove. */
 @Composable
-private fun KidFeeRowView(fee: KidFeeRow, onPaid: () -> Unit, onRemove: () -> Unit) {
+private fun KidFeeRowView(fee: KidFeeRow, paidIsGold: Boolean, onPaid: () -> Unit, onRemove: () -> Unit) {
     val reduced = Meka.reducedMotion
     val lineColor by animateColorAsState(
-        if (fee.due) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-fee-${fee.id}",
+        if (fee.due) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-fee-${fee.id}",
     )
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = fee.spoken },
@@ -610,9 +619,9 @@ private fun KidFeeRowView(fee: KidFeeRow, onPaid: () -> Unit, onRemove: () -> Un
                 Text(l, style = MekaType.caption, color = lineColor)
             }
         }
-        Text("Paid", style = MekaType.caption, color = Meka.colors.accent,
+        Text("Paid", style = MekaType.caption, color = kidsInk(paidIsGold),
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                .semantics { contentDescription = "${fee.title} paid" }.minTouch().padding(MekaSpace.xs))
+                .semantics { contentDescription = "${fee.title} paid"; litGold = paidIsGold }.minTouch().padding(MekaSpace.xs))
         Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
                 .semantics { contentDescription = "Remove ${fee.title}" }.minTouch().padding(MekaSpace.xs))

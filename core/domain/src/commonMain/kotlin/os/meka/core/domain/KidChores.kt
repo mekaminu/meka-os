@@ -73,7 +73,6 @@ object KidChoreRules {
     const val CHORE_HINT = "Add a chore… (Tidy room £1, or just Feed the cat)"
     const val POCKET_HINT = "Pocket money a week… (£5)"
     const val POCKET_LABEL = "Pocket money"
-    const val FOOT = "Tick a chore on the day (or catch up on an earlier one this week). Paid notes what you gave them; Navilife never moves money."
     const val NO_TITLE = "Say what the chore is: “Tidy room £1” or “Feed the cat”."
     const val BAD_REWARD = "Type money as £1, £1.50 or 50p, up to £20 a chore."
     const val BAD_POCKET = "Type the weekly amount as £5 or £2.50, up to £100 (empty it to stop)."

@@ -57,6 +57,7 @@ import os.meka.core.domain.AppointmentsPageRules
 import os.meka.core.domain.BoardFeedRules
 import os.meka.core.domain.KidChoreRules
 import os.meka.core.domain.KidSize
+import os.meka.core.domain.KidsGold
 import os.meka.core.domain.KidsPageRules
 import os.meka.core.domain.KidsRules
 import os.meka.core.domain.SchoolPageRules
@@ -238,6 +239,9 @@ class AdminPlacesScreensTest {
                         fail("$name: number tiles on a blank Kids page")
                     }
                 }
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
+                assertNoKidsHelp(name)
+                assertKidsGold(name, null, inInk = listOf(hasText("Close")))
                 if (fill == Fill.MANY && v.kids.size != 2) fail("$name: ${v.kids.size} cards for two children")
                 if (fill == Fill.MANY && v.week?.isEmpty != false) fail("$name: Kids' week is empty with half term in it (${v.week?.line})")
                 // The page shape (slice 15): the three numbers, and the first card's first row (or its empty line).
@@ -460,6 +464,75 @@ class AdminPlacesScreensTest {
         val toBook = card.rows.count { it.whenText != AppointmentsPageRules.NOT_YET } // put off ones aren't counted
         val want = if (toBook == 0) "None" else "$toBook"
         if (page.tiles.first().number != want) fail("$name: the first number says \"${page.tiles.first().number} ${page.tiles.first().label}\" over To book's $toBook")
+    }
+
+    /** Week 8, A15: words only Kids' ⓘ says ([KidsPageRules.INFO]); the feet that used to hold them are gone. */
+    private fun assertNoKidsHelp(name: String) {
+        listOf("counts as checking", "in Lists → Renewals", "catch up on an earlier one", "never moves money", "never pays", "synced and encrypted", "From School, the club").forEach { w ->
+            if (shows(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /** Week 8, A15 ([KidsGold]): [gold] is the one thing that says it's gold (null: nothing does); each of [inInk] says it isn't. */
+    private fun assertKidsGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher> = emptyList()) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val want = if (gold == null) 0 else 1
+        if (count(marked(true)) != want) fail("$name: ${count(marked(true))} gold things, not $want")
+        if (gold != null && count(marked(true) and gold) != 1) fail("$name: the gold thing isn't ${gold.description}")
+        inInk.forEach { if (count(marked(false) and it) == 0) fail("$name: ${it.description} isn't in ink") }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; Alex's card and a fee's sheet hold none
+     * of it, and each has one gold thing at most: nothing waits on Alex's card, so Paid is in ink there; on the fee's own
+     * sheet Paid leads; on Sam's chores Paid £… does, his dots in ink.
+     */
+    private fun kidsHelpByHand() {
+        val name = "cover-dark-help"
+        val p = Place.KIDS
+        val core = shoot(p, name, Fill.MANY)
+        val sheet = hasAnyAncestor(hasTestTag(KIDS_ROW_SHEET_TAG))
+        val info = hasContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(KidsPageRules.INFO)
+        fun closeSheet() {
+            tap(p, name, "the sheet's Close", hasText("Close") and sheet)
+            until { !shows(hasTestTag(KIDS_ROW_SHEET_TAG)) }
+        }
+        tap(p, name, "the ⓘ", info)
+        until { shows(help) }
+        if (!shows(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(KidsPageRules.INFO))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, name))
+        tap(p, name, "the ⓘ", info)
+        until { !shows(help) }
+        assertNoKidsHelp(name)
+        val alex = core.kidsView.value.kids.first { it.name == "Alex" }
+        val fee = alex.fees.first()
+        if (KidsGold.lead(alex) != null) fail("$name: something waits on Alex's card (${KidsGold.lead(alex)})")
+        tap(p, name, "Alex", hasText("Alex") and !sheet)
+        until { shows(hasContentDescription("${fee.title} paid")) }
+        assertNoKidsHelp(name)
+        assertKidsGold("$name, Alex's card", null, inInk = listOf(hasContentDescription("Alex's sizes: ${alex.fitButton}"), hasContentDescription("${fee.title} paid"), hasText("Close") and sheet))
+        closeSheet()
+        tap(p, name, fee.title, hasText(fee.title) and !sheet)
+        until { shows(hasContentDescription("${fee.title} paid")) }
+        assertNoKidsHelp(name)
+        assertKidsGold("$name, the fee's sheet", hasContentDescription("${fee.title} paid"), inInk = listOf(hasText("Close") and sheet))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-fee-sheet"))
+        closeSheet()
+        val row = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.first { it.name == "Sam" }
+        tap(p, name, "Sam's chores", hasText("Sam") and ScreenShots.laidText(row.line) and !sheet)
+        val chore = core.kidsView.value.kids.first { it.name == "Sam" }.money.chores.first()
+        val today = chore.days.first { it.today }
+        until { shows(hasContentDescription("${chore.title}, ${today.spoken}")) }
+        tap(p, name, today.letter, hasContentDescription("${chore.title}, ${today.spoken}"))
+        until { core.kidsView.value.kids.first { it.name == "Sam" }.money.chores.first().days.first { it.today }.done }
+        val pay = core.kidsView.value.kids.first { it.name == "Sam" }.money.payLabel ?: fail("$name: nothing to mark paid for Sam")
+        assertNoKidsHelp(name)
+        assertKidsGold("$name, Sam's chores", hasContentDescription("$pay to Sam for this week"), inInk = listOf(hasTestTag("kid-chore-dot"), hasText("Close") and sheet))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-chores-sheet"))
     }
 
     /**
@@ -726,6 +799,7 @@ class AdminPlacesScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun appointmentsInnerEmpty() { shoot(Place.APPOINTMENTS, "inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun appointmentsInnerMany() { shoot(Place.APPOINTMENTS, "inner-dark-many", Fill.MANY) }
 
+    @Test @Config(qualifiers = ScreenShots.COVER) fun kidsHelp() { kidsHelpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun kidsCoverEmpty() { shoot(Place.KIDS, "cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun kidsCoverOne() { shoot(Place.KIDS, "cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun kidsCoverMany() { shoot(Place.KIDS, "cover-dark-many", Fill.MANY) }

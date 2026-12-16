@@ -13,7 +13,11 @@ package os.meka.core.domain
  */
 object KidsPageRules {
     const val TITLE = KidsRules.TITLE
-    const val INFO = "Navilife keeps each child's sizes, club fees, chores and pocket money, lists what they need in the week ahead, and asks you to check their sizes every three months. It never pays a fee or moves money."
+    /** Everything the page and its sheets used to say at their feet (week 8, A15: help sits behind the ⓘ, [KidsGold]). */
+    const val INFO = "Navilife keeps each child's sizes, club fees, chores and pocket money, and asks you to check sizes every three months; " +
+        "typing a size, or saying they still fit, counts as checking. The next 7 days come from School, the club sessions in your calendar " +
+        "and the club fees. A fee is also a bill in Lists → Renewals, with one reminder 3 days before. Tick a chore on the day, or catch up " +
+        "on an earlier one this week. Paid only notes what you did: Navilife never pays a fee or moves money. It's all kept in your own data, synced and encrypted."
     const val ADD_TITLE = "Add to Kids"
     const val GONE = "That isn't in Kids now"
 
