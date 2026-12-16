@@ -44,9 +44,4 @@ class StudyBesideTest {
         assertTrue(StudyBesideRules.fieldOpen(lessons = 8, tapped = false, typed = " ", scanning = true))
         assertFalse(StudyBesideRules.fieldOpen(lessons = 8, tapped = false, typed = "  ", scanning = false))
     }
-
-    @Test
-    fun theEmptyCourseLinePointsDownToTheField() {
-        assertTrue("below" in StudyRules.EMPTY_COURSE)
-    }
 }

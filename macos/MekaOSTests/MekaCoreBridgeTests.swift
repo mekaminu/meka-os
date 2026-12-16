@@ -3692,7 +3692,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(choices.sessionNamed(name: "60")?.int32Value, 60)
         XCTAssertNil(choices.sessionNamed(name: "x"))
         // Walk-through 2026-12-01 A15 (g4b 6): the length that fits every lesson is offered as one action.
-        XCTAssertEqual(StudyAutoRules.shared.useLabel(mins: 60), "Use 1 h sessions")
+        XCTAssertEqual(StudyAutoRules.shared.useLabel(mins: 60), "Use 1 h sessions to fit every lesson")
         XCTAssertEqual(choices.slotsRow(i: i).value, "Train mornings")
         XCTAssertEqual(choices.slotsSheet(i: i).choices.filter { $0.lit }.map { $0.name }, ["train"])
         // Walk-through 2026-11-22 g4b 6: each time says which days it is, so Evenings never reads as every evening.
@@ -4269,6 +4269,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         let plan = try XCTUnwrap(core.studyView.value.course(id: id)?.plan)
         XCTAssertEqual(plan, tapped)
         XCTAssertNotNil(plan.perWeek)
+        // Week 8, A15: a course's help is one string behind the title's ⓘ, with how the times picked add up and the Mac's words.
+        let course = try XCTUnwrap(core.studyView.value.course(id: id))
+        let help = StudyPageRules.shared.info(c: course, plan: plan, mac: true)
+        XCTAssertTrue(help.hasPrefix(StudyPageRules.shared.PLAN_HELP))
+        XCTAssertTrue(help.contains(try XCTUnwrap(plan.how)))
+        XCTAssertTrue(help.hasSuffix(StudyPageRules.shared.HOLD_HELP_MAC))
+        XCTAssertFalse(StudyPageGold.shared.WARNING_IS_GOLD)
         XCTAssertEqual(plan.slots.filter(\.on).map(\.key), ["sat"])
 
         // Study fixes: lessons added into a module, a new module, rename and move, a delete waiting under Recently

@@ -127,6 +127,8 @@ internal fun LifePageHeader(
     title: String, info: String, infoOpen: Boolean, titleModifier: Modifier = Modifier,
     quietAdd: Boolean = false,
     emptyCardAdds: Boolean = false,
+    /** False where the title sits beside something (a course's ring): the page draws [LifePageInfo] itself, at its full width. */
+    infoHere: Boolean = true,
     onInfo: () -> Unit, onAdd: (() -> Unit)?,
 ) {
     val reduced = Meka.reducedMotion
@@ -212,17 +214,24 @@ internal fun LifePageHeader(
                 ) { LifeAddButton(quiet = quietAdd, onClick = onAdd) }
             }
         }
-        AnimatedVisibility(
-            infoOpen,
-            enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-            exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-        ) {
-            Text(
-                LifePageRules.shown(info), style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
-                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-            )
-        }
+        if (infoHere) LifePageInfo(info, infoOpen)
+    }
+}
+
+/** What a page's ⓘ unfolds: its help on a raised card, on the expand spring (a fade in reduced motion). */
+@Composable
+internal fun LifePageInfo(info: String, infoOpen: Boolean, modifier: Modifier = Modifier) {
+    val reduced = Meka.reducedMotion
+    AnimatedVisibility(
+        infoOpen,
+        enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+        exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+    ) {
+        Text(
+            LifePageRules.shown(info), style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+        )
     }
 }
 

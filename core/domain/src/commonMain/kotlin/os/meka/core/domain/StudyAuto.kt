@@ -206,8 +206,11 @@ object StudyAutoRules {
     fun fitsAll(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): Int? =
         overParts(courseId, lessons, fromCalendar, sessions)?.second
 
-    /** "Use 1 h sessions": the card's action taking the plan to [mins]-minute sessions. */
-    fun useLabel(mins: Int): String = "Use ${StudyRules.minsLabel(mins)} sessions"
+    /**
+     * The card's action taking the plan to [mins]-minute sessions. Week 8, A15: it says why itself, since the sentence
+     * that did ([over]) is behind the page's ⓘ.
+     */
+    fun useLabel(mins: Int): String = "Use ${StudyRules.minsLabel(mins)} sessions to fit every lesson"
 
     /** What a tap on [useLabel] did: "Each session is 1 h now". */
     fun usedLine(mins: Int): String = "Each session is ${StudyRules.minsLabel(mins)} now"

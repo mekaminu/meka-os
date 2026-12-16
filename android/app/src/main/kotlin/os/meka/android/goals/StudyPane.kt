@@ -94,6 +94,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import os.meka.android.ask.LifePageHeader
+import os.meka.android.ask.LifePageInfo
 import os.meka.android.ask.TripPill
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.FoldChevron
@@ -141,6 +143,7 @@ import os.meka.core.domain.StudyCheckinRules
 import os.meka.core.domain.StudyWeekState
 import os.meka.core.domain.GoalsPageGold
 import os.meka.core.domain.StudyPageGold
+import os.meka.core.domain.StudyPageRules
 import os.meka.android.ask.litGold
 import os.meka.core.domain.TripRules
 import os.meka.core.facade.MekaCore
@@ -252,9 +255,12 @@ private fun UndoLine(r: StudyRemoved, onUndo: () -> Unit) {
  * and "+ Add module" (its name and first lessons) after the modules; Recently deleted (folded, Restore) under them.
  * Remove course asks first (Undo on Goals). Synced with the Mac.
  *
+ * Week 8, A15 (core [StudyPageRules]): the page's help is behind the title's ⓘ, unfolding under the ring on the expand
+ * spring (tick haptic; reduced motion: a fade).
+ *
  * Motion: the header, ring and lessons stagger in; the ring sweeps round from the top on appear and glides on a tick
  * (appear spring); modules fold on the expand spring with the chevron turning; the ring of a lesson draws its check
- * (TickRing) and the title fades; the line under the field cross-fades (refused lit in the accent). Haptics: light on a
+ * (TickRing) and the title fades; the line under the field cross-fades (refused in amber). Haptics: light on a
  * tick and an add, a tick on a fold or a remove; sheets and confirms unfold on the expand spring. Reduced motion:
  * cross-fades only, the ring set at once.
  */
@@ -273,6 +279,7 @@ internal fun StudyPane(
     var said by remember { mutableStateOf<StudyAdded?>(null) }
     var removed by remember { mutableStateOf<StudyRemoved?>(null) }
     var outline by rememberSaveable(courseId) { mutableStateOf("") }
+    var infoOpen by rememberSaveable(courseId) { mutableStateOf(false) }
     // Slice 3: the line a screenshot's read left under the field ("Reading the picture…", "Read 14 lessons…"), until Add.
     var scanned by remember(courseId) { mutableStateOf<String?>(null) }
     // Study beside its mockup: the dashed "+ Add lessons" row at the foot of LESSONS was tapped (the field opens there).
@@ -466,7 +473,7 @@ internal fun StudyPane(
     }
     val fieldOpen = StudyBesideRules.fieldOpen(c?.total ?: 0, addTapped, outline, scanned != null)
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "study-said",
+        if (said?.refused == true) studyWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "study-said",
     )
 
     // Unfolded, the course keeps a phone-like column (the design is drawn at phone width) centred on the page.
@@ -495,15 +502,18 @@ internal fun StudyPane(
         val total = lessons.size
         val pct = if (total == 0) 0 else (done * 100 + total / 2) / total
         item(key = "head") {
+            Column(Modifier.fillMaxWidth().appear(rememberAppearance(0))) {
             Row(
-                Modifier.fillMaxWidth().appear(rememberAppearance(0))
+                Modifier.fillMaxWidth()
                     .semantics(mergeDescendants = true) { contentDescription = "${c.title}, $pct percent done, ${c.line}" + (c.next?.let { ", $it" } ?: "") },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.l),
             ) {
                 CourseRing(if (total == 0) 0f else done.toFloat() / total, "$pct%", 96.dp, 8.dp, "done")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Text(c.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
+                    // Week 8, A15 (g4b 4): the page's help is all behind the title's ⓘ ([StudyPageRules]); the title sits beside
+                    // the ring, so the help unfolds under them both.
+                    LifePageHeader(c.title, "", infoOpen, infoHere = false, onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null)
                     DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                     c.next?.let { DotListText(it, style = MekaType.captionStrong, color = if (c.allDone) Meka.colors.success else studyInk(StudyPageGold.NEXT_IS_GOLD), modifier = Modifier.testTag("study-head-next").goldMark(StudyPageGold.NEXT_IS_GOLD && !c.allDone)) }
                     Crossfade(plan.status, animationSpec = MekaMotion.appear(reduced), label = "study-status") { st ->
@@ -511,12 +521,14 @@ internal fun StudyPane(
                     }
                 }
             }
+            LifePageInfo(StudyPageRules.info(c, plan, mac = false), infoOpen, Modifier.padding(top = MekaSpace.m))
+            }
         }
         if (total > 0 && !c.allDone) item(key = "plan") {
             // Walk-through week 5, A17: the plan's choices are rows opening sheets, not open chip rows.
             val input = if (planTap.isEmpty) c.planInput else planTap.applyTo(c.planInput)
             PlanCard(
-                plan, input, c.suggested,
+                plan, input,
                 Modifier.padding(top = MekaSpace.l).appear(rememberAppearance(1)),
                 onOpen = { planSheet = it },
                 // Walk-through 2026-12-01 A15 (g4b 6): the length the line says fits every lesson is one tap away; it
@@ -574,11 +586,6 @@ internal fun StudyPane(
                         }
                     }
                 }
-            }
-        }
-        if (c.modules.isEmpty()) {
-            item(key = "empty") {
-                Text(studyShown(StudyRules.EMPTY_COURSE), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.animateItem().padding(top = MekaSpace.xs))
             }
         }
         val firstOpen = shownModules.firstOrNull { m -> m.lessons.any { !(pending[it.id] ?: it.done) } }?.key
@@ -744,7 +751,6 @@ internal fun StudyPane(
         }
         item(key = "note") {
             Column(Modifier.animateItem().padding(top = MekaSpace.l), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(studyShown(StudyRules.NOTE + " " + StudyRules.HOLD_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
                 Text(
                     "Remove course", style = MekaType.itemMeta, color = Meka.colors.critical,
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
@@ -991,13 +997,13 @@ internal data class PlanTap(val finish: Long? = null, val session: Int? = null, 
 /**
  * YOUR PLAN (slice 2a, mockup): Finish by, Each session and When you can study, each one card row saying what's chosen
  * that opens its sheet (walk-through week 5, A17: they were open chip rows); then "4 sessions a week" in
- * the accent with "about 2 h 24 · 19 lessons left", whether it fits (green, or amber with what to change) and Obi's
- * line under it. A choice shows in the same frame (the row's value and the lines cross-fade).
+ * the strong ink with "2 h 24 a week · 19 lessons left", how the plan stands in one line ("Fits · 2 spare sessions a week"
+ * in green) and, only when it doesn't fit, Obi's line saying what to change. A choice shows in the same frame (the row's value and the lines cross-fade).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlanCard(
-    plan: StudyPlanView, input: StudyPlanInput, suggested: String?, modifier: Modifier, onOpen: (PlanSheet) -> Unit,
+    plan: StudyPlanView, input: StudyPlanInput, modifier: Modifier, onOpen: (PlanSheet) -> Unit,
     fitsAll: Int? = null, onFit: (Int) -> Unit = {}, fitGold: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
@@ -1024,12 +1030,7 @@ private fun PlanCard(
             Crossfade(plan.fit, animationSpec = MekaMotion.appear(reduced), label = "study-fit") { fit ->
                 fit?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.fits) Meka.colors.success else if (plan.perWeek == null) Meka.colors.textTertiary else studyInk(StudyPageGold.PER_WEEK_IS_GOLD), modifier = Modifier.testTag("study-fit")) }
             }
-            // Slice 2b: lessons he hasn't planned, suggested for his next sessions ("5 lessons suggested for your next 3 sessions · …").
-            AnimatedVisibility(suggested != null, enter = unfold(), exit = fold()) {
-                Crossfade(suggested.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "study-suggested") { line ->
-                    Text(studyShown(line), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("study-suggested"))
-                }
-            }
+            // Week 8, A15: what is suggested is the week card's rows under this one, and the page's ⓘ.
             // Walk-through 2026-12-01 A15 (g4b 6): "1 h sessions fit every lesson" now takes him there: a quiet accent
             // action (the card keeps no gold button), gone once the plan's sessions are that long.
             AnimatedVisibility(fitsAll != null, enter = unfold(), exit = fold()) {
@@ -1040,7 +1041,7 @@ private fun PlanCard(
                     // Walk-through 2026-12-06 A15: gold only while no session waits to start ([StudyPageGold.gold]).
                     label, style = MekaType.captionStrong, color = studyInk(fitGold),
                     modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onFit(last) }
-                        .semantics { contentDescription = "$label, so every lesson fits its session" }.goldMark(fitGold).minTouch()
+                        .semantics { contentDescription = label }.goldMark(fitGold).minTouch()
                         .padding(vertical = MekaSpace.xxs).testTag("study-fit-all"),
                 )
             }
@@ -1185,7 +1186,7 @@ private fun LessonRow(
         AnimatedVisibility(planned != null && !done, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
             // Slice 2b: a suggestion ("Tomorrow · suggested") is quieter: no fill, the tertiary text.
             val soft = row.suggested && planned == row.planned
-            Text(planned.orEmpty(), style = MekaType.caption, color = if (late) Meka.colors.accent else if (soft) Meka.colors.textTertiary else Meka.colors.textSecondary, maxLines = 1,
+            Text(planned.orEmpty(), style = MekaType.caption, color = if (late) studyWarning() else if (soft) Meka.colors.textTertiary else Meka.colors.textSecondary, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(if (soft) Color.Transparent else Meka.colors.surfaceRaised)
                     .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs).testTag("study-lesson-planned"))
         }
@@ -1541,6 +1542,10 @@ private fun studyShown(line: String): String = LoneWordGlue.measured(line)
 /** Walk-through 2026-12-06 A15: a Study mark is gold only if its rule says so ([StudyPageGold]); else the strong ink. */
 @Composable
 private fun studyInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Week 8, A15: a line turned away, and a lesson carried over from an earlier day, in amber. */
+@Composable
+private fun studyWarning(): Color = if (StudyPageGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
 /** Marks a node checked for gold, so the screen tests can count the page's golds. */
 private fun Modifier.goldMark(gold: Boolean): Modifier = this.semantics { litGold = gold }

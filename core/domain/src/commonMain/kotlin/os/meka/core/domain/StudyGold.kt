@@ -55,6 +55,9 @@ object StudyPageGold {
     /** "+ Add lesson", "+ Add module", "+ Add lessons" and "+ From a screenshot" are never gold. */
     const val ADD_ROW_IS_GOLD = false
 
+    /** A line turned away (a name not typed, a day too far off) is amber, never gold (week 8, A15). */
+    const val WARNING_IS_GOLD = false
+
     /** The back link, Cancel, Done, Restore and Undo read in the page's ink, never gold. */
     const val LINK_IS_GOLD = false
 }

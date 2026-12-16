@@ -233,6 +233,8 @@ struct StudySheet: View {
     let onClose: () -> Void
     let onRemoved: (CoreModel.TripUndo) -> Void
     @State private var outline = ""
+    /// Week 8, A15: the page's help, behind the title's ⓘ (core `StudyPageRules`).
+    @State private var infoOpen = false
     /// Study beside its mockup: the dashed "+ Add lessons" row was clicked (the field opens at the foot of LESSONS).
     @State private var addTapped = false
     @State private var said: CoreModel.StudySaid?
@@ -354,8 +356,10 @@ struct StudySheet: View {
         let p = plan(c)
         HStack(spacing: MekaSpace.l) {
             StudyRing(fraction: total == 0 ? 0 : Double(done) / Double(total), label: "\(pct)%", size: 96, width: 8, sub: "done", palette: palette)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(c.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                LifePageHeader(title: c.title, info: "", palette: palette, infoOpen: $infoOpen, showsAdd: false, infoHere: false) {}
+                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 DotListText(text: c.line, style: .caption).foregroundStyle(palette.textSecondary)
                 if let next = c.next {
                     DotListText(text: next, style: .captionStrong).foregroundStyle(c.allDone ? palette.success : studyInk(StudyPageGold.shared.NEXT_IS_GOLD))
@@ -364,11 +368,16 @@ struct StudySheet: View {
                     Text(status).font(MekaType.caption).foregroundStyle(p.behind ? studyInk(StudyPageGold.shared.BEHIND_IS_GOLD) : palette.success)
                         .contentTransition(.opacity)
                 }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(pct) percent done, \(c.line)" + (p.status.map { ", \($0)" } ?? ""))
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(c.title), \(pct) percent done, \(c.line)" + (p.status.map { ", \($0)" } ?? ""))
         .staggeredAppear(0)
+        if infoOpen {
+            LifePageInfo(info: LifePageRules.shared.shown(text: StudyPageRules.shared.info(c: c, plan: p, mac: true)), palette: palette)
+                .padding(.top, MekaSpace.xs)
+        }
         if total > 0 && !c.allDone {
             planCard(c, p).padding(.top, MekaSpace.m).staggeredAppear(1)
         }
@@ -380,7 +389,7 @@ struct StudySheet: View {
         // "+ Add lessons" row at the foot of the list (StudyBesideRules.fieldOpen).
         if let said, !fieldOpen(c) {
             Text(said.line).font(MekaType.caption)
-                .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                .foregroundStyle(said.refused ? warning : palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
         }
@@ -409,11 +418,6 @@ struct StudySheet: View {
         let firstOpen = c.modules.first { m in m.lessons.contains { !isDone($0) } }?.key
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                if c.modules.isEmpty {
-                    Text(StudyRules.shared.EMPTY_COURSE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, MekaSpace.xs)
-                }
                 let names = c.modules.map { $0.name }
                 let keys = c.modules.map { $0.key }
                 ForEach(Array(c.modules.enumerated()), id: \.element.key) { i, m in
@@ -422,16 +426,13 @@ struct StudySheet: View {
                 addModuleRow
                 addLessons(c).padding(.top, MekaSpace.xs)
                 if !c.deleted.isEmpty { deletedSection(c.deleted) }
-                Text(StudyRules.shared.NOTE + " Right-click a lesson or a module to rename, move or delete it; drag one onto another to change the order.")
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, MekaSpace.m)
                 Button("Remove course") {
                     asking = StudyAsk(kind: .course, key: courseId, question: StudyRules.shared.confirmRemoveCourse(title: c.title, n: Int32(c.total)))
                 }
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
                 .foregroundStyle(palette.critical)
+                .padding(.top, MekaSpace.m)
                 .accessibilityLabel("Remove \(c.title) and its lessons")
             }
             .animation(MekaMotion.expand(reduced: reduceMotion), value: pending)
@@ -668,12 +669,7 @@ struct StudySheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
-            // Slice 2b: lessons he hasn't planned, suggested for his next sessions.
-            if let suggested = c.suggested {
-                Text(suggested).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-            }
+            // Week 8, A15: what is suggested is the week card's rows under this one, and the page's ⓘ.
             // Walk-through 2026-12-01 A15 (g4b 6): "1 h sessions fit every lesson" takes him there in one click, a quiet
             // accent action like the Fold's, gone once the plan's sessions are that long.
             if let fits = c.fitsAll?.int32Value, fits > input(c).sessionMins {
@@ -687,7 +683,7 @@ struct StudySheet: View {
                 .font(MekaType.captionStrong)
                 // Walk-through 2026-12-06 A15: gold only while no session in the week waits to start.
                 .foregroundStyle(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGold.Gold.fit))
-                .accessibilityLabel("\(label), so every lesson fits its session")
+                .accessibilityLabel(label)
                 .transition(.opacity)
             }
             if let obi = p.obi {
@@ -829,6 +825,9 @@ struct StudySheet: View {
     /// Walk-through 2026-12-06 A15: a Study mark is gold only if its rule says so (StudyPageGold); else the strong ink.
     private func studyInk(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
 
+    /// Week 8, A15: a line turned away, and a lesson carried over from an earlier day, in amber.
+    private var warning: Color { StudyPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+
     /// Each week row's state as shown (a click's over the view's), "" for a row with no button, for StudyPageGold.
     private func weekStates(_ rows: [StudyWeekRow]) -> [String] {
         rows.map { r in r.button == nil ? "" : (weekTap[r.key]?.state ?? r.state.name) }
@@ -914,7 +913,7 @@ struct StudySheet: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                     Text(scanned ?? said?.line ?? StudyRules.shared.ADD_LESSONS_NOTE).font(MekaType.caption)
-                        .foregroundStyle(said?.refused == true ? palette.accent : (said == nil && scanned == nil ? palette.textTertiary : palette.textSecondary))
+                        .foregroundStyle(said?.refused == true ? warning : (said == nil && scanned == nil ? palette.textTertiary : palette.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -1172,7 +1171,7 @@ struct StudySheet: View {
                     // Slice 2b: a suggestion ("Tomorrow · suggested") is quieter: no fill, the tertiary text.
                     let soft = l.suggested && plannedTap[id] == nil
                     Text(planned).font(MekaType.caption)
-                        .foregroundStyle(l.late && plannedTap[id] == nil ? palette.accent : (soft ? palette.textTertiary : palette.textSecondary))
+                        .foregroundStyle(l.late && plannedTap[id] == nil ? warning : (soft ? palette.textTertiary : palette.textSecondary))
                         .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
                         .background(Capsule().fill(soft ? Color.clear : palette.surfaceRaised))
                         .transition(.opacity)

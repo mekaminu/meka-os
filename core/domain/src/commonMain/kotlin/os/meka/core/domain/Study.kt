@@ -133,8 +133,11 @@ data class StudyPlanView(
     val fits: Boolean,
     val status: String?,
     val behind: Boolean,
+    /** What to change when the plan doesn't fit; null while it does (week 8, A15: the spare sessions are on [fit]). */
     val obi: String?,
     val spoken: String,
+    /** How the times picked make their sessions, for the page's ⓘ ([StudyPageRules.info]); null until they are picked. */
+    val how: String? = null,
 )
 
 data class StudyLesson(
@@ -255,7 +258,6 @@ object StudyRules {
         "Add lessons. Paste the course outline, one lesson a line; a line like Module 1: Foundations starts a module, and a time at the end like 45 min is the lesson's length"
     const val ADD_LESSONS_NOTE = "One lesson a line. \"Module 2: Core skills\" starts a module; \"45 min\" at the end says how long."
     const val NO_LESSONS = "No lessons yet"
-    const val EMPTY_COURSE = "Paste the course outline below: its modules and lessons, and how long each takes if it says."
     const val NOT_READ = "Paste the course outline, one lesson a line."
     const val COURSE_NOT_READ = "Type the course's name."
     const val GONE = "That course has gone."
@@ -804,8 +806,8 @@ object StudyRules {
     const val FINISH_LABEL = "Finish by"
     const val SESSION_LABEL = "Each session"
     const val SLOTS_LABEL = "When you can study"
-    const val PICK_DATE = "Pick a finish date to see how many sessions a week it takes."
-    const val PICK_SLOTS = "Pick when you can study to see if it fits."
+    const val PICK_DATE = "Pick a finish date to start"
+    const val PICK_SLOTS = "Pick when you can study"
     const val PASSED = "The finish date has passed · pick a new one"
 
     fun readSlots(text: String?): Set<String> =
@@ -924,6 +926,7 @@ object StudyRules {
         var status: String? = null
         var behind = false
         var obi: String? = null
+        var how: String? = null
         when {
             i.leftLessons == 0 -> Unit
             finish == null -> fit = PICK_DATE
@@ -942,35 +945,34 @@ object StudyRules {
                     avail == 0 -> PICK_SLOTS
                     // Walk-through 2026-11-08 A9: "Fits: you need 2 of the 4 sessions a week the 2 times you picked
                     // hold." read as garbled; the line says what the times give, then what he needs.
-                    fits -> "Fits: ${gives(i.slots, avail)}; you need " +
-                        (if (sessions == avail) (if (avail == 1) "it" else "all $avail") else "$sessions") + "."
-                    else -> "Doesn’t fit: ${gives(i.slots, avail)}; you need $sessions. Add a time, make sessions longer or move the date."
+                    // Week 8, A15 (g4b 4, "Study's five-line plan paragraph"): the card says it in a line; the sum is
+                    // [how], behind the page's ⓘ.
+                    fits -> "Fits · " + (avail - sessions).let { spare -> if (spare > 0) "${plural(spare, "spare session")} a week" else "no spare sessions" }
+                    else -> "Doesn’t fit · room for $avail of the $sessions"
                 }
+                if (avail > 0) how = "${gives(i.slots, avail)}; you need " +
+                    (if (sessions == avail) (if (avail == 1) "it" else "all $avail") else "$sessions") + "."
                 val by = behindBy(i)
                 behind = by > 0
                 status = if (by > 0) {
                     "${plural(by, "lesson")} behind · " + if ("sat" in i.slots) "catch up Saturday" else "an extra session catches you up"
                 } else "On track for ${CivilDate.shortLabel(finish)}"
                 obi = when {
-                    avail == 0 -> null
-                    fits -> (avail - sessions).let { spare ->
-                        if (spare > 0) "That leaves ${plural(spare, "spare session")} a week to catch up if one slips."
-                        else "Every session the times you picked hold is needed: one more gives you room to catch up."
-                    }
+                    avail == 0 || fits -> null
                     else -> {
                         val longer = SESSION_CHOICES.firstOrNull { it > i.sessionMins && sessionsPerWeek(i, finish, it) <= avail }
                         val later = (1..52).map { i.today + it * 7L }.firstOrNull { it > finish && sessionsPerWeek(i, it) <= avail }
                         when {
                             longer != null -> "With $longer-minute sessions it fits the times you picked."
                             later != null -> "Move the date to ${CivilDate.shortLabel(later)} and it fits the times you picked."
-                            else -> null
+                            else -> "Add a time, make sessions longer or move the date."
                         }
                     }
                 }
             }
         }
         val spoken = listOfNotNull(status, perWeek, perWeekSub, fit, obi).joinToString(". ")
-        return StudyPlanView(ends, lens, slots, perWeek, perWeekSub, fit, fits, status, behind, obi, spoken)
+        return StudyPlanView(ends, lens, slots, perWeek, perWeekSub, fit, fits, status, behind, obi, spoken, how)
     }
 }
 

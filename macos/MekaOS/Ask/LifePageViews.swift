@@ -21,6 +21,8 @@ struct LifePageHeader: View {
     /// False on a page added to from elsewhere (Voice notes, from the capture field or Talk): no + Add (walk-through
     /// 2026-12-01 A18).
     var showsAdd: Bool = true
+    /// False where the title sits beside something (a course's ring): the sheet draws `LifePageInfo` itself, full width.
+    var infoHere: Bool = true
     let onAdd: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
@@ -48,15 +50,23 @@ struct LifePageHeader: View {
                         .transition(.opacity)
                 }
             }
-            if infoOpen {
-                Text(info).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(palette.surfaceRaised))
-                    .transition(.opacity)
-            }
+            if infoOpen && infoHere { LifePageInfo(info: info, palette: palette) }
         }
+    }
+}
+
+/// What a page's ⓘ unfolds: its help on a raised card.
+struct LifePageInfo: View {
+    let info: String
+    let palette: MekaPalette
+
+    var body: some View {
+        Text(info).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(palette.surfaceRaised))
+            .transition(.opacity)
     }
 }
 

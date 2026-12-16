@@ -20,6 +20,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.core.domain.LifePageRules
+import os.meka.core.domain.StudyPageRules
 import os.meka.core.domain.StudyPlanChoiceRules
 import os.meka.core.domain.StudyLessonChoiceRules
 import androidx.compose.ui.test.onNodeWithText
@@ -166,7 +168,7 @@ class StudyScreensTest {
         ScreenShots.assertNoMidWordBreaks(compose, name)
         ScreenShots.assertShows(compose, name, "On track for Wed 18 Nov")
         ScreenShots.assertShows(compose, name, "2 sessions a week")
-        ScreenShots.assertShows(compose, name, "Fits: Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 2.")
+        ScreenShots.assertShows(compose, name, "Fits · 2 spare sessions a week")
         // Walk-through 2026-11-22 g4b 5: "2 sessions a week" over lessons suggested for Thu, Fri and Sat; THIS WEEK (to
         // Sunday) holds no more sessions than the plan's two.
         val week = core.studyView.value.course(id)!!.week
@@ -187,9 +189,9 @@ class StudyScreensTest {
         // suggestion line says it runs past it and what fits every lesson, rather than leaving 4½ h beside 3¾ h.
         core.studyView.value.course(id)!!.suggested?.let { line ->
             kotlin.test.assertTrue("longer than a 45 min session: 1 h sessions fit every lesson." in line, "$name: $line")
-            ScreenShots.assertShows(compose, name, "1 h sessions fit every lesson.")
-            ScreenShots.assertNoLoneWords(compose, name, listOf(line))
         }
+        // Week 8, A15: that sentence is behind the title's ⓘ; the card's action says what it is for.
+        assertNoHelp(core, id, name)
         assertWraps(core, id, name)
         assertOneGold(name)
     }
@@ -212,10 +214,53 @@ class StudyScreensTest {
     private fun assertWraps(core: MekaCore, id: String, name: String) {
         val c = core.studyView.value.course(id)!!
         val p = c.plan
-        val lines = listOfNotNull(c.line, c.next, p.status, p.perWeekSub, p.fit, p.obi,
-            os.meka.core.domain.StudyRules.NOTE + " " + os.meka.core.domain.StudyRules.HOLD_NOTE)
+        val lines = listOfNotNull(c.line, c.next, p.status, p.perWeekSub, p.fit, p.obi)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
+    }
+
+    /** Week 8, A15 (g4b 4, "Study's five-line plan paragraph"): none of the page's help is open on it. */
+    private fun assertNoHelp(core: MekaCore, id: String, name: String) {
+        val c = core.studyView.value.course(id)!!
+        val words = listOf(StudyPageRules.PLAN_HELP.substringBefore(':'), "Press and hold a lesson", "suggested for your next", "fit every lesson.") + listOfNotNull(c.plan.how)
+        words.forEach { w -> if (shown(w)) kotlin.test.fail("$name: \"$w\" is open on the page; it belongs behind the ⓘ") }
+    }
+
+    private fun shown(words: String) =
+        compose.onAllNodes(ScreenShots.plainText(words, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15: the ⓘ beside the course's name opens the whole help under the ring, his own sums in it, and folds it away. */
+    @Test
+    @Config(qualifiers = ScreenShots.COVER)
+    fun theHelpIsBehindTheTitlesInfoButton() {
+        val name = "cover-dark-help"
+        val (core, id) = filled(ThemeChoice.DARK)
+        runBlocking {
+            core.setStudyFinish(id, fourWeeks)
+            core.setStudySlot(id, "train", true)
+            core.setStudySlot(id, "sat", true)
+            core.tick()
+        }
+        show(core, id)
+        assertNoHelp(core, id, name)
+        val c = core.studyView.value.course(id)!!
+        val help = StudyPageRules.info(c, c.plan, mac = false)
+        listOf(c.plan.how!!, c.suggested!!, StudyPageRules.HOLD_HELP).forEach { assertTrue(it in help, "$name: the ⓘ leaves out \"$it\"") }
+        tapSpoken(LifePageRules.INFO_LABEL)
+        compose.mainClock.advanceTimeBy(1_500L)
+        compose.waitForIdle()
+        ScreenShots.assertShows(compose, name, c.plan.how!!)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", name))
+        ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoMidWordBreaks(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(help))
+        ScreenShots.assertNumbersWhole(compose, name)
+        assertOneGold(name)
+        tapSpoken(LifePageRules.INFO_LABEL)
+        compose.mainClock.advanceTimeBy(1_500L)
+        compose.waitForIdle()
+        assertNoHelp(core, id, name)
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun planCoverDark() = shootPlan("cover-dark-plan", ThemeChoice.DARK)
@@ -249,7 +294,7 @@ class StudyScreensTest {
         assertOneGold(name)
         ScreenShots.assertNoMidWordBreaks(compose, name)
         scrollTo(hasTestTag("study-fit-all"))
-        ScreenShots.assertShows(compose, name, "Use 1 h sessions")
+        ScreenShots.assertShows(compose, name, "Use 1 h sessions to fit every lesson")
         ScreenShots.assertTallTarget(compose, name, hasTestTag("study-fit-all"))
         compose.onNodeWithTag("study-fit-all").performClick()
         // The plan's row says 1 h in the next frame; the action folds away.

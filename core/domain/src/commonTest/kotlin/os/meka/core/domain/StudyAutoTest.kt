@@ -149,7 +149,7 @@ class StudyAutoTest {
         val out = StudyAutoRules.suggest(listOf(c), left, sessions, mon, dayOf)
         assertEquals(60, StudyAutoRules.fitsAll("c1", out, false, sessions))
         assertEquals(60, StudyRules.view(c, out, mon, sessions = sessions).fitsAll)
-        assertEquals("Use 1 h sessions", StudyAutoRules.useLabel(60))
+        assertEquals("Use 1 h sessions to fit every lesson", StudyAutoRules.useLabel(60))
         assertEquals("Each session is 1 h now", StudyAutoRules.usedLine(60))
         // From his calendar, too long for any choice, or once taken there: nothing to offer.
         assertNull(StudyAutoRules.fitsAll("c1", out, true, sessions))

@@ -40,9 +40,9 @@ class StudyPlanChoicesTest {
         val three = StudyPlanChoiceRules.slotsRow(input(slots = setOf("train", "thu", "sat")))
         assertEquals("Train mornings +2", three.value)
         assertEquals("When you can study, Train mornings, Thu after work and Sat morning. Opens the choices", three.spoken)
-        // The sessions the times give are counted once, on the fit line, with how they make that many.
-        val fit = StudyRules.plan(two).fit!!
-        assertTrue(fit.contains("Train mornings (3) and Sat morning (1) give 4 sessions a week"), fit)
+        // The sessions the times give are counted once, in the ⓘ (week 8, A15), with how they make that many.
+        val how = StudyRules.plan(two).how!!
+        assertTrue(how.contains("Train mornings (3) and Sat morning (1) give 4 sessions a week"), how)
     }
 
     @Test
