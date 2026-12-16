@@ -5,9 +5,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -228,7 +228,7 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     if (v.favourites.isEmpty()) {
                         Text(MealsPageRules.PICK_FIRST, style = MekaType.caption, color = Meka.colors.textTertiary)
                     } else {
-                        ChipLine {
+                        PickChips {
                             PickChip(MealRules.NONE_CHOICE, day.mealId == null) { plan(day.day, null); rowKey = null }
                             v.favourites.forEach { f -> PickChip(f.title, day.mealId == f.id) { plan(day.day, f.id); rowKey = null } }
                         }
@@ -252,7 +252,7 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     Text(meal.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                     Text(MealsPageRules.PLAN_FOR, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
                     val planned = MealsPageRules.plannedDays(v, meal.id)
-                    ChipLine {
+                    PickChips {
                         v.week.forEach { d ->
                             val on = d.day in planned
                             PickChip(d.label, on) { plan(d.day, if (on) null else meal.id) }
@@ -281,9 +281,11 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
+/** The picks of a sheet, wrapping onto the next line, so a long dinner's name never pushes the others off the edge (week 8, A15). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChipLine(chips: @Composable () -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { chips() }
+private fun PickChips(chips: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { chips() }
 }
 
 /** A dinner or a day to pick: filled with the strong ink when it's the one ([MealsGold.CHOICE_IS_GOLD]). */

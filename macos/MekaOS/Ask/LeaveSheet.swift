@@ -10,8 +10,12 @@ import SwiftUI
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's field and the ⓘ unfold on the expand spring; a
 /// row opens and closes with a cross-fade and slide from the trailing edge; the summary, the year line, the answer line
-/// and the steppers' values cross-fade (a refusal lit in the accent); a holiday's nudge is lit in the accent; Add and
-/// Book give a light haptic, − / + and Remove a tick. Reduce Motion: cross-fades.
+/// and the steppers' values cross-fade (a refusal in amber); Add and Book give a light haptic, − / + and Remove a tick.
+/// Reduce Motion: cross-fades.
+///
+/// Found and fixing, week 8, A15 (`LeaveGold`, as the Fold's): the help is all behind the title's ⓘ, none at the foot of
+/// the page; + Add is the page's one gold thing and Book n days a holiday's; days over, a holiday to book soon and a
+/// refusal are amber; the back link, − / + and Remove are in ink.
 struct LeaveSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -27,18 +31,23 @@ struct LeaveSheet: View {
     /// The card whose rows are all shown (See all), if any.
     @State private var showAll: String?
 
+    private var gold: LeaveGold { LeaveGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
+
     var body: some View {
         let rules = LeavePageRules.shared
         let v = model.leave ?? LeaveView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil; said = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 rowDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let card = showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(card).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -77,7 +86,7 @@ struct LeaveSheet: View {
                         }
                     } else if let line = rules.headerLine(view: v) {
                         Text(line).font(MekaType.caption)
-                            .foregroundStyle(v.daysLeft < 0 ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(v.daysLeft < 0 ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
@@ -89,7 +98,7 @@ struct LeaveSheet: View {
                     }
                     if !adding, let said {
                         Text(said.line).font(MekaType.caption)
-                            .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(said.refused ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -111,10 +120,6 @@ struct LeaveSheet: View {
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key; said = nil }
                             })
                             .staggeredAppear(3 + i)
-                        }
-                        if !rules.blank(view: v) {
-                            Text(LoneWordGlue.shared.kept(line: LeaveRules.shared.NOTE)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -142,7 +147,7 @@ struct LeaveSheet: View {
                 Text(row.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(row.lineShown).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 if let note = row.note {
-                    Text(note).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(note).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
                 Button("Remove") {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
@@ -157,7 +162,7 @@ struct LeaveSheet: View {
                 Text(h.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(h.lineShown).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(h.noteShown).font(MekaType.caption)
-                    .foregroundStyle(h.nudge ? palette.accent : palette.textTertiary)
+                    .foregroundStyle(h.nudge ? warning : palette.textTertiary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: h.noteShown)
                 if let book = h.bookLabel {
@@ -167,14 +172,14 @@ struct LeaveSheet: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.onAccent)
+                    .foregroundStyle(gold.BOOK_IS_GOLD ? palette.onAccent : palette.background)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.accent, in: Capsule())
+                    .background(ink(gold.BOOK_IS_GOLD), in: Capsule())
                     .accessibilityLabel("\(book) for \(h.title)")
                 }
                 if let said {
                     Text(said.line).font(MekaType.caption)
-                        .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(said.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
@@ -206,7 +211,7 @@ struct LeaveSheet: View {
         HStack(spacing: MekaSpace.xs) {
             Text(title).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Spacer()
-            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
                 .accessibilityLabel("\(title): fewer")
             // A19: centred in the widest value's width, so − and + line up on both steppers.
             Text(LeavePageRules.shared.STEPPER_WIDEST).font(MekaType.itemTitle).hidden()
@@ -217,7 +222,7 @@ struct LeaveSheet: View {
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: value)
                 }
-            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
                 .accessibilityLabel("\(title): more")
         }
     }
@@ -234,7 +239,7 @@ struct LeaveSheet: View {
                 .accessibilityLabel(LeaveRules.shared.ADD_DESCRIPTION)
                 .onSubmit { submit() }
             if let said, said.refused {
-                Text(said.line).font(MekaType.caption).foregroundStyle(palette.accent)
+                Text(said.line).font(MekaType.caption).foregroundStyle(warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

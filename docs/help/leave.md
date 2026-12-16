@@ -13,3 +13,4 @@ how: Tap + Add → A stretch of leave and type it once, e.g. "27–30 Oct" or "S
 tip: The three numbers up top are the days you've got left (or how many over), how soon your next leave is and the school holidays still to book.
 tip: Tap a school holiday to see how much of it is booked and Book its work days in one tap; tap a stretch to Remove it.
 tip: Tap Allowance to change your days a year and the month the leave year starts.
+tip: The ⓘ beside the title says which days count and what Navilife does on a day off.

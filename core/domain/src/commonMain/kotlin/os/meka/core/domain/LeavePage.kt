@@ -13,6 +13,7 @@ package os.meka.core.domain
  */
 object LeavePageRules {
     const val TITLE = LeaveRules.TITLE
+    /** All the page's help (week 8, A15: none at its foot, [LeaveGold]). */
     const val INFO = "Your leave allowance and each stretch you book against it; only work days count, and a day booked twice counts once. Booked leave is a day off on both apps: no work band, no commute, and the brief says “Annual leave · no work”. Nothing is sent anywhere."
     const val ADD_TITLE = "Add to Annual leave"
     const val BOOKED = "Booked"

@@ -290,18 +290,9 @@ class KeptPlacesScreensTest {
                 val page = core.leavePage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
-                // Walk-through 2026-11-22, A22 (g6-lifeb-00): the foot broke its quote, "the brief says “Annual / leave ·
-                // no work”"; no laid line of it opens a quote it doesn't close.
-                compose.onAllNodes(hasText("Booked leave is a day off", substring = true), useUnmergedTree = true)
-                    .fetchSemanticsNodes().forEach { n ->
-                        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-                        val r = results.firstOrNull() ?: return@forEach
-                        val text = r.layoutInput.text.text
-                        (0 until r.lineCount).map { text.substring(r.getLineStart(it), r.getLineEnd(it)) }.forEach { l ->
-                            if (l.count { it == '“' } != l.count { it == '”' }) fail("$name: the foot breaks inside its quote: \"${DateGlue.plain(l).trim()}\"")
-                        }
-                    }
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
+                assertNoLeaveHelp(name)
+                assertGold(name, null, inInk = listOf(hasText("Close")))
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 // Walk-through 2026-12-06 A9: a booked row's right never gives a second day count beside its length.
@@ -821,6 +812,87 @@ class KeptPlacesScreensTest {
         emergencyByHand(shoot(Place.EMERGENCY, "cover-dark-emergency-by-hand", Fill.MANY))
         ScreenShots.reshootAfterHand(compose, Place.EMERGENCY.area, "cover-dark-emergency-by-hand") // walk-through A15
     }
+    /** Week 8, A15: words only Annual leave's ⓘ says ([LeavePageRules.INFO]); the page's foot that said them is gone. */
+    private fun assertNoLeaveHelp(name: String) {
+        listOf("a day off on both apps", "no work band", "Nothing is sent anywhere").forEach { w ->
+            if (shows(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help, its quote never broken, and folds it away; a school
+     * holiday's sheet has Book as its one gold thing; a stretch's and Allowance's have none; a line with no date is turned
+     * away in amber and stays to fix.
+     */
+    private fun leaveHelpByHand() {
+        val name = "cover-dark-help"
+        val p = Place.LEAVE
+        val core = shoot(p, name, Fill.MANY)
+        fun v() = core.leaveView.value
+        fun snap(shot: String) = compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, shot))
+        val sheet = hasAnyAncestor(hasTestTag(LEAVE_ROW_SHEET_TAG))
+        val addSheet = hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))
+        val closeIt = hasText("Close") and sheet
+        fun closeSheet() {
+            tap(p, name, "the sheet's Close", closeIt)
+            until { !shows(sheet) }
+        }
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(LeavePageRules.INFO)
+        tap(p, name, "the ⓘ", info)
+        until { shows(help) }
+        if (!shows(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(LeavePageRules.INFO))
+        // Walk-through 2026-11-22, A22: no laid line of the help opens a quote it doesn't close.
+        compose.onAllNodes(help, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val r = results.firstOrNull() ?: return@forEach
+            val text = r.layoutInput.text.text
+            (0 until r.lineCount).map { text.substring(r.getLineStart(it), r.getLineEnd(it)) }.forEach { l ->
+                if (l.count { it == '“' } != l.count { it == '”' }) fail("$name: the help breaks inside its quote: \"${DateGlue.plain(l).trim()}\"")
+            }
+        }
+        snap(name)
+        tap(p, name, "the ⓘ", info)
+        until { !shows(help) }
+        assertNoLeaveHelp(name)
+        // A school holiday: Book leads.
+        val holiday = v().holidays.firstOrNull { it.bookLabel != null } ?: fail("$name: no school holiday to book")
+        tap(p, name, holiday.title, hasText(holiday.title) and !sheet)
+        val book = hasContentDescription("${holiday.bookLabel} for ${holiday.title}") and sheet
+        until { shows(book) }
+        snap("cover-dark-holiday-sheet")
+        assertGold("$name, a holiday's sheet", book, inInk = listOf(closeIt))
+        closeSheet()
+        // A stretch: its days and Remove, nothing gold.
+        tap(p, name, "Spain", hasText("Spain") and !sheet)
+        until { shows(hasContentDescription("Remove Spain")) }
+        snap("cover-dark-stretch-sheet")
+        assertGold("$name, a stretch's sheet", null, inInk = listOf(hasContentDescription("Remove Spain"), closeIt))
+        closeSheet()
+        // Allowance: the steppers in ink.
+        tap(p, name, LeavePageRules.ALLOWANCE, hasText("${LeaveRules.daysWord(v().allowance)} a year") and !sheet)
+        val more = hasContentDescription("${LeavePageRules.DAYS_A_YEAR}: more")
+        until { shows(more) }
+        snap("cover-dark-allowance-sheet")
+        assertGold("$name, Allowance's sheet", null, inInk = listOf(more, hasContentDescription("${LeavePageRules.YEAR_STARTS}: fewer"), closeIt))
+        closeSheet()
+        // + Add: a line with no date is turned away, and stays in the field.
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val typed = "Somewhere sunny"
+        type(p, name, LeaveRules.ADD_DESCRIPTION, typed)
+        until { shows(hasText(LeaveRules.NOT_READ) and addSheet) }
+        if (!shows(hasText(LeaveRules.NOT_READ) and addSheet)) fail("$name: leave with no date wasn't turned away")
+        if (!shows(hasText(typed) and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        snap("cover-dark-add-refused")
+        assertGold("$name, + Add's sheet", null, inInk = listOf(hasText("Close") and addSheet))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun leaveHelp() { leaveHelpByHand() }
+
     /** Week 8, A15: words only the Emergency card's ⓘ says ([EmergencyPageRules.INFO]); the page's foot that said them is gone. */
     private fun assertNoEmergencyHelp(name: String) {
         listOf("family page", "turned away", "card or account numbers").forEach { w ->

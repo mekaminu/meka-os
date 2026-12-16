@@ -625,6 +625,14 @@ class LifePlacesScreensTest {
         if (!shows(picked)) fail("$name: tonight's sheet doesn't light ${tonight.title}")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-day-sheet"))
         assertGold("$name, tonight's sheet", null, inInk = listOf(closeSheet))
+        // Slice 33's shot: a long dinner's name pushed the other favourites off the right edge; every pick is drawn whole.
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        v.favourites.forEach { f ->
+            val chip = compose.onAllNodes(hasText(f.title) and hasClickAction() and sheet).fetchSemanticsNodes().singleOrNull()
+                ?: fail("$name: no pick for ${f.title} on tonight's sheet")
+            // The bounds on screen are cut at its edge, so a pick that runs off is narrower there than laid out.
+            if (chip.boundsInRoot.width < chip.size.width - 1 || chip.boundsInRoot.right > screen.right) fail("$name: ${f.title} runs off the edge of tonight's sheet")
+        }
         tap(p, name, "the sheet's Close", closeSheet)
         until { !shows(sheet) }
         // Shopping: its button is the one gold thing.

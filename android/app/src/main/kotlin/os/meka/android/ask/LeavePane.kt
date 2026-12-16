@@ -46,9 +46,9 @@ import os.meka.android.designsystem.sharedTitleInPane
 import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
+import os.meka.core.domain.LeaveGold
 import os.meka.core.domain.LeavePageRules
 import os.meka.core.domain.LeaveRules
-import os.meka.core.domain.LoneWordGlue
 import os.meka.core.facade.MekaCore
 
 /** The pane's own list, for the hand tests' bounded scrolls (quality gate (3)). */
@@ -65,9 +65,13 @@ const val LEAVE_ALL_SHEET_TAG = "leave-all-sheet"
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); the summary, the year line, the answer line and the steppers' values cross-fade (a refusal lit in
- * the accent); a holiday's nudge is lit in the accent; Add and Book give a light haptic, − / + and Remove a tick.
+ * (LifePageParts); the summary, the year line, the answer line and the steppers' values cross-fade (a refusal blends to
+ * amber, the words staying in the field to fix); Add and Book give a light haptic, − / + and Remove a tick.
  * Reduced motion: cross-fades.
+ *
+ * Week 8, A15 (core [LeaveGold]): the help is all behind the title's ⓘ, none at the foot of the page. + Add is the page's
+ * one gold thing and Book n days a holiday's sheet's; days over, a holiday to book soon and a refusal are amber; Close,
+ * − / + and Remove are in ink.
  */
 @Composable
 fun LeavePane(core: MekaCore, onClose: () -> Unit) {
@@ -83,10 +87,12 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
     var infoOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     var addChosen by remember { mutableStateOf<String?>(null) }
+    // What + Add's field holds (kept after a refusal, to fix).
+    var addText by remember { mutableStateOf("") }
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
-        if (refused) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "leave-said",
+        if (refused) leaveWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "leave-said",
     )
     fun settings(days: Int, month: Int) {
         haptics.tick()
@@ -100,8 +106,8 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = leaveInk(LeaveGold.CLOSE_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = LeaveGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -121,7 +127,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                         }
                     } else {
                         Crossfade(LeavePageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "leave-summary") { s ->
-                            s?.let { Text(it, style = MekaType.caption, color = if (v.daysLeft < 0) Meka.colors.accent else Meka.colors.textSecondary) }
+                            s?.let { Text(it, style = MekaType.caption, color = if (v.daysLeft < 0) leaveWarning() else Meka.colors.textSecondary) }
                         }
                         Crossfade(v.yearLine, animationSpec = MekaMotion.appear(reduced), label = "leave-year") { s ->
                             if (s.isNotEmpty()) Text(s, style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -144,22 +150,17 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            if (!LeavePageRules.blank(v)) item(key = "note") {
-                Text(LoneWordGlue.kept(LeaveRules.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-            }
         }
         // + Add: a stretch of leave, typed once.
-        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-            AddChoiceRows(page.addChoices, addChosen) { c -> haptics.tick(); said = null; addChosen = c.key }
+        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = LeaveGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+            AddChoiceRows(page.addChoices, addChosen, chosenIsGold = LeaveGold.CHOICE_IS_GOLD) { c -> haptics.tick(); said = null; addChosen = c.key }
             addChosen?.let { choice ->
-                Field(LeavePageRules.hint(choice), description = LeaveRules.ADD_DESCRIPTION) { typed ->
-                    haptics.light()
+                Field(LeavePageRules.hint(choice), value = addText, onValue = { addText = it }, description = LeaveRules.ADD_DESCRIPTION, keep = true) { typed ->
                     scope.launch {
                         val r = runCatching { core.addLeave(typed) }.getOrNull()
                         said = r?.line ?: LeaveRules.NOT_READ
                         refused = r?.refused ?: true
-                        if (refused) haptics.tick() else addOpen = false
+                        if (refused) haptics.tick() else { haptics.light(); addText = ""; addOpen = false }
                     }
                 }
                 if (refused) said?.let { Text(it, style = MekaType.caption, color = saidColor) }
@@ -167,7 +168,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
         }
         // See all: every row of one card, a tap opens its sheet.
         val all = allCard
-        LifeSheet(all != null, all ?: LeavePageRules.TITLE, LEAVE_ALL_SHEET_TAG, onClose = { allCard = null }) {
+        LifeSheet(all != null, all ?: LeavePageRules.TITLE, LEAVE_ALL_SHEET_TAG, closeIsGold = LeaveGold.CLOSE_IS_GOLD, onClose = { allCard = null }) {
             if (all != null) LeavePageRules.allRows(v, all, today).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
@@ -186,11 +187,11 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
         val holiday = openKey?.let { LeavePageRules.holiday(v, it) }
         val isAllowance = openKey == LeavePageRules.KEY_ALLOWANCE
         val sheetTitle = stretch?.title ?: holiday?.title ?: if (isAllowance) LeavePageRules.ALLOWANCE else LeavePageRules.TITLE
-        LifeSheet(openKey != null, sheetTitle, LEAVE_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(openKey != null, sheetTitle, LEAVE_ROW_SHEET_TAG, closeIsGold = LeaveGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             when {
                 stretch != null -> {
                     Text(stretch.lineShown, style = MekaType.body, color = Meka.colors.textPrimary)
-                    stretch.note?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                    stretch.note?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                     Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs)) {
                         Text(
                             "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
@@ -200,20 +201,20 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                                     rowKey = null
                                     scope.launch { runCatching { core.removeLeave(stretch.id) } }
                                 }
-                                .semantics { contentDescription = "Remove ${stretch.title}" }
-                                .minTouch()
-                                .padding(MekaSpace.xs),
+                                .semantics { contentDescription = "Remove ${stretch.title}"; litGold = LeaveGold.REMOVE_IS_GOLD }
+                                // A 48 dp touch, the word starting where the lines above it do (as Emergency card's).
+                                .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
                         )
                     }
                 }
                 holiday != null -> {
                     Text(holiday.lineShown, style = MekaType.body, color = Meka.colors.textPrimary)
                     Crossfade(holiday.noteShown, animationSpec = MekaMotion.appear(reduced), label = "holiday-${holiday.id}") { n ->
-                        Text(n, style = MekaType.caption, color = if (holiday.nudge) Meka.colors.accent else Meka.colors.textTertiary)
+                        Text(n, style = MekaType.caption, color = if (holiday.nudge) leaveWarning() else Meka.colors.textTertiary)
                     }
                     holiday.bookLabel?.let { label ->
                         Text(
-                            label, style = MekaType.itemMeta, color = Meka.colors.onAccent,
+                            label, style = MekaType.itemMeta, color = if (LeaveGold.BOOK_IS_GOLD) Meka.colors.onAccent else Meka.colors.background,
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                                 .clickable(role = Role.Button) {
                                     haptics.light()
@@ -223,9 +224,9 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                                         refused = r.refused
                                     }
                                 }
-                                .semantics { contentDescription = "$label for ${holiday.title}" }
+                                .semantics { contentDescription = "$label for ${holiday.title}"; litGold = LeaveGold.BOOK_IS_GOLD }
                                 .minTouch()
-                                .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                                .clip(RoundedCornerShape(MekaRadius.pill)).background(leaveInk(LeaveGold.BOOK_IS_GOLD))
                                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                         )
                     }
@@ -252,14 +253,22 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
+/** Gold for the one thing that leads, else the strong ink. */
+@Composable
+private fun leaveInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** Days over, a holiday to book soon, a line that couldn't be read: amber. */
+@Composable
+private fun leaveWarning(): Color = if (LeaveGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
 @Composable
 // Walk-through 2026-12-01 A21: − and + are glyph buttons, so each takes a whole 48 × 48 tap, not only 48 tall.
 private fun Stepper(label: String, value: String, less: () -> Unit, more: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-        Text("−", style = MekaType.itemTitle, color = Meka.colors.accent,
+        Text("−", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD),
             modifier = Modifier.clickable(role = Role.Button, onClick = less)
-                .semantics { contentDescription = "$label: fewer" }.minTouchSquare().padding(horizontal = MekaSpace.m))
+                .semantics { contentDescription = "$label: fewer"; litGold = LeaveGold.STEPPER_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
         // A19: the value sits centred in the widest value's width, so − and + line up on both steppers.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.testTag("leave-stepper-value")) {
             Text(LeavePageRules.STEPPER_WIDEST, style = MekaType.itemTitle, color = Color.Transparent,
@@ -268,8 +277,8 @@ private fun Stepper(label: String, value: String, less: () -> Unit, more: () -> 
                 Text(t, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
             }
         }
-        Text("+", style = MekaType.itemTitle, color = Meka.colors.accent,
+        Text("+", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD),
             modifier = Modifier.clickable(role = Role.Button, onClick = more)
-                .semantics { contentDescription = "$label: more" }.minTouchSquare().padding(horizontal = MekaSpace.m))
+                .semantics { contentDescription = "$label: more"; litGold = LeaveGold.STEPPER_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
     }
 }
