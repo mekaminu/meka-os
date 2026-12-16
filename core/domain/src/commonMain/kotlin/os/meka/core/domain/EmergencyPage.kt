@@ -18,8 +18,8 @@ object EmergencyPageRules {
     const val GONE = "That line isn't on the card now"
     /** A line with only a name. */
     const val NAME_ONLY = "Name only"
-    /** The row sheet's field. */
-    const val CHANGE_HINT = "New details, e.g. Dr Patel, 01632 123456"
+    /** The row sheet's field: short enough for one line on the cover screen (its number broke over two). */
+    const val CHANGE_HINT = "New details, e.g. 01632 123456"
 
     /** + Add's three choices, one a part; the key is the part's [EmergencySection.key]. */
     val ADD_CHOICES = listOf(

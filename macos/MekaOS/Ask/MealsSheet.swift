@@ -8,6 +8,10 @@ import SwiftUI
 /// A row opens in place with ‹ Dinners back: a day's favourites to pick (or None), Shopping's gold button with Undo,
 /// or a favourite's ingredients, the week's days to plan it on and Remove. Only Strings and an Int64 cross to the core.
 ///
+/// Found and fixing, week 8, A15 (`MealsGold`, as the Fold's): the help is all behind the title's ⓘ, none at the foot of
+/// the page; + Add is the page's one gold thing and Add to shopping its own; the back link, Undo and what is picked are in
+/// ink, a line that can't be read in amber.
+///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's field and the ⓘ unfold on the expand spring; a
 /// row opens and closes with a cross-fade and slide from the trailing edge; a day's dinner and the shopping line
 /// cross-fade; a pick gives a tick haptic, Add to shopping a light one. Reduce Motion: cross-fades.
@@ -28,18 +32,23 @@ struct MealsSheet: View {
     /// The card whose rows are all shown (See all), if any.
     @State private var showAll: String?
 
+    private var gold: MealsGold { MealsGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
+
     var body: some View {
         let rules = MealsPageRules.shared
         let v = model.meals ?? MealPlanView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 rowDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let card = showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(card).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -86,7 +95,7 @@ struct MealsSheet: View {
                     }
                     if !adding, let line = said ?? removed?.line ?? model.mealsShoppedLine {
                         Text(line).font(MekaType.caption)
-                            .foregroundStyle(line == MealRules.shared.NOT_READ ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(line == MealRules.shared.NOT_READ ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
@@ -98,7 +107,7 @@ struct MealsSheet: View {
                         }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
                         .accessibilityLabel("Undo: \(gone.line)")
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                         .task(id: gone) {
@@ -129,8 +138,6 @@ struct MealsSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        Text(MealRules.shared.SHARED).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxHeight: 420)
@@ -178,9 +185,9 @@ struct MealsSheet: View {
                     Button(label) { model.mealsToShopping() }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.onAccent)
+                        .foregroundStyle(gold.SHOP_IS_GOLD ? palette.onAccent : palette.background)
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                        .background(palette.accent, in: Capsule())
+                        .background(ink(gold.SHOP_IS_GOLD), in: Capsule())
                 }
                 let line = model.mealsShoppedLine ?? v.shoppingLine
                 Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -191,7 +198,7 @@ struct MealsSheet: View {
                     Button("Undo") { model.undoMealsShopping() }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
                         .transition(.opacity)
                 }
             } else if let meal = rules.meal(view: v, key: key) {
@@ -228,13 +235,13 @@ struct MealsSheet: View {
         .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
     }
 
-    /// One pick in a row's detail: lit (the accent, a check) when it's the one chosen.
+    /// One pick in a row's detail: lit (a check, in the strong ink) when it's the one chosen.
     private func choice(_ title: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(title).font(MekaType.body).foregroundStyle(lit ? palette.accent : palette.textPrimary)
+                Text(title).font(MekaType.body).foregroundStyle(ink(lit && gold.CHOICE_IS_GOLD))
                 Spacer()
-                if lit { Image(systemName: "checkmark").font(MekaType.caption).foregroundStyle(palette.accent) }
+                if lit { Image(systemName: "checkmark").font(MekaType.caption).foregroundStyle(ink(gold.CHOICE_IS_GOLD)) }
             }
             .contentShape(Rectangle())
         }
@@ -259,7 +266,7 @@ struct MealsSheet: View {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { submit() }
             if let said, said == MealRules.shared.NOT_READ {
-                Text(said).font(MekaType.caption).foregroundStyle(palette.accent)
+                Text(said).font(MekaType.caption).foregroundStyle(warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

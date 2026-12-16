@@ -853,6 +853,12 @@ class KeptPlacesScreensTest {
         tap(p, name, gp.title, hasText(gp.title) and !sheet)
         until { shows(hasContentDescription("Remove ${gp.title}")) }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-line-sheet"))
+        // Slice 32's shot broke the field's example inside its number ("01632 / 123456").
+        compose.onAllNodes(hasText(EmergencyPageRules.CHANGE_HINT) and sheet, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            results.firstOrNull()?.let { if (it.lineCount != 1) fail("$name: the change field's example takes ${it.lineCount} lines") }
+        }
         assertGold("$name, a line's sheet", null, inInk = listOf(hasContentDescription("Remove ${gp.title}"), hasText("Close") and sheet))
         tap(p, name, "the sheet's Close", hasText("Close") and sheet)
         until { !shows(sheet) }

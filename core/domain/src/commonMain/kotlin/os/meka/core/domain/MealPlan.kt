@@ -108,7 +108,6 @@ object MealRules {
     const val SHOPPING_HINT = "Pick the week's dinners and their ingredients can go on the shopping list in one tap."
     const val NOT_PLANNED = "Not planned"
     const val NONE_CHOICE = "None"
-    const val SHARED = "Favourites and the week's dinners are on the Fold, the Mac and your partner's family page, where they can add favourites. Ingredients go on the shopping list you share."
     /** Most favourites the family page lets the list grow to (Meka's own apps aren't limited). */
     const val MAX_FAVOURITES = 100
     /** How long a favourite's Remove offers Undo (walk-through 2026-11-22 A6). */

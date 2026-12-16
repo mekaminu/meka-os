@@ -13,7 +13,9 @@ package os.meka.core.domain
  */
 object MealsPageRules {
     const val TITLE = "Dinners"
-    const val INFO = "Your favourite dinners with their ingredients, typed once; pick the week's dinners a day at a time and their ingredients go on the shopping list in one tap. Shared with your partner's family page and the shopping list you share; nothing else is sent anywhere."
+    /** Everything the page used to say at its foot too (week 8, A15: help sits behind the ⓘ, [MealsGold]). */
+    const val INFO = "Your favourite dinners with their ingredients, typed once; pick the week's dinners a day at a time and their ingredients go on the shopping list in one tap. " +
+        "Your partner sees the favourites and the week on their family page, where they can add favourites too, and the ingredients go on the shopping list you share. Nothing else is sent anywhere."
     const val ADD_TITLE = "Add to Dinners"
     const val WEEK = "This week"
     const val SHOPPING = "Shopping"

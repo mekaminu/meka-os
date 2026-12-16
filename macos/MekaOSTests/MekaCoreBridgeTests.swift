@@ -3453,6 +3453,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MealsPageRules.shared.showsTiles(view: MealPlanView.companion.EMPTY))
         XCTAssertEqual(MealsPageRules.shared.page(view: MealPlanView.companion.EMPTY).tileCount, 0)
         XCTAssertEqual(MealsPageRules.shared.ADD_FIRST, "Add a favourite dinner")
+        // Week 8, A15: the help is all behind the ⓘ; + Add leads the page, Add to shopping its own sheet.
+        XCTAssertTrue(MealsPageRules.shared.INFO.contains("can add favourites"))
+        XCTAssertTrue(MealsGold.shared.ADD_IS_GOLD && MealsGold.shared.SHOP_IS_GOLD)
+        XCTAssertFalse(MealsGold.shared.CLOSE_IS_GOLD || MealsGold.shared.CHOICE_IS_GOLD || MealsGold.shared.UNDO_IS_GOLD || MealsGold.shared.WARNING_IS_GOLD)
         XCTAssertNil(MealPlanView.companion.EMPTY.shoppingLabel)
         // Walk-through 2026-11-22 A6: a favourite's Remove says what went, with Undo for a few seconds.
         XCTAssertEqual(rules.removedLine(title: "Chilli"), "Removed Chilli")

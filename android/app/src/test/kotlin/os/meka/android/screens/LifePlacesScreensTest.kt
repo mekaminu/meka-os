@@ -53,6 +53,7 @@ import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.ErrandRules
 import os.meka.core.domain.ErrandsPageRules
 import os.meka.core.domain.MealRules
+import os.meka.core.domain.MealsGold
 import os.meka.core.domain.MealsPageRules
 import os.meka.core.domain.PeoplePageRules
 import os.meka.core.domain.PeopleRules
@@ -261,6 +262,9 @@ class LifePlacesScreensTest {
                 }
                 // The page shape (slice 8): the three numbers, and This week's first row (or its empty line).
                 val page = core.mealsPage(v)
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
+                assertNoDinnersHelp(name)
+                assertGold(name, null, inInk = listOf(hasText("Close")))
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
@@ -572,6 +576,86 @@ class LifePlacesScreensTest {
         // week after the hand, the unplanned day planned with a favourite and Leek soup added (Pasta's Remove undone).
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-dinners-by-hand")
     }
+
+    /** Week 8, A15: words only Dinners' ⓘ says ([MealsPageRules.INFO]); the page's foot that said them is gone. */
+    private fun assertNoDinnersHelp(name: String) {
+        listOf("family page", "shopping list you share", "a day at a time").forEach { w ->
+            if (shows(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /** Week 8, A15 ([MealsGold]): [gold] is the one thing that says it's gold (null: nothing does); each of [inInk] says it isn't. */
+    private fun assertGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val want = if (gold == null) 0 else 1
+        if (count(marked(true)) != want) fail("$name: ${count(marked(true))} gold things, not $want")
+        if (gold != null && count(marked(true) and gold) != 1) fail("$name: the gold thing isn't ${gold.description}")
+        inInk.forEach { if (count(marked(false) and it) == 0) fail("$name: ${it.description} isn't in ink") }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; tonight's sheet and a favourite's have
+     * nothing gold; Shopping's has its one button; a line with no name is turned away in amber and stays to fix.
+     */
+    private fun dinnersHelpByHand() {
+        val name = "cover-dark-help"
+        val p = Place.DINNERS
+        val core = shoot(p, name, Fill.MANY)
+        val sheet = hasAnyAncestor(hasTestTag(MEALS_ROW_SHEET_TAG))
+        val addSheet = hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))
+        val closeSheet = hasText("Close") and sheet
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(MealsPageRules.INFO)
+        tap(p, name, "the ⓘ", info)
+        until { shows(help) }
+        if (!shows(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(MealsPageRules.INFO))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, name))
+        tap(p, name, "the ⓘ", info)
+        until { !shows(help) }
+        assertNoDinnersHelp(name)
+        // Tonight: the dinner picked is lit, in ink.
+        val v = core.mealsView.value
+        val tonight = v.week.first()
+        tap(p, name, "Tonight", hasText(tonight.label, substring = true) and hasClickAction() and !sheet)
+        val picked = hasText(tonight.title!!) and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and sheet
+        until { shows(picked) }
+        if (!shows(picked)) fail("$name: tonight's sheet doesn't light ${tonight.title}")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-day-sheet"))
+        assertGold("$name, tonight's sheet", null, inInk = listOf(closeSheet))
+        tap(p, name, "the sheet's Close", closeSheet)
+        until { !shows(sheet) }
+        // Shopping: its button is the one gold thing.
+        val label = v.shoppingLabel ?: fail("$name: nothing to add with three dinners planned")
+        tap(p, name, "Shopping", hasText(label) and !sheet)
+        until { shows(hasText(label) and sheet) }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-shopping-sheet"))
+        assertGold("$name, Shopping's sheet", (hasText(label) and sheet).takeIf { MealsGold.SHOP_IS_GOLD }, inInk = listOf(closeSheet))
+        tap(p, name, "the sheet's Close", closeSheet)
+        until { !shows(sheet) }
+        // A favourite: its days and Remove, nothing gold.
+        val fav = v.favourites.first { it.title.startsWith("Pasta") }
+        tap(p, name, fav.title, ScreenShots.laidText(fav.line) and !sheet)
+        until { shows(hasContentDescription("Remove ${fav.title}")) }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-favourite-sheet"))
+        assertGold("$name, a favourite's sheet", null, inInk = listOf(hasContentDescription("Remove ${fav.title}"), closeSheet))
+        tap(p, name, "the sheet's Close", closeSheet)
+        until { !shows(sheet) }
+        // + Add: a line with no name is turned away, and stays in the field.
+        tap(p, name, "+ Add", hasContentDescription("Add"))
+        until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val typed = ": mince, beans"
+        type(p, name, MealRules.ADD_HINT, typed)
+        until { shows(hasText(MealRules.NOT_READ) and addSheet) }
+        if (!shows(hasText(MealRules.NOT_READ) and addSheet)) fail("$name: a dinner with no name wasn't turned away")
+        if (!shows(hasText(typed) and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-add-refused"))
+        assertGold("$name, + Add's sheet", null, inInk = listOf(hasText("Close") and addSheet))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun dinnersHelp() { dinnersHelpByHand() }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun peopleCoverEmpty() { shoot(Place.PEOPLE, "cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun peopleCoverOne() { shoot(Place.PEOPLE, "cover-dark-one", Fill.ONE) }
