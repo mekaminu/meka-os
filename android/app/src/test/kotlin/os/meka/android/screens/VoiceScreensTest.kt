@@ -48,6 +48,9 @@ import os.meka.android.ask.VOICE_FACE_ROW_TAG
 import os.meka.android.ask.VOICE_LIVE_ROW_TAG
 import os.meka.android.ask.VOICE_MEMORY_ROW_TAG
 import os.meka.android.ask.VOICE_NOTES_CARD_TAG
+import os.meka.android.ask.VOICE_SERVER_CARD_TAG
+import os.meka.android.ask.VOICE_SLIDERS_CARD_TAG
+import os.meka.android.ask.VOICE_SPEED_CARD_TAG
 import os.meka.core.domain.VoiceChoiceRules
 import os.meka.core.domain.LocalCalendar
 import os.meka.core.domain.ServerSpeedRules
@@ -56,6 +59,7 @@ import os.meka.core.domain.SpeechRules
 import os.meka.core.domain.TurnKind
 import os.meka.core.domain.TurnSpeedRules
 import os.meka.core.domain.TurnTrace
+import os.meka.core.domain.VoicePageRules
 import os.meka.core.domain.VoicePickerRules
 import kotlin.test.fail
 
@@ -86,6 +90,8 @@ class VoiceScreensTest {
     private companion object {
         const val SETTLE_MS = 3_000L
         const val ONE_MEMORY = "Likes the 07:42 train"
+        /** Words only the title's ⓘ says ([VoicePageRules.info]). */
+        const val HELP_WORDS = "One voice for Obi"
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -214,12 +220,12 @@ class VoiceScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, VoicePickerRules.TITLE)
         if (fill == Fill.ONE && !onScreen(ONE_MEMORY)) fail("$name: the one thing Obi remembers doesn't show")
-        if (!onScreen("One voice for Obi")) fail("$name: the intro doesn't say it's Obi's one voice")
+        if (onScreen(HELP_WORDS)) fail("$name: the ⓘ's words are open from the start")
         val v = s.view!!
         val d = DeviceVoiceRules.view(s.deviceVoices!!, s.deviceSettings, mac = false, expanded = s.showAll)
         val lines = listOfNotNull(
-            VoicePickerRules.INTRO, CompanionRules.callLine(sir = s.sir == true), s.live?.intro, s.live?.sharing, v.help, d.note, v.statusLine,
-        )
+            CompanionRules.callLine(sir = s.sir == true), v.statusLine, d.emptyLine, v.usageLine,
+        ) + s.live?.let { VoicePageRules.liveLines(it, mac = false) }.orEmpty()
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         // Walk-through week 5, A17: each on/off pair is one row saying what's chosen; the other choice is only in its sheet.
@@ -255,7 +261,15 @@ class VoiceScreensTest {
                 fail("$name: \"$words\" sits outside its card ($tag)")
         }
         s.sir?.let { inside(VOICE_CALL_ROW_TAG, CompanionRules.callLine(it)) }
-        s.live?.let { lv -> listOfNotNull(lv.intro, lv.line, lv.meterLine, lv.sharing).forEach { inside(VOICE_LIVE_ROW_TAG, it) } }
+        s.live?.let { lv -> VoicePageRules.liveLines(lv, mac = false).forEach { inside(VOICE_LIVE_ROW_TAG, it) } }
+        // Week 8, A15 (g9a 3, "mostly sentences; no ⓘ"): the help is behind the ⓘ or in Live's sheet, the sliders and
+        // Speed are in cards, and the chosen voice's dot is the page's one gold thing.
+        (listOfNotNull(VoicePickerRules.INTRO, s.live?.intro, s.live?.sharing, v.help, d.note, v.sampleLine, s.speed?.intro, s.serverSpeed?.intro))
+            .forEach { ScreenShots.assertNotDrawn(compose, name, it, "it belongs behind the ⓘ or in a sheet") }
+        ScreenShots.assertInCard(compose, name, VOICE_SLIDERS_CARD_TAG, listOf(d.rateLine, d.pitchLine))
+        s.speed?.let { sp -> ScreenShots.assertInCard(compose, name, VOICE_SPEED_CARD_TAG, listOfNotNull(sp.title, sp.summary, sp.empty) + sp.rows) }
+        s.serverSpeed?.let { sv -> ScreenShots.assertInCard(compose, name, VOICE_SERVER_CARD_TAG, listOfNotNull(sv.title, sv.empty) + sv.lines) }
+        assertOneGold(name)
         if (s.remembers == true && s.memoryRows.isNotEmpty()) (s.memoryRows + CompanionMemoryRules.FORGET_ALL).forEach { inside(VOICE_NOTES_CARD_TAG, it) }
         rows.forEach { r -> if (ScreenShots.texts(compose).any { DateGlue.plain(it) == r.title.uppercase() }) fail("$name: \"${r.title.uppercase()}\" heads the row that names it") }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value } + listOf("▶  Sample"))
@@ -283,6 +297,40 @@ class VoiceScreensTest {
             }
         }
         return s
+    }
+
+    /** Week 8, A15: one gold thing, the dot of the voice Obi speaks in; every other dot, button and slider is in ink. */
+    private fun assertOneGold(name: String) {
+        fun gold(value: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, value)
+        val lit = compose.onAllNodes(gold(true), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (lit != 1) fail("$name: $lit gold things, not the chosen voice's dot alone")
+        val chosen = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+        if (compose.onAllNodes(gold(true) and hasAnyAncestor(chosen), useUnmergedTree = true).fetchSemanticsNodes().size != 1)
+            fail("$name: the gold thing isn't a chosen voice's dot")
+        if (compose.onAllNodes(gold(false) and hasText("Close"), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: Close isn't in ink")
+        if (compose.onAllNodes(gold(false), useUnmergedTree = true).fetchSemanticsNodes().size < 5) fail("$name: the dots, sliders and buttons aren't checked for gold")
+    }
+
+    /** Works by hand (week 8, A15): the ⓘ opens the help and folds it away; Live's sheet says what goes to Google. */
+    private fun helpByHand() {
+        val name = "cover-dark-help"
+        pane(name, Fill.ONE, shot = false)
+        fun tapInfo() {
+            compose.onAllNodes(hasContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+            turns()
+        }
+        tapInfo()
+        if (!onScreen(HELP_WORDS)) fail("$name: the ⓘ didn't open the help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("voice", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(VoicePageRules.info(mac = false)))
+        tapInfo()
+        if (onScreen(HELP_WORDS)) fail("$name: the ⓘ left the help open")
+        compose.onAllNodes(hasTestTag(VOICE_LIVE_ROW_TAG) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        sheetUntil { sheetOpen() }
+        turns()
+        if (!ScreenShots.shows(compose, VoiceChoiceRules.LIVE_NOTE)) fail("$name: Live's sheet doesn't say what goes to Google")
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("voice", "cover-dark-live-sheet"))
     }
 
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
@@ -355,6 +403,7 @@ class VoiceScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerOne() { pane("inner-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun help() { helpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHandTest() { byHand() }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHandMoreTest() { byHandMore() }
 }

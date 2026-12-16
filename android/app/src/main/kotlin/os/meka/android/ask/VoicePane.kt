@@ -41,10 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -76,6 +78,7 @@ import os.meka.core.domain.DeviceVoiceRules
 import os.meka.core.domain.DeviceVoiceSettings
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.VoiceChoice
+import os.meka.core.domain.VoicePageRules
 import os.meka.core.domain.VoicePickerRules
 import os.meka.core.domain.VoicePickerView
 import os.meka.core.domain.VoiceChoiceRules
@@ -100,6 +103,8 @@ import os.meka.core.facade.MekaCore
  * Forget all): the pill blends with a tick haptic, the notes cross-fade out on Forget all (medium haptic) or off.
  * The orb speed pass, slice 2: "Speed" at the foot (the last 20 hellos and answers, how long each took to start and
  * where the wait went; this phone only, numbers only), rising in with the rest; Clear (medium haptic) cross-fades it.
+ * Found and fixing, week 8, A15 ([VoicePageRules]): the help is behind the title's ⓘ (its words unfold on the expand
+ * spring, tick haptic), the chosen voice's dot is the page's one gold thing, and the sliders and Speed sit in cards.
  */
 @Composable
 fun VoicePane(core: MekaCore, onClose: () -> Unit) {
@@ -299,10 +304,33 @@ const val VOICE_MEMORY_LINE_TAG = "voice-memory-line"
 const val VOICE_LIVE_ROW_TAG = "voice-live-row"
 /** What Obi remembers' kept notes and Forget all, one card (week 8, A13), for the screen tests. */
 const val VOICE_NOTES_CARD_TAG = "voice-notes-card"
+/** The phone's voices' speed and pitch, Speed and On the server, a card each (week 8, A15), for the screen tests. */
+const val VOICE_SLIDERS_CARD_TAG = "voice-sliders-card"
+const val VOICE_SPEED_CARD_TAG = "voice-speed-card"
+const val VOICE_SERVER_CARD_TAG = "voice-server-card"
 
 /** A setting's card on Obi's voice page: its tag for the screen tests and the Light edge. */
 @Composable
 private fun Modifier.voiceRow(tag: String): Modifier = testTag(tag).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+
+/** One of the page's raised cards that isn't a choice row (the kept notes, the sliders, Speed). */
+@Composable
+private fun VoiceCard(tag: String, modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp = MekaSpace.xxs, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(tag)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+        verticalArrangement = Arrangement.spacedBy(gap), content = content,
+    )
+}
+
+/** The accent where [VoicePageRules] says gold, else the page's strong ink. */
+@Composable
+private fun voiceInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A line that needs a look (why another voice speaks): amber, as Calendars' and Week ahead's. */
+@Composable
+private fun voiceWarning(): Color = if (VoicePageRules.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
 /** A line inside a setting's card: what the choice means. */
 @Composable
@@ -355,6 +383,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
     val haptics = rememberMekaHaptics()
     // Which choice sheet is open (walk-through week 5, A17), by its row's title.
     var sheet by remember { mutableStateOf<String?>(null) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     when (sheet) {
         CompanionRules.CALL_TITLE -> s.sir?.let { on ->
             os.meka.android.notify.NotifyChoiceSheetView(VoiceChoiceRules.callSheet(on),
@@ -375,11 +404,14 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
         Modifier.fillMaxSize().testTag("voice-pane").verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { a.close() }.minTouch())
-        Text(VoicePickerRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.VOICE)).appear(rememberAppearance(0)))
-        Text(LoneWordGlue.kept(VoicePickerRules.INTRO), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
+        Text("Close", style = MekaType.itemMeta, color = voiceInk(VoicePageRules.CLOSE_IS_GOLD),
+            modifier = Modifier.clickable(role = Role.Button) { a.close() }.minTouch().semantics { litGold = VoicePageRules.CLOSE_IS_GOLD })
+        // Week 8, A15: how it works is behind the title's ⓘ; the page holds what he can set and how it stands.
+        LifePageHeader(
+            VoicePickerRules.TITLE, VoicePageRules.info(mac = false), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.VOICE)).appear(rememberAppearance(0)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
         // Found and fixing week 8, A13: each setting is one card, its row and the lines saying what it means, with no
         // heading repeating the row ("FACE" over "Face") and nothing loose on the page between the cards.
         s.sir?.let { on ->
@@ -419,12 +451,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
             // The kept notes and Forget all in a card of their own; it cross-fades away when they're forgotten or off.
             Crossfade(if (on) s.memoryRows else emptyList(), animationSpec = MekaMotion.appear(reduced), label = "memory-notes") { rows ->
                 if (rows.isNotEmpty()) {
-                    val shape = RoundedCornerShape(MekaRadius.m)
-                    Column(
-                        Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(VOICE_NOTES_CARD_TAG)
-                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-                        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
-                    ) {
+                    VoiceCard(VOICE_NOTES_CARD_TAG, gap = MekaSpace.xs) {
                         rows.forEach { row -> Text(LoneWordGlue.kept(row), style = MekaType.body, color = Meka.colors.textPrimary) }
                         os.meka.android.designsystem.TouchPill(CompanionMemoryRules.FORGET_ALL, Meka.colors.surface, Meka.colors.textPrimary) { a.forgetAll() }
                     }
@@ -438,14 +465,10 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                 os.meka.android.notify.NotifyChoiceRowView(
                     VoiceChoiceRules.liveRow(lv.on), Modifier.voiceRow(VOICE_LIVE_ROW_TAG), raised = true,
                     under = {
-                        VoiceLine(lv.intro)
-                        Crossfade(lv.line to lv.meterLine, animationSpec = MekaMotion.appear(reduced), label = "live-line") { (line, meter) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                                VoiceLine(line)
-                                meter?.let { VoiceLine(it) }
-                            }
+                        // What Live is and what it sends to Google are in its sheet, read while choosing (week 8, A15).
+                        Crossfade(VoicePageRules.liveLines(lv, mac = false), animationSpec = MekaMotion.appear(reduced), label = "live-line") { lines ->
+                            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) { lines.forEach { VoiceLine(it) } }
                         }
-                        VoiceLine(lv.sharing)
                     },
                 ) { haptics.tick(); sheet = os.meka.core.domain.LiveTalkRules.TITLE }
                 androidx.compose.animation.AnimatedVisibility(
@@ -465,6 +488,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                                 modifier = Modifier.appear(rememberAppearance(i)),
                                 choose = { a.liveVoice(voice.name) },
                                 sample = { a.sampleLive(voice.name) },
+                                goldDot = VoicePageRules.DEVICE_DOT_IS_GOLD,
                             )
                         }
                         Crossfade(s.liveSampleFailed, animationSpec = MekaMotion.appear(reduced), label = "live-sample-failed") { failed ->
@@ -490,7 +514,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
             }
             val after = v.choices.size + 1
             AnimatedContent(
-                targetState = listOfNotNull(v.statusLine, v.googleLine, v.sampleLine, v.usageLine),
+                targetState = listOfNotNull(v.statusLine, v.googleLine, v.usageLine),
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "voice-lines",
                 modifier = Modifier.appear(rememberAppearance(after)),
@@ -499,7 +523,7 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                     lines.forEachIndexed { i, line ->
                         Text(LoneWordGlue.kept(line), style = MekaType.caption,
                             color = when {
-                                i == 0 && v.statusLine != null -> Meka.colors.accent
+                                i == 0 && v.statusLine != null -> voiceWarning()
                                 line == v.googleLine -> Meka.colors.textSecondary
                                 else -> Meka.colors.textTertiary
                             })
@@ -519,44 +543,40 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                         choose = { a.chooseDevice(r) }, sample = { a.sampleDevice(r) })
                 }
                 d.moreLabel?.let { more ->
-                    Text(more, style = MekaType.itemMeta, color = Meka.colors.accent,
+                    Text(more, style = MekaType.itemMeta, color = voiceInk(VoicePageRules.MORE_IS_GOLD),
                         modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Show the other voices") { a.showAll() }
-                            .minTouch())
+                            .minTouch().semantics { litGold = VoicePageRules.MORE_IS_GOLD })
                 }
-                d.emptyLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent) }
+                d.emptyLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = voiceWarning()) }
                 val base = after + 2 + d.rows.size
-                VoiceSlider(d.rateLine, s.deviceSettings.rate, DeviceVoiceRules.RATE_MIN, DeviceVoiceRules.RATE_MAX, DeviceVoiceRules::rate,
-                    Modifier.appear(rememberAppearance(base)), onStep = a.step) { a.saveDevice(s.deviceSettings.copy(rate = DeviceVoiceRules.rate(it))) }
-                VoiceSlider(d.pitchLine, s.deviceSettings.pitch, DeviceVoiceRules.PITCH_MIN, DeviceVoiceRules.PITCH_MAX, DeviceVoiceRules::pitch,
-                    Modifier.appear(rememberAppearance(base + 1)), onStep = a.step) { a.saveDevice(s.deviceSettings.copy(pitch = DeviceVoiceRules.pitch(it))) }
-                Text(LoneWordGlue.kept(d.note), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(base + 2)))
+                VoiceCard(VOICE_SLIDERS_CARD_TAG, Modifier.appear(rememberAppearance(base))) {
+                    VoiceSlider(d.rateLine, s.deviceSettings.rate, DeviceVoiceRules.RATE_MIN, DeviceVoiceRules.RATE_MAX, DeviceVoiceRules::rate,
+                        Modifier, onStep = a.step) { a.saveDevice(s.deviceSettings.copy(rate = DeviceVoiceRules.rate(it))) }
+                    VoiceSlider(d.pitchLine, s.deviceSettings.pitch, DeviceVoiceRules.PITCH_MIN, DeviceVoiceRules.PITCH_MAX, DeviceVoiceRules::pitch,
+                        Modifier, onStep = a.step) { a.saveDevice(s.deviceSettings.copy(pitch = DeviceVoiceRules.pitch(it))) }
+                }
             }
-            Spacer(Modifier.height(MekaSpace.m))
-            Text(LoneWordGlue.kept(v.help), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(after + 4)))
         }
         s.speed?.let { sp ->
             // The orb speed pass, slice 2: where the wait goes, turn by turn (times only, nothing said).
-            Column(Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(5)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(sp.title.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textSecondary)
-                Text(LoneWordGlue.kept(sp.intro), style = MekaType.caption, color = Meka.colors.textTertiary)
+            VoiceCard(VOICE_SPEED_CARD_TAG, Modifier.appear(rememberAppearance(5))) {
+                Text(sp.title, style = MekaType.body, color = Meka.colors.textPrimary)
                 Crossfade(sp, animationSpec = MekaMotion.appear(reduced), label = "speed") { now ->
                     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                        now.summary?.let { Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textPrimary) }
-                        now.empty?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
-                        now.rows.forEach { row -> Text(LoneWordGlue.kept(row), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                        (listOfNotNull(now.summary, now.empty) + now.rows).forEach { VoiceLine(it) }
                         now.clear?.let { label ->
-                            Text(label, style = MekaType.itemMeta, color = Meka.colors.accent,
-                                modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Clear the speed log") { a.clearSpeed() }.minTouch())
+                            os.meka.android.designsystem.TouchPill(
+                                label, Meka.colors.surface, voiceInk(VoicePageRules.CLEAR_IS_GOLD),
+                                Modifier.semantics { litGold = VoicePageRules.CLEAR_IS_GOLD }, spoken = "Clear the speed log",
+                            ) { a.clearSpeed() }
                         }
                     }
                 }
-                s.serverSpeed?.let { sv ->
-                    Column(Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(6)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                        Text(sv.title, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-                        Text(LoneWordGlue.kept(sv.intro), style = MekaType.caption, color = Meka.colors.textTertiary)
-                        sv.lines.forEach { line -> Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary) }
-                        sv.empty?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
-                    }
+            }
+            s.serverSpeed?.let { sv ->
+                VoiceCard(VOICE_SERVER_CARD_TAG, Modifier.appear(rememberAppearance(6))) {
+                    Text(sv.title, style = MekaType.body, color = Meka.colors.textPrimary)
+                    (sv.lines + listOfNotNull(sv.empty)).forEach { VoiceLine(it) }
                 }
             }
         }
@@ -564,11 +584,17 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
 }
 
 @Composable
-private fun VoiceRow(c: VoiceChoice, playing: Boolean, modifier: Modifier, choose: () -> Unit, sample: () -> Unit) {
+private fun VoiceRow(
+    c: VoiceChoice, playing: Boolean, modifier: Modifier, choose: () -> Unit, sample: () -> Unit,
+    goldDot: Boolean = VoicePageRules.CHOSEN_DOT_IS_GOLD,
+) {
     val reduced = Meka.reducedMotion
-    val ring by animateColorAsState(if (c.selected) Meka.colors.accent else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "voice-ring")
-    val fill by animateColorAsState(if (c.selected) Meka.colors.accent else Meka.colors.surface, MekaMotion.appear(reduced), label = "voice-fill")
-    val edge by animateColorAsState(if (c.selected) Meka.colors.accent else Meka.colors.surface, MekaMotion.appear(reduced), label = "voice-edge")
+    // The chosen voice: its dot gold in the list that sets Obi's voice (the page's one gold thing), its edge in ink.
+    val chosenInk = voiceInk(goldDot)
+    val ring by animateColorAsState(if (c.selected) chosenInk else Meka.colors.textTertiary, MekaMotion.appear(reduced), label = "voice-ring")
+    val fill by animateColorAsState(if (c.selected) chosenInk else Meka.colors.surface, MekaMotion.appear(reduced), label = "voice-fill")
+    val plainEdge = os.meka.android.designsystem.LightInk.cardEdge(Meka.colors, Meka.theme.isDark) ?: Meka.colors.surface
+    val edge by animateColorAsState(if (c.selected) Meka.colors.textPrimary else plainEdge, MekaMotion.appear(reduced), label = "voice-edge")
     Row(
         modifier.fillMaxWidth()
             .clip(RoundedCornerShape(MekaRadius.m))
@@ -579,7 +605,7 @@ private fun VoiceRow(c: VoiceChoice, playing: Boolean, modifier: Modifier, choos
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(18.dp).border(1.5.dp, ring, CircleShape).padding(4.dp).clip(CircleShape).background(fill)) // rhythm: ok (the radio dot's own inset)
+        Box(Modifier.semantics { litGold = c.selected && goldDot }.size(18.dp).border(1.5.dp, ring, CircleShape).padding(4.dp).clip(CircleShape).background(fill)) // rhythm: ok (the radio dot's own inset)
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f)) {
             // A setting you choose, not something to act on: the regular weight (type weight, 2026-10-06).
@@ -606,7 +632,8 @@ private fun VoiceRow(c: VoiceChoice, playing: Boolean, modifier: Modifier, choos
                             SamplePulse()
                             Spacer(Modifier.width(MekaSpace.xs))
                         }
-                        Text(if (on) "■  Stop" else "▶  Sample", style = MekaType.itemMeta, color = Meka.colors.accent, maxLines = 1)
+                        Text(if (on) "■  Stop" else "▶  Sample", style = MekaType.itemMeta, color = voiceInk(VoicePageRules.SAMPLE_IS_GOLD), maxLines = 1,
+                            modifier = Modifier.semantics { litGold = VoicePageRules.SAMPLE_IS_GOLD })
                     }
                 }
               }
@@ -616,7 +643,7 @@ private fun VoiceRow(c: VoiceChoice, playing: Boolean, modifier: Modifier, choos
 }
 
 /**
- * Natural voice, slice 2: three thin brass bars that rise and fall out of step while a sample plays, so it reads as
+ * Natural voice, slice 2: three thin bars that rise and fall out of step while a sample plays, so it reads as
  * "speaking" at a glance. Reduced motion: the bars stand still at three heights.
  */
 @Composable
@@ -631,7 +658,7 @@ private fun SamplePulse() {
                 animationSpec = infiniteRepeatable(tween(420, delayMillis = delay), RepeatMode.Reverse),
                 label = "voice-pulse-$i",
             ).value
-            Box(Modifier.width(2.dp).height(14.dp).graphicsLayer { scaleY = level }.clip(RoundedCornerShape(1.dp)).background(Meka.colors.accent))
+            Box(Modifier.width(2.dp).height(14.dp).graphicsLayer { scaleY = level }.clip(RoundedCornerShape(1.dp)).background(voiceInk(VoicePageRules.SAMPLE_IS_GOLD)))
         }
     }
 }
@@ -639,7 +666,7 @@ private fun SamplePulse() {
 /** One of the phone's own voices: the same row as MEKA's voices (dot, label, detail, ▶ Sample). */
 @Composable
 private fun DeviceRow(r: DeviceVoiceRow, playing: Boolean, modifier: Modifier, choose: () -> Unit, sample: () -> Unit) {
-    VoiceRow(VoiceChoice(r.id, r.label, r.detail, r.selected), playing, modifier, choose, sample)
+    VoiceRow(VoiceChoice(r.id, r.label, r.detail, r.selected), playing, modifier, choose, sample, goldDot = VoicePageRules.DEVICE_DOT_IS_GOLD)
 }
 
 /**
@@ -666,13 +693,13 @@ private fun VoiceSlider(
             valueRange = min..max,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = Meka.colors.accent,
-                activeTrackColor = Meka.colors.accent,
-                inactiveTrackColor = Meka.colors.surfaceRaised,
-                activeTickColor = Meka.colors.accent,
+                thumbColor = voiceInk(VoicePageRules.SLIDERS_ARE_GOLD),
+                activeTrackColor = voiceInk(VoicePageRules.SLIDERS_ARE_GOLD),
+                inactiveTrackColor = Meka.colors.track, // on the card
+                activeTickColor = voiceInk(VoicePageRules.SLIDERS_ARE_GOLD),
                 inactiveTickColor = Meka.colors.textTertiary,
             ),
-            modifier = Modifier.semantics { contentDescription = line },
+            modifier = Modifier.semantics { contentDescription = line; litGold = VoicePageRules.SLIDERS_ARE_GOLD },
         )
     }
 }

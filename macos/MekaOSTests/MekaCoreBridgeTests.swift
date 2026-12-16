@@ -1047,6 +1047,18 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(VoicePickerRules.shared.sampleLine(words: VoicePickerRules.shared.SAMPLE), VoicePickerRules.shared.SAMPLE_STOCK)
     }
 
+    /// Week 8, A15: Obi's voice keeps its help behind the ⓘ and one gold thing; the Mac's Live card says what goes to Google.
+    func testVoicePageReachesSwift() {
+        let page = VoicePageRules.shared
+        XCTAssertTrue(page.info(mac: true).contains("Manage Voices"))
+        let live = LiveTalkRules.shared.view(on: false, voice: nil, meterKnown: true, configured: true, level: "ok", spentPence: 40, capPence: 500)
+        let lines = page.liveLines(v: live, mac: true)
+        XCTAssertEqual(lines.first, "Obi answers as he does now")
+        XCTAssertEqual(lines.last, LiveModeRules.shared.SHARING)
+        XCTAssertTrue(page.CHOSEN_DOT_IS_GOLD)
+        XCTAssertFalse(page.DEVICE_DOT_IS_GOLD)
+    }
+
     /// The Mac's own voices one by one, with speed and pitch (Weather and a voice, slice 10): the section's rows and the
     /// one-line setting kept in UserDefaults reach Swift.
     func testDeviceVoicesReachSwift() {

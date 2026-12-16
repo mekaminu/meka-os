@@ -5,7 +5,8 @@ package os.meka.core.domain
  * page unfolded four pairs: Obi calls you By name · Sir, Face On · Off, What Obi remembers Remember · Don't remember,
  * Live On · Off). Each is now one card row saying what's chosen ("Obi calls you" · "By name" ›) opening a sheet of the
  * same two choices, the chosen one lit, each saying what it does. A choice saves as the chip did and closes the sheet;
- * the line under each row (the call line, the memory line and notes, Live's meter and sharing) stays as it was.
+ * the line under each row (the call line, the memory line and notes, Live's meter) stays as it was; what Live sends to
+ * Google is its sheet's note (week 8, A15, [VoicePageRules]).
  *
  * Every choice here is a yes/no: [callNamed], [faceNamed], [memoryNamed] and [liveNamed] give the value a choice sets,
  * or null when the name isn't a choice or is already in force. Reuses Notifications' row and sheet shapes
@@ -20,7 +21,7 @@ object VoiceChoiceRules {
     const val CALL_NOTE = "In Ask, Talk and Hello, the same on every device."
     const val FACE_NOTE = "On this device only."
     const val MEMORY_NOTE = "The same on every device. Forget all, under the row, clears what's kept."
-    const val LIVE_NOTE = "The same on every device. While Live is on, your voice and today's Navilife context go to Google; the line under the row says what."
+    const val LIVE_NOTE = "The same on every device. " + LiveModeRules.SHARING + "."
 
     private data class Pick(val name: String, val label: String, val line: String, val value: Boolean)
 

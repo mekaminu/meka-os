@@ -13,6 +13,9 @@ import SwiftUI
 /// and border blend to the accent with a tick haptic; Sample presses in with a light haptic and its label cross-fades
 /// to "■ Stop" (Stop: tick haptic); the lines cross-fade; "+3 more" unfolds the rest of the Mac's voices (they stagger
 /// in); a slider's line cross-fades as it moves, a tick haptic per step. Reduce Motion: cross-fades.
+///
+/// Found and fixing, week 8, A15 (`VoicePageRules`, as the Fold's): the help is behind the title's ⓘ (unfolds on the
+/// expand spring), the chosen voice's dot is the sheet's one gold thing, and the sliders and Speed sit in cards.
 struct VoiceSheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(CoreModel.self) private var model
@@ -25,6 +28,8 @@ struct VoiceSheet: View {
     @State private var deviceVoices: [DeviceVoice]?
     @State private var deviceSettings = DeviceVoiceStore.load()
     @State private var showAll = false
+    @State private var infoOpen = false
+    private var page: VoicePageRules { VoicePageRules.shared }
 
     var body: some View {
         ScrollView {
@@ -60,14 +65,10 @@ struct VoiceSheet: View {
                 }
                 .accessibilityLabel("Obi's Live mode")
             } lines: {
-                SettingLine(text: lv.intro, palette: palette)
-                SettingLine(text: lv.line, palette: palette)
-                    .id(lv.line)
-                    .transition(.opacity)
-                if let meter = lv.meterLine {
-                    SettingLine(text: meter, palette: palette).transition(.opacity)
+                // How it stands and the month; what goes to Google stays here, as a menu has no room for a note.
+                ForEach(page.liveLines(v: lv, mac: true), id: \.self) { line in
+                    SettingLine(text: line, palette: palette).transition(.opacity)
                 }
-                SettingLine(text: lv.sharing, palette: palette)
             }
             if lv.showVoices {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -78,6 +79,7 @@ struct VoiceSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(lv.voices.enumerated()), id: \.element.name) { i, v in
                         row(VoiceChoice(id: "live:" + v.name, label: v.name, detail: v.detail, selected: v.selected, sample: true, group: nil),
+                            goldDot: page.DEVICE_DOT_IS_GOLD,
                             choose: { if !v.selected { model.setLiveVoice(v.name) } }, sample: { toggleLiveSample(v.name) })
                             .staggeredAppear(i)
                     }
@@ -216,47 +218,38 @@ struct VoiceSheet: View {
     }
 
     /// The orb speed pass, slice 2: the last 20 hellos and answers, how long each took to start and where the wait
-    /// went (this Mac only, times only), with Clear.
+    /// went (this Mac only, times only), with Clear; under it the server's own timings. A card each (week 8, A15).
     private var speed: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(TurnSpeedRules.shared.TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textSecondary)
-            Text(TurnSpeedRules.shared.INTRO).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let summary = model.speedSummary {
-                Text(summary).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if model.speedRows.isEmpty {
-                Text(TurnSpeedRules.shared.EMPTY).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(Array(model.speedRows.enumerated()), id: \.offset) { _, row in
-                Text(row).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
-            }
-            if !model.speedRows.isEmpty {
-                Button(TurnSpeedRules.shared.CLEAR) { model.clearSpeed() }
-                    .buttonStyle(.link)
+            SettingCard(title: TurnSpeedRules.shared.TITLE, palette: palette) {
+                if !model.speedRows.isEmpty {
+                    Button(TurnSpeedRules.shared.CLEAR) { model.clearSpeed() }
+                        .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(ink(page.CLEAR_IS_GOLD))
+                        .accessibilityLabel("Clear the speed log")
+                }
+            } lines: {
+                if let summary = model.speedSummary {
+                    SettingLine(text: summary, palette: palette).transition(.opacity)
+                }
+                if model.speedRows.isEmpty {
+                    SettingLine(text: TurnSpeedRules.shared.EMPTY, palette: palette)
+                }
+                ForEach(Array(model.speedRows.enumerated()), id: \.offset) { _, row in
+                    SettingLine(text: row, palette: palette).transition(.opacity)
+                }
             }
             if model.serverSpeedShown {
                 // Talking to Obi like a conversation, slice 2: the server's own timings of the last day's answers.
-                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(ServerSpeedRules.shared.TITLE).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    Text(ServerSpeedRules.shared.INTRO).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                SettingCard(title: ServerSpeedRules.shared.TITLE, palette: palette) {
+                    EmptyView()
+                } lines: {
                     ForEach(Array(model.serverSpeedLines.enumerated()), id: \.offset) { _, line in
-                        Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        SettingLine(text: line, palette: palette)
                     }
                     if let empty = model.serverSpeedEmpty {
-                        Text(empty).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        SettingLine(text: empty, palette: palette)
                     }
                 }
-                .padding(.top, MekaSpace.xs)
                 .transition(.opacity)
             }
         }
@@ -267,15 +260,13 @@ struct VoiceSheet: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(VoicePickerRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
-            Text(VoicePickerRules.shared.INTRO).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            LifePageHeader(title: VoicePickerRules.shared.TITLE, info: page.info(mac: true), palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false) {}
                 .staggeredAppear(0)
             callMe.staggeredAppear(1)
             memory.staggeredAppear(2)
             face.staggeredAppear(2)
-            speed.staggeredAppear(3)
-            if let lv = model.liveSettings { liveBlock(lv).staggeredAppear(4) }
+            if let lv = model.liveSettings { liveBlock(lv).staggeredAppear(3) }
             if let v = model.voicePicker {
                 ForEach(Array(v.choices.enumerated()), id: \.element.id) { i, c in
                     // Each provider's voices under their heading (Google's British, American, then Polly's).
@@ -289,13 +280,10 @@ struct VoiceSheet: View {
                 }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     if let status = v.statusLine {
-                        Text(status).font(MekaType.caption).foregroundStyle(palette.accent).transition(.opacity)
+                        Text(status).font(MekaType.caption).foregroundStyle(warning).transition(.opacity)
                     }
                     if let google = v.googleLine {
                         Text(google).font(MekaType.caption).foregroundStyle(palette.textSecondary).transition(.opacity)
-                    }
-                    if let sampleLine = v.sampleLine {
-                        Text(sampleLine).font(MekaType.caption).foregroundStyle(palette.textTertiary).transition(.opacity)
                     }
                     if let usage = v.usageLine {
                         Text(usage).font(MekaType.caption).foregroundStyle(palette.textTertiary).transition(.opacity)
@@ -306,13 +294,11 @@ struct VoiceSheet: View {
                 if let voices = deviceVoices {
                     deviceSection(voices, after: v.choices.count + 2)
                 }
-                Text(v.help).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, MekaSpace.m)
-                    .staggeredAppear(v.choices.count + 4)
             } else {
                 SkeletonRows(count: 4, rowHeight: 48, palette: palette)
             }
+            // At the foot, as on the Fold (and as Help says).
+            speed.staggeredAppear(4)
             HStack {
                 Spacer()
                 Button("Done") { speaker.stop(); dismiss() }.keyboardShortcut(.defaultAction)
@@ -331,38 +317,46 @@ struct VoiceSheet: View {
             .staggeredAppear(after)
         ForEach(Array(d.rows.enumerated()), id: \.element.id) { i, r in
             row(VoiceChoice(id: "device:" + r.id, label: r.label, detail: r.detail, selected: r.selected, sample: true, group: nil),
+                goldDot: page.DEVICE_DOT_IS_GOLD,
                 choose: { chooseDevice(r) }, sample: { toggleDeviceSample(r) })
                 .staggeredAppear(after + 1 + i)
         }
         if let more = d.moreLabel {
             Button(more) { MekaHaptics.light(); showAll = true }
-                .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(ink(page.MORE_IS_GOLD))
                 .help("Show the other voices")
         }
         if let empty = d.emptyLine {
-            Text(empty).font(MekaType.caption).foregroundStyle(palette.accent).fixedSize(horizontal: false, vertical: true)
+            Text(empty).font(MekaType.caption).foregroundStyle(warning).fixedSize(horizontal: false, vertical: true)
         }
-        slider(d.rateLine, value: Binding(
-            get: { deviceSettings.rate },
-            set: { saveDevice(DeviceVoiceSettings(voice: deviceSettings.voice, rate: DeviceVoiceRules.shared.rate(r: $0), pitch: deviceSettings.pitch)) }
-        ), range: DeviceVoiceRules.shared.RATE_MIN...DeviceVoiceRules.shared.RATE_MAX)
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            slider(d.rateLine, value: Binding(
+                get: { deviceSettings.rate },
+                set: { saveDevice(DeviceVoiceSettings(voice: deviceSettings.voice, rate: DeviceVoiceRules.shared.rate(r: $0), pitch: deviceSettings.pitch)) }
+            ), range: DeviceVoiceRules.shared.RATE_MIN...DeviceVoiceRules.shared.RATE_MAX)
+            slider(d.pitchLine, value: Binding(
+                get: { deviceSettings.pitch },
+                set: { saveDevice(DeviceVoiceSettings(voice: deviceSettings.voice, rate: deviceSettings.rate, pitch: DeviceVoiceRules.shared.pitch(p: $0))) }
+            ), range: DeviceVoiceRules.shared.PITCH_MIN...DeviceVoiceRules.shared.PITCH_MAX)
+        }
+        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
         .staggeredAppear(after + 1 + d.rows.count)
-        slider(d.pitchLine, value: Binding(
-            get: { deviceSettings.pitch },
-            set: { saveDevice(DeviceVoiceSettings(voice: deviceSettings.voice, rate: deviceSettings.rate, pitch: DeviceVoiceRules.shared.pitch(p: $0))) }
-        ), range: DeviceVoiceRules.shared.PITCH_MIN...DeviceVoiceRules.shared.PITCH_MAX)
-        .staggeredAppear(after + 2 + d.rows.count)
-        Text(d.note).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
-            .staggeredAppear(after + 3 + d.rows.count)
     }
+
+    /// The accent where the core says gold, else the page's strong ink.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
+
+    /// A line that needs a look (why another voice speaks): amber, as Calendars' and Week ahead's.
+    private var warning: Color { page.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     private func slider(_ line: String, value: Binding<Float>, range: ClosedRange<Float>) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(line).font(MekaType.body).foregroundStyle(palette.textPrimary).contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
             Slider(value: value, in: range, step: DeviceVoiceRules.shared.STEP)
-                .tint(palette.accent)
+                .tint(ink(page.SLIDERS_ARE_GOLD))
                 .accessibilityLabel(line)
         }
     }
@@ -393,16 +387,16 @@ struct VoiceSheet: View {
     }
 
     private func row(_ c: VoiceChoice) -> some View {
-        row(c, choose: { if !c.selected { model.chooseVoice(c.id) } }, sample: { toggleSample(c) })
+        row(c, goldDot: page.CHOSEN_DOT_IS_GOLD, choose: { if !c.selected { model.chooseVoice(c.id) } }, sample: { toggleSample(c) })
     }
 
-    private func row(_ c: VoiceChoice, choose: @escaping () -> Void, sample: @escaping () -> Void) -> some View {
+    private func row(_ c: VoiceChoice, goldDot: Bool, choose: @escaping () -> Void, sample: @escaping () -> Void) -> some View {
         let isPlaying = playing == c.id && speaker.speaking
         return HStack(spacing: MekaSpace.xs) {
             Button { choose() } label: {
                 HStack(spacing: MekaSpace.xs) {
-                    Circle().strokeBorder(c.selected ? palette.accent : palette.textTertiary, lineWidth: 1.5)
-                        .background(Circle().fill(c.selected ? palette.accent : Color.clear).padding(4)) // rhythm: ok (the radio dot's own inset)
+                    Circle().strokeBorder(c.selected ? ink(goldDot) : palette.textTertiary, lineWidth: 1.5)
+                        .background(Circle().fill(c.selected ? ink(goldDot) : Color.clear).padding(4)) // rhythm: ok (the radio dot's own inset)
                         .frame(width: 18, height: 18)
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         // A setting you choose, not something to act on: the regular weight.
@@ -420,9 +414,9 @@ struct VoiceSheet: View {
                 Button { sample() } label: {
                     HStack(spacing: MekaSpace.xs) {
                         if isPlaying {
-                            SamplePulse(color: palette.accent, reduceMotion: reduceMotion).transition(.opacity)
+                            SamplePulse(color: ink(page.SAMPLE_IS_GOLD), reduceMotion: reduceMotion).transition(.opacity)
                         }
-                        Text(isPlaying ? "■  Stop" : "▶  Sample").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        Text(isPlaying ? "■  Stop" : "▶  Sample").font(MekaType.itemMeta).foregroundStyle(ink(page.SAMPLE_IS_GOLD))
                             .contentTransition(.opacity)
                     }
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: isPlaying)
@@ -433,7 +427,7 @@ struct VoiceSheet: View {
         }
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
-        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(c.selected ? palette.accent : (palette.pillEdge(dark: colorScheme == .dark) ?? Color.clear), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(c.selected ? palette.textPrimary : (palette.pillEdge(dark: colorScheme == .dark) ?? Color.clear), lineWidth: 1))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: c.selected)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: isPlaying)
     }
@@ -451,7 +445,7 @@ struct VoiceSheet: View {
     }
 }
 
-/// Natural voice, slice 2: three thin brass bars that rise and fall out of step while a sample plays (the Fold's
+/// Natural voice, slice 2: three thin bars that rise and fall out of step while a sample plays (the Fold's
 /// `SamplePulse`). Reduce Motion: the bars stand still at three heights.
 private struct SamplePulse: View {
     let color: Color
