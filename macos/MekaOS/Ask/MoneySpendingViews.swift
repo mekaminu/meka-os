@@ -35,6 +35,18 @@ extension MekaPalette {
 
     /// Spending's links, arrows and money in: the strong ink; gold is for the tab's lead, Sort them.
     func spendInk(_ gold: Bool) -> Color { gold ? accent : textPrimary }
+
+    /// Accounts (week 8, A15, core `MoneyAccountsGold`): a line that needs him in Money's amber, else the quiet grey.
+    func accountsWarning(_ lit: Bool) -> Color {
+        if !lit { return textSecondary }
+        return MoneyAccountsGold.shared.WARNING_IS_GOLD ? accent : money3
+    }
+
+    /// An amount on Accounts: owed in Money's amber, anything else in the strong ink.
+    func owedInk(_ owes: Bool) -> Color {
+        if !owes { return textPrimary }
+        return MoneyAccountsGold.shared.OWED_IS_GOLD ? accent : money3
+    }
 }
 
 /// The nearest system symbol for the mockup's category icons.

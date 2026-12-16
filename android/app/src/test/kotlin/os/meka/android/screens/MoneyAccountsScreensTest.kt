@@ -42,7 +42,13 @@ import os.meka.android.ask.MoneyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.core.domain.EntityTypes
+import os.meka.core.domain.MekaSchema
+import os.meka.core.domain.MoneyAccountFields
 import os.meka.core.domain.MoneyAccountList
+import os.meka.core.domain.MoneyBank
+import os.meka.core.domain.MoneyBankAccountFields
+import os.meka.core.domain.MoneyBankSync
 import os.meka.core.domain.MoneyBusiness
 import os.meka.core.domain.MoneyMore
 import os.meka.core.domain.MoneyRules
@@ -52,7 +58,10 @@ import os.meka.core.domain.MoneyTotal
 import os.meka.core.domain.MoneyTab
 import os.meka.core.domain.MoneyTabs
 import os.meka.core.facade.MekaCore
+import os.meka.core.sync.HlcClock
 import os.meka.core.sync.InMemoryReplicaStore
+import os.meka.core.sync.Replica
+import os.meka.core.sync.fv
 
 /**
  * Money review (Meka 2026-10-26 22:12, Accounts: "one clean list … tap → account sheet"): Accounts lists each account
@@ -78,11 +87,11 @@ class MoneyAccountsScreensTest {
     }
 
     /** [cards] false starts with no card statements typed, for the shot of the empty total card. */
-    private fun open(cards: Boolean = true): MekaCore {
+    private fun open(cards: Boolean = true, store: InMemoryReplicaStore = InMemoryReplicaStore()): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
-            householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = null,
+            householdId = "hh", deviceId = "android", store = store, transport = null,
             secureRandom = Random(31), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
         )
         context.useCoreForScreens(core)
@@ -123,6 +132,13 @@ class MoneyAccountsScreensTest {
         ).fetchSemanticsNodes()
         assertEquals(listOf(lead), marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on the sheet")
         assertTrue(marked(false).size >= inInk, "$name: only ${marked(false).size} things beside $lead checked for gold, not $inInk")
+    }
+
+    /** Week 8, A15: everything on the screen that says it's gold is exactly [gold]; at least [inInk] things say they're not. */
+    private fun assertGold(name: String, gold: List<String>, inInk: Int) {
+        fun marked(on: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(gold, marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on Accounts")
+        assertTrue(marked(false).size >= inInk, "$name: only ${marked(false).size} things on Accounts checked for gold, not $inInk")
     }
 
     private fun tap(tag: String) {
@@ -188,11 +204,14 @@ class MoneyAccountsScreensTest {
             showsText(MoneyBusiness.SWITCH + " ✓")) fail("a Side hustle account switch is still on the page")
         if (showsText(MoneyRules.ACCOUNT_HINT)) fail("the Which account? field sits open on the page")
         if (showsText(MoneyWorth.BALANCE_HINT)) fail("a balance field sits open on the page")
+        // Week 8, A15: the letters, what the cards owe and every line are in ink or amber; nothing on the tab is gold.
+        assertGold("cover-dark-accounts-list", emptyList(), inInk = items.size * 2)
         val current = v.accounts.first { it.name == "Current account" }
         tap("money-account-${current.id}")
         assertTrue(shows("money-account-sheet"), "the account's sheet didn't open")
         assertTrue(shows("money-account-card"), "no It's a card in the sheet")
         assertTrue(shows("money-account-import"), "no Import in the sheet")
+        assertGold("cover-dark-account-sheet", listOf("money-account-sheet-done"), inInk = 2)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-account-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-account-sheet")
         // Walk-through 2026-11-22, A22: the sheet's line ended one on a dot ("20 Oct 2026 · / imported Wed 21 Oct").
@@ -203,6 +222,7 @@ class MoneyAccountsScreensTest {
         // Remove asks first, and Cancel keeps it.
         tap("money-account-remove")
         assertTrue(showsText("Remove Current account and its"), "Remove didn't ask first")
+        assertGold("the remove question", listOf("money-account-sheet-done"), inInk = 3)
         assertTrue(core.moneyView.value.accounts.any { it.id == current.id }, "Remove removed before asking")
         tap("money-account-remove-yes")
         // The removal runs off the main thread: wait for it in bounded turns (ci run 43566421595 read it a turn early).
@@ -265,6 +285,28 @@ class MoneyAccountsScreensTest {
         // The side hustle's row opens its year in a sheet.
         tap("money-more-side_hustle")
         assertTrue(shows("money-more-sheet") && showsText(MoneyMore.SIDE_HUSTLE), "the side hustle's sheet didn't open")
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun aBankToReconnectMakesOpenLunchFlowTheTabsOneGoldThing() {
+        // Week 8, A15: the banks' line, each Reconnect line and the account's row are amber, Refresh is in ink.
+        val store = InMemoryReplicaStore()
+        var k = 0
+        val server = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "bank${k++}" }
+        server.commitLocal(EntityTypes.MONEY_ACCOUNT, MoneyBank.accountId("101"), mapOf(
+            MoneyAccountFields.NAME to "Oakbank Current".fv(), MoneyAccountFields.SOURCE to MoneyBank.SOURCE.fv(),
+            MoneyBankAccountFields.STATUS to MoneyBank.RECONNECT.fv(), MoneyAccountFields.IMPORTED_AT to now.fv(),
+        ))
+        server.commitLocal(EntityTypes.CONTEXT_MODE, MoneyBank.SYNC_ID,
+            MoneyBank.fields(MoneyBankSync(MoneyBank.RECONNECT, now, now, accounts = 1, txns = 0, reconnect = 1)))
+        val core = open(store = store)
+        pick(MoneyTab.ACCOUNTS)
+        assertTrue(core.moneyView.value.bank?.lit == true, "the bank to reconnect didn't light the card")
+        scrollTo("money-bank-card")
+        assertTrue(shows("money-bank-open"), "no Open Lunch Flow while a bank waits")
+        assertGold("cover-dark-accounts-reconnect", listOf("money-bank-open"), inInk = 3)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-accounts-reconnect"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-accounts-reconnect")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

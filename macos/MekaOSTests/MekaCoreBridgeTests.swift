@@ -5722,6 +5722,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MoneyDataGold.shared.importIsGold(account: "Current account", busy: false))
         XCTAssertTrue(MoneyDataGold.shared.doneIsGold(account: "", busy: false))
         XCTAssertEqual(MoneyDataGold.shared.accountAfter(imported: "Savings", refused: false, typedNow: "Savings"), "")
+        // Found and fixing, week 8, A15: Accounts keeps gold to Open Lunch Flow while his banks need him, its sheet to Done.
+        XCTAssertFalse(MoneyAccountsGold.shared.anyGoldBesideLead())
+        XCTAssertFalse(MoneyAccountsGold.shared.openBankIsGold(b: nil))
+        XCTAssertTrue(MoneyAccountsGold.shared.SHEET_DONE_IS_GOLD)
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())

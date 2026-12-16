@@ -229,6 +229,12 @@ class MoneyScreensTest {
             if (values.size == tiles.size && values.map { it.second }.distinct().size > 1) fail("$name: the tiles' figures differ in size: $values")
         }
         // Walk-through 2026-11-08 A10: the total card's head and the outside row said "Outside these accounts" twice.
+        // Week 8, A15: no bank waits to be reconnected in these shots, so nothing on Accounts is gold.
+        if (tab == MoneyTab.ACCOUNTS) {
+            val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+                .fetchSemanticsNodes().map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: "unnamed" }
+            if (gold.isNotEmpty()) fail("$name: gold on Accounts is $gold, not nothing")
+        }
         if (tab == MoneyTab.ACCOUNTS && fill == Fill.MANY) {
             val said = compose.onAllNodesWithText(os.meka.core.domain.MoneyWorthOther.TITLE, useUnmergedTree = true).fetchSemanticsNodes().size
             if (said > 1) fail("$name: \"${os.meka.core.domain.MoneyWorthOther.TITLE}\" shows $said times")

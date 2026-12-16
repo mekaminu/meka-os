@@ -159,6 +159,7 @@ import os.meka.core.domain.MoneyWorthOtherRow
 import os.meka.core.domain.MoneyTradingLayout
 import os.meka.core.domain.TradingAddRow
 import os.meka.core.domain.SpendingGold
+import os.meka.core.domain.MoneyAccountsGold
 import os.meka.core.domain.MoneyDataGold
 import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
@@ -1276,7 +1277,8 @@ fun MoneyPane(
             })
     }
     // Money review, Accounts: an account's sheet — its balance, It's a card, Side hustle account, Import and Remove.
-    MoneyDetailSheet(accountSheet, title = { it.title }, tag = "money-account-sheet", done = MoneyAccountList.DONE, onClose = { accountSheetId = null }) { a ->
+    MoneyDetailSheet(accountSheet, title = { it.title }, tag = "money-account-sheet", done = MoneyAccountList.DONE, onClose = { accountSheetId = null },
+        doneGold = MoneyAccountsGold.SHEET_DONE_IS_GOLD) { a ->
         MoneyAccountDetails(a, busy,
             onBalance = { text -> scope.launch { runCatching { core.moneyBalance(a.id, text) }.getOrNull()?.let(say) } },
             onCard = { on -> haptics.tick(); scope.launch { runCatching { core.moneyCardKind(a.id, on, charge = false) }.getOrNull()?.let(say) } },
@@ -1587,28 +1589,33 @@ internal fun ImportAccountChips(names: List<String>, chosen: String, onPick: (St
 @Composable
 private fun BankBlock(b: MoneyBankView, modifier: Modifier, onRefresh: () -> Unit, onRestore: () -> Unit, onOpen: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val c by animateColorAsState(if (b.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-bank-lit")
+    val c by animateColorAsState(accountsWarning(b.lit), MekaMotion.appear(reduced), label = "money-bank-lit")
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Crossfade(b.line, animationSpec = MekaMotion.appear(reduced), label = "money-bank-line") { l ->
-            Text(l, style = MekaType.body, color = c)
+            Text(l, style = MekaType.body, color = c, modifier = Modifier.semantics { litGold = b.lit && MoneyAccountsGold.WARNING_IS_GOLD })
         }
-        b.reconnect.forEach { r -> Text(moneyShown(r.line), style = MekaType.caption, color = Meka.colors.accent) }
+        b.reconnect.forEach { r ->
+            Text(moneyShown(r.line), style = MekaType.caption, color = accountsWarning(true),
+                modifier = Modifier.semantics { litGold = MoneyAccountsGold.WARNING_IS_GOLD })
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
             Crossfade(b.refreshing, animationSpec = MekaMotion.appear(reduced), label = "money-bank-refresh") { busy ->
                 Text(if (busy) MoneyBank.REFRESHING else MoneyBank.REFRESH, style = MekaType.itemMeta,
-                    color = if (busy) Meka.colors.textTertiary else Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button, enabled = !busy) { onRefresh() }.minTouch())
+                    color = if (busy) Meka.colors.textTertiary else spendInk(MoneyAccountsGold.LINK_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD }.clickable(role = Role.Button, enabled = !busy) { onRefresh() }.minTouch().testTag("money-bank-refresh"))
             }
             if (b.lit) {
-                Text(MoneyBank.OPEN, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onOpen() }.minTouch())
+                // Week 8, A15: the tab's one gold thing, while his banks need him.
+                val leads = MoneyAccountsGold.openBankIsGold(b)
+                Text(MoneyBank.OPEN, style = MekaType.itemMeta, color = spendInk(leads),
+                    modifier = Modifier.semantics { litGold = leads }.clickable(role = Role.Button) { onOpen() }.minTouch().testTag("money-bank-open"))
             }
         }
         b.restoreLine?.let { r ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(moneyShown(r), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-                Text(MoneyBank.RESTORE, style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRestore() }.minTouch().padding(MekaSpace.xs))
+                Text(MoneyBank.RESTORE, style = MekaType.caption, color = spendInk(MoneyAccountsGold.LINK_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRestore() }.minTouch().padding(MekaSpace.xs))
             }
         }
     }
@@ -2242,7 +2249,7 @@ private fun TravelBlock(tv: os.meka.core.domain.MoneyTravelView, modifier: Modif
 /**
  * Slice 18: the year in review — the folded line with Open/Fold (open by itself for January's finished year), then what
  * was spent and came in, what was left over (brass when more went out), against the year before, each category with its
- * share as a bar (brass when well up on the year before), the busiest and quietest months and the biggest payment. Unfolds
+ * share as a bar (amber when well up on the year before), the busiest and quietest months and the biggest payment. Unfolds
  * on the expand spring; the bars grow on appear (reduced motion: cross-fades, bars shown at once).
  */
 @Composable
@@ -2258,7 +2265,7 @@ private fun YearBlock(yv: os.meka.core.domain.MoneyYearView, modifier: Modifier,
             verticalAlignment = Alignment.CenterVertically) {
             Text(yv.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).padding(end = MekaSpace.xs))
             Crossfade(if (open) "Fold" else "Open", animationSpec = MekaMotion.appear(reduced), label = "money-year-toggle") { l ->
-                Text(l, style = MekaType.body, color = Meka.colors.accent)
+                Text(l, style = MekaType.body, color = spendInk(MoneyAccountsGold.LINK_IS_GOLD), modifier = Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD })
             }
         }
         androidx.compose.animation.AnimatedVisibility(
@@ -2269,8 +2276,10 @@ private fun YearBlock(yv: os.meka.core.domain.MoneyYearView, modifier: Modifier,
                 else androidx.compose.animation.shrinkVertically(MekaMotion.expand(false)) + androidx.compose.animation.fadeOut(MekaMotion.appear(false)),
         ) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                yv.leftLine?.let { Text(it, style = MekaType.body, color = if (yv.leftLit) Meka.colors.accent else Meka.colors.textSecondary) }
-                yv.vsLine?.let { Text(moneyShown(it), style = MekaType.caption, color = if (yv.vsLit) Meka.colors.accent else Meka.colors.textSecondary) }
+                yv.leftLine?.let { Text(it, style = MekaType.body, color = accountsWarning(yv.leftLit),
+                    modifier = Modifier.semantics { litGold = yv.leftLit && MoneyAccountsGold.WARNING_IS_GOLD }) }
+                yv.vsLine?.let { Text(moneyShown(it), style = MekaType.caption, color = accountsWarning(yv.vsLit),
+                    modifier = Modifier.semantics { litGold = yv.vsLit && MoneyAccountsGold.WARNING_IS_GOLD }) }
                 yv.categories.forEach { c ->
                     CategoryRow(MoneyCategoryRow(c.key, c.label, c.amount, c.share, c.line, c.lit, c.spoken), Modifier)
                 }
@@ -2669,7 +2678,7 @@ private fun WorthBlock(w: MoneyWorthView, modifier: Modifier, onOther: () -> Uni
                 Text(moneyShown(x), style = MekaType.caption, color = Meka.colors.textTertiary)
             }
         }
-        if (w.points.size >= 2) WorthLine(w.points)
+        if (w.points.size >= 2) WorthLine(w.points, gold = MoneyAccountsGold.LINE_IS_GOLD)
         w.chartLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary) }
         // A22: "… aren't in it yet · add their balances" breaks at its dot, not inside "aren't in it / yet".
         w.missingLine?.let { l -> os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textTertiary,
@@ -2679,7 +2688,7 @@ private fun WorthBlock(w: MoneyWorthView, modifier: Modifier, onOther: () -> Uni
     }
 }
 
-/** Net worth's one row for what he typed: the title over the names (or what to add), the total or "Add…" in the accent, ›. */
+/** Net worth's one row for what he typed: the title over the names (or what to add), the total (owed in amber) or "Add…", ›. */
 @Composable
 private fun WorthOtherRow(r: MoneyWorthOtherRow, onOpen: () -> Unit) {
     val reduced = Meka.reducedMotion
@@ -2699,7 +2708,8 @@ private fun WorthOtherRow(r: MoneyWorthOtherRow, onOpen: () -> Unit) {
         }
         Crossfade(r.amount ?: MoneyWorthOther.ADD, animationSpec = MekaMotion.appear(reduced), label = "money-worth-other-amount") { a ->
             Text(a, style = if (r.add) MekaType.caption else MekaType.metaStrong,
-                color = when { r.add -> Meka.colors.textSecondary; r.owes -> Meka.colors.accent; else -> Meka.colors.textPrimary }, maxLines = 1)
+                color = if (r.add) Meka.colors.textSecondary else owedInk(r.owes), maxLines = 1,
+                modifier = Modifier.semantics { litGold = r.owes && MoneyAccountsGold.OWED_IS_GOLD })
         }
         Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
     }
@@ -2734,11 +2744,11 @@ private fun WorthRow(r: MoneyWorthRow, onRemove: () -> Unit) {
 }
 
 /**
- * Slice 8: the month-by-month line — one 2 dp line, brass or with [gold] false the strong ink (Trading), with an 8 dp dot on each month (the latest filled), a hairline
+ * Slice 8: the month-by-month line — one 2 dp line, in the strong ink (Trading, net worth) or brass with [gold], with an 8 dp dot on each month (the latest filled), a hairline
  * baseline, drawn left to right once (snaps with reduced motion); tap near a month for its total under the line.
  */
 @Composable
-private fun WorthLine(points: List<MoneyWorthPoint>, dots: Boolean = true, gold: Boolean = true) {
+private fun WorthLine(points: List<MoneyWorthPoint>, dots: Boolean = true, gold: Boolean) {
     val reduced = Meka.reducedMotion
     val accent = if (gold) Meka.colors.accent else Meka.colors.textPrimary
     val hairline = Meka.colors.hairline

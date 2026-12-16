@@ -47,6 +47,7 @@ import os.meka.core.domain.MoneyAccountItem
 import os.meka.core.domain.MoneyAccountList
 import os.meka.core.domain.MoneyAccountSheet
 import os.meka.core.domain.MoneyAccountNames
+import os.meka.core.domain.MoneyAccountsGold
 import os.meka.core.domain.MoneyBusiness
 import os.meka.core.domain.MoneyDataGold
 import os.meka.core.domain.MoneyMore
@@ -57,7 +58,7 @@ import os.meka.core.domain.MoneyWorth
 
 /**
  * Money review (Meka 2026-10-26 22:12), Accounts: one card listing his accounts as the mockup draws them (a 40 dp tile
- * with two letters, the short name over what it is, the balance on the right; a card's owed amount in the accent; a quiet
+ * with two letters, the short name over what it is, the balance on the right; a card's owed amount in amber (week 8, A15, core [MoneyAccountsGold]); a quiet
  * "Add balance" when there's none; nothing cut, a long line wraps), each row opening its sheet. A trading row goes to the Trading tab. Everything it says is
  * the core's `MoneyAccountList`; this only draws it.
  *
@@ -83,7 +84,8 @@ internal fun MoneyAccountsCard(items: List<MoneyAccountItem>, modifier: Modifier
                     Modifier.size(40.dp).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(r.initials, style = MekaType.caption, color = Meka.colors.accent)
+                    Text(r.initials, style = MekaType.caption, color = if (MoneyAccountsGold.INITIALS_ARE_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
+                        modifier = Modifier.semantics { litGold = MoneyAccountsGold.INITIALS_ARE_GOLD })
                 }
                 Column(Modifier.weight(1f)) {
                     // Mockup check item 7: no cut words; a long name or line wraps instead.
@@ -91,18 +93,17 @@ internal fun MoneyAccountsCard(items: List<MoneyAccountItem>, modifier: Modifier
                     Crossfade(r.sub, animationSpec = MekaMotion.appear(reduced), label = "money-account-sub-${r.id}") { l ->
                         // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Card · Statement / to Tue 20 Oct").
                         os.meka.android.designsystem.DotListText(l, style = MekaType.caption,
-                            color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 3,
-                            modifier = Modifier.testTag("money-account-sub-${r.id}"), glue = ::moneyShown)
+                            color = accountsWarning(r.lit), maxLines = 3,
+                            modifier = Modifier.semantics { litGold = r.lit && MoneyAccountsGold.WARNING_IS_GOLD }.testTag("money-account-sub-${r.id}"), glue = ::moneyShown)
                     }
                 }
                 Crossfade(r.amount, animationSpec = MekaMotion.appear(reduced), label = "money-account-amount-${r.id}") { a ->
                     Text(a, style = if (r.addBalance) MekaType.caption else MekaType.metaStrong,
-                        // Mockup check item 7: Add balance quietly, what's owed in amber (the brass accent, as the mockup).
+                        // Mockup check item 7: Add balance quietly, what's owed in Money's amber (never the gold of the thing to do next).
                         color = when {
                             r.addBalance -> Meka.colors.textSecondary
-                            r.owes -> Meka.colors.accent
-                            else -> Meka.colors.textPrimary
-                        }, maxLines = 1)
+                            else -> owedInk(r.owes)
+                        }, maxLines = 1, modifier = Modifier.semantics { litGold = r.owes && MoneyAccountsGold.OWED_IS_GOLD })
                 }
             }
         }
@@ -133,8 +134,12 @@ internal fun MoneyMoreCard(rows: List<MoneyMoreRow>, modifier: Modifier = Modifi
                 Column(Modifier.weight(1f)) {
                     Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "money-more-line-${r.kind}") { l ->
-                        Text(moneyShown(l), style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(moneyShown(l), style = MekaType.caption, color = when {
+                            !r.lit -> Meka.colors.textSecondary
+                            MoneyAccountsGold.moreIsWarning(r) -> accountsWarning(true)
+                            else -> Meka.colors.textPrimary
+                        }, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { litGold = r.lit && MoneyAccountsGold.WARNING_IS_GOLD })
                     }
                 }
                 Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
@@ -199,7 +204,8 @@ internal fun MoneyDataDetails(
 /**
  * An account's sheet (inside `MoneyDetailSheet`): the bank's own name and what's in it, BALANCE (its figure and line, a
  * field to type it where that makes sense), It's a card and Side hustle account as pills, Import a statement into it, and
- * Remove account, which asks first ("Remove HSBC current and its 120 transactions?").
+ * Remove account, which asks first ("Remove HSBC current and its 120 transactions?"). One gold thing (week 8, A15, core
+ * [MoneyAccountsGold]): the sheet's Done.
  */
 @Composable
 internal fun MoneyAccountDetails(
@@ -232,8 +238,9 @@ internal fun MoneyAccountDetails(
             MoneySwitchRow(MoneyAccountList.CARD_SWITCH, MoneyAccountList.CARD_SWITCH_LINE, a.card, "money-account-card") { onCard(!a.card) }
             a.sideHustle?.let { on -> MoneySwitchRow(MoneyBusiness.SWITCH, MoneyAccountList.SIDE_HUSTLE_LINE, on, "money-account-side") { onSideHustle(!on) } }
         }
-        Text(if (busy) "Reading the file…" else MoneyAccountList.IMPORT, style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+        Text(if (busy) "Reading the file…" else MoneyAccountList.IMPORT, style = MekaType.itemMeta,
+            color = if (busy) Meka.colors.textSecondary else spendInk(MoneyAccountsGold.LINK_IS_GOLD),
+            modifier = Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD }.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                 .clickable(role = Role.Button, enabled = !busy, onClick = onImport).minTouch().padding(vertical = MekaSpace.xs)
                 .testTag("money-account-import"))
         AnimatedContent(
@@ -246,8 +253,8 @@ internal fun MoneyAccountDetails(
             else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(a.removeAsk, style = MekaType.body, color = Meka.colors.textPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                    Text(MoneyAccountList.REMOVE_YES, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onRemove() }
+                    Text(MoneyAccountList.REMOVE_YES, style = MekaType.itemMeta, color = if (MoneyAccountsGold.REMOVE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
+                        modifier = Modifier.semantics { litGold = MoneyAccountsGold.REMOVE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onRemove() }
                             .minTouch().padding(MekaSpace.xs).testTag("money-account-remove-yes"))
                     Text(MoneyAccountList.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false }
@@ -258,7 +265,7 @@ internal fun MoneyAccountDetails(
     }
 }
 
-/** A switch as a row: the label over its line, and an On pill lit in the accent (a tick haptic is the caller's). */
+/** A switch as a row: the label over its line, and an On pill on the raised fill ringed in the strong ink (a tick haptic is the caller's). */
 @Composable
 internal fun MoneySwitchRow(label: String, line: String, on: Boolean, tag: String, onClick: () -> Unit) {
     Row(
@@ -274,6 +281,16 @@ internal fun MoneySwitchRow(label: String, line: String, on: Boolean, tag: Strin
             Text(label, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(moneyShown(line), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        TripPill(if (on) "On" else "Off", on = on, description = "$label, ${if (on) "on" else "off"}", onClick = onClick)
+        MoneyChip(if (on) "On" else "Off", on = on, tag = "$tag-pill", description = "$label, ${if (on) "on" else "off"}", gold = MoneyAccountsGold.SWITCH_IS_GOLD, onClick = onClick)
     }
 }
+
+/** Accounts (week 8, A15, [MoneyAccountsGold]): a line that needs him in Money's amber, never gold; else the quiet grey. */
+@Composable
+internal fun accountsWarning(lit: Boolean) =
+    when { !lit -> Meka.colors.textSecondary; MoneyAccountsGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
+
+/** An amount on Accounts: owed in Money's amber, anything else in the strong ink. */
+@Composable
+internal fun owedInk(owes: Boolean) =
+    when { !owes -> Meka.colors.textPrimary; MoneyAccountsGold.OWED_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }

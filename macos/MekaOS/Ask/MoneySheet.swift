@@ -1099,7 +1099,7 @@ struct MoneySheet: View {
                     Text(yv.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Text(open ? "Fold" : "Open").font(MekaType.body).foregroundStyle(palette.accent)
+                    Text(open ? "Fold" : "Open").font(MekaType.body).foregroundStyle(palette.spendInk(MoneyAccountsGold.shared.LINK_IS_GOLD))
                 }
                 .contentShape(Rectangle())
             }
@@ -1108,10 +1108,10 @@ struct MoneySheet: View {
             if open {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     if let l = yv.leftLine {
-                        Text(l).font(MekaType.body).foregroundStyle(yv.leftLit ? palette.accent : palette.textSecondary)
+                        Text(l).font(MekaType.body).foregroundStyle(palette.accountsWarning(yv.leftLit))
                     }
                     if let vs = yv.vsLine {
-                        Text(vs).font(MekaType.caption).foregroundStyle(yv.vsLit ? palette.accent : palette.textSecondary)
+                        Text(vs).font(MekaType.caption).foregroundStyle(palette.accountsWarning(yv.vsLit))
                     }
                     ForEach(yv.categories, id: \.key) { c in
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -1120,8 +1120,8 @@ struct MoneySheet: View {
                                 Spacer()
                                 Text(c.amount).font(MekaType.body).foregroundStyle(palette.textPrimary)
                             }
-                            MoneyBar(share: Double(c.share), lit: c.lit, palette: palette, reduced: reduceMotion)
-                            Text(c.line).font(MekaType.caption).foregroundStyle(c.lit ? palette.accent : palette.textSecondary)
+                            MoneyBar(share: Double(c.share), lit: c.lit, palette: palette, reduced: reduceMotion, litInk: palette.accountsWarning(true))
+                            Text(c.line).font(MekaType.caption).foregroundStyle(palette.accountsWarning(c.lit))
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(c.spoken)
@@ -1366,7 +1366,7 @@ struct MoneySheet: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(c.spoken)
                 if let ch = w.changeLine { Text(ch).font(MekaType.caption).foregroundStyle(palette.textTertiary).contentTransition(.opacity) }
-                if w.points.count >= 2 { MoneyWorthLine(points: w.points, palette: palette, reduced: reduceMotion) }
+                if w.points.count >= 2 { MoneyWorthLine(points: w.points, palette: palette, reduced: reduceMotion, gold: MoneyAccountsGold.shared.LINE_IS_GOLD) }
                 if let l = w.chartLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
                 // A22: "… aren't in it yet · add their balances" breaks at its dot.
                 if let m = w.missingLine { DotListText(text: m, style: .caption).foregroundStyle(palette.textTertiary) }
@@ -1393,7 +1393,7 @@ struct MoneySheet: View {
                 Spacer()
                 Text(r.amount ?? MoneyWorthOther.shared.ADD)
                     .font(r.add ? MekaType.caption : MekaType.body)
-                    .foregroundStyle(r.add ? palette.textSecondary : (r.owes ? palette.accent : palette.textPrimary))
+                    .foregroundStyle(r.add ? palette.textSecondary : palette.owedInk(r.owes))
                     .contentTransition(.opacity)
                 Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary)
             }
@@ -2439,25 +2439,26 @@ struct MoneySheet: View {
 
     private func bankCard(_ b: MoneyBankView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(b.line).font(MekaType.body).foregroundStyle(b.lit ? palette.accent : palette.textSecondary)
+            Text(b.line).font(MekaType.body).foregroundStyle(palette.accountsWarning(b.lit))
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
             ForEach(b.reconnect, id: \.id) { r in
-                Text(r.line).font(MekaType.caption).foregroundStyle(palette.accent).fixedSize(horizontal: false, vertical: true)
+                Text(r.line).font(MekaType.caption).foregroundStyle(palette.accountsWarning(true)).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: MekaSpace.m) {
                 Button(b.refreshing ? MoneyBank.shared.REFRESHING : MoneyBank.shared.REFRESH) {
                     Task { said = await model.moneyBankRefresh() }
                 }
                 .buttonStyle(MekaPressStyle()).font(MekaType.caption)
-                .foregroundStyle(b.refreshing ? palette.textTertiary : palette.accent)
+                .foregroundStyle(b.refreshing ? palette.textTertiary : palette.spendInk(MoneyAccountsGold.shared.LINK_IS_GOLD))
                 .disabled(b.refreshing)
                 if b.lit {
                     Button(MoneyBank.shared.OPEN) {
                         MekaHaptics.light()
                         if let url = URL(string: MoneyBank.shared.LUNCH_FLOW_URL) { NSWorkspace.shared.open(url) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    // Week 8, A15: the tab's one gold thing, while his banks need him.
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyAccountsGold.shared.openBankIsGold(b: b)))
                 }
             }
             if let r = b.restoreLine {
@@ -2465,7 +2466,7 @@ struct MoneySheet: View {
                     Text(r).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     Spacer()
                     Button(MoneyBank.shared.RESTORE) { Task { said = await model.moneyBankRestore() } }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyAccountsGold.shared.LINK_IS_GOLD))
                 }
             }
         }
@@ -3101,7 +3102,8 @@ struct MoneySheet: View {
             HStack(spacing: MekaSpace.m) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(r.title).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
-                    Text(r.line).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                    Text(r.line).font(MekaType.caption)
+                        .foregroundStyle(r.lit && !MoneyAccountsGold.shared.moreIsWarning(r: r) ? palette.textPrimary : palette.accountsWarning(r.lit))
                         .lineLimit(2).contentTransition(.opacity)
                 }
                 Spacer()
@@ -3249,7 +3251,7 @@ struct MoneySheet: View {
     }
 
     /// Money review (Meka 2026-10-26 22:12), Accounts: one clean list — two letters, the short name over what it is,
-    /// the balance (a card's owed in amber, the brass accent) or a quiet Add balance — each row opening the account's popover; a
+    /// the balance (a card's owed in Money's amber) or a quiet Add balance — each row opening the account's popover; a
     /// trading row goes to the Trading tab.
     private func accounts(_ v: MoneyView) -> some View {
         let items = MoneyAccountList.shared.items(v: v)
@@ -3279,7 +3281,7 @@ struct MoneySheet: View {
             }
         } label: {
             HStack(spacing: MekaSpace.m) {
-                Text(r.initials).font(MekaType.caption).foregroundStyle(palette.accent)
+                Text(r.initials).font(MekaType.caption).foregroundStyle(MoneyAccountsGold.shared.INITIALS_ARE_GOLD ? palette.accent : palette.textSecondary)
                     .frame(width: 40, height: 40)
                     .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.m, style: .continuous))
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -3287,12 +3289,12 @@ struct MoneySheet: View {
                     Text(r.name).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     // A22: the line breaks at a dot, never inside a part ("Card · Statement / to Tue 20 Oct").
-                    DotListText(text: r.sub, style: .caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                    DotListText(text: r.sub, style: .caption).foregroundStyle(palette.accountsWarning(r.lit))
                         .lineLimit(3).contentTransition(.opacity)
                 }
                 Spacer()
                 Text(r.amount).font(r.addBalance ? MekaType.caption : MekaType.metaStrong)
-                    .foregroundStyle(r.addBalance ? palette.textSecondary : (r.owes ? palette.accent : palette.textPrimary))
+                    .foregroundStyle(r.addBalance ? palette.textSecondary : palette.owedInk(r.owes))
                     .contentTransition(.opacity)
             }
             .contentShape(Rectangle())
@@ -3348,6 +3350,7 @@ struct MoneySheet: View {
                     }
                 }
                 .toggleStyle(.switch)
+                .tint(palette.spendInk(MoneyAccountsGold.shared.SWITCH_IS_GOLD))
                 .padding(.top, MekaSpace.xs)
                 if let side = a.sideHustle?.boolValue {
                     Toggle(isOn: Binding(get: { side }, set: { on in
@@ -3360,6 +3363,7 @@ struct MoneySheet: View {
                         }
                     }
                     .toggleStyle(.switch)
+                    .tint(palette.spendInk(MoneyAccountsGold.shared.SWITCH_IS_GOLD))
                 }
                 Button(busy ? "Reading the file…" : MoneyAccountList.shared.IMPORT) {
                     account = v.accounts.first(where: { $0.id == id })?.name ?? a.title
@@ -3370,11 +3374,12 @@ struct MoneySheet: View {
                 if askingRemove {
                     Text(a.removeAsk).font(MekaType.body).foregroundStyle(palette.textPrimary).fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        Button(MoneyAccountList.shared.REMOVE_YES) {
+                        Button(MoneyAccountList.shared.REMOVE_YES, role: .destructive) {
                             askingRemove = false
                             accountSheet = nil
                             Task { said = await model.removeMoneyAccount(id: id) }
                         }
+                        .foregroundStyle(MoneyAccountsGold.shared.REMOVE_IS_GOLD ? palette.accent : palette.critical)
                         Button(MoneyAccountList.shared.CANCEL) { askingRemove = false }
                     }
                 } else {
@@ -3431,7 +3436,7 @@ private struct MoneyBar: View {
     }
 }
 
-/// Slice 8: net worth month by month — one brass 2 pt line with an 8 pt dot per month (the picked one filled) over a
+/// Slice 8: net worth month by month — one 2 pt line in the strong ink with an 8 pt dot per month (the picked one filled) over a
 /// hairline baseline, drawn left to right once (snaps with Reduce Motion); click near a month for its total.
 private struct MoneyWorthLine: View {
     let points: [MoneyWorthPoint]
@@ -3439,8 +3444,8 @@ private struct MoneyWorthLine: View {
     let reduced: Bool
     /// A day-by-day line (the trading curve) shows only the picked point's dot.
     var dots: Bool = true
-    /// Trading's line is the strong ink (week 8, A15, `TradingGold`); net worth's keeps the accent.
-    var gold: Bool = true
+    /// Trading's line is the strong ink (week 8, A15, `TradingGold`); net worth's too (`MoneyAccountsGold`).
+    let gold: Bool
     @State private var drawn: CGFloat = 0
     @State private var picked: Int?
 
