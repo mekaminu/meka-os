@@ -289,6 +289,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/cover-dark-accounts-data-sheet.png](docs/screens/fold/money/cover-dark-accounts-data-sheet.png)
 - [fold/money/cover-dark-accounts-layout.png](docs/screens/fold/money/cover-dark-accounts-layout.png)
 - [fold/money/cover-dark-accounts-more.png](docs/screens/fold/money/cover-dark-accounts-more.png)
+- [fold/money/cover-dark-accounts-reconnect.png](docs/screens/fold/money/cover-dark-accounts-reconnect.png)
 - [fold/money/cover-dark-accounts-total.png](docs/screens/fold/money/cover-dark-accounts-total.png)
 - [fold/money/cover-dark-accounts.png](docs/screens/fold/money/cover-dark-accounts.png)
 - [fold/money/cover-dark-all-categories-rest.png](docs/screens/fold/money/cover-dark-all-categories-rest.png)
