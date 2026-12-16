@@ -106,7 +106,7 @@ class BinsPageTest {
         assertFalse("+ Add" in BinsPageRules.EMPTY_LINE)
         assertFalse("Type" in BinsPageRules.EMPTY_LINE)
         assertEquals("Add a bin", BinsPageRules.ADD_FIRST)
-        assertEquals(BinsPageRules.INFO, p.info)
+        assertEquals(BinsPageRules.info(v), p.info)
         assertEquals(listOf(BinsPageRules.ADD_BIN, BinsPageRules.ADD_ONE_OFF, BinsPageRules.ADD_COUNCIL), p.addChoices.map { it.key })
         // The council's calendar in use (even with nothing read for six weeks) is not blank.
         assertFalse(BinsPageRules.blank(v.copy(councilLine = "Council dates · read Mon 2 Nov · to Fri 5 Feb")))

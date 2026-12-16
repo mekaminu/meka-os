@@ -151,9 +151,10 @@ class BinsTest {
         val bins = listOf(bin("Black bin", 2, 2, d(10, 27)), bin("Recycling", 2, 2, d(11, 3)))
         assertEquals("Recycling Sat 2 Jan instead of Tue 29 Dec", BinRules.christmasExample(bins, today, HolidayCalendar.NONE))
         val v = BinRules.view(bins, today, HolidayCalendar.NONE)
-        assertEquals("Typed by you. For a Christmas week, type a one-off, like “Recycling Sat 2 Jan instead of Tue 29 Dec”. " +
-            "Or use the council's own bin calendar (.ics) from its bin-day page.", v.footLine)
-        assertFalse("Use the council's dates" in v.footLine)
+        assertEquals("For a Christmas week, add a one-off, like “Recycling Sat 2 Jan instead of Tue 29 Dec”. " +
+            "Or download the bin calendar (.ics) from your council's bin-day page and pick it in Council's dates.", v.helpLine)
+        // Week 8, A15: the ⓘ says it, with his own collection as the example.
+        assertTrue(v.helpLine in BinsPageRules.info(v))
         // What it teaches is read as a one-off for that bin, on a day it really goes.
         val read = BinRules.readMove("Recycling Sat 2 Jan instead of Tue 29 Dec", today, bins, HolidayCalendar.NONE)
         assertTrue(read is BinRules.MoveRead.Move)
@@ -164,7 +165,7 @@ class BinsTest {
         assertEquals("Garden waste Sat 2 Jan instead of Sat 26 Dec",
             BinRules.christmasExample(listOf(bin("Garden waste", 6, 1, d(12, 5))), d(12, 1), HolidayCalendar.NONE))
         // No bins collected over Christmas: the plain line, which names no day.
-        assertEquals(BinRules.COUNCIL, BinRules.view(listOf(bin("Garden waste", 3, 4, d(12, 9))), d(12, 1), HolidayCalendar.NONE).footLine)
+        assertEquals(BinRules.COUNCIL, BinRules.view(listOf(bin("Garden waste", 3, 4, d(12, 9))), d(12, 1), HolidayCalendar.NONE).helpLine)
         assertFalse(BinRules.COUNCIL.any { it.isDigit() })
     }
 

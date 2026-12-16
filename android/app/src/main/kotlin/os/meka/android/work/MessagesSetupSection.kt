@@ -234,10 +234,10 @@ private fun SetupRow(row: MessagesSetupRow, onOpen: (MessagesSheet) -> Unit) {
  * were about 21–23 dp to hit). Tagged `setting-chip` so the shots can measure the drawn pill.
  */
 @Composable
-internal fun SettingChip(label: String, on: Boolean, spoken: String, onClick: () -> Unit) {
+internal fun SettingChip(label: String, on: Boolean, spoken: String, gold: Boolean = true, onClick: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "setup-chip-bg")
-    val fg by animateColorAsState(if (on) Meka.colors.onAccent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "setup-chip-fg")
+    val bg by animateColorAsState(if (on) (if (gold) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "setup-chip-bg")
+    val fg by animateColorAsState(if (on) (if (gold) Meka.colors.onAccent else Meka.colors.background) else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "setup-chip-fg")
     // A31: an off chip is surfaceRaised on Light's page (1.1:1), so in Light it has a 1 dp edge in the track ink.
     val edge = if (on) null else LightInk.pillEdge(Meka.colors, Meka.theme.isDark)
     androidx.compose.foundation.layout.Box(

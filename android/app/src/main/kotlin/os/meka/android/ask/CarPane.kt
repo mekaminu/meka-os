@@ -453,7 +453,7 @@ fun CarPane(
             }
             // Slice 5: a RingGo/JustPark confirmation pasted into the field (or shared to Navilife) is read here too; the
             // choice's own line and the ⓘ say so (week 8, A15).
-            if (timerRefused) timerSaid?.let { Text(it, style = MekaType.caption, color = timerSaidColor) }
+            if (timerRefused) timerSaid?.let { Text(LifePageRules.shown(it), style = MekaType.caption, color = timerSaidColor) }
         }
     }
     // Slice 4: the Fuel card's sheet: where the prices come from (or what's missing) with Allow / Look again, each
@@ -739,7 +739,7 @@ internal fun TimerCard(row: TimerRow, showTitle: Boolean, modifier: Modifier, on
     }
 }
 
-/** One parked car: its title, the bay, when and how sure; Find my car (unfolding the arrow), the bay field and Drove off. */
+/** One parked car, in its sheet: the bay, when and how sure; Find my car (unfolding the arrow), the bay field and Drove off. */
 @Composable
 private fun ParkedCard(
     row: ParkedRow, open: Boolean, photoTick: Int, modifier: Modifier,
@@ -753,7 +753,7 @@ private fun ParkedCard(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text(ParkingRules.heading(row.title), style = MekaType.body, color = Meka.colors.textPrimary)
+            // The sheet's title names the car (week 8, A15: it was said twice).
             row.label?.let { Text(it, style = MekaType.metaStrong, color = carInk(CarGold.PICK_IS_GOLD)) }
             Text(row.line, style = MekaType.caption, color = Meka.colors.textSecondary)
         }

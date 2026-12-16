@@ -4670,7 +4670,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(notCal.refused)
         XCTAssertEqual(notCal.line, BinCouncilRules.shared.NOT_A_CALENDAR)
         XCTAssertNil(core.binsView.value.councilLine)
-        XCTAssertTrue(core.binsView.value.footLine.hasPrefix("Typed by you. For a Christmas week, type a one-off"))
+        XCTAssertTrue(core.binsView.value.helpLine.hasPrefix("For a Christmas week, add a one-off"))
+        // Week 8, A15: Bins' help is behind the ⓘ; Use the council's dates leads its detail until they are in use.
+        XCTAssertTrue(BinsPageRules.shared.info(view: core.binsView.value).contains(core.binsView.value.helpLine))
+        XCTAssertTrue(BinsGold.shared.councilIsGold(view: core.binsView.value))
+        XCTAssertFalse(BinsGold.shared.CLOSE_IS_GOLD || BinsGold.shared.CHOICE_IS_GOLD || BinsGold.shared.WARNING_IS_GOLD)
         let typed = try await core.useTypedBins()
         XCTAssertEqual(typed.line, BinCouncilRules.shared.NOTHING_TO_UNDO)
         XCTAssertEqual(BinCouncilRules.shared.names(summary: "Black bin and food caddy collection"), ["Black bin", "Food caddy"])

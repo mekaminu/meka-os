@@ -53,6 +53,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.BinRules
+import os.meka.core.domain.BinsGold
 import os.meka.core.domain.BinsPageRules
 import os.meka.core.domain.BoardFeedRules
 import os.meka.core.domain.GiftRules
@@ -319,6 +320,9 @@ class PlansPlacesScreensTest {
                 }
                 // Found and fixing week 5, A12: no row's line is cut with … ("…pick “The council's da" on every cover).
                 ScreenShots.assertNotEllipsized(compose, name, page.cards.flatMap { c -> c.rows.map { it.line } }.filter { it.isNotEmpty() })
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink and nothing but + Add is gold.
+                assertNoBinsHelp(name)
+                assertGold(name, null, inInk = listOf(hasText("Close")))
             }
             Place.READING -> {
                 val v = core.readingView.value
@@ -604,6 +608,93 @@ class PlansPlacesScreensTest {
         assertTouchTargets(name)
     }
 
+    private fun shown(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Week 8, A15: words only Bins' ⓘ says ([BinsPageRules.info]). */
+    private fun assertNoBinsHelp(name: String) {
+        listOf("Each bin typed once", "with the same name", "For a Christmas week, add", "on its usual day", "back to its usual day", "bin-day page and pick").forEach { w ->
+            if (shown(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /** Exactly [gold] is marked gold (none for null), and each of [inInk] is marked as in ink. + Add has its own tag. */
+    private fun assertGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val want = if (gold == null) 0 else 1
+        if (count(marked(true)) != want) fail("$name: ${count(marked(true))} gold things, not $want")
+        if (gold != null && count(marked(true) and gold) != 1) fail("$name: the gold thing isn't ${gold.description}")
+        inInk.forEach { if (count(marked(false) and it) == 0) fail("$name: ${it.description} isn't in ink") }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; a bin's sheet is its days and Remove, the
+     * reminder's its times, with nothing gold; the Council's dates sheet's one gold thing is Use the council's dates; a
+     * line that can't be read is turned away in amber and stays in the field to fix.
+     */
+    private fun binsHelpByHand(core: MekaCore) {
+        val name = "cover-dark-help"
+        val p = Place.BINS
+        fun snap(shot: String) = compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, shot))
+        fun closeIt(tag: String) = hasText("Close") and hasAnyAncestor(hasTestTag(tag))
+        fun openSheet(what: String, m: SemanticsMatcher, tag: String) {
+            tap(p, name, what, m)
+            until { shown(hasTestTag(tag)) }
+            if (!shown(hasTestTag(tag))) fail("$name: $what opened no sheet")
+        }
+        fun closeSheet(tag: String) {
+            tap(p, name, "the sheet's Close", closeIt(tag))
+            until { !shown(hasTestTag(tag)) }
+        }
+        val words = BinsPageRules.info(core.binsView.value)
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(words)
+        tap(p, name, "the ⓘ", info)
+        until { shown(help) }
+        if (!shown(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(words))
+        ScreenShots.assertDatesWhole(compose, name)
+        snap(name)
+        tap(p, name, "the ⓘ", info)
+        until { !shown(help) }
+        assertNoBinsHelp(name)
+
+        val bin = core.binsView.value.rows.first { it.name == "Black bin" }
+        openSheet(bin.name, hasText(bin.name), BINS_ROW_SHEET_TAG)
+        snap("cover-dark-bin-sheet")
+        assertNoBinsHelp("$name, a bin's sheet")
+        assertGold("$name, a bin's sheet", null, inInk = listOf(hasContentDescription("Remove ${bin.name}"), closeIt(BINS_ROW_SHEET_TAG)))
+        closeSheet(BINS_ROW_SHEET_TAG)
+
+        openSheet("the Reminder row", hasText(BinsPageRules.REMINDER), BINS_ROW_SHEET_TAG)
+        snap("cover-dark-reminder-sheet")
+        assertGold("$name, the reminder's sheet", null, inInk = listOf(closeIt(BINS_ROW_SHEET_TAG)))
+        closeSheet(BINS_ROW_SHEET_TAG)
+
+        openSheet("the Council's dates row", hasText(BinsPageRules.COUNCIL), BINS_ROW_SHEET_TAG)
+        snap("cover-dark-council-sheet")
+        assertNoBinsHelp("$name, the Council's dates sheet")
+        if (!shown(ScreenShots.plainText(BinsPageRules.OWN_IN_USE))) fail("$name: the Council's dates sheet doesn't say whose days are in use")
+        if (!BinsGold.councilIsGold(core.binsView.value)) fail("$name: no council calendar is in use, so using one leads")
+        assertGold("$name, the Council's dates sheet", hasContentDescription(BinsPageRules.USE_COUNCIL, substring = true), inInk = listOf(closeIt(BINS_ROW_SHEET_TAG)))
+        ScreenShots.assertWholeTargets(compose, "$name, the Council's dates sheet", everyTap = true)
+        closeSheet(BINS_ROW_SHEET_TAG)
+
+        // + Add → A bin: a line it can't read is turned away, and stays in the field.
+        openSheet("+ Add", hasContentDescription("Add"), LIFE_ADD_SHEET_TAG)
+        tap(p, name, "A bin", hasText("A bin"))
+        type(p, name, BinRules.ADD_DESCRIPTION, "the bins")
+        val refusal = ScreenShots.plainText(BinRules.NOT_READ) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))
+        until { shown(refusal) }
+        if (!shown(refusal)) fail("$name: a bin with no day wasn't turned away")
+        if (!shown(hasText("the bins") and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        snap("cover-dark-add-refused")
+        assertGold("$name, + Add's sheet", null, inInk = listOf(closeIt(LIFE_ADD_SHEET_TAG)))
+        closeSheet(LIFE_ADD_SHEET_TAG)
+        if (shown(ScreenShots.plainText(BinRules.NOT_READ))) fail("$name: the refusal stayed on the page after its sheet closed")
+    }
+
     /**
      * Works by hand, Reading (the page shape, slice 6): a book's row opens its sheet and how far moves it on, and the
      * sheet's Undo takes it back; in the book on the go's sheet Finished, Undo, Put down and Pick up each move it (the
@@ -739,6 +830,7 @@ class PlansPlacesScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun giftsInnerEmpty() { shoot(Place.GIFTS, "inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun giftsInnerMany() { shoot(Place.GIFTS, "inner-dark-many", Fill.MANY) }
 
+    @Test @Config(qualifiers = ScreenShots.COVER) fun binsHelp() { binsHelpByHand(shoot(Place.BINS, "cover-dark-help", Fill.MANY)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun binsCoverEmpty() { shoot(Place.BINS, "cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun binsCoverOne() { shoot(Place.BINS, "cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun binsCoverMany() { shoot(Place.BINS, "cover-dark-many", Fill.MANY) }

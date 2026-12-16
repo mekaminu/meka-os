@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,7 +56,9 @@ import os.meka.android.work.SettingChip
 import os.meka.core.domain.BinAdded
 import os.meka.core.domain.BinCouncilRules
 import os.meka.core.domain.BinRules
+import os.meka.core.domain.BinsGold
 import os.meka.core.domain.BinsPageRules
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LocalClock
 import os.meka.core.facade.MekaCore
 
@@ -76,8 +80,12 @@ const val BINS_ALL_SHEET_TAG = "bins-all-sheet"
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); the added line cross-fades over the summary (a refused line lit in the accent, in the sheet); an add
- * gives a light haptic (a tick when refused), Remove and a time a tick. Reduced motion: cross-fades.
+ * (LifePageParts); the added line cross-fades over the summary (a refused line blends to amber, in the sheet, its words
+ * staying in the field to fix); an add gives a light haptic (a tick when refused), Remove and a time a tick. Reduced
+ * motion: cross-fades.
+ *
+ * Week 8, A15 (core [BinsGold]): the help is all behind the title's ⓘ, none open in a sheet. + Add is the page's one gold
+ * thing and Use the council's dates the Council's dates sheet's; Close, the reminder's time and Remove are in ink.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,6 +101,8 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
     var allOpen by remember { mutableStateOf(false) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     var said by remember { mutableStateOf<BinAdded?>(null) }
+    // What + Add's field holds (kept after a refusal, to fix).
+    var addText by remember { mutableStateOf("") }
     val context = LocalContext.current
     val pickCalendar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -112,7 +122,7 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
     }
     fun openCouncilPicker() = pickCalendar.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain"))
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "bins-said",
+        if (said?.refused == true) binsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "bins-said",
     )
 
     Box(Modifier.fillMaxSize()) {
@@ -122,8 +132,8 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = binsInk(BinsGold.CLOSE_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = BinsGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -144,16 +154,17 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                         }
                         // A council file that couldn't be read, or Use my own days, says so here while no sheet is open.
                         said?.takeIf { !addOpen && rowKey == null }?.let {
-                            Text(it.line, style = MekaType.caption, color = saidColor,
+                            Text(LifePageRules.shown(it.line), style = MekaType.caption, color = saidColor,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
                 } else {
                     // Week 7 A15: the tiles are the numbers, said once; only what an add did says itself here.
-                    val line = said?.takeIf { !it.refused && !addOpen }?.line ?: BinsPageRules.headerLine(v)
+                    // Week 8, A15: a council file that couldn't be read says so here too (the picker has closed the sheet).
+                    val line = said?.takeIf { !addOpen && (!it.refused || rowKey == null) }?.line ?: BinsPageRules.headerLine(v)
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "bins-summary") { s ->
                         s?.let {
-                            Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
+                            Text(LifePageRules.shown(it), style = MekaType.caption, color = saidColor,
                                 modifier = Modifier.appear(rememberAppearance(1)).semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
@@ -173,25 +184,27 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
             }
         }
         // + Add: a bin or a one-off typed once, or the council's own calendar file.
-        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-            AddChoiceRows(page.addChoices, addChosen) { c ->
+        // Closed on a line turned away: the refusal goes with the sheet.
+        fun closeAdd() { addOpen = false; if (said?.refused == true) said = null }
+        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = BinsGold.CLOSE_IS_GOLD, onClose = { closeAdd() }) {
+            AddChoiceRows(page.addChoices, addChosen, chosenIsGold = BinsGold.CHOICE_IS_GOLD) { c ->
                 haptics.tick(); said = null
                 if (BinsPageRules.takesText(c.key)) addChosen = c.key
                 else { addOpen = false; openCouncilPicker() }
             }
             addChosen?.let { choice ->
-                Field(BinsPageRules.hint(choice), description = BinRules.ADD_DESCRIPTION) { text ->
+                Field(BinsPageRules.hint(choice), value = addText, onValue = { addText = it }, description = BinRules.ADD_DESCRIPTION, keep = true) { text ->
                     scope.launch {
                         val r = runCatching { core.addBin(text) }.getOrNull()
-                        if (r?.refused == false) { haptics.light(); said = r; addOpen = false }
+                        if (r?.refused == false) { haptics.light(); said = r; addText = ""; addOpen = false }
                         else { haptics.tick(); said = r ?: BinAdded(BinRules.NOT_READ, true) }
                     }
                 }
-                said?.takeIf { it.refused }?.let { Text(it.line, style = MekaType.caption, color = saidColor) }
+                said?.takeIf { it.refused }?.let { Text(LifePageRules.shown(it.line), style = MekaType.caption, color = saidColor) }
             }
         }
         // See all: every bin, a tap opens its sheet.
-        LifeSheet(allOpen, BinsPageRules.YOURS, BINS_ALL_SHEET_TAG, onClose = { allOpen = false }) {
+        LifeSheet(allOpen, BinsPageRules.YOURS, BINS_ALL_SHEET_TAG, closeIsGold = BinsGold.CLOSE_IS_GOLD, onClose = { allOpen = false }) {
             v.rows.forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
@@ -216,15 +229,14 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
             else -> BinsPageRules.TITLE
         }
         val sheetOpen = bin != null || oneOff != null || key == BinsPageRules.KEY_REMIND || key == BinsPageRules.KEY_COUNCIL
-        LifeSheet(sheetOpen, sheetTitle, BINS_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(sheetOpen, sheetTitle, BINS_ROW_SHEET_TAG, closeIsGold = BinsGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             when {
                 bin != null -> {
                     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = bin.spoken },
                         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                         Text(bin.line, style = MekaType.caption, color = Meka.colors.textSecondary)
-                        bin.note?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                        bin.note?.let { Text(LifePageRules.shown(it), style = MekaType.body, color = Meka.colors.textPrimary) }
                     }
-                    Text("To change its day, + Add it again with the same name.", style = MekaType.caption, color = Meka.colors.textTertiary)
                     RemoveLink("Remove ${bin.name}") {
                         haptics.tick(); rowKey = null
                         scope.launch { runCatching { core.removeBin(bin.id) } }
@@ -232,7 +244,6 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                 }
                 oneOff != null -> {
                     Text(oneOff.line, style = MekaType.caption, color = Meka.colors.textSecondary)
-                    Text("Remove it and the collection goes on its usual day again.", style = MekaType.caption, color = Meka.colors.textTertiary)
                     RemoveLink("Remove the one-off for ${oneOff.name}, ${oneOff.line}") {
                         haptics.tick(); rowKey = null
                         scope.launch { runCatching { core.removeBinMove(oneOff.id) } }
@@ -242,7 +253,7 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         v.remindChoices.forEach { m ->
                             val label = LocalClock.formatMinute(m)
-                            SettingChip(label, m == v.remindMinute, "Bins reminder at $label") {
+                            SettingChip(label, m == v.remindMinute, "Bins reminder at $label", gold = BinsGold.PICK_IS_GOLD) {
                                 haptics.tick()
                                 scope.launch {
                                     runCatching { core.setBinReminder(m) }.getOrNull()?.let { said = BinAdded(it, refused = false) }
@@ -255,16 +266,15 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
                 key == BinsPageRules.KEY_COUNCIL -> {
-                    v.councilLine?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
-                    Text(v.footLine, style = MekaType.caption, color = Meka.colors.textTertiary)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        SettingChip(if (v.councilLine == null) "Use the council's dates" else "Pick a newer calendar", false,
-                            "Use the council's dates: pick the bin calendar file from your council") {
+                    // What the bins go by; how it works is behind the page's ⓘ (week 8, A15).
+                    Text(LifePageRules.shown(BinsPageRules.councilStatus(v)), style = MekaType.caption, color = Meka.colors.textSecondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                        BinsPill(BinsPageRules.councilAction(v), "${BinsPageRules.USE_COUNCIL}: pick the bin calendar file from your council", BinsGold.councilIsGold(v)) {
                             haptics.tick(); rowKey = null
                             openCouncilPicker()
                         }
                         if (v.councilLine != null) {
-                            SettingChip("Use my own days", false, "Use the bin days you typed instead of the council's") {
+                            BinsPill(BinsPageRules.USE_OWN, "Use the bin days you typed instead of the council's", gold = false) {
                                 haptics.tick()
                                 scope.launch {
                                     runCatching { core.useTypedBins() }.getOrNull()?.let { said = BinAdded(it.line, it.refused) }
@@ -272,11 +282,33 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                             }
                         }
                     }
-                    said?.let { Text(it.line, style = MekaType.caption, color = saidColor) }
+                    said?.let { Text(LifePageRules.shown(it.line), style = MekaType.caption, color = saidColor) }
                 }
             }
         }
     }
+}
+
+/** Gold for the one thing that leads, else the strong ink. */
+@Composable
+private fun binsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A line or a calendar file that couldn't be read: amber. */
+@Composable
+private fun binsWarning(): Color = if (BinsGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
+/** One of the Council's dates sheet's actions: filled in gold where it leads, else a raised pill in ink. */
+@Composable
+private fun BinsPill(label: String, spoken: String, gold: Boolean, onClick: () -> Unit) {
+    Text(
+        label, style = MekaType.itemMeta, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken; litGold = gold }
+            .minTouch()
+            .clip(RoundedCornerShape(MekaRadius.pill)).background(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+    )
 }
 
 @Composable
@@ -285,8 +317,8 @@ private fun RemoveLink(label: String, onRemove: () -> Unit) {
         "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onRemove)
-            .semantics { contentDescription = label }
-            // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-            .minTouch().padding(horizontal = MekaSpace.xs),
+            .semantics { contentDescription = label; litGold = BinsGold.REMOVE_IS_GOLD }
+            // Works by hand (quality gate (3)): a 48 dp touch, the word starting where the lines above it do.
+            .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
     )
 }

@@ -97,8 +97,8 @@ data class BinsView(
     val remindLine: String = BinRules.remindLine(BinRules.NOTICE_MIN),
     /** Council dates: "Council dates · read Mon 2 Nov · to Fri 5 Feb", or null while every bin is typed. */
     val councilLine: String? = null,
-    /** The foot line: how to fill the bins from the council (or that they are). */
-    val footLine: String = BinRules.COUNCIL,
+    /** The ⓘ's words on Christmas weeks and the council's calendar (or that it is in use); week 8, A15: once the council sheet's foot. */
+    val helpLine: String = BinRules.COUNCIL,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
 
@@ -150,14 +150,15 @@ object BinRules {
     const val NO_DATES_LINE = "No collections in the next six weeks."
     const val NOT_READ = "Navilife couldn't read that. Try \"Black bin Tue fortnightly from 13 Oct\" or \"Food caddy every Tuesday\"."
     const val SHIFT_NOTE = "a day later for the bank holiday"
+    private const val COUNCIL_HOW = "Or download the bin calendar (.ics) from your council's bin-day page and pick it in Council's dates."
     /**
-     * The council sheet's foot line while every bin is typed, with no Christmas collection of his to show (walk-through
+     * The ⓘ's words on one-offs and the council's calendar while every bin is typed, with no Christmas collection of his to show (walk-through
      * 2026-12-06 A11: the old fixed "Black bin Sat 2 Jan instead of 29 Dec" named a day his black bin isn't collected,
      * ran to five lines and named the button under it). With one, [councilLine] puts his own collection in.
      */
-    const val COUNCIL = "Typed by you. For a Christmas week, type a one-off: the bin, its new day and “instead of” its usual day. Or use the council's own bin calendar (.ics) from its bin-day page."
-    /** The foot line while some bins follow the council's calendar. */
-    const val COUNCIL_IN_USE = "From your council's calendar, read on this device; nothing is sent. Pick a newer calendar the same way when the council publishes one, or Use my own days to go back to what you typed."
+    const val COUNCIL = "For a Christmas week, add a one-off: the bin, its new day and “instead of” its usual day. $COUNCIL_HOW"
+    /** The ⓘ's words while some bins follow the council's calendar. */
+    const val COUNCIL_IN_USE = "Your bins follow your council's calendar, read on this device. Pick a newer one in Council's dates when the council publishes it, or go back there to the days you typed."
     /** A one-off moves a collection at most this many days either way. */
     const val MOVE_MAX_DAYS = 14
     /** A bin's start date with no year is the nearest: up to half a year back counts as already started. */
@@ -481,10 +482,10 @@ object BinRules {
         return "${hit.second.name} ${CivilDate.shortLabel(day + toSat)} instead of ${CivilDate.shortLabel(day)}"
     }
 
-    /** The council sheet's foot line while every bin is typed: [COUNCIL], with his own Christmas collection as the example when there is one. */
+    /** The ⓘ's words on one-offs and the council's calendar while every bin is typed: [COUNCIL], with his own Christmas collection as the example when there is one. */
     fun councilLine(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String =
         christmasExample(bins, today, holidays)?.let {
-            "Typed by you. For a Christmas week, type a one-off, like “$it”. Or use the council's own bin calendar (.ics) from its bin-day page."
+            "For a Christmas week, add a one-off, like “$it”. $COUNCIL_HOW"
         } ?: COUNCIL
 
     /** A reminder minute he may pick: a quarter hour from 16:00 (Today's line) to 22:00. */

@@ -128,7 +128,7 @@ class BinCouncilTest {
             BinRules.collections(black, d(11, 1), d(1, 5, 2027), christmas))
         val v = bMac.view(christmas)
         assertEquals("Council dates · read Mon 2 Nov", v.councilLine)
-        assertEquals(BinRules.COUNCIL_IN_USE, v.footLine)
+        assertEquals(BinRules.COUNCIL_IN_USE, v.helpLine)
         assertEquals("Every other Tuesday · council dates", v.rows.first().line)
         // The council's one-offs don't crowd ONE-OFFS; the row says the move when it's next.
         assertTrue(v.oneOffs.isEmpty())

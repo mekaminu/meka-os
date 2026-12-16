@@ -173,9 +173,13 @@ object LifePageRules {
     /**
      * Words a page draws where they may wrap (the ⓘ's words, a card's empty line, a row's name, + Add's choices), with no
      * word, date or "·" left alone at a line's end (walk-through 2026-11-08, A14: "4 days ·", "Oct", "from AI" on the
-     * cover screen): [LoneWordGlue.measured]. Only for drawing; what is read out or compared keeps plain spaces.
+     * cover screen): [LoneWordGlue.measured], a paragraph at a time (week 8, A15: Car's ⓘ left "cleared." alone at the end
+     * of its second paragraph). Only for drawing; what is read out or compared keeps plain spaces.
      */
-    fun shown(text: String): String = LoneWordGlue.measured(text)
+    fun shown(text: String): String = text.split(PARAGRAPH).joinToString(PARAGRAPH) { LoneWordGlue.measured(it) }
+
+    /** The blank line between an ⓘ's paragraphs. */
+    const val PARAGRAPH = "\n\n"
 
     /** The longest last pair a tile's label holds together: the closed Fold's three tiles are about 12 letters wide. */
     const val TILE_PAIR_MAX = 11

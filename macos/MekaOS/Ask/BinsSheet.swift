@@ -14,7 +14,11 @@ import UniformTypeIdentifiers
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's choices and the ⓘ unfold on the expand spring;
 /// a row opens and closes with a cross-fade and slide from the trailing edge; the added line cross-fades over the
-/// summary (a refused line lit in the accent); Remove a tick. Reduce Motion: cross-fades.
+/// summary (a refused line in amber); Remove a tick. Reduce Motion: cross-fades.
+///
+/// Found and fixing, week 8, A15 (`BinsGold`, as the Fold's): the help is all behind the title's ⓘ, none open in a row's
+/// detail; + Add is the page's one gold thing and Use the council's dates the Council's dates detail's; the back link, a
+/// bin's next collection and Remove are in ink.
 struct BinsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -30,18 +34,23 @@ struct BinsSheet: View {
     @State private var open: String?
     @State private var showAll = false
 
+    private var gold: BinsGold { BinsGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
+
     var body: some View {
         let rules = BinsPageRules.shared
         let v = model.bins
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open, let v {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 rowDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = false } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(rules.YOURS).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -114,14 +123,14 @@ struct BinsSheet: View {
                 }
                 if let said {
                     Text(said.line).font(MekaType.caption)
-                        .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(said.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else if let line = said?.line ?? v.flatMap({ rules.headerLine(view: $0) }) {
             // Week 7 A15: the tiles are the numbers, said once; only what an add did says itself here.
             Text(line)
-                .font(MekaType.caption).foregroundStyle(said?.refused == true ? palette.accent : palette.textSecondary)
+                .font(MekaType.caption).foregroundStyle(said?.refused == true ? warning : palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -137,15 +146,13 @@ struct BinsSheet: View {
                 Text(bin.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Group {
                     Text(bin.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    if let note = bin.note { Text(note).font(MekaType.caption).foregroundStyle(palette.accent) }
+                    if let note = bin.note { Text(note).font(MekaType.body).foregroundStyle(palette.textPrimary) }
                 }
                 .accessibilityElement(children: .combine)
-                Text("To change its day, + Add it again with the same name.").font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 removeButton("Remove \(bin.name)") { model.removeBin(bin.id) }
             } else if let move = rules.oneOff(view: v, key: key) {
                 Text(move.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(move.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                Text("Remove it and the collection goes on its usual day again.").font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 removeButton("Remove the one-off for \(move.name), \(move.line)") { model.removeBinMove(move.id) }
             } else if key == rules.KEY_REMIND {
                 let minute = Int(v.remindMinute)
@@ -163,21 +170,17 @@ struct BinsSheet: View {
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.remindLine)
             } else if key == rules.KEY_COUNCIL {
                 Text(rules.COUNCIL).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
-                if let line = v.councilLine {
-                    Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                }
+                Text(rules.councilStatus(view: v)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 HStack(spacing: MekaSpace.xs) {
-                    Button(v.councilLine == nil ? "Use the council's dates…" : "Pick a newer calendar…") { chooseCalendar() }
-                        .accessibilityLabel("Use the council's dates: pick the bin calendar file from your council")
+                    pill(rules.councilAction(view: v) + "…", isGold: gold.councilIsGold(view: v)) { chooseCalendar() }
+                        .accessibilityLabel("\(rules.USE_COUNCIL): pick the bin calendar file from your council")
                     if v.councilLine != nil {
-                        Button("Use my own days") { Task { said = await model.useTypedBins() } }
+                        pill(rules.USE_OWN, isGold: false) { Task { said = await model.useTypedBins() } }
                     }
                 }
-                Text(v.footLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let said {
                     Text(said.line).font(MekaType.caption)
-                        .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(said.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -188,6 +191,17 @@ struct BinsSheet: View {
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+    }
+
+    /// One of the Council's dates detail's actions: filled in gold where it leads, else a raised pill in ink.
+    private func pill(_ label: String, isGold: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(MekaType.caption).lineLimit(1)
+                .foregroundStyle(isGold ? palette.onAccent : palette.textPrimary)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(Capsule().fill(isGold ? palette.accent : palette.surfaceRaised))
+        }
+        .buttonStyle(MekaPressStyle())
     }
 
     private func removeButton(_ label: String, _ action: @escaping () -> Void) -> some View {
@@ -241,9 +255,9 @@ struct BinsSheet: View {
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(lit ? (gold.CHOICE_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? ink(gold.CHOICE_IS_GOLD) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

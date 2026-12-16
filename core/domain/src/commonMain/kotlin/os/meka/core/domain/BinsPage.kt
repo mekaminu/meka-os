@@ -13,7 +13,18 @@ package os.meka.core.domain
  */
 object BinsPageRules {
     const val TITLE = "Bins"
-    const val INFO = "Each bin typed once with its day. Navilife reminds you the evening before, a day later after a bank holiday, and Today says it from 16:00. Everything stays on your devices; nothing is sent."
+    /** What the page does, and how a bin's day is changed (week 8, A15: once a sentence in a bin's sheet). */
+    const val INFO = "Each bin typed once with its day. Navilife reminds you the evening before, a day later after a bank holiday, and Today says it from 16:00. To change a bin's day, add it again with the same name."
+    /** Once a sentence in a one-off's sheet. */
+    const val INFO_ONE_OFF = "Remove a one-off and the collection goes back to its usual day."
+    const val INFO_PRIVACY = "Everything stays on your devices; nothing is sent."
+
+    /**
+     * All the page's help (week 8, A15: none open in a sheet, [BinsGold]): what it does, Christmas weeks with his own
+     * collection as the example and the council's calendar ([BinsView.helpLine]), and what is sent.
+     */
+    fun info(view: BinsView): String = "$INFO\n\n${view.helpLine} $INFO_ONE_OFF\n\n$INFO_PRIVACY"
+
     const val ADD_TITLE = "Add to Bins"
     const val YOURS = "Your bins"
     const val ONE_OFFS = "One-offs"
@@ -27,6 +38,15 @@ object BinsPageRules {
      * cut on every cover shot) and names what the row's own sheet offers, Use the council's dates, not another route.
      */
     const val OWN_DAYS = "Your own days. Tap here to use the council's dates."
+    /** The council sheet's one line while his own days are in use (with the council's, [BinsView.councilLine]). */
+    const val OWN_IN_USE = "Your bins go by the days you typed."
+    const val USE_COUNCIL = "Use the council's dates"
+    const val NEWER_CALENDAR = "Pick a newer calendar"
+    const val USE_OWN = "Use my own days"
+
+    fun councilStatus(view: BinsView): String = view.councilLine ?: OWN_IN_USE
+
+    fun councilAction(view: BinsView): String = if (view.councilLine == null) USE_COUNCIL else NEWER_CALENDAR
 
     /**
      * Walk-through 2026-11-22 A15: a blank page said it four ways (the summary "Nothing entered yet. Type each bin…",
@@ -96,7 +116,7 @@ object BinsPageRules {
     private fun soon(day: Long?, today: Long): Boolean = day != null && day - today in 0..1
 
     fun page(view: BinsView, today: Long): LifePageView {
-        if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
+        if (blank(view)) return LifePageView(TITLE, info(view), emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val dated = view.rows.filter { it.nextDay != null }
         val firstDay = dated.minOfOrNull { it.nextDay!! }
         val nextTile = if (firstDay != null) {
@@ -124,7 +144,7 @@ object BinsPageRules {
             PageRow(KEY_COUNCIL, COUNCIL, view.councilLine ?: OWN_DAYS, if (view.councilLine != null) "In use" else "", false),
         )
         return LifePageView(
-            TITLE, INFO,
+            TITLE, info(view),
             listOf(nextTile, countTile, oneOffTile),
             listOf(
                 LifePageRules.card(YOURS, YOURS, yours, empty = YOURS_EMPTY),
