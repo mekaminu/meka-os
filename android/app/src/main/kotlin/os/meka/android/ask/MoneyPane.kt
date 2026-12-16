@@ -162,6 +162,7 @@ import os.meka.core.domain.SpendingGold
 import os.meka.core.domain.MoneyAccountsGold
 import os.meka.core.domain.MoneyDataGold
 import os.meka.core.domain.MoneyMoreGold
+import os.meka.core.domain.MoneyBillsGold
 import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
 import os.meka.core.domain.TradingKestrelView
@@ -1272,7 +1273,8 @@ fun MoneyPane(
         onClose = { ownSheetId = null },
         onCap = { text -> ownRow?.let { o -> haptics.tick(); scope.launch { runCatching { core.capMoneyCategory(o.id, text) }.getOrNull()?.let(say) } } },
     )
-    MoneyDetailSheet(cardRow, title = { it.name }, tag = "money-card-sheet", done = MoneyCards.DONE, onClose = { cardSheetId = null }) { c ->
+    MoneyDetailSheet(cardRow, title = { it.name }, tag = "money-card-sheet", done = MoneyCards.DONE, onClose = { cardSheetId = null },
+        doneGold = MoneyBillsGold.DONE_IS_GOLD) { c ->
         CardDetails(c, said,
             onPaid = { scope.launch { runCatching { core.moneyCardPaid(c.id) }.getOrNull()?.let(say) } },
             onField = { field, text -> scope.launch { runCatching { core.moneyCardField(c.id, field, text) }.getOrNull()?.let(say) } },
@@ -1349,7 +1351,8 @@ fun MoneyPane(
         SheetSaid(said)
     }
     // Layout rules on Bills: a refund's sheet, its full line and Close it or the chase to copy (he sends it himself).
-    MoneyDetailSheet(refundOpen, title = { it.name }, tag = "money-refund-sheet", done = MoneyCards.DONE, onClose = { refundSheetId = null }) { r ->
+    MoneyDetailSheet(refundOpen, title = { it.name }, tag = "money-refund-sheet", done = MoneyCards.DONE, onClose = { refundSheetId = null },
+        doneGold = MoneyBillsGold.DONE_IS_GOLD) { r ->
         RefundCard(r, Modifier,
             onClose = { scope.launch { runCatching { core.moneyRefundClose(r.id) }.getOrNull()?.let(say) } },
             onCopy = { chase ->
@@ -1455,7 +1458,7 @@ fun MoneyPane(
         SheetSaid(said)
     }
     MoneyDetailSheet(paydayOpen, title = { it.head.lowercase().replaceFirstChar { ch -> ch.uppercase() } }, tag = "money-payday-sheet",
-        done = MoneyPayday.DONE, onClose = { paydaySheet = false }) { p ->
+        done = MoneyPayday.DONE, onClose = { paydaySheet = false }, doneGold = MoneyBillsGold.DONE_IS_GOLD) { p ->
         PaydayBlock(p, Modifier, withRows = MoneyTabs.paydayRows(v)) { text ->
             val id = p.account ?: return@PaydayBlock
             scope.launch { runCatching { core.moneyBalance(id, text) }.getOrNull()?.let(say) }
@@ -2400,7 +2403,8 @@ private fun RegularRow(r: MoneyRegularRow, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(r.merchant, style = MekaType.body, color = Meka.colors.textPrimary)
-            Text(moneyShown(r.line), style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary)
+            Text(moneyShown(r.line), style = MekaType.caption, color = billsWarning(r.lit),
+                modifier = Modifier.semantics { litGold = r.lit && MoneyBillsGold.WARNING_IS_GOLD })
         }
         Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
     }
@@ -2410,7 +2414,7 @@ private fun RegularRow(r: MoneyRegularRow, modifier: Modifier) {
 @Composable
 private fun RefundCard(r: MoneyRefundRow, modifier: Modifier, onClose: () -> Unit, onCopy: (String) -> Unit) {
     val reduced = Meka.reducedMotion
-    val c by animateColorAsState(if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-refund-${r.id}")
+    val c by animateColorAsState(billsWarning(r.lit), MekaMotion.appear(reduced), label = "money-refund-${r.id}")
     Column(
         modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -2418,18 +2422,18 @@ private fun RefundCard(r: MoneyRefundRow, modifier: Modifier, onClose: () -> Uni
         Column(Modifier.semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
             if (r.title != r.name) Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "money-refund-line-${r.id}") { l ->
-                Text(moneyShown(l), style = MekaType.caption, color = c)
+                Text(moneyShown(l), style = MekaType.caption, color = c, modifier = Modifier.semantics { litGold = r.lit && MoneyBillsGold.WARNING_IS_GOLD })
             }
         }
         if (r.state == MoneyRefunds.BACK) {
-            Text(MoneyRefunds.CLOSE, style = MekaType.caption, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClose).minTouch())
+            Text(MoneyRefunds.CLOSE, style = MekaType.caption, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
+                modifier = Modifier.semantics { litGold = MoneyBillsGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClose).minTouch())
         }
         r.chase?.let { chase ->
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Text(moneyShown(chase), style = MekaType.caption, color = Meka.colors.textSecondary)
-                Text(MoneyRefunds.COPY, style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onCopy(chase) }.minTouch())
+                Text(MoneyRefunds.COPY, style = MekaType.caption, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = MoneyBillsGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onCopy(chase) }.minTouch())
                 Text(moneyShown(MoneyRefunds.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
             }
         }
@@ -2438,7 +2442,7 @@ private fun RefundCard(r: MoneyRefundRow, modifier: Modifier, onClose: () -> Uni
 
 /**
  * Slice 7, in the card's sheet (Money review, Meka 2026-10-26 22:12: "collapse to one card row that opens a sheet"): due
- * (lit three days out) with Paid, the statement and minimum, the limit used, 0% ending and fees; then the fields typed off
+ * (amber three days out) with Paid, the statement and minimum, the limit used, 0% ending and fees; then the fields typed off
  * the statement, Charge card and Not a card, and the foot.
  */
 @Composable
@@ -2447,14 +2451,14 @@ private fun CardDetails(
 ) {
     val reduced = Meka.reducedMotion
     var texts by remember(c.id) { mutableStateOf(mapOf<String, String>()) }
-    val dueColor by animateColorAsState(if (c.dueLit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-card-due-${c.id}")
-    val useColor by animateColorAsState(if (c.useLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-card-use-${c.id}")
-    val promoColor by animateColorAsState(if (c.promoLit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-card-promo-${c.id}")
+    val dueColor by animateColorAsState(billsWarning(c.dueLit, Meka.colors.textPrimary), MekaMotion.appear(reduced), label = "money-card-due-${c.id}")
+    val useColor by animateColorAsState(billsWarning(c.useLit), MekaMotion.appear(reduced), label = "money-card-use-${c.id}")
+    val promoColor by animateColorAsState(billsWarning(c.promoLit), MekaMotion.appear(reduced), label = "money-card-promo-${c.id}")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(Modifier.semantics(mergeDescendants = true) { contentDescription = c.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(moneyShown(c.kindLine), style = MekaType.caption, color = Meka.colors.textTertiary)
             Crossfade(c.dueLine, animationSpec = MekaMotion.appear(reduced), label = "money-card-due-line-${c.id}") { l ->
-                Text(moneyShown(l), style = MekaType.body, color = dueColor)
+                Text(moneyShown(l), style = MekaType.body, color = dueColor, modifier = Modifier.semantics { litGold = c.dueLit && MoneyBillsGold.WARNING_IS_GOLD })
             }
             c.paidLine?.let { p -> Text(moneyShown(p), style = MekaType.caption, color = Meka.colors.textSecondary) }
             c.statementLine?.let { l ->
@@ -2464,16 +2468,16 @@ private fun CardDetails(
             }
             c.useLine?.let { l ->
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-card-use-line-${c.id}") { t ->
-                    Text(moneyShown(t), style = MekaType.caption, color = useColor)
+                    Text(moneyShown(t), style = MekaType.caption, color = useColor, modifier = Modifier.semantics { litGold = c.useLit && MoneyBillsGold.WARNING_IS_GOLD })
                 }
             }
-            c.promoLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = promoColor) }
-            c.feesLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.accent) }
+            c.promoLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = promoColor, modifier = Modifier.semantics { litGold = c.promoLit && MoneyBillsGold.WARNING_IS_GOLD }) }
+            c.feesLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = billsWarning(true), modifier = Modifier.semantics { litGold = MoneyBillsGold.WARNING_IS_GOLD }) }
         }
         if (c.canPay) {
-            Text(MoneyCards.PAID, style = MekaType.itemMeta, color = Meka.colors.accent,
+            Text(MoneyCards.PAID, style = MekaType.itemMeta, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                    .semantics { contentDescription = "Mark ${c.name}'s payment paid" }.minTouch().testTag("money-card-paid"))
+                    .semantics { contentDescription = "Mark ${c.name}'s payment paid"; litGold = MoneyBillsGold.LINK_IS_GOLD }.minTouch().testTag("money-card-paid"))
         }
         SheetSaid(said)
         c.fields.forEach { f ->
@@ -2489,11 +2493,11 @@ private fun CardDetails(
         // 48 dp tall target, so they read as the two switches they are rather than loose words under the fields.
         // Walk-through 2026-11-15 A20: drawn at the settings pills' 32 dp (they were ~23 dp), the word centred.
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            val chargeBg by animateColorAsState(if (c.charge) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "money-card-charge-bg-${c.id}")
-            val chargeFg by animateColorAsState(if (c.charge) Meka.colors.onAccent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-card-charge-fg-${c.id}")
+            val chargeBg by animateColorAsState(if (c.charge && MoneyBillsGold.SWITCH_IS_GOLD) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "money-card-charge-bg-${c.id}")
+            val chargeFg by animateColorAsState(when { !c.charge -> Meka.colors.textSecondary; MoneyBillsGold.SWITCH_IS_GOLD -> Meka.colors.onAccent; else -> Meka.colors.textPrimary }, MekaMotion.appear(reduced), label = "money-card-charge-fg-${c.id}")
             CardSheetPill(MoneyCards.CHARGE_SWITCH + if (c.charge) " ✓" else "", c.charge, chargeBg, chargeFg,
                 Modifier.clickable(role = Role.Switch) { onKind(true, !c.charge) }.testTag("money-card-charge")
-                    .semantics { stateDescription = if (c.charge) "On" else "Off" })
+                    .semantics { stateDescription = if (c.charge) "On" else "Off"; litGold = c.charge && MoneyBillsGold.SWITCH_IS_GOLD })
             CardSheetPill(MoneyCards.NOT_CARD, false, Meka.colors.surfaceRaised, Meka.colors.textSecondary,
                 Modifier.clickable(role = Role.Button) { onKind(false, false) }.testTag("money-card-not-card"))
         }
@@ -2504,11 +2508,11 @@ private fun CardDetails(
 /**
  * Walk-through 2026-11-15 A20: one of the card sheet's two pills, drawn [DonePillSpec.HEIGHT_DP] (32 dp) high like every
  * settings pill inside the whole 48 dp target [tap] makes (its clickable and tag), the word centred. The drawn pill
- * carries `touch-pill` so the shots measure it; an off pill has Light's 1 dp edge.
+ * carries `touch-pill` so the shots measure it; an off pill has Light's 1 dp edge, a lit one a ring in the strong ink.
  */
 @Composable
 private fun CardSheetPill(label: String, lit: Boolean, fill: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, tap: Modifier) {
-    val edge = if (lit) null else LightInk.pillEdge(Meka.colors, Meka.theme.isDark)
+    val edge = when { !lit -> LightInk.pillEdge(Meka.colors, Meka.theme.isDark); MoneyBillsGold.SWITCH_IS_GOLD -> null; else -> Meka.colors.textPrimary }
     Box(
         Modifier.clip(RoundedCornerShape(MekaRadius.pill)).then(tap)
             .sizeIn(minWidth = MekaSpace.touch, minHeight = MekaSpace.touch),
@@ -2572,9 +2576,9 @@ private fun PaydayBlock(p: MoneyPaydayView, modifier: Modifier, withRows: Boolea
             Field(MoneyPayday.BALANCE_HINT, value = balance, onValue = { balance = it }) { balance = ""; onBalance(it) }
         }
         p.safe?.let { s ->
-            val c by animateColorAsState(if (p.safeLit) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-safe")
+            val c by animateColorAsState(billsWarning(p.safeLit, Meka.colors.textPrimary), MekaMotion.appear(reduced), label = "money-safe")
             Crossfade(s, animationSpec = MekaMotion.appear(reduced), label = "money-safe-line") { t ->
-                Text(t, style = MekaType.body, color = c)
+                Text(t, style = MekaType.body, color = c, modifier = Modifier.semantics { litGold = p.safeLit && MoneyBillsGold.WARNING_IS_GOLD }.testTag("money-payday-safe"))
             }
         }
         Text(moneyShown(p.foot), style = MekaType.caption, color = Meka.colors.textTertiary)

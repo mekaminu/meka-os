@@ -42,6 +42,12 @@ extension MekaPalette {
         return MoneyAccountsGold.shared.WARNING_IS_GOLD ? accent : money3
     }
 
+    /// Bills and its popovers (week 8, A15, core `MoneyBillsGold`): what needs a look in Money's amber, never gold.
+    func billsWarning(_ lit: Bool, quiet: Color? = nil) -> Color {
+        if !lit { return quiet ?? textSecondary }
+        return MoneyBillsGold.shared.WARNING_IS_GOLD ? accent : money3
+    }
+
     /// The More sheets and a cap's bar (week 8, A15, core `MoneyMoreGold`): what needs a look in Money's amber, never gold.
     func moreWarning(_ lit: Bool, quiet: Color? = nil) -> Color {
         if !lit { return quiet ?? textSecondary }

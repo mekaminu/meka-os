@@ -120,6 +120,24 @@ object ScreenShots {
         if (count(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)) == 0) fail("$name: nothing else on Goals was checked for gold")
     }
 
+    /** Week 8, A15 (core MoneyBillsGold): nothing on Money's Bills says it's gold but the paid bar; at least [inInk] things say they're not. */
+    fun assertBillsGold(compose: ComposeContentTestRule, name: String, inInk: Int = 0) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val beside = marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }.filter { it != "money-bills-bar" }
+        if (beside.isNotEmpty()) fail("$name: gold on Bills beside the paid bar: $beside")
+        if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things on Bills checked for gold, not $inInk")
+    }
+
+    /** Week 8, A15 (core MoneyBillsGold): Done is the one gold thing on a Bills sheet ([sheet]); at least [inInk] other things on it say they're not. */
+    fun assertBillsSheetGold(compose: ComposeContentTestRule, name: String, sheet: String, inInk: Int = 0) {
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold) and hasAnyAncestor(hasTestTag(sheet)), useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        val gold = marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }
+        if (gold != listOf("$sheet-done")) fail("$name: gold on the sheet is $gold, not Done alone")
+        if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things beside Done checked for gold, not $inInk")
+    }
+
     /** Whether a blank page's empty card (with its one button) is on screen. */
     fun emptyCardShown(compose: ComposeContentTestRule): Boolean {
         fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size

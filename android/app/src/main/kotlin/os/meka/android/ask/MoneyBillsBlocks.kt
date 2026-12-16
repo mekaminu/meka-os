@@ -60,6 +60,7 @@ import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.minTouch
 import os.meka.core.domain.MoneyBillRow
 import os.meka.core.domain.MoneyColumns
+import os.meka.core.domain.MoneyBillsGold
 import os.meka.core.domain.MoneyBillsView
 import os.meka.core.domain.MoneyCardBrief
 import os.meka.core.domain.MoneyPaydayBrief
@@ -72,6 +73,8 @@ import os.meka.core.domain.MoneyRefunds
  * bills already paid and the line under it; then each bill of the month by date (a month/day block, the name and what
  * it is, the amount), the ones still to come first and the paid ones greyed. Everything it says is the core's
  * `MoneyBillsView`; this only draws it.
+ *
+ * The bar is the tab's one gold thing (week 8, A15, core [MoneyBillsGold]); what needs a look is amber, the rest ink.
  *
  * Motion: the card and rows appear with the screen's stagger; the bar grows to its length (snaps with reduced motion);
  * the big number cross-fades when it changes.
@@ -97,8 +100,9 @@ internal fun MoneyBillsCard(b: MoneyBillsView, modifier: Modifier = Modifier) {
             Text(moneyShown(b.count), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xxs))
         }
         if (b.paidLine != null) {
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)) {
-                Box(Modifier.fillMaxWidth(bar.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
+                .semantics { litGold = MoneyBillsGold.BAR_IS_GOLD }.testTag("money-bills-bar")) {
+                Box(Modifier.fillMaxWidth(bar.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(spendInk(MoneyBillsGold.BAR_IS_GOLD)))
             }
             // Money review item 9: the paid line in the head's secondary grey (as the mockup), was the dim tertiary.
             Text(moneyShown(b.paidLine!!), style = MekaType.caption, color = Meka.colors.textSecondary)
@@ -106,13 +110,17 @@ internal fun MoneyBillsCard(b: MoneyBillsView, modifier: Modifier = Modifier) {
     }
 }
 
+/** Bills and its sheets (week 8, A15, [MoneyBillsGold]): what needs a look in Money's amber, never gold; else [quiet]. */
+@Composable
+internal fun billsWarning(lit: Boolean, quiet: Color = Meka.colors.textSecondary) =
+    when { !lit -> quiet; MoneyBillsGold.WARNING_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.money3 }
+
 /** One bill: the month and day stacked in a 44 dp block, the name and what it is, the amount; a paid one greyed. */
 @Composable
 internal fun MoneyBillRowView(r: MoneyBillRow, modifier: Modifier = Modifier) {
     val sub = when {
         r.paid -> Meka.colors.success
-        r.subLit -> Meka.colors.accent
-        else -> Meka.colors.textSecondary
+        else -> billsWarning(r.subLit)
     }
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = r.spoken }
@@ -126,7 +134,8 @@ internal fun MoneyBillRowView(r: MoneyBillRow, modifier: Modifier = Modifier) {
         }
         Column(Modifier.weight(1f)) {
             Text(r.title, style = MekaType.taskTitle, color = if (r.paid) Meka.colors.textSecondary else Meka.colors.textPrimary, maxLines = 1)
-            Text(r.sub, style = MekaType.caption, color = sub, maxLines = 1)
+            Text(r.sub, style = MekaType.caption, color = sub, maxLines = 1,
+                modifier = Modifier.semantics { litGold = !r.paid && r.subLit && MoneyBillsGold.WARNING_IS_GOLD })
         }
         Text(r.amount, style = MekaType.metaStrong, color = if (r.paid) Meka.colors.textTertiary else Meka.colors.textPrimary)
     }
@@ -135,7 +144,7 @@ internal fun MoneyBillRowView(r: MoneyBillRow, modifier: Modifier = Modifier) {
 /**
  * Money review (Meka 2026-10-26 22:12, Bills: "remove the inline forms"): his cards as one card of one-line rows, "Amex
  * Platinum · Due Fri 30 Oct · in 3 days" with the statement on the right (or "Add its due day"), each opening the card's
- * sheet. A lit line (due soon, near the limit, 0% ending, a fee) wears the accent.
+ * sheet. A lit line (due soon, near the limit, 0% ending, a fee) is amber.
  */
 @Composable
 internal fun MoneyCardsBriefCard(rows: List<MoneyCardBrief>, modifier: Modifier = Modifier, onOpen: (String) -> Unit) {
@@ -155,7 +164,8 @@ internal fun MoneyCardsBriefCard(rows: List<MoneyCardBrief>, modifier: Modifier 
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MekaType.taskTitle, color = Meka.colors.textPrimary, maxLines = 1)
                     Crossfade(r.line, animationSpec = MekaMotion.appear(reduced), label = "money-card-brief-${r.id}") { l ->
-                        Text(l, style = MekaType.caption, color = if (r.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1)
+                        Text(l, style = MekaType.caption, color = billsWarning(r.lit), maxLines = 1,
+                            modifier = Modifier.semantics { litGold = r.lit && MoneyBillsGold.WARNING_IS_GOLD })
                     }
                 }
                 r.amount?.let { a -> Text(a, style = MekaType.metaStrong, color = Meka.colors.textPrimary) }
@@ -183,7 +193,8 @@ internal fun MoneyPaydayRow(b: MoneyPaydayBrief, modifier: Modifier = Modifier, 
             }
             b.line?.let { l ->
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-payday-brief") { t ->
-                    Text(t, style = MekaType.caption, color = if (b.lit) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 2)
+                    Text(t, style = MekaType.caption, color = billsWarning(b.lit), maxLines = 2,
+                        modifier = Modifier.semantics { litGold = b.lit && MoneyBillsGold.WARNING_IS_GOLD })
                 }
             }
         }
@@ -292,8 +303,8 @@ internal fun MoneyBillsListCard(rows: List<MoneyBillRow>, more: String?, modifie
     MoneyCard(modifier, tag = "money-bills-list") {
         rows.forEach { r -> MoneyBillRowView(r) }
         more?.let { l ->
-            Text(l, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+            Text(l, style = MekaType.itemMeta, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
+                modifier = Modifier.semantics { litGold = MoneyBillsGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
                     .minTouch().testTag("money-bills-more"))
         }
     }
@@ -301,7 +312,7 @@ internal fun MoneyBillsListCard(rows: List<MoneyBillRow>, more: String?, modifie
 
 /**
  * Layout rules on Bills: refunds on the way as compact one-line rows in one card (what · its state · ›), a late one's
- * state in the accent; three then "2 more ›". A tap opens the refund's sheet (Close it, or the chase to copy).
+ * state in amber; three then "2 more ›". A tap opens the refund's sheet (Close it, or the chase to copy).
  */
 @Composable
 internal fun MoneyRefundsCard(
@@ -322,9 +333,9 @@ internal fun MoneyRefundsCard(
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MekaType.taskTitle, color = Meka.colors.textPrimary, maxLines = 2)
                     Crossfade(r.brief, animationSpec = MekaMotion.appear(reduced), label = "money-refund-brief-${r.id}") { b ->
-                        Text(b, style = MekaType.caption, maxLines = 1, modifier = Modifier.testTag("money-refund-brief-${r.id}"),
+                        Text(b, style = MekaType.caption, maxLines = 1, modifier = Modifier.semantics { litGold = r.lit && MoneyBillsGold.WARNING_IS_GOLD }.testTag("money-refund-brief-${r.id}"),
                             color = when {
-                                r.lit -> Meka.colors.accent
+                                r.lit -> billsWarning(true)
                                 r.state == MoneyRefunds.BACK -> Meka.colors.success
                                 else -> Meka.colors.textSecondary
                             })
@@ -334,8 +345,8 @@ internal fun MoneyRefundsCard(
             }
         }
         more?.let { l ->
-            Text(l, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
+            Text(l, style = MekaType.itemMeta, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
+                modifier = Modifier.semantics { litGold = MoneyBillsGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onMore)
                     .minTouch().testTag("money-refunds-more"))
         }
     }

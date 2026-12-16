@@ -161,6 +161,7 @@ class MoneyBillsTidyScreensTest {
         scrollTo("money-cards-card")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-bills-tidy"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-tidy")
+        ScreenShots.assertBillsGold(compose, "cover-dark-bills-tidy", inInk = 2)
         assertTrue(showsText(MoneyCards.ADD_DETAILS), "the card's row doesn't say \"${MoneyCards.ADD_DETAILS}\"")
         // No form on the page: the card's fields and the balance field wait in their sheets.
         if (showsText(MoneyPayday.BALANCE_HINT)) fail("the balance field sits open on Bills")
@@ -174,6 +175,7 @@ class MoneyBillsTidyScreensTest {
         assertTrue(showsText("Statement balance, e.g."), "the card's sheet has no fields")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet")
+        ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet", "money-card-sheet", inInk = 2)
         // Walk-through 2026-12-13 A7: the heading sits above the form and Done whole at the sheet's foot, on screen,
         // with only the form between them scrolling; no placeholder takes a second line.
         run {
@@ -215,8 +217,32 @@ class MoneyBillsTidyScreensTest {
             scrollTo("money-payday-row")
             tap("money-payday-row")
             assertTrue(shows("money-payday-sheet"), "Until payday's sheet didn't open")
+            ScreenShots.assertBillsSheetGold(compose, "Until payday's sheet", "money-payday-sheet")
             tap("money-payday-sheet-done")
         }
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun aCardDueSoonIsAmberAndDoneIsItsSheetsOneGoldThing() {
+        // Week 8, A15: due in two days, with Paid and Charge card on: the warning is amber, Paid and the switch in ink.
+        val core = open()
+        val id = (core.moneyView.value.cards ?: fail("no cards view with a card marked")).rows.first { it.name == "Platinum Card" }.id
+        runBlocking {
+            check(!core.moneyCardField(id, MoneyCards.DUE, "23rd").refused)
+            check(!core.moneyCardKind(id, card = true, charge = true).refused)
+            core.tick()
+        }
+        settle()
+        val card = core.moneyView.value.cards!!.rows.first { it.id == id }
+        assertTrue(card.dueLit && card.canPay && card.charge, "the card isn't a charge card due soon: ${card.dueLine}")
+        pick(MoneyTab.BILLS)
+        scrollTo("money-cards-card")
+        ScreenShots.assertBillsGold(compose, "Bills with a card due soon", inInk = 2)
+        tap("money-card-$id")
+        assertTrue(shows("money-card-paid"), "the card's sheet has no Paid")
+        ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet-due", "money-card-sheet", inInk = 3)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet-due"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet-due")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

@@ -153,6 +153,7 @@ class MoneyBillsLayoutScreensTest {
         scrollTo("money-refunds-card")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-bills-layout"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-layout")
+        ScreenShots.assertBillsGold(compose, "cover-dark-bills-layout", inInk = 4)
         // Three compact rows, then "1 more ›"; the chase and the note live in the sheet.
         assertTrue(showsText("Waiting · since today"), "a refund row should say its state in a few words")
         if (showsText(MoneyRefunds.NOTE)) fail("the chase note sits on the page")
@@ -169,6 +170,7 @@ class MoneyBillsLayoutScreensTest {
         tap("money-refund-${rf.rows.first().id}")
         assertTrue(shows("money-refund-sheet"), "a refund's row should open its sheet")
         assertTrue(showsText("Not in your statements yet"), "the sheet says the full line")
+        ScreenShots.assertBillsSheetGold(compose, "a refund's sheet", "money-refund-sheet", inInk = 1)
         tap("money-refund-sheet-done")
         if (shows("money-refund-sheet")) fail("Done didn't close the refund's sheet")
 
@@ -186,5 +188,7 @@ class MoneyBillsLayoutScreensTest {
         pick(MoneyTab.BILLS)
         assertTrue(shows("money-bills-list") || shows("money-refunds-card"))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "inner-dark-bills-layout"))
+        ScreenShots.assertBillsGold(compose, "inner-dark-bills-layout", inInk = 4)
+        assertTrue(shows("money-bills-bar"), "no bar of the month's bills already paid")
     }
 }

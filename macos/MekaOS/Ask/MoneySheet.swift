@@ -402,7 +402,7 @@ struct MoneySheet: View {
                         }
                         if let more = MoneyBills.shared.allLabel(rows: Int32(b.rows.count), open: allBills) {
                             Button(more) { MekaHaptics.tick(); allBills.toggle() }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
                         }
                     }
                     .moneyCard(palette)
@@ -423,7 +423,7 @@ struct MoneySheet: View {
                     }
                     if let more = MoneyRefunds.shared.moreLabel(rows: Int32(r.rows.count), open: allRefunds) {
                         Button(more) { MekaHaptics.tick(); allRefunds.toggle() }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
                     }
                 }
                 .moneyCard(palette)
@@ -620,7 +620,7 @@ struct MoneySheet: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(b.title).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1).contentTransition(.opacity)
                         if let l = b.line {
-                            Text(l).font(MekaType.caption).foregroundStyle(b.lit ? palette.accent : palette.textSecondary)
+                            Text(l).font(MekaType.caption).foregroundStyle(palette.billsWarning(b.lit))
                                 .lineLimit(2).contentTransition(.opacity)
                         }
                     }
@@ -686,7 +686,7 @@ struct MoneySheet: View {
                     }
             }
             if let s = p.safe {
-                Text(s).font(MekaType.body).foregroundStyle(p.safeLit ? palette.accent : palette.textPrimary).contentTransition(.opacity)
+                Text(s).font(MekaType.body).foregroundStyle(palette.billsWarning(p.safeLit, quiet: palette.textPrimary)).contentTransition(.opacity)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(p.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
@@ -710,7 +710,7 @@ struct MoneySheet: View {
                         HStack(spacing: MekaSpace.m) {
                             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                                 Text(b.name).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
-                                Text(b.line).font(MekaType.caption).foregroundStyle(b.lit ? palette.accent : palette.textSecondary)
+                                Text(b.line).font(MekaType.caption).foregroundStyle(palette.billsWarning(b.lit))
                                     .lineLimit(1).contentTransition(.opacity)
                             }
                             Spacer()
@@ -770,12 +770,12 @@ struct MoneySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(c.kindLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(c.dueLine).font(MekaType.body).foregroundStyle(c.dueLit ? palette.accent : palette.textPrimary).contentTransition(.opacity)
+                Text(c.dueLine).font(MekaType.body).foregroundStyle(palette.billsWarning(c.dueLit, quiet: palette.textPrimary)).contentTransition(.opacity)
                 if let p = c.paidLine { Text(p).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                 if let s = c.statementLine { Text(s).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
-                if let u = c.useLine { Text(u).font(MekaType.caption).foregroundStyle(c.useLit ? palette.accent : palette.textSecondary) }
-                if let p = c.promoLine { Text(p).font(MekaType.caption).foregroundStyle(c.promoLit ? palette.accent : palette.textSecondary) }
-                if let f = c.feesLine { Text(f).font(MekaType.caption).foregroundStyle(palette.accent).fixedSize(horizontal: false, vertical: true) }
+                if let u = c.useLine { Text(u).font(MekaType.caption).foregroundStyle(palette.billsWarning(c.useLit)) }
+                if let p = c.promoLine { Text(p).font(MekaType.caption).foregroundStyle(palette.billsWarning(c.promoLit)) }
+                if let f = c.feesLine { Text(f).font(MekaType.caption).foregroundStyle(palette.billsWarning(true)).fixedSize(horizontal: false, vertical: true) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(c.spoken)
@@ -784,7 +784,7 @@ struct MoneySheet: View {
                     let id = c.id
                     Task { said = await model.moneyCardPaid(accountId: id) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
             }
             ForEach(c.fields, id: \.key) { f in cardField(cardId: c.id, f) }
             HStack(spacing: MekaSpace.xs) {
@@ -793,10 +793,11 @@ struct MoneySheet: View {
                     let charge = !c.charge
                     Task { said = await model.moneyCardKind(accountId: id, card: true, charge: charge) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(c.charge ? palette.onAccent : palette.textSecondary)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(!c.charge ? palette.textSecondary : MoneyBillsGold.shared.SWITCH_IS_GOLD ? palette.onAccent : palette.textPrimary)
                 // Walk-through A32: Charge card and Not a card are pills (lit while it's a charge card), not loose words.
                 .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                .background(c.charge ? palette.accent : palette.surfaceRaised, in: Capsule())
+                .background(c.charge && MoneyBillsGold.shared.SWITCH_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(c.charge && !MoneyBillsGold.shared.SWITCH_IS_GOLD ? palette.textPrimary : Color.clear, lineWidth: 1))
                 .accessibilityValue(c.charge ? "On" : "Off")
                 Button(MoneyCards.shared.NOT_CARD) {
                     let id = c.id
@@ -1873,7 +1874,7 @@ struct MoneySheet: View {
         .animation(MekaMotion.expand(reduced: reduceMotion), value: makingCategory)
     }
 
-    /// Layout rules on Bills: one refund as a compact row (what · its state · ›), a late one's state in brass; a click
+    /// Layout rules on Bills: one refund as a compact row (what · its state · ›), a late one's state in amber; a click
     /// opens its popover with the full line, Close it or the chase to copy, and the statements' note when they're old.
     private func refundRow(_ r: MoneyRefundRow, foot: String?) -> some View {
         let id = r.id
@@ -1883,7 +1884,7 @@ struct MoneySheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(r.name).font(MekaType.taskTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
                     Text(r.brief).font(MekaType.caption).lineLimit(1).contentTransition(.opacity)
-                        .foregroundStyle(r.lit ? palette.accent : (r.state == MoneyRefunds.shared.BACK ? palette.success : palette.textSecondary))
+                        .foregroundStyle(r.lit ? palette.billsWarning(true) : (r.state == MoneyRefunds.shared.BACK ? palette.success : palette.textSecondary))
                 }
                 Spacer(minLength: MekaSpace.xs)
                 Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary)
@@ -1910,7 +1911,7 @@ struct MoneySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(r.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                Text(r.line).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                Text(r.line).font(MekaType.caption).foregroundStyle(palette.billsWarning(r.lit))
                     .contentTransition(.opacity)
             }
             .accessibilityElement(children: .combine)
@@ -1920,7 +1921,7 @@ struct MoneySheet: View {
                     let id = r.id
                     Task { said = await model.moneyRefundClose(waitingId: id) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
             }
             if let chase = r.chase {
                 Text(chase).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -1932,7 +1933,7 @@ struct MoneySheet: View {
                     let id = r.id
                     Task { said = await model.moneyRefundChased(waitingId: id) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
                 Text(MoneyRefunds.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
         }
@@ -1946,7 +1947,7 @@ struct MoneySheet: View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
                 Text(r.merchant).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                Text(r.line).font(MekaType.caption).foregroundStyle(r.lit ? palette.accent : palette.textSecondary)
+                Text(r.line).font(MekaType.caption).foregroundStyle(palette.billsWarning(r.lit))
             }
             Spacer()
             Text(r.amount).font(MekaType.body).foregroundStyle(palette.textPrimary)

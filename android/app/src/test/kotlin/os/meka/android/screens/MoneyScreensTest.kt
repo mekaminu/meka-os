@@ -235,6 +235,8 @@ class MoneyScreensTest {
                 .fetchSemanticsNodes().map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: "unnamed" }
             if (gold.isNotEmpty()) fail("$name: gold on Accounts is $gold, not nothing")
         }
+        // Week 8, A15: the bar of the month's bills already paid is Bills' one gold thing.
+        if (tab == MoneyTab.BILLS) ScreenShots.assertBillsGold(compose, name)
         if (tab == MoneyTab.ACCOUNTS && fill == Fill.MANY) {
             val said = compose.onAllNodesWithText(os.meka.core.domain.MoneyWorthOther.TITLE, useUnmergedTree = true).fetchSemanticsNodes().size
             if (said > 1) fail("$name: \"${os.meka.core.domain.MoneyWorthOther.TITLE}\" shows $said times")

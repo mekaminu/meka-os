@@ -6,6 +6,8 @@ import SwiftUI
 /// bill of the month by date, the ones still to come first and the paid ones greyed. Everything it says is the core's
 /// `MoneyBillsView`; these views only draw it.
 ///
+/// The bar is the tab's one gold thing (week 8, A15, core `MoneyBillsGold`); what needs a look is amber, the rest ink.
+///
 /// Motion: the bar grows to its length (snaps with Reduce Motion); the big number cross-fades when it changes.
 struct MoneyBillsCardView: View {
     let bills: MoneyBillsView
@@ -24,7 +26,7 @@ struct MoneyBillsCardView: View {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(palette.surface)
-                        Capsule().fill(palette.accent).frame(width: g.size.width * min(max(shown, 0), 1))
+                        Capsule().fill(palette.spendInk(MoneyBillsGold.shared.BAR_IS_GOLD)).frame(width: g.size.width * min(max(shown, 0), 1))
                     }
                 }
                 .frame(height: 6)
@@ -71,7 +73,6 @@ struct MoneyBillRowView: View {
 
     private var subColor: Color {
         if row.paid { return palette.success }
-        if row.subLit { return palette.accent }
-        return palette.textSecondary
+        return palette.billsWarning(row.subLit)
     }
 }

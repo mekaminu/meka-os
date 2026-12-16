@@ -5726,6 +5726,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyAccountsGold.shared.anyGoldBesideLead())
         XCTAssertFalse(MoneyAccountsGold.shared.openBankIsGold(b: nil))
         XCTAssertTrue(MoneyAccountsGold.shared.SHEET_DONE_IS_GOLD)
+        // Found and fixing, week 8, A15: Bills keeps gold to the paid bar, its popovers' warnings in amber.
+        XCTAssertTrue(MoneyBillsGold.shared.BAR_IS_GOLD)
+        XCTAssertFalse(MoneyBillsGold.shared.anyGoldBesideLead())
         // Found and fixing, week 8, A15: the side hustle's, shared costs' and Edit category's sheets keep gold to Done or Save.
         XCTAssertFalse(MoneyMoreGold.shared.anyGoldBesideLead())
         XCTAssertTrue(MoneyMoreGold.shared.saveIsGold(name: "Treats"))
