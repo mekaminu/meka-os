@@ -469,6 +469,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/recovery/cover-dark-by-hand-confirm.png](docs/screens/fold/recovery/cover-dark-by-hand-confirm.png)
 - [fold/recovery/cover-dark-by-hand-words.png](docs/screens/fold/recovery/cover-dark-by-hand-words.png)
 - [fold/recovery/cover-dark-empty.png](docs/screens/fold/recovery/cover-dark-empty.png)
+- [fold/recovery/cover-dark-help.png](docs/screens/fold/recovery/cover-dark-help.png)
+- [fold/recovery/cover-dark-mismatch.png](docs/screens/fold/recovery/cover-dark-mismatch.png)
 - [fold/recovery/cover-dark-not-connected.png](docs/screens/fold/recovery/cover-dark-not-connected.png)
 - [fold/recovery/cover-dark-one.png](docs/screens/fold/recovery/cover-dark-one.png)
 - [fold/recovery/cover-dark-used.png](docs/screens/fold/recovery/cover-dark-used.png)
