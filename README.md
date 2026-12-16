@@ -314,6 +314,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/cover-dark-own-category-delete.png](docs/screens/fold/money/cover-dark-own-category-delete.png)
 - [fold/money/cover-dark-own-category-look.png](docs/screens/fold/money/cover-dark-own-category-look.png)
 - [fold/money/cover-dark-own-category.png](docs/screens/fold/money/cover-dark-own-category.png)
+- [fold/money/cover-dark-payment-sheet-marked.png](docs/screens/fold/money/cover-dark-payment-sheet-marked.png)
 - [fold/money/cover-dark-payment-sheet.png](docs/screens/fold/money/cover-dark-payment-sheet.png)
 - [fold/money/cover-dark-plan-more-coffee-idea.png](docs/screens/fold/money/cover-dark-plan-more-coffee-idea.png)
 - [fold/money/cover-dark-plan-more-coffee.png](docs/screens/fold/money/cover-dark-plan-more-coffee.png)
