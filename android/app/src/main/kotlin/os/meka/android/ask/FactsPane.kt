@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -45,6 +46,7 @@ import os.meka.android.shell.SharedMotion
 import os.meka.android.work.LiveReplies
 import os.meka.core.domain.FactAdded
 import os.meka.core.domain.FactRules
+import os.meka.core.domain.FactsGold
 import os.meka.core.domain.FactsPageRules
 import os.meka.core.facade.MekaCore
 
@@ -60,11 +62,14 @@ const val FACTS_ALL_SHEET_TAG = "facts-all-sheet"
  * card a group (Sizes, Health and care, Car, Home and utilities, Family and school, Other; five rows each, See all for
  * the rest). A fact's row opens its sheet with the fact whole, a field to change it, Copy (the fact alone on the
  * clipboard), Keep from AI / Let Navilife use it and Remove. A line holding a password, PIN or card, bank or ID number
- * is turned away: the line under the field says why, lit in the accent, and the words stay to fix.
+ * is turned away: the line under the field says why in amber, and the words stay to fix.
+ *
+ * Week 8, A15 (core [FactsGold]): the help is all behind the title's ⓘ, none at the foot of the page. + Add is the page's one
+ * gold thing and Copy a fact's sheet's; Close, the kind picked, "Kept from AI", Keep from AI and Remove are in ink.
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); the answer line cross-fades and blends to the accent when refused (tick haptic; an add or a Copy a
+ * (LifePageParts); the answer line cross-fades and blends to amber when refused (tick haptic; an add or a Copy a
  * light haptic); a fact and its "Kept from AI" cross-fade as they change. Reduced motion: cross-fades.
  */
 @Composable
@@ -85,7 +90,7 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "facts-said",
+        if (said?.refused == true) factsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "facts-said",
     )
     fun add(text: String, keptFromAi: Boolean, onDone: () -> Unit) {
         scope.launch {
@@ -102,8 +107,8 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = factsInk(FactsGold.CLOSE_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = FactsGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -146,16 +151,10 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                     )
                 }
             }
-            if (FactsPageRules.showsNote(v)) {
-                item(key = "note") {
-                    Text(FactRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-                }
-            }
         }
         // + Add: a fact, or one kept from the AI, then one typed line.
-        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {
-            AddChoiceRows(page.addChoices, addChosen) { c -> haptics.tick(); said = null; addChosen = c.key }
+        LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = FactsGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
+            AddChoiceRows(page.addChoices, addChosen, chosenIsGold = FactsGold.CHOICE_IS_GOLD) { c -> haptics.tick(); said = null; addChosen = c.key }
             addChosen?.let { choice ->
                 Field(
                     FactsPageRules.hint(choice), value = addText, onValue = { addText = it },
@@ -167,7 +166,7 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
         // See all: every fact of one group; a tap opens its sheet.
         val all = allCard
         val allTitle = page.cards.firstOrNull { it.key == all }?.title ?: FactsPageRules.TITLE
-        LifeSheet(all != null, allTitle, FACTS_ALL_SHEET_TAG, onClose = { allCard = null }) {
+        LifeSheet(all != null, allTitle, FACTS_ALL_SHEET_TAG, closeIsGold = FactsGold.CLOSE_IS_GOLD, onClose = { allCard = null }) {
             if (all != null) FactsPageRules.allRows(v, all).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
@@ -183,7 +182,7 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
         // A fact's sheet: its group and the fact whole, a field to change it, Copy, Keep from AI, Remove.
         val openKey = rowKey
         val row = openKey?.let { FactsPageRules.fact(v, it) }
-        LifeSheet(openKey != null, row?.label ?: FactsPageRules.TITLE, FACTS_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(openKey != null, row?.label ?: FactsPageRules.TITLE, FACTS_ROW_SHEET_TAG, closeIsGold = FactsGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (row == null) {
                 if (openKey != null) Text(FactsPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
@@ -193,7 +192,10 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                         modifier = Modifier.semantics { contentDescription = row.spoken })
                 }
                 Crossfade(row.aiLine, animationSpec = MekaMotion.appear(reduced), label = "fact-ai") { l ->
-                    l?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                    l?.let {
+                        Text(it, style = MekaType.caption, color = if (FactsGold.KEPT_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
+                            modifier = Modifier.semantics { litGold = FactsGold.KEPT_IS_GOLD })
+                    }
                 }
                 Field(FactsPageRules.CHANGE_HINT, value = changeText, onValue = { changeText = it }, keep = true) { typed ->
                     FactsPageRules.changeText(row, typed)?.let { text -> add(text, keptFromAi = false) { changeText = "" } }
@@ -202,16 +204,16 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    SheetWord(FactRules.COPY_BUTTON, Meka.colors.accent, row.copySpoken) {
+                    SheetWord(FactRules.COPY_BUTTON, FactsGold.COPY_IS_GOLD, row.copySpoken) {
                         haptics.light()
                         LiveReplies.copyText(context, row.copyText, label = "Navilife fact")
                         said = FactAdded(FactRules.copiedLine(row), refused = false)
                     }
-                    SheetWord(row.aiButton, Meka.colors.textTertiary, "${row.aiButton}: ${row.label}") {
+                    SheetWord(row.aiButton, FactsGold.OTHER_ACTION_IS_GOLD, "${row.aiButton}: ${row.label}") {
                         haptics.tick()
                         scope.launch { runCatching { core.setFactAi(row.id, use = row.keptFromAi) } }
                     }
-                    SheetWord("Remove", Meka.colors.textTertiary, "Remove ${row.label}") {
+                    SheetWord("Remove", FactsGold.OTHER_ACTION_IS_GOLD, "Remove ${row.label}") {
                         haptics.tick()
                         rowKey = null
                         scope.launch { runCatching { core.removeFact(row.id) } }
@@ -222,14 +224,22 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
     }
 }
 
-/** One word in a fact's sheet (Copy · Keep from AI · Remove): a 48 dp touch, the word drawn as before. */
+/** Gold for the one thing that leads, else the strong ink ([FactsGold]). */
 @Composable
-private fun SheetWord(label: String, color: androidx.compose.ui.graphics.Color, spoken: String, onClick: () -> Unit) {
+private fun factsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A line that was turned away: amber. */
+@Composable
+private fun factsWarning(): Color = if (FactsGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
+/** One word in a fact's sheet (Copy · Keep from AI · Remove): a 48 dp touch; gold where it leads, else the secondary grey. */
+@Composable
+private fun SheetWord(label: String, gold: Boolean, spoken: String, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.caption, color = color, maxLines = 1, softWrap = false,
+        label, style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1, softWrap = false,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
+            .semantics { contentDescription = spoken; litGold = gold }
             .minTouch().padding(horizontal = MekaSpace.xs),
     )
 }

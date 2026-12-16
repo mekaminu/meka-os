@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -317,7 +318,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                     fee?.let { (k, f) ->
                         Text(k.name, style = MekaType.caption, color = Meka.colors.textTertiary)
                         KidFeeRowView(
-                            f, paidIsGold = KidsGold.FEE_SHEET_PAID_IS_GOLD,
+                            f, paidIsGold = KidsGold.FEE_SHEET_PAID_IS_GOLD, named = false,
                             onPaid = {
                                 scope.launch {
                                     val r = runCatching { core.kidFeePaid(f.id) }.getOrNull() ?: return@launch
@@ -523,7 +524,7 @@ private fun KidMoneyView(
     Field(KidChoreRules.CHORE_HINT, modifier = Modifier.fillMaxWidth(), value = choreText, onValue = onChoreText) { typed -> onAddChore(typed) }
     money.weekLine?.let { w ->
         Crossfade(w, animationSpec = MekaMotion.appear(reduced), label = "kid-money-week-$name") { l ->
-            Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
+            DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
     }
     if (money.paidLine != null || money.payLabel != null) {
@@ -604,9 +605,10 @@ private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onTic
     }
 }
 
-/** One club fee: its title and line ("£35 · every month · next Sun 1 Nov", amber when due within 3 days), Paid, Remove. */
+/** One club fee: its title and line ("£35 · every month · next Sun 1 Nov", amber when due within 3 days;
+ * wrapped at a dot, never inside its date), Paid, Remove. Not [named] in its own sheet, whose heading is the name. */
 @Composable
-private fun KidFeeRowView(fee: KidFeeRow, paidIsGold: Boolean, onPaid: () -> Unit, onRemove: () -> Unit) {
+private fun KidFeeRowView(fee: KidFeeRow, paidIsGold: Boolean, named: Boolean = true, onPaid: () -> Unit, onRemove: () -> Unit) {
     val reduced = Meka.reducedMotion
     val lineColor by animateColorAsState(
         if (fee.due) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-fee-${fee.id}",
@@ -614,9 +616,9 @@ private fun KidFeeRowView(fee: KidFeeRow, paidIsGold: Boolean, onPaid: () -> Uni
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = fee.spoken },
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(fee.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            if (named) Text(fee.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Crossfade(fee.line, animationSpec = MekaMotion.appear(reduced), label = "kid-fee-line-${fee.id}") { l ->
-                Text(l, style = MekaType.caption, color = lineColor)
+                DotListText(l, style = MekaType.caption, color = lineColor, spoken = false)
             }
         }
         Text("Paid", style = MekaType.caption, color = kidsInk(paidIsGold),

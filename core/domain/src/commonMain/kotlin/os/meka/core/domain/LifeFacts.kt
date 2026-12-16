@@ -109,7 +109,6 @@ object FactRules {
     const val REFUSED_BANK = "Navilife keeps card and bank numbers and sort codes off this page. Keep the bank's name instead: “Bank: Monzo”."
     const val REFUSED_ID = "Navilife doesn't keep passport, National Insurance, driving licence or NHS numbers. Write where the document is: “Passports: study desk, top drawer”."
     const val FULL = "The page is full. Remove a fact first."
-    const val NOTE = "Stored in your own Navilife data only. Navilife's AI sees a fact only when a question needs it, never one kept from AI. Passwords and card, bank or ID numbers never go here."
     const val KEPT_LINE = "Kept from AI"
     /** After "Added Spare key to Home and utilities" when + Add kept it from the AI ("ai" was lowercased, A22). */
     const val ADDED_KEPT = "kept from AI"

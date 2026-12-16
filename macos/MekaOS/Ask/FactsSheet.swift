@@ -9,11 +9,15 @@ import SwiftUI
 /// school, Other; five rows each, See all for the rest). A fact opens in place with ‹ What Navilife knows back: the
 /// fact whole, a field to change it, Copy (the fact alone on the pasteboard), Keep from AI (or Let Navilife use it)
 /// and Remove. A line holding a password, PIN or card, bank or ID number is turned away: the line under the field says
-/// why in the accent and the words stay to fix. Only Strings and a Bool cross to the core.
+/// why in amber and the words stay to fix. Only Strings and a Bool cross to the core.
+///
+/// Found and fixing, week 8, A15 (`FactsGold`, as the Fold's): the help is all behind the title's ⓘ, none at the foot of
+/// the page; + Add is the page's one gold thing and Copy an open fact's; the back link, the kind picked and "Kept from AI"
+/// are in ink.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's choices and field and the ⓘ unfold on the
 /// expand spring; a fact opens and closes with a cross-fade and slide from the trailing edge; the answer line and a
-/// fact's "Kept from AI" cross-fade (a refused line lit in the accent); an add or a Copy gives a light haptic, a
+/// fact's "Kept from AI" cross-fade (a refused line in amber); an add or a Copy gives a light haptic, a
 /// refusal, Keep from AI and Remove a tick. Reduce Motion: cross-fades.
 struct FactsSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -31,18 +35,23 @@ struct FactsSheet: View {
     /// The card whose rows are all shown (See all), if any: a group's key.
     @State private var showAll: String?
 
+    private var gold: FactsGold { FactsGold.shared }
+    private var warning: Color { gold.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
+
     var body: some View {
         let rules = FactsPageRules.shared
         let v = model.facts ?? FactsView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil; said = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 factDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let card = showAll {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { showAll = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 Text(v.groups.first(where: { $0.group == card })?.label ?? rules.TITLE)
                     .font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 ScrollView {
@@ -74,7 +83,7 @@ struct FactsSheet: View {
                     summaryLine(v)
                     if !adding, let said {
                         Text(said.line).font(MekaType.caption)
-                            .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(said.refused ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -96,10 +105,6 @@ struct FactsSheet: View {
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key; said = nil; changeText = "" }
                             })
                             .staggeredAppear(3 + i)
-                        }
-                        if page.tileCount > 0 {
-                            Text(FactRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -135,7 +140,7 @@ struct FactsSheet: View {
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: row.value)
                     .accessibilityLabel(row.spoken)
                 if let line = row.aiLine {
-                    Text(line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(line).font(MekaType.caption).foregroundStyle(gold.KEPT_IS_GOLD ? palette.accent : palette.textSecondary)
                         .contentTransition(.opacity)
                 }
                 TextField(rules.CHANGE_HINT, text: $changeText)
@@ -151,7 +156,7 @@ struct FactsSheet: View {
                     }
                 if let said {
                     Text(said.line).font(MekaType.caption)
-                        .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(said.refused ? warning : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
@@ -159,7 +164,7 @@ struct FactsSheet: View {
                     Button(FactRules.shared.COPY_BUTTON) { copy(row) }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ink(gold.COPY_IS_GOLD))
                         .accessibilityLabel(row.copySpoken)
                     Button(row.aiButton) { model.setFactAi(id, use: kept) }
                         .buttonStyle(MekaPressStyle())
@@ -234,7 +239,7 @@ struct FactsSheet: View {
                     .accessibilityLabel(rules.spokenHint(choice: choice))
                     .onSubmit { submit(choice) }
                 if let said, said.refused {
-                    Text(said.line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(said.line).font(MekaType.caption).foregroundStyle(warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -256,11 +261,13 @@ struct FactsSheet: View {
     }
 
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let chipGold = lit && gold.CHOICE_IS_GOLD
+        return Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(chipGold ? palette.onAccent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(chipGold ? palette.accent : (lit ? palette.surfaceRaised : Color.clear)))
+                .overlay(Capsule().strokeBorder(lit ? ink(chipGold) : palette.hairline, lineWidth: 1))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

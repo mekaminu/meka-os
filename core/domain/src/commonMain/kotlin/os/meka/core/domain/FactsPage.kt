@@ -13,7 +13,10 @@ package os.meka.core.domain
  */
 object FactsPageRules {
     const val TITLE = "What Navilife knows"
-    const val INFO = "The things you look up, in one place: the car's reg, the GP, shoe sizes, the energy supplier. Obi answers from them, and a fact kept from the AI is never sent with a question. Stored in your own Navilife data only; passwords, PINs and card, bank or ID numbers are turned away."
+    /** Everything the page used to say at its foot too (week 8, A15: help sits behind the ⓘ, [FactsGold]). */
+    const val INFO = "The things you look up, in one place: the car's reg, the GP, shoe sizes, the energy supplier. Obi answers from them: " +
+        "the AI sees a fact only when a question needs it, and never one kept from the AI. Stored in your own Navilife data only. " +
+        "Passwords, PINs and card, bank or ID numbers are turned away; write where they are instead."
     const val ADD_TITLE = "Add to what Navilife knows"
     const val GONE = "That fact isn't on the page now"
     /** The row sheet's field. */
@@ -41,9 +44,6 @@ object FactsPageRules {
 
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: FactsView): Boolean = !blank(view)
-
-    /** Whether the stored-only note sits under the cards: not on a blank page. */
-    fun showsNote(view: FactsView): Boolean = !blank(view)
 
     /** The line under the header: [EMPTY_LINE] on a blank page, else the view's summary. */
     fun summary(view: FactsView): String = if (blank(view)) EMPTY_LINE else view.summary

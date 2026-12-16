@@ -61,6 +61,7 @@ import os.meka.core.domain.EmergencyPageRules
 import os.meka.core.domain.EmergencyRules
 import os.meka.core.domain.EmergencySection
 import os.meka.core.domain.FactRules
+import os.meka.core.domain.FactsGold
 import os.meka.core.domain.FactsPageRules
 import os.meka.core.domain.LeavePageRules
 import os.meka.core.domain.LeaveRules
@@ -387,6 +388,9 @@ class KeptPlacesScreensTest {
                 else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' numbers said again under the header")
                 // The page shape (slice 13): the three numbers, and the first group's first row.
                 val page = core.factsPage(v)
+                // Week 8, A15: the help is behind the ⓘ, none open on the page; Close is in ink.
+                assertNoFactsHelp(name)
+                assertFactsGold(name, null, inInk = listOf(hasText("Close")))
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
@@ -813,6 +817,55 @@ class KeptPlacesScreensTest {
         emergencyByHand(shoot(Place.EMERGENCY, "cover-dark-emergency-by-hand", Fill.MANY))
         ScreenShots.reshootAfterHand(compose, Place.EMERGENCY.area, "cover-dark-emergency-by-hand") // walk-through A15
     }
+    /** Week 8, A15: words only What Navilife knows' ⓘ says ([FactsPageRules.INFO]); the page's foot that said them is gone. */
+    private fun assertNoFactsHelp(name: String) {
+        listOf("in your own Navilife data only", "only when a question needs it", "bank or ID numbers").forEach { w ->
+            if (shows(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
+        }
+    }
+
+    /** Week 8, A15 ([FactsGold]): [gold] is the one thing that says it's gold (null: nothing does); each of [inInk] says it isn't. */
+    private fun assertFactsGold(name: String, gold: SemanticsMatcher?, inInk: List<SemanticsMatcher>) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val want = if (gold == null) 0 else 1
+        if (count(marked(true)) != want) fail("$name: ${count(marked(true))} gold things, not $want")
+        if (gold != null && count(marked(true) and gold) != 1) fail("$name: the gold thing isn't ${gold.description}")
+        inInk.forEach { if (count(marked(false) and it) == 0) fail("$name: ${it.description} isn't in ink") }
+    }
+
+    /**
+     * Works by hand (week 8, A15): the ⓘ opens the whole help and folds it away; a fact kept from the AI opens its sheet,
+     * where Copy is the one gold thing and "Kept from AI", its other actions and Close are in ink.
+     */
+    private fun factsHelpByHand() {
+        val name = "cover-dark-help"
+        val p = Place.FACTS
+        val core = shoot(p, name, Fill.MANY)
+        val sheet = hasAnyAncestor(hasTestTag(FACTS_ROW_SHEET_TAG))
+        val info = hasContentDescription(LifePageRules.INFO_LABEL)
+        val help = ScreenShots.plainText(FactsPageRules.INFO)
+        tap(p, name, "the ⓘ", info)
+        until { shows(help) }
+        if (!shows(help)) fail("$name: the ⓘ didn't open the help")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(FactsPageRules.INFO))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, name))
+        tap(p, name, "the ⓘ", info)
+        until { !shows(help) }
+        assertNoFactsHelp(name)
+        val kept = core.factsView.value.groups.flatMap { it.rows }.first { it.keptFromAi }
+        tap(p, name, kept.label, hasText(kept.label) and !sheet)
+        until { shows(hasContentDescription(kept.copySpoken)) }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-fact-sheet"))
+        assertNoFactsHelp(name)
+        assertFactsGold("$name, a fact's sheet", hasContentDescription(kept.copySpoken).takeIf { FactsGold.COPY_IS_GOLD }, inInk = listOf(
+            hasText(FactRules.KEPT_LINE) and sheet, hasContentDescription("${kept.aiButton}: ${kept.label}"),
+            hasContentDescription("Remove ${kept.label}"), hasText("Close") and sheet,
+        ))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun factsHelp() { factsHelpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun factsByHand() {
         factsByHand(shoot(Place.FACTS, "cover-dark-facts-by-hand", Fill.MANY))

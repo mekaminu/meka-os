@@ -3395,6 +3395,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(view.summary, "1 fact · Obi can use it")
         // Week 7 A15: the tiles say the numbers, so no line under the header repeats them.
         XCTAssertNil(factsPage.headerLine(view: view))
+        // Week 8, A15: the help is all behind the ⓘ; an open fact's Copy is its one gold thing.
+        XCTAssertTrue(factsPage.INFO.contains("only when a question needs it"))
+        XCTAssertTrue(FactsGold.shared.COPY_IS_GOLD)
+        XCTAssertFalse(FactsGold.shared.CLOSE_IS_GOLD || FactsGold.shared.WARNING_IS_GOLD || FactsGold.shared.KEPT_IS_GOLD)
         XCTAssertEqual(view.groups.map(\.label), ["Car"])
         XCTAssertEqual(view.groups.first?.rows.first?.aiButton, rules.KEEP_BUTTON)
         XCTAssertEqual(FactsView.companion.EMPTY.summary, rules.EMPTY_SUMMARY)

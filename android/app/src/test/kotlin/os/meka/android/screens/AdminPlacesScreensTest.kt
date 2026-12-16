@@ -521,6 +521,10 @@ class AdminPlacesScreensTest {
         assertNoKidsHelp(name)
         assertKidsGold("$name, the fee's sheet", hasContentDescription("${fee.title} paid"), inInk = listOf(hasText("Close") and sheet))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-fee-sheet"))
+        // Slice 31: the sheet's heading is the fee's name, said once, and its line wraps at a dot, never inside its date.
+        val named = compose.onAllNodes(hasText(fee.title) and sheet, useUnmergedTree = true).fetchSemanticsNodes().size
+        if (named != 1) fail("$name, the fee's sheet: \"${fee.title}\" said $named times")
+        ScreenShots.assertDatesWhole(compose, "$name, the fee's sheet")
         closeSheet()
         val row = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.first { it.name == "Sam" }
         tap(p, name, "Sam's chores", hasText("Sam") and ScreenShots.laidText(row.line) and !sheet)
@@ -533,6 +537,10 @@ class AdminPlacesScreensTest {
         assertNoKidsHelp(name)
         assertKidsGold("$name, Sam's chores", hasContentDescription("$pay to Sam for this week"), inInk = listOf(hasTestTag("kid-chore-dot"), hasText("Close") and sheet))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-chores-sheet"))
+        // Slice 31: the week's sum wraps at a dot, so "1 chore done" stays whole.
+        ScreenShots.assertNumbersWhole(compose, "$name, Sam's chores")
+        val week = core.kidsView.value.kids.first { it.name == "Sam" }.money.weekLine ?: fail("$name: no week line for Sam")
+        if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"")
     }
 
     /**
