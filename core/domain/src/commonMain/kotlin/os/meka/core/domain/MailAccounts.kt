@@ -122,13 +122,14 @@ data class MailAccountsView(
 object MailAccountRules {
     const val TITLE = "Mail"
     const val ROW_LINE = "Gmail and Outlook · read, tidied, sent only on your tap"
+    /** What Navilife does with mail and never does: the first words behind the title's ⓘ ([MailPageRules.info]). */
     const val HEADER = "Navilife reads and tidies your mail and sends only when you tap Send. It never deletes mail itself: " +
         "what it moves to Trash can be put back for 30 days."
     /**
-     * Found and fixing week 5, A13: said over the two buttons it sits with (Connect Gmail, Connect Outlook), never three
-     * accounts beside two buttons.
+     * Said in the card of the two buttons it sits over (week 5, A13). Week 8, A15: how to connect is behind the title's ⓘ
+     * ([MailPageRules.ACCOUNTS_HELP]); the buttons name themselves.
      */
-    const val EMPTY = "No mail connected yet. Tap Connect Gmail or Connect Outlook, once for each account you use."
+    const val EMPTY = "No mail connected yet"
     const val OFFLINE = "Couldn't reach your server. Your accounts are still connected; try again."
     /** The label chips, always in this order (both apps). */
     val LABELS: List<MailLabel> = MailLabel.entries.toList()

@@ -250,7 +250,9 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
                 key == BinsPageRules.KEY_REMIND -> {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    // Three a row: the closed Fold's width held four and left 21:00 alone (slice 36's shots).
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                        maxItemsInEachRow = REMIND_PER_ROW) {
                         v.remindChoices.forEach { m ->
                             val label = LocalClock.formatMinute(m)
                             SettingChip(label, m == v.remindMinute, "Bins reminder at $label", gold = BinsGold.PICK_IS_GOLD) {
@@ -288,6 +290,9 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
         }
     }
 }
+
+/** The reminder's times in a row. */
+private const val REMIND_PER_ROW = 3
 
 /** Gold for the one thing that leads, else the strong ink. */
 @Composable

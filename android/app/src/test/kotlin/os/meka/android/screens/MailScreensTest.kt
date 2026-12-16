@@ -41,7 +41,9 @@ import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.core.domain.FollowUpWaitsRules
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.MailChoiceRules
+import os.meka.core.domain.MailPageRules
 import os.meka.core.domain.MailFollowUpRules
 import os.meka.core.domain.MailMomentTime
 import os.meka.core.domain.MailWarrantyLevel
@@ -83,6 +85,7 @@ import kotlin.test.fail
  * row and Mail's note saying so, then Mark tidied mail as read the same way (walk-through week 5, A17);
  * Meeting prep's row opens its sheet and 30 min, then Off, save and close it; a Chase waits row opens its sheet and 2
  * weeks, then Back to usual, save and close it (walk-through week 5, A17).
+ * Week 8, A15: no shot has the page's help open; by hand the ⓘ opens all of it and folds it away.
  * Talks to a stand-in server held in the test. Invented data only (rule 13): example.com addresses.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -190,6 +193,38 @@ class MailScreensTest {
         }
     }
 
+    /**
+     * Week 8, A15 (g7a 12, "Mail opens with a help paragraph; no ⓘ"): none of the help is open on the page, and each
+     * paragraph stays behind the ⓘ, Chase waits' empty card saying only how it stands.
+     */
+    private fun assertNoHelp(name: String) {
+        helpParagraphs.forEach { p ->
+            val words = p.substringBefore('.')
+            if (compose.onAllNodes(ScreenShots.plainText(words, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+                fail("$name: \"$words\" is open on the page; it belongs behind the ⓘ")
+        }
+    }
+
+    private val helpParagraphs = listOf(MailAccountRules.HEADER, MailPageRules.ACCOUNTS_HELP, FollowUpWaitsRules.HELP)
+
+    /** Works by hand (week 8, A15): the ⓘ opens the whole help, every paragraph of it, and folds it away again. */
+    private fun helpByHand(core: MekaCore, name: String) {
+        val words = MailPageRules.info(runBlocking { core.mailAccounts() })
+        helpParagraphs.forEach { if (it !in words) fail("$name: the ⓘ leaves out \"$it\"") }
+        fun open() = compose.onAllNodes(ScreenShots.plainText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        tapSaid(name, LifePageRules.INFO_LABEL)
+        until { open() }
+        if (!open()) fail("$name: the ⓘ didn't open the help")
+        turns(1_000)
+        ScreenShots.reshootAfterHand(compose, "mail", name)
+        ScreenShots.assertNoBrokenWords(compose, name)
+        ScreenShots.assertNoLoneWords(compose, name, listOf(words))
+        ScreenShots.assertNumbersWhole(compose, name)
+        tapSaid(name, LifePageRules.INFO_LABEL)
+        until { !open() }
+        assertNoHelp(name)
+    }
+
     /** Runs the main looper and the frames by turns (the pane reads the accounts on a lifecycle post). */
     private fun turns(ms: Long = SETTLE_MS) {
         repeat((ms / 100).toInt()) {
@@ -200,7 +235,7 @@ class MailScreensTest {
 
     /** Every descriptive line Mail draws through [LoneWordGlue.kept]. */
     private fun lines(v: MailAccountsView): List<String> =
-        listOf(MailAccountRules.HEADER) + listOfNotNull(v.emptyLine, v.toConnect, v.repliesLine) +
+        listOfNotNull(v.emptyLine, v.toConnect, v.repliesLine) +
             v.rows.flatMap { listOfNotNull(it.line, it.sortedLine, it.tidyLine) } +
             listOfNotNull(v.autopilot?.title, v.autopilot?.markReadTitle, v.autopilot?.readerReadTitle)
 
@@ -261,6 +296,7 @@ class MailScreensTest {
         ScreenShots.assertClocksWhole(compose, name)
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, MailAccountRules.TITLE)
+        assertNoHelp(name)
         // Week 8, A13 (g7a 8): Refresh sits level with Close at the top, not as bare text under the last card.
         val close = compose.onAllNodes(hasText("Close") and hasClickAction()).fetchSemanticsNodes().first().boundsInRoot
         val refresh = compose.onAllNodes(hasText(MAIL_REFRESH) and hasClickAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
@@ -551,6 +587,7 @@ class MailScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { mail("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { mail("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { mail("inner-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun helpByHand() { helpByHand(mail("cover-dark-help", Fill.ONE, below = false), "cover-dark-help") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun prepByHand() { prepByHand(mail("cover-dark-prep-by-hand", Fill.EMPTY, below = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun labelByHand() { labelByHand(mail("cover-dark-label-by-hand", Fill.ONE, below = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun waitsByHand() { waitsByHand(mail("cover-dark-waits-by-hand", Fill.MANY, below = false)) }

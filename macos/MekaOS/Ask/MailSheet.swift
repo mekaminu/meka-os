@@ -23,13 +23,15 @@ struct MailSheet: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
+    @State private var infoOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(MailAccountRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
-            Text(LoneWordGlue.shared.kept(line: MailAccountRules.shared.HEADER)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .staggeredAppear(1)
+            // Week 8, A15 (as the Fold's): the page's help is behind the title's ⓘ.
+            LifePageHeader(title: MailAccountRules.shared.TITLE,
+                           info: LifePageRules.shared.shown(text: MailPageRules.shared.info(view: model.mail)),
+                           palette: palette, infoOpen: $infoOpen, showsAdd: false) {}
+                .staggeredAppear(0)
             if let view = model.mail {
                 // Found and fixing week 5, A13: with nothing connected, the line and its two buttons are one card.
                 if let empty = view.emptyLine {

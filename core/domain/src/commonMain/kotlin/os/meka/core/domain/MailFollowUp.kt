@@ -319,9 +319,13 @@ object FollowUpWaitsRules {
     /** "3 days" — the wait for anyone he hasn't set. */
     val usual: String get() = MailFollowUpRules.waitLabel(MailFollowUpRules.DAYS)
 
-    val EMPTY_LINE: String
-        get() = "Navilife offers a chase after $usual without a reply. To wait longer or shorter for someone, use " +
-            "${MailFollowUpRules.waitPill(MailFollowUpRules.DAYS)} on their No reply yet row in Needs you."
+    /** The card's line while he has set nobody's. */
+    val EMPTY_LINE: String get() = "$usual for everyone"
+
+    /** How a chase comes and how to set someone's wait: behind Mail's ⓘ (week 8, A15; it was the empty card's four lines). */
+    val HELP: String
+        get() = "Navilife offers a chase after $usual without a reply. To wait longer or shorter for someone, tap " +
+            "“Wait $usual” on their No reply yet row in Needs you."
 
     /** The newest wait per person (a 0 "back to usual" hides them), sorted by name. */
     fun current(waits: List<FollowUpWait>): List<FollowUpWait> =

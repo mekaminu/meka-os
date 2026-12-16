@@ -612,7 +612,7 @@ class PlansPlacesScreensTest {
 
     /** Week 8, A15: words only Bins' ⓘ says ([BinsPageRules.info]). */
     private fun assertNoBinsHelp(name: String) {
-        listOf("Each bin typed once", "with the same name", "For a Christmas week, add", "on its usual day", "back to its usual day", "bin-day page and pick").forEach { w ->
+        listOf("Each bin typed once", "with the same name", "For a Christmas week, add", "on its usual day", "back to its usual day", "bin-day page, then pick").forEach { w ->
             if (shown(ScreenShots.plainText(w, substring = true))) fail("$name: \"$w\" is open; it belongs behind the ⓘ")
         }
     }

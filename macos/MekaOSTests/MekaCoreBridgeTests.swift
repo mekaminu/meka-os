@@ -5842,6 +5842,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MailPageGold.shared.leadKind(v: calmMail), MailPageGold.shared.CONNECT)
         XCTAssertEqual(MailPageGold.shared.goldCount(v: calmMail), 1)
         XCTAssertEqual(MailPageGold.shared.leadRow(v: calmMail), -1)
+        // Week 8, A15: Mail's help is behind the ⓘ; chases are in it only once Autopilot runs.
+        XCTAssertTrue(MailPageRules.shared.info(view: nil).hasPrefix(MailAccountRules.shared.HEADER))
+        XCTAssertFalse(MailPageRules.shared.info(view: calmMail).contains(FollowUpWaitsRules.shared.HELP))
         // Walk-through 2026-12-06 A15: To decide keeps gold to its first answer; the rest outlined in the strong ink.
         XCTAssertFalse(NeedsYouDecideGold.shared.anyGoldBesideLead())
         XCTAssertEqual(NeedsYouDecideGold.shared.goldCount(answers: 3), 1)

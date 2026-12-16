@@ -63,8 +63,8 @@ class MailAccountsTest {
         // Walk-through 2026-12-01 A16: one gold button, Connect Gmail; Connect Outlook is outlined.
         assertEquals(listOf(true, false), empty.connects.map { it.gold })
         assertNull(empty.toConnect)
-        // Found and fixing week 5, A13: the empty line names the buttons it sits with, never three accounts over two.
-        empty.connects.forEach { assertTrue(MailAccountRules.EMPTY.contains(it.label), "the empty line doesn't name ${it.label}") }
+        // Week 8, A15: the buttons under the empty line name themselves; how to connect is behind the ⓘ.
+        empty.connects.forEach { assertFalse(MailAccountRules.EMPTY.contains(it.label), "the empty line names ${it.label}") }
         assertFalse(MailAccountRules.EMPTY.contains("business", ignoreCase = true))
         // One Gmail without a stored label reads as Personal, and the rest is still to connect.
         val one = MailAccountRules.view(listOf(gmail("alex@example.com", synced = null)), now)

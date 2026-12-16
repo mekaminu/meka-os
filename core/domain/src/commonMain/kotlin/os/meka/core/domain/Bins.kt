@@ -150,7 +150,7 @@ object BinRules {
     const val NO_DATES_LINE = "No collections in the next six weeks."
     const val NOT_READ = "Navilife couldn't read that. Try \"Black bin Tue fortnightly from 13 Oct\" or \"Food caddy every Tuesday\"."
     const val SHIFT_NOTE = "a day later for the bank holiday"
-    private const val COUNCIL_HOW = "Or download the bin calendar (.ics) from your council's bin-day page and pick it in Council's dates."
+    private const val COUNCIL_HOW = "Or use your council's calendar: download the .ics file from its bin-day page, then pick it in Council's dates."
     /**
      * The ⓘ's words on one-offs and the council's calendar while every bin is typed, with no Christmas collection of his to show (walk-through
      * 2026-12-06 A11: the old fixed "Black bin Sat 2 Jan instead of 29 Dec" named a day his black bin isn't collected,

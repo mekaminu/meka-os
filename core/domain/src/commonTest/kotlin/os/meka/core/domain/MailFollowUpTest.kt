@@ -168,8 +168,10 @@ class MailFollowUpTest {
         val empty = FollowUpWaitsRules.panel(emptyList(), cal)
         assertEquals("Chase waits", empty.title)
         assertTrue(empty.rows.isEmpty())
-        assertTrue(empty.line.startsWith("Navilife offers a chase after 3 days without a reply."), empty.line)
-        assertTrue("Wait 3 days ▾" in empty.line)
+        // Week 8, A15: one line saying how it stands; how a chase works is behind Mail's ⓘ, naming the pill as it reads.
+        assertEquals("3 days for everyone", empty.line)
+        assertTrue(FollowUpWaitsRules.HELP.startsWith("Navilife offers a chase after 3 days without a reply."), FollowUpWaitsRules.HELP)
+        assertTrue(MailFollowUpRules.waitPill(MailFollowUpRules.DAYS).startsWith("Wait 3 days") && "“Wait 3 days”" in FollowUpWaitsRules.HELP)
 
         val setAt = cal.toEpochMs(sentDay, 600)
         val waits = listOf(

@@ -81,6 +81,8 @@ import os.meka.core.domain.MailAccountRules
 import os.meka.core.domain.MailAutoDraftRules
 import os.meka.core.domain.MailAccountsView
 import os.meka.core.domain.MailPageGold
+import os.meka.core.domain.MailPageRules
+import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.litGold
 import os.meka.core.domain.MailAutopilotPanel
 import os.meka.core.domain.MailAutopilotPanelRules
@@ -116,6 +118,9 @@ import os.meka.core.facade.MekaCore
  * account its tidies (time, what moved, the label) with **Undo** (light haptic); an asked Undo cross-fades to "Putting
  * back at the next check…" and then the server's "Put back 6 emails in the inbox". The tidies unfold with the card's
  * size spring; reduced motion: no spring, fades only.
+ *
+ * Week 8, A15 (core [MailPageRules]): the page's help is behind the title's ⓘ, unfolding on the expand spring (tick haptic;
+ * reduced motion: a fade); the page opens on what stands and what he can set.
  */
 @Composable
 fun MailPane(core: MekaCore, onClose: () -> Unit) {
@@ -147,6 +152,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
     // Life audit, slice 2: the review, counted from the synced data once the accounts are listed (on demand: Review).
     var audit by remember { mutableStateOf<LifeAuditReview?>(null) }
     var auditOpen by rememberSaveable { mutableStateOf(false) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(reload) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -305,10 +311,12 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); reload++ }
                     .semantics { litGold = MailPageGold.REFRESH_IS_GOLD }.minTouch())
         }
-        Text(MailAccountRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-            modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MAIL)))
-        Text(LoneWordGlue.kept(MailAccountRules.HEADER), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        Spacer(Modifier.height(MekaSpace.m))
+        // Week 8, A15 (g7a 12): the page opened on a paragraph of help; it is all behind the title's ⓘ (MailPageRules).
+        LifePageHeader(
+            MailAccountRules.TITLE, MailPageRules.info(view?.getOrNull()), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MAIL)),
+            onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+        )
 
         val current = view
         when {
@@ -534,7 +542,9 @@ private fun MailAccountCard(
             // Walk-through week 5, A17: a "Label" · "Personal" row opening its sheet, not an open chip row; each label in
             // the sheet says what it does (Business is the mail Protected time can hold). Disconnect stays whole at the end.
             var choosingLabel by rememberSaveable(row.provider, row.email, "label") { mutableStateOf(false) }
-            NotifyChoiceRowView(MailLabelChoiceRules.row(row.label), Modifier.weight(1f), raised = true) {
+            // Week 8, A15 (g7a 6): drawn as Chase waits' rows are, its own row inside the card; in the card's own colour its
+            // word sat pushed in past the lines above it, in a tall empty band.
+            NotifyChoiceRowView(MailLabelChoiceRules.row(row.label), Modifier.weight(1f)) {
                 haptics.tick(); choosingLabel = true
             }
             if (choosingLabel) NotifyChoiceSheetView(

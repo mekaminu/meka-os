@@ -152,7 +152,7 @@ class BinsTest {
         assertEquals("Recycling Sat 2 Jan instead of Tue 29 Dec", BinRules.christmasExample(bins, today, HolidayCalendar.NONE))
         val v = BinRules.view(bins, today, HolidayCalendar.NONE)
         assertEquals("For a Christmas week, add a one-off, like “Recycling Sat 2 Jan instead of Tue 29 Dec”. " +
-            "Or download the bin calendar (.ics) from your council's bin-day page and pick it in Council's dates.", v.helpLine)
+            "Or use your council's calendar: download the .ics file from its bin-day page, then pick it in Council's dates.", v.helpLine)
         // Week 8, A15: the ⓘ says it, with his own collection as the example.
         assertTrue(v.helpLine in BinsPageRules.info(v))
         // What it teaches is read as a one-off for that bin, on a day it really goes.
