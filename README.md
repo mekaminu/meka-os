@@ -289,6 +289,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/lists/inner-light-many.png](docs/screens/fold/lists/inner-light-many.png)
 - [fold/mail/cover-dark-by-hand.png](docs/screens/fold/mail/cover-dark-by-hand.png)
 - [fold/mail/cover-dark-empty.png](docs/screens/fold/mail/cover-dark-empty.png)
+- [fold/mail/cover-dark-help.png](docs/screens/fold/mail/cover-dark-help.png)
 - [fold/mail/cover-dark-many-below.png](docs/screens/fold/mail/cover-dark-many-below.png)
 - [fold/mail/cover-dark-many.png](docs/screens/fold/mail/cover-dark-many.png)
 - [fold/mail/cover-dark-offline.png](docs/screens/fold/mail/cover-dark-offline.png)
