@@ -673,7 +673,7 @@ class PlansPlacesScreensTest {
         closeSheet(BINS_ROW_SHEET_TAG)
 
         openSheet("the Council's dates row", hasText(BinsPageRules.COUNCIL), BINS_ROW_SHEET_TAG)
-        snap("cover-dark-council-sheet")
+        // Its shot is the by-hand walk's last, `cover-dark-bins-by-hand`.
         assertNoBinsHelp("$name, the Council's dates sheet")
         if (!shown(ScreenShots.plainText(BinsPageRules.OWN_IN_USE))) fail("$name: the Council's dates sheet doesn't say whose days are in use")
         if (!BinsGold.councilIsGold(core.binsView.value)) fail("$name: no council calendar is in use, so using one leads")
