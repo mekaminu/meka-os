@@ -9,6 +9,7 @@ package os.meka.core.domain
  */
 object MoneyHeader {
     const val UPDATING = "Updating…"
+    private const val UPDATED = "Updated "
 
     /** What a screen reader hears for the pill: "Updated 06:10, refresh". */
     const val SPOKEN_TAIL = ", refresh"
@@ -17,8 +18,11 @@ object MoneyHeader {
     fun pill(bank: MoneyBankView?): String? {
         bank ?: return null
         if (bank.refreshing) return UPDATING
-        return bank.updated?.let { "Updated $it" }
+        return bank.updated?.let { UPDATED + it }
     }
+
+    /** The pill where its words don't fit beside the title (the cover screen): the time alone, "06:10"; "Updating…" stays. */
+    fun timeOnly(pill: String): String = pill.removePrefix(UPDATED)
 
     fun spoken(pill: String): String = pill + SPOKEN_TAIL
 

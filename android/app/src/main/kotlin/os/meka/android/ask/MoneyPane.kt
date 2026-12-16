@@ -588,11 +588,15 @@ fun MoneyPane(
         // sync) and Close; the line under the title only when locked or nothing is in yet.
         item(key = "title") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(MoneyRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                    modifier = Modifier.weight(1f).sharedTitleInPane(SharedMotion.paneKey(MoreItem.MONEY)).appear(rememberAppearance(0)))
-                MoneyHeader.pill(v.bank)?.let { p ->
-                    MoneyUpdatedPill(p, Modifier.appear(rememberAppearance(1))) {
-                        haptics.tick(); scope.launch { runCatching { core.moneyBankRefresh() }.getOrNull()?.let(say) }
+                // The title keeps its whole width and the pill takes what's left: beside "Updated 17:15" on the cover the
+                // title broke inside its word ("Mone / y") as soon as a bank was connected.
+                Text(MoneyRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary, maxLines = 1, softWrap = false,
+                    modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MONEY)).appear(rememberAppearance(0)))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    MoneyHeader.pill(v.bank)?.let { p ->
+                        MoneyUpdatedPill(p, Modifier.appear(rememberAppearance(1))) {
+                            haptics.tick(); scope.launch { runCatching { core.moneyBankRefresh() }.getOrNull()?.let(say) }
+                        }
                     }
                 }
                 Text("Close", style = MekaType.itemMeta, color = if (TradingGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,

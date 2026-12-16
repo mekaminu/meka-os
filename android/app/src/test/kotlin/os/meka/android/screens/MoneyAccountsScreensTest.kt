@@ -302,6 +302,9 @@ class MoneyAccountsScreensTest {
         val core = open(store = store)
         pick(MoneyTab.ACCOUNTS)
         assertTrue(core.moneyView.value.bank?.lit == true, "the bank to reconnect didn't light the card")
+        // The title row with a bank in: "Money" whole beside the time of the last sync (it broke as "Mone / y").
+        assertTrue(shows("money-updated"), "no Updated pill with a bank connected")
+        ScreenShots.assertNoBrokenWords(compose, "Accounts' title row with a bank")
         scrollTo("money-bank-card")
         assertTrue(shows("money-bank-open"), "no Open Lunch Flow while a bank waits")
         assertGold("cover-dark-accounts-reconnect", listOf("money-bank-open"), inInk = 3)

@@ -65,7 +65,7 @@ class MoneySwitchRowTest {
                 Text(label, style = MekaType.body, color = Meka.colors.textPrimary)
                 Text(moneyShown(line), style = MekaType.caption, color = Meka.colors.textSecondary)
             }
-            TripPill(if (on) "On" else "Off", on = on, description = "$label, ${if (on) "on" else "off"}", onClick = {})
+            MoneyChip(if (on) "On" else "Off", on = on, tag = "plain-pill", description = "$label, ${if (on) "on" else "off"}", gold = false, onClick = {})
         }
     }
 

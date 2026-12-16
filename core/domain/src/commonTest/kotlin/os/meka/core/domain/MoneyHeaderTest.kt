@@ -33,6 +33,13 @@ class MoneyHeaderTest {
     }
 
     @Test
+    fun besideTheTitleOnTheCoverThePillKeepsTheTimeAlone() {
+        assertEquals("06:10", MoneyHeader.timeOnly("Updated 06:10"))
+        assertEquals("Tue 06:10", MoneyHeader.timeOnly("Updated Tue 06:10"))
+        assertEquals(MoneyHeader.UPDATING, MoneyHeader.timeOnly(MoneyHeader.UPDATING))
+    }
+
+    @Test
     fun aRefreshHeAskedForSaysUpdatingUntilTheServerRuns() {
         val v = MoneyBank.view(sync(cal.toEpochMs(today, 6 * 60)), banks, 0, askedAtMs = now - 5_000, nowMs = now, cal = cal)
         assertEquals(MoneyHeader.UPDATING, MoneyHeader.pill(v))

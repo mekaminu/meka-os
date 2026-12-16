@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,6 +132,17 @@ internal fun MoneyInfoLines(info: MoneyInfo) {
 @Composable
 internal fun MoneyUpdatedPill(text: String, modifier: Modifier = Modifier, onRefresh: () -> Unit) {
     val reduced = Meka.reducedMotion
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MekaType.caption
+    androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.CenterEnd) {
+    // Too long for the room beside the title (the cover screen): the time alone, which the ↻ says is the last sync.
+    val room = constraints.maxWidth
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val shown = remember(text, room, style, density) {
+        fun wide(s: String) = measurer.measure(s, style, maxLines = 1).size.width
+        val around = with(density) { (MekaSpace.m * 2 + MekaSpace.xxs).roundToPx() }
+        if (wide("↻") + wide(text) + around <= room) text else os.meka.core.domain.MoneyHeader.timeOnly(text)
+    }
     Row(
         modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onRefresh).minTouch()
             .semantics(mergeDescendants = true) { contentDescription = os.meka.core.domain.MoneyHeader.spoken(text) }
@@ -144,9 +156,10 @@ internal fun MoneyUpdatedPill(text: String, modifier: Modifier = Modifier, onRef
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
             Text("↻", style = MekaType.caption, color = Meka.colors.textSecondary)
-            Crossfade(text, animationSpec = MekaMotion.appear(reduced), label = "money-updated") { t ->
-                Text(t, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1)
+            Crossfade(shown, animationSpec = MekaMotion.appear(reduced), label = "money-updated") { t ->
+                Text(t, style = style, color = Meka.colors.textSecondary, maxLines = 1)
             }
         }
+    }
     }
 }
