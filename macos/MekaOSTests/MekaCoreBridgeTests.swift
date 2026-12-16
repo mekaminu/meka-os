@@ -5717,6 +5717,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: Money's Spending keeps gold to Sort them; with every payment sorted, nothing is gold.
         XCTAssertFalse(SpendingGold.shared.anyGoldBesideLead())
         XCTAssertFalse(SpendingGold.shared.sortIsGold(m: nil))
+        // Found and fixing, week 8, A15: Import, export and delete's one gold thing is Import once the account is named, else Done.
+        XCTAssertFalse(MoneyDataGold.shared.anyGoldBesideLead())
+        XCTAssertTrue(MoneyDataGold.shared.importIsGold(account: "Current account", busy: false))
+        XCTAssertTrue(MoneyDataGold.shared.doneIsGold(account: "", busy: false))
+        XCTAssertEqual(MoneyDataGold.shared.accountAfter(imported: "Savings", refused: false, typedNow: "Savings"), "")
         // Found and fixing, week 8, A15: Week ahead keeps gold to Listen; a line that needs a look is amber.
         XCTAssertTrue(WeekAheadGold.shared.LISTEN_IS_GOLD)
         XCTAssertFalse(WeekAheadGold.shared.anyGoldBesideLead())

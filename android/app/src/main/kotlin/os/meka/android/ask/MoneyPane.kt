@@ -159,6 +159,7 @@ import os.meka.core.domain.MoneyWorthOtherRow
 import os.meka.core.domain.MoneyTradingLayout
 import os.meka.core.domain.TradingAddRow
 import os.meka.core.domain.SpendingGold
+import os.meka.core.domain.MoneyDataGold
 import os.meka.core.domain.TradingGold
 import os.meka.core.domain.TradingKestrel
 import os.meka.core.domain.TradingKestrelView
@@ -395,6 +396,8 @@ fun MoneyPane(
             val r = if (text == null) MoneySaved("Couldn't read that file.", refused = true)
             else runCatching { core.importMoneyStatement(name, text) }.getOrNull()
             busy = false
+            // Week 8, A15: the file is in, so the name clears and the sheet's lead is Done again.
+            if (r != null) account = MoneyDataGold.accountAfter(name, r.refused, account)
             r?.let(say)
         }
     }
@@ -1294,7 +1297,9 @@ fun MoneyPane(
     val moreOpen = moreSheet?.takeIf { k ->
         when (k) { MoneyMoreKind.SIDE_HUSTLE -> v.business != null; MoneyMoreKind.SHARED_COSTS -> v.shared != null; MoneyMoreKind.DATA -> true }
     }
-    MoneyDetailSheet(moreOpen, title = { MoneyMore.title(it, v) }, tag = "money-more-sheet", done = MoneyMore.DONE, onClose = { moreSheet = null }) { kind ->
+    MoneyDetailSheet(moreOpen, title = { MoneyMore.title(it, v) }, tag = "money-more-sheet", done = MoneyMore.DONE, onClose = { moreSheet = null },
+        // (As it leaves, moreOpen is null: Done keeps the look it had.)
+        doneGold = if (moreOpen == null || moreOpen == MoneyMoreKind.DATA) MoneyDataGold.doneIsGold(account, busy) else null) { kind ->
         when (kind) {
             MoneyMoreKind.SIDE_HUSTLE -> v.business?.let { b ->
                 BusinessBlock(b, Modifier,

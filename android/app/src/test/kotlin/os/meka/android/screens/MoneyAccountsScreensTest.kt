@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,8 +19,10 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -107,6 +114,16 @@ class MoneyAccountsScreensTest {
 
     private fun shows(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun showsText(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** The data sheet's only gold thing is [lead]; at least [inInk] other things on it say they're not. */
+    private fun assertDataSheetGold(name: String, lead: String, inInk: Int) {
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold).and(hasTestTag("money-more-sheet").or(hasAnyAncestor(hasTestTag("money-more-sheet")))),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        assertEquals(listOf(lead), marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on the sheet")
+        assertTrue(marked(false).size >= inInk, "$name: only ${marked(false).size} things beside $lead checked for gold, not $inInk")
+    }
 
     private fun tap(tag: String) {
         compose.onNodeWithTag(tag, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
@@ -217,6 +234,17 @@ class MoneyAccountsScreensTest {
         assertTrue(shows("money-export-all"), "the sheet has no Export")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-accounts-data-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-accounts-data-sheet")
+        // Week 8, A15: one gold thing on the sheet, Done until the account is named, then Import.
+        assertDataSheetGold("cover-dark-accounts-data-sheet", "money-more-sheet-done", inInk = 2)
+        val field = compose.onNode(hasSetTextAction().and(hasAnyAncestor(hasTestTag("money-more-sheet"))), useUnmergedTree = true)
+        field.performTextInput("Joint account")
+        settle()
+        // The keyboard's Done keeps the name (it used to clear it, so Import then asked for it again).
+        field.performImeAction()
+        settle()
+        assertEquals("Joint account", field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text, "the keyboard's Done cleared the account's name")
+        assertDataSheetGold("cover-dark-accounts-data-sheet-named", "money-import-file", inInk = 2)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-accounts-data-sheet-named"))
         // Walk-through week 5 A14: no developer copy, and the account hint sits on one line in its field.
         for (w in listOf("server", "its key")) if (showsText(w)) fail("the import sheet still says \"$w\"")
         val hint = compose.onAllNodes(ScreenShots.plainText(MoneyRules.ACCOUNT_HINT, substring = true), useUnmergedTree = true)
@@ -228,6 +256,7 @@ class MoneyAccountsScreensTest {
         // Delete all asks first, and Cancel keeps everything.
         tap("money-delete-all")
         assertTrue(showsText(MoneyRules.DELETE_ASK), "Delete all didn't ask first")
+        assertDataSheetGold("the delete question", "money-import-file", inInk = 3)
         assertTrue(core.moneyView.value.accounts.isNotEmpty(), "Delete all deleted before asking")
         tap("money-more-sheet-done")
         if (shows("money-more-sheet")) fail("Done didn't close the sheet")

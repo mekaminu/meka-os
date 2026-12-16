@@ -3136,7 +3136,11 @@ struct MoneySheet: View {
                 if let s = said {
                     Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))
                 }
-                Button(MoneyMore.shared.DONE) { moreOpen = nil }.keyboardShortcut(.defaultAction)
+                // Week 8, A15: in Import, export and delete the default (gold, Return) button is Import once the account
+                // is named, so Done gives way to it and takes Esc.
+                Button(MoneyMore.shared.DONE) { moreOpen = nil }
+                    .keyboardShortcut(kind != MoneyMoreKind.data || MoneyDataGold.shared.doneIsGold(account: account, busy: busy)
+                        ? KeyboardShortcut.defaultAction : KeyboardShortcut.cancelAction)
             }
             .padding(MekaSpace.m)
             .frame(width: 420)
@@ -3153,6 +3157,7 @@ struct MoneySheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             TextField(MoneyRules.shared.ACCOUNT_HINT, text: $account).textFieldStyle(.roundedBorder)
             Button(busy ? "Reading the file…" : MoneyRules.shared.IMPORT + "…") { chooseFile() }
+                .keyboardShortcut(MoneyDataGold.shared.importIsGold(account: account, busy: busy) ? KeyboardShortcut.defaultAction : nil)
                 .disabled(busy)
             if v.bank == nil {
                 Text(MoneyRules.shared.CONNECT_LATER).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -3169,11 +3174,12 @@ struct MoneySheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, MekaSpace.m)
                     HStack {
-                        Button("Delete") {
+                        Button("Delete", role: .destructive) {
                             deleting = false
                             moreOpen = nil
                             Task { said = await model.deleteAllMoney() }
                         }
+                        .foregroundStyle(MoneyDataGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical)
                         Button("Cancel") { deleting = false }
                     }
                 } else {
@@ -3230,7 +3236,10 @@ struct MoneySheet: View {
         Task {
             let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1))
             if let text {
-                said = await model.importMoneyStatement(account: name, text: text)
+                let done = await model.importMoneyStatement(account: name, text: text)
+                said = done
+                // Week 8, A15: the file is in, so the name clears and the lead is Done again.
+                if let done { account = MoneyDataGold.shared.accountAfter(imported: name, refused: done.refused, typedNow: account) }
             } else {
                 MekaHaptics.tick()
                 said = CoreModel.MoneySaid(line: "Couldn't read that file.", refused: true, undo: nil)

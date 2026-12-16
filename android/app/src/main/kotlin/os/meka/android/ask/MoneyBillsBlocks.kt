@@ -3,12 +3,14 @@ package os.meka.android.ask
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -200,6 +202,9 @@ internal fun <T : Any> MoneyDetailSheet(
     // Walk-through A26: a sheet whose own gold button finishes it (Add goal) closes with a quiet text button instead, so
     // the foot never shows two identical gold buttons.
     quietDone: Boolean = false,
+    // Week 8, A15: a sheet with its own lead while something is typed (Import, export and delete) says whether Done is the
+    // gold one now; the pill keeps its place and size and blends between the two. Null: always gold, and says nothing.
+    doneGold: Boolean? = null,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val reduced = Meka.reducedMotion
@@ -257,13 +262,21 @@ internal fun <T : Any> MoneyDetailSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(done, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-                } else Box(
-                    Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m).fillMaxWidth()
-                        .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
-                        .clickable(role = Role.Button, onClick = onClose).minTouch().padding(MekaSpace.xs).testTag("$tag-done"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(done, style = MekaType.metaStrong, color = Meka.colors.onAccent)
+                } else {
+                    val gold = doneGold != false
+                    val pill = RoundedCornerShape(MekaRadius.pill)
+                    val fill by animateColorAsState(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "$tag-done-fill")
+                    val ink by animateColorAsState(if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "$tag-done-ink")
+                    Box(
+                        Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m).fillMaxWidth()
+                            .clip(pill).background(fill).then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, pill))
+                            .clickable(role = Role.Button, onClick = onClose)
+                            .then(if (doneGold == null) Modifier else Modifier.semantics { litGold = doneGold })
+                            .minTouch().padding(MekaSpace.xs).testTag("$tag-done"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(done, style = MekaType.metaStrong, color = ink)
+                    }
                 }
             }
         }

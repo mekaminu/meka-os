@@ -1,6 +1,7 @@
 package os.meka.android.ask
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -47,6 +48,7 @@ import os.meka.core.domain.MoneyAccountList
 import os.meka.core.domain.MoneyAccountSheet
 import os.meka.core.domain.MoneyAccountNames
 import os.meka.core.domain.MoneyBusiness
+import os.meka.core.domain.MoneyDataGold
 import os.meka.core.domain.MoneyMore
 import os.meka.core.domain.MoneyMoreKind
 import os.meka.core.domain.MoneyMoreRow
@@ -144,6 +146,9 @@ internal fun MoneyMoreCard(rows: List<MoneyMoreRow>, modifier: Modifier = Modifi
 /**
  * Import, export and delete's sheet: IMPORT A STATEMENT (the account's name and Choose file), EXPORT (all payments as a
  * CSV to save) and Delete all money data, which asks first. The file picker and the save sheet are the caller's.
+ *
+ * One gold thing (week 8, A15, core [MoneyDataGold]): Import once the account is named, else the sheet's Done; the two
+ * blend over as he types.
  */
 @Composable
 internal fun MoneyDataDetails(
@@ -155,15 +160,18 @@ internal fun MoneyDataDetails(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(MoneyAccountList.IMPORT_HEAD.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
         Text(moneyShown(MoneyAccountList.IMPORT_ROW_SUB), style = MekaType.caption, color = Meka.colors.textSecondary)
-        Field(MoneyRules.ACCOUNT_HINT, value = account, onValue = onAccount) { onAccount(it) }
-        Text(if (busy) "Reading the file…" else MoneyRules.IMPORT, style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = !busy, onClick = onPick)
+        // The keyboard's Done keeps the name: it used to clear it, so Import then asked for the name again.
+        Field(MoneyRules.ACCOUNT_HINT, value = account, onValue = onAccount, keep = true) { onAccount(it) }
+        val leads = MoneyDataGold.importIsGold(account, busy)
+        val importInk by animateColorAsState(if (busy) Meka.colors.textSecondary else spendInk(leads), MekaMotion.appear(reduced), label = "money-import-ink")
+        Text(if (busy) "Reading the file…" else MoneyRules.IMPORT, style = MekaType.itemMeta, color = importInk,
+            modifier = Modifier.semantics { litGold = leads }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = !busy, onClick = onPick)
                 .minTouch().padding(vertical = MekaSpace.xs).testTag("money-import-file"))
         if (connectLater) Text(moneyShown(MoneyRules.CONNECT_LATER), style = MekaType.caption, color = Meka.colors.textTertiary)
         Text("EXPORT", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.m))
         Text(moneyShown(MoneyMore.EXPORT_LINE), style = MekaType.caption, color = Meka.colors.textSecondary)
-        Text(MoneyMore.EXPORT, style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onExport)
+        Text(MoneyMore.EXPORT, style = MekaType.itemMeta, color = spendInk(MoneyDataGold.EXPORT_IS_GOLD),
+            modifier = Modifier.semantics { litGold = MoneyDataGold.EXPORT_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onExport)
                 .minTouch().padding(vertical = MekaSpace.xs).testTag("money-export-all"))
         if (canDelete) AnimatedContent(
             asking, label = "money-delete-all", modifier = Modifier.padding(top = MekaSpace.m),
@@ -176,8 +184,8 @@ internal fun MoneyDataDetails(
             else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(MoneyRules.DELETE_ASK, style = MekaType.body, color = Meka.colors.textPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                    Text("Delete", style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onDeleteAll() }
+                    Text("Delete", style = MekaType.itemMeta, color = if (MoneyDataGold.DELETE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
+                        modifier = Modifier.semantics { litGold = MoneyDataGold.DELETE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onDeleteAll() }
                             .minTouch().padding(MekaSpace.xs).testTag("money-delete-all-yes"))
                     Text(MoneyAccountList.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false }
