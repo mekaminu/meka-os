@@ -25,6 +25,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.AiSpendRow
+import os.meka.android.ask.AI_INFO_TAG
 import os.meka.android.ask.AI_ROW_TAG
 import os.meka.android.ask.AI_SPEND_TAG
 import os.meka.android.ask.SettingsBoxCard
@@ -133,6 +134,13 @@ class AiScreensTest {
         turns()
     }
 
+    private fun infoShows(): Boolean = compose.onAllNodes(hasTestTag(AI_INFO_TAG)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun tapInfo() {
+        compose.onNodeWithTag(AI_INFO_TAG).performSemanticsAction(SemanticsActions.OnClick)
+        turns()
+    }
+
     private fun draw(theme: ThemeChoice, ai: AiStatusView) {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
@@ -164,6 +172,13 @@ class AiScreensTest {
         val ai = status(fill)
         draw(theme, ai)
         if (ai.spend.isNotEmpty()) tapRow()
+        // Week 8, A15 (g9a 12): what still works is help, closed behind the row's ⓘ, which is there only while it can't answer.
+        if (infoShows() != ai.fallbacks.isNotEmpty()) fail("$name: the ⓘ shows ${infoShows()} with ${ai.fallbacks.size} fallbacks")
+        if (ai.fallbacks.isNotEmpty()) {
+            if (onScreen(ai.fallbackHeading!!) || onScreen(ai.fallbacks.first().detail)) fail("$name: what still works is open before the ⓘ is tapped")
+            compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ai", "$name-closed"))
+            tapInfo()
+        }
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ai", name))
         ScreenShots.assertSensible(compose, name)
@@ -238,6 +253,19 @@ class AiScreensTest {
         if (onScreen("This month by feature")) fail("$name: a second tap didn't fold it")
     }
 
+    /** Works by hand (week 8, A15): the ⓘ opens what still works, says so to TalkBack, and folds it away. */
+    private fun infoByHand() {
+        val name = "ai-info-by-hand"
+        val ai = status(Fill.EMPTY)
+        draw(ThemeChoice.DARK, ai)
+        fun state() = compose.onNodeWithTag(AI_INFO_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        if (state() != "Hidden") fail("$name: TalkBack hears \"${state()}\" while closed")
+        tapInfo()
+        if (state() != "Shown" || !onScreen(ai.fallbackHeading!!)) fail("$name: the ⓘ didn't open what still works")
+        tapInfo()
+        if (state() != "Hidden" || onScreen(ai.fallbackHeading!!)) fail("$name: a second tap didn't fold it")
+    }
+
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOneLight() { pane("cover-light-one", Fill.ONE, ThemeChoice.LIGHT) }
@@ -245,4 +273,5 @@ class AiScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerOne() { pane("inner-dark-one", Fill.ONE) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHandTest() { byHand() }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoByHandTest() { infoByHand() }
 }

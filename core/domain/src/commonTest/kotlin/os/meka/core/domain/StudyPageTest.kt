@@ -23,12 +23,14 @@ class StudyPageTest {
     fun theHelpIsThePlanHisOwnSumsThenChangingLessonsByHand() {
         val v = view(course(setOf("train", "sat"), mon + 28), listOf(lesson("a", 45, 1, day = mon), lesson("b", 45, 2, day = mon + 1)))
         val p = paragraphs(v)
-        assertEquals(3, p.size, p.toString())
+        assertEquals(4, p.size, p.toString())
         assertEquals(StudyPageRules.PLAN_HELP, p[0])
-        assertEquals("${v.plan.how} ${v.suggested}.", p[1])
-        assertTrue(p[1].startsWith("Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 1. 2 lessons suggested for your next 2 sessions"), p[1])
-        assertEquals(StudyPageRules.HOLD_HELP, p[2])
-        assertEquals(StudyPageRules.HOLD_HELP_MAC, paragraphs(v, mac = true)[2])
+        assertEquals("Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 1.", p[1])
+        // Its own paragraph: run on, "you need 1. 2 lessons suggested…" read as 1.2.
+        assertEquals("${v.suggested}.", p[2])
+        assertTrue(p[2].startsWith("2 lessons suggested for your next 2 sessions"), p[2])
+        assertEquals(StudyPageRules.HOLD_HELP, p[3])
+        assertEquals(StudyPageRules.HOLD_HELP_MAC, paragraphs(v, mac = true)[3])
     }
 
     @Test

@@ -27,10 +27,11 @@ object StudyPageRules {
     fun info(c: StudyCourseView, plan: StudyPlanView, mac: Boolean): String {
         if (c.total == 0) return OUTLINE_HELP
         val planned = !c.allDone
-        val sums = listOfNotNull(plan.how, c.suggested?.let { if (it.endsWith(".")) it else "$it." }).joinToString(" ")
         return listOfNotNull(
             PLAN_HELP.takeIf { planned },
-            sums.takeIf { planned && it.isNotEmpty() },
+            plan.how.takeIf { planned },
+            // A paragraph of its own: after the sum it read "you need 2. 5 lessons suggested…", as 2.5.
+            c.suggested?.takeIf { planned }?.let { if (it.endsWith(".")) it else "$it." },
             if (mac) HOLD_HELP_MAC else HOLD_HELP,
         ).joinToString(LifePageRules.PARAGRAPH)
     }

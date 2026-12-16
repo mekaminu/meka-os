@@ -266,6 +266,8 @@ class KeptPlacesScreensTest {
                     if (!shows(hasTestTag(DATE_NIGHT_EVENING_SHEET_TAG))) fail("$name: ${DateNightPageRules.ADD_FIRST} didn't open the evening's chooser")
                     return core
                 }
+                // Week 8, A15 ([DateNightGold]): + Add is the page's one gold thing.
+                assertGold(name, null, inInk = listOf(hasText("Close")))
                 ScreenShots.assertShows(compose, name, v.summaryShown)
                 // The page shape (slice 11): the three numbers, and Coming up's first row.
                 if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
@@ -522,9 +524,16 @@ class KeptPlacesScreensTest {
         tap(p, name, night.label, hasText(night.label) and !rowSheet)
         until { shows(hasContentDescription("Skip ${night.label}")) }
         assertTouchTargets(name)
+        // Week 8, A15: Booked leads a night's sheet until it's booked; Skip this one and Close are in ink.
+        val close = hasText("Close") and rowSheet
+        assertGold("$name, a night's sheet", hasContentDescription("${DateNightPageRules.BOOKED}, ${night.label}"),
+            inInk = listOf(hasContentDescription("Skip ${night.label}"), close))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-night-sheet"))
         tap(p, name, DateNightPageRules.BOOKED, hasContentDescription("${DateNightPageRules.BOOKED}, ${night.label}"))
         until { cur()?.booked == true }
         if (cur()?.booked != true) fail("$name: Booked didn't book ${night.label}")
+        until { shows(hasContentDescription("${DateNightPageRules.NOT_BOOKED}, ${night.label}")) }
+        assertGold("$name, a booked night's sheet", null, inInk = listOf(hasContentDescription("Skip ${night.label}"), close))
         tap(p, name, DateNightPageRules.NOT_BOOKED, hasContentDescription("${DateNightPageRules.NOT_BOOKED}, ${night.label}"))
         until { cur()?.booked == false }
         if (cur()?.booked != false) fail("$name: Not booked yet left ${night.label} booked")
@@ -538,6 +547,8 @@ class KeptPlacesScreensTest {
         tap(p, name, "+ Add", hasContentDescription("Add"))
         until { shows(hasTestTag(DATE_NIGHT_EVENING_SHEET_TAG)) }
         assertTouchTargets(name)
+        // Each pick saves as it's tapped, so nothing in the evening's sheet leads (week 8, A15: it had four gold things).
+        assertGold("$name, the evening's sheet", null, inInk = listOf(hasText(DateNightRules.OFF_LABEL) and evening, hasText("Close") and evening))
         val time = DateNightRules.START_CHOICES.first { it != v().startMin }
         tap(p, name, LocalClock.formatMinute(time), hasText(LocalClock.formatMinute(time)) and evening)
         until { v().startMin == time }

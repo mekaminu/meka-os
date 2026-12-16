@@ -3,6 +3,7 @@ package os.meka.android.ask
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,10 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -46,6 +49,7 @@ import os.meka.android.lists.fold
 import os.meka.android.lists.unfold
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
+import os.meka.core.domain.DateNightGold
 import os.meka.core.domain.DateNightPageRules
 import os.meka.core.domain.DateNightRules
 import os.meka.core.domain.DateNightView
@@ -70,6 +74,9 @@ const val DATE_NIGHT_EVENING_SHEET_TAG = "date-night-evening-sheet"
  * (LifePageParts); the summary and the line after an action cross-fade; a chip's colour blends as it is chosen (tick
  * haptic); the Starts row and Turn off unfold once it is on (expand spring); Booked gives a light haptic, the rest a
  * tick. Reduced motion: cross-fades.
+ *
+ * Week 8, A15 (core [DateNightGold]): + Add is the page's one gold thing and Booked a night's sheet's; the evening's
+ * picks, Turn off, Skip this one and Close are in ink.
  */
 @Composable
 fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
@@ -96,8 +103,8 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                Text("Close", style = MekaType.itemMeta, color = dateInk(DateNightGold.CLOSE_IS_GOLD),
+                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch().semantics { litGold = DateNightGold.CLOSE_IS_GOLD })
             }
             item(key = "title") {
                 LifePageHeader(
@@ -145,7 +152,7 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
             }
         }
         // + Add → The evening (and the evening's row): the weekday, the start time, the first night and Turn off.
-        LifeSheet(eveningOpen, DateNightPageRules.EVENING, DATE_NIGHT_EVENING_SHEET_TAG, onClose = { eveningOpen = false }) {
+        LifeSheet(eveningOpen, DateNightPageRules.EVENING, DATE_NIGHT_EVENING_SHEET_TAG, closeIsGold = DateNightGold.CLOSE_IS_GOLD, onClose = { eveningOpen = false }) {
             EveningChooser(v, core.todayEpochDay(), ::set) {
                 haptics.tick()
                 said = null
@@ -156,7 +163,7 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
         // A night's sheet: its line, Booked (or Not booked yet) and Skip this one / Keep it.
         val openKey = rowKey
         val night = openKey?.let { DateNightPageRules.night(v, it) }
-        LifeSheet(openKey != null, night?.label ?: DateNightPageRules.TITLE, DATE_NIGHT_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        LifeSheet(openKey != null, night?.label ?: DateNightPageRules.TITLE, DATE_NIGHT_ROW_SHEET_TAG, closeIsGold = DateNightGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (night == null) {
                 if (openKey != null) Text(DateNightPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
@@ -166,7 +173,7 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     if (DateNightPageRules.canBook(night)) {
                         val label = DateNightPageRules.bookLabel(night)
-                        val gold = !night.booked
+                        val gold = DateNightGold.bookIsGold(night)
                         Text(
                             label, style = MekaType.itemMeta, color = if (gold) Meka.colors.onAccent else Meka.colors.textSecondary,
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
@@ -174,7 +181,7 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                                     if (gold) haptics.light() else haptics.tick()
                                     scope.launch { said = runCatching { core.bookDateNight(night.day, !night.booked) }.getOrNull() ?: said }
                                 }
-                                .semantics { contentDescription = "$label, ${night.label}" }
+                                .semantics { contentDescription = "$label, ${night.label}"; litGold = gold }
                                 .minTouch()
                                 .clip(RoundedCornerShape(MekaRadius.pill))
                                 .background(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised)
@@ -182,16 +189,10 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                         )
                     }
                     val skip = DateNightPageRules.skipLabel(night)
-                    Text(
-                        skip, style = MekaType.caption, color = if (night.skipped) Meka.colors.accent else Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) {
-                                haptics.tick()
-                                scope.launch { said = runCatching { core.skipDateNight(night.day, !night.skipped) }.getOrNull() ?: said }
-                            }
-                            .semantics { contentDescription = (if (night.skipped) "Keep ${night.label}" else "Skip ${night.label}") }
-                            .minTouch().padding(horizontal = MekaSpace.xs),
-                    )
+                    QuietPill(skip, if (night.skipped) "Keep ${night.label}" else "Skip ${night.label}", DateNightGold.SKIP_IS_GOLD) {
+                        haptics.tick()
+                        scope.launch { said = runCatching { core.skipDateNight(night.day, !night.skipped) }.getOrNull() ?: said }
+                    }
                 }
                 Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "night-said") { l ->
                     l?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
@@ -211,32 +212,58 @@ private fun EveningChooser(v: DateNightView, today: Long, set: (Int, Int, Long) 
     ChipLine {
         DateNightRules.WEEKDAY_CHOICES.forEachIndexed { i, label ->
             val weekday = i + 1
-            Chip(label, v.on && v.weekday == weekday) { set(weekday, v.startMin, anchor(weekday)) }
+            EveningChip(label, v.on && v.weekday == weekday) { set(weekday, v.startMin, anchor(weekday)) }
         }
     }
     Text(DateNightPageRules.START, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
     ChipLine {
         DateNightRules.START_CHOICES.forEach { m ->
-            Chip(LocalClock.formatMinute(m), DateNightRules.startLit(v.on, v.startMin, m)) { set(v.weekday, m, anchor(v.weekday)) }
+            EveningChip(LocalClock.formatMinute(m), DateNightRules.startLit(v.on, v.startMin, m)) { set(v.weekday, m, anchor(v.weekday)) }
         }
     }
     AnimatedVisibility(v.on && v.starts.isNotEmpty(), enter = unfold(), exit = fold()) {
         Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(DateNightPageRules.FIRST, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-            ChipLine { v.starts.forEach { s -> Chip(s.label, s.chosen) { set(v.weekday, v.startMin, s.day) } } }
+            ChipLine { v.starts.forEach { s -> EveningChip(s.label, s.chosen) { set(v.weekday, v.startMin, s.day) } } }
         }
     }
     AnimatedVisibility(v.on, enter = unfold(), exit = fold()) {
-        Text(
-            DateNightRules.OFF_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onOff).minTouch(),
-        )
+        QuietPill(DateNightRules.OFF_LABEL, DateNightRules.OFF_LABEL, DateNightGold.OFF_IS_GOLD, onOff)
     }
 }
 
-/** A line of chips that wraps onto a second line rather than running off the right edge (walk-through A10). */
+/** Gold for the one thing that leads, else the strong ink. */
+@Composable
+private fun dateInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A weekday, a time or a first night: the picked one filled in the strong ink (nothing in this sheet is gold). */
+@Composable
+private fun EveningChip(label: String, lit: Boolean, onClick: () -> Unit) {
+    Chip(
+        label, lit, litFill = dateInk(DateNightGold.CHOICE_IS_GOLD),
+        litInk = if (DateNightGold.CHOICE_IS_GOLD) Meka.colors.onAccent else Meka.colors.background, onClick = onClick,
+    )
+}
+
+/** Turn off, Skip this one, Keep it: an outlined pill, so it reads as a button and not a label; a whole 48 dp tap. */
+@Composable
+private fun QuietPill(label: String, spoken: String, gold: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.pill)
+    Text(
+        label, style = MekaType.itemMeta, color = dateInk(gold), maxLines = 1,
+        modifier = Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken; litGold = gold }
+            .minTouch().clip(shape).border(1.dp, Meka.colors.textSecondary, shape)
+            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+    )
+}
+
+/**
+ * A line of chips that wraps onto a second line rather than running off the right edge (walk-through A10). The lines
+ * touch: each chip's 48 dp tap already leaves room round its slim pill, so a gap more read as two groups (week 8 A15).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipLine(chips: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { chips() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { chips() }
 }

@@ -280,63 +280,62 @@ struct AskScreen: View {
 }
 
 /// Settings → Navilife's AI (AI layer completeness slice 2): the status line as before, or "Not answering · its key
-/// stopped working · …" in the accent (week 6, A18: plain words, the steps in Lists → Renewals, from the core); once the server has metered something this month a click unfolds "This month by feature" with a row
-/// per kind of use ("Talk · 40 calls · $1.20") and a thin accent bar for its share. Rows stagger in, bars grow from the
-/// left, the chevron turns. Reduce Motion: they appear at once, bars full. While the AI can't answer (slice 3) a list
-/// under the line says what each AI feature does instead ("While it's off · Morning brief · read from your day…").
+/// stopped working · …" in amber (week 6, A18: plain words, the steps in Lists → Renewals, from the core); once the server has metered something this month a click unfolds "This month by feature" with a row
+/// per kind of use ("Talk · 40 calls · $1.20") and a thin bar in ink for its share. Rows stagger in, bars grow from the
+/// left, the chevron turns. Reduce Motion: they appear at once, bars full. While the AI can't answer (slice 3) an ⓘ beside
+/// the line opens what each AI feature does instead in a popover ("While it's off · Morning brief · read from your day…";
+/// week 8, A15, core `AiGold`: it was nine paragraphs, always open).
 private struct AiSpendRow: View {
     let ai: AiStatusView?
     let palette: MekaPalette
     @State private var open = false
     @State private var shown = false
+    @State private var infoOpen = false
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
     private var lines: [AiSpendLine] { ai?.spend ?? [] }
+    private var warning: Color { AiGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Button {
-                guard !lines.isEmpty else { return }
-                withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
-                shown = false
-                if open { withAnimation(MekaMotion.expand(reduced: reduceMotion).delay(reduceMotion ? 0 : 0.04)) { shown = true } }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(MoreItem.ai.label).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                        Text(LoneWordGlue.shared.kept(line: ai?.line ?? "Checking…"))
-                            .font(MekaType.caption)
-                            .foregroundStyle(ai?.lit == true ? palette.accent : palette.textSecondary)
-                            .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: ai?.line)
-                    }
-                    Spacer()
-                    if !lines.isEmpty {
-                        Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .rotationEffect(.degrees(open ? 90 : 0))
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: open)
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(lines.isEmpty ? "" : (open ? "Folds away this month's spend" : "Shows this month's spend by feature"))
-            // AI layer completeness slice 3: while it can't answer, what each AI feature does instead, always shown.
-            if let fallbacks = ai?.fallbacks, !fallbacks.isEmpty {
-                VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    if let heading = ai?.fallbackHeading {
-                        Text(LoneWordGlue.shared.kept(line: heading)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    }
-                    ForEach(Array(fallbacks.enumerated()), id: \.offset) { _, f in
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(f.label).font(MekaType.caption).foregroundStyle(palette.textPrimary)
-                            Text(LoneWordGlue.shared.kept(line: f.detail)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MekaSpace.xs) {
+                Button {
+                    guard !lines.isEmpty else { return }
+                    withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
+                    shown = false
+                    if open { withAnimation(MekaMotion.expand(reduced: reduceMotion).delay(reduceMotion ? 0 : 0.04)) { shown = true } }
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                            Text(MoreItem.ai.label).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                            Text(LoneWordGlue.shared.kept(line: ai?.line ?? "Checking…"))
+                                .font(MekaType.caption)
+                                .foregroundStyle(ai?.lit == true ? warning : palette.textSecondary)
+                                .contentTransition(.opacity)
+                                .animation(MekaMotion.appear(reduced: reduceMotion), value: ai?.line)
                         }
-                        .accessibilityElement(children: .combine)
+                        Spacer()
+                        if !lines.isEmpty {
+                            Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                                .rotationEffect(.degrees(open ? 90 : 0))
+                                .animation(MekaMotion.appear(reduced: reduceMotion), value: open)
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
-                .transition(.opacity)
+                .buttonStyle(.plain)
+                .accessibilityHint(lines.isEmpty ? "" : (open ? "Folds away this month's spend" : "Shows this month's spend by feature"))
+                // Week 8, A15 (g9a 12): what each feature does without the AI is help, behind an ⓘ (there only while it
+                // can't answer).
+                if let fallbacks = ai?.fallbacks, !fallbacks.isEmpty {
+                    Button { MekaHaptics.tick(); infoOpen = true } label: {
+                        Text(MoneyTabs.shared.INFO).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                    }
+                    .buttonStyle(MekaPressStyle())
+                    .accessibilityLabel(AiFeatureRules.shared.INFO_TITLE)
+                    .popover(isPresented: $infoOpen, arrowEdge: .trailing) { fallbackList(fallbacks) }
+                    .transition(.opacity)
+                }
             }
             if open && !lines.isEmpty {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -353,7 +352,7 @@ private struct AiSpendRow: View {
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(palette.surfaceRaised)
-                                    Capsule().fill(palette.accent)
+                                    Capsule().fill(AiGold.shared.BAR_IS_GOLD ? palette.accent : palette.textPrimary)
                                         .frame(width: geo.size.width * CGFloat(shown || reduceMotion ? max(0.02, min(1, s.share)) : 0))
                                 }
                             }
@@ -368,6 +367,30 @@ private struct AiSpendRow: View {
         .padding(.horizontal, MekaSpace.m)
         .padding(.vertical, MekaSpace.xs)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+    }
+
+    /// What each AI feature does instead, in the ⓘ's popover.
+    private func fallbackList(_ fallbacks: [AiFallbackLine]) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            HStack {
+                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Spacer()
+                Button(MoneyTabs.shared.INFO_DONE) { infoOpen = false }.keyboardShortcut(.defaultAction)
+            }
+            if let heading = ai?.fallbackHeading {
+                Text(LoneWordGlue.shared.kept(line: heading)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            }
+            ForEach(Array(fallbacks.enumerated()), id: \.offset) { _, f in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(f.label).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                    Text(LoneWordGlue.shared.kept(line: f.detail)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(MekaSpace.m)
+        .frame(width: 360)
     }
 }
 

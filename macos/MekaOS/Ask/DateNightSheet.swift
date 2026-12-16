@@ -13,6 +13,9 @@ import SwiftUI
 /// row opens and closes with a cross-fade and slide from the trailing edge; the summary and the line after an action
 /// cross-fade; a chip's fill blends as it is chosen (tick haptic); Booked gives a light haptic. Reduce Motion:
 /// cross-fades.
+///
+/// Found and fixing, week 8, A15 (`DateNightGold`, as the Fold's): + Add is the page's one gold thing and Booked a night's;
+/// the evening's picks, Turn off, Skip this one and the back link are in ink.
 struct DateNightSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -22,6 +25,9 @@ struct DateNightSheet: View {
     @State private var choosing = false
     /// The night that's open, if any (its key: "night:…").
     @State private var open: String?
+    private var gold: DateNightGold { DateNightGold.shared }
+    /// Gold for the one thing that leads, else the strong ink.
+    private func ink(_ isGold: Bool) -> Color { isGold ? palette.accent : palette.textPrimary }
 
     var body: some View {
         let rules = DateNightPageRules.shared
@@ -29,7 +35,7 @@ struct DateNightSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let key = open {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil } }
-                    .buttonStyle(.link).font(MekaType.caption)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.CLOSE_IS_GOLD))
                 nightDetail(key, v)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else if let page = model.dateNightPage() {
@@ -111,18 +117,16 @@ struct DateNightSheet: View {
                 HStack(spacing: MekaSpace.xs) {
                     if rules.canBook(r: night) {
                         let bookLabel = rules.bookLabel(r: night)
+                        let leads = gold.bookIsGold(r: night)
                         Button(bookLabel) { model.markDateNightBooked(day: day, booked: !booked) }
                             .buttonStyle(MekaPressStyle())
                             .font(MekaType.itemMeta)
-                            .foregroundStyle(booked ? palette.textSecondary : palette.onAccent)
+                            .foregroundStyle(leads ? palette.onAccent : palette.textSecondary)
                             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                            .background(booked ? palette.surfaceRaised : palette.accent, in: Capsule())
+                            .background(leads ? palette.accent : palette.surfaceRaised, in: Capsule())
                             .accessibilityLabel("\(bookLabel), \(label)")
                     }
-                    Button(rules.skipLabel(r: night)) { model.skipDateNight(day: day, skip: !skipped) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(skipped ? palette.accent : palette.textSecondary)
+                    quietPill(rules.skipLabel(r: night), isGold: gold.SKIP_IS_GOLD) { model.skipDateNight(day: day, skip: !skipped) }
                         .accessibilityLabel(skipped ? "Keep \(label)" : "Skip \(label)")
                 }
                 if let said = model.dateNightSaid {
@@ -173,13 +177,10 @@ struct DateNightSheet: View {
                 .transition(.opacity)
             }
             if v.on {
-                Button(rules.OFF_LABEL) {
+                quietPill(rules.OFF_LABEL, isGold: gold.OFF_IS_GOLD) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { choosing = false }
                     model.dateNightOff()
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
                 .transition(.opacity)
             }
         }
@@ -191,12 +192,24 @@ struct DateNightSheet: View {
         return DateNightRules.shared.firstNight(weekday: weekday, today: model.todayEpochDay, nextWeek: false)
     }
 
+    /// Turn off, Skip this one, Keep it: an outlined pill, so it reads as a button and not a label.
+    private func quietPill(_ label: String, isGold: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(MekaType.itemMeta).lineLimit(1)
+                .foregroundStyle(ink(isGold))
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .overlay(Capsule().strokeBorder(palette.textSecondary, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MekaPressStyle())
+    }
+
     private func chip(_ label: String, lit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(MekaType.caption).lineLimit(1)
-                .foregroundStyle(lit ? palette.onAccent : palette.textPrimary)
+                .foregroundStyle(lit ? (gold.CHOICE_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(Capsule().fill(lit ? palette.accent : palette.surfaceRaised))
+                .background(Capsule().fill(lit ? ink(gold.CHOICE_IS_GOLD) : palette.surfaceRaised))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
         }
         .buttonStyle(MekaPressStyle())

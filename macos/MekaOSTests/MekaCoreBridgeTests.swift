@@ -3491,6 +3491,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(page.ADD_FIRST, "Pick the evening")
         XCTAssertEqual(page.page(view: DateNightView.companion.EMPTY, today: sat).tileCount, 0)
         XCTAssertFalse(page.blank(view: v))
+        // Week 8, A15: Booked leads a night until it's booked; the evening's picks and Turn off are in ink.
+        XCTAssertTrue(try DateNightGold.shared.bookIsGold(r: XCTUnwrap(v.nights.first)))
+        XCTAssertFalse(DateNightGold.shared.CHOICE_IS_GOLD || DateNightGold.shared.OFF_IS_GOLD || DateNightGold.shared.CLOSE_IS_GOLD)
     }
 
     func testLifeAdminReachesSwift() {
@@ -5020,6 +5023,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MailSendAllRules.shared.aiInfoLabel(aiDown: true), "No drafts ⓘ")
         XCTAssertNil(MailSendAllRules.shared.aiInfoLabel(aiDown: false))
         XCTAssertEqual(AiFeatureRules.shared.infoSpoken(feature: .drafts), "Without Navilife's AI: Drafted replies")
+        XCTAssertFalse(AiGold.shared.WARNING_IS_GOLD || AiGold.shared.BAR_IS_GOLD)
         try await core.undoMailItem()
         XCTAssertNil(core.mailNeeds.value)
         XCTAssertEqual(MailNeedsRules.shared.headline(n: 3), "3 emails need you")
