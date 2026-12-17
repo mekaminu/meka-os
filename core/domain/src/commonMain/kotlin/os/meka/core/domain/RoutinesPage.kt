@@ -22,6 +22,20 @@ object RoutinesPageRules {
         ).joinToString("\n\n")
     }
 
+    /**
+     * What a routine's own page's ⓘ unfolds (its note on the labels stood open under the steps): how a step's label
+     * changes (only with one that can), what Run now and the switch do, then the rule.
+     */
+    fun pageInfo(d: RoutineDetail, mac: Boolean): String {
+        val tap = if (mac) "Click" else "Tap"
+        return listOfNotNull(
+            ("$tap a step's label to change it between Just show, Asks you and Obi does it. Obi does it is offered only where " +
+                "Navilife already acts by itself.").takeIf { d.steps.any { it.nextCode != null } },
+            "${RoutineRules.RUN_NOW} starts it straight away. While its switch is on it also starts by itself at its time.".takeIf { d.steps.isNotEmpty() },
+            RoutineRules.RULE_LINE,
+        ).joinToString(LifePageRules.PARAGRAPH)
+    }
+
     /** + Add steps back to its outline while a run waits on him, when Carry on is the page's one gold ([RoutinesGold]). */
     fun quietAdd(runsGoing: Int): Boolean = !RoutinesGold.leadIsNew(runsGoing)
 }

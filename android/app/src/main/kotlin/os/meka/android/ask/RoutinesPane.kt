@@ -118,6 +118,8 @@ fun RoutinesPane(core: MekaCore, onClose: () -> Unit) {
     // Slice 5: the idea New routine was opened from (its sentence filled in), or null.
     var fromIdea by remember { mutableStateOf<RoutineIdea?>(null) }
     var infoOpen by remember { mutableStateOf(false) }
+    // A routine's own page's ⓘ: closed again on the next routine opened.
+    var pageInfoOpen by remember(open) { mutableStateOf(false) }
     BackHandler(enabled = page != null || making) { open = null; making = false }
     fun toggle(id: String, on: Boolean) {
         haptics.tick()
@@ -160,6 +162,7 @@ fun RoutinesPane(core: MekaCore, onClose: () -> Unit) {
             RoutinePage(
                 d, runActions, onRunNow = { run(d.id) { i -> runRoutineNow(i) } },
                 onBack = { open = null }, onToggle = { toggle(d.id, !d.on) }, onRemove = { remove(d.id, d.name) },
+                infoOpen = pageInfoOpen, onInfo = { haptics.tick(); pageInfoOpen = !pageInfoOpen },
                 onLabel = { st ->
                     val next = st.nextCode ?: return@RoutinePage
                     haptics.tick()
@@ -350,14 +353,14 @@ private fun RoutineSwitch(on: Boolean, spoken: String, onToggle: () -> Unit) {
 }
 
 /**
- * A routine's own page (slice 2): ‹ Routines, its name and when it runs, the NEXT · STEPS · LAST RUN tiles, STEPS
- * with each step's number, title, place and label (a tap moves the label on), the note on labels, LAST TIME, the
+ * A routine's own page (slice 2): ‹ Routines, its name with its ⓘ ([RoutinesPageRules.pageInfo]) and when it runs, the NEXT · STEPS · LAST RUN tiles, STEPS
+ * with each step's number, title, place and label (a tap moves the label on), LAST TIME, the
  * switch and Remove.
  */
 @Composable
 private fun RoutinePage(
     d: RoutineDetail, actions: RunActions, onRunNow: () -> Unit,
-    onBack: () -> Unit, onToggle: () -> Unit, onRemove: () -> Unit, onLabel: (RoutineStepRow) -> Unit,
+    onBack: () -> Unit, onToggle: () -> Unit, onRemove: () -> Unit, infoOpen: Boolean, onInfo: () -> Unit, onLabel: (RoutineStepRow) -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter).testTag("routine-page"),
@@ -365,12 +368,16 @@ private fun RoutinePage(
     ) {
         Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = (if (RoutinesGold.BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
             modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { litGold = RoutinesGold.BACK_IS_GOLD }.semantics { contentDescription = "Back to ${RoutineRules.BACK}" })
-        Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(LoneWordGlue.kept(d.name), style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                Text(LoneWordGlue.kept(d.whenLine), style = MekaType.body, color = Meka.colors.textSecondary)
+        Column {
+            Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    // Week 8, A15: the page's help is behind the title's ⓘ; the switch sits beside them, so it unfolds under both.
+                    LifePageHeader(LoneWordGlue.kept(d.name), "", infoOpen, infoHere = false, onInfo = onInfo, onAdd = null)
+                    Text(LoneWordGlue.kept(d.whenLine), style = MekaType.body, color = Meka.colors.textSecondary)
+                }
+                RoutineSwitch(d.on, if (d.on) "Pause ${d.name}" else "Switch on ${d.name}", onToggle)
             }
-            RoutineSwitch(d.on, if (d.on) "Pause ${d.name}" else "Switch on ${d.name}", onToggle)
+            LifePageInfo(RoutinesPageRules.pageInfo(d, mac = false), infoOpen, Modifier.padding(top = MekaSpace.xs))
         }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).appear(rememberAppearance(1)), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             PageTile(RoutineRules.NEXT_TILE, d.next, Modifier.weight(1f))
@@ -387,8 +394,6 @@ private fun RoutinePage(
         Text(RoutineRules.STEPS_LABEL.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(2)))
         d.steps.forEachIndexed { i, st -> StepRow(st, Modifier.appear(rememberAppearance(i + 3))) { onLabel(st) } }
-        Text(LoneWordGlue.kept(d.stepsNote), style = MekaType.caption, color = Meka.colors.textTertiary,
-            modifier = Modifier.appear(rememberAppearance(d.steps.size + 3)))
         Text(RoutineRules.LAST_TIME.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(d.steps.size + 4)))
         Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,

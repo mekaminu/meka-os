@@ -86,6 +86,7 @@ import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.TeamAgent
 import os.meka.core.domain.TeamAskRules
 import os.meka.core.domain.TeamCard
+import os.meka.core.domain.TeamPageRules
 import os.meka.core.domain.TeamRules
 import os.meka.core.domain.TeamSimplerRules
 import os.meka.core.domain.TeamWaitRow
@@ -101,7 +102,7 @@ const val TEAM_ASK_MIC_TAG = "team-ask-mic"
 /**
  * Ask → Daily → Your team (slice 1; mockup `docs/design/routines/team.dc.html`): WORKING · NEED YOU · DONE TODAY tiles,
  * a card per helper (its icon in its colour, name and role, a status with a dot that breathes while it is working or
- * watching, TODAY and WAITS ON YOU side by side, the wait box lit when something waits), the foot line, and a tap on a
+ * watching, TODAY and WAITS ON YOU side by side, the wait box lit when something waits), and a tap on a
  * card raises its sheet: name and how much it may do by itself, TODAY's log, what waits with Review (Needs you or
  * Money), Close. The words are the core's [TeamRules.view], the same as the Mac's sheet. Nothing here acts.
  * Slice 3: **Ask the team…** at the foot (the Money bar's look): a tap closes the pane into Ask's field, the mic into
@@ -111,6 +112,7 @@ const val TEAM_ASK_MIC_TAG = "team-ask-mic"
  * **Helpers** box, a line per helper (icon, name, status dot, what it did today) that unfolds in place to its role, its
  * last three things and Open · Pause · Whole day › (Whole day raises the sheet with the day's log). Rows unfold on the
  * expand spring with the chevron turning; reduced motion cross-fades.
+ * Week 8, A15: the title's ⓘ holds the page's help, and one thing is gold ([TeamPageRules]).
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the tiles, then the cards, stagger in
  * 40 ms apart; a card's tap gives a tick haptic and the sheet rises on the expand spring over a fading scrim; the live
@@ -127,6 +129,7 @@ fun TeamPane(
     var open by remember { mutableStateOf<String?>(null) }
     /** "Team, simpler": the helper whose row is unfolded (one at a time), by its code. */
     var unfolded by remember { mutableStateOf<String?>(null) }
+    var infoOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // The day's log grows as the helpers work and sync brings the other device's in: read again while open.
     LaunchedEffect(Unit) {
@@ -140,10 +143,14 @@ fun TeamPane(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
-            Text(MoreItem.TEAM.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TEAM)).appear(rememberAppearance(0)))
+            Text("Close", style = MekaType.itemMeta, color = teamInk(TeamPageRules.BACK_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = TeamPageRules.BACK_IS_GOLD }.minTouch())
+            // Found and fixing, week 8, A15: the shared page shape: the title and its ⓘ, which holds all of the page's help.
+            LifePageHeader(
+                TeamPageRules.TITLE, TeamPageRules.info(waiting = view?.waiting?.isNotEmpty() == true, mac = false), infoOpen,
+                titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.TEAM)).appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+            )
             val v = view ?: return@Column
             Text(LoneWordGlue.kept(v.subtitle), style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.appear(rememberAppearance(0)))
@@ -175,10 +182,8 @@ fun TeamPane(
                 Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(4)),
                 onMic = { haptics.light(); scope.launch { runCatching { core.askTeamStarted() }; onAsk(true) } },
                 text = TeamAskRules.BAR, spoken = TeamAskRules.BAR_LABEL, micSpoken = TeamAskRules.MIC_LABEL,
-                tag = TEAM_ASK_TAG, micTag = TEAM_ASK_MIC_TAG,
+                tag = TEAM_ASK_TAG, micTag = TEAM_ASK_MIC_TAG, micGold = TeamPageRules.MIC_IS_GOLD,
             ) { haptics.tick(); scope.launch { runCatching { core.askTeamStarted() }; onAsk(false) } }
-            Text(LoneWordGlue.kept(TeamRules.FOOT), style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(5)))
         }
         AgentSheet(
             card = open?.let { code -> view?.card(code) },
@@ -194,6 +199,10 @@ fun TeamPane(
 
 /** How often the open pane reads the team again. */
 private const val REFRESH_MS = 20_000L
+
+/** Week 8, A15: gold only where [TeamPageRules] says so, else the strong ink. */
+@Composable
+private fun teamInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
 /** Each helper's colour (the mockup's tints, from the theme so Light reads too). */
 @Composable
@@ -255,8 +264,9 @@ private fun Tile(t: TeamTile, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         // "Team, simpler": the number over its small label.
-        Text(t.value, style = MekaType.itemTitle, color = if (t.lit) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1)
-        Text(t.label, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1)
+        Text(t.value, style = MekaType.itemTitle, color = teamInk(t.lit && TeamPageRules.NUMBER_IS_GOLD), maxLines = 1,
+            modifier = Modifier.semantics { litGold = t.lit && TeamPageRules.NUMBER_IS_GOLD })
+        Text(t.label, style = MekaType.caption, color = if (t.lit) Meka.colors.textPrimary else Meka.colors.textSecondary, maxLines = 1)
     }
 }
 
@@ -294,8 +304,9 @@ private fun Hairline() {
 @Composable
 private fun WaitingBox(rows: List<TeamWaitRow>, modifier: Modifier, onOpen: (TeamWaitRow) -> Unit) {
     TeamBox(TeamSimplerRules.WAITING, modifier.testTag("team-waiting"), trailing = {
-        Text(rows.size.toString(), style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent.copy(alpha = 0.14f))
+        // As every page's card: the count in the page's ink on a quiet capsule.
+        Text(rows.size.toString(), style = MekaType.caption, color = Meka.colors.textSecondary,
+            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
                 .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs).clearAndSetSemantics { })
     }) {
         rows.forEach { w ->
@@ -310,7 +321,8 @@ private fun WaitingBox(rows: List<TeamWaitRow>, modifier: Modifier, onOpen: (Tea
                     Text(LoneWordGlue.kept(w.what), style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                     Text(LoneWordGlue.kept(w.who), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                Text("${w.cta} ›", style = MekaType.caption, color = Meka.colors.accent, maxLines = 1)
+                Text("${w.cta} ›", style = MekaType.caption, color = teamInk(TeamPageRules.ACTION_IS_GOLD), maxLines = 1,
+                    modifier = Modifier.semantics { litGold = TeamPageRules.ACTION_IS_GOLD })
             }
         }
     }
@@ -324,10 +336,7 @@ private fun HelpersBox(
     onToggle: (TeamCard) -> Unit, onOpen: (TeamCard) -> Unit, onPause: (TeamCard) -> Unit, onWholeDay: (TeamCard) -> Unit,
 ) {
     val reduced = Meka.reducedMotion
-    TeamBox(TeamSimplerRules.HELPERS, modifier.testTag("team-helpers"), trailing = {
-        Text(TeamSimplerRules.HELPERS_HINT, style = MekaType.caption, color = Meka.colors.textTertiary,
-            modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1)
-    }) {
+    TeamBox(TeamSimplerRules.HELPERS, modifier.testTag("team-helpers"), trailing = {}) {
         cards.forEach { c ->
             val isOpen = unfolded == c.agent.code
             Hairline()
@@ -379,15 +388,15 @@ private fun HelpersBox(
                         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
                         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
                     ) {
-                        TouchPill(c.openLabel, Meka.colors.surface, Meka.colors.accent, spoken = "${c.openLabel}: ${c.title}",
-                            pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-open")) { onOpen(c) }
+                        TouchPill(c.openLabel, Meka.colors.surface, teamInk(TeamPageRules.ACTION_IS_GOLD), spoken = "${c.openLabel}: ${c.title}",
+                            pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-open").semantics { litGold = TeamPageRules.ACTION_IS_GOLD }) { onOpen(c) }
                         c.pauseShort?.let { p ->
-                            TouchPill(p, Meka.colors.surface, Meka.colors.accent, spoken = "$p: ${c.title}",
-                                pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-pause-short")) { onPause(c) }
+                            TouchPill(p, Meka.colors.surface, teamInk(TeamPageRules.ACTION_IS_GOLD), spoken = "$p: ${c.title}",
+                                pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-pause-short").semantics { litGold = TeamPageRules.ACTION_IS_GOLD }) { onPause(c) }
                         }
-                        TouchPill("${TeamSimplerRules.WHOLE_DAY} ›", Color.Transparent, Meka.colors.accent,
+                        TouchPill("${TeamSimplerRules.WHOLE_DAY} ›", Color.Transparent, teamInk(TeamPageRules.ACTION_IS_GOLD),
                             spoken = "${TeamSimplerRules.WHOLE_DAY}: ${c.title}",
-                            pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-whole-day")) { onWholeDay(c) }
+                            pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-whole-day").semantics { litGold = TeamPageRules.ACTION_IS_GOLD }) { onWholeDay(c) }
                     }
                 }
             }
@@ -467,12 +476,14 @@ private fun AgentSheet(card: TeamCard?, onClose: () -> Unit, onReview: (TeamTarg
                 if (wait != null && target != null) {
                     Row(
                         Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                            .background(Meka.colors.accent.copy(alpha = 0.14f)).padding(MekaSpace.xs),
+                            .background(Meka.colors.surfaceRaised).padding(MekaSpace.xs),
                         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(LoneWordGlue.kept(wait), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                        TouchPill("Review", Meka.colors.accent, Meka.colors.onAccent, spoken = "${target.label}: ${c.title}",
-                            modifier = Modifier.testTag("team-review")) { onReview(target) }
+                        val lead = TeamPageRules.reviewIsGold(waits = true)
+                        TouchPill("Review", if (lead) Meka.colors.accent else Meka.colors.surface,
+                            if (lead) Meka.colors.onAccent else Meka.colors.textPrimary, spoken = "${target.label}: ${c.title}",
+                            modifier = Modifier.testTag("team-review").semantics { litGold = lead }) { onReview(target) }
                     }
                 }
                 val pause = c.pauseAction
@@ -484,9 +495,11 @@ private fun AgentSheet(card: TeamCard?, onClose: () -> Unit, onReview: (TeamTarg
                     ) {
                         Text(LoneWordGlue.kept(c.pauseLine.orEmpty()), style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.weight(1f).testTag("team-pause-line"))
-                        TouchPill(pause, if (c.paused) Meka.colors.accent else Meka.colors.surface,
-                            if (c.paused) Meka.colors.onAccent else Meka.colors.textPrimary, spoken = "$pause: ${c.title}",
-                            modifier = Modifier.testTag("team-pause")) { onPause(c) }
+                        // One gold thing: Resume leads while it's paused, unless Review does.
+                        val lead = TeamPageRules.resumeIsGold(c.paused, waits = wait != null && target != null)
+                        TouchPill(pause, if (lead) Meka.colors.accent else Meka.colors.surface,
+                            if (lead) Meka.colors.onAccent else Meka.colors.textPrimary, spoken = "$pause: ${c.title}",
+                            modifier = Modifier.testTag("team-pause").semantics { litGold = lead }) { onPause(c) }
                     }
                 }
                 if (c.readOnly) {

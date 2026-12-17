@@ -245,7 +245,7 @@ class RoutinesScreensTest {
         until { count("routine-step") == 4 }
         if (count("routine-step") != 4) fail("$name: the page doesn't show Sunday reset's 4 steps")
         val d = core.routinesView.value.detail(sunday()!!.id)!!
-        val lines = listOf(d.name, d.whenLine, d.stepsNote, d.history) + d.steps.map { it.title }
+        val lines = listOf(d.name, d.whenLine, d.history) + d.steps.map { it.title }
         tap(d.steps[0].spoken)
         until { core.routinesView.value.detail(d.id)?.steps?.first()?.badge == "Asks you" }
         if (core.routinesView.value.detail(d.id)?.steps?.first()?.badge != "Asks you") fail("$name: the label didn't move on")
@@ -266,6 +266,19 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, "$name-page", lines)
         assertTouchTargets("$name-page")
         assertOneGold("$name-page", atLeastMarked = 4)
+        // Week 8, A15: the page's help stands behind its ⓘ, which unfolds it and folds it away again.
+        val pageHelp = listOf("to change it between", "starts it straight away", "never sends a message")
+        pageHelp.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: help stands open: $it") }
+        tap(LifePageRules.INFO_LABEL)
+        until { pageHelp.all { onScreen(it) } }
+        pageHelp.filterNot { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: the ⓘ leaves out $it") }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-page-info"))
+        ScreenShots.assertNoBrokenWords(compose, "$name-page-info")
+        assertTouchTargets("$name-page-info")
+        assertOneGold("$name-page-info", atLeastMarked = 4)
+        tap(LifePageRules.INFO_LABEL)
+        until { pageHelp.none { onScreen(it) } }
+        pageHelp.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: the ⓘ folded leaves $it open") }
         // Slice 3: Run now shows the Running now card; Carry on, Carry on (Tidy the inbox is Inbox autopilot's, so it
         // goes by), Skip this step, and Last time says what each step came to.
         fun page() = core.routinesView.value.detail(d.id)

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Ask → Daily → Your team on the Mac (slice 1), like the Fold's TeamPane: WORKING · NEED YOU · DONE TODAY tiles, a
 /// card per helper (its symbol in its colour, name and role, a status with a dot that breathes while it is working or
-/// watching, TODAY and WAITS ON YOU side by side, the wait box lit when something waits), the foot line; a click on a
+/// watching, TODAY and WAITS ON YOU side by side, the wait box lit when something waits); a click on a
 /// card shows its page in the sheet (how much it may do by itself, TODAY's log, what waits with Review, slice 2's
 /// Pause for today / Resume on Obi's, Inbox's and Money's, ‹ Your team).
 /// The words are the core's `TeamRules.view`. Only Strings cross to the core; nothing here acts.
@@ -15,6 +15,8 @@ import SwiftUI
 /// one **Helpers** box, a line per helper that unfolds in place to its role, its last three things and Open · Pause ·
 /// Whole day › (Whole day shows the helper's page with the day's log). Rows unfold on the expand spring, the chevron
 /// turning; Reduce Motion cross-fades.
+///
+/// Week 8, A15: the title's ⓘ holds the page's help, and one thing is gold (`TeamPageRules`).
 ///
 /// Motion: the sheet scale-fades (system); tiles and cards stagger in; a card's click gives a tick haptic and the page
 /// cross-fades in on the expand spring; the live dot breathes. Reduce Motion: cross-fades and a still dot.
@@ -28,6 +30,10 @@ struct TeamSheet: View {
     @State private var open: String?
     /// Team, simpler: the helper whose row is unfolded (one at a time), by its code.
     @State private var unfolded: String?
+    @State private var infoOpen = false
+
+    /// Week 8, A15: gold only where `TeamPageRules` says so, else the strong ink.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -35,7 +41,14 @@ struct TeamSheet: View {
                 page(c)
                     .transition(.opacity)
             } else {
-                Text(TeamRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+                // Found and fixing, week 8, A15: the shared page shape: the title and its ⓘ, which holds the page's help.
+                LifePageHeader(
+                    title: TeamPageRules.shared.TITLE,
+                    info: LifePageRules.shared.shown(
+                        text: TeamPageRules.shared.info(waiting: !(view?.waiting.isEmpty ?? true), mac: true)),
+                    palette: palette, infoOpen: $infoOpen, showsAdd: false
+                ) {}
+                .staggeredAppear(0)
                 if let v = view {
                     list(v).transition(.opacity)
                 }
@@ -80,14 +93,11 @@ struct TeamSheet: View {
                 // Slice 3: Ask the team… talks to Obi: Ask's field (or Talk, listening), the team in what he sees.
                 MoneyAskBarView(palette: palette, onMic: { model.askTeam(listen: true, reduced: reduceMotion) },
                                 text: TeamAskRules.shared.BAR, spoken: TeamAskRules.shared.BAR_LABEL,
-                                micSpoken: TeamAskRules.shared.MIC_LABEL) {
+                                micSpoken: TeamAskRules.shared.MIC_LABEL,
+                                micGold: TeamPageRules.shared.MIC_IS_GOLD) {
                     model.askTeam(listen: false, reduced: reduceMotion)
                 }
                 .staggeredAppear(4)
-                Text(LoneWordGlue.shared.kept(line: TeamRules.shared.FOOT)).font(MekaType.caption)
-                    .foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .staggeredAppear(5)
             }
         }
         .scrollIndicators(.never)
@@ -97,9 +107,9 @@ struct TeamSheet: View {
     private func tile(_ t: TeamTile) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Team, simpler: the number over its small label.
-            Text(t.value).font(MekaType.itemTitle).foregroundStyle(t.lit ? palette.accent : palette.textPrimary)
+            Text(t.value).font(MekaType.itemTitle).foregroundStyle(ink(t.lit && TeamPageRules.shared.NUMBER_IS_GOLD))
                 .contentTransition(.numericText())
-            Text(t.label).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
+            Text(t.label).font(MekaType.caption).foregroundStyle(t.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
         }
         .padding(MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,9 +172,9 @@ struct TeamSheet: View {
     /// Waiting on you: only what needs him, one row each; a click opens it (a trade's goes to Needs you).
     private func waitingBox(_ rows: [TeamWaitRow]) -> some View {
         box(TeamSimplerRules.shared.WAITING) {
-            Text("\(rows.count)").font(MekaType.caption).foregroundStyle(palette.accent)
+            Text("\(rows.count)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                .background(palette.accent.opacity(0.14), in: Capsule())
+                .background(palette.surface, in: Capsule())
                 .accessibilityHidden(true)
         } content: {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, w in
@@ -180,7 +190,7 @@ struct TeamSheet: View {
                             Text(LoneWordGlue.shared.kept(line: w.who)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         }
                         Spacer(minLength: 0)
-                        Text("\(w.cta) ›").font(MekaType.caption).foregroundStyle(palette.accent).lineLimit(1)
+                        Text("\(w.cta) ›").font(MekaType.caption).foregroundStyle(ink(TeamPageRules.shared.ACTION_IS_GOLD)).lineLimit(1)
                     }
                     .frame(minHeight: 52)
                     .contentShape(Rectangle())
@@ -194,8 +204,7 @@ struct TeamSheet: View {
     /// Helpers: one line per helper; a click unfolds its role, its last three things and Open · Pause · Whole day ›.
     private func helpersBox(_ cards: [TeamCard]) -> some View {
         box(TeamSimplerRules.shared.HELPERS) {
-            Spacer(minLength: 0)
-            Text(TeamSimplerRules.shared.HELPERS_HINT).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1)
+            EmptyView()
         } content: {
             ForEach(cards, id: \.agent.code) { c in
                 hairline
@@ -282,7 +291,7 @@ struct TeamSheet: View {
             MekaHaptics.tick()
             action()
         } label: {
-            Text(label).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+            Text(label).font(MekaType.itemMeta).foregroundStyle(ink(TeamPageRules.shared.ACTION_IS_GOLD))
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(filled ? palette.surface : Color.clear, in: Capsule())
         }
@@ -298,7 +307,7 @@ struct TeamSheet: View {
                 open = nil
             }
             .buttonStyle(MekaPressStyle())
-            .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+            .font(MekaType.itemMeta).foregroundStyle(ink(TeamPageRules.shared.BACK_IS_GOLD))
             .accessibilityLabel("Back to \(TeamRules.shared.TITLE)")
             HStack(spacing: MekaSpace.m) {
                 icon(code)
@@ -323,7 +332,9 @@ struct TeamSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            let waits = c.waitLine != nil && target != nil
             if let wait = c.waitLine, let target {
+                let lead = TeamPageRules.shared.reviewIsGold(waits: true)
                 HStack(spacing: MekaSpace.xs) {
                     Text(LoneWordGlue.shared.kept(line: wait)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -333,17 +344,19 @@ struct TeamSheet: View {
                         model.openFromTeam(target, reduced: reduceMotion)
                     }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta).foregroundStyle(palette.onAccent)
+                    .font(MekaType.itemMeta).foregroundStyle(lead ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(palette.accent, in: Capsule())
+                    .background(lead ? palette.accent : palette.surface, in: Capsule())
                     .accessibilityLabel("\(c.review?.label ?? "Review"): \(c.title)")
                 }
                 .padding(MekaSpace.xs)
-                .background(palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                 .padding(.top, MekaSpace.xs)
             }
             if let pause = c.pauseAction {
                 let paused = c.paused
+                // One gold thing: Resume leads while it's paused, unless Review does.
+                let lead = TeamPageRules.shared.resumeIsGold(paused: paused, waits: waits)
                 HStack(spacing: MekaSpace.xs) {
                     Text(LoneWordGlue.shared.kept(line: c.pauseLine ?? "")).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -355,9 +368,9 @@ struct TeamSheet: View {
                         }
                     }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta).foregroundStyle(paused ? palette.onAccent : palette.textPrimary)
+                    .font(MekaType.itemMeta).foregroundStyle(lead ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .background(paused ? palette.accent : palette.surface, in: Capsule())
+                    .background(lead ? palette.accent : palette.surface, in: Capsule())
                     .accessibilityLabel("\(pause): \(c.title)")
                 }
                 .padding(MekaSpace.xs)

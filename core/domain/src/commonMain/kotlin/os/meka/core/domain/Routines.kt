@@ -239,8 +239,6 @@ data class RoutineDetail(
     /** LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 1 done, 1 shown, 1 skipped"). */
     val history: String,
     val on: Boolean,
-    /** The labels' note under the steps. */
-    val stepsNote: String,
     /** Slice 3: LAST TIME's steps, each with what it came to. */
     val lastSteps: List<RoutineLogLine> = emptyList(),
     /** Slice 3: its Running now card while it runs. */
@@ -574,7 +572,6 @@ object RoutineRules {
     const val NO_HISTORY = "It hasn't run yet. What it did will show here after each run."
     /** LAST TIME on a first run still going (walk-through 2026-11-15 A8: never "It hasn't run yet" beside Running now). */
     const val FIRST_RUN_HISTORY = "Its first run is going now. What it did will show here when it finishes."
-    const val STEPS_NOTE = "Tap a step's label to change it between Just show, Asks you and Obi does it. Obi does it is offered only where Navilife already acts by itself."
     const val BACK = "Routines"
 
     /** The labels a step at [place] may have, in the order a tap moves through them. */
@@ -611,7 +608,7 @@ object RoutineRules {
         return RoutineDetail(
             r.id, r.name, whenLine(r.schedule), nextTile(r, today, nowMinute, payday), "${steps.size}",
             last?.let { lastTile(it.atMs, today, cal) } ?: if (card != null) FIRST_RUN_TILE else NOT_YET, steps,
-            last?.let { historyLine(it, today, cal) } ?: if (card != null) FIRST_RUN_HISTORY else NO_HISTORY, r.on, STEPS_NOTE,
+            last?.let { historyLine(it, today, cal) } ?: if (card != null) FIRST_RUN_HISTORY else NO_HISTORY, r.on,
             lastSteps = last?.log.orEmpty(),
             running = card,
             runNow = if (card == null && r.steps.isNotEmpty()) RUN_NOW else null,

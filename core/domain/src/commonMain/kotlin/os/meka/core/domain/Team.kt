@@ -184,7 +184,6 @@ object TeamRules {
     const val NOTHING_YET = "Nothing yet today"
     const val LOG_EMPTY = "Nothing logged today yet"
     const val CLOSE = "Close"
-    const val FOOT = "Each one shows what it did. None sends messages, pays or trades by itself."
     const val KESTREL_FOOT = "Kestrel runs outside Navilife. Navilife never approves a trade: you answer in Needs you, with your fingerprint."
     const val LOG_MAX = 8
     const val CALLS_SOURCE = "calls"
@@ -384,7 +383,6 @@ object TeamRules {
 object TeamSimplerRules {
     const val WAITING = "Waiting on you"
     const val HELPERS = "Helpers"
-    const val HELPERS_HINT = "tap one for its day"
     const val OPEN = "Open"
     const val NEEDS_YOU = "Needs you"
     const val PAUSE = "Pause"

@@ -37,6 +37,19 @@ class RoutinesPageTest {
     }
 
     @Test
+    fun aRoutinesOwnPageHoldsItsStepsHelp() {
+        val step = RoutineStep("Show my bills", RoutinePlace.MONEY, RoutineStepMode.SHOW)
+        val r = RoutineItem("r1", "Payday check", RoutineSchedule(setOf(7), 19 * 60), listOf(step), "", true, null, 0L)
+        val d = RoutineRules.detail(r, today = 20_000, nowMinute = 600)
+        val fold = rules.pageInfo(d, mac = false)
+        assertEquals(3, fold.split("\n\n").size)
+        assertTrue(fold.startsWith("Tap a step's label"))
+        assertTrue(fold.endsWith(RoutineRules.RULE_LINE))
+        assertFalse("tap" in rules.pageInfo(d, mac = true).lowercase())
+        assertEquals(RoutineRules.RULE_LINE, rules.pageInfo(d.copy(steps = emptyList()), mac = false), "no steps, nothing to change or run")
+    }
+
+    @Test
     fun addStepsBackWhileARunWaits() {
         assertFalse(rules.quietAdd(0))
         assertTrue(rules.quietAdd(1))

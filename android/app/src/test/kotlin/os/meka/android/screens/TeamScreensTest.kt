@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -39,6 +40,7 @@ import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.CapturedItem
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.Notice
 import os.meka.core.domain.NoticeSource
 import os.meka.core.domain.NoticeTarget
@@ -74,6 +76,10 @@ class TeamScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+
+        /** Words only the ⓘ says on a busy day ([os.meka.core.domain.TeamPageRules.info]). */
+        val HELP = listOf("for its last three things", "holds only what needs you", "can be paused till midnight",
+            "Kestrel runs outside Navilife", "No helper sends messages")
     }
 
     private enum class Fill { QUIET, BUSY }
@@ -161,7 +167,7 @@ class TeamScreensTest {
         // Walk-through 2026-11-08 A20: a by-hand walk whose opening is another test's shot takes none of its own.
         if (shot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("team", name))
         val v = runBlocking { core.teamView() }
-        val lines = listOf(v.subtitle, TeamRules.FOOT) + v.cards.map { it.line } + v.waiting.flatMap { listOf(it.what, it.who) }
+        val lines = listOf(v.subtitle) + v.cards.map { it.line } + v.waiting.flatMap { listOf(it.what, it.who) }
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertClocksWhole(compose, name)
@@ -181,6 +187,9 @@ class TeamScreensTest {
         if (count("team-wait-row") != v.waiting.size) fail("$name: ${count("team-wait-row")} waiting rows, not ${v.waiting.size}")
         if (count("team-helpers") != 1) fail("$name: no Helpers box")
         if (count("team-unfolded") != 0) fail("$name: a helper is unfolded before any tap")
+        // Week 8, A15: the page's help stands behind the ⓘ, and Ask the team…'s mic is its one gold.
+        HELP.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: help stands open: $it") }
+        assertOneGold(name, TEAM_ASK_MIC_TAG)
         when (fill) {
             Fill.QUIET -> {
                 if (!onScreen(TeamRules.NOTHING_YET)) fail("$name: a quiet day doesn't say so")
@@ -203,6 +212,38 @@ class TeamScreensTest {
         if (v.tiles.first().value != live.toString()) fail("$name: WORKING ${v.tiles.first().value}, but $live cards say Working")
         if (fill == Fill.QUIET && live != 0) fail("$name: a quiet day has $live helpers working")
         return core
+    }
+
+    /** The page's one gold thing is [lead]; with [inSheet] only a helper's sheet is read, and null means nothing is gold. */
+    private fun assertOneGold(name: String, lead: String?, inSheet: Boolean = false) {
+        compose.waitForIdle()
+        val place = if (inSheet) hasAnyAncestor(hasTestTag("team-sheet")) else hasAnyAncestor(hasTestTag("screen"))
+        val lit = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true) and place
+        val gold = compose.onAllNodes(lit, useUnmergedTree = true).fetchSemanticsNodes().size
+        if (gold != (if (lead == null) 0 else 1)) fail("$name: $gold gold things, not ${if (lead == null) "none" else "the one lead"}")
+        if (lead != null && compose.onAllNodes(lit and hasTestTag(lead), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+            fail("$name: the gold isn't $lead")
+        }
+        val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey) and place, useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        // Close, the three tiles' numbers and the mic; a sheet's pills.
+        if (marked < (if (inSheet) 1 else 5)) fail("$name: only $marked things checked for gold")
+    }
+
+    /** Week 8, A15 by hand: the ⓘ unfolds the page's help, what no helper does last, and folds it away again. */
+    private fun infoByHand(name: String) {
+        pane(name, Fill.BUSY, shot = false)
+        val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { HELP.all { onScreen(it) } }
+        HELP.filterNot { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ leaves out $it") }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("team", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        assertTouchTargets(name)
+        assertOneGold(name, TEAM_ASK_MIC_TAG)
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { HELP.none { onScreen(it) } }
+        HELP.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ folded leaves $it open") }
     }
 
     /**
@@ -232,6 +273,7 @@ class TeamScreensTest {
         ScreenShots.assertClocksWhole(compose, "$name-unfolded")
         ScreenShots.assertNoLoneWords(compose, "$name-unfolded", listOf(obi.roleLine) + obi.recent.map { it.text })
         assertTouchTargets("$name-unfolded")
+        assertOneGold("$name-unfolded", TEAM_ASK_MIC_TAG)
         compose.onAllNodes(hasContentDescription("${os.meka.core.domain.TeamSimplerRules.WHOLE_DAY}: ${obi.title}") and hasClickAction())[0]
             .performSemanticsAction(SemanticsActions.OnClick)
         until { count("team-sheet") == 1 && count("team-log") == 2 }
@@ -245,6 +287,8 @@ class TeamScreensTest {
         ScreenShots.assertNoLoneWords(compose, "$name-sheet", lines)
         ScreenShots.assertNoDotEndingALine(compose, "$name-sheet", lines)
         assertTouchTargets("$name-sheet")
+        // Something from his messages waits on him, so Review is Obi's sheet's one gold thing, paused or not.
+        assertOneGold("$name-sheet", "team-review", inSheet = true)
         // Slice 2: Pause for today, then Resume.
         if (count("team-pause") != 1) fail("$name: Obi's sheet has no Pause for today")
         compose.onAllNodes(hasContentDescription("${TeamPauseRules.PAUSE}: ${obi.title}") and hasClickAction())[0]
@@ -254,6 +298,7 @@ class TeamScreensTest {
         if (!onScreen("Paused till midnight")) fail("$name: the sheet doesn't say Obi is paused")
         ScreenShots.assertNoLoneWords(compose, "$name-paused", listOf(TeamPauseRules.pausedLine(obi.agent).orEmpty()))
         assertTouchTargets("$name-paused")
+        assertOneGold("$name-paused", "team-review", inSheet = true)
         compose.onAllNodes(hasContentDescription("${TeamPauseRules.RESUME}: ${obi.title}") and hasClickAction())[0]
             .performSemanticsAction(SemanticsActions.OnClick)
         until { !runBlocking { core.teamView() }.card("obi")!!.paused }
@@ -276,5 +321,6 @@ class TeamScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverBusy() { pane("cover-dark-busy", Fill.BUSY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverBusyLight() { pane("cover-light-busy", Fill.BUSY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerBusy() { pane("inner-dark-busy", Fill.BUSY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoOpens() { infoByHand("cover-dark-info") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.BUSY, shot = false)) }
 }

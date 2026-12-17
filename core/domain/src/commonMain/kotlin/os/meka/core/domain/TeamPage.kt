@@ -1,0 +1,50 @@
+package os.meka.core.domain
+
+/**
+ * Found and fixing, week 8, A15 (walk-through 2026-12-13, g9b 12: "gold on Team; no ⓘ"): Your team had a bare title, its
+ * help open in two places ("tap one for its day" in the Helpers box, what no helper does at the foot) and gold on Close,
+ * the needs-you number, the waiting count, every Open ›, every pill of an unfolded row and Back.
+ *
+ * It now has the shared page shape: the title with its ⓘ ([info]) and no + Add, as nothing is added here. The page's one
+ * gold is **Ask the team…**'s mic. On a helper's own page it is Review while something waits on him, else Resume while
+ * it's paused, else nothing. Each helper keeps its own colour on its icon. Both apps draw from here.
+ */
+object TeamPageRules {
+    const val TITLE = TeamRules.TITLE
+
+    /** Close and the Mac's "‹ Your team": the strong ink. */
+    const val BACK_IS_GOLD = false
+
+    /** The needs-you tile's number and the Waiting on you box's count: the page's ink, as every page's numbers. */
+    const val NUMBER_IS_GOLD = false
+
+    /** A waiting row's "Open ›" and an unfolded helper's Open, Pause and Whole day ›: the strong ink. */
+    const val ACTION_IS_GOLD = false
+
+    /** Ask the team…'s mic: the page's lead. */
+    const val MIC_IS_GOLD = true
+
+    /** A helper's page: Review leads while something waits on him. */
+    fun reviewIsGold(waits: Boolean): Boolean = waits
+
+    /** A helper's page: Resume leads while it's paused, unless Review does; Pause for today never does. */
+    fun resumeIsGold(paused: Boolean, waits: Boolean): Boolean = paused && !waits
+
+    /** The last paragraph, always: what no helper ever does by itself. */
+    const val RULE = "No helper sends messages, pays or trades by itself."
+
+    /**
+     * What the ⓘ unfolds, a paragraph each: what a tap on a helper shows, what the Waiting on you box is (only while it's
+     * there, [waiting]), what can be paused and for how long, where a trade is answered, then [RULE].
+     */
+    fun info(waiting: Boolean, mac: Boolean): String {
+        val tap = if (mac) "Click" else "Tap"
+        return listOfNotNull(
+            "Each helper's line says what it did today. $tap one for its last three things, and Whole day for the day's log.",
+            "${TeamSimplerRules.WAITING} holds only what needs you. $tap a row to go to it.".takeIf { waiting },
+            "Obi, Inbox and Money can be paused till midnight. Reminders you set still come.",
+            TeamRules.KESTREL_FOOT,
+            RULE,
+        ).joinToString(LifePageRules.PARAGRAPH)
+    }
+}

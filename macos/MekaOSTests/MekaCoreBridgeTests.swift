@@ -796,6 +796,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(TeamSimplerRules.shared.WAITING, "Waiting on you")
         XCTAssertEqual(TeamSimplerRules.shared.subtitle(waiting: 0, on: 5), "All clear · 5 helpers on")
         XCTAssertEqual(TeamSimplerRules.shared.openTarget(a: .kestrel).name, "TRADING")
+        // Week 8, A15: the page's help is behind the ⓘ, in the Mac's words, and one thing leads a helper's page.
+        let teamInfo = TeamPageRules.shared.info(waiting: true, mac: true)
+        XCTAssertTrue(teamInfo.contains("Click a row"))
+        XCTAssertTrue(teamInfo.hasSuffix(TeamPageRules.shared.RULE))
+        XCTAssertFalse(TeamPageRules.shared.resumeIsGold(paused: true, waits: true))
     }
 
     /// Fold review 2026-10-09 07:26, item 9: an account's main calendar is "Personal"; Calendars renames in MEKA only.

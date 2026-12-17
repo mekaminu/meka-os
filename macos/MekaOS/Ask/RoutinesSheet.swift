@@ -21,6 +21,8 @@ struct RoutinesSheet: View {
     @State private var infoOpen = false
     /// Slice 2: the routine whose page is open (nil: the list).
     @State private var openId: String?
+    /// Its ⓘ, closed again on the next routine opened.
+    @State private var pageInfoOpen = false
     /// Slice 4: New routine is open; what he said or typed, the labels he chose (codes), and what Save said.
     @State private var making = false
     @State private var typed = ""
@@ -47,6 +49,7 @@ struct RoutinesSheet: View {
             .padding(.top, MekaSpace.m)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: openId)
+        .onChange(of: openId) { _, _ in pageInfoOpen = false }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: making)
         .padding(MekaSpace.l)
         .frame(width: 480)
@@ -281,7 +284,9 @@ struct RoutinesSheet: View {
                 .accessibilityLabel("Back to \(RoutineRules.shared.BACK)")
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(LoneWordGlue.shared.kept(line: d.name)).font(MekaType.upNextTitle).accessibilityAddTraits(.isHeader)
+                    // Week 8, A15: the page's help is behind the title's ⓘ; it unfolds under the title and the switch.
+                    LifePageHeader(title: LoneWordGlue.shared.kept(line: d.name), info: "", palette: palette,
+                                   infoOpen: $pageInfoOpen, showsAdd: false, infoHere: false) {}
                     Text(LoneWordGlue.shared.kept(line: d.whenLine)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 }
                 Spacer(minLength: 0)
@@ -290,6 +295,9 @@ struct RoutinesSheet: View {
                     .accessibilityLabel(isOn ? "Pause \(name)" : "Switch on \(name)")
             }
             .staggeredAppear(0)
+            if pageInfoOpen {
+                LifePageInfo(info: LifePageRules.shared.shown(text: RoutinesPageRules.shared.pageInfo(d: d, mac: true)), palette: palette)
+            }
             HStack(spacing: MekaSpace.xs) {
                 pageTile(RoutineRules.shared.NEXT_TILE, d.next)
                 pageTile(RoutineRules.shared.STEPS_TILE, d.stepCount)
@@ -311,8 +319,6 @@ struct RoutinesSheet: View {
             ForEach(Array(d.steps.enumerated()), id: \.offset) { i, st in
                 stepRow(id, st).staggeredAppear(i + 2)
             }
-            Text(LoneWordGlue.shared.kept(line: d.stepsNote)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             label(RoutineRules.shared.LAST_TIME).padding(.top, MekaSpace.m).accessibilityAddTraits(.isHeader)
             Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
