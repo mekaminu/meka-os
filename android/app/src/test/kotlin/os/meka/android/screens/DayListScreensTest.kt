@@ -225,7 +225,16 @@ class DayListScreensTest {
         compose.runOnIdle { down.action() }
         fun open() = core.weekBoard.value.day(core.weekBoard.value.todayEpochDay)!!.openCards.map { it.title }
         fun pair() = open().filter { it == first || it == second }
-        until { pair() == listOf(second, first) }
+        // Flaked on CI (run 50134254673): the Undo bar stays 5 s of the test's clock and comes once the core has answered,
+        // so [until] could look before it came or step past it on a slow machine. This waits in real time for both, a frame
+        // of the clock at a time, then lets the bar settle.
+        var waited = 0
+        while ((pair() != listOf(second, first) || !shows("Undo")) && waited++ < 160) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(25)
+            compose.mainClock.advanceTimeBy(16)
+        }
+        turns(1_000)
         assertEquals(listOf(second, first), pair())
         // Walk-through 2026-11-15 A11: the Undo bar sat over the New task field; it rises above the add bar instead.
         assertTrue(shows("Undo"), "no Undo after the move")
