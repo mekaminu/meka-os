@@ -10,6 +10,9 @@ import org.junit.runners.model.Statement
  * blamed). If the test is still running after [limitMs], every thread's stack is printed to stderr (the unit tests'
  * log shows it), the test thread is interrupted (a wait in Thread.sleep or a latch ends with an exception, so the test
  * fails) and, if it still hasn't finished [graceMs] later, the test JVM stops, so the Gradle task fails at once.
+ *
+ * The by-hand screen tests have this rule outermost, so it also gives each its own [ChangeNotices]: a tap redraws whatever an
+ * earlier test left behind.
  */
 class HangWatch(private val limitMs: Long = 5 * 60_000L, private val graceMs: Long = 30_000L) : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
@@ -31,9 +34,11 @@ class HangWatch(private val limitMs: Long = 5 * 60_000L, private val graceMs: Lo
             }, "hang-watch")
             watcher.isDaemon = true
             watcher.start()
+            val notices = ChangeNotices.start()
             try {
                 base.evaluate()
             } finally {
+                notices?.stop()
                 done.countDown()
                 Thread.interrupted() // a late interrupt never leaks into the next test
             }

@@ -341,6 +341,12 @@ class StudyScreensTest {
         n[0].performSemanticsAction(SemanticsActions.OnClick)
     }
 
+    /** The frame after a tap: the phone's main looper tells Compose of the change before it draws, so run it first. */
+    private fun nextFrame() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        compose.mainClock.advanceTimeByFrame()
+    }
+
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
 
     /** A sheet's window comes and goes through the main looper, so the clock alone doesn't raise or drop it. */
@@ -473,7 +479,7 @@ class StudyScreensTest {
         val sheet = StudyLessonChoiceRules.planSheet(pivot.title, null, StudyFixture.TODAY)
         compose.mainClock.autoAdvance = false
         tapSpoken(sheet.choices.single { it.name == (StudyFixture.TODAY + 1).toString() }.spoken)
-        compose.mainClock.advanceTimeByFrame()
+        nextFrame()
         compose.onNode(hasContentDescription(StudyLessonChoiceRules.planRow(StudyFixture.TODAY + 1, StudyFixture.TODAY).spoken)).assertExists()
         compose.mainClock.autoAdvance = true
         until { !sheetOpen() }
@@ -651,7 +657,7 @@ class StudyScreensTest {
         scrollTo(hasTestTag("study-nudge"))
         ScreenShots.assertShows(compose, "cover-dark-nudge", "Nudge me 10 minutes before")
         compose.onNodeWithTag("study-nudge").performClick()
-        compose.mainClock.advanceTimeByFrame()
+        nextFrame()
         // One frame after the tap: the row says Off and so does its pill's word (no Crossfade a frame behind).
         compose.onNodeWithTag("study-nudge").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Off"))
         compose.onNode(hasText("Off") and hasAnyAncestor(hasTestTag("study-nudge")), useUnmergedTree = true).assertExists()
@@ -681,7 +687,7 @@ class StudyScreensTest {
         scrollTo(hasTestTag("study-checkin"))
         ScreenShots.assertShows(compose, "cover-dark-checkin", "Sunday check-in")
         compose.onNodeWithTag("study-checkin").performClick()
-        compose.mainClock.advanceTimeByFrame()
+        nextFrame()
         // One frame after the tap: the row says Off and so does its pill's word (no Crossfade a frame behind).
         compose.onNodeWithTag("study-checkin").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Off"))
         compose.onNode(hasText("Off") and hasAnyAncestor(hasTestTag("study-checkin")), useUnmergedTree = true).assertExists()
