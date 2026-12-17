@@ -3112,7 +3112,10 @@ class Integrations(
                 (a.lastError?.takeIf { a.status != "ok" }?.let { " · ${it.take(40)}" } ?: "")
         } ?: "no travel feed for this household"
         val drives = runCatching { reader.entities(hh, EntityTypes.TRAVEL_TIME).size }.getOrDefault(0)
-        return "$probe · $feedLine · $drives drive${if (drives == 1) "" else "s"} kept"
+        val used = synchronized(this) { travelDay.takeIf { it.first == calendar.epochDayOf(now()) }?.second ?: 0 }
+        val waiting = synchronized(travelTries) { travelTries.filterKeys { it.household == hh }.values.toList() }
+        val waitingLine = if (waiting.isEmpty()) "" else " · ${waiting.size} waiting to be asked again (${waiting.map { it.why }.distinct().sorted().take(3).joinToString(", ")})"
+        return "$probe · $feedLine · $drives drive${if (drives == 1) "" else "s"} kept · $used of ${TravelRules.MAX_PER_DAY} lookups today$waitingLine"
     }
 
     /** The TfL ids of the household's Train route (About you); empty without one. */
@@ -3160,12 +3163,23 @@ class Integrations(
     /** Lookups made today (London day → count), so a bug can never run through Google's daily cap. */
     private var travelDay: Pair<Long, Int> = 0L to 0
 
+    /** One fixture as it was asked about: a moved kick-off or a changed place starts afresh. */
+    private data class TravelAsk(val household: String, val eventId: String, val placeKey: String, val kickOffMs: Long)
+
+    /** A fixture's failed lookups in a row, the last one's time and reason ([why]: never a place), and whether Google itself was at fault. */
+    private data class TravelTry(val fails: Int, val atMs: Long, val why: String, val fault: Boolean)
+
+    /** Fixtures whose last lookup failed ([TravelRules.retryWaitMs]); in memory, so a restart asks each once more. */
+    private val travelTries = HashMap<TravelAsk, TravelTry>()
+
     /**
      * Drive times to the kids' football (weekend football, slice 2b): every [TRAVEL_PERIOD_MS], the club fixtures
      * [TravelRules.due] for a lookup (first sight, the evening before, an hour before leaving) are asked about, at most
      * [TRAVEL_PER_PASS] a pass and [TravelRules.MAX_PER_DAY] a day, from home's coordinates as the weather knows them
      * to the fixture's place. Each answer goes into the fixture's `travel_time` entity and wakes the devices. Without
-     * the key the feed is [TravelRules.STATUS_OFF] and nothing is read or sent. One failed lookup never stops the others.
+     * the key the feed is [TravelRules.STATUS_OFF] and nothing is read or sent. One failed lookup never stops the others,
+     * and a failed fixture waits [TravelRules.retryWaitMs] so it can't use up the day's lookups. The feed is in error
+     * only when Google itself failed, and stays so until a lookup works; a ground Google can't place isn't a fault.
      */
     private fun syncTravel(a: AccountRow, source: TravelProvider) {
         if (!source.configured()) {
@@ -3176,7 +3190,8 @@ class Integrations(
         if (a.status == "ok" && last != null && now() - last < TRAVEL_PERIOD_MS) return
         try {
             val wrote = travelPass(a, source)
-            store.transaction { store.markSynced(a.id, now()) }
+            val faulty = a.status == "error" && synchronized(travelTries) { travelTries.any { (k, t) -> k.household == a.householdId && t.fault } }
+            if (wrote || !faulty) store.transaction { store.markSynced(a.id, now()) }
             if (wrote) runCatching { onChanged(a.householdId) }
         } catch (e: Exception) {
             store.transaction { store.markError(a.id, "error", e::class.simpleName ?: "error") }
@@ -3184,7 +3199,7 @@ class Integrations(
         }
     }
 
-    /** One pass for [a]'s household; returns whether a drive was written. Throws only when every lookup failed. */
+    /** One pass for [a]'s household; returns whether a drive was written. Throws only when every lookup failed and Google was at fault. */
     internal fun travelPass(a: AccountRow, source: TravelProvider): Boolean {
         val hh = a.householdId
         val events = reader.entities(hh, EntityTypes.EVENT).mapNotNull { (id, f) ->
@@ -3196,7 +3211,14 @@ class Integrations(
         val clubs = runCatching {
             AboutYouRules.clubList(AboutYouRules.read(reader.entity(hh, EntityTypes.HOUSEHOLD_PROFILE, AboutYouRules.ENTITY_ID)).clubs).map { it.short }
         }.getOrDefault(emptyList())
-        val due = TravelRules.due(events, hidden, known, now(), calendar, clubs)
+        fun ask(l: TravelRules.Lookup) = TravelAsk(hh, l.eventId, l.placeKey, l.kickOffMs)
+        val wanted = TravelRules.due(events, hidden, known, now(), calendar, clubs)
+        val due = synchronized(travelTries) {
+            // Nothing is kept for a fixture that is no longer asked about (played, hidden, moved or answered).
+            val still = wanted.mapTo(HashSet(), ::ask)
+            travelTries.keys.removeAll { it.household == hh && it !in still }
+            wanted.filter { l -> travelTries[ask(l)]?.let { now() - it.atMs >= TravelRules.retryWaitMs(it.fails, l.departAtMs - now()) } ?: true }
+        }
         if (due.isEmpty()) return false
         // Drives start from the household's own home (About you's or the place set), never the generic weather place.
         val home = weather.values.firstOrNull()?.let { w -> wantedPlace(hh)?.let { runCatching { w.locate(it) }.getOrNull() } }
@@ -3204,14 +3226,23 @@ class Integrations(
         var wrote = false
         var failed = 0
         var tried = 0
+        var fault = false
         for (l in due.take(TRAVEL_PER_PASS)) {
             if (!takeTravelLookup()) break
             tried++
             val drive = runCatching { source.driveMinutes(home.latitude, home.longitude, l.place, maxOf(l.departAtMs, now() + 60_000L)) }
-                .getOrElse { failed++; null } ?: continue
+                .getOrElse { e ->
+                    failed++
+                    val own = e !is NoRouteForPlace
+                    if (own) fault = true
+                    val why = (e as? IllegalStateException)?.message?.takeIf { it == "no route" || it.matches(Regex("routes \\d{3}")) } ?: e::class.simpleName ?: "error"
+                    synchronized(travelTries) { travelTries[ask(l)] = TravelTry((travelTries[ask(l)]?.fails ?: 0) + 1, now(), why, own) }
+                    null
+                } ?: continue
+            synchronized(travelTries) { travelTries.remove(ask(l)) }
             if (applyTravel(a, l, drive)) wrote = true
         }
-        if (tried > 0 && failed == tried) error("no drive time could be read")
+        if (tried > 0 && failed == tried && fault) error("no drive time could be read")
         return wrote
     }
 

@@ -245,6 +245,16 @@ class TravelTest {
     }
 
     @Test
+    fun aFailedLookupWaitsLongerEachTimeButNeverLongCloseToLeaving() {
+        val h = 3_600_000L
+        val far = 48 * h
+        assertEquals(0L, TravelRules.retryWaitMs(0, far))
+        assertEquals(listOf(h / 2, h, 3 * h, 6 * h, 12 * h, 12 * h), (1..6).map { TravelRules.retryWaitMs(it, far) })
+        assertEquals(h / 2, TravelRules.retryWaitMs(6, 3 * h))
+        assertEquals(12 * h, TravelRules.retryWaitMs(6, 3 * h + 1))
+    }
+
+    @Test
     fun withoutTheKeySetupAsksForItAndHealthDoesNotCallItTrouble() {
         val off = HealthAccount(TravelRules.PROVIDER, TravelRules.LABEL, TravelRules.LABEL, TravelRules.STATUS_OFF, null)
         assertEquals("Travel times", CalendarAccountRules.providerLabel(TravelRules.PROVIDER))

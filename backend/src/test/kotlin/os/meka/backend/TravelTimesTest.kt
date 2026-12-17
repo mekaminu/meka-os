@@ -212,4 +212,99 @@ class TravelTimesTest {
         // (The test above shows the same fixture looked up once the household's About you names its club.)
         assertEquals(emptyList(), asked)
     }
+
+    /** A household (invented) with one club, home in Lindenbrook, and a server asking [answer] for each place. */
+    private inner class World(val answer: (place: String) -> Pair<Int, String>) {
+        val ops = InMemoryServerOpStore()
+        val store = InMemoryIntegrationStore(knownHouseholds = listOf("home"))
+        val asked = mutableListOf<String>()
+        private val routes = GoogleRoutes({ "AIzaKEY-123456789012345678901" }, { _, _, body ->
+            val place = Json.parseToJsonElement(body).jsonObject["destination"]!!.jsonObject["address"]!!.jsonPrimitive.content
+            asked += place
+            answer(place)
+        })
+        val server = Integrations(
+            store, ops, emptyMap(), { null }, noCipher, "https://meka.example", { now },
+            weather = mapOf(weather.id to weather), travel = mapOf(routes.id to routes), calendar = bst,
+        )
+        private val mirror = Replica("home", "mirror", HlcClock("mirror", { now }), InMemoryReplicaStore(), MekaSchema) { "m" + System.nanoTime() }
+
+        init {
+            ops.transaction {
+                mirror.commitLocal(EntityTypes.HOUSEHOLD_PROFILE, AboutYouRules.ENTITY_ID, mapOf(
+                    AboutYouFields.CLUBS to FieldValue.Text("OTFC"), AboutYouFields.HOME to FieldValue.Text("Lindenbrook"),
+                )).forEach { ops.append(it) }
+            }
+        }
+
+        fun fixture(id: String, start: Long, place: String) = ops.transaction {
+            mirror.commitLocal(EntityTypes.EVENT, id, mapOf(
+                EventFields.TITLE to FieldValue.Text("OTFC U7s v Hilltop"), EventFields.START_AT to FieldValue.Int64(start),
+                EventFields.END_AT to FieldValue.Int64(start + hour), EventFields.ALL_DAY to FieldValue.Bool(false),
+                EventFields.PROVIDER to FieldValue.Text("google"), EventFields.ACCOUNT to FieldValue.Text("meka@gmail.com"),
+                EventFields.CALENDAR to FieldValue.Text("Personal"), EventFields.LOCATION to FieldValue.Text(place),
+            )).forEach { ops.append(it) }
+        }
+
+        val status get() = store.accounts("home").single { it.provider == TravelRules.PROVIDER }.status
+
+        /** The server's loop for [minutes], a look every minute. */
+        fun run(minutes: Int) = repeat(minutes) { server.syncAll(); now += 60_000L }
+    }
+
+    private val drive25 = 200 to """{"routes":[{"duration":"1500s"}]}"""
+
+    @Test
+    fun aGroundGoogleCannotPlaceWaitsAndNeverUsesUpTheDaysLookups() {
+        for (unplaced in listOf(404 to "{}", 200 to "{}")) {
+            now = at(thu, 0, 5)
+            val w = World { place -> if (place == "Ground to be confirmed") unplaced else drive25 }
+            w.fixture("ev1", at(thu + 2, 10), "Ground to be confirmed")
+            w.run(6 * 60)
+            // Half an hour, an hour, three hours: asked at 00:05, 00:35, 01:35 and 04:35, not every minute.
+            assertEquals(4, w.asked.size)
+            // Google works; only this ground is unknown, so the feed isn't in trouble, and the report says why it waits.
+            assertEquals("ok", w.status)
+            val line = w.server.travelReport("home")
+            val why = if (unplaced.first == 404) "routes 404" else "no route"
+            assertTrue(line.endsWith("0 drives kept · 5 of 40 lookups today · 1 waiting to be asked again ($why)"), line)
+            assertFalse("confirmed" in line)
+
+            // A fixture added later that day still gets its drive at the next look.
+            w.fixture("ev2", at(thu + 3, 11), "Wexley Rec")
+            w.run(11)
+            assertEquals(1, w.asked.count { it == "Wexley Rec" })
+
+            // The place is corrected: asked at once, and nothing waits any more.
+            w.fixture("ev1", at(thu + 2, 10), "Bury Field, Lindenbrook")
+            w.run(11)
+            assertEquals(1, w.asked.count { it == "Bury Field, Lindenbrook" })
+            assertFalse("waiting" in w.server.travelReport("home"))
+        }
+    }
+
+    @Test
+    fun threeGroundsGoogleCannotPlaceNeverHoldUpTheNextFixture() {
+        val w = World { place -> if (place.startsWith("Unknown")) 404 to "{}" else drive25 }
+        repeat(3) { w.fixture("ev$it", at(thu + 2, 9 + it), "Unknown ground $it") }
+        w.fixture("ev9", at(thu + 3, 11), "Wexley Rec")
+        w.run(11)
+        assertEquals(1, w.asked.count { it == "Wexley Rec" })
+    }
+
+    @Test
+    fun anOutageAtGoogleShowsAsTroubleUntilALookupWorks() {
+        now = at(thu, 12)
+        var down = true
+        val w = World { if (down) 503 to "{}" else drive25 }
+        w.fixture("ev1", at(thu + 2, 10), "Bury Field, Lindenbrook")
+        w.run(29)
+        assertEquals(1, w.asked.size)
+        assertEquals("error", w.status)
+        down = false
+        w.run(3)
+        assertEquals(2, w.asked.size)
+        assertEquals("ok", w.status)
+        assertFalse("waiting" in w.server.travelReport("home"))
+    }
 }

@@ -32,6 +32,12 @@ interface TravelProvider {
     fun driveMinutes(fromLat: Double, fromLon: Double, to: String, departAtMs: Long): Int
 }
 
+/**
+ * Google answered, but not for this place: no route, or an address it can't find. Only that fixture waits; the feed
+ * itself is working. [message] is a status or "no route", never the place.
+ */
+class NoRouteForPlace(message: String) : IllegalStateException(message)
+
 /** The Google key from its secret (`{"api_key": "AIza…"}`); null for the placeholder `{}` or anything unlike a key. */
 object GoogleMapsKey {
     fun parse(json: String?): String? = runCatching {
@@ -58,8 +64,9 @@ class GoogleRoutes internal constructor(
     override fun driveMinutes(fromLat: Double, fromLon: Double, to: String, departAtMs: Long): Int {
         val k = key() ?: error("no key")
         val (status, body) = post(URL, mapOf("X-Goog-Api-Key" to k, "X-Goog-FieldMask" to "routes.duration"), request(fromLat, fromLon, to, departAtMs))
+        if (status == 400 || status == 404) throw NoRouteForPlace("routes $status")
         check(status == 200) { "routes $status" }
-        return parse(body) ?: error("no route")
+        return parse(body) ?: throw NoRouteForPlace("no route")
     }
 
     companion object {

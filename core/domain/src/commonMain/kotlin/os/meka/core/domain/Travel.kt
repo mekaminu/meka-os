@@ -69,6 +69,10 @@ object TravelRules {
     const val MAX_PER_DAY = 40
     const val DRIVE = "drive"
     private const val MIN_MS = 60_000L
+    /** Waits after a fixture's first, second, … failed lookup ([retryWaitMs]); the last one repeats. */
+    private val RETRY_MIN = listOf(30, 60, 180, 360, 720)
+    /** Within [RETRY_SOON_MIN] minutes of leaving a failed lookup never waits longer than the first wait. */
+    const val RETRY_SOON_MIN = 180
 
     /** The `travel_time` entity's id for a fixture: the same on every device and the server. */
     fun entityId(eventId: String): String = "tt" + ActivityRules.fnv64("travel:$eventId")
@@ -146,6 +150,17 @@ object TravelRules {
                 val drive = known[e.id]?.driveMin ?: GUESS_DRIVE_MIN
                 Lookup(e.id, place.take(MAX_PLACE), FootballRules.venueKey(place)!!, leaveMs(e, drive, cal), FootballRules.kickOffMs(e, cal))
             }.toList()
+
+    /**
+     * How long to leave a fixture alone after [fails] failed lookups in a row (2026-12-17: one ground Google couldn't
+     * place was asked again on every loop until the day's [MAX_PER_DAY] lookups were gone, so no other fixture got its
+     * drive). Half an hour, then longer up to twelve hours; close to leaving ([leaveInMs]) never more than half an hour.
+     */
+    fun retryWaitMs(fails: Int, leaveInMs: Long): Long {
+        if (fails <= 0) return 0L
+        val wait = if (leaveInMs <= RETRY_SOON_MIN * MIN_MS) RETRY_MIN.first() else RETRY_MIN[(fails - 1).coerceAtMost(RETRY_MIN.size - 1)]
+        return wait * MIN_MS
+    }
 
     /** The longest place sent (a calendar's location can carry a whole address; more is never needed). */
     const val MAX_PLACE = 200
