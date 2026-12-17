@@ -94,7 +94,7 @@ jobs:
           if aws ecr describe-images --repository-name "${REPO##*/}" --image-ids imageTag=$SHA >/dev/null 2>&1; then
             echo "image $SHA already in ECR"; exit 0
           fi
-          tools/ci-run.sh ./gradlew :backend:installDist
+          tools/ci-gradle-clean-retry.sh :backend:installDist
           aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
           # The engine's own builder (no buildx container: booting one pulls moby/buildkit from Docker Hub, which timed
           # out twice on 2026-10-09). No RUN steps, so the arm64 image builds on this x86 runner without emulation.
@@ -162,7 +162,7 @@ jobs:
 
       - name: Publisher tool
         if: steps.key.outputs.ok == 'true'
-        run: tools/ci-run.sh ./gradlew :backend:installDist
+        run: tools/ci-gradle-clean-retry.sh :backend:installDist
 
       - name: Publisher key (made once; readable only by this role)
         if: steps.key.outputs.ok == 'true'
