@@ -51,8 +51,8 @@ import os.meka.core.facade.MekaCore
 /**
  * The Week board (j): Calendars → THIS PHONE'S CALENDARS. Before he allows it, one line and Allow (Android's own
  * Calendar prompt; refused for good → the line says where to turn it on and a tap opens Navilife's app settings). Once
- * allowed, each calendar kept on the phone with its events in the next five weeks, and one line that they show on this
- * phone only. The list cross-fades as it changes. Read on the phone only ([PhoneCalendars]).
+ * allowed, each calendar kept on the phone with its events in the next five weeks (that they show on this phone only is
+ * in the page's ⓘ). The list cross-fades as it changes. Read on the phone only ([PhoneCalendars]).
  */
 @Composable
 internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier) {
@@ -99,9 +99,6 @@ internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier
                     if (list.isEmpty()) Text(LoneWordGlue.kept(PhoneCalendarRules.NONE_LINE), style = MekaType.caption, color = Meka.colors.textTertiary)
                     list.forEach { c ->
                         Text(LoneWordGlue.kept(c.line), style = MekaType.itemMeta, color = Meka.colors.textPrimary)
-                    }
-                    if (list.isNotEmpty()) {
-                        Text(LoneWordGlue.kept(PhoneCalendarRules.ONLY_HERE), style = MekaType.caption, color = Meka.colors.textTertiary)
                     }
                 }
             }

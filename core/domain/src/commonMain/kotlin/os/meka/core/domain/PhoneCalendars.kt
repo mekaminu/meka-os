@@ -59,12 +59,12 @@ object PhoneCalendarRules {
 
     /** Calendars' section title and its line before he allows it. */
     const val SECTION = "THIS PHONE'S CALENDARS"
-    const val ASK_LINE = "Show events from calendars kept on this phone (like Samsung's My calendar) on Today and the Week board. Read on this phone only, never sent anywhere."
+    const val ASK_LINE = "Show events from this phone's own calendars, like Samsung's My calendar. Read on this phone only, never sent anywhere."
     const val ALLOW = "Allow"
     const val NONE_LINE = "No calendars on this phone besides Google's."
     const val DENIED_LINE = "Calendar access is off for Navilife. Turn it on in the phone's Settings → Apps → Navilife → Permissions."
-    /** Under the list once he has some: the Mac reads Google and Outlook only. */
-    const val ONLY_HERE = "These show on this phone only. To see them on the Mac too, keep them in Google Calendar."
+    /** In Calendars' ⓘ once he has some ([CalendarsPageRules.info]): the Mac reads Google and Outlook only. */
+    const val ONLY_HERE = "This phone's calendars show on this phone only. To see them on the Mac too, keep them in Google Calendar."
 
     /** Why a phone event has no Edit. */
     const val EDIT_LINE = "On this phone's own calendar · change it in the phone's calendar app"

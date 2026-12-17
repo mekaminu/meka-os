@@ -53,8 +53,9 @@ data class CalendarChoice(
  * - [choices] lists every calendar in the mirror, plus hidden ones that have no events right now, by name.
  */
 object CalendarRules {
-    /** The Fold's line under Calendars' ON TODAY (the Mac says "Calendar section"). */
-    const val ON_TODAY_HINT = "Turn a calendar off to keep it in the Calendar tab but off Today and your day."
+    /** What ON TODAY's rows do, in Calendars' ⓘ ([CalendarsPageRules.info]); the Mac says "Calendar section". */
+    const val ON_TODAY_HINT = "turn a calendar off to keep it in the Calendar tab but off Today and your day."
+    const val ON_TODAY_HINT_MAC = "turn a calendar off to keep it in the Calendar section but off Today and your day."
 
     /** "google|meka@gmail.com|Timestripe" · "fixtures||" */
     fun key(e: CalendarEvent): String =

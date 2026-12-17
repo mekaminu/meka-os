@@ -111,6 +111,7 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
     }
 
     val onToday by core.calendarsOnToday.collectAsState()
+    val phoneCalendars by core.phoneCalendars.collectAsState()
     val haptics = rememberMekaHaptics()
     // Found and fixing, week 8, A9: + Add and the empty card open "Connect a calendar"; the ⓘ holds the help.
     var connecting by remember { mutableStateOf(false) }
@@ -144,7 +145,10 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
         // Found and fixing, week 8, A9: the Life pages' header: the title, its ⓘ (what the header line and the foot's
         // buttons used to say) and + Add, which steps aside while the empty card's button is the one way to connect.
         LifePageHeader(
-            CalendarsPageRules.TITLE, CalendarsPageRules.info(accounts.orEmpty().any { it.canEdit }), infoOpen,
+            CalendarsPageRules.TITLE, CalendarsPageRules.info(
+                anyEditable = accounts.orEmpty().any { it.canEdit }, onToday = onToday.isNotEmpty(),
+                phone = !phoneCalendars.isNullOrEmpty(), mac = false,
+            ), infoOpen,
             titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CALENDARS)),
             quietAdd = !CalendarsGold.addIsGold(accounts.orEmpty().count { it.needsReconnect }),
             emptyCardAdds = accounts?.let { CalendarsPageRules.emptyCardAdds(it.size) } ?: false,
@@ -176,8 +180,6 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
         if (onToday.isNotEmpty()) {
             Spacer(Modifier.height(MekaSpace.m))
             Text("ON TODAY", style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-            Text(LoneWordGlue.kept(CalendarRules.ON_TODAY_HINT),
-                style = MekaType.caption, color = Meka.colors.textTertiary)
             onToday.forEachIndexed { i, c ->
                 CalendarSwitchRow(
                     c, Modifier.appear(rememberAppearance(i)),

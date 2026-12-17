@@ -15,8 +15,6 @@ struct WeatherPlaceSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             SectionLabel("Weather", palette)
-            Text("Home and work for Today's weather line, the brief and Ask. Only the names are sent to Open-Meteo.")
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
             PlaceField(
                 label: "Home", choice: model.weather?.placeChoice, fallback: WeatherPlaceRules.shared.defaultName,
                 fallbackLine: WeatherPlaceChoiceRules.shared.NO_HOME_LINE, home: true,

@@ -62,11 +62,31 @@ class CalendarAccessTest {
         assertFalse(LifePageRules.addShown(CalendarsPageRules.emptyCardAdds(0)))
         assertTrue(LifePageRules.addShown(CalendarsPageRules.emptyCardAdds(2)))
         // The ⓘ says where events go and that the password never reaches Navilife; read-only said once.
-        val info = CalendarsPageRules.info(anyEditable = false)
+        val info = CalendarsPageRules.info(anyEditable = false, onToday = false, phone = false, mac = false)
         assertTrue(info.startsWith(CalendarAccessRules.header(false)))
         assertTrue("never sees your password" in info)
         assertEquals(1, Regex("read-only").findAll(info).count())
-        assertTrue(CalendarsPageRules.info(anyEditable = true).startsWith(CalendarAccessRules.header(true)))
+        assertTrue(CalendarsPageRules.info(anyEditable = true, onToday = true, phone = true, mac = false).startsWith(CalendarAccessRules.header(true)))
         assertFalse(CalendarsPageRules.EMPTY_LINE.endsWith("."))
+    }
+
+    /** Week 8, A15: the page's help is all in the ⓘ, a paragraph each, and only for what the page shows. */
+    @Test
+    fun theInfoHoldsThePagesHelpForWhatItShows() {
+        fun paragraphs(onToday: Boolean, phone: Boolean, mac: Boolean) =
+            CalendarsPageRules.info(anyEditable = true, onToday = onToday, phone = phone, mac = mac).split(LifePageRules.PARAGRAPH)
+        val fold = paragraphs(onToday = true, phone = true, mac = false)
+        assertEquals(6, fold.size)
+        assertEquals("On Today: turn a calendar off to keep it in the Calendar tab but off Today and your day.", fold[2])
+        assertEquals(PhoneCalendarRules.ONLY_HERE, fold[3])
+        assertEquals(CalendarsPageRules.WEATHER_HELP, fold[4])
+        assertTrue(fold[5].startsWith("Where I am now: only when you ask") && "keeps nothing" in fold[5])
+        // Nothing on Today or kept on the phone yet: their help waits for them.
+        assertEquals(listOf(fold[0], fold[1], fold[4], fold[5]), paragraphs(onToday = false, phone = false, mac = false))
+        // The Mac has no phone calendars and no Where I am now.
+        val mac = paragraphs(onToday = true, phone = true, mac = true)
+        assertEquals(4, mac.size)
+        assertTrue("Calendar section" in mac[2])
+        assertFalse(mac.any { "this phone" in it || "Where I am now" in it })
     }
 }

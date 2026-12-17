@@ -44,7 +44,7 @@ import os.meka.android.ask.LIFE_EMPTY_TAG
 import os.meka.android.ask.LitGoldKey
 import os.meka.core.domain.CalendarsPageRules
 import os.meka.core.domain.LifePageRules
-import os.meka.android.today.WEATHER_HINT
+import os.meka.core.domain.HereRules
 import os.meka.android.today.weatherCardTag
 import os.meka.core.domain.PhoneCalendarRules
 import os.meka.core.domain.WeatherPlaceChoiceRules
@@ -216,8 +216,11 @@ class CalendarsScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertShows(compose, name, "Calendars")
         // Found and fixing, week 8, A9: the header line moved behind the title's ⓘ.
-        val lines = listOf(CalendarRules.ON_TODAY_HINT, WEATHER_HINT) +
-            list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
+        // Week 8, A15: so did On Today's, the weather's and the phone calendars' help, and all that Where I am now shares.
+        listOf("to keep it in the Calendar tab", "sent to Open-Meteo", "keep them in Google Calendar", "Never tracked in the").forEach { help ->
+            if (shows(help)) fail("$name: \"$help…\" stands open on Calendars, not behind the ⓘ")
+        }
+        val lines = list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         // Walk-through week 7, A11: read-only was said three times (the header, then "Read-only · Navilife only reads
@@ -232,15 +235,15 @@ class CalendarsScreensTest {
         // Walk-through 2026-11-08, A14: "work's" alone under Where I am now, and a "→" starting a line. Every other line
         // that wraps on the pane holds its last words and its dots and arrows too (an arrow counts as a dot here).
         val here = core.hereSetting(on = false, permitted = false)
-        val more = listOf(here.statusLine, here.privacy, PhoneCalendarRules.ASK_LINE, PhoneCalendarRules.DENIED_LINE,
-            PhoneCalendarRules.ONLY_HERE, CalendarsPageRules.EMPTY_LINE, WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true),
+        val more = listOf(here.statusLine, HereRules.OFF_NOTE, PhoneCalendarRules.ASK_LINE, PhoneCalendarRules.DENIED_LINE,
+            CalendarsPageRules.EMPTY_LINE, WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true),
             WeatherPlaceChoiceRules.line(core.weatherView.value.workChoice, home = false))
         ScreenShots.assertNoLoneWords(compose, name, more)
         ScreenShots.assertNoDotStartingALine(compose, name, more)
         // Week 8, A13: Weather's lines sit inside their place's card, and Where I am now is one card.
         ScreenShots.assertInCard(compose, name, weatherCardTag("home"), listOf(WeatherPlaceChoiceRules.line(core.weatherView.value.placeChoice, home = true)))
         ScreenShots.assertInCard(compose, name, weatherCardTag("work"), listOf(WeatherPlaceChoiceRules.line(core.weatherView.value.workChoice, home = false)))
-        ScreenShots.assertInCard(compose, name, weatherCardTag("here"), listOf("Where I am now", here.statusLine, here.actionLabel, here.privacy))
+        ScreenShots.assertInCard(compose, name, weatherCardTag("here"), listOf("Where I am now", here.statusLine, here.actionLabel, HereRules.OFF_NOTE))
         // Walk-through week 5, A17: no open input box on the page (Home and Work are rows opening a sheet), and the
         // weather lines never send him to About you for what the row itself sets (g4a 9).
         val fields = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText), useUnmergedTree = true).fetchSemanticsNodes()
@@ -338,6 +341,29 @@ class CalendarsScreensTest {
         if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
         if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ")
         if (compose.onAllNodesWithTag(LIFE_EMPTY_TAG).fetchSemanticsNodes().isNotEmpty()) fail("$name: an empty card beside calendars")
+    }
+
+    /** Whether any text on the page holds [words], its held-together spaces read plain. */
+    private fun shows(words: String) = compose.onAllNodes(SemanticsMatcher("shows \"$words\"") { n ->
+        n.config.getOrNull(SemanticsProperties.Text)?.any { words in DateGlue.plain(it.text) } == true
+    }, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * Week 8, A15 by hand: with calendars connected the ⓘ unfolds the whole of the page's help (On Today's and the
+     * weather's lines, what Where I am now shares) and folds it away again.
+     */
+    private fun infoByHand(name: String) {
+        calendars(name, Fill.ONE, shot = false)
+        val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
+        val help = listOf("never sees your password", "to keep it in the Calendar tab", "sent to Open-Meteo", "rounded to about 1 km")
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendars", name))
+        help.filterNot { shows(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ leaves out $it") }
+        ScreenShots.assertNoBrokenWords(compose, name)
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        help.filter { shows(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ folded leaves $it open") }
     }
 
     /**
@@ -582,6 +608,7 @@ class CalendarsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnToday() { onTodayShot("cover-dark-many-on-today") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnTodayLight() { onTodayShot("cover-light-many-on-today", ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun byHand() { byHand(calendars("inner-dark-by-hand", Fill.ONE)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoByHand() { infoByHand("cover-dark-one-info") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun connectByHand() { connectByHand(calendars("cover-dark-empty-connect", Fill.EMPTY, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOneLight() { calendars("cover-light-one", Fill.ONE, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun weatherByHand() { weatherByHand(calendars("cover-dark-weather-by-hand", Fill.EMPTY, shot = false)) }

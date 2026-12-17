@@ -158,8 +158,14 @@ object HereRules {
         )
     }
 
+    /** On the card only while it's off, so he knows what Turn on shares; [PRIVACY], the whole of it, is in Calendars' ⓘ. */
+    const val OFF_NOTE = "Shares where you are to about 1 km, only while you use Navilife. Nothing is kept."
+
+    /** The card's small print: [OFF_NOTE] before he turns it on, then nothing (the ⓘ has it). */
+    fun note(on: Boolean): String? = if (on) null else OFF_NOTE
+
     const val PRIVACY =
-        "Only when you ask about “here” or open Navilife away from home and work. Your location is rounded to about 1 km on " +
+        "only when you ask about “here” or open Navilife away from home and work. Your location is rounded to about 1 km on " +
             "the phone; Navilife's server asks Open-Meteo for that point's forecast and keeps nothing. Never tracked in the " +
             "background, never synced to your other devices."
 

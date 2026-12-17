@@ -110,6 +110,10 @@ class HereTest {
         assertFalse(on.lit)
         assertTrue(on.statusLine.startsWith("On · "))
         assertTrue("rounded to about 1 km" in on.privacy && "keeps nothing" in on.privacy && "never synced" in on.privacy)
+        // Week 8, A15: what Turn on shares is on the card only before he does; the whole of it is in Calendars' ⓘ.
+        assertEquals(HereRules.OFF_NOTE, HereRules.note(on = false))
+        assertTrue("about 1 km" in HereRules.OFF_NOTE)
+        assertNull(HereRules.note(on = true))
     }
 
     @Test

@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,16 +49,16 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.ask.AboutEditSheetView
+import os.meka.android.goals.fold
+import os.meka.android.goals.unfold
 import os.meka.android.notify.NotifyChoiceRowView
 import androidx.compose.ui.semantics.semantics
 import os.meka.android.ask.litGold
 import os.meka.core.domain.CalendarsGold
+import os.meka.core.domain.HereRules
 import os.meka.core.domain.NotifyChoiceRow
 import os.meka.core.domain.WeatherPlaceChoiceRules
 import os.meka.core.facade.MekaCore
-
-/** The line under WEATHER (in Calendars' shots, quality gate slice 33). */
-internal const val WEATHER_HINT = "Home and work for Today's weather line, the brief and Ask. Only the names are sent to Open-Meteo."
 
 /**
  * Weather places (Calendars → Weather): **Home**, the town the forecast is for, About you's home unless Meka types
@@ -78,8 +79,6 @@ internal fun WeatherPlaceSection(core: MekaCore, modifier: Modifier = Modifier) 
     var open by remember { mutableStateOf<PlaceSheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text("WEATHER", style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Text(os.meka.core.domain.LoneWordGlue.kept(WEATHER_HINT),
-            style = MekaType.caption, color = Meka.colors.textTertiary)
         PlaceRow(WeatherPlaceChoiceRules.homeRow(view.placeChoice), WeatherPlaceChoiceRules.line(view.placeChoice, home = true),
             view.placeChoice.lit, "home") { open = PlaceSheet.HOME }
         PlaceRow(WeatherPlaceChoiceRules.workRow(view.workChoice), WeatherPlaceChoiceRules.line(view.workChoice, home = false),
@@ -138,7 +137,8 @@ private fun PlaceRow(row: NotifyChoiceRow, line: String, lit: Boolean, key: Stri
  * "Where I am now" (Places item 3): the switch, kept on this phone, off by default. Turn on asks Android for
  * approximate location (once; if refused, the line is amber, "Needs location · tap to allow" and a tap opens MEKA's app
  * settings); Turn off forgets the last answer at once. The status line cross-fades and its colour blends to
- * amber when it needs a look; the privacy words sit under it.
+ * amber when it needs a look; what it shares sits under it
+ * only while it's off, the whole of it in the page's ⓘ.
  */
 @Composable
 private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
@@ -201,7 +201,10 @@ private fun HereSwitch(core: MekaCore, modifier: Modifier = Modifier) {
                         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
             }
         }
-        Text(os.meka.core.domain.LoneWordGlue.kept(view.privacy), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Week 8, A15: what turning it on shares, only before he does; the whole of it is in the page's ⓘ.
+        AnimatedVisibility(HereRules.note(on) != null, enter = unfold(), exit = fold()) {
+            Text(os.meka.core.domain.LoneWordGlue.kept(HereRules.OFF_NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
+        }
     }
 }
 

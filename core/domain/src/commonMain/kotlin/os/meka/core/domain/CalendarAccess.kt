@@ -73,10 +73,26 @@ object CalendarsPageRules {
     const val CONNECT = "Connect a calendar"
     const val SHEET_TITLE = CONNECT
 
-    /** What the ⓘ unfolds: where events go, then how connecting works (the provider's own page, never his password). */
-    fun info(anyEditable: Boolean): String =
-        CalendarAccessRules.header(anyEditable) + " Connecting opens Google's or Microsoft's own sign-in page; " +
-            "Navilife never sees your password. Each calendar is read-only until you allow editing."
+    const val CONNECT_HELP = "Connecting opens Google's or Microsoft's own sign-in page; Navilife never sees your password. " +
+        "Each calendar is read-only until you allow editing."
+    const val WEATHER_HELP = "Weather: home and work are the towns for Today's weather line, the brief and Ask. " +
+        "Only the names are sent to Open-Meteo."
+
+    /**
+     * What the ⓘ unfolds, a paragraph each (week 8, A15, walk-through 2026-12-13: help in sentences on Calendars, which
+     * stood open under On Today, the phone's calendars, Weather and Where I am now): where events go; how connecting works
+     * (the provider's own page, never his password); then, only for what is on the page, On Today ([onToday], its rows
+     * show), the phone's own calendars ([phone], some are listed), the weather's towns, and on the Fold what Where I am
+     * now shares. The [mac] has no phone calendars and no Where I am now, and calls the Calendar tab a section.
+     */
+    fun info(anyEditable: Boolean, onToday: Boolean, phone: Boolean, mac: Boolean): String = listOfNotNull(
+        CalendarAccessRules.header(anyEditable),
+        CONNECT_HELP,
+        "On Today: ${if (mac) CalendarRules.ON_TODAY_HINT_MAC else CalendarRules.ON_TODAY_HINT}".takeIf { onToday },
+        PhoneCalendarRules.ONLY_HERE.takeIf { phone && !mac },
+        WEATHER_HELP,
+        "Where I am now: ${HereRules.PRIVACY}".takeIf { !mac },
+    ).joinToString(LifePageRules.PARAGRAPH)
 
     /** + Add's choices, in the order the page used to list its buttons. */
     val choices: List<AddChoice> = listOf(

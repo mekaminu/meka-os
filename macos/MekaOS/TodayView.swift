@@ -1002,7 +1002,12 @@ struct CalendarsSheet: View {
             let ended = (model.accounts ?? []).filter { $0.needsReconnect }.count
             let firstEnded = (model.accounts ?? []).firstIndex { $0.needsReconnect }
             LifePageHeader(
-                title: rules.TITLE, info: rules.info(anyEditable: (model.accounts ?? []).contains { $0.canEdit }),
+                title: rules.TITLE,
+                // Week 8, A15: On Today's and the weather's help too, so the sheet holds only what he can set.
+                info: rules.info(
+                    anyEditable: (model.accounts ?? []).contains { $0.canEdit },
+                    onToday: !model.calendarsOnToday.isEmpty, phone: false, mac: true
+                ),
                 palette: palette, infoOpen: $infoOpen,
                 quietAdd: !gold.addIsGold(ended: Int32(ended)),
                 emptyCardAdds: model.accounts.map { rules.emptyCardAdds(connected: Int32($0.count)) } ?? false,
@@ -1068,8 +1073,6 @@ struct CalendarsSheet: View {
             // On Today (all-day polish): a planning calendar can stay in the Calendar section but off Today. Synced.
             if !model.calendarsOnToday.isEmpty {
                 SectionLabel("On Today", palette).padding(.top, MekaSpace.m)
-                Text("Turn a calendar off to keep it in the Calendar section but off Today and your day.")
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 ForEach(Array(model.calendarsOnToday.enumerated()), id: \.element.key) { i, c in
                     CalendarOnTodayRow(choice: c, palette: palette)
                         .staggeredAppear(i)
