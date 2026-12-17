@@ -107,6 +107,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/calendars/cover-dark-connect-by-hand.png](docs/screens/fold/calendars/cover-dark-connect-by-hand.png)
 - [fold/calendars/cover-dark-empty.png](docs/screens/fold/calendars/cover-dark-empty.png)
 - [fold/calendars/cover-dark-many.png](docs/screens/fold/calendars/cover-dark-many.png)
+- [fold/calendars/cover-dark-one-info.png](docs/screens/fold/calendars/cover-dark-one-info.png)
 - [fold/calendars/cover-dark-one.png](docs/screens/fold/calendars/cover-dark-one.png)
 - [fold/calendars/cover-light-many.png](docs/screens/fold/calendars/cover-light-many.png)
 - [fold/calendars/cover-light-one.png](docs/screens/fold/calendars/cover-light-one.png)
