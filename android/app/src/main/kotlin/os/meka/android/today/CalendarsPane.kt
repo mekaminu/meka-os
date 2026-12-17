@@ -317,7 +317,7 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
             if (c.canRename) {
                 TouchPill("Rename", Meka.colors.surfaceRaised, calendarsInk(CalendarsGold.RENAME_IS_GOLD),
                     modifier = Modifier.semantics { litGold = CalendarsGold.RENAME_IS_GOLD }, spoken = CalendarRenameRules.title(c),
-                    pad = MekaSpace.s, style = MekaType.caption) { haptics.tick(); renaming = true }
+                    pad = MekaSpace.xs, style = MekaType.caption) { haptics.tick(); renaming = true }
             }
             Crossfade(row.value, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "on-today-value") {
                 Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 1,

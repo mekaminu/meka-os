@@ -283,7 +283,7 @@ private fun CopyAction(label: String, spoken: String, lit: Boolean, onClick: () 
         label, Meka.colors.surfaceRaised,
         ink = if (!lit) Meka.colors.textSecondary else if (VaultGold.COPY_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
         modifier = if (lit) Modifier.semantics { litGold = VaultGold.COPY_ACTION_IS_GOLD } else Modifier,
-        spoken = spoken, pad = MekaSpace.s, onClick = onClick,
+        spoken = spoken, onClick = onClick,
     )
 }
 

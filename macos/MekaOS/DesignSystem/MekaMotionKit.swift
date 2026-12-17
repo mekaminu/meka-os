@@ -513,7 +513,7 @@ struct MekaSlimPill: View {
         Button(action: action) {
             Text(label).font(font).foregroundStyle(ink).lineLimit(1)
                 .contentTransition(.opacity)
-                .padding(.horizontal, MekaSpace.s).padding(.vertical, MekaSpace.xxs)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(fill, in: Capsule())
                 .contentShape(Capsule())
         }
