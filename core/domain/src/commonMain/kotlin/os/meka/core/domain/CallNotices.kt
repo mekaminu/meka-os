@@ -49,6 +49,22 @@ object CallNoticeRules {
         return t.replaceFirstChar { it.uppercaseChar() }
     }
 
+    /** A phone number: nine digits or more, however they are spaced. */
+    private val phoneNumber = Regex("\\+?\\(?\\d(?:[ ()-]*\\d){8,}")
+    /** The little words a phone number leaves hanging at the end ("call back on"). */
+    private val hanging = Regex("(?:[\\s,;:–-]+(?:on|at|to|via|using|number|tel|is|or|and))+$", RegexOption.IGNORE_CASE)
+
+    /**
+     * A summary without any phone number in it (numbers never go in a line the lock screen may show): "Garage, car
+     * ready, call back on 07700 900123" → "Garage, car ready, call back". Null when nothing worth reading is left.
+     */
+    fun withoutNumbers(summary: String): String? {
+        if (!phoneNumber.containsMatchIn(summary)) return summary
+        val t = summary.replace(phoneNumber, " ").replace(Regex("\\s+"), " ").replace(Regex(" ([,;:.])"), "$1")
+            .trim().trimEnd(',', ';', ':', '.', '-', '–', ' ').replace(hanging, "").trim().trimEnd(',', ';', ':', '-', ' ')
+        return t.takeIf { it.split(' ').size >= 2 }
+    }
+
     /** "keypad" for a key press, "speech" for words, null for no answer ([CallAssistantRules.isUrgentAnswer]'s input). */
     fun answeredBy(digits: String?, speech: String?): String? = when {
         !digits.isNullOrBlank() -> BY_KEYPAD
@@ -315,7 +331,47 @@ data class AssistantCallEntry(
     val cleared: Boolean,
     /** The AI summary's length in characters (slice 2); null = none. */
     val summaryChars: Int? = null,
+    /** Why there is none, in the server's own words (never the message's); null when not known. */
+    val summaryWhy: String? = null,
 )
+
+/**
+ * Voice messages whose words never got their one-line summary (2026-12-17): the AI's reading is asked for once, as the
+ * words settle, so a failure or a restart at that moment left the message without one for good. The server looks for
+ * those again. Pure.
+ */
+object MessageSummaryRules {
+    /** After a failed reading it is asked again this much later (then at the hourly look). */
+    const val AGAIN_MS = 2 * 60_000L
+    /** Messages older than this are left as they are, as for [LeftMessageRules.LOOK_BACK_MS]. */
+    const val LOOK_BACK_MS = LeftMessageRules.LOOK_BACK_MS
+    /** At most this many messages are read at one look. */
+    const val MAX_AT_ONCE = 10
+
+    /** Whether words are worth a summary: a few of them, and not a robocall's digits. */
+    fun worthOne(words: String?): Boolean =
+        SuspectedSpamRules.shouldCheck("any", null, null, words) && !CallNoticeRules.digitsOrOneWord(words)
+
+    /** What is read for a message: who they said they were, then their words (once, when they are the same). */
+    fun toRead(intro: String?, text: String): String =
+        intro?.trim()?.takeIf { it.isNotEmpty() && it != text.trim() }?.let { "$it. $text" } ?: text
+
+    /**
+     * The messages with words and no summary, newest first, as id → what to read. Not one whose words went with an
+     * older app's Done, nor one taken in the last [AGAIN_MS] (its first reading may still be running).
+     */
+    fun missing(held: Map<String, Map<String, FieldValue>>, nowMs: Long): Map<String, String> = held.entries.mapNotNull { (id, f) ->
+        fun text(k: String) = (f[k] as? FieldValue.Text)?.value
+        fun on(k: String) = (f[k] as? FieldValue.Bool)?.value == true
+        if (text(HeldMessageFields.KIND) != CaptureKind.VOICE_MESSAGE.name || text(HeldMessageFields.APP) != CaptureApp.PHONE.name) return@mapNotNull null
+        if (text(HeldMessageFields.SUMMARY) != null) return@mapNotNull null
+        if (on(HeldMessageFields.CLEARED) && !on(HeldMessageFields.KEPT_ON_DONE)) return@mapNotNull null
+        val words = text(HeldMessageFields.TEXT)?.takeIf { worthOne(it) } ?: return@mapNotNull null
+        val at = (f[HeldMessageFields.AT] as? FieldValue.Int64)?.value ?: return@mapNotNull null
+        if (nowMs - at !in AGAIN_MS..LOOK_BACK_MS) return@mapNotNull null
+        Triple(id, at, toRead(text(HeldMessageFields.INTRO), words))
+    }.sortedByDescending { it.second }.associate { it.first to it.third }
+}
 
 object AssistantCallReportRules {
     const val MAX = 10
@@ -338,6 +394,7 @@ object AssistantCallReportRules {
         held: Map<String, Map<String, FieldValue>>,
         answerDetail: (heldId: String) -> String? = { null },
         bytes: (heldId: String) -> Int? = { null },
+        summaryWhy: (heldId: String) -> String? = { null },
     ): List<AssistantCallEntry> = held.entries.mapNotNull { (id, f) ->
         if ((f[HeldMessageFields.KIND] as? FieldValue.Text)?.value != CaptureKind.VOICE_MESSAGE.name) return@mapNotNull null
         if ((f[HeldMessageFields.APP] as? FieldValue.Text)?.value != CaptureApp.PHONE.name) return@mapNotNull null
@@ -359,6 +416,7 @@ object AssistantCallReportRules {
             automated = CallNoticeRules.automated(seconds, text, noTranscript, by, bool(HeldMessageFields.URGENT)),
             cleared = bool(HeldMessageFields.CLEARED),
             summaryChars = (f[HeldMessageFields.SUMMARY] as? FieldValue.Text)?.value?.length,
+            summaryWhy = runCatching { summaryWhy(id) }.getOrNull(),
         )
     }
 
@@ -374,6 +432,6 @@ object AssistantCallReportRules {
         (if (e.urgent) "urgent" else "not urgent") + " (answer: ${e.answeredBy})",
         if (e.audio) "recording kept" + (e.bytes?.let { " ${(it + 512) / 1024} KB" } ?: "") else "no recording",
         "likely automated".takeIf { e.automated },
-        e.summaryChars?.let { "AI summary $it chars" } ?: "no AI summary".takeIf { e.chars != null && !e.automated },
+        e.summaryChars?.let { "AI summary $it chars" } ?: ("no AI summary" + (e.summaryWhy?.let { " ($it)" } ?: "")).takeIf { e.chars != null && !e.automated },
     ).joinToString(" · ")
 }

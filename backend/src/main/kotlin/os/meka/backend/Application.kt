@@ -1527,7 +1527,7 @@ fun main(args: Array<String>) {
                     foldPostures = FoldPostures(PostgresFoldPostureStore(ds)), deviceSpeeds = DeviceSpeeds(PostgresDeviceSpeedStore(ds)), talkSpeed = TalkSpeed(PostgresTalkSpeedStore(ds)),
                     notifyReports = NotifyReports(PostgresNotifyReportStore(ds), push, profile = { hh ->
                         opStore.latestFields(hh, EntityTypes.HOUSEHOLD_PROFILE, AboutYouRules.ENTITY_ID)[AboutYouRules.ENTITY_ID]
-                    }, assistantCalls = assistantCallsReader(opStore), mailChecks = { hh -> integrations?.mailReport(hh).orEmpty() },
+                    }, assistantCalls = assistantCallsReader(opStore) { voice?.assistant?.summaryMissing(it) }, mailChecks = { hh -> integrations?.mailReport(hh).orEmpty() },
                         bank = { hh ->
                             val f = opStore.latestFields(hh, EntityTypes.CONTEXT_MODE, os.meka.core.domain.MoneyBank.SYNC_ID)[os.meka.core.domain.MoneyBank.SYNC_ID]
                             os.meka.core.domain.MoneyBank.reportLine(f?.let { m -> os.meka.core.domain.MoneyBank.read { m[it] } }) { NotifyReports.utc(it) } +
@@ -1539,7 +1539,7 @@ fun main(args: Array<String>) {
                         spam = { hh -> (numberLookup?.report(hh) ?: "off · the server has no Brave secret set") + (liveFacts?.let { " · " + it.report() } ?: "") },
                         kms = { os.meka.backend.integrations.KmsMeter.reportLine() },
                         fuel = { fuelFinder?.report() ?: "off · the server has no Fuel Finder secret set" },
-                        loops = { listOfNotNull(integrations?.slowAccounts(), LoopBoard.shared.report(), voice?.assistant?.leftReport(), Transcripts.report()).joinToString(" · ") },
+                        loops = { listOfNotNull(integrations?.slowAccounts(), LoopBoard.shared.report(), voice?.assistant?.leftReport(), voice?.assistant?.summaryReport(), Transcripts.report()).joinToString(" · ") },
                         face = { faceFiles?.report() ?: "off · the server has no blob bucket set" }),
                     approvals = approvalsFromEnv(opStore, onWritten = { hh -> push?.serverChanged(hh) }),
                     recovery = Recovery(PostgresRecoveryKeyStore(ds), PostgresDeviceRegistry(ds), verifier),
@@ -1638,7 +1638,7 @@ fun opStoreReader(opStore: PostgresOpStore): EntityReader = object : EntityReade
  * how it was answered, the kept recording's size), read from the op log and the recordings bucket. Never a number or a
  * word leaves: [os.meka.core.domain.AssistantCallReportRules.line] keeps only counts.
  */
-fun assistantCallsReader(opStore: PostgresOpStore): (String) -> List<os.meka.core.domain.AssistantCallEntry> {
+fun assistantCallsReader(opStore: PostgresOpStore, summaryMissing: (heldId: String) -> String? = { null }): (String) -> List<os.meka.core.domain.AssistantCallEntry> {
     val recordings = System.getenv("MEKA_BLOB_BUCKET")?.takeIf { it.isNotBlank() }?.let { S3RecordingStore(it) }
     return { hh ->
         fun detail(id: String): String? = listOf(true, false).firstNotNullOfOrNull { again ->
@@ -1649,6 +1649,7 @@ fun assistantCallsReader(opStore: PostgresOpStore): (String) -> List<os.meka.cor
             opStore.latestFields(hh, EntityTypes.HELD_MESSAGE),
             answerDetail = ::detail,
             bytes = { id -> os.meka.core.domain.VoiceRecordingRules.key(hh, id)?.let { k -> recordings?.get(k)?.size } },
+            summaryWhy = summaryMissing,
         )
     }
 }

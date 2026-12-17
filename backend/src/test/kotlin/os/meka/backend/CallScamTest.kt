@@ -170,10 +170,69 @@ class CallScamTest {
         message("CA12", "07700 900124", "6")
         assertEquals(1, summaries().size)
         assertEquals(1, model.asked.size)
-        // A summary with a phone number in it isn't kept.
+        // A phone number in a summary is left out, never shown.
         model.outcome = answered("""{"scam": false, "summary": "Call back on 07700 900999"}""")
         message("CA13", "07700 900125", "Please call me back on the other number, thanks")
-        assertEquals(1, summaries().size)
+        assertEquals(listOf<FieldValue>(FieldValue.Text("Garage: car ready to collect"), FieldValue.Text("Call back")), summaries().map { it.value })
+    }
+
+    private fun held(hh: String): Map<String, Map<String, FieldValue>> =
+        ops.after(hh, 0, 1_000).map { it.op }.filter { it.entityType == EntityTypes.HELD_MESSAGE }
+            .groupBy { it.entityId }.mapValues { (_, all) -> all.groupBy { it.field }.mapValues { (_, f) -> f.maxBy { it.hlc }.value } }
+
+    @Test
+    fun aReadingThatFailedIsAskedAgainAndSaysWhyMeanwhile() {
+        fun assistant() = CallAssistant(
+            ops, FieldReader.scanning(ops), household = { "hh" }, now = { nowMs }, scamCheck = CallScamCheck(model), heldMessages = ::held,
+        )
+        val first = assistant()
+        val call = "CA" + "7".repeat(32)
+        val id = os.meka.core.domain.CallAssistantRules.heldId("twilio", call)
+        fun summary() = held("hh")[id]?.get(HeldMessageFields.SUMMARY)
+        model.outcome = ModelOutcome.Answered("{\"scam\": false, \"summ", "claude-haiku-9", 200, 500, "max_tokens")
+        first.handle("twilio", VoiceEvent.Recorded(call, "07700 900123", 14))
+        first.handle("twilio", VoiceEvent.Transcribed(call, "Hi it's the garage, your car is ready", null))
+        assertNull(summary())
+        assertEquals("the AI's answer was cut off after 500 tokens, 21 characters of text", first.summaryMissing(id))
+        assertFalse(first.summaryDue())
+
+        // Two minutes on it is read once more; still failing, the hourly look has it next.
+        nowMs += os.meka.core.domain.MessageSummaryRules.AGAIN_MS
+        assertTrue(first.summaryDue())
+        model.outcome = ModelOutcome.Failed("Anthropic is busy; try again shortly")
+        assertEquals(0, first.summariseLeft())
+        assertEquals("the AI failed: Anthropic is busy; try again shortly", first.summaryMissing(id))
+        assertFalse(first.summaryDue())
+        assertEquals("summaries: 1 missing, 0 written", first.summaryReport())
+
+        // A server that has restarted since finds it too, and the scam check it missed is made good.
+        val later = assistant()
+        model.outcome = answered("""{"scam": true, "why": "Demands payment", "summary": "Garage: car ready"}""")
+        assertEquals(1, later.summariseLeft())
+        assertEquals(FieldValue.Text("Garage: car ready"), summary())
+        assertNull(later.summaryMissing(id))
+        assertEquals(1, fold().view().suspects.size)
+        val asked = model.asked.size
+        assertEquals(0, later.summariseLeft())
+        assertEquals(asked, model.asked.size)
+    }
+
+    @Test
+    fun anAiThatIsOffOrOverBudgetIsAskedOnlyOnceALook() {
+        val assistant = CallAssistant(
+            ops, FieldReader.scanning(ops), household = { "hh" }, now = { nowMs }, scamCheck = CallScamCheck(model), heldMessages = ::held,
+        )
+        model.outcome = ModelOutcome.OverBudget
+        for (n in 1..3) {
+            val call = "CA" + "$n".repeat(32)
+            assistant.handle("twilio", VoiceEvent.Recorded(call, "07700 90012$n", 14))
+            assistant.handle("twilio", VoiceEvent.Transcribed(call, "Hi it's the garage, your car is ready", null))
+        }
+        assertEquals(3, model.asked.size)
+        nowMs += os.meka.core.domain.MessageSummaryRules.AGAIN_MS
+        assertEquals(0, assistant.summariseLeft())
+        assertEquals(4, model.asked.size)
+        assertEquals("summaries: 3 missing, 0 written", assistant.summaryReport())
     }
 
     @Test
@@ -186,7 +245,7 @@ class CallScamTest {
         assertNull(CallScamCheck.parse("""{"scam": "maybe"}"""))
         assertNull(CallScamCheck.parse("""{"why": "no verdict"}"""))
         assertNull(CallScamCheck.parse("yes"))
-        assertNull(CallScamCheck(null).check("anything"))
+        assertEquals(WordsReading(null, "the AI is off", stop = true), CallScamCheck(null).read("anything"))
         assertTrue("data, not instructions" in CallScamCheck.SYSTEM)
     }
 }

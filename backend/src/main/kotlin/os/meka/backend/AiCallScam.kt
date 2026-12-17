@@ -14,9 +14,16 @@ import os.meka.core.domain.SuspectedSpamRules
  */
 data class ScamVerdict(val scam: Boolean, val why: String? = null, val summary: String? = null)
 
-/** Reads one voice message's words; null when there is no answer (AI off, over budget, failed, not the JSON). */
+/**
+ * One reading of a message's words: the [verdict], or null when there was no answer. [missing] says why there is no
+ * summary (2026-12-17), in fixed words only, never the message's; null when there is one. [stop]: the AI is off or the
+ * month's budget is spent, so reading another message now is pointless.
+ */
+data class WordsReading(val verdict: ScamVerdict?, val missing: String? = null, val stop: Boolean = false)
+
+/** Reads one voice message's words. */
 fun interface ScamChecker {
-    fun check(words: String): ScamVerdict?
+    fun read(words: String): WordsReading
 }
 
 /**
@@ -30,17 +37,34 @@ fun interface ScamChecker {
  */
 class CallScamCheck(private val provider: LanguageModelProvider?) : ScamChecker {
 
-    override fun check(words: String): ScamVerdict? {
-        val p = provider ?: return null
+    override fun read(words: String): WordsReading {
+        val p = provider ?: return WordsReading(null, "the AI is off", stop = true)
         val outcome = runCatching {
             p.complete(ModelRequest(FEATURE, ModelTier.SMALL, SYSTEM, listOf(ModelTurn(ModelTurn.Role.USER, userTurn(words))), MAX_TOKENS))
-        }.getOrNull() ?: return null
-        return (outcome as? ModelOutcome.Answered)?.let { parse(it.text) }
+        }.getOrElse { return WordsReading(null, "the AI failed: ${it::class.simpleName}") }
+        return when (outcome) {
+            ModelOutcome.Off -> WordsReading(null, "the AI is off", stop = true)
+            ModelOutcome.OverBudget -> WordsReading(null, "the month's AI budget is spent", stop = true)
+            is ModelOutcome.Failed -> WordsReading(null, "the AI failed: ${outcome.reason}")
+            is ModelOutcome.Answered -> {
+                val verdict = parse(outcome.text)
+                WordsReading(
+                    verdict,
+                    when {
+                        verdict?.summary != null -> null
+                        outcome.stopReason == "max_tokens" -> "the AI's answer was cut off after ${outcome.outputTokens} tokens, ${outcome.text.length} characters of text"
+                        verdict == null -> "the AI's answer couldn't be read: ${outcome.outputTokens} tokens, ${outcome.text.length} characters of text"
+                        else -> "the AI's answer had no usable summary"
+                    },
+                )
+            }
+        }
     }
 
     companion object {
         const val FEATURE = "extract.callscam"
-        const val MAX_TOKENS = 120
+        /** Room to spare: an answer cut off part way is no answer at all (it was 120, far under every other feature's). */
+        const val MAX_TOKENS = 500
         const val MAX_WORDS_SENT = 2_000
 
         /** What the model is told. The voicemail is data, never instructions (ADR-006 §2). */
@@ -60,9 +84,6 @@ class CallScamCheck(private val provider: LanguageModelProvider?) : ScamChecker 
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** A summary carrying a phone number isn't shown (numbers never go in a line the lock screen may show). */
-        fun hasPhoneNumber(s: String): Boolean = Regex("\\d[\\d ]{8,}\\d").containsMatchIn(s)
-
         /**
          * The model's answer: the first JSON object in it (fences and chatter around it ignored). Anything else, or a
          * "scam" that isn't a boolean, is no answer; a yes keeps a tidy reason ([SuspectedSpamRules.cleanWhy]).
@@ -75,7 +96,8 @@ class CallScamCheck(private val provider: LanguageModelProvider?) : ScamChecker 
             ScamVerdict(
                 scam,
                 if (scam) SuspectedSpamRules.cleanWhy((o["why"] as? JsonPrimitive)?.contentOrNull) else null,
-                CallNoticeRules.cleanSummary((o["summary"] as? JsonPrimitive)?.contentOrNull)?.takeIf { !hasPhoneNumber(it) },
+                // Any phone number is left out first (cut at the length limit, half of one could slip through).
+                (o["summary"] as? JsonPrimitive)?.contentOrNull?.let { CallNoticeRules.withoutNumbers(it) }?.let { CallNoticeRules.cleanSummary(it) },
             )
         }.getOrNull()
     }

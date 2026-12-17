@@ -33,6 +33,7 @@ import os.meka.core.domain.LiveCallRules
 import os.meka.core.domain.MekaVoiceFields
 import os.meka.core.domain.MekaVoiceRules
 import os.meka.core.domain.MekaVoiceStore
+import os.meka.core.domain.MessageSummaryRules
 import os.meka.core.domain.SuspectedSpamRules
 import os.meka.core.domain.Urgency
 import os.meka.core.domain.VoiceRecordingRules
@@ -974,7 +975,7 @@ class CallAssistant(
             runCatching { if (Urgency.isUrgent(text) && !wasUrgent) onUrgent(hh) else onWritten(hh) }
             // What they said when asked who's calling goes with the message, so the summary knows who it's from.
             val intro = (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.INTRO) as? FieldValue.Text)?.value
-            runCatching { readWords(hh, id, intro?.let { "$it. $text" } ?: text) }
+            runCatching { readWords(hh, id, MessageSummaryRules.toRead(intro, text)) }
         }
     }
 
@@ -992,15 +993,62 @@ class CallAssistant(
      * Meka already cleared) and the devices woken so the alert updates in place; the scam flag follows
      * [SuspectedSpamRules.shouldCheck] as before. Returns whether it flagged the number.
      */
-    fun readWords(hh: String, id: String, words: String): Boolean {
+    fun readWords(hh: String, id: String, words: String): Boolean = readWords(hh, id, words, first = true)
+
+    /** Why a message has no summary, by held id, in fixed words ([WordsReading.missing]). Memory only. */
+    private val unread = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** Messages whose first reading gave no summary, and when to ask once more. Memory only. */
+    private val readAgain = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    @Volatile private var aiStopped = false
+    @Volatile private var summaryLine: String? = null
+
+    /** Why this message has no one-line summary, for the publish job's notice; null when there is one or it isn't known. */
+    fun summaryMissing(heldId: String): String? = unread[heldId]
+
+    /** Whether a message whose reading failed a few minutes ago should be read again; cheap, asked every minute. */
+    fun summaryDue(): Boolean = readAgain.values.any { now() >= it }
+
+    /** The last look for messages without a summary, counts only; null before one found any. */
+    fun summaryReport(): String? = summaryLine
+
+    /**
+     * Voice messages with words but no summary (2026-12-17): the reading was asked for once, as the words settled, and
+     * one that failed, or that a restart cut short, was never asked again. Every such message of the last
+     * [MessageSummaryRules.LOOK_BACK_MS] is read again as it would have been (its summary, and the scam check it also
+     * missed), at most [MessageSummaryRules.MAX_AT_ONCE] a look; it stops when the AI is off or over budget. Returns how
+     * many summaries were written.
+     */
+    fun summariseLeft(): Int {
+        if (scamCheck == null) return 0
+        val at = now()
+        readAgain.entries.removeIf { at >= it.value }
+        val hh = household() ?: return 0
+        val missing = MessageSummaryRules.missing(heldMessages(hh), at)
+        if (missing.isEmpty()) return 0
+        fun written(id: String) = ops.find(hh, opId(id, HeldMessageFields.SUMMARY)) != null
+        var done = 0
+        for ((id, words) in missing.entries.take(MessageSummaryRules.MAX_AT_ONCE)) {
+            runCatching { readWords(hh, id, words, first = false) }
+            if (written(id)) done++
+            if (aiStopped) break
+        }
+        summaryLine = "summaries: ${missing.size} missing, $done written"
+        return done
+    }
+
+    private fun readWords(hh: String, id: String, words: String, first: Boolean): Boolean {
         val checker = scamCheck ?: return false
         val number = (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.PERSON) as? FieldValue.Text)?.value
         val key = BlockedCallerRules.keyOf(number)
         fun flag(field: String) = key?.let { (fields.latest(hh, EntityTypes.BLOCKED_CALLER, it, field) as? FieldValue.Bool)?.value }
         val checkScam = SuspectedSpamRules.shouldCheck(key, flag(BlockedCallerFields.BLOCKED), flag(BlockedCallerFields.SUSPECTED), words)
-        val summarise = SuspectedSpamRules.shouldCheck("any", null, null, words) && !CallNoticeRules.digitsOrOneWord(words)
-        if (!checkScam && !summarise) return false
-        val verdict = checker.check(words) ?: return false
+        if (!checkScam && !MessageSummaryRules.worthOne(words)) return false
+        val reading = checker.read(words)
+        if (reading.missing == null) unread.remove(id) else if (unread.size < 500 || unread.containsKey(id)) unread[id] = reading.missing
+        // Asked again shortly ([summariseLeft]), while the message is still news.
+        if (reading.missing != null && first && readAgain.size < 500) readAgain[id] = now() + MessageSummaryRules.AGAIN_MS
+        aiStopped = reading.stop
+        val verdict = reading.verdict ?: return false
         verdict.summary?.let { summary ->
             if (!wordsGone(hh, id) && write(hh, id, mapOf(HeldMessageFields.SUMMARY to summary.fv()))) runCatching { onWritten(hh) }
         }
@@ -1085,7 +1133,11 @@ class CallAssistant(
         if (!exists(hh, id) || gone(hh, id)) return false
         val key = VoiceRecordingRules.key(hh, id) ?: return false
         if (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)) return true
-        val audio = provider.fetchRecording(recording)?.takeIf { it.isNotEmpty() && it.size <= VoiceRecordingRules.MAX_BYTES } ?: return false
+        // The phone service's copy is deleted after this either way, so one failed fetch isn't taken for an answer.
+        val audio = CallRecordingRules.FETCH_AGAIN_MS.firstNotNullOfOrNull { wait ->
+            if (wait > 0) sleep(wait)
+            provider.fetchRecording(recording)?.takeIf { it.isNotEmpty() && it.size <= VoiceRecordingRules.MAX_BYTES }
+        } ?: return false
         store.put(key, audio)
         if (gone(hh, id)) {
             store.delete(key)
@@ -1257,14 +1309,22 @@ class CallAssistant(
 
 /**
  * Short messages: looks for messages whose transcription callback never came ([CallAssistant.settleLeft]) a few minutes
- * after one is taken, and hourly for any a restart left behind.
+ * after one is taken, and hourly for any a restart left behind; then for messages whose one-line summary never came
+ * ([CallAssistant.summariseLeft]), as often.
  */
 fun startLeftMessages(voice: VoiceRoutes, everyMs: Long = 60 * 60_000L) {
     Thread.ofPlatform().daemon().name("left-messages").start {
         Thread.sleep(45_000)
         var last: Long? = null
+        var lastSummaries: Long? = null
         while (true) {
             val at = System.currentTimeMillis()
+            // First, so the deploy's report (a few minutes after a start) already says why one is missing.
+            if (lastSummaries.let { it == null || at - it >= everyMs } || runCatching { voice.assistant.summaryDue() }.getOrDefault(false)) {
+                runCatching { LoopBoard.shared.turn("message summaries") { voice.assistant.summariseLeft() } }
+                    .onFailure { System.err.println("message summaries failed: ${it::class.simpleName}") } // no identifiers
+                lastSummaries = at
+            }
             if (last == null || at - last >= everyMs || runCatching { voice.assistant.settleDue() }.getOrDefault(false)) {
                 runCatching { LoopBoard.shared.turn("short messages") { voice.providers.values.sumOf { voice.assistant.settleLeft(it) } } }
                     .onSuccess { n -> if (n > 0) System.err.println("left messages finished: $n") }

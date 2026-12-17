@@ -42,10 +42,12 @@ class LiveCallRecordingTest {
     /** What the server asked Twilio for: "POST url form" and "GET url". */
     private val twilioCalls = mutableListOf<String>()
     private var postStatus = 201
+    /** How many of the next fetches fail. */
+    private var failGets = 0
     private val twilio = TwilioVoice(
         authToken = { token }, accountSid = { sid },
         delete = { url, _ -> twilioCalls += "DELETE $url"; 204 },
-        get = { url, _ -> twilioCalls += "GET $url"; HttpFetched(200, mp3) },
+        get = { url, _ -> twilioCalls += "GET $url"; if (failGets-- > 0) HttpFetched(503, ByteArray(0)) else HttpFetched(200, mp3) },
         post = { url, form, _ -> twilioCalls += "POST $url $form"; HttpFetched(postStatus, "{}".toByteArray()) },
     )
 
@@ -150,6 +152,27 @@ class LiveCallRecordingTest {
         var waits = 0
         assertFalse(assistant.keepCallRecording(twilio, VoiceEvent.CallRecorded(other, rec, "completed")) { waits++ })
         assertEquals((CallRecordingRules.WAIT_FOR_MESSAGE_MS / CallRecordingRules.WAIT_STEP_MS).toInt(), waits)
+    }
+
+    @Test
+    fun aRecordingThatCantBeFetchedAtOnceIsTriedAgainBeforeItIsGone() {
+        on()
+        messageLeft(ticket())
+        val waits = mutableListOf<Long>()
+        failGets = 2
+        assertTrue(assistant.keepCallRecording(twilio, VoiceEvent.CallRecorded(call, rec, "completed")) { waits += it })
+        assertEquals(CallRecordingRules.FETCH_AGAIN_MS.drop(1), waits)
+        assertEquals(FieldValue.Bool(true), field(CallAssistantRules.heldId("twilio", call), HeldMessageFields.AUDIO))
+    }
+
+    @Test
+    fun aRecordingThatNeverComesIsNotOfferedToPlay() {
+        on()
+        messageLeft(ticket())
+        failGets = 99
+        assertFalse(assistant.keepCallRecording(twilio, VoiceEvent.CallRecorded(call, rec, "completed")) { })
+        assertEquals(CallRecordingRules.FETCH_AGAIN_MS.size, twilioCalls.count { it.startsWith("GET ") })
+        assertNull(field(CallAssistantRules.heldId("twilio", call), HeldMessageFields.AUDIO))
     }
 
     @Test

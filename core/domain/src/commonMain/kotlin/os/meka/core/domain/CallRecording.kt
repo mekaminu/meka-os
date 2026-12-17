@@ -22,6 +22,9 @@ object CallRecordingRules {
     const val WAIT_FOR_MESSAGE_MS = 20_000L
     const val WAIT_STEP_MS = 1_000L
 
+    /** The waits before each try at fetching a finished recording: at once, then twice more. */
+    val FETCH_AGAIN_MS = listOf(0L, 3_000L, 10_000L)
+
     /** Whether a live call is recorded: a recording can be kept ([keepDays] > 0) and the server has a store for it. */
     fun records(keepDays: Int, hasStore: Boolean): Boolean = hasStore && keepDays > 0
 
