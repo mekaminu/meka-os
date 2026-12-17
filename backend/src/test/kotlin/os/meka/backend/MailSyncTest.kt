@@ -1315,7 +1315,7 @@ class MailSyncTest {
         i.syncAccount(id)
         val day = os.meka.core.domain.CivilDate.fromEpochDay(now / 86_400_000L + 30)
         val back = os.meka.core.domain.CivilDate.fromEpochDay(now / 86_400_000L + 34)
-        fun d(c: os.meka.core.domain.CivilDate) = "${c.year}-${c.month.toString().padStart(2, '0')}-${c.day.toString().padStart(2, '0')}"
+        fun d(c: os.meka.core.domain.CivilDate.Ymd) = "${c.year}-${c.month.toString().padStart(2, '0')}-${c.day.toString().padStart(2, '0')}"
         gmail.mailbox["b1"] = msg("b1", 0, "no-reply@airco.example").copy(
             subject = "Your booking confirmation ABC123", preview = "Flight BA478 to Barcelona ${d(day)} 07:40. Return flight BA479 ${d(back)} 18:20",
         )
