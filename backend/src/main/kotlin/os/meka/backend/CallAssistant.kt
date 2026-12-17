@@ -28,6 +28,7 @@ import os.meka.core.domain.ObiCallRules
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.HeldMessageFields
+import os.meka.core.domain.LeftMessageRules
 import os.meka.core.domain.LiveCallRules
 import os.meka.core.domain.MekaVoiceFields
 import os.meka.core.domain.MekaVoiceRules
