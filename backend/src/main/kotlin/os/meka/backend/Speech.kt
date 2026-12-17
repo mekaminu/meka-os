@@ -363,6 +363,8 @@ class SpeechService(
      * [GEMINI_FEATURE]; when it fails, is slow or the budget is spent, the default Polly voice says it once instead.
      */
     private val gemini: SpeechEngine? = null,
+    /** The report's one Gemini check a day, so deploys don't spend the clips Google allows Obi ([geminiReport]). */
+    private val probes: SpeechProbeStore = InMemorySpeechProbeStore(),
 ) {
     private var cached: Pair<Long, List<SpeechCodec.Voice>>? = null
     private var googleCached: Pair<Long, List<SpeechCodec.Voice>>? = null
@@ -514,7 +516,7 @@ class SpeechService(
         synchronized(latchLock) {
             val now = nowMs()
             geminiLatch = if (audio != null) EngineLatchRules.worked(geminiLatch, now)
-            else EngineLatchRules.failed(geminiLatch, now, timeout = isTimeout(tried.exceptionOrNull()))
+            else rested(EngineLatchRules.failed(geminiLatch, now, timeout = isTimeout(tried.exceptionOrNull())), tried.exceptionOrNull(), now)
         }
         if (audio == null) {
             marking?.cancel(false)
@@ -537,6 +539,14 @@ class SpeechService(
         }
         return Said(SpeechCodec.Response(SpeechCodec.Response.SPOKEN, null, WAV, name, GeminiSpeech.ENGINE, visemes = visemes), audio)
     }
+
+    /**
+     * [latch] after the failure [e]: when Google said the day's clips are used up, Gemini rests until Google's next day
+     * starts, not 15 minutes (asking again only makes him wait for another no).
+     */
+    private fun rested(latch: EngineLatch, e: Throwable?, now: Long): EngineLatch =
+        if ((e as? GeminiRefused)?.quota?.daily == true) latch.copy(switchedAtMs = latch.switchedAtMs ?: now, holdUntilMs = GeminiQuota.resetsAtMs(now))
+        else latch
 
     /** Whether Polly has Gemini's job now (Gemini is resting after a failure). */
     fun geminiSwitched(): Boolean = geminiLatch.switched
@@ -636,22 +646,41 @@ class SpeechService(
 
     /**
      * " · Gemini voice …" for the report (one voice for Obi): a probe clip of [PROBE_LINE] in Obi's Live voice (a few
-     * tokens in the AI budget), its size and time, or why it failed; "" when Gemini isn't set up here. Never throws.
+     * tokens in the AI budget), its size and time, or why it failed; "" when Gemini isn't set up here. Asked once a
+     * Google quota day and kept in [probes]: Google allows only so many clips a day, and every deploy used to spend
+     * some of Obi's (2026-12-17). Then how many clips were made today. Never throws.
      */
     fun geminiReport(): String {
         val g = gemini ?: return ""
         if (!runCatching { g.configured() }.getOrDefault(false)) return " · Gemini voice off · no key"
-        val voice = os.meka.core.domain.LiveModeRules.DEFAULT_VOICE
         val model = (g as? GeminiSpeech)?.model?.let { " ($it)" } ?: ""
         if (budget?.over() == true) return " · Gemini voice$model: probe skipped · AI budget spent"
+        val day = GeminiQuota.day(nowMs())
+        // A store that can't be read skips the probe: it must never spend his clips on every deploy again.
+        val kept = runCatching { probes.get(day) }.getOrElse { return " · Gemini voice$model: probe skipped · its record can't be read" }
+        val (said, atMs) = kept ?: (geminiProbe(g) to nowMs()).also { (line, at) -> runCatching { probes.put(day, line, at) } }
+        val checked = java.time.Instant.ofEpochMilli(atMs).atOffset(ZoneOffset.UTC).let { "%02d:%02d".format(it.hour, it.minute) }
+        val made = budget?.let { b -> runCatching { b.callsToday(GEMINI_FEATURE) }.getOrNull() }
+        return " · Gemini voice$model$said · checked $checked UTC, once a day" +
+            (made?.let { " · $it clip${if (it == 1L) "" else "s"} today" } ?: "") +
+            (if (geminiLatch.switched) " · Polly standing in since a failure (${geminiFailedWhy ?: "unknown"})" else "")
+    }
+
+    /** The check itself: " on · probe clip in Charon …" or ": probe clip failed (…)". */
+    private fun geminiProbe(g: SpeechEngine): String {
+        val voice = os.meka.core.domain.LiveModeRules.DEFAULT_VOICE
         val started = System.nanoTime()
         return runCatching { g.synthesize(PROBE_LINE, voice, GeminiSpeech.ENGINE) }.fold(
             { clip ->
                 runCatching { budget?.recordCost(GEMINI_FEATURE, GeminiSpeech.microUsd((g as? GeminiSpeech)?.lastTokens ?: GeminiSpeech.estimateTokens(PROBE_LINE, 0, GeminiSpeech.RATE))) }
-                " · Gemini voice$model on · probe clip in $voice ${(clip.size + 1023) / 1024} KB, ${WavClip.ms(clip) ?: "?"} ms long, in ${(System.nanoTime() - started) / 1_000_000} ms" +
-                    (if (geminiLatch.switched) " · Polly standing in since a failure" else "")
+                " on · probe clip in $voice ${(clip.size + 1023) / 1024} KB, ${WavClip.ms(clip) ?: "?"} ms long, in ${(System.nanoTime() - started) / 1_000_000} ms"
             },
-            { e -> geminiFailedAtMs = nowMs(); geminiFailedWhy = failedWhy(e); " · Gemini voice$model: probe clip failed (${failedWhy(e)})" },
+            { e ->
+                geminiFailedAtMs = nowMs()
+                geminiFailedWhy = failedWhy(e)
+                synchronized(latchLock) { geminiLatch = rested(geminiLatch, e, nowMs()) }
+                ": probe clip failed (${failedWhy(e)})"
+            },
         )
     }
 
@@ -793,7 +822,7 @@ class SpeechService(
         fun failedWhy(e: Throwable?): String = when {
             e == null -> "no audio"
             isTimeout(e) -> "too slow"
-            e.message?.startsWith("generate 4") == true -> "refused (${e.message?.removePrefix("generate ")?.take(40)})"
+            e.message?.startsWith("generate 4") == true -> "refused (${e.message?.removePrefix("generate ")?.take(40)}${(e as? GeminiRefused)?.quota?.let { " · ${it.words()}" } ?: ""})"
             e.message?.startsWith("generate ") == true -> "Google's error (${e.message?.removePrefix("generate ")?.take(40)})"
             e.message == "clip too long" -> "clip too long"
             else -> "couldn't reach Google"
@@ -865,7 +894,7 @@ fun speechFromEnv(ds: DataSource, budget: AiBudget? = null): SpeechService? {
     return SpeechService(
         PollySpeech(), PostgresSpeechUsageStore(ds),
         google = google, googleUsage = PostgresSpeechUsageStore(ds, "speech_usage_google"),
-        budget = budget, gemini = gemini,
+        budget = budget, gemini = gemini, probes = PostgresSpeechProbeStore(ds),
     )
 }
 

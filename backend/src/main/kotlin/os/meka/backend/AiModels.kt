@@ -330,6 +330,9 @@ class AiBudget(
      */
     fun recordCost(feature: String, microUsd: Long) = meter(feature, 0, 0, microUsd.coerceAtLeast(0))
 
+    /** How many calls [feature] has had today (Europe/London), from the daily count. */
+    fun callsToday(feature: String): Long = store.day(day()).firstOrNull { it.feature == feature }?.calls ?: 0
+
     /** Whether the month's budget is spent (the voice then leaves speaking to the device until the 1st). Never throws. */
     fun over(): Boolean = runCatching { state().level == Level.OVER }.getOrDefault(false)
 

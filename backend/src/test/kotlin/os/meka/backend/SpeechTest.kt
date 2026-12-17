@@ -243,6 +243,26 @@ class SpeechTest {
         }
     }
 
+    /** The report's once-a-day Gemini check on Postgres; skipped when MEKA_TEST_DB_URL is unset. */
+    @Test
+    fun postgresKeepsTheDaysSpeechCheck() {
+        val url = System.getenv("MEKA_TEST_DB_URL")?.takeIf { it.isNotBlank() } ?: return
+        HikariDataSource(HikariConfig().apply {
+            jdbcUrl = url; username = System.getenv("MEKA_TEST_DB_USER") ?: "postgres"
+            password = System.getenv("MEKA_TEST_DB_PASSWORD") ?: "postgres"; maximumPoolSize = 2
+        }).use { ds ->
+            Migrations.apply(ds)
+            ds.connection.use { c -> c.createStatement().execute("DELETE FROM speech_probe WHERE day LIKE '1999-%'") }
+            val store = PostgresSpeechProbeStore(ds)
+            assertEquals(null, store.get("1999-01-01"))
+            store.put("1999-01-01", " on", 5L)
+            assertEquals(" on" to 5L, PostgresSpeechProbeStore(ds).get("1999-01-01"))
+            store.put("1999-01-01", ": failed", 6L)
+            assertEquals(": failed" to 6L, store.get("1999-01-01"))
+            assertEquals(null, store.get("1999-01-02"))
+        }
+    }
+
     private val chirp = listOf(
         SpeechVoice("Charon", "Male", setOf("chirp3hd")),
         SpeechVoice("Aoede", "Female", setOf("chirp3hd")),

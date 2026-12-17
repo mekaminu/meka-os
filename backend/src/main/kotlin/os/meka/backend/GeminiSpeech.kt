@@ -47,7 +47,7 @@ class GeminiSpeech internal constructor(
             "POST", "$BASE/models/$model:generateContent",
             mapOf("x-goog-api-key" to k, "content-type" to "application/json"), request(text, name),
         )
-        check(status == 200) { "generate $status${GoogleSpeech.errorWords(body)?.let { " $it" } ?: ""}" }
+        if (status != 200) throw GeminiRefused("generate $status${GoogleSpeech.errorWords(body)?.let { " $it" } ?: ""}", if (status == 429) GeminiQuota.read(body) else null)
         val (pcm, rate) = parseAudio(body) ?: error("no audio")
         lastTokens = parseTokens(body) ?: estimateTokens(text, pcm.size, rate)
         return WavClip.fit(pcm, rate) ?: error("clip too long")
@@ -126,6 +126,76 @@ class GeminiSpeech internal constructor(
                 model?.trim()?.removePrefix("models/")?.takeIf { Regex("[a-z0-9.\\-]{3,60}").matches(it) } ?: DEFAULT_MODEL,
             )
         }
+    }
+}
+
+/** Google refused a Gemini clip; [quota] is the limit it named, when it named one. */
+class GeminiRefused(message: String, val quota: GeminiQuota?) : IllegalStateException(message)
+
+/**
+ * The limit Google names in a 429 (its `QuotaFailure` detail): whether it is a day's, how many, and whether it is the
+ * free tier's. Only Google's own id and number are read, never its free text (it can name the project).
+ */
+data class GeminiQuota(val daily: Boolean, val limit: Long?, val freeTier: Boolean) {
+    /** "10 a day, free tier" · "a day's limit" · "a short limit, 3". */
+    fun words(): String = (if (daily) limit?.let { "$it a day" } ?: "a day's limit" else "a short limit" + (limit?.let { ", $it" } ?: "")) +
+        (if (freeTier) ", free tier" else "")
+
+    companion object {
+        /** Google counts a day's requests from midnight Pacific time. */
+        private val PACIFIC: java.time.ZoneId = java.time.ZoneId.of("America/Los_Angeles")
+        private val ID = Regex("[A-Za-z-]{3,120}")
+
+        /** The quota day [ms] falls in ("2026-12-17"). */
+        fun day(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(PACIFIC).toLocalDate().toString()
+
+        /** When the day's quota after [ms] starts, a few minutes late so Google's own clock has turned. */
+        fun resetsAtMs(ms: Long): Long = java.time.Instant.ofEpochMilli(ms).atZone(PACIFIC).toLocalDate().plusDays(1)
+            .atStartOfDay(PACIFIC).toInstant().toEpochMilli() + 5 * 60_000L
+
+        /** The limit in a refusal's body, a day's before a shorter one; null when Google named none. */
+        fun read(body: String): GeminiQuota? {
+            if (body.length > 100_000) return null
+            val o = runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+            val details = (o["error"] as? JsonObject)?.get("details") as? JsonArray ?: return null
+            return details.flatMap { (it as? JsonObject)?.get("violations") as? JsonArray ?: emptyList() }
+                .mapNotNull { it as? JsonObject }
+                .mapNotNull { v ->
+                    val id = (v["quotaId"] as? JsonPrimitive)?.content?.takeIf { ID.matches(it) } ?: return@mapNotNull null
+                    GeminiQuota("PerDay" in id, (v["quotaValue"] as? JsonPrimitive)?.content?.toLongOrNull(), "FreeTier" in id)
+                }
+                .let { found -> found.firstOrNull { it.daily } ?: found.firstOrNull() }
+        }
+    }
+}
+
+/** The report's one speech check a quota day ([SpeechService.geminiReport]), kept across restarts (V32). */
+interface SpeechProbeStore {
+    /** What [day]'s check said and when, else null. */
+    fun get(day: String): Pair<String, Long>?
+    fun put(day: String, said: String, atMs: Long)
+}
+
+class InMemorySpeechProbeStore : SpeechProbeStore {
+    private val days = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+    override fun get(day: String): Pair<String, Long>? = days[day]
+    override fun put(day: String, said: String, atMs: Long) { days[day] = said to atMs }
+}
+
+class PostgresSpeechProbeStore(private val ds: javax.sql.DataSource) : SpeechProbeStore {
+    override fun get(day: String): Pair<String, Long>? = ds.connection.use { c ->
+        c.prepareStatement("SELECT said, at_ms FROM speech_probe WHERE day = ?").use { st ->
+            st.setString(1, day)
+            st.executeQuery().use { rs -> if (rs.next()) rs.getString(1) to rs.getLong(2) else null }
+        }
+    }
+
+    override fun put(day: String, said: String, atMs: Long) = ds.connection.use { c ->
+        c.prepareStatement(
+            """INSERT INTO speech_probe(day, said, at_ms) VALUES (?,?,?)
+               ON CONFLICT (day) DO UPDATE SET said = EXCLUDED.said, at_ms = EXCLUDED.at_ms""",
+        ).use { it.setString(1, day); it.setString(2, said); it.setLong(3, atMs); it.executeUpdate() }
+        Unit
     }
 }
 

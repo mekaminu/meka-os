@@ -1792,6 +1792,7 @@ object Migrations {
         29 to "/db/V29__live_session.sql",
         30 to "/db/V30__live_call.sql",
         31 to "/db/V31__device_speed.sql",
+        32 to "/db/V32__speech_probe.sql",
     )
 
     fun apply(ds: DataSource) = ds.connection.use { c ->

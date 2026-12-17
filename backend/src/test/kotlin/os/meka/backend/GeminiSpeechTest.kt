@@ -199,15 +199,93 @@ class GeminiSpeechTest {
         assertEquals(0x00, WavClip.mulawByte(-32_768))
     }
 
+    /** Google's refusal when a limit is reached, as it words it. */
+    private fun refusal(quotaId: String, value: String) =
+        """{"error":{"code":429,"message":"You exceeded project 12345","status":"RESOURCE_EXHAUSTED","details":[""" +
+            """{"@type":"type.googleapis.com/google.rpc.Help","links":[]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[""" +
+            """{"quotaMetric":"m","quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier","quotaValue":"3"},{"quotaId":"$quotaId","quotaValue":"$value"}]}]}}"""
+
+    private val perDay = "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+
+    @Test
+    fun theLimitGoogleNamesIsReadAndItsDayTurnsAtMidnightPacific() {
+        val q = assertNotNull(GeminiQuota.read(refusal(perDay, "10")))
+        assertEquals(GeminiQuota(daily = true, limit = 10, freeTier = true), q)
+        assertEquals("10 a day, free tier", q.words())
+        assertEquals("a short limit, 3, free tier", GeminiQuota.read(refusal("not an id!", "9"))!!.words())
+        assertEquals("a day's limit", GeminiQuota(daily = true, limit = null, freeTier = false).words())
+        assertNull(GeminiQuota.read("""{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}"""))
+        assertNull(GeminiQuota.read("not json"))
+        // Winter: midnight Pacific is 08:00 UTC. Summer: 07:00.
+        val winter = java.time.Instant.parse("2026-12-17T07:59:00Z").toEpochMilli()
+        assertEquals("2026-12-16", GeminiQuota.day(winter))
+        assertEquals("2026-12-17", GeminiQuota.day(winter + 60_000L))
+        assertEquals("2026-12-17T08:05:00Z", java.time.Instant.ofEpochMilli(GeminiQuota.resetsAtMs(winter)).toString())
+        assertEquals("2026-07-02T07:05:00Z", java.time.Instant.ofEpochMilli(GeminiQuota.resetsAtMs(java.time.Instant.parse("2026-07-01T12:00:00Z").toEpochMilli())).toString())
+    }
+
+    @Test
+    fun aDaysLimitRestsGeminiUntilGooglesNextDayNotFifteenMinutes() {
+        val google = Google(status = 429, body = refusal(perDay, "10"))
+        val s = SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }, gemini = GeminiSpeech({ "k" }, google))
+        assertEquals("Brian", s.speak(SpeechCodec.Request("One.", "Charon")).voice)
+        assertEquals("refused (429 RESOURCE_EXHAUSTED · 10 a day, free tier)", s.geminiFailedWhy)
+        google.status = 200; google.body = answer(pcm)
+        now = GeminiQuota.resetsAtMs(now) - 1
+        assertEquals("Brian", s.speak(SpeechCodec.Request("Two.", "Charon")).voice)
+        assertEquals(1, google.sent.size, "Google isn't asked again that day")
+        now += 1
+        assertEquals("Charon", s.speak(SpeechCodec.Request("Three.", "Charon")).voice)
+    }
+
+    @Test
+    fun theReportAsksGoogleOnceADayAcrossRestarts() {
+        val google = Google(body = answer(pcm))
+        val probes = InMemorySpeechProbeStore()
+        val budget = AiBudget(20_000_000L, InMemoryAiUsageStore(), nowMs = { now })
+        fun server() = SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }, budget = budget, gemini = GeminiSpeech({ "k" }, google), probes = probes)
+        val first = server().geminiReport()
+        assertTrue(first.endsWith(" · checked 00:00 UTC, once a day · 1 clip today"), first)
+        // Six hours and another deploy later: the same check, Obi's own clips counted, Google not asked.
+        now += 6 * 3_600_000L
+        val later = server()
+        assertEquals("Charon", later.speak(SpeechCodec.Request("Hello.", "Charon")).voice)
+        assertEquals(first.replace("1 clip today", "2 clips today"), later.geminiReport())
+        assertEquals(2, google.sent.size)
+        // Google's next day: checked again. A refusal is kept for its day too, and Polly stands in at once.
+        now += 2 * 3_600_000L
+        google.status = 429; google.body = refusal(perDay, "10")
+        val full = server()
+        val line = full.geminiReport()
+        assertTrue(line.contains("): probe clip failed (refused (429 RESOURCE_EXHAUSTED · 10 a day, free tier)) · checked 08:00 UTC"), line)
+        assertTrue(full.geminiSwitched())
+        full.speak(SpeechCodec.Request("Hello.", "Charon"))
+        server().geminiReport()
+        assertEquals(3, google.sent.size)
+    }
+
+    @Test
+    fun aRecordThatCantBeReadSkipsTheCheck() {
+        val google = Google(body = answer(pcm))
+        val broken = object : SpeechProbeStore {
+            override fun get(day: String): Pair<String, Long>? = error("down")
+            override fun put(day: String, said: String, atMs: Long) = error("down")
+        }
+        val s = SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }, gemini = GeminiSpeech({ "k" }, google), probes = broken)
+        assertTrue(s.geminiReport().endsWith("probe skipped · its record can't be read"))
+        assertTrue(google.sent.isEmpty())
+    }
+
     @Test
     fun theReportProbesObisVoice() {
         val google = Google(body = answer(pcm))
         val s = SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }, gemini = GeminiSpeech({ "k" }, google))
         val line = s.geminiReport()
         assertTrue(line.startsWith(" · Gemini voice (${GeminiSpeech.DEFAULT_MODEL}) on · probe clip in Charon 47 KB, 1000 ms long"), line)
-        assertTrue(s.report().endsWith(line.substringBefore(", in ")) || s.report().contains("Gemini voice"))
+        assertTrue(s.report().endsWith(line))
         google.status = 403; google.body = """{"error":{"status":"PERMISSION_DENIED"}}"""
-        assertEquals(" · Gemini voice (${GeminiSpeech.DEFAULT_MODEL}): probe clip failed (refused (403 PERMISSION_DENIED))", s.geminiReport())
+        now += 24 * 3_600_000L
+        assertTrue(s.geminiReport().startsWith(" · Gemini voice (${GeminiSpeech.DEFAULT_MODEL}): probe clip failed (refused (403 PERMISSION_DENIED))"))
         assertEquals("", SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }).geminiReport())
         assertEquals(" · Gemini voice off · no key", SpeechService(FakePolly(), InMemorySpeechUsageStore(), nowMs = { now }, gemini = GeminiSpeech({ null }, google)).geminiReport())
     }
