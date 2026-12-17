@@ -499,6 +499,30 @@ struct MekaPressStyle: ButtonStyle {
     }
 }
 
+/// A quiet action as a slim pill (week 8, A15: no bare small words to click): its label in `ink` on `fill`, the whole
+/// capsule clickable, pressing in like every button. The label cross-fades when it changes (Allow editing ↔ Stop editing).
+struct MekaSlimPill: View {
+    let label: String
+    let ink: Color
+    let fill: Color
+    var font: Font = MekaType.itemMeta
+    var spoken: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(font).foregroundStyle(ink).lineLimit(1)
+                .contentTransition(.opacity)
+                .padding(.horizontal, MekaSpace.s).padding(.vertical, MekaSpace.xxs)
+                .background(fill, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MekaPressStyle())
+        .fixedSize()
+        .accessibilityLabel(spoken ?? label)
+    }
+}
+
 /// Cards lift 2 pt while the pointer is over them (motion pass 2: "hover lifts cards 2 pt"); no shadow, since elevation
 /// is surface tone (ADR-012). Motion → Off: still.
 private struct MekaHoverLift: ViewModifier {

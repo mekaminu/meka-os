@@ -386,9 +386,12 @@ struct RoutinesSheet: View {
                     .background(palette.surface, in: Capsule())
                     .accessibilityLabel("\(RoutineRules.shared.SKIP_STEP): \(c.stepTitle)")
                 Spacer(minLength: 0)
+                // Week 8, A15: a pill like the two beside it, never bare small words.
                 Button(RoutineRules.shared.STOP) { model.stopRoutineRun(id) }
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(palette.surface, in: Capsule())
                     .accessibilityLabel("\(RoutineRules.shared.STOP) \(c.name)")
             }
         }

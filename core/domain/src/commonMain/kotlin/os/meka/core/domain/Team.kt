@@ -310,7 +310,7 @@ object TeamRules {
         val working = workingCount(cards)
         val tiles = listOf(
             TeamTile(WORKING.lowercase(), working.toString(), false, "$working of ${cards.size} working"),
-            TeamTile(NEED_YOU.lowercase(), need.toString(), need > 0, if (need == 0) "Nobody needs you" else "${plural(need, "thing")} wait on you"),
+            TeamTile(if (need == 1) "needs you" else NEED_YOU.lowercase(), need.toString(), need > 0, if (need == 0) "Nobody needs you" else "${plural(need, "thing")} wait on you"),
             TeamTile(DONE_TODAY.lowercase(), SpeechRules.grouped(done.toLong()), false, "${plural(done, "thing")} done today"),
         )
         return TeamView(tiles, cards, TeamSimplerRules.subtitle(need, TeamSimplerRules.onCount(cards)), need)

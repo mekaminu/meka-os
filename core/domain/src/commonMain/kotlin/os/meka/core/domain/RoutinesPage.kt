@@ -31,7 +31,7 @@ object RoutinesPageRules {
         return listOfNotNull(
             ("$tap a step's label to change it between Just show, Asks you and Obi does it. Obi does it is offered only where " +
                 "Navilife already acts by itself.").takeIf { d.steps.any { it.nextCode != null } },
-            "${RoutineRules.RUN_NOW} starts it straight away. While its switch is on it also starts by itself at its time.".takeIf { d.steps.isNotEmpty() },
+            "${RoutineRules.RUN_NOW} starts it straight away. It also starts by itself at its time while its switch is on.".takeIf { d.steps.isNotEmpty() },
             RoutineRules.RULE_LINE,
         ).joinToString(LifePageRules.PARAGRAPH)
     }

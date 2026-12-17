@@ -294,6 +294,10 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, "$name-running", runLines)
         assertTouchTargets("$name-running")
         assertOneGold("$name-running", atLeastMarked = 4)
+        // Week 8, A15: Stop is a pill like Carry on and Skip this step, the three on one line inside the card.
+        val runPills = listOf(RoutineRules.CARRY_ON, RoutineRules.SKIP_STEP, RoutineRules.STOP)
+        ScreenShots.assertPills(compose, "$name-running", runPills)
+        ScreenShots.assertEachOneLine(compose, "$name-running", runPills)
         if (!onScreen(RoutineRules.WAITING)) fail("$name: an Asks you step doesn't say it's waiting on you")
         if (page()!!.steps.first().badge != asked.badge) fail("$name: the run's step 1 isn't the mode the page shows")
         // Walk-through 2026-11-15 A8: LAST TIME never says it hasn't run while its first run is going.

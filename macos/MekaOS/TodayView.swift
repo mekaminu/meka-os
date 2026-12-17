@@ -1043,14 +1043,16 @@ struct CalendarsSheet: View {
                         Spacer()
                         let provider = a.provider, email = a.email, canEdit = a.canEdit
                         if a.needsReconnect {
-                            Button("Reconnect") {
+                            // Week 8, A15: an account's actions are slim pills; the first Reconnect is the page's one gold.
+                            let lead = gold.reconnectIsGold(endedBefore: i == firstEnded ? 0 : 1)
+                            MekaSlimPill(label: "Reconnect", ink: lead ? palette.onAccent : palette.textPrimary, fill: lead ? palette.accent : palette.surface) {
                                 Task { await model.connectCalendar(provider, editing: CalendarAccessRules.shared.reconnectAsksEditing(canEdit: canEdit)) }
                             }
-                            .buttonStyle(MekaPressStyle())
-                            .foregroundStyle(palette.calendarsInk(gold.reconnectIsGold(endedBefore: i == firstEnded ? 0 : 1)))
                         }
                         if let action = a.editingAction {
-                            Button(action.label) {
+                            MekaSlimPill(
+                                label: action.label, ink: canEdit ? palette.textSecondary : palette.calendarsInk(gold.EDITING_IS_GOLD), fill: palette.surface
+                            ) {
                                 if canEdit {
                                     Task { await model.stopCalendarEditing(provider: provider, email: email) }
                                 } else {
@@ -1058,8 +1060,6 @@ struct CalendarsSheet: View {
                                     Task { await model.connectCalendar(provider, editing: true) }
                                 }
                             }
-                            .buttonStyle(MekaPressStyle())
-                            .foregroundStyle(canEdit ? palette.textSecondary : palette.calendarsInk(gold.EDITING_IS_GOLD))
                         }
                     }
                     .padding(MekaSpace.m)
@@ -1775,13 +1775,13 @@ private struct CalendarOnTodayRow: View {
                 .help(LoneWordGlue.shared.kept(line: sheet.note))
                 .accessibilityLabel(row.spoken)
                 if choice.canRename {
-                    Button("Rename") {
+                    MekaSlimPill(
+                        label: "Rename", ink: palette.calendarsInk(CalendarsGold.shared.RENAME_IS_GOLD), fill: palette.surfaceRaised,
+                        font: MekaType.caption, spoken: CalendarRenameRules.shared.title(c: choice)
+                    ) {
                         MekaHaptics.tick()
                         renaming = true
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption)
-                    .foregroundStyle(palette.calendarsInk(CalendarsGold.shared.RENAME_IS_GOLD))
-                    .accessibilityLabel(CalendarRenameRules.shared.title(c: choice))
                 }
             }
         }

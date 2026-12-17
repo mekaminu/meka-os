@@ -31,6 +31,13 @@ class TeamTest {
         item("y", at(9) - CivilDate.DAY_MS, ActivityKind.REMINDED, "Reminded you: yesterday", "notice:BINS"),
     )
 
+    @Test
+    fun theTileReadsRightForOneAndForMany() {
+        fun tile(requests: Int) = TeamRules.view(TeamInputs(activity, requestsWaiting = requests), now, cal).tiles[1]
+        assertEquals("1 needs you", "${tile(1).value} ${tile(1).label}")
+        assertEquals("0 need you", "${tile(0).value} ${tile(0).label}")
+    }
+
     @Test fun eachEntryBelongsToOneHelper() {
         val byId = activity.associate { it.id to TeamRules.agentOf(it) }
         assertEquals(TeamAgent.OBI, byId["a"])

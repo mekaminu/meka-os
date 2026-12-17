@@ -359,6 +359,8 @@ class VaultScreensTest {
         // Week 5 A11: the by-hand shot shows what the hand did (the Railcard added and opened on Add a copy and Remove),
         // not the one-document state again.
         ScreenShots.reshootAfterHand(compose, Place.VAULT.area, "cover-dark-by-hand")
+        // Week 8, A15: the opened row's actions are pills, never bare small words.
+        ScreenShots.assertPills(compose, name, listOf(os.meka.core.domain.VaultFileRules.ADD, "Remove"))
         compose.onAllNodes(remove)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.documentsView.value.rows.none { it.id == row.id } }
         if (core.documentsView.value.rows.any { it.id == row.id }) fail("$name: Remove left the Railcard")

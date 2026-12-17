@@ -38,6 +38,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -72,7 +73,10 @@ internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier
     }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
-            .lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m).testTag("phone-calendars"),
+            .lightCardEdge(RoundedCornerShape(MekaRadius.m))
+            // Over Allow's own 48 dp tap the card's foot needs less (a deep gap stood under it).
+            .padding(start = MekaSpace.m, top = MekaSpace.m, end = MekaSpace.m, bottom = if (permitted) MekaSpace.m else MekaSpace.xs)
+            .testTag("phone-calendars"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(PhoneCalendarRules.SECTION, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
@@ -87,11 +91,11 @@ internal fun PhoneCalendarsSection(core: MekaCore, modifier: Modifier = Modifier
                         style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = if (refused) Modifier.clickable(role = Role.Button) { openAppSettings(context) }.minTouch() else Modifier)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(PhoneCalendarRules.ALLOW, style = MekaType.itemMeta, color = calendarsInk(CalendarsGold.PHONE_ALLOW_IS_GOLD),
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) {
-                                haptics.tick()
-                                if (refused) openAppSettings(context) else runCatching { ask.launch(Manifest.permission.READ_CALENDAR) }
-                            }.semantics { litGold = CalendarsGold.PHONE_ALLOW_IS_GOLD }.minTouch().testTag("phone-calendars-allow"))
+                        TouchPill(PhoneCalendarRules.ALLOW, Meka.colors.surface, calendarsInk(CalendarsGold.PHONE_ALLOW_IS_GOLD),
+                            modifier = Modifier.semantics { litGold = CalendarsGold.PHONE_ALLOW_IS_GOLD }.testTag("phone-calendars-allow")) {
+                            haptics.tick()
+                            if (refused) openAppSettings(context) else runCatching { ask.launch(Manifest.permission.READ_CALENDAR) }
+                        }
                     }
                 }
             } else {

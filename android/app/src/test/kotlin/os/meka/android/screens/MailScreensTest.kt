@@ -302,6 +302,7 @@ class MailScreensTest {
         val refresh = compose.onAllNodes(hasText(MAIL_REFRESH) and hasClickAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
             ?: fail("$name: not one Refresh on the page")
         if (kotlin.math.abs(close.center.y - refresh.center.y) > 2f) fail("$name: Refresh isn't level with Close")
+        ScreenShots.assertPills(compose, name, listOf(MAIL_REFRESH))
         if (v == null) {
             ScreenShots.assertShows(compose, name, MailAccountRules.OFFLINE)
             return core

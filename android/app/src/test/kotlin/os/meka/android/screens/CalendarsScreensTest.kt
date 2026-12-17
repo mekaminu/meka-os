@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -327,13 +328,20 @@ class CalendarsScreensTest {
         val ended = list.count { it.needsReconnect }
         val lit = SemanticsMatcher.expectValue(LitGoldKey, true)
         if (count(lit) != (if (ended > 0) 1 else 0)) fail("$name: ${count(lit)} gold things beside the add with $ended sign-ins ended")
-        if (ended > 0 && count(lit and hasText("Reconnect")) != 1) fail("$name: the gold thing isn't Reconnect")
+        if (ended > 0 && count(lit and hasAnyDescendant(hasText("Reconnect"))) != 1) fail("$name: the gold thing isn't Reconnect")
         val goldAdd = count(hasTestTag(LIFE_ADD_GOLD_TAG))
         val quietAdd = count(hasTestTag(LIFE_ADD_QUIET_TAG))
         if (goldAdd != (if (list.isNotEmpty() && ended == 0) 1 else 0)) fail("$name: $goldAdd gold + Add with $ended of ${list.size} sign-ins ended")
         if (quietAdd != (if (ended > 0) 1 else 0)) fail("$name: $quietAdd outlined + Add with $ended of ${list.size} sign-ins ended")
         val ink = count(SemanticsMatcher.expectValue(LitGoldKey, false))
         if (ink < 4) fail("$name: only $ink things on Calendars checked for gold")
+        // Week 8, A15: Refresh beside Close, the phone's Allow and every account's actions are pills, never bare words.
+        val actions = list.mapNotNull { it.editingAction?.label } + (if (ended > 0) listOf("Reconnect") else emptyList())
+        ScreenShots.assertPills(compose, name, (listOf("Refresh") + actions).distinct())
+        val close = compose.onAllNodes(hasText("Close") and hasClickAction()).fetchSemanticsNodes().first().boundsInRoot
+        val refresh = compose.onAllNodes(hasText("Refresh") and hasClickAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+            ?: fail("$name: not one Refresh on the page")
+        if (kotlin.math.abs(close.center.y - refresh.center.y) > 2f) fail("$name: Refresh isn't level with Close")
     }
 
     /** Found and fixing, week 8, A9: with calendars connected, the title has its ⓘ and + Add (no empty card). */
@@ -436,7 +444,7 @@ class CalendarsScreensTest {
             if (button.boundsInRoot.top < status.boundsInRoot.bottom - 1f) fail("$name: ${a.title}'s $label sits beside its words")
             // Quality gate slice 34: the card ends just under its button (its 48 dp touch height is its room), no tall
             // empty band under it.
-            ScreenShots.assertHugs(compose, name, "account:${a.provider}:${a.email}", label, maxGapDp = 8f)
+            ScreenShots.assertHugs(compose, name, "account:${a.provider}:${a.email}", label, maxGapDp = 8f, tap = true)
         }
     }
 

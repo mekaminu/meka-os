@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.CalendarAccessAction
 import os.meka.core.domain.CalendarAccessRules
@@ -58,7 +59,6 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.minTouch
-import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.MekaType
 import os.meka.core.facade.ConnectStart
 import os.meka.core.facade.ConnectedAccount
@@ -140,8 +140,13 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(MekaSpace.gutter).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text("Close", style = MekaType.itemMeta, color = calendarsInk(CalendarsGold.CLOSE_IS_GOLD),
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = CalendarsGold.CLOSE_IS_GOLD }.minTouch())
+        // Week 8, A15: Refresh was bare small words under the last card; it is a pill beside Close, as on Mail.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Close", style = MekaType.itemMeta, color = calendarsInk(CalendarsGold.CLOSE_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = CalendarsGold.CLOSE_IS_GOLD }.minTouch())
+            TouchPill("Refresh", Meka.colors.surfaceRaised, calendarsInk(CalendarsGold.REFRESH_IS_GOLD),
+                modifier = Modifier.semantics { litGold = CalendarsGold.REFRESH_IS_GOLD }) { haptics.tick(); reload++ }
+        }
         // Found and fixing, week 8, A9: the Life pages' header: the title, its ⓘ (what the header line and the foot's
         // buttons used to say) and + Add, which steps aside while the empty card's button is the one way to connect.
         LifePageHeader(
@@ -193,9 +198,6 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
         WeatherPlaceSection(core, Modifier.appear(rememberAppearance(onToday.size + 1)))
         note?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         message?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.critical) }
-        Text("Refresh", style = MekaType.caption, color = calendarsInk(CalendarsGold.REFRESH_IS_GOLD),
-            modifier = Modifier.padding(top = MekaSpace.xs).clickable(role = Role.Button) { reload++ }
-                .semantics { litGold = CalendarsGold.REFRESH_IS_GOLD }.minTouch())
     }
     // "Connect a calendar": Google or Outlook; a choice closes the sheet and opens the provider's own sign-in page.
     LifeSheet(connecting, CalendarsPageRules.SHEET_TITLE, CALENDARS_CONNECT_SHEET_TAG, onClose = { connecting = false }, closeIsGold = CalendarsGold.CLOSE_IS_GOLD) {
@@ -258,19 +260,15 @@ internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, reco
         }
         val actions: @Composable () -> Unit = {
             if (a.needsReconnect) {
-                Text("Reconnect", style = MekaType.itemMeta, color = calendarsInk(reconnectGold), maxLines = 1, softWrap = false,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onReconnect() }
-                        .semantics { litGold = reconnectGold }
-                        .minTouch().padding(vertical = MekaSpace.xxs))
+                TouchPill("Reconnect", if (reconnectGold) Meka.colors.accent else Meka.colors.surface,
+                    if (reconnectGold) Meka.colors.onAccent else Meka.colors.textPrimary,
+                    modifier = Modifier.semantics { litGold = reconnectGold }) { onReconnect() }
             }
             a.editingAction?.let { action ->
-                Crossfade(action, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "editing-action") {
-                    Text(it.label, style = MekaType.itemMeta, maxLines = 1, softWrap = false,
-                        color = if (it == CalendarAccessAction.ALLOW_EDITING) calendarsInk(CalendarsGold.EDITING_IS_GOLD) else Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onEditing() }
-                            .semantics { litGold = CalendarsGold.EDITING_IS_GOLD }
-                            .minTouch().padding(vertical = MekaSpace.xxs))
-                }
+                // The pill cross-fades its own label as editing turns on or off.
+                TouchPill(action.label, Meka.colors.surface,
+                    if (action == CalendarAccessAction.ALLOW_EDITING) calendarsInk(CalendarsGold.EDITING_IS_GOLD) else Meka.colors.textSecondary,
+                    modifier = Modifier.semantics { litGold = CalendarsGold.EDITING_IS_GOLD }) { onEditing() }
             }
         }
         val inner = Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m,
@@ -278,7 +276,7 @@ internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, reco
         if (under) {
             Column(inner, verticalArrangement = Arrangement.spacedBy(if (stackedActions) 0.dp else MekaSpace.xs)) {
                 words(Modifier.fillMaxWidth())
-                if (hasActions) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) { actions() }
+                if (hasActions) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { actions() }
             }
         } else {
             Row(inner, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
@@ -317,11 +315,9 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
                 c.detail?.let { CalendarDetailLine(it, c.detailShort) }
             }
             if (c.canRename) {
-                Text("Rename", style = MekaType.caption, color = calendarsInk(CalendarsGold.RENAME_IS_GOLD),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-                        .clickable(role = Role.Button) { haptics.tick(); renaming = true }
-                        .semantics { contentDescription = CalendarRenameRules.title(c); litGold = CalendarsGold.RENAME_IS_GOLD }
-                        .minTouchSquare().padding(horizontal = MekaSpace.xs))
+                TouchPill("Rename", Meka.colors.surfaceRaised, calendarsInk(CalendarsGold.RENAME_IS_GOLD),
+                    modifier = Modifier.semantics { litGold = CalendarsGold.RENAME_IS_GOLD }, spoken = CalendarRenameRules.title(c),
+                    pad = MekaSpace.s, style = MekaType.caption) { haptics.tick(); renaming = true }
             }
             Crossfade(row.value, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "on-today-value") {
                 Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 1,

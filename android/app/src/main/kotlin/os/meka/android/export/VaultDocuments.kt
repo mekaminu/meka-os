@@ -43,6 +43,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -265,13 +266,7 @@ private fun DocumentRowView(
                 } else {
                     CopyAction(VaultFileRules.ADD, "Add a photo or PDF of ${row.title}", lit = true, onClick = onAddCopy)
                 }
-                Text(
-                    "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button, onClick = onRemove)
-                        .semantics { contentDescription = "Remove ${row.title}" }
-                        .minTouch().padding(MekaSpace.xs),
-                )
+                CopyAction("Remove", "Remove ${row.title}", lit = false, onClick = onRemove)
             }
         }
     }
@@ -280,17 +275,15 @@ private fun DocumentRowView(
 /**
  * One of a row's copy actions: Open copy, Add a copy and Open the email in the strong ink (walk-through 2026-12-06
  * A15: "+ Add a document" is the Vault's one gold, [VaultGold.COPY_ACTION_IS_GOLD]), the others secondary.
+ * Week 8, A15: each is a slim pill in its whole 48 dp tap, as is the document's own Remove, never bare small words.
  */
 @Composable
 private fun CopyAction(label: String, spoken: String, lit: Boolean, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.caption,
-        color = if (!lit) Meka.colors.textSecondary else if (VaultGold.COPY_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
-        modifier = Modifier.then(if (lit) Modifier.semantics { litGold = VaultGold.COPY_ACTION_IS_GOLD } else Modifier)
-            .clip(RoundedCornerShape(MekaRadius.m))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
-            .minTouch().padding(MekaSpace.xs),
+    TouchPill(
+        label, Meka.colors.surfaceRaised,
+        ink = if (!lit) Meka.colors.textSecondary else if (VaultGold.COPY_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+        modifier = if (lit) Modifier.semantics { litGold = VaultGold.COPY_ACTION_IS_GOLD } else Modifier,
+        spoken = spoken, pad = MekaSpace.s, onClick = onClick,
     )
 }
 

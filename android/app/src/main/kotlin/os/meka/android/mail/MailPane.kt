@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import os.meka.android.designsystem.MotionMath
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.footFade
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -307,9 +308,8 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Close", style = MekaType.itemMeta, color = if (MailPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = MailPageGold.CLOSE_IS_GOLD }.minTouch())
-            Text(MAIL_REFRESH, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); reload++ }
-                    .semantics { litGold = MailPageGold.REFRESH_IS_GOLD }.minTouch())
+            TouchPill(MAIL_REFRESH, Meka.colors.surfaceRaised, Meka.colors.textPrimary,
+                modifier = Modifier.semantics { litGold = MailPageGold.REFRESH_IS_GOLD }) { haptics.tick(); reload++ }
         }
         // Week 8, A15 (g7a 12): the page opened on a paragraph of help; it is all behind the title's ⓘ (MailPageRules).
         LifePageHeader(

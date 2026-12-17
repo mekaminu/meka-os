@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -393,12 +394,15 @@ object ScreenShots {
     /**
      * The quality gate's "a box hugs its words" (Needs you's re-shot, 2026-10-22: on the cover screen the top card kept
      * a tall empty band under its hint line): fails when the node tagged [tag] reaches more than [maxGapDp] below the
-     * bottom of [lastText] inside it (its padding and a little more).
+     * bottom of [lastText] inside it (its padding and a little more). [tap]: [lastText] is a pill, measured by its whole
+     * tap rather than by the word drawn inside it.
      */
-    fun assertHugs(compose: ComposeContentTestRule, name: String, tag: String, lastText: String, maxGapDp: Float) {
+    fun assertHugs(compose: ComposeContentTestRule, name: String, tag: String, lastText: String, maxGapDp: Float, tap: Boolean = false) {
         val box = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             ?: fail("$name: nothing tagged $tag")
-        val bottom = compose.onAllNodes(hasText(lastText, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        val words = if (tap) compose.onAllNodes(hasText(lastText, substring = true) and hasClickAction())
+            else compose.onAllNodes(hasText(lastText, substring = true), useUnmergedTree = true)
+        val bottom = words.fetchSemanticsNodes()
             .map { it.boundsInRoot }
             .filter { it.top >= box.top - 1f && it.bottom <= box.bottom + 1f }
             .maxOfOrNull { it.bottom } ?: fail("$name: \"$lastText\" isn't inside $tag")
@@ -1089,6 +1093,20 @@ object ScreenShots {
                 .map { "$tag ${(it.size.height / d).toInt()} dp tall" }
         }
         if (flat.isNotEmpty()) fail("$name: pills drawn too small:\n" + flat.joinToString("\n") { "- $it" })
+    }
+
+    /**
+     * Found and fixing, week 8, A15: each of [labels] on the page is a drawn pill (`touch-pill`) inside its tap, never a
+     * bare word that is itself the button.
+     */
+    fun assertPills(compose: ComposeContentTestRule, name: String, labels: List<String>) {
+        labels.forEach { l ->
+            val pill = hasTestTag("touch-pill") and (hasText(l) or hasAnyDescendant(hasText(l)))
+            if (compose.onAllNodes(pill, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$l\" isn't a pill")
+            if (compose.onAllNodes(hasText(l) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: \"$l\" is a bare word to tap")
+            }
+        }
     }
 
     /**

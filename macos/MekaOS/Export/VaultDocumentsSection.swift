@@ -310,11 +310,7 @@ private struct DocumentRowView: View {
                     } else {
                         copyButton(rules.ADD + "…", "Add a photo or PDF of \(row.title)", lit: true, action: onAddCopy)
                     }
-                    Button("Remove") { model.removeDocument(row.id) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
-                        .accessibilityLabel("Remove \(row.title)")
+                    copyButton("Remove", "Remove \(row.title)", lit: false) { model.removeDocument(row.id) }
                 }
                 .transition(.opacity)
             }
@@ -328,11 +324,11 @@ private struct DocumentRowView: View {
     }
 
     private func copyButton(_ label: String, _ spoken: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        Button(label, action: action)
-            .buttonStyle(MekaPressStyle())
-            .font(MekaType.caption)
-            // Walk-through 2026-12-06 A15: Add a copy, Open copy and Open the email in the strong ink, not a second gold.
-            .foregroundStyle(!lit ? palette.textSecondary : VaultGold.shared.COPY_ACTION_IS_GOLD ? palette.accent : palette.textPrimary)
-            .accessibilityLabel(spoken)
+        // Walk-through 2026-12-06 A15: Add a copy, Open copy and Open the email in the strong ink, not a second gold.
+        // Week 8, A15: each is a slim pill, as the document's own Remove is.
+        MekaSlimPill(
+            label: label, ink: !lit ? palette.textSecondary : VaultGold.shared.COPY_ACTION_IS_GOLD ? palette.accent : palette.textPrimary,
+            fill: palette.surfaceRaised, font: MekaType.caption, spoken: spoken, action: action
+        )
     }
 }

@@ -501,12 +501,14 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             TouchPill(RoutineRules.CARRY_ON, Meka.colors.accent, Meka.colors.onAccent, spoken = "${RoutineRules.CARRY_ON}: ${c.stepTitle}",
-                modifier = Modifier.semantics { litGold = RoutinesGold.CARRY_ON_IS_GOLD }) { actions.carryOn(c.id) }
-            TouchPill(RoutineRules.SKIP_STEP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${RoutineRules.SKIP_STEP}: ${c.stepTitle}") { actions.skip(c.id) }
-            Box(Modifier.weight(1f))
-            Text(RoutineRules.STOP, style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clickable(role = Role.Button) { actions.stop(c.id) }.minTouch()
-                    .semantics { contentDescription = "${RoutineRules.STOP} ${c.name}" })
+                pad = MekaSpace.s, modifier = Modifier.semantics { litGold = RoutinesGold.CARRY_ON_IS_GOLD }) { actions.carryOn(c.id) }
+            TouchPill(RoutineRules.SKIP_STEP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${RoutineRules.SKIP_STEP}: ${c.stepTitle}",
+                pad = MekaSpace.s) { actions.skip(c.id) }
+            // Week 8, A15: Stop is a pill like the two beside it, at the card's end; the three fit the cover on one line.
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                TouchPill(RoutineRules.STOP, Meka.colors.surface, Meka.colors.textSecondary, spoken = "${RoutineRules.STOP} ${c.name}",
+                    pad = MekaSpace.s) { actions.stop(c.id) }
+            }
         }
     }
 }
