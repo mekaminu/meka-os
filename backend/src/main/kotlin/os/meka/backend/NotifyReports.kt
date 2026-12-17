@@ -92,7 +92,8 @@ class NotifyReports(
             voice = voice?.let { read -> probed("voice", who.householdId) { read() } },
             spam = spam?.let { read -> probed("spam", who.householdId) { read(who.householdId) } },
             kms = kms?.let { read -> runCatching { read() }.getOrNull() },
-            fuel = fuel?.let { read -> probed("fuel", who.householdId) { read() } },
+            // Fuel starts at most one fetch by itself and says "loading" until it lands, so it is read fresh.
+            fuel = fuel?.let { read -> runCatching { read() }.getOrNull() },
             face = face?.let { read -> runCatching { read() }.getOrNull() },
             loops = loops?.let { read -> runCatching { read() }.getOrNull() },
         )

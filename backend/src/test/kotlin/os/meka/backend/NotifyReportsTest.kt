@@ -166,11 +166,12 @@ class NotifyReportsTest {
         // Ten steps read the whole page, some seconds apart: every service is asked once, and each step sees its answer.
         repeat(10) {
             val page = reports.latest(publisher)
-            assertEquals(listOf("trains hh 1", "travel hh 1", "voice 1", "spam hh 1", "fuel 1"), listOf(page.trains, page.travel, page.voice, page.spam, page.fuel))
+            assertEquals(listOf("trains hh 1", "travel hh 1", "voice 1", "spam hh 1"), listOf(page.trains, page.travel, page.voice, page.spam))
             nowMs += 6_000
         }
-        // Our own counts are read fresh every time.
+        // Our own counts are read fresh every time, and so is fuel ("loading" must not stick after its prices land).
         assertEquals(10, asked.count { it == "kms" })
+        assertEquals(10, asked.count { it == "fuel" })
         // Another household never sees this one's line; the next deploy probes afresh.
         assertEquals("travel other 1", reports.latest(DeviceIdentity("other", ReleasePublisher.ID)).travel)
         nowMs = at + NotifyReports.PROBE_KEEP_MS
