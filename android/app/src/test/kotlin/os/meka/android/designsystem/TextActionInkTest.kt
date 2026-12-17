@@ -134,7 +134,7 @@ class TextActionInkTest {
         assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.wordsTap { go() })").isNotEmpty())
         assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.background(c).clickable { go() })").isEmpty())
         assertTrue(foldBareAction("Text(\"Delete\", style = x)").isEmpty())
-        assertTrue(foldBareAction("Text(os.meka.core.domain.WorkPageGold.KEEP_ON, modifier = Modifier.clickable { go() })").isNotEmpty())
+        assertTrue(foldBareAction("Text(os.meka.core.domain.WorkPageGold.KEEP_ON, modifier = Modifier.clickable(role = r) { go() })").isNotEmpty())
     }
 
     @Test
