@@ -854,20 +854,23 @@ class CallAssistant(
      * After [keepRecording] (polish 8d i): Amazon Transcribe hears the kept recording ([kept]) and its words are written;
      * when it fails, hears nothing or nothing was kept, the phone service's words are written instead (or "no words came
      * through"). Does nothing unless [transcribesLater]. Never throws past the fallback: the message always settles.
+     * [again]: heard once more although it was settled without words ([settleLeft]). Returns whether the recording was
+     * really heard, words or silence.
      */
-    fun transcribeKept(provider: VoiceProvider, event: VoiceEvent.Transcribed, kept: Boolean) {
-        if (!transcribesLater(event)) return
-        val hh = household() ?: return
+    fun transcribeKept(provider: VoiceProvider, event: VoiceEvent.Transcribed, kept: Boolean, again: Boolean = false): Boolean {
+        if (!transcribesLater(event)) return false
+        val hh = household() ?: return false
         val id = CallAssistantRules.heldId(provider.id, event.callId)
         // A retried callback finds the words already settled: no second job.
-        if (settled(hh, id)) return
+        if (!again && settled(hh, id)) return false
         // Already being heard (a late callback and [settleLeft] at once): one job, or each would delete the other's words.
-        if (!hearing.add(id)) return
+        if (!hearing.add(id)) return false
         try {
             val better = if (kept && !gone(hh, id)) {
                 VoiceRecordingRules.key(hh, id)?.let { key -> runCatching { transcriber?.transcribe(key) }.getOrNull() }
             } else null
             settle(hh, id, CallAssistantRules.transcript(better) ?: event.text)
+            return better != null
         } finally {
             hearing.remove(id)
         }
@@ -893,8 +896,9 @@ class CallAssistant(
      * [LeftMessageRules.CALLBACK_MS] is looked for among the recordings the service still holds and finished as its
      * callback would have: kept, transcribed, then deleted there. One the service has no recording of is marked "no
      * words came through" after [LeftMessageRules.LOST_MS]. A recording that couldn't be fetched is tried again next
-     * time; one that is neither kept nor gave words is left with the service, so nothing is lost. Returns how many
-     * messages were finished.
+     * time. The service's copy is deleted only once the recording was really heard (or is dismissed): one Transcribe
+     * failed on stays there and is heard again at the next look ([LeftMessageRules.unheard]), so a failure never passes
+     * for silence. Returns how many messages were finished.
      */
     fun settleLeft(provider: VoiceProvider): Int {
         if (!settling.tryLock()) return 0
@@ -903,19 +907,23 @@ class CallAssistant(
             val at = now()
             // Answered since, or old enough for the hourly look alone.
             awaiting.entries.removeIf { at - it.value > LeftMessageRules.LOST_MS || settled(hh, it.key) }
-            val waiting = LeftMessageRules.waiting(heldMessages(hh), at).filterKeys { !settled(hh, it) }
-            if (waiting.isEmpty()) return 0
-            val left = provider.leftRecordings(waiting.values.min() - LeftMessageRules.CLOCK_MS) ?: run {
+            val messages = heldMessages(hh)
+            val waiting = LeftMessageRules.waiting(messages, at).filterKeys { !settled(hh, it) }
+            val unheard = LeftMessageRules.unheard(messages, at)
+            val all = waiting + unheard
+            if (all.isEmpty()) return 0
+            val left = provider.leftRecordings(all.values.min() - LeftMessageRules.CLOCK_MS) ?: run {
                 leftLine = "short messages: ${waiting.size} waiting, the phone service couldn't be asked"
                 return 0
             }
             val byId = left.associateBy { CallAssistantRules.heldId(provider.id, it.callId) }
             var done = 0
             var words = 0
-            for ((id, takenAt) in waiting) {
+            var unfetched = 0
+            for ((id, takenAt) in all) {
                 val found = byId[id]
                 if (found == null) {
-                    if (at - takenAt >= LeftMessageRules.LOST_MS) {
+                    if (id in waiting && at - takenAt >= LeftMessageRules.LOST_MS) {
                         settle(hh, id, null)
                         if (settled(hh, id)) done++
                     }
@@ -926,16 +934,25 @@ class CallAssistant(
                 val dismissed = gone(hh, id)
                 val held = runCatching { keepRecording(provider, event) }.getOrDefault(false)
                 // Couldn't be fetched just now: next time (unless there is nowhere to hold it, so there never will be).
-                if (!held && !dismissed && recordings != null && (transcriber != null || keepDays(hh) > 0)) continue
-                if (transcribesLater(event)) transcribeKept(provider, event, held) else settle(hh, id, null)
+                if (!held && !dismissed && recordings != null && (transcriber != null || keepDays(hh) > 0)) {
+                    unfetched++
+                    continue
+                }
+                val heard = if (transcribesLater(event)) transcribeKept(provider, event, held, again = id in unheard) else {
+                    settle(hh, id, null)
+                    held
+                }
                 releaseUnkept(provider, event)
                 if (settled(hh, id)) done++
-                val gaveWords = ops.find(hh, opId(id, HeldMessageFields.TEXT)) != null
-                if (gaveWords) words++
-                val kept = fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)
-                if (kept || gaveWords || dismissed) runCatching { provider.deleteRecording(found.recording) }
+                if (ops.find(hh, opId(id, HeldMessageFields.TEXT)) != null) words++
+                if (heard || dismissed) runCatching { provider.deleteRecording(found.recording) }
             }
-            leftLine = "short messages: ${waiting.size} waiting, $done finished, $words with words, ${waiting.keys.count { it in byId }} at the phone service"
+            // Nothing new to say when only finished messages were looked over.
+            val there = all.keys.count { it in byId }
+            if (waiting.isNotEmpty() || there > 0) {
+                leftLine = "short messages: ${waiting.size} waiting, ${unheard.keys.count { it in byId }} to hear again, $there at the phone service, " +
+                    "$done finished, $words with words" + if (unfetched > 0) ", $unfetched couldn't be fetched" else ""
+            }
             return done
         } finally {
             settling.unlock()

@@ -22,7 +22,10 @@ import java.util.UUID
 
 /** Turns a kept recording into words. */
 fun interface Transcriber {
-    /** The words in the recording at [mediaKey] (a [VoiceRecordingRules.key]), or null when it couldn't be had. Blocks. */
+    /**
+     * The words in the recording at [mediaKey] (a [VoiceRecordingRules.key]); "" when it was heard and nothing was
+     * said, null when it couldn't be heard (short messages: the two aren't the same). Blocks.
+     */
     fun transcribe(mediaKey: String): String?
 }
 
@@ -32,6 +35,8 @@ interface TranscribeJobs {
     /** The job's state: "IN_PROGRESS", "QUEUED", "COMPLETED" or "FAILED". */
     fun status(job: String): String
     fun delete(job: String)
+    /** Why a "FAILED" job failed, in the service's words; null when it doesn't say. */
+    fun reason(job: String): String? = null
 }
 
 object Transcripts {
@@ -52,6 +57,27 @@ object Transcripts {
         val transcripts = (results["results"] as JsonObject)["transcripts"] as JsonArray
         transcripts.joinToString(" ") { ((it as JsonObject)["transcript"])!!.jsonPrimitive.content }
     }.getOrNull()?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** Whether the result is whole and simply holds no words: the recording was heard and nothing was said. */
+    fun silent(json: String): Boolean = text(json) == null && runCatching {
+        ((Json.parseToJsonElement(json) as JsonObject)["results"] as JsonObject)["transcripts"] as JsonArray
+    }.isSuccess
+
+    private val outcomes = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** One more recording ended as [outcome]: "words", "silence" or why it couldn't be heard. Never a word of it. */
+    fun tally(outcome: String) {
+        val key = outcome.replace(Regex("[^A-Za-z0-9 .,:'-]"), " ").trim().take(90)
+        if (outcomes.size < 20 || key in outcomes) outcomes.merge(key, 1, Int::plus)
+    }
+
+    /** "transcribed since start: 2 words, 9 silence"; null before the first. */
+    fun report(): String? = outcomes.toSortedMap().takeIf { it.isNotEmpty() }
+        ?.entries?.joinToString(", ", prefix = "transcribed since start: ") { "${it.value} ${it.key}" }
+
+    /** A failure's name for the report: the service's own error code, else the exception's class. */
+    fun failure(e: Throwable): String =
+        (e as? software.amazon.awssdk.awscore.exception.AwsServiceException)?.awsErrorDetails()?.errorCode() ?: e::class.simpleName ?: "error"
 }
 
 /**
@@ -66,6 +92,8 @@ class BatchTranscriber(
     private val now: () -> Long = System::currentTimeMillis,
     private val sleep: (Long) -> Unit = Thread::sleep,
     private val newJobName: () -> String = { Transcripts.JOB_PREFIX + UUID.randomUUID() },
+    /** How each recording ended ([Transcripts.tally]), so silence and a failure can be told apart in the deploy report. */
+    private val outcome: (String) -> Unit = Transcripts::tally,
 ) : Transcriber {
     override fun transcribe(mediaKey: String): String? {
         val outKey = Transcripts.outputKey(mediaKey)
@@ -78,12 +106,25 @@ class BatchTranscriber(
             while (true) {
                 when (jobs.status(job)) {
                     "COMPLETED" -> break
-                    "FAILED" -> return null
+                    "FAILED" -> {
+                        outcome("job failed: " + (runCatching { jobs.reason(job) }.getOrNull() ?: "no reason given"))
+                        return null
+                    }
                 }
-                if (now() >= deadline) return null
+                if (now() >= deadline) {
+                    outcome("timed out")
+                    return null
+                }
                 sleep(Transcripts.POLL_MS)
             }
-            return store.get(outKey)?.decodeToString()?.let(Transcripts::text)
+            val json = store.get(outKey)?.decodeToString()
+            val words = json?.let(Transcripts::text)
+            val silent = words == null && json != null && Transcripts.silent(json)
+            outcome(if (words != null) "words" else if (silent) "silence" else if (json == null) "no result file" else "unreadable result")
+            return words ?: "".takeIf { silent }
+        } catch (e: Exception) {
+            outcome((if (started) "stopped: " else "not started: ") + Transcripts.failure(e))
+            throw e
         } finally {
             // Read once, then gone: the words live on only in the summary.
             runCatching { store.delete(outKey) }
@@ -112,6 +153,9 @@ class AwsTranscribeJobs(private val kmsKeyId: String?) : TranscribeJobs {
         client.getTranscriptionJob { it.transcriptionJobName(job) }.transcriptionJob().transcriptionJobStatus().let {
             if (it == TranscriptionJobStatus.UNKNOWN_TO_SDK_VERSION) "IN_PROGRESS" else it.toString()
         }
+
+    override fun reason(job: String): String? =
+        client.getTranscriptionJob { it.transcriptionJobName(job) }.transcriptionJob().failureReason()
 
     override fun delete(job: String) {
         client.deleteTranscriptionJob { it.transcriptionJobName(job) }

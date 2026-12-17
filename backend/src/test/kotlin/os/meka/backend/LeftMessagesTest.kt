@@ -89,7 +89,7 @@ class LeftMessagesTest {
         assertEquals(FieldValue.Bool(true), field(1, HeldMessageFields.AUDIO))
         assertEquals(setOf("voice/hh/${id(1)}.mp3"), store.objects.keys)
         assertEquals(listOf(rec(1)), deleted)
-        assertEquals("short messages: 1 waiting, 1 finished, 1 with words, 1 at the phone service", assistant.leftReport())
+        assertEquals("short messages: 1 waiting, 0 to hear again, 1 at the phone service, 1 finished, 1 with words", assistant.leftReport())
 
         // Finished: nothing is asked or heard again.
         assertEquals(0, assistant.settleLeft(twilio))
@@ -100,7 +100,7 @@ class LeftMessagesTest {
 
     @Test
     fun aSilentOneSaysNoWordsCameThroughAndCanStillBePlayed() {
-        heard = null
+        heard = "" // heard, and nothing was said
         message(1)
         pass(LeftMessageRules.CALLBACK_MS)
         listing(row(1))
@@ -126,13 +126,34 @@ class LeftMessagesTest {
     }
 
     @Test
-    fun oneNeitherKeptNorHeardIsLeftWithTheService() {
-        heard = null
+    fun aFailedTranscriptionIsNotSilenceItIsHeardAgainWhileTheServiceHoldsIt() {
+        heard = null // Transcribe failed
         message(1)
         pass(VoiceRecordingRules.KEEP_MS + 1)
         listing(row(1))
         assertEquals(1, assistant.settleLeft(twilio))
+        assertEquals(FieldValue.Bool(true), field(1, HeldMessageFields.NO_TRANSCRIPT))
         assertTrue(deleted.isEmpty())
+
+        heard = "It's Alex, ring me."
+        assertEquals(1, assistant.settleLeft(twilio))
+        assertEquals(FieldValue.Text("It's Alex, ring me."), field(1, HeldMessageFields.TEXT))
+        assertEquals("short messages: 0 waiting, 1 to hear again, 1 at the phone service, 1 finished, 1 with words", assistant.leftReport())
+        assertEquals(listOf(rec(1)), deleted)
+        assertEquals(2, transcribed.size)
+    }
+
+    @Test
+    fun aSilentOldOneIsDeletedFromTheServiceAndNotHeardTwice() {
+        heard = ""
+        message(1)
+        pass(VoiceRecordingRules.KEEP_MS + 1)
+        listing(row(1))
+        assertEquals(1, assistant.settleLeft(twilio))
+        assertEquals(listOf(rec(1)), deleted)
+        listing()
+        assertEquals(0, assistant.settleLeft(twilio))
+        assertEquals(1, transcribed.size)
     }
 
     @Test
@@ -145,6 +166,7 @@ class LeftMessagesTest {
         listing(row(1))
         media = { HttpFetched(503, ByteArray(0)) }
         assertEquals(0, assistant.settleLeft(twilio))
+        assertTrue(assistant.leftReport()!!.endsWith(", 1 couldn't be fetched"))
         listing(row(1, status = "processing"))
         assertEquals(0, assistant.settleLeft(twilio))
         assertNull(field(1, HeldMessageFields.NO_TRANSCRIPT))

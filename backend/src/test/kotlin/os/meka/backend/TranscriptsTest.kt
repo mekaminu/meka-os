@@ -211,11 +211,32 @@ class TranscriptsTest {
     }
 
     @Test
+    fun silenceAndAFailureAreToldApart() {
+        val said = mutableListOf<String>()
+        fun hear(j: TranscribeJobs) = runCatching {
+            BatchTranscriber(j, "meka-blobs", store, now = { nowMs }, sleep = { nowMs += it }, newJobName = { "j" }, outcome = { said += it }).transcribe("voice/hh/h1.mp3")
+        }
+        assertEquals("", hear(FakeJobs(listOf("COMPLETED"), heard = "")).getOrThrow())
+        assertEquals("Hello.", hear(FakeJobs(listOf("COMPLETED"), heard = "Hello.")).getOrThrow())
+        assertNull(hear(FakeJobs(listOf("COMPLETED"), heard = null)).getOrThrow())
+        assertNull(hear(FakeJobs(listOf("FAILED"))).getOrThrow())
+        assertNull(hear(FakeJobs(listOf("IN_PROGRESS"))).getOrThrow())
+        assertTrue(hear(object : TranscribeJobs {
+            override fun start(job: String, mediaUri: String, outputBucket: String, outputKey: String) = throw IllegalStateException("no")
+            override fun status(job: String) = error("not started")
+            override fun delete(job: String) = error("not started")
+        }).isFailure)
+        assertEquals(listOf("silence", "words", "no result file", "job failed: no reason given", "timed out", "not started: IllegalStateException"), said)
+    }
+
+    @Test
     fun resultsAreReadFromTranscribesJsonAndKeptBesideTheRecording() {
         assertEquals("Hello there. Call me.", Transcripts.text(result("Hello   there.\nCall me. ")))
         assertNull(Transcripts.text(result("")))
         assertNull(Transcripts.text("""{"results":{}}"""))
         assertNull(Transcripts.text("not json"))
+        assertTrue(Transcripts.silent(result("")))
+        assertTrue(listOf(result("Hello."), """{"results":{}}""", "not json").none(Transcripts::silent))
         assertEquals("voice/hh/h1.transcript.json", Transcripts.outputKey("voice/hh/h1.mp3"))
         assertFailsWith<IllegalArgumentException> { Transcripts.outputKey("other/h1.mp3") }
     }

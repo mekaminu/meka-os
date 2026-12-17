@@ -231,11 +231,20 @@ object LeftMessageRules {
      * The voice messages the assistant took that have neither words nor "no words came through", by id with when they
      * were taken, newest first. One whose words went with an older app's Done is finished and never looked for.
      */
-    fun waiting(held: Map<String, Map<String, FieldValue>>, nowMs: Long): Map<String, Long> = held.entries.mapNotNull { (id, f) ->
+    fun waiting(held: Map<String, Map<String, FieldValue>>, nowMs: Long): Map<String, Long> = without(held, nowMs, settled = false)
+
+    /**
+     * The same for messages already saying "no words came through": if the phone service still has the recording it was
+     * never really heard (a transcription that failed isn't silence), so it is heard again.
+     */
+    fun unheard(held: Map<String, Map<String, FieldValue>>, nowMs: Long): Map<String, Long> = without(held, nowMs, settled = true)
+
+    /** Voice messages without words, by whether they are marked as having none ([settled]). */
+    private fun without(held: Map<String, Map<String, FieldValue>>, nowMs: Long, settled: Boolean): Map<String, Long> = held.entries.mapNotNull { (id, f) ->
         fun text(k: String) = (f[k] as? FieldValue.Text)?.value
         fun on(k: String) = (f[k] as? FieldValue.Bool)?.value == true
         if (text(HeldMessageFields.KIND) != CaptureKind.VOICE_MESSAGE.name || text(HeldMessageFields.APP) != CaptureApp.PHONE.name) return@mapNotNull null
-        if (text(HeldMessageFields.TEXT) != null || on(HeldMessageFields.NO_TRANSCRIPT)) return@mapNotNull null
+        if (text(HeldMessageFields.TEXT) != null || on(HeldMessageFields.NO_TRANSCRIPT) != settled) return@mapNotNull null
         if (on(HeldMessageFields.CLEARED) && !on(HeldMessageFields.KEPT_ON_DONE)) return@mapNotNull null
         val at = (f[HeldMessageFields.AT] as? FieldValue.Int64)?.value ?: return@mapNotNull null
         (id to at).takeIf { nowMs - at in CALLBACK_MS..LOOK_BACK_MS }

@@ -28,6 +28,7 @@ class LeftMessageRulesTest {
             "chat" to (message(5 * minute) + (HeldMessageFields.KIND to FieldValue.Text(CaptureKind.MESSAGE.name))),
         )
         assertEquals(listOf("new", "keptOnDone", "old"), LeftMessageRules.waiting(held, now).keys.toList())
+        assertEquals(listOf("none"), LeftMessageRules.unheard(held, now).keys.toList())
     }
 
     @Test
