@@ -63,6 +63,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SlideSwitch
 import os.meka.core.domain.RoutinesGold
+import os.meka.core.domain.RoutinesPageRules
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
@@ -82,19 +83,18 @@ import os.meka.core.domain.RoutineRow
 import os.meka.core.domain.RoutineRunCard
 import os.meka.core.domain.RoutineStepRow
 import os.meka.core.domain.RoutineRules
-import os.meka.core.domain.RoutineSentence
 import os.meka.core.domain.RoutineStarterRow
 import os.meka.core.facade.MekaCore
 
 /**
- * Ask → Daily → Routines (Routines, slice 1; the approved mockup `docs/design/routines/routines.dc.html`): how many are
- * on, YOUR ROUTINES — each a row with its day tile ("SUN"
- * over "19:00"), its name, its line and a switch (synced) — START WITH ONE, ideas, and the rule at the foot; the
+ * Ask → Daily → Routines (Routines, slice 1; the approved mockup `docs/design/routines/routines.dc.html`): the title with its ⓘ (the page's help, core
+ * [RoutinesPageRules]) and + Add, how many are on, YOUR ROUTINES — each a row with its day tile ("SUN"
+ * over "19:00"), its name, its line and a switch (synced) — START WITH ONE, and ideas; the
  * starters not added yet, each with Add. Slice 2: a tap on a routine opens its own page ([RoutinePage]: when it runs,
  * the NEXT · STEPS · LAST RUN tiles, its steps each with its label, which a tap moves on, LAST TIME, the switch and
  * Remove); ‹ Routines or Back returns. Slice 3: Run now on its page starts a run; the Running now card ([RunningCard],
  * on the list and the page) shows the step it's on, with Carry on · Skip this step · Stop, and LAST TIME lists what
- * each step came to. Slice 4: + New beside the title opens [NewRoutinePage] (said or typed in one sentence, Save adds it
+ * each step came to. Slice 4: + Add beside the title opens [NewRoutinePage] (said or typed in one sentence, Save adds it
  * switched on and the list says when it first runs). The words are the core's [RoutineRules], the same as the Mac's sheet.
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; cards stagger in 40 ms apart; the list
@@ -117,6 +117,7 @@ fun RoutinesPane(core: MekaCore, onClose: () -> Unit) {
     var makeSaid by remember { mutableStateOf<String?>(null) }
     // Slice 5: the idea New routine was opened from (its sentence filled in), or null.
     var fromIdea by remember { mutableStateOf<RoutineIdea?>(null) }
+    var infoOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = page != null || making) { open = null; making = false }
     fun toggle(id: String, on: Boolean) {
         haptics.tick()
@@ -172,7 +173,7 @@ fun RoutinesPane(core: MekaCore, onClose: () -> Unit) {
                 onAdd = { key ->
                     haptics.light()
                     scope.launch { said = runCatching { core.addStarterRoutine(key) }.getOrNull()?.line ?: RoutineRules.GONE_LINE }
-                })
+                }, infoOpen = infoOpen, onInfo = { haptics.tick(); infoOpen = !infoOpen })
         }
     }
 }
@@ -181,7 +182,7 @@ fun RoutinesPane(core: MekaCore, onClose: () -> Unit) {
 private fun RoutinesList(
     v: os.meka.core.domain.RoutinesView, said: String?, actions: RunActions, onClose: () -> Unit, onOpen: (String) -> Unit,
     onToggle: (String, Boolean) -> Unit, onAdd: (String) -> Unit, onNew: () -> Unit,
-    onIdea: (RoutineIdea) -> Unit,
+    onIdea: (RoutineIdea) -> Unit, infoOpen: Boolean, onInfo: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
     Column(
@@ -192,17 +193,14 @@ private fun RoutinesList(
         // Walk-through 2026-12-06 A15: Close in the strong ink; the list's one gold is its lead.
         Text("Close", style = MekaType.itemMeta, color = (if (RoutinesGold.BACK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = RoutinesGold.BACK_IS_GOLD }.minTouch())
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(MoreItem.ROUTINES.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.weight(1f).sharedTitleInPane(SharedMotion.paneKey(MoreItem.ROUTINES)).appear(rememberAppearance(0)))
-            // Slice 4: the mockup's brass + New beside the title opens New routine.
-            // A15: + New leads while nothing runs; with a run going Carry on leads and + New steps back to a quiet pill.
-            val newLeads = RoutinesGold.leadIsNew(v.running.size)
-            TouchPill(RoutineSentence.NEW, if (newLeads) Meka.colors.accent else Meka.colors.surfaceRaised,
-                if (newLeads) Meka.colors.onAccent else Meka.colors.textPrimary,
-                modifier = Modifier.testTag("routines-new").semantics { litGold = newLeads },
-                spoken = RoutineSentence.NEW_SPOKEN, onClick = onNew)
-        }
+        // Found and fixing, week 8, A15: the shared page shape: the title, its ⓘ (the rule and the ideas' help stood open
+        // on the list) and + Add (it was + New), which opens New routine. With a run going Carry on leads and + Add steps back.
+        LifePageHeader(
+            RoutinesPageRules.TITLE, RoutinesPageRules.info(yours = v.rows.isNotEmpty(), ideas = v.ideas.isNotEmpty(), mac = false), infoOpen,
+            titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ROUTINES)).appear(rememberAppearance(0)),
+            quietAdd = RoutinesPageRules.quietAdd(v.running.size),
+            onInfo = onInfo, onAdd = onNew,
+        )
         Text(LoneWordGlue.kept(v.summary), style = MekaType.body, color = Meka.colors.textSecondary,
             modifier = Modifier.appear(rememberAppearance(0)).testTag("routines-summary"))
         said?.let {
@@ -239,12 +237,7 @@ private fun RoutinesList(
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Text(LoneWordGlue.kept(RoutineIdeas.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.appear(rememberAppearance(base + 1)))
         }
-        // The design check (2026-11-07): the mockup's top is the title and one line; the rule is said once, at the foot.
-        Text(LoneWordGlue.kept(RoutineRules.RULE_LINE), style = MekaType.caption, color = Meka.colors.textTertiary,
-            modifier = Modifier.padding(top = MekaSpace.m).testTag("routines-rule").appear(rememberAppearance(v.rows.size + 2)))
     }
 }
 
@@ -467,7 +460,7 @@ private fun StarterCard(s: RoutineStarterRow, modifier: Modifier, onAdd: () -> U
             Text(LoneWordGlue.kept(s.name), style = MekaType.body, color = Meka.colors.textPrimary)
             Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        // A15: Add's word in the strong ink; the list's one gold is + New.
+        // A15: Add's word in the strong ink; the list's one gold is + Add.
         TouchPill(RoutineRules.ADD, Meka.colors.surface, (if (RoutinesGold.ADD_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary), spoken = "${RoutineRules.ADD} ${s.name}", onClick = onAdd,
             modifier = Modifier.semantics { litGold = RoutinesGold.ADD_IS_GOLD })
     }

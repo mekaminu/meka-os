@@ -52,7 +52,6 @@ object RoutineIdeas {
     const val EVENING_MIN = 17 * 60
     const val STUDY_SESSIONS = 2
     const val LOOK_BACK_DAYS = 28
-    const val NOTE = "Tap one to see it in New routine first. Nothing is saved until you tap Save routine."
 
     private val DAY_PLURAL = listOf("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
 

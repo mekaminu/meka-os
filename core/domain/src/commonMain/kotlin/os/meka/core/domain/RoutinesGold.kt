@@ -4,8 +4,8 @@ package os.meka.core.domain
  * Walk-through 2026-12-06 A15 (g9 6): Routines drew several gold things at once: the filled + New, gold switches, gold
  * starter Adds and gold DAILY / SUN day labels on the list; the filled Run now, a gold switch and gold "Asks you" labels
  * on a routine's page; and on a running routine a gold RUNNING NOW, a gold step line and a gold bar beside Carry on.
- * Each screen now keeps one gold, its lead: + New on the list, Run now on a routine's page, and Carry on while a run
- * waits on him (+ New then steps back to a quiet pill). Everything else reads in the strong ink.
+ * Each screen now keeps one gold, its lead: + Add (it was + New) on the list, Run now on a routine's page, and Carry on while a run
+ * waits on him (+ Add then steps back to a quiet pill). Everything else reads in the strong ink.
  *
  * Week 8, A15 (walk-through 2026-12-13): New routine drew its back link, the mic, every "Asks you", the "Left out" line
  * and Save gold at once. Its one gold is now the next thing to do: the mic until there is a routine to save (and while it
@@ -36,7 +36,7 @@ object RoutinesGold {
     /** Run now is filled gold: a routine's page's lead (it isn't offered while the routine is running). */
     const val RUN_NOW_IS_GOLD = true
 
-    /** + New is the list's lead only while no routine is running; with a run going, Carry on leads and + New is quiet. */
+    /** + Add is the list's lead only while no routine is running; with a run going, Carry on leads and + Add is outlined. */
     fun leadIsNew(runsGoing: Int): Boolean = runsGoing == 0
 
     /** New routine's "Left out: …" and why it couldn't be saved: the calendar's amber. */

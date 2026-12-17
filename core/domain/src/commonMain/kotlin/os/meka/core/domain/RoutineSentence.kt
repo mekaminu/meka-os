@@ -51,8 +51,6 @@ data class RoutineDraft(
 }
 
 object RoutineSentence {
-    const val NEW = "+ New"
-    const val NEW_SPOKEN = "New routine"
     const val TITLE = "New routine"
     const val HINT = "Every Sunday at 7pm, show my bills for the week, plan next week, tidy my inbox and remind me about bins"
     const val FOOT = "Say it or type it. Obi turns it into steps you can check."

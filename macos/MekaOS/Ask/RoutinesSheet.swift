@@ -2,10 +2,10 @@ import AppKit
 @preconcurrency import MekaKit
 import SwiftUI
 
-/// Ask → Daily → Routines, on the Mac (Routines, slices 1–4; slice 4: + New opens New routine, said by Dictation or
+/// Ask → Daily → Routines, on the Mac (Routines, slices 1–4; slice 4: + Add opens New routine, said by Dictation or
 /// typed in one sentence; a click on a card opens the routine's page, where Run now
-/// starts a run and the Running now card offers Carry on · Skip this step · Stop, also above the list), like the Fold's RoutinesPane: how many are on, the rule (a
-/// routine never sends, pays, books or trades), YOUR ROUTINES — each a card with its day tile ("SUN" over "19:00"), its
+/// starts a run and the Running now card offers Carry on · Skip this step · Stop, also above the list), like the Fold's RoutinesPane: the ⓘ (the page's help and the rule: a
+/// routine never sends, pays, books or trades; core `RoutinesPageRules`), how many are on, YOUR ROUTINES — each a card with its day tile ("SUN" over "19:00"), its
 /// name, its line and an On/Off switch (synced with the Fold; next run and Remove on its page) — and START WITH ONE, the starters
 /// not added yet, each with Add. The words are the core's `RoutineRules`. Only Strings and Bools cross to the core.
 ///
@@ -18,6 +18,7 @@ struct RoutinesSheet: View {
     @Environment(\.colorScheme) private var scheme
     let palette: MekaPalette
     @State private var said: String?
+    @State private var infoOpen = false
     /// Slice 2: the routine whose page is open (nil: the list).
     @State private var openId: String?
     /// Slice 4: New routine is open; what he said or typed, the labels he chose (codes), and what Save said.
@@ -52,29 +53,20 @@ struct RoutinesSheet: View {
         .background(palette.surface)
     }
 
-    /// A15: whether + New is the list's one gold (no routine running).
-    private var newLeads: Bool {
-        RoutinesGold.shared.leadIsNew(runsGoing: Int32(model.routines?.running.count ?? 0))
-    }
-
     @ViewBuilder private var list: some View {
-            HStack(alignment: .center) {
-                Text(RoutineRules.shared.TITLE).font(MekaType.upNextTitle)
-                Spacer(minLength: 0)
-                // Slice 4: the mockup's brass + New beside the title opens New routine.
-                Button(RoutineSentence.shared.NEW) {
-                    MekaHaptics.light()
-                    typed = ""; modes = ""; makeSaid = nil; said = nil
-                    ideaKey = nil; ideaSentence = nil
-                    making = true
-                }
-                .buttonStyle(MekaPressStyle())
-                // Walk-through 2026-12-06 A15: + New leads while nothing runs; with a run going Carry on leads and
-                // + New steps back to a quiet pill.
-                .font(MekaType.itemMeta).foregroundStyle(newLeads ? palette.onAccent : palette.textPrimary)
-                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                .background(newLeads ? palette.accent : palette.surfaceRaised, in: Capsule())
-                .accessibilityLabel(RoutineSentence.shared.NEW_SPOKEN)
+            // Found and fixing, week 8, A15: the shared page shape: the title, its ⓘ (the rule and the ideas' help stood
+            // open on the list) and + Add (it was + New), which opens New routine; outlined while Carry on leads.
+            LifePageHeader(
+                title: RoutinesPageRules.shared.TITLE,
+                info: RoutinesPageRules.shared.info(yours: !(model.routines?.rows.isEmpty ?? true),
+                                                    ideas: !(model.routines?.ideas.isEmpty ?? true), mac: true),
+                palette: palette, infoOpen: $infoOpen,
+                quietAdd: RoutinesPageRules.shared.quietAdd(runsGoing: Int32(model.routines?.running.count ?? 0))
+            ) {
+                MekaHaptics.light()
+                typed = ""; modes = ""; makeSaid = nil; said = nil
+                ideaKey = nil; ideaSentence = nil
+                making = true
             }
             .staggeredAppear(0)
             if let v = model.routines {
@@ -116,18 +108,9 @@ struct RoutinesSheet: View {
                                         ideaTile(idea).staggeredAppear(v.rows.count + v.starters.count + i + 3)
                                     }
                                 }
-                                Text(LoneWordGlue.shared.kept(line: RoutineIdeas.shared.NOTE)).font(MekaType.caption)
-                                    .foregroundStyle(palette.textTertiary)
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .transition(.opacity)
                         }
-                        // The design check (2026-11-07): the mockup's top is the title and one line; the rule is said
-                        // once, at the foot.
-                        Text(LoneWordGlue.shared.kept(line: RoutineRules.shared.RULE_LINE)).font(MekaType.caption)
-                            .foregroundStyle(palette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, MekaSpace.m)
                     }
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.rows.count)
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.starters.count)

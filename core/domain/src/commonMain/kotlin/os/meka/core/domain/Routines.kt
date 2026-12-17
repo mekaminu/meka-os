@@ -260,7 +260,7 @@ object RoutineRules {
     const val EMPTY_LINE = "No routines yet · start with one below"
     const val ADD = "Add"
     const val REMOVE = "Remove"
-    /** The rule, said once on the page. */
+    /** The rule, the last paragraph behind the page's ⓘ ([RoutinesPageRules.info]). */
     const val RULE_LINE = "A routine never sends a message, pays, books or trades. Obi only does what Navilife already does by itself, like tidying the inbox."
     const val REFUSED_LINE = "Routines never send messages, pay, book or trade"
     const val GONE_LINE = "That routine isn't there any more"

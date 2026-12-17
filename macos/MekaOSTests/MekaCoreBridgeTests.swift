@@ -5792,10 +5792,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-06 A15: the Brief keeps gold to Got it; Close, Listen and Done read in ink.
         XCTAssertFalse(BriefGold.shared.anyGoldBesideLead())
         XCTAssertTrue(BriefGold.shared.GOT_IT_IS_GOLD)
-        // Walk-through 2026-12-06 A15: Routines keeps gold to its lead (+ New, Run now, or Carry on while a run waits).
+        // Walk-through 2026-12-06 A15: Routines keeps gold to its lead (+ Add, Run now, or Carry on while a run waits).
         XCTAssertFalse(RoutinesGold.shared.anyGoldBesideLead())
         XCTAssertTrue(RoutinesGold.shared.leadIsNew(runsGoing: 0))
         XCTAssertFalse(RoutinesGold.shared.leadIsNew(runsGoing: 1))
+        // Week 8, A15: Routines' help is behind the ⓘ, in the Mac's words, and + Add steps back while a run waits.
+        let routinesInfo = RoutinesPageRules.shared.info(yours: true, ideas: true, mac: true)
+        XCTAssertTrue(routinesInfo.contains("Click a routine"))
+        XCTAssertTrue(routinesInfo.hasSuffix(RoutineRules.shared.RULE_LINE))
+        XCTAssertTrue(RoutinesPageRules.shared.quietAdd(runsGoing: 1))
         // Walk-through 2026-12-13 A15: New routine leads with the mic until it can be saved, then with Save.
         XCTAssertFalse(RoutinesGold.shared.saveLeads(canSave: false, listening: false))
         XCTAssertTrue(RoutinesGold.shared.saveLeads(canSave: true, listening: false))

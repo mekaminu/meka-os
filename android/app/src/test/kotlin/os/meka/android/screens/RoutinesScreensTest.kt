@@ -30,6 +30,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.LIFE_ADD_GOLD_TAG
+import os.meka.android.ask.LIFE_ADD_QUIET_TAG
 import os.meka.android.ask.NEW_ROUTINE_TAG
 import os.meka.android.ask.RoutinesPane
 import os.meka.android.designsystem.Meka
@@ -38,6 +40,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.RoutineOutcome
 import os.meka.core.domain.RoutineIdeas
+import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.RoutineRules
 import os.meka.core.domain.RoutineSentence
@@ -68,6 +71,9 @@ class RoutinesScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+
+        /** Words of the page's help, which show only while the ⓘ is open. */
+        val HELP = listOf("never sends a message", "Nothing is saved until", "Its switch pauses it")
     }
 
     private enum class Fill { EMPTY, MANY }
@@ -139,7 +145,7 @@ class RoutinesScreensTest {
         compose.waitForIdle()
         // Walk-through 2026-11-08 A20: a by-hand walk opens on the empty screen, so its shot is taken where the hand has changed it.
         if (shot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", name))
-        val lines = listOf(v.summary, RoutineRules.RULE_LINE) + v.rows.flatMap { listOf(it.name, it.line) } +
+        val lines = listOf(v.summary) + v.rows.flatMap { listOf(it.name, it.line) } +
             v.starters.flatMap { listOf(it.name, it.line) }
         // Walk-through A29: a starter's time is on its tile only, not said again as "Weekdays at 07:00".
         v.starters.forEach { if (onScreen(it.whenLine)) fail("$name: ${it.name}'s time is on the tile and again as \"${it.whenLine}\"") }
@@ -167,6 +173,9 @@ class RoutinesScreensTest {
         if (name.startsWith("cover")) {
             ScreenShots.assertNotCut(compose, name, v.rows.map { LoneWordGlue.kept(it.line) } + v.rows.map { it.day } + v.starters.map { it.day })
         }
+        // Week 8, A15: the page's help (the rule, the ideas' note) stands behind the ⓘ, and + Add is its gold.
+        HELP.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: help stands open on the list: $it") }
+        if (count(LIFE_ADD_GOLD_TAG) != 1) fail("$name: + Add isn't the page's gold")
         when (fill) {
             Fill.EMPTY -> {
                 if (v.summary != RoutineRules.EMPTY_LINE) fail("$name: the summary reads \"${v.summary}\"")
@@ -178,7 +187,6 @@ class RoutinesScreensTest {
                 if (count("routine-row") != 3) fail("$name: ${count("routine-row")} rows, not 3")
                 // The design check (2026-11-07): the mockup's rows carry no next run or Remove (both on the page).
                 if (onScreen("Next: tonight")) fail("$name: a row still says its next run")
-                if (count("routines-rule") != 1) fail("$name: the rule isn't said once at the foot")
                 if (!onScreen("Paused · ")) fail("$name: the paused routine isn't marked")
             }
         }
@@ -186,14 +194,14 @@ class RoutinesScreensTest {
     }
 
     /**
-     * Walk-through 2026-12-06 A15 (g9 6): Routines drew + New, the switches, the starters' Adds, the day labels, "Asks
-     * you" and the running card's marks all gold. Each screen now has exactly one gold thing, its lead (+ New, Run now,
+     * Walk-through 2026-12-06 A15 (g9 6): Routines drew + New (now + Add), the switches, the starters' Adds, the day labels, "Asks
+     * you" and the running card's marks all gold. Each screen now has exactly one gold thing, its lead (+ Add, Run now,
      * or Carry on while a run waits); the rest are marked and drawn in the strong ink.
      */
     private fun assertOneGold(name: String, atLeastMarked: Int) {
         compose.waitForIdle()
         val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
-            .fetchSemanticsNodes().size
+            .fetchSemanticsNodes().size + count(LIFE_ADD_GOLD_TAG)
         if (gold != 1) fail("$name: $gold gold things, not the one lead")
         val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
             .fetchSemanticsNodes().size
@@ -316,7 +324,7 @@ class RoutinesScreensTest {
     }
 
     /**
-     * Slice 4 by hand: + New opens New routine; the mockup's sentence typed becomes WHEN Sundays 19:00 and four steps
+     * Slice 4 by hand: + Add opens New routine; the mockup's sentence typed becomes WHEN Sundays 19:00 and four steps
      * (shot and read); a part that would text someone is left out and named; a tap on Plan next week's label moves it
      * on; Save routine adds it switched on and the list says when it first runs.
      */
@@ -329,9 +337,9 @@ class RoutinesScreensTest {
             if (n.fetchSemanticsNodes().isEmpty()) fail("$name: no \"$description\"")
             n[0].performSemanticsAction(SemanticsActions.OnClick)
         }
-        tap(RoutineSentence.NEW_SPOKEN)
+        tap("Add")
         until { count(NEW_ROUTINE_TAG) == 1 }
-        if (count(NEW_ROUTINE_TAG) != 1) fail("$name: + New didn't open New routine")
+        if (count(NEW_ROUTINE_TAG) != 1) fail("$name: + Add didn't open New routine")
         // Week 8, A15: one gold thing: the mic while there is nothing to save, then Save routine.
         assertNewGold("$name-empty", "new-routine-mic", atLeastMarked = 2)
         if (!light) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-new-empty"))
@@ -404,7 +412,7 @@ class RoutinesScreensTest {
         val idea = core.routinesView.value.ideas.singleOrNull() ?: fail("$name: ${core.routinesView.value.ideas.size} ideas, not 1")
         if (idea.name != "Bin night") fail("$name: the idea is \"${idea.name}\"")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-ideas"))
-        val lines = listOf(idea.name, idea.why, RoutineIdeas.NOTE)
+        val lines = listOf(idea.name, idea.why)
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertNoLoneWords(compose, name, lines)
@@ -426,6 +434,44 @@ class RoutinesScreensTest {
         if (v.ideas.isNotEmpty()) fail("$name: Bin night is still offered after it was saved")
     }
 
+    /** Week 8, A15 by hand: the ⓘ unfolds the page's help, the rule last, and folds it away again. */
+    private fun infoByHand(name: String) {
+        pane(name, Fill.MANY, shot = false)
+        val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
+        val help = HELP - "Nothing is saved until" // no ideas on this page, so nothing about them
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { help.all { onScreen(it) } }
+        help.filterNot { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ leaves out $it") }
+        if (onScreen("Nothing is saved until")) fail("$name: the ⓘ explains ideas the page doesn't show")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", name))
+        ScreenShots.assertNoBrokenWords(compose, name)
+        assertTouchTargets(name)
+        assertOneGold(name, atLeastMarked = 2)
+        compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { help.none { onScreen(it) } }
+        help.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name: the ⓘ folded leaves $it open") }
+    }
+
+    /** Week 8, A15: while a run waits on him Carry on is the list's one gold and + Add steps back to its outline. */
+    private fun runningList(name: String) {
+        val core = pane(name, Fill.MANY, shot = false)
+        val id = core.routinesView.value.rows.first { it.name == "Sunday reset" }.id
+        // Its first step asks him, so the run waits on the list rather than going by.
+        val first = core.routinesView.value.detail(id)!!.steps.first()
+        runBlocking {
+            core.setRoutineStepMode(id, first.index, first.nextCode!!)
+            core.runRoutineNow(id)
+        }
+        until { count("routine-running") == 1 && count(LIFE_ADD_QUIET_TAG) == 1 }
+        if (count("routine-running") != 1) fail("$name: no Running now card on the list")
+        if (count(LIFE_ADD_QUIET_TAG) != 1 || count(LIFE_ADD_GOLD_TAG) != 0) fail("$name: + Add didn't step back for Carry on")
+        assertOneGold(name, atLeastMarked = 4)
+        assertTouchTargets(name)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", name))
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoByHand() { infoByHand("cover-dark-many-info") }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun runningList() { runningList("cover-dark-list-running") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun newRoutine() { newRoutine(pane("cover-dark-new-list", Fill.EMPTY, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun newRoutineLight() {
         newRoutine(pane("cover-light-new", Fill.EMPTY, ThemeChoice.LIGHT, shot = false), light = true)
