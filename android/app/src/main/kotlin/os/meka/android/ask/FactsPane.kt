@@ -237,5 +237,6 @@ private fun factsWarning(): Color = if (FactsGold.WARNING_IS_GOLD) Meka.colors.a
 @Composable
 private fun SheetWord(label: String, gold: Boolean, spoken: String, onClick: () -> Unit) {
     SmallPill(label, if (gold) Meka.colors.onAccent else Meka.colors.textSecondary, spoken, Modifier.semantics { litGold = gold },
+        compact = true, // three on a line: at the full size "Let Navilife use it" cut the cover's Remove to "Remov"
         fill = if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, onClick = onClick)
 }

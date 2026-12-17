@@ -1003,6 +1003,9 @@ class KeptPlacesScreensTest {
         until { shows(hasContentDescription(kept.copySpoken)) }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-fact-sheet"))
         assertNoFactsHelp(name)
+        listOf(kept.copySpoken, "${kept.aiButton}: ${kept.label}", "Remove ${kept.label}").forEach {
+            ScreenShots.assertPill(compose, "$name, a fact's sheet", it, hasContentDescription(it))
+        }
         assertGold("$name, a fact's sheet", hasContentDescription(kept.copySpoken).takeIf { FactsGold.COPY_IS_GOLD }, inInk = listOf(
             hasText(FactRules.KEPT_LINE) and sheet, hasContentDescription("${kept.aiButton}: ${kept.label}"),
             hasContentDescription("Remove ${kept.label}"), hasText("Close") and sheet,

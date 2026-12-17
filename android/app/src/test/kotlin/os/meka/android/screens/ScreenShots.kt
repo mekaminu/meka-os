@@ -1113,6 +1113,13 @@ object ScreenShots {
     fun assertPill(compose: ComposeContentTestRule, name: String, what: String, button: SemanticsMatcher) {
         val pill = button and hasAnyDescendant(hasTestTag("touch-pill"))
         if (compose.onAllNodes(pill, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$what\" is a bare word to tap, not a pill")
+        // Slice 47's shots: a fact's third pill ran out of line and read "Remov".
+        val label = hasAnyAncestor(button) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+        compose.onAllNodes(label, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+            if (laid.any { it.hasVisualOverflow }) fail("$name: \"$what\" is cut short: its pill has no room")
+        }
     }
 
     /**
