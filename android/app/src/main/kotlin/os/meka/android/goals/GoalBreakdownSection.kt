@@ -35,6 +35,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.TickRing
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.GoalBreakdown
@@ -124,7 +125,7 @@ internal fun BreakItDown(g: GoalItem, actions: BreakdownActions) {
                 is BreakdownStage.Said -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                     val kept = s.kept
-                    if (kept != null) Action("Undo") { tick(); actions.undo(kept); stage = BreakdownStage.Idle }
+                    if (kept != null) UndoPill(spoken = "Undo: ${s.line}", ink = goalsInk(true)) { tick(); actions.undo(kept); stage = BreakdownStage.Idle }
                     else Action("OK") { stage = BreakdownStage.Idle }
                 }
             }

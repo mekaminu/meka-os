@@ -24,7 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import os.meka.android.designsystem.MotionMath
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.TouchPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.footFade
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -522,14 +524,12 @@ private fun MailAccountCard(
                         ?: b.undoId?.let { MailBacklogRules.UNDO to { onUndo(it) } }
                     Crossfade(action?.first, animationSpec = MekaMotion.appear(reduced), label = "mail-backlog-action") { label ->
                         if (label != null) {
-                            Text(label, style = MekaType.itemMeta,
-                                color = when {
-                                    label == MailBacklogRules.CANCEL -> Meka.colors.textSecondary
-                                    label == MailBacklogRules.APPROVE && approveGold -> Meka.colors.accent
-                                    else -> Meka.colors.textPrimary
-                                },
-                                modifier = Modifier.clickable(role = Role.Button) { action?.second?.invoke() }
-                                    .semantics { litGold = label == MailBacklogRules.APPROVE && approveGold }.minTouch())
+                            val lead = label == MailBacklogRules.APPROVE && approveGold
+                            SmallPill(
+                                label,
+                                when { lead -> Meka.colors.accent; label == MailBacklogRules.CANCEL -> Meka.colors.textSecondary; else -> Meka.colors.textPrimary },
+                                label, Modifier.semantics { litGold = lead }, fill = Meka.colors.surface,
+                            ) { action?.second?.invoke() }
                         }
                     }
                 }
@@ -618,9 +618,7 @@ private fun WaitsCard(
             Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         AnimatedVisibility(canUndo, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
-            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { onUndo() }
-                    .semantics { contentDescription = "Undo the last chase wait change"; litGold = MailPageGold.UNDO_IS_GOLD }.minTouch())
+            UndoPill(Modifier.semantics { litGold = MailPageGold.UNDO_IS_GOLD }, "Undo the last chase wait change", Meka.colors.textPrimary, Meka.colors.surface) { onUndo() }
         }
     }
 }
@@ -751,9 +749,7 @@ private fun TidyLine(t: MailTidyRow, onUndo: () -> Unit) {
             }
         }
         if (t.canUndo) {
-            Text(MailAutopilotPanelRules.UNDO, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { onUndo() }.semantics { litGold = MailPageGold.UNDO_IS_GOLD }
-                    .minTouch().padding(start = MekaSpace.m))
+            UndoPill(Modifier.semantics { litGold = MailPageGold.UNDO_IS_GOLD }, ink = Meka.colors.textPrimary, fill = Meka.colors.surface) { onUndo() }
         }
     }
 }

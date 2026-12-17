@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -341,13 +342,12 @@ fun CarPane(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Drove off · ${ParkingRules.titleOf(u.carId, cars)}", style = MekaType.caption, color = Meka.colors.textSecondary,
                             modifier = Modifier.weight(1f))
-                        Text("Undo", style = MekaType.caption, color = carInk(CarGold.UNDO_IS_GOLD),
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                haptics.light()
-                                spots = spots + (u.carId to u)
-                                ParkingStore.store(context, spots)
-                                undo = null
-                            }.semantics { litGold = CarGold.UNDO_IS_GOLD }.minTouch().padding(MekaSpace.xs))
+                        UndoPill(Modifier.semantics { litGold = CarGold.UNDO_IS_GOLD }, ink = carInk(CarGold.UNDO_IS_GOLD)) {
+                            haptics.light()
+                            spots = spots + (u.carId to u)
+                            ParkingStore.store(context, spots)
+                            undo = null
+                        }
                     }
                 }
             }
@@ -401,11 +401,10 @@ fun CarPane(
                             s?.let { Text(it, style = MekaType.caption, color = timerSaidColor, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                         }
                         timerUndo?.let { id ->
-                            Text("Undo", style = MekaType.caption, color = carInk(CarGold.UNDO_IS_GOLD),
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                    haptics.light()
-                                    scope.launch { if (core.undoEndParkingTimer(id)) timerSaid = null; timerUndo = null }
-                                }.semantics { litGold = CarGold.UNDO_IS_GOLD }.minTouch().padding(MekaSpace.xs))
+                            UndoPill(Modifier.semantics { litGold = CarGold.UNDO_IS_GOLD }, ink = carInk(CarGold.UNDO_IS_GOLD)) {
+                                haptics.light()
+                                scope.launch { if (core.undoEndParkingTimer(id)) timerSaid = null; timerUndo = null }
+                            }
                         }
                     }
                 }

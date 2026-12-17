@@ -600,7 +600,7 @@ private struct MilestonesView: View {
                     Text(m.title).font(MekaType.body).foregroundStyle(m.done ? palette.textSecondary : palette.textPrimary)
                     Spacer()
                     Button("Remove") { remove(m.id) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
                 .transition(.opacity)
             }
@@ -608,7 +608,7 @@ private struct MilestonesView: View {
                 HStack(spacing: MekaSpace.m) {
                     Text("Removed “\(r)”").font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     Button("Undo") { model.addGoalMilestone(goal.id, r); removed = nil }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 }
                 .transition(.opacity)
             }
@@ -689,7 +689,7 @@ private struct BreakItDownView: View {
                         if undo, let k = kept { kept = nil; model.undoBreakdown(k) }
                         stage = .idle
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 }
             }
         }
@@ -772,7 +772,7 @@ private struct GoalNumberView: View {
                         Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         if let id = undoID {
                             Button("Undo") { model.removeGoalUpdate(id); updateLine = nil; undoID = nil }
-                                .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                         }
                     }
                     .transition(.opacity)
@@ -782,7 +782,7 @@ private struct GoalNumberView: View {
                         Text(e.label).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         Spacer()
                         Button("Remove") { model.removeGoalUpdate(e.id) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     }
                     .transition(.opacity)
                 }
@@ -798,7 +798,7 @@ private struct GoalNumberView: View {
                     .font(MekaType.itemTitle).foregroundStyle(palette.accent)
                 }
                 Button("Stop counting a number") { stopCounting() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
             }
         }
         .sheet(item: $editing) { kind in

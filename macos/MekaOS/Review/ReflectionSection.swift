@@ -280,8 +280,7 @@ struct ReflectionSection: View {
                     model.removeReflection(gone.week, removed: false)
                     removed = nil
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption)
-                .foregroundStyle(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
+                .mekaSlimPill(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
             }
         }
         if journalOpen {

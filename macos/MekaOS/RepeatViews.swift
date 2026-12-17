@@ -258,9 +258,7 @@ private struct ChecklistTemplatesBar: View {
                             model.removeChecklistTemplate(t.id)
                             choices.removeAll { $0.id == t.id }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     }
                 }
             }
@@ -325,9 +323,7 @@ private struct StepRow: View {
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel((step.checked ? "Untick " : "Tick ") + step.text)
             Button("Remove") { model.removeStep(step.id, step.text) }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
         }
         .padding(.horizontal, MekaSpace.xxs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.s).fill(dropTarget ? palette.surfaceRaised : .clear))

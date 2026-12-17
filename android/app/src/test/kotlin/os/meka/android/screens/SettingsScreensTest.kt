@@ -384,7 +384,7 @@ class SettingsScreensTest {
 
     private fun tap(listTag: String, name: String, what: String, matcher: SemanticsMatcher, last: Boolean = false) {
         val n = reach(listTag, name, matcher and hasClickAction(), "\"$what\" to tap")
-        if (what.startsWith("Remove")) ScreenShots.assertPill(compose, name, what, matcher)
+        if (ScreenShots.isPillAction(what)) ScreenShots.assertPill(compose, name, what, matcher)
         n[if (last) n.fetchSemanticsNodes().size - 1 else 0].performSemanticsAction(SemanticsActions.OnClick)
     }
 

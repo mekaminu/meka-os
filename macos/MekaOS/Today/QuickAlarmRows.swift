@@ -40,13 +40,10 @@ private struct QuickAlarmRowView: View {
                     .contentTransition(.opacity)
             }
             Spacer(minLength: MekaSpace.xs)
-            Button { model.cancelAlarm(item.id) } label: {
-                Image(systemName: "xmark").font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    .padding(MekaSpace.xs)
-            }
-            .buttonStyle(MekaPressStyle())
-            .accessibilityLabel(item.cancelLabel)
-            .help(item.cancelLabel)
+            Button("Cancel") { model.cancelAlarm(item.id) }
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
+                .accessibilityLabel(item.cancelLabel)
+                .help(item.cancelLabel)
         }
         .padding(.vertical, MekaSpace.xxs)
     }

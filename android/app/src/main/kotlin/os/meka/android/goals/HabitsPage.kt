@@ -77,6 +77,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
@@ -410,10 +411,16 @@ private fun GroupCard(
                     NotifyChoiceRowView(HabitSettingChoiceRules.kindRow(r), Modifier.testTag("habits-row-kind-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.KIND) }
                     NotifyChoiceRowView(HabitSettingChoiceRules.listRow(r), Modifier.testTag("habits-row-list-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.LIST) }
                     val asking = removing == r.id
-                    Text(if (asking) "Tap again to remove ${r.name} and its days" else "Remove habit",
-                        style = MekaType.itemMeta, color = if (asking) habitInk(HabitBoardRules.LINK_IS_GOLD) else Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onRemove(r) }.minTouch()
-                            .testTag("habits-row-remove-${r.id}"))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                        SmallPill(
+                            if (asking) "Tap again" else "Remove habit", if (asking) habitInk(HabitBoardRules.LINK_IS_GOLD) else Meka.colors.textSecondary,
+                            if (asking) "Tap again to remove ${r.name} and its days" else "Remove ${r.name}", Modifier.testTag("habits-row-remove-${r.id}"),
+                        ) { onRemove(r) }
+                        // What the second tap takes, beside the pill (the name can be long, a pill never wraps); it fades in and out.
+                        Crossfade(asking, Modifier.weight(1f), MekaMotion.appear(Meka.reducedMotion), label = "habit-remove-ask") { ask ->
+                            if (ask) Text("Removes ${r.name} and its days", style = MekaType.caption, color = Meka.colors.textSecondary)
+                        }
+                    }
                 }
             }
         }

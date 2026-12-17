@@ -76,6 +76,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.withFrameNanos
 import os.meka.core.domain.FeelMoment
 import kotlinx.coroutines.withContext
+import os.meka.android.designsystem.SmallPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
@@ -1172,14 +1174,13 @@ fun MoneyPane(
                 if (s != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(moneyShown(s.line), style = MekaType.caption, color = c, modifier = Modifier.weight(1f))
                     s.undo?.let { u ->
-                        Text("Undo", style = MekaType.caption, color = spendInk(SpendingGold.LINK_IS_GOLD),
-                            modifier = Modifier.semantics { litGold = SpendingGold.LINK_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                scope.launch {
-                                    runCatching { core.undoMoneyCategory(u) }
-                                    haptics.light()
-                                    said = null
-                                }
-                            }.minTouch().padding(MekaSpace.xs))
+                        UndoPill(Modifier.semantics { litGold = SpendingGold.LINK_IS_GOLD }, ink = spendInk(SpendingGold.LINK_IS_GOLD)) {
+                            scope.launch {
+                                runCatching { core.undoMoneyCategory(u) }
+                                haptics.light()
+                                said = null
+                            }
+                        }
                     }
                 }
             }
@@ -2366,9 +2367,8 @@ private fun SharedBlock(
                 }
             }
             sh.settle?.let { label ->
-                Text(label, style = MekaType.caption, color = spendInk(MoneyMoreGold.LINK_IS_GOLD),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onSettle)
-                        .semantics { contentDescription = "$label with ${sh.partner}"; litGold = MoneyMoreGold.LINK_IS_GOLD }.minTouch().padding(MekaSpace.xs))
+                SmallPill(label, spendInk(MoneyMoreGold.LINK_IS_GOLD), "$label with ${sh.partner}",
+                    Modifier.semantics { litGold = MoneyMoreGold.LINK_IS_GOLD }, onClick = onSettle)
             }
             sh.monthLine?.let { l ->
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-shared-month") { x ->

@@ -113,7 +113,7 @@ struct CarSheet: View {
                                 undoCar = nil
                                 self.said = nil
                             }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                            .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                         }
                     }
                 }

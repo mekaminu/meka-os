@@ -139,7 +139,7 @@ struct PeopleSheet: View {
                     Text(said).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)
                     if let added = lastAdded, !refused {
                         Button("Undo") { undoAdded(added.kind, added.id) }
-                            .buttonStyle(.plain).font(MekaType.caption).foregroundStyle(palette.accent)
+                            .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

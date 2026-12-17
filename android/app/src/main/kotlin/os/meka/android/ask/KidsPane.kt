@@ -47,6 +47,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.SmallPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -344,14 +345,13 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                                 Text(s.line, style = MekaType.caption, color = if (s.refused) kidsWarning() else Meka.colors.textSecondary,
                                     modifier = Modifier.weight(1f))
                                 s.feeUndo?.let { id ->
-                                    Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
-                                        modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                            scope.launch {
-                                                val ok = runCatching { core.undoKidFee(id) }.getOrDefault(false)
-                                                haptics.light()
-                                                feeLine = if (ok) null else openKey to KidSaved(KidsRules.FEE_NOTHING_TO_UNDO, refused = true)
-                                            }
-                                        }.minTouch().padding(MekaSpace.xs))
+                                    UndoPill(Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }, ink = kidsInk(KidsGold.UNDO_IS_GOLD)) {
+                                        scope.launch {
+                                            val ok = runCatching { core.undoKidFee(id) }.getOrDefault(false)
+                                            haptics.light()
+                                            feeLine = if (ok) null else openKey to KidSaved(KidsRules.FEE_NOTHING_TO_UNDO, refused = true)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -461,9 +461,7 @@ private fun KidCardView(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(s.line, style = MekaType.caption, color = saidColor, modifier = Modifier.weight(1f))
                     s.undo?.let { u ->
-                        Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
-                            modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(u) }
-                                .minTouch().padding(MekaSpace.xs))
+                        UndoPill(Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }, ink = kidsInk(KidsGold.UNDO_IS_GOLD)) { onUndo(u) }
                     }
                 }
             }
@@ -482,9 +480,7 @@ private fun KidCardView(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(s.line, style = MekaType.caption, color = feeSaidColor, modifier = Modifier.weight(1f))
                     s.feeUndo?.let { id ->
-                        Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
-                            modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onFeeUndo(id) }
-                                .minTouch().padding(MekaSpace.xs))
+                        UndoPill(Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }, ink = kidsInk(KidsGold.UNDO_IS_GOLD)) { onFeeUndo(id) }
                     }
                 }
             }
@@ -535,9 +531,9 @@ private fun KidMoneyView(
                 Text(l, style = MekaType.caption, color = if (money.lit) kidsWarning() else Meka.colors.textTertiary)
             }
             money.payLabel?.let { label ->
-                Text(label, style = MekaType.caption, color = kidsInk(payIsGold),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                        .semantics { contentDescription = "$label to $name for this week"; litGold = payIsGold }.minTouch().padding(MekaSpace.xs))
+                SmallPill(label, if (payIsGold) Meka.colors.onAccent else kidsInk(false), "$label to $name for this week",
+                    Modifier.semantics { litGold = payIsGold }, compact = true,
+                    fill = if (payIsGold) Meka.colors.accent else Meka.colors.surfaceRaised, onClick = onPaid)
             }
         }
     }
@@ -549,9 +545,7 @@ private fun KidMoneyView(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(s.line, style = MekaType.caption, color = saidColor, modifier = Modifier.weight(1f))
                 s.moneyUndo?.let { token ->
-                    Text("Undo", style = MekaType.caption, color = kidsInk(KidsGold.UNDO_IS_GOLD),
-                        modifier = Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onUndo(token) }
-                            .minTouch().padding(MekaSpace.xs))
+                    UndoPill(Modifier.semantics { litGold = KidsGold.UNDO_IS_GOLD }, ink = kidsInk(KidsGold.UNDO_IS_GOLD)) { onUndo(token) }
                 }
             }
         }

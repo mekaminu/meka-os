@@ -73,6 +73,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SkeletonRows
@@ -692,13 +693,7 @@ private fun AskAutoRow(a: AskAutoDone, modifier: Modifier, onUndo: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(a.line, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f), maxLines = 3)
-        Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                .clickable(role = Role.Button, onClick = onUndo)
-                .semantics { contentDescription = "Undo: ${a.line}" }
-                // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-                .minTouch()
-                .padding(horizontal = MekaSpace.m))
+        UndoPill(Modifier.padding(start = MekaSpace.xs), "Undo: ${a.line}", onClick = onUndo)
     }
 }
 

@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMaterialShapes
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.mekaColorScheme
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
@@ -185,7 +187,7 @@ private fun LazyListScope.car(
                 if (last && addLine != null) Action("Add another car") {
                     tap(); act { core.addCar("")?.let { id -> toggle(carKey(id)) } }
                 }
-                if (v.removable) Action("Remove", critical = true) {
+                if (v.removable) RemovePill("Remove ${v.title}") {
                     setRemovedCar(v.carId + "\t" + v.title)
                     leave { core.removeCar(v.carId) }
                 }
@@ -204,7 +206,7 @@ private fun LazyListScope.removedCarLine(
     item(key = "r-car-removed") {
         Row(Modifier.animateItem().fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             Text(core.carRemovedLine(title), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-            Action("Undo") { tap(); setRemovedCar(null); act { core.undoRemoveCar(id) } }
+            UndoPill(spoken = "Undo: ${core.carRemovedLine(title)}", ink = listInk(ListsGold.ROW_ACTION_IS_GOLD)) { tap(); setRemovedCar(null); act { core.undoRemoveCar(id) } }
         }
     }
 }

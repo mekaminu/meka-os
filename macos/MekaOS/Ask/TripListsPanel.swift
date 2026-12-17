@@ -182,9 +182,7 @@ struct TripListsPanel: View {
                     }
                 if !v.leave.isEmpty {
                     Button("Clear") { Task { leaveSaid = await model.setTripLeave(tripId, "") } }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .accessibilityLabel("Clear the leave time")
                 }
                 Spacer()
@@ -342,9 +340,7 @@ struct TripListsPanel: View {
                         self.groupSaid = nil
                         model.undoTripGroupDelete(tripId, token: token)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(groupSaid.line)")
                 }
             }
@@ -371,9 +367,7 @@ struct TripListsPanel: View {
                         copying = false
                         model.undoTripListsCopy(token)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(copied.line)")
                 }
             }
@@ -392,9 +386,7 @@ struct TripListsPanel: View {
                     self.removed = nil
                     model.undoTripItemRemoval(token)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 .accessibilityLabel("Undo: \(removed.line)")
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -567,9 +559,7 @@ struct TripListsPanel: View {
                         suggestGone = []
                         model.undoTripListsCopy(token)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(suggestSaid.line)")
                 }
             }

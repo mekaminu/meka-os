@@ -332,7 +332,9 @@ class CarScreensTest {
         if (core.parkingTimersView.value.rows.any { it.carId == car }) fail("$name: Stop timer left the timer running")
         val undo = hasText("Undo") and hasClickAction()
         assertTouchTargets(name)
-        reach(name, undo, "Undo after Stop timer")[0].performSemanticsAction(SemanticsActions.OnClick)
+        val timerUndo = reach(name, undo, "Undo after Stop timer")[0]
+        ScreenShots.assertPill(compose, name, "Undo after Stop timer", undo)
+        timerUndo.performSemanticsAction(SemanticsActions.OnClick)
         until { core.parkingTimersView.value.rows.any { it.carId == car } }
         if (core.parkingTimersView.value.rows.none { it.carId == car }) fail("$name: Undo didn't bring the timer back")
 
@@ -382,7 +384,9 @@ class CarScreensTest {
         until { ParkingStore.spots(context)[car] == null }
         if (ParkingStore.spots(context)[car] != null) fail("$name: Drove off kept the spot")
         assertTouchTargets(name)
-        reach(name, undo, "Undo after Drove off")[0].performSemanticsAction(SemanticsActions.OnClick)
+        val spotUndo = reach(name, undo, "Undo after Drove off")[0]
+        ScreenShots.assertPill(compose, name, "Undo after Drove off", undo)
+        spotUndo.performSemanticsAction(SemanticsActions.OnClick)
         until { ParkingStore.spots(context)[car] != null }
         if (ParkingStore.spots(context)[car] == null) fail("$name: Undo didn't put the spot back")
         if (ParkingStore.spots(context)[car]?.label != startBay) fail("$name: the shot's car is parked at \"${ParkingStore.spots(context)[car]?.label}\", not One's $startBay")

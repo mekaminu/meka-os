@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquareInPlace
 import os.meka.android.designsystem.minTouchInPlace
@@ -786,13 +788,13 @@ private fun Milestones(g: GoalItem, details: GoalDetails) {
                 ) { TickRing(m.done, Modifier.size(24.dp)) }
                 Spacer(Modifier.width(MekaSpace.m))
                 Text(m.title, style = MekaType.body, color = if (m.done) Meka.colors.textSecondary else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                Action("Remove") { details.removeMilestone(m.id) { t -> removed = t } }
+                RemovePill("Remove ${m.title}", compact = true) { details.removeMilestone(m.id) { t -> removed = t } }
             }
         }
         AnimatedContent(removed, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) }, label = "milestone-undo") { r ->
             if (r != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Removed “$r”", style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                Action("Undo") { details.addMilestone(r); removed = null }
+                UndoPill(spoken = "Undo: Removed “$r”", ink = goalsInk(true)) { details.addMilestone(r); removed = null }
             }
         }
         // Walk-through week 5, A17: "+ Add a milestone" is a card row opening its sheet, not an open box.
@@ -832,20 +834,20 @@ private fun GoalNumber(g: GoalItem, details: GoalDetails, openHabit: () -> Unit)
             AnimatedContent(updateLine, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) }, label = "update-line") { u ->
                 if (u != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(u.first, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                    u.second?.let { id -> Action("Undo") { details.removeUpdate(id); updateLine = null } }
+                    u.second?.let { id -> UndoPill(spoken = "Undo: ${u.first}", ink = goalsInk(true)) { details.removeUpdate(id); updateLine = null } }
                 }
             }
             m.recent.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.label, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                    Action("Remove") { details.removeUpdate(e.id) }
+                    RemovePill("Remove ${e.label}", compact = true) { details.removeUpdate(e.id) }
                 }
             }
             if (details.habits.isNotEmpty()) {
                 // Walk-through week 5, A17: "Counts a habit" · "Swim" › opening its sheet, not a chip per habit.
                 NotifyChoiceRowView(GoalSettingChoiceRules.habitRow(g, details.habits), Modifier.testTag("goals-goal-habit-${g.id}"), raised = true) { openHabit() }
             }
-            Action("Stop counting a number") { details.number("") { } }
+            RemovePill("Stop counting a number", label = "Stop counting a number") { details.number("") { } }
         }
     }
     if (numberOpen) CheckedLineSheetView(

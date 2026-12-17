@@ -1109,13 +1109,19 @@ object ScreenShots {
         }
     }
 
-    /** A page's Remove found by [button] (what TalkBack reads) is a drawn pill inside its tap (week 8, A15), just before a hand taps it. */
+    /** The quiet actions every page draws as pills (week 8, A15): a hand's tap on one checks [assertPill] first. */
+    fun isPillAction(what: String) = what.startsWith("Remove") || what == "Undo" || what == "×"
+
+    /** A page's Remove or Undo found by [button] is a drawn pill inside its tap (week 8, A15), just before a hand taps it. */
     fun assertPill(compose: ComposeContentTestRule, name: String, what: String, button: SemanticsMatcher) {
-        val pill = button and hasAnyDescendant(hasTestTag("touch-pill"))
-        if (compose.onAllNodes(pill, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$what\" is a bare word to tap, not a pill")
+        // By node id, so a button found by its word ("Undo", merged up from the pill's label) is found like one by its description.
+        val ids = compose.onAllNodes(button and hasClickAction()).fetchSemanticsNodes().map { it.id }.toSet()
+        fun inButton(n: SemanticsNode) = generateSequence(n.parent) { it.parent }.any { it.id in ids }
+        val pills = compose.onAllNodes(hasTestTag("touch-pill"), useUnmergedTree = true).fetchSemanticsNodes()
+        if (pills.none { inButton(it) }) fail("$name: \"$what\" is a bare word to tap, not a pill")
         // Slice 47's shots: a fact's third pill ran out of line and read "Remov".
-        val label = hasAnyAncestor(button) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
-        compose.onAllNodes(label, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+        val label = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+        compose.onAllNodes(label, useUnmergedTree = true).fetchSemanticsNodes().filter { inButton(it) }.forEach { n ->
             val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
             // One line always: the word needs its whole width (hasVisualOverflow also says yes to words that fit here).

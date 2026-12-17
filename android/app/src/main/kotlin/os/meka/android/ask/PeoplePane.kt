@@ -38,6 +38,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -122,20 +123,19 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                                 Text(it, style = MekaType.caption, color = saidColor,
                                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
                                 lastAdded?.let { (kind, id) ->
-                                    Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                                        modifier = Modifier.clickable(role = Role.Button) {
-                                            haptics.tick()
-                                            scope.launch {
-                                                runCatching {
-                                                    when (kind) {
-                                                        PeoplePageRules.KEPT -> core.unkeptPromise(id)
-                                                        PeoplePageRules.ADD_PROMISE -> core.deletePromise(id)
-                                                        else -> core.deleteWaiting(id)
-                                                    }
+                                    UndoPill {
+                                        haptics.tick()
+                                        scope.launch {
+                                            runCatching {
+                                                when (kind) {
+                                                    PeoplePageRules.KEPT -> core.unkeptPromise(id)
+                                                    PeoplePageRules.ADD_PROMISE -> core.deletePromise(id)
+                                                    else -> core.deleteWaiting(id)
                                                 }
-                                                lastAdded = null; said = null
                                             }
-                                        }.minTouch().padding(start = MekaSpace.xs))
+                                            lastAdded = null; said = null
+                                        }
+                                    }
                                 }
                             }
                         }

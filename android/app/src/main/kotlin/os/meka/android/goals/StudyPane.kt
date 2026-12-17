@@ -104,7 +104,9 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.TickRing
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -236,11 +238,7 @@ private fun CourseRing(fraction: Float, label: String, size: Dp, width: Dp, sub:
 private fun UndoLine(r: StudyRemoved, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(studyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-        Text(
-            "Undo", style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onUndo)
-                .semantics { contentDescription = "Undo: ${r.line}" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs),
-        )
+        UndoPill(Modifier.goldMark(StudyPageGold.LINK_IS_GOLD), "Undo: ${r.line}", studyInk(StudyPageGold.LINK_IS_GOLD), onClick = onUndo)
     }
 }
 
@@ -751,12 +749,9 @@ internal fun StudyPane(
         }
         item(key = "note") {
             Column(Modifier.animateItem().padding(top = MekaSpace.l), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(
-                    "Remove course", style = MekaType.itemMeta, color = Meka.colors.critical,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                        haptics.tick(); confirmCourse = !confirmCourse
-                    }.semantics { contentDescription = "Remove ${c.title} and its lessons" }.minTouch().testTag("study-remove-course"),
-                )
+                RemovePill("Remove ${c.title} and its lessons", Modifier.testTag("study-remove-course"), label = "Remove course") {
+                    haptics.tick(); confirmCourse = !confirmCourse
+                }
                 AnimatedVisibility(confirmCourse, enter = unfold(), exit = fold()) {
                     ConfirmRow(StudyRules.confirmRemoveCourse(c.title, c.total), "Remove", "study-remove-course-confirm", onYes = {
                         haptics.tick(); confirmCourse = false

@@ -54,9 +54,7 @@ struct StudySection: View {
                         self.removed = nil
                         model.undoStudyRemoval(token)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
+                    .mekaSlimPill(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(removed.line)")
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -402,9 +400,7 @@ struct StudySheet: View {
                     self.removed = nil
                     model.undoStudyRemoval(token)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
+                .mekaSlimPill(studyInk(StudyPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                 .accessibilityLabel("Undo: \(removed.line)")
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -429,9 +425,7 @@ struct StudySheet: View {
                 Button("Remove course") {
                     asking = StudyAsk(kind: .course, key: courseId, question: StudyRules.shared.confirmRemoveCourse(title: c.title, n: Int32(c.total)))
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta)
-                .foregroundStyle(palette.critical)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .padding(.top, MekaSpace.m)
                 .accessibilityLabel("Remove \(c.title) and its lessons")
             }
@@ -749,9 +743,7 @@ struct StudySheet: View {
                         sessionDone = nil
                         model.undoStudySessionDone(token)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
+                    .mekaSlimPill(studyInk(StudyPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(done.line)")
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))

@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
@@ -207,9 +208,7 @@ internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(TalkChoiceRules.changedLine(changed), style = MekaType.caption, color = Meka.colors.textSecondary,
                         modifier = Modifier.weight(1f))
-                    Text(TalkChoiceRules.UNDO_LABEL, style = MekaType.itemMeta, color = talkInk(TalkPageRules.UNDO_IS_GOLD),
-                        modifier = Modifier.semantics { litGold = TalkPageRules.UNDO_IS_GOLD }.padding(start = MekaSpace.m)
-                            .clickable(role = Role.Button, onClick = onUndo).minTouch())
+                    UndoPill(Modifier.semantics { litGold = TalkPageRules.UNDO_IS_GOLD }, ink = talkInk(TalkPageRules.UNDO_IS_GOLD), onClick = onUndo)
                 }
             }
         } else {

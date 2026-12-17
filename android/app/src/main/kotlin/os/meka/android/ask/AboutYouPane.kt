@@ -37,6 +37,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -226,8 +227,7 @@ private fun SaidLine(said: AboutSaved?, onUndo: (String) -> Unit) {
         if (s != null) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
             Text(s.line, style = MekaType.caption, color = color, modifier = Modifier.weight(1f, fill = false))
             s.undo?.let { back ->
-                Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onUndo(back) }.minTouch())
+                UndoPill { onUndo(back) }
             }
         }
     }

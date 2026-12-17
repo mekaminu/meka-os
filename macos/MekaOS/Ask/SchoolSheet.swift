@@ -359,9 +359,7 @@ struct SchoolSheet: View {
                                 self.termsSaid = nil
                             }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     } else if let done = termsDone {
                         Button("Undo") {
                             let id = done.id
@@ -372,9 +370,7 @@ struct SchoolSheet: View {
                                 self.termsSaid = nil
                             }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)
@@ -444,7 +440,7 @@ struct DateToDayView: View {
                             said = nil
                             Task { await model.undoDateToDay() }
                         }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.itemMeta)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

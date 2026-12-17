@@ -181,9 +181,7 @@ struct TripsSheet: View {
                     self.removed = nil
                     model.undoTripRemoval(token)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 .accessibilityLabel("Undo: \(removed.line)")
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -403,9 +401,8 @@ private struct TripDetail: View {
                             .accessibilityElement(children: .combine)
                             .accessibilityLabel(line.spoken)
                             Spacer()
-                            Button("×") { onRemoveBooking(line.bookingId) }
-                                .buttonStyle(MekaPressStyle())
-                                .foregroundStyle(palette.textSecondary)
+                            Button("Remove") { onRemoveBooking(line.bookingId) }
+                                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                                 .accessibilityLabel("Remove \(line.text)")
                         }
                     }

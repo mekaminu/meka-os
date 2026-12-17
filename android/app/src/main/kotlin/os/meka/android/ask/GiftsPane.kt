@@ -229,11 +229,7 @@ private fun OccasionDetails(
     for (idea in row.ideas) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(idea.text, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text("×", style = MekaType.body, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                    .clickable(role = Role.Button) { onRemoveIdea(idea.id) }
-                    .semantics { contentDescription = "Remove the idea ${idea.text}" }
-                    .minTouch().padding(MekaSpace.xs))
+            RemovePill("Remove the idea ${idea.text}", compact = true) { onRemoveIdea(idea.id) }
         }
     }
     Field(GiftRules.IDEA_HINT) { text -> onIdea(text) }

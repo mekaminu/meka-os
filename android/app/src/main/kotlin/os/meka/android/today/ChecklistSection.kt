@@ -1,6 +1,6 @@
 package os.meka.android.today
 
-import os.meka.android.designsystem.wordsTap
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.minTouch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -286,15 +286,11 @@ private fun ChecklistTemplatesRow(task: Task, empty: Boolean, actions: TodayActi
                         if (t.starter) {
                             Text(ChecklistTemplateRules.STARTER_TAG, style = MekaType.caption, color = Meka.colors.textTertiary)
                         } else {
-                            Text(
-                                "Remove", style = MekaType.caption, color = Meka.colors.critical,
-                                modifier = Modifier.wordsTap {
-                                        haptics.tick()
-                                        actions.removeTemplate(t)
-                                        choices = choices?.let { c -> ChecklistTemplateRules.view(c.saved - t) }
-                                    }
-                                    .padding(MekaSpace.xs),
-                            )
+                            RemovePill("Remove the ${t.name} list", compact = true, fill = Meka.colors.surface) {
+                                haptics.tick()
+                                actions.removeTemplate(t)
+                                choices = choices?.let { c -> ChecklistTemplateRules.view(c.saved - t) }
+                            }
                         }
                     }
                 }

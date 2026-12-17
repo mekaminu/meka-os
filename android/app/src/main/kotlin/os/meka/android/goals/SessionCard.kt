@@ -44,6 +44,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -111,7 +112,7 @@ private fun SessionCardTile(core: MekaCore, card: SessionCard) {
                 Action("Went") { haptics.light(); act { core.sessionWent(card.habitId, null) } }
                 Action("Didn't go") { haptics.tick(); act { core.sessionMissed(card.habitId) } }
             }
-            if (card.answered) Action("Undo") { haptics.tick(); act { core.undoSession(card.habitId) } }
+            if (card.answered) UndoPill(ink = goalsInk(true), fill = Meka.colors.surface) { haptics.tick(); act { core.undoSession(card.habitId) } }
             // The workout app ("Open Hevy ↗"): its link opens the app when it's installed, else the browser.
             val l = card.appLink
             val label = card.openLabel

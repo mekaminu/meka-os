@@ -74,6 +74,37 @@ class TextActionInkTest {
         if (bad.isNotEmpty()) fail("text buttons in the third grey:\n" + bad.joinToString("\n"))
     }
 
+    /**
+     * Week 8, A15 (slices 46–48): Undo, Remove, Forget and × are drawn pills on every page, never bare small words. Only
+     * a message bar's Undo stays a word (the app's undo bar and Money's, whose bar is the raised shape).
+     */
+    private val bars = listOf("EventActionsUi.kt", "MoneyCategoriesUi.kt")
+
+    private fun foldBare(src: String): List<String> =
+        Regex("(?<![\\w.])(Text|Action|TextAction)\\(\\s*\"(Undo|×|✕|Remove|Forget)\"").findAll(src).map { it.value }.toList()
+
+    private fun macBare(src: String): List<String> =
+        Regex("(?<![\\w.])Button\\(\"(Undo|×|Remove|Forget)\"").findAll(src).mapNotNull { m ->
+            // A context menu's items are the system's to draw.
+            val before = src.substring(maxOf(0, m.range.first - 900), m.range.first)
+            val menu = before.lastIndexOf(".contextMenu {")
+            if (menu >= 0 && before.substring(menu).let { t -> t.count { it == '{' } > t.count { it == '}' } }) return@mapNotNull null
+            var end = close(src, src.indexOf('(', m.range.first) + 1, '(', ')')
+            while (src[end] == ' ') end++
+            if (src[end] == '{') end = close(src, end + 1, '{', '}')
+            if ("mekaSlimPill(" in src.substring(end, minOf(src.length, end + 160))) null else m.value
+        }.toList()
+
+    @Test
+    fun undoAndRemoveAreNeverBareWords() {
+        val fold = sources("src/main/kotlin", "kt").filter { it.name !in bars }.flatMap { f -> foldBare(f.readText()).map { "${f.name}: $it" } }
+        val mac = sources("../../macos/MekaOS", "swift").flatMap { f -> macBare(f.readText()).map { "${f.name}: $it" } }
+        if ((fold + mac).isNotEmpty()) fail("bare small words to tap, not pills:\n" + (fold + mac).joinToString("\n"))
+        assertTrue(foldBare("Text(\n \"Undo\", style = x)").isNotEmpty())
+        assertTrue(macBare("Button(\"Undo\") { undo() }\n    .buttonStyle(.plain)").isNotEmpty())
+        assertTrue(macBare("Button(\"Undo\") { undo() }\n    .mekaSlimPill(ink, fill: f)").isEmpty())
+    }
+
     @Test
     fun theScanCatchesTheTurnOffItWasWrittenFor() {
         val fold = """Text(

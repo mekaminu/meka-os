@@ -33,6 +33,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -153,9 +154,7 @@ private fun WatchRow(
         }
         if (notify != null) NotifyNowPill(name, notify)
         if (action != null) {
-            Text(action, style = MekaType.caption, color = Meka.colors.textPrimary,
-                modifier = Modifier.inkAction().clickable(role = Role.Button) { onAction() }
-                    .semantics { contentDescription = "$action $name" }.minTouch().padding(horizontal = MekaSpace.xs))
+            RemovePill("$action $name", Modifier.inkAction(), label = action, compact = true) { onAction() }
         }
     }
 }

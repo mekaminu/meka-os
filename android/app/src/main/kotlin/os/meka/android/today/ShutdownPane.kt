@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextOverflow
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.wordsTap
 import os.meka.android.designsystem.DotListText
 import androidx.compose.ui.semantics.contentDescription
@@ -699,20 +700,15 @@ private fun FeelingSection(core: MekaCore, modifier: Modifier) {
             if (line != null) ShutCard(Modifier.padding(top = MekaSpace.xs), SHUTDOWN_FEELING_CARD_TAG) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                 undo?.let { u ->
-                    Text(
-                        "Undo", style = MekaType.itemMeta, color = shutLinkInk(),
-                        modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                            .semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD }
-                            .clickable(role = Role.Button) {
-                                haptics.tick()
-                                scope.launch {
-                                    runCatching { u() }
-                                    did = null; undo = null
-                                    picked?.let { f -> offer = runCatching { core.feelingOffer(f) }.getOrNull() }
-                                    held = runCatching { core.alertHoldLine() }.getOrNull()
-                                }
-                            }.minTouch().padding(horizontal = MekaSpace.xs),
-                    )
+                    UndoPill(Modifier.padding(start = MekaSpace.xs).semantics { shutdownGoldInk = ShutdownRules.LINK_IS_GOLD }, ink = shutLinkInk()) {
+                        haptics.tick()
+                        scope.launch {
+                            runCatching { u() }
+                            did = null; undo = null
+                            picked?.let { f -> offer = runCatching { core.feelingOffer(f) }.getOrNull() }
+                            held = runCatching { core.alertHoldLine() }.getOrNull()
+                        }
+                    }
                 }
             } }
         }

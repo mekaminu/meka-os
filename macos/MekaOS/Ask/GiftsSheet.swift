@@ -198,9 +198,8 @@ private struct GiftOccasionView: View {
                 HStack {
                     Text(i.text).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Button("×") { model.removeGiftIdea(i.id) }
-                        .buttonStyle(MekaPressStyle())
-                        .foregroundStyle(palette.textSecondary)
+                    Button("Remove") { model.removeGiftIdea(i.id) }
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .accessibilityLabel("Remove the idea \(i.text)")
                 }
             }

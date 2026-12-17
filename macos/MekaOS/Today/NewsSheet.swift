@@ -89,7 +89,7 @@ struct NewsSheet: View {
                         Button("Undo") {
                             Task { _ = await model.newsFollow(name); unfollowed = nil; followNote = nil }
                         }
-                        .buttonStyle(.borderless).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
+                        .mekaSlimPill(ink(NewsGold.shared.NOTE_IS_GOLD), fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)
@@ -198,7 +198,8 @@ struct NewsSheet: View {
                     .contentTransition(.opacity)
                 Spacer()
                 if marked != nil {
-                    Button("Undo") { model.newsUndoAllRead(); marked = nil }.buttonStyle(.borderless).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
+                    Button("Undo") { model.newsUndoAllRead(); marked = nil }
+                        .mekaSlimPill(ink(NewsGold.shared.NOTE_IS_GOLD), fill: palette.surfaceRaised)
                 } else if place.canMarkAllRead {
                     Button("Mark all read") {
                         Task {
@@ -206,7 +207,7 @@ struct NewsSheet: View {
                             if n > 0 { marked = "Marked \(n) read" }
                         }
                     }
-                    .buttonStyle(.borderless).foregroundStyle(ink(lead == .markAllRead))
+                    .mekaSlimPill(ink(lead == .markAllRead), fill: palette.surfaceRaised)
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .help("Marks every story here read, on both apps (⇧⌘K)")
                 }

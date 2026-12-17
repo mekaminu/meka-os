@@ -63,6 +63,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaPane
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.SmallPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -272,11 +274,10 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
                                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
                                     Text(LoneWordGlue.kept(note), style = MekaType.caption, color = inkOr(NewsGold.NOTE_IS_GOLD), modifier = Modifier.weight(1f))
                                     unfollowed?.let { name ->
-                                        Text("Undo", style = MekaType.captionStrong, color = inkOr(NewsGold.NOTE_IS_GOLD),
-                                            modifier = Modifier.clickable(role = Role.Button) {
-                                                haptics.tick()
-                                                scope.launch { runCatching { core.newsFollow(name) }; unfollowed = null; followNote = null }
-                                            }.semantics { litGold = NewsGold.NOTE_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs))
+                                        UndoPill(Modifier.semantics { litGold = NewsGold.NOTE_IS_GOLD }, ink = inkOr(NewsGold.NOTE_IS_GOLD)) {
+                                            haptics.tick()
+                                            scope.launch { runCatching { core.newsFollow(name) }; unfollowed = null; followNote = null }
+                                        }
                                     }
                                 }
                             }
@@ -396,8 +397,7 @@ private fun UnreadRow(line: String, canMark: Boolean, markIsGold: Boolean, marke
             }
             action?.let { (label, go) ->
                 val gold = if (m != null) NewsGold.NOTE_IS_GOLD else markIsGold
-                Text(label, style = MekaType.itemMeta, color = inkOr(gold),
-                    modifier = Modifier.clickable(role = Role.Button) { go() }.semantics { litGold = gold }.minTouch().padding(horizontal = MekaSpace.xs))
+                SmallPill(label, inkOr(gold), label, Modifier.semantics { litGold = gold }.padding(start = MekaSpace.xs), compact = true) { go() }
             }
         }
     }

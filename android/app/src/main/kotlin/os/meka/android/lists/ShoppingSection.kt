@@ -31,6 +31,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.TickRing
 import os.meka.android.designsystem.TickSize
 import os.meka.android.designsystem.bleedStart
@@ -83,11 +84,7 @@ internal fun LazyListScope.shopping(v: ShoppingView, emptyLine: String?, core: M
         item(key = "sh-got") {
             Row(Modifier.animateItem().fillMaxWidth().padding(start = LIST_CARD_INSET, top = MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Got", Modifier.weight(1f))
-                Text(
-                    "Clear", style = MekaType.caption, color = listInk(ListsGold.LINK_IS_GOLD),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { act { core.clearGotShopping() } }
-                        .semantics { litGold = ListsGold.LINK_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs),
-                )
+                SmallPill("Clear", listInk(ListsGold.LINK_IS_GOLD), "Clear what you got", Modifier.semantics { litGold = ListsGold.LINK_IS_GOLD }, compact = true) { act { core.clearGotShopping() } }
             }
         }
         items(v.got, key = { "sh-${it.id}" }) { s -> ShoppingRow(s, core, act, Modifier.animateItem()) }

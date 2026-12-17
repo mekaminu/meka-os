@@ -120,7 +120,7 @@ struct TomorrowSheet: View {
                                 // Walk-through 2026-11-22: the moved line has an Undo, as the Fold's Undo bar.
                                 if model.tomorrowCanUndo {
                                     Button("Undo") { model.undoTomorrowMove() }
-                                        .buttonStyle(.plain).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                                         .accessibilityIdentifier("tomorrow-undo")
                                 }
                             }

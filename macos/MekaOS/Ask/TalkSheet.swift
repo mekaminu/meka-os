@@ -88,9 +88,7 @@ struct TalkSheet: View {
                                 toggle(s.label)
                                 changedLabel = nil
                             }
-                            .buttonStyle(.plain)
-                            .font(MekaType.itemMeta)
-                            .foregroundStyle(page.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
+                            .mekaSlimPill(page.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                         }
                         .transition(.opacity)
                     }

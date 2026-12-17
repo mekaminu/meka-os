@@ -147,7 +147,8 @@ struct MoneyChatPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     if let u = s.undo {
-                        Button("Undo") { onUndo(u) }.buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        Button("Undo") { onUndo(u) }
+                            .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

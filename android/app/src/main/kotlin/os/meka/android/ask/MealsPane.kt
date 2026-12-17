@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,6 +40,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -152,17 +152,11 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     // Remove's Undo, unfolding under its line while no sheet is open.
                     AnimatedVisibility(removed != null && said == null && !addOpen && rowKey == null, enter = unfold(), exit = fold()) {
                         removed?.let { (id, l) ->
-                            Text(
-                                "Undo", style = MekaType.itemMeta, color = mealsInk(MealsGold.UNDO_IS_GOLD),
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                    .clickable(role = Role.Button) {
-                                        haptics.light()
-                                        removed = null
-                                        scope.launch { runCatching { core.undoRemoveMeal(id) } }
-                                    }
-                                    .semantics { contentDescription = "Undo: $l"; litGold = MealsGold.UNDO_IS_GOLD }
-                                    .minTouch().padding(MekaSpace.xs),
-                            )
+                            UndoPill(Modifier.semantics { litGold = MealsGold.UNDO_IS_GOLD }, "Undo: $l", mealsInk(MealsGold.UNDO_IS_GOLD)) {
+                                haptics.light()
+                                removed = null
+                                scope.launch { runCatching { core.undoRemoveMeal(id) } }
+                            }
                         }
                     }
                 }
@@ -314,10 +308,6 @@ private fun ShoppingSheet(label: String?, line: String, canUndo: Boolean, onAdd:
         Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
     }
     AnimatedVisibility(canUndo, enter = unfold(), exit = fold()) {
-        Text(
-            "Undo", style = MekaType.caption, color = mealsInk(MealsGold.UNDO_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onUndo)
-                .semantics { litGold = MealsGold.UNDO_IS_GOLD }.minTouch(),
-        )
+        UndoPill(Modifier.semantics { litGold = MealsGold.UNDO_IS_GOLD }, ink = mealsInk(MealsGold.UNDO_IS_GOLD), onClick = onUndo)
     }
 }

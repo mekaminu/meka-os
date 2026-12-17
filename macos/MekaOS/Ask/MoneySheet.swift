@@ -1191,7 +1191,7 @@ struct MoneySheet: View {
                 }
                 if let label = sh.settle {
                     Button(label) { Task { said = await model.moneySharedSettle() } }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyMoreGold.shared.LINK_IS_GOLD))
+                        .mekaSlimPill(palette.spendInk(MoneyMoreGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                         .accessibilityLabel("\(label) with \(sh.partner)")
                 }
                 if let l = sh.monthLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
@@ -1438,6 +1438,7 @@ struct MoneySheet: View {
                     Button("Undo") {
                         Task { _ = await model.undoMoneyCategory(token: u); said = nil }
                     }
+                    .mekaSlimPill(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                 }
             }
             Button(MoneyWorthOther.shared.DONE) { worthOtherOpen = false }.keyboardShortcut(.defaultAction)
@@ -2417,7 +2418,7 @@ struct MoneySheet: View {
             Spacer()
             if let u = s.undo {
                 Button("Undo") { Task { _ = await model.undoMoneyCategory(token: u); said = nil } }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD))
+                    .mekaSlimPill(palette.spendInk(SpendingGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
             }
         }
         .transition(.opacity)

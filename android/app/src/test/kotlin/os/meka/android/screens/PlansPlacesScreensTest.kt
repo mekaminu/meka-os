@@ -408,7 +408,7 @@ class PlansPlacesScreensTest {
 
     private fun tap(place: Place, name: String, what: String, matcher: SemanticsMatcher) {
         val node = reach(place, name, matcher and hasClickAction(), "\"$what\" to tap")[0]
-        if (what.startsWith("Remove")) ScreenShots.assertPill(compose, name, what, matcher)
+        if (ScreenShots.isPillAction(what)) ScreenShots.assertPill(compose, name, what, matcher)
         node.performSemanticsAction(SemanticsActions.OnClick)
     }
 

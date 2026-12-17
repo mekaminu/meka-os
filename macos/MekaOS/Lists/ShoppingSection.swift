@@ -43,9 +43,7 @@ struct ShoppingSection: View {
                     .foregroundStyle(palette.textTertiary)
                 Spacer()
                 Button("Clear") { model.clearGotShopping() }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.listInk(ListsGold.shared.LINK_IS_GOLD))
+                    .mekaSlimPill(palette.listInk(ListsGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
             }
             .padding(.leading, MekaSpace.m)
             .padding(.top, MekaSpace.m)

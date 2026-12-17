@@ -188,7 +188,7 @@ struct KidsSheet: View {
                                 else { feeLine = CoreModel.KidSaid(line: KidsRules.shared.FEE_NOTHING_TO_UNDO, refused: true, undo: nil) }
                             }
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                        .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                     }
                 }
                 .contentTransition(.opacity)
@@ -319,9 +319,7 @@ struct KidsSheet: View {
                                 said[kid.name] = nil
                             }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                        .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                     }
                 }
                 .contentTransition(.opacity)
@@ -409,7 +407,7 @@ struct KidsSheet: View {
                             else { feeSaid[name] = CoreModel.KidSaid(line: KidsRules.shared.FEE_NOTHING_TO_UNDO, refused: true, undo: nil) }
                         }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                    .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                 }
             }
             .contentTransition(.opacity)
@@ -469,7 +467,7 @@ struct KidsSheet: View {
                     Button(label) {
                         Task { if let r = await model.kidPocketMoneyPaid(child: name) { moneySaid[name] = r } }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.payIsGold(kid: kid, moneySheet: alone)))
+                    .mekaSlimPill(gold.payIsGold(kid: kid, moneySheet: alone) ? palette.onAccent : palette.textPrimary, fill: gold.payIsGold(kid: kid, moneySheet: alone) ? palette.accent : palette.surfaceRaised)
                     .accessibilityLabel("\(label) to \(name) for this week")
                 }
             }
@@ -486,7 +484,7 @@ struct KidsSheet: View {
                             else { moneySaid[name] = CoreModel.KidSaid(line: KidChoreRules.shared.NOTHING_TO_UNDO, refused: true, undo: nil) }
                         }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                    .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                 }
             }
             .contentTransition(.opacity)

@@ -51,6 +51,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -200,11 +201,10 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = Voi
                         .semantics { liveRegion = LiveRegionMode.Polite })
                     val u = undo
                     if (u != null) {
-                        Text("Undo", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                                haptics.tick()
-                                scope.launch { VoiceNoteStore.restore(context, u); undo = null; line = "Put back" }
-                            }.minTouch().padding(horizontal = MekaSpace.xs))
+                        UndoPill {
+                            haptics.tick()
+                            scope.launch { VoiceNoteStore.restore(context, u); undo = null; line = "Put back" }
+                        }
                     }
                 }
             }

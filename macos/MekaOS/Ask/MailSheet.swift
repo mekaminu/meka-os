@@ -423,9 +423,7 @@ private struct WaitsPanelView: View {
             }
             if canUndo {
                 Button("Undo", action: onUndo)
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.textPrimary)
+                    .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                     .accessibilityLabel("Undo the last chase wait change")
                     .transition(.opacity)
             }
@@ -612,9 +610,7 @@ private struct MailAccountRowView: View {
                     if t.canUndo {
                         let id = t.id
                         Button(MailAutopilotPanelRules.shared.UNDO) { onUndo(id) }
-                            .buttonStyle(MekaPressStyle())
-                            .font(MekaType.itemMeta)
-                            .foregroundStyle(palette.textPrimary)
+                            .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                     }
                 }
                 .padding(.top, MekaSpace.xxs)
@@ -653,17 +649,19 @@ private struct MailAccountRowView: View {
                     // Slice 8b: Approve (the plan is final), Cancel (approved, nothing moved yet), Undo (the clean-up's tidy).
                     if let id = b.approveId {
                         Button(MailBacklogRules.shared.APPROVE) { onApprove(id, true) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta)
-                            .foregroundStyle(approveGold ? palette.accent : palette.textPrimary)
-                            .padding(.top, MekaSpace.xxs).transition(.opacity)
+                            .mekaSlimPill(approveGold ? palette.accent : palette.textPrimary, fill: palette.surface)
+                            .padding(.top, MekaSpace.xxs)
+                            .transition(.opacity)
                     } else if let id = b.cancelId {
                         Button(MailBacklogRules.shared.CANCEL) { onApprove(id, false) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                            .padding(.top, MekaSpace.xxs).transition(.opacity)
+                            .mekaSlimPill(palette.textSecondary, fill: palette.surface)
+                            .padding(.top, MekaSpace.xxs)
+                            .transition(.opacity)
                     } else if let id = b.undoId {
                         Button(MailBacklogRules.shared.UNDO) { onUndo(id) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                            .padding(.top, MekaSpace.xxs).transition(.opacity)
+                            .mekaSlimPill(palette.textPrimary, fill: palette.surface)
+                            .padding(.top, MekaSpace.xxs)
+                            .transition(.opacity)
                     }
                 }
                 .padding(.top, MekaSpace.xs)

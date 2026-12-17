@@ -238,7 +238,7 @@ class ListsScreensTest {
     /** Taps the first node [matcher] finds that answers a tap, scrolling the list to it first. */
     private fun tap(name: String, what: String, matcher: SemanticsMatcher) {
         val node = reach(name, matcher and hasClickAction(), "\"$what\" to tap")[0]
-        if (what.startsWith("Remove")) ScreenShots.assertPill(compose, name, what, matcher)
+        if (ScreenShots.isPillAction(what) || what == "Clear") ScreenShots.assertPill(compose, name, what, matcher)
         node.performSemanticsAction(SemanticsActions.OnClick)
     }
 

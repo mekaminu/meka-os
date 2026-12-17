@@ -102,8 +102,7 @@ struct BalanceSection: View {
                     Task { if await model.balanceUndoCountAs() { countSaid = nil } }
                 }
                 // Walk-through 2026-12-06 A15: Undo in the strong ink; Review's one gold is Save or Done reviewing.
-                .buttonStyle(.plain).font(MekaType.itemMeta)
-                .foregroundStyle(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary)
+                .mekaSlimPill(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
             }
             .transition(.opacity)
         }
@@ -129,7 +128,7 @@ struct BalanceSection: View {
                         Spacer()
                         // Walk-through 2026-12-01 A16: in the page's ink; Review's one gold button is Save or Done reviewing.
                         Button("Forget") { count(c.title, "CLEAR") }
-                            .buttonStyle(.plain).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                            .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                             .accessibilityLabel("Forget how \(c.title) counts")
                     }
                 }

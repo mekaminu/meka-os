@@ -24,6 +24,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.lists.fold
@@ -72,8 +73,7 @@ internal fun DateToDay(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                     if (onUndo != null) {
-                        Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onUndo() }.minTouch().padding(horizontal = MekaSpace.xs))
+                        UndoPill { haptics.tick(); onUndo() }
                     }
                 }
             }

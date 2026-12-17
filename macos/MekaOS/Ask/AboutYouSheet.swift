@@ -179,9 +179,7 @@ struct AboutYouSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let back = s.undo {
                     Button("Undo") { undo(back) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 }
             }
             .contentTransition(.opacity)

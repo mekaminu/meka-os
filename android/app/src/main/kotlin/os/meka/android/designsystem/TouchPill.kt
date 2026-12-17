@@ -97,6 +97,20 @@ fun SmallPill(
 )
 
 /**
+ * The Undo beside the line saying what just changed (week 8, A15): the compact [SmallPill], as tall as the line's Remove.
+ * [ink] is the page's own (gold where Undo is its link, else the strong ink); [spoken] says what it takes back. The app's
+ * undo bar keeps its word: the bar is already the raised shape.
+ */
+@Composable
+fun UndoPill(
+    modifier: Modifier = Modifier,
+    spoken: String? = null,
+    ink: Color = Meka.colors.accent,
+    fill: Color = Meka.colors.surfaceRaised,
+    onClick: () -> Unit,
+) = TouchPill("Undo", fill, ink, modifier, spoken = spoken, pad = MekaSpace.xs, style = MekaType.caption, onClick = onClick)
+
+/**
  * The On/Off pill at the end of a switch row (walk-through 2026-11-02 A9: About you's Watch for requests, Calendars'
  * ON TODAY, Notifications and the call assistant's rows drew it about 20 dp tall). The row is the 48 dp switch; the
  * pill is only its picture, drawn [DonePillSpec.HEIGHT_DP] (32 dp) high like every settings pill, its word centred,

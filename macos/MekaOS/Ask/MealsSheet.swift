@@ -105,9 +105,7 @@ struct MealsSheet: View {
                             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { removed = nil }
                             model.undoRemoveMeal(gone.id)
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                        .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                         .accessibilityLabel("Undo: \(gone.line)")
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                         .task(id: gone) {
@@ -196,9 +194,7 @@ struct MealsSheet: View {
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
                 if model.mealsShoppedCanUndo {
                     Button("Undo") { model.undoMealsShopping() }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(ink(gold.UNDO_IS_GOLD))
+                        .mekaSlimPill(ink(gold.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                         .transition(.opacity)
                 }
             } else if let meal = rules.meal(view: v, key: key) {

@@ -66,6 +66,7 @@ private struct SessionCardView: View {
                 }
                 if card.answered {
                     Button("Undo") { model.undoSession(card.habitId) }
+                        .mekaSlimPill(palette.accent, fill: palette.surface)
                 }
                 // The workout app ("Open Hevy ↗"): its link opens in the app that claims it, else the browser.
                 if let label = card.openLabel, let link = card.appLink, let url = URL(string: link) {

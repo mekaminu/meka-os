@@ -43,6 +43,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.SmallPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -225,13 +227,7 @@ private fun CountAs(balance: BalanceView, said: String?, onCountAs: (String, Str
             l?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(shown(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                    Text(
-                        // Walk-through 2026-12-06 A15: Undo in the strong ink; Review's one gold is Save or Done reviewing.
-                        ReviewPageGold.UNDO, style = MekaType.itemMeta, color = if (ReviewPageGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
-                        modifier = Modifier.semantics { litGold = ReviewPageGold.UNDO_IS_GOLD }
-                            .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClickLabel = "Undo") { onUndo() }
-                            .minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs),
-                    )
+                    UndoPill(Modifier.semantics { litGold = ReviewPageGold.UNDO_IS_GOLD }, ink = if (ReviewPageGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) { onUndo() }
                 }
             }
         }
@@ -293,12 +289,7 @@ private fun Targets(
                         balance.choices.forEach { c ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${c.title} · ${c.label}", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                                Text(
-                                    "Forget", style = MekaType.caption, color = Meka.colors.textPrimary,
-                                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                        .clickable(role = Role.Button, onClickLabel = "Forget how ${c.title} counts") { onCountAs(c.title, "CLEAR") }
-                                        .minTouch().padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xs),
-                                )
+                                SmallPill("Forget", Meka.colors.textPrimary, "Forget how ${c.title} counts", compact = true) { onCountAs(c.title, "CLEAR") }
                             }
                         }
                     }

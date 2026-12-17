@@ -239,6 +239,7 @@ class NewsScreensTest {
     private fun tap(name: String, what: String, matcher: androidx.compose.ui.test.SemanticsMatcher) {
         val nodes = compose.onAllNodes(matcher and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) fail("$name: no $what to tap")
+        if (ScreenShots.isPillAction(what) || what == "Mark all read") ScreenShots.assertPill(compose, name, what, matcher)
         nodes[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
     }

@@ -255,20 +255,26 @@ struct HabitsSheet: View {
                 model.setHabitList(r.id, l)
             } trailing: { EmptyView() }
             let asking = removing == r.id
-            Button(asking ? "Click again to remove \(r.name) and its days" : "Remove habit") {
-                MekaHaptics.tick()
+            HStack(spacing: MekaSpace.xs) {
+                Button(asking ? "Click again" : "Remove habit") {
+                    MekaHaptics.tick()
+                    if asking {
+                        removing = nil
+                        open = nil
+                        model.deleteHabit(r.id)
+                    } else {
+                        removing = r.id
+                    }
+                }
+                .mekaSlimPill(asking ? habitInk(HabitBoardRules.shared.LINK_IS_GOLD) : palette.textSecondary, fill: palette.surfaceRaised)
+                .accessibilityLabel(asking ? "Click again to remove \(r.name) and its days" : "Remove \(r.name)")
+                // What the second click takes, beside the pill (the name can be long, a pill never wraps).
                 if asking {
-                    removing = nil
-                    open = nil
-                    model.deleteHabit(r.id)
-                } else {
-                    removing = r.id
+                    Text("Removes \(r.name) and its days").font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .transition(.opacity)
                 }
             }
-            .buttonStyle(MekaPressStyle())
-            .font(MekaType.itemMeta)
-            .foregroundStyle(asking ? habitInk(HabitBoardRules.shared.LINK_IS_GOLD) : palette.textSecondary)
-            .contentTransition(.opacity)
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: asking)
         }
         .padding(.bottom, MekaSpace.xs)
     }

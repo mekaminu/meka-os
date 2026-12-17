@@ -36,6 +36,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -317,7 +318,7 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
         removed?.let { e ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Removed ${e.label}", style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                TextAction("Undo") { act.undoRemove(e) }
+                UndoPill(spoken = "Undo: Removed ${e.label}", ink = if ("Undo" in ReviewPageGold.INK) Meka.colors.textPrimary else Meka.colors.accent) { act.undoRemove(e) }
             }
         }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {

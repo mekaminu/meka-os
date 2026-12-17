@@ -30,9 +30,7 @@ struct StudyNudgeCard: View {
                         model.undoStudySessionDone(token)
                         gone = []
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(d.line)")
                 }
                 .transition(.opacity)

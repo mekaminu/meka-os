@@ -584,10 +584,7 @@ private struct AskAutoRow: View {
             Text(done.line).font(MekaType.body).foregroundStyle(palette.textSecondary).lineLimit(3)
             Spacer()
             Button("Undo", action: undo)
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
-                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 .accessibilityLabel("Undo: \(done.line)")
         }
         .padding(.horizontal, MekaSpace.m)

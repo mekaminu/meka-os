@@ -46,6 +46,7 @@ struct RenewalsSection: View {
                     Text(CarRules.shared.removedLine(title: removed.title)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                     Spacer(minLength: 0)
                     Button("Undo") { model.undoRemoveCar(removed.id); removedCar = nil }
+                        .mekaSlimPill(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD), fill: palette.surfaceRaised)
                 }
                 .transition(.opacity)
             }
@@ -214,6 +215,7 @@ private struct CarDetails: View {
                     }
                     model.removeCar(carId)
                 }
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
             }
         }
         if last, let addLine { Text(addLine).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
@@ -240,7 +242,7 @@ struct PayLinkField: View {
                     .onChange(of: text) { bad = false }
                 if item.payLink != nil {
                     Button("Remove") { save("") }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD))
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
             }
             Text(line).font(MekaType.caption).foregroundStyle(bad ? palette.critical : palette.textTertiary)

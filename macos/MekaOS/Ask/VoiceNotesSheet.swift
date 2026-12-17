@@ -64,7 +64,7 @@ struct VoiceNotesSheet: View {
                             undo = nil
                             self.line = "Put back"
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

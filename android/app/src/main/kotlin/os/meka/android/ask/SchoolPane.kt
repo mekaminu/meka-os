@@ -38,6 +38,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.SmallPill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -243,15 +244,10 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                 coverDone?.takeIf { it.id == row.id }?.let { done ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Text(done.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
-                        Text(
-                            "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                .clickable(role = Role.Button) {
-                                    haptics.tick()
-                                    scope.launch { runCatching { core.undoSchoolCover(done) }; coverDone = null }
-                                }
-                                .minTouch().padding(MekaSpace.xs),
-                        )
+                        UndoPill {
+                            haptics.tick()
+                            scope.launch { runCatching { core.undoSchoolCover(done) }; coverDone = null }
+                        }
                     }
                 }
                 // Week board item (5) part 4: getting ready for a school date as a task on a day of the Board.
@@ -399,11 +395,7 @@ private fun TermsCard(
                 ) {
                     Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
                     if (undo) {
-                        Text(
-                            "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                .clickable(role = Role.Button, onClick = onUndo).minTouch().padding(MekaSpace.xs),
-                        )
+                        UndoPill(onClick = onUndo)
                     }
                 }
             }

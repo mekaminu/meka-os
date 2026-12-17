@@ -48,6 +48,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -176,17 +177,11 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                    Text(
-                        "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) {
-                                haptics.light()
-                                undoShown = false
-                                scope.launch { runCatching { core.undoTripRemoval(r.token) } }
-                            }
-                            .semantics { contentDescription = "Undo: ${r.line}" }
-                            .minTouch().padding(MekaSpace.xs),
-                    )
+                    UndoPill(spoken = "Undo: ${r.line}") {
+                        haptics.light()
+                        undoShown = false
+                        scope.launch { runCatching { core.undoTripRemoval(r.token) } }
+                    }
                 }
             }
         }
@@ -393,11 +388,7 @@ private fun TripSheetContent(
                         Text(line.lead, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.width(56.dp))
                         Text(line.text, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                     }
-                    Text("×", style = MekaType.body, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) { onRemoveBooking(line.bookingId) }
-                            .semantics { contentDescription = "Remove ${line.text}" }
-                            .minTouch().padding(MekaSpace.xs))
+                    RemovePill("Remove ${line.text}", compact = true) { onRemoveBooking(line.bookingId) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package os.meka.android.ask
 
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.lightCardEdge
 
 import androidx.activity.compose.BackHandler
@@ -359,14 +361,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             Text(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
                                 modifier = Modifier.weight(1f).testTag("trip-suggest-said"))
                             if (!r.refused) {
-                                Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                        .clickable(role = Role.Button) {
-                                            haptics.light(); suggestSaid = null
-                                            scope.launch { runCatching { core.undoTripListsCopy(r.token) }; suggestGone.clear() }
-                                        }
-                                        .semantics { contentDescription = "Undo: ${r.line}" }
-                                        .minTouch().padding(MekaSpace.xs).testTag("trip-suggest-undo"))
+                                UndoPill(Modifier.testTag("trip-suggest-undo"), "Undo: ${r.line}") {
+                                    haptics.light(); suggestSaid = null
+                                    scope.launch { runCatching { core.undoTripListsCopy(r.token) }; suggestGone.clear() }
+                                }
                             }
                         }
                     }
@@ -414,14 +412,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             Text(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
                                 modifier = Modifier.weight(1f).testTag("trip-group-said"))
                             if (r.token.isNotEmpty()) {
-                                Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                        .clickable(role = Role.Button) {
-                                            haptics.light(); groupSaid = null
-                                            scope.launch { runCatching { core.undoTripGroupDelete(tripId, r.token) } }
-                                        }
-                                        .semantics { contentDescription = "Undo: ${r.line}" }
-                                        .minTouch().padding(MekaSpace.xs).testTag("trip-group-undo"))
+                                UndoPill(Modifier.testTag("trip-group-undo"), "Undo: ${r.line}") {
+                                    haptics.light(); groupSaid = null
+                                    scope.launch { runCatching { core.undoTripGroupDelete(tripId, r.token) } }
+                                }
                             }
                         }
                     }
@@ -473,14 +467,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             Text(c.line, style = MekaType.caption, color = if (c.refused) Meka.colors.accent else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                             if (!c.refused) {
-                                Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                        .clickable(role = Role.Button) {
-                                            haptics.light(); copied = null; copying = false
-                                            scope.launch { runCatching { core.undoTripListsCopy(c.token) } }
-                                        }
-                                        .semantics { contentDescription = "Undo: ${c.line}" }
-                                        .minTouch().padding(MekaSpace.xs).testTag("trip-copy-undo"))
+                                UndoPill(Modifier.testTag("trip-copy-undo"), "Undo: ${c.line}") {
+                                    haptics.light(); copied = null; copying = false
+                                    scope.launch { runCatching { core.undoTripListsCopy(c.token) } }
+                                }
                             }
                         }
                     }
@@ -493,14 +483,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                     removed?.let { r ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                            Text("Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                    .clickable(role = Role.Button) {
-                                        haptics.light(); removed = null
-                                        scope.launch { runCatching { core.undoTripItemRemoval(r.token) } }
-                                    }
-                                    .semantics { contentDescription = "Undo: ${r.line}" }
-                                    .minTouch().padding(MekaSpace.xs))
+                            UndoPill(spoken = "Undo: ${r.line}") {
+                                haptics.light(); removed = null
+                                scope.launch { runCatching { core.undoTripItemRemoval(r.token) } }
+                            }
                         }
                     }
                 }
@@ -792,14 +778,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                         modifier = Modifier.testTag("trip-leave-caption"))
                 }
                 if (v.leave.isNotEmpty()) {
-                    Text("Clear", style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) {
-                                haptics.tick()
-                                scope.launch { leaveSaid = runCatching { core.setTripLeave(tripId, "") }.getOrNull() }
-                            }
-                            .semantics { contentDescription = "Clear the leave time" }
-                            .minTouch().padding(MekaSpace.xs))
+                    RemovePill("Clear the leave time", label = "Clear", compact = true) {
+                        haptics.tick()
+                        scope.launch { leaveSaid = runCatching { core.setTripLeave(tripId, "") }.getOrNull() }
+                    }
                 }
             }
         }

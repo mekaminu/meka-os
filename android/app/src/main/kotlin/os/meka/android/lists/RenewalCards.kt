@@ -57,6 +57,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.ask.litGold
 import os.meka.android.designsystem.lightCardEdge
@@ -303,7 +304,7 @@ private fun RenewalEditSheet(item: RenewalItem, core: MekaCore, act: (suspend ()
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(BillRules.linkLine(now, badLink), style = MekaType.caption, color = if (badLink) Meka.colors.critical else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-                                            if (now.payLink != null) Action("Remove") { badLink = false; act { core.setRenewalPayLink(now.id, "") } }
+                                            if (now.payLink != null) RemovePill("Remove the pay link", compact = true) { badLink = false; act { core.setRenewalPayLink(now.id, "") } }
                                         }
                                     }
                                     RenewalEditKey.DUE -> Unit

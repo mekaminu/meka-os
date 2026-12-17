@@ -266,9 +266,7 @@ struct ReadingSheet: View {
                         said = CoreModel.ReadingSaidLine(line: ok ? "Taken back" : "Too late to undo · change it by hand", refused: !ok, undo: nil)
                     }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
             }
         }
         .contentTransition(.opacity)
