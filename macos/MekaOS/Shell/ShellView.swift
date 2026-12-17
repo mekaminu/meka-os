@@ -241,8 +241,9 @@ struct NeedsYouView: View {
     var body: some View {
         let chats = model.triageChats
         let counts = NeedsYouHeaderCounts(decide: decideCount, chats: chats, mail: Int(restMail?.count ?? 0),
-                                          school: Int(schoolMail?.count ?? 0), renewals: model.mailFinds?.rows.count ?? 0,
-                                          scams: Int(model.mailScams?.count ?? 0))
+                                          school: Int(schoolMail?.count ?? 0), renewals: Int(model.mailFinds?.renewalRows ?? 0),
+                                          scams: Int(model.mailScams?.count ?? 0),
+                                          others: Int(model.mailFinds?.otherRows ?? 0))
         let f = facts(chats)
         let present = NeedsYouGroupRules.shared.present(facts: f, filter: filter)
         let open = openGroups
@@ -284,8 +285,10 @@ struct NeedsYouView: View {
     /// One group's box: its head, then (while open) what it holds, fading in on the expand spring.
     @ViewBuilder private func box(_ group: NeedsYouGroup, facts f: NeedsYouGroupFacts, open: Set<NeedsYouGroup>,
                                   chats: [TriageChat]) -> some View {
-        let head = NeedsYouGroupRules.shared.headOf(group: group, facts: f, open: open,
-                                                    msgPage: Int32(msgPage), fyiPage: Int32(fyiPage), mailPage: Int32(mailPage))
+        let plain = NeedsYouGroupRules.shared.headOf(group: group, facts: f, open: open,
+                                                     msgPage: Int32(msgPage), fyiPage: Int32(fyiPage), mailPage: Int32(mailPage))
+        // "Found in your mail" once the box holds more than renewals (a flight for a trip).
+        let head = NeedsYouGroupRules.shared.named(head: plain, card: model.mailFinds)
         VStack(alignment: .leading, spacing: 0) {
             NeedsYouGroupHeadView(head: head, palette: palette) {
                 setOpen(NeedsYouGroupRules.shared.toggle(open: open, group: group))

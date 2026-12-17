@@ -131,10 +131,14 @@ object NeedsYouStackRules {
      * waits, in the order the boxes show it: "Still waiting on you: 2 emails to answer · 1 renewal · 1 possible scam to
      * check". The possible scams are named on their own, so they never read as mail already tidied.
      */
-    fun captionBeside(toAnswer: Int, renewals: Int, scams: Int): String {
+    fun captionBeside(toAnswer: Int, renewals: Int, scams: Int): String = captionBeside(toAnswer, renewals, scams, 0)
+
+    /** With what else his mail offers to add ([others]): "Still waiting on you: 1 to add from your mail". */
+    fun captionBeside(toAnswer: Int, renewals: Int, scams: Int, others: Int): String {
         val parts = buildList {
             if (toAnswer > 0) add(if (toAnswer == 1) "1 email to answer" else "$toAnswer emails to answer")
             if (renewals > 0) add(if (renewals == 1) "1 renewal" else "$renewals renewals")
+            if (others > 0) add("$others to add from your mail")
             if (scams > 0) add(MailScamListRules.headline(scams))
         }
         return if (parts.isEmpty()) EMPTY_CAPTION else "$STILL_WAITING ${parts.joinToString(" · ")}"

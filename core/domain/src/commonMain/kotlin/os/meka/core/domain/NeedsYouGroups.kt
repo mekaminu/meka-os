@@ -332,6 +332,14 @@ object NeedsYouGroupRules {
     /** "Streamly, Music Plus · nothing added until you tap Add". */
     fun renewalsPeek(names: List<String>): String = listOf(names(names, 3), RENEWALS_PEEK).filter { it.isNotEmpty() }.joinToString(" · ")
 
+    /** The box's name when it holds more than renewals (a flight for a trip, a promise, a refund). */
+    const val FINDS_TITLE = "Found in your mail"
+
+    /** [head] of the renewals box, named for what is in it: [FINDS_TITLE] once any of [card]'s rows isn't a renewal. */
+    fun named(head: NeedsYouGroupHead, card: MailFindCard?): NeedsYouGroupHead =
+        if (head.group != NeedsYouGroup.RENEWALS || (card?.otherRows ?: 0) == 0) head
+        else head.copy(title = FINDS_TITLE, spoken = head.spoken.replaceFirst(NeedsYouGroup.RENEWALS.title, FINDS_TITLE))
+
     /** "41 tidied · 12 newsletters · 24 promos · 5 junk & scams" from the tiles. */
     fun tidiedPeek(tiles: List<NeedsYouMailTile>): String {
         // Week 4, A7: the peek adds up like the tiles: what the three parts leave out (receipts, rescues) is "· 1 other".
@@ -425,14 +433,17 @@ object NeedsYouGroupRules {
      * With the possible scams waiting too (walk-through 2026-12-01, A6: the header said "1 mail" while the foot said
      * "1 email to answer · 1 possible scam to check"): "1 mail · 1 possible scam", in the foot's order.
      */
-    fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, school: Int, scams: Int): String {
-        return SchoolNeedsRules.withSchool(subtitleBase(decide, reply, fyi, mail, renewals, scams), school)
-    }
+    fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, school: Int, scams: Int): String =
+        subtitle(decide, reply, fyi, mail, renewals, school, scams, 0)
 
-    private fun subtitleBase(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, scams: Int): String {
+    /** With what else his mail offers to add ([others]: a booking, a promise, a refund): "2 mail · 1 renewal · 1 to add". */
+    fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, school: Int, scams: Int, others: Int): String =
+        SchoolNeedsRules.withSchool(subtitleBase(decide, reply, fyi, mail, renewals, scams, others), school)
+
+    private fun subtitleBase(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, scams: Int, others: Int): String {
         val base = NeedsYouLayoutRules.subtitle(decide, reply, fyi)
         val more = listOfNotNull("$mail mail".takeIf { mail > 0 }, plural(renewals, "renewal", "renewals").takeIf { renewals > 0 },
-            MailScamListRules.short(scams).takeIf { scams > 0 })
+            "$others to add".takeIf { others > 0 }, MailScamListRules.short(scams).takeIf { scams > 0 })
         if (more.isEmpty()) return base
         return (if (base == NeedsYouLayoutRules.ALL_CLEAR) more else listOf(base) + more).joinToString(" · ")
     }

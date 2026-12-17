@@ -652,7 +652,8 @@ internal fun NeedsYouColumn(
     val replyCount = NeedsYouLayoutRules.replyCount(chats)
     val decideCount = approvals.size + looseRequests.size + asks + cards.size
     val mailCount = mailNeeds?.count ?: 0  // the card headline's figure, never just the rows shown
-    val renewalCount = mailFinds?.rows?.size ?: 0  // the Renewals box's own figure
+    val renewalCount = mailFinds?.renewalRows ?: 0  // the Renewals box's own figures: its renewals and the rest (a booking)
+    val toAddCount = mailFinds?.otherRows ?: 0
     val scamCount = mailScams?.count ?: 0  // the possible scams waiting in the tidied box (A9, 2026-11-22)
     fun show(section: NeedsYouSection) = NeedsYouLayoutRules.shows(filter, section) && NeedsYouLayoutRules.inPart(part, section)
     val mailAny = mailNeeds != null || schoolNeeds != null || mailChases != null || mailFinds != null || archived != null || unopened != null || needsMail != null || mailMoment != null || mailMomentSession != null || mailScams != null
@@ -739,8 +740,8 @@ internal fun NeedsYouColumn(
             NeedsYouGroup.MAIL -> NeedsYouGroupRules.head(g, (mailNeeds?.count ?: 0) + (mailChases?.rows?.size ?: 0),
                 NeedsYouGroupRules.mailPeek(mailMoment != null, mailNeeds?.every.orEmpty(), mailChases?.headline),
                 open, mailPg.takeIf { mailMomentSession == null })
-            NeedsYouGroup.RENEWALS -> NeedsYouGroupRules.head(g, mailFinds?.rows?.size ?: 0,
-                NeedsYouGroupRules.renewalsPeek(mailFinds?.rows?.map { it.title }.orEmpty()), open)
+            NeedsYouGroup.RENEWALS -> NeedsYouGroupRules.named(NeedsYouGroupRules.head(g, mailFinds?.rows?.size ?: 0,
+                NeedsYouGroupRules.renewalsPeek(mailFinds?.rows?.map { it.title }.orEmpty()), open), mailFinds)
             NeedsYouGroup.SCAMS -> NeedsYouGroupRules.head(g, mailScams?.count ?: 0,
                 os.meka.core.domain.MailScamListRules.boxPeek(mailScams).orEmpty(), open)
             NeedsYouGroup.TIDIED -> NeedsYouGroupRules.head(g,
@@ -980,8 +981,8 @@ internal fun NeedsYouColumn(
                     verticalAlignment = Alignment.CenterVertically) {
                     BreathingRing(Modifier.padding(end = MekaSpace.m), size = if (compact) 22.dp else 28.dp, check = true)
                     Column {
-                        Text(NeedsYouStackRules.emptyLineBeside(afterWork.toCatchUp, NeedsYouStackRules.waitingElsewhere(mailCount, renewalCount, scamCount)), style = if (compact) MekaType.itemMeta else MekaType.body, color = Meka.colors.textPrimary)
-                        if (!compact) Text(needsShown(NeedsYouStackRules.captionBeside(mailCount, renewalCount, scamCount)), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+                        Text(NeedsYouStackRules.emptyLineBeside(afterWork.toCatchUp, NeedsYouStackRules.waitingElsewhere(mailCount, renewalCount + toAddCount, scamCount)), style = if (compact) MekaType.itemMeta else MekaType.body, color = Meka.colors.textPrimary)
+                        if (!compact) Text(needsShown(NeedsYouStackRules.captionBeside(mailCount, renewalCount, scamCount, toAddCount)), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     }
                 }
             }
@@ -1035,7 +1036,7 @@ internal fun NeedsYouColumn(
                 Column(Modifier.onSizeChanged { headerHeight?.value = it.height }.padding(bottom = MekaSpace.m).appear(rememberAppearance(0, play))) {
                     if (boxed) {
                         // On the open Fold the right column carries Open all / Close all at the page's edge (A27).
-                        NeedsYouHeader(NeedsYouGroupRules.subtitle(decideCount, replyCount, fyiChats.size, mailCount, renewalCount, schoolCount, scamCount),
+                        NeedsYouHeader(NeedsYouGroupRules.subtitle(decideCount, replyCount, fyiChats.size, mailCount, renewalCount, schoolCount, scamCount, toAddCount),
                             presentAll.isNotEmpty() && part != NeedsYouPart.LEFT,
                             onClear = { openGroups = NeedsYouGroupRules.all(openGroups, presentAll) },
                             actionLabel = NeedsYouGroupRules.allLabel(openGroups, presentAll),
@@ -1469,8 +1470,8 @@ internal fun NeedsYouColumn(
                     verticalAlignment = Alignment.CenterVertically) {
                     BreathingRing(Modifier.padding(end = MekaSpace.m), size = if (compact) 22.dp else 28.dp, check = true)
                     Column {
-                        Text(NeedsYouStackRules.emptyLineBeside(afterWork.toCatchUp, NeedsYouStackRules.waitingElsewhere(mailCount, renewalCount, scamCount)), style = if (compact) MekaType.itemMeta else MekaType.body, color = Meka.colors.textPrimary)
-                        if (!compact) Text(needsShown(NeedsYouStackRules.captionBeside(mailCount, renewalCount, scamCount)), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+                        Text(NeedsYouStackRules.emptyLineBeside(afterWork.toCatchUp, NeedsYouStackRules.waitingElsewhere(mailCount, renewalCount + toAddCount, scamCount)), style = if (compact) MekaType.itemMeta else MekaType.body, color = Meka.colors.textPrimary)
+                        if (!compact) Text(needsShown(NeedsYouStackRules.captionBeside(mailCount, renewalCount, scamCount, toAddCount)), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     }
                 }
             }

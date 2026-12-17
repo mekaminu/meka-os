@@ -1307,6 +1307,34 @@ class MailSyncTest {
     }
 
     @Test
+    fun aConfirmedBookingPublishesOneFindPerLegAndNothingInTrips() {
+        val ms = InMemoryMailStore()
+        val ops = InMemoryServerOpStore()
+        val (gmail, _, i) = world(ms, ops = ops)
+        val id = connect(i)
+        i.syncAccount(id)
+        val day = os.meka.core.domain.CivilDate.fromEpochDay(now / 86_400_000L + 30)
+        val back = os.meka.core.domain.CivilDate.fromEpochDay(now / 86_400_000L + 34)
+        fun d(c: os.meka.core.domain.CivilDate) = "${c.year}-${c.month.toString().padStart(2, '0')}-${c.day.toString().padStart(2, '0')}"
+        gmail.mailbox["b1"] = msg("b1", 0, "no-reply@airco.example").copy(
+            subject = "Your booking confirmation ABC123", preview = "Flight BA478 to Barcelona ${d(day)} 07:40. Return flight BA479 ${d(back)} 18:20",
+        )
+        gmail.mailbox["b2"] = msg("b2", 0, "no-reply@airco.example").copy(subject = "Complete your booking", preview = "Flight BA478 ${d(day)}")
+        gmail.nextRound = { MailChanges(fetch = listOf("b1", "b2"), cursor = "h2") }
+        i.syncAccount(id)
+        fun finds() = EntityReader.scanning(ops).entities("home", EntityTypes.MAIL_FIND).values
+            .filter { it[os.meka.core.domain.MailFindFields.KIND] == FieldValue.Text(os.meka.core.domain.MailBookingRules.KIND_BOOKING) }
+        assertEquals(
+            setOf<FieldValue?>(FieldValue.Text("Flight BA478"), FieldValue.Text("Flight BA479")),
+            finds().map { it[os.meka.core.domain.MailFindFields.WHAT] }.toSet(),
+        )
+        assertEquals(0, EntityReader.scanning(ops).entities("home", EntityTypes.TRIP_BOOKING).size)
+        gmail.nextRound = { MailChanges(cursor = "h3") }
+        i.syncAccount(id)
+        assertEquals(2, finds().size)
+    }
+
+    @Test
     fun onlyTheBusinessMailsMoneyBecomesInvoiceFinds() {
         val ms = InMemoryMailStore()
         val ops = InMemoryServerOpStore()

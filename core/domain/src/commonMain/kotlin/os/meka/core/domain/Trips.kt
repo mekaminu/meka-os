@@ -12,8 +12,7 @@ import os.meka.core.sync.fv
  * 07:40") and while it's on ("Barcelona · day 2 of 5 · 18:20 Flight BA479"); the week ahead lists the trip and each
  * booking on its day. Plain, non-AI rules; nothing leaves Meka's synced data.
  *
- * Bookings read from email wait on mail access (Needs Meka #4) and travel documents offline on the Vault; both would
- * write the same entities. Two synced entity types (ADR-008 addendum 2026-10-12): `trip` and `trip_booking`.
+ * Bookings confirmed by email are offered in Needs you ([MailBookingRules]) and, on his tap, write the same entities. Two synced entity types (ADR-008 addendum 2026-10-12): `trip` and `trip_booking`.
  */
 object TripFields {
     /** "Barcelona" (at most [TripRules.MAX_NAME]). */
@@ -205,7 +204,7 @@ object TripRules {
     const val NO_DAY = "Navilife couldn't read a day in that booking. Try \"Flight BA478 Sat 14 Nov 07:40 ref ABC123\"."
     const val NO_TRIP = "Add the trip first, with its dates (\"Barcelona 14–18 Nov\"), then its bookings."
     const val NO_BOOKINGS = "Nothing booked yet. Type each booking above with its day: \"Hotel Arts 14–18 Nov\"."
-    const val NOTE = "Typed by you, times as on your tickets: the way there in UK time, the rest local. Bookings from your email come with mail access."
+    const val NOTE = "Typed by you, times as on your tickets: the way there in UK time, the rest local. Bookings confirmed in your email are offered in Needs you."
 
     private val KINDS: Map<String, BookingKind> = buildMap {
         listOf("flight", "flights", "fly", "flying", "plane").forEach { put(it, BookingKind.FLIGHT) }
@@ -701,10 +700,15 @@ class Trips(
     }
 
     /** Adds a booking checked elsewhere (Ask's card); its id. */
-    fun addBooking(e: BookingEntry): String {
-        val id = newId()
+    fun addBooking(e: BookingEntry, withId: String? = null): String {
+        val id = withId ?: newId()
         replica.commitLocal(EntityTypes.TRIP_BOOKING, id, TripRules.fields(e, nowMs()))
         return id
+    }
+
+    /** Adds a trip checked elsewhere (a stay confirmed by email) under [id]. */
+    fun addTrip(e: TripEntry, id: String) {
+        replica.commitLocal(EntityTypes.TRIP, id, TripRules.fields(e, nowMs()))
     }
 
     /**

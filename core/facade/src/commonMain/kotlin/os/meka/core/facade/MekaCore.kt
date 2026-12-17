@@ -9577,8 +9577,9 @@ class MekaCore(
         val waits = followUpWaits()
         val schoolItems = school.items()
         val years = schoolYears()
-        _mailFinds.value = viewMemo.keep("From your mail finds", listOf(finds, radar, waiting, waits, schoolItems, years, minuteNow(), timeZone())) {
-            os.meka.core.domain.MailRenewalRules.card(finds, radar, nowMs(), ZoneCalendar(timeZone), waiting, waits, schoolItems, years)
+        val tripItems = trips.items()
+        _mailFinds.value = viewMemo.keep("From your mail finds", listOf(finds, radar, waiting, waits, schoolItems, years, tripItems, minuteNow(), timeZone())) {
+            os.meka.core.domain.MailRenewalRules.card(finds, radar, nowMs(), ZoneCalendar(timeZone), waiting, waits, schoolItems, years, tripItems)
         }
     }
 
@@ -9680,6 +9681,7 @@ class MekaCore(
         if (f.kind == os.meka.core.domain.MailFollowUpRules.KIND_FOLLOW_UP) return@onCore addMailFollowUp(f)
         if (f.kind == os.meka.core.domain.SchoolMailRules.KIND_SCHOOL) return@onCore addMailSchool(f, cal)
         if (f.kind == os.meka.core.domain.MailRefundRules.KIND_REFUND) return@onCore closeMailRefund(f, cal)
+        if (f.kind == os.meka.core.domain.MailBookingRules.KIND_BOOKING) return@onCore addMailBooking(f, cal)
         val oid = R.obligationId(id)
         val before = replica.entity(os.meka.core.domain.EntityTypes.OBLIGATION, oid)
         // Slice 3: a renewal added on its own and undone (its item deleted) comes back on this tap.
@@ -9744,6 +9746,32 @@ class MekaCore(
         }
         refresh()
         return F.closedLine(f, w, cal.epochDayOf(nowMs()))
+    }
+
+    /**
+     * Travel mode, bookings from email: **Add** on a confirmed booking — it goes on the trip it falls on (one per find,
+     * so Add on both apps lands on the same booking), or **Start trip** makes the trip a stay is for, with the stay on
+     * it; the find is answered on both apps. Undo takes off what was added and brings the find back. Nothing is booked,
+     * paid or sent.
+     */
+    private fun addMailBooking(f: os.meka.core.domain.MailFind, cal: ZoneCalendar): String {
+        val B = os.meka.core.domain.MailBookingRules
+        val trip = B.tripOf(f, trips.items(), cal.epochDayOf(nowMs()))
+        val started = if (trip == null) B.newTrip(f) ?: return B.GONE else null
+        val tripId = trip?.id ?: B.tripId(f.id)
+        if (started != null) trips.addTrip(started, tripId)
+        val entry = B.entry(f, tripId)
+        val already = trip != null && B.already(trip, entry)
+        val bid = if (already) null else trips.addBooking(entry, withId = B.bookingId(f.id))
+        replica.commitLocal(os.meka.core.domain.EntityTypes.MAIL_FIND, f.id, os.meka.core.domain.MailRenewalRules.stateFields(os.meka.core.domain.MailFindState.ADDED, nowMs()))
+        mailFindUndo = {
+            bid?.let { trips.removeBooking(it) }
+            // The trip goes only when nothing else was put on it meanwhile.
+            if (started != null && trips.items().firstOrNull { it.id == tripId }?.bookings?.isEmpty() == true) trips.remove(tripId)
+            replica.commitLocal(os.meka.core.domain.EntityTypes.MAIL_FIND, f.id, os.meka.core.domain.MailRenewalRules.stateFields(os.meka.core.domain.MailFindState.OPEN, nowMs()))
+        }
+        refresh()
+        return if (already) os.meka.core.domain.TripAskRules.ALREADY else B.addedLine(entry, trip?.name ?: started!!.name, started != null)
     }
 
     /**

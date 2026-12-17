@@ -92,6 +92,9 @@ data class MailFind(
     val schoolChange: String? = null,
     /** School emails first, slice 4c (app-written with the auto mark): the earlier find this change took out or moved, else null. */
     val replacesId: String? = null,
+    /** Travel mode, bookings from email ([MailBookingRules]): [BookingKind.wire] and the booking reference, else null. */
+    val bookingKind: String? = null,
+    val ref: String? = null,
 )
 
 /** The `mail_find` entity's fields (ADR-008 addendum 2026-10-15). */
@@ -152,6 +155,9 @@ object MailFindFields {
     const val SCHOOL_CHANGE = "schoolChange"
     /** School emails first, slice 4c (app-written, once, beside [AUTO_AT]; additive): the find a change took out or moved. */
     const val REPLACES = "replacesId"
+    /** Travel mode, bookings from email (server-written, once; additive): a booking find's kind and reference. */
+    const val BOOKING_KIND = "bookingKind"
+    const val REF = "ref"
 }
 
 data class MailFindRow(
@@ -176,6 +182,8 @@ data class MailFindRow(
     /** The two pills' words: "Add" and "Not needed"; a refund's "Close it" and "Not this one" ([MailRefundRules]). */
     val addLabel: String = MailRenewalRules.ADD,
     val notNeededLabel: String = MailRenewalRules.NOT_NEEDED,
+    /** A renewal or subscription for the radar; false for a booking, promise, refund, school line or no-reply email. */
+    val renewal: Boolean = true,
 )
 
 data class MailFindCard(
@@ -186,7 +194,11 @@ data class MailFindCard(
     /** Soonest first, at most [MailRenewalRules.SHOWN]. */
     val rows: List<MailFindRow>,
     val moreLine: String?,
-)
+) {
+    /** The rows that are renewals and the rest, so Needs you never counts a flight as "1 renewal". */
+    val renewalRows: Int get() = rows.count { it.renewal }
+    val otherRows: Int get() = rows.size - renewalRows
+}
 
 object MailRenewalRules {
     /** Emails this many days back are read each check. */
@@ -430,6 +442,8 @@ object MailRenewalRules {
             unclearDate = f[MailFindFields.UNCLEAR_DATE]?.boolOrNull == true,
             schoolChange = f[MailFindFields.SCHOOL_CHANGE]?.textOrNull?.takeIf { it == SchoolChangeRules.CANCELLED || it == SchoolChangeRules.MOVED },
             replacesId = f[MailFindFields.REPLACES]?.textOrNull?.takeIf { it.isNotBlank() },
+            bookingKind = f[MailFindFields.BOOKING_KIND]?.textOrNull,
+            ref = f[MailFindFields.REF]?.textOrNull?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -514,6 +528,8 @@ object MailRenewalRules {
         schoolItems: List<SchoolItem> = emptyList(),
         /** Slice 4a: the children's school years ([SchoolYearRules.childYears]); null when not known. */
         schoolYears: Set<Int>? = null,
+        /** Travel mode, bookings from email: his trips, so a booking is offered on the one it falls on. */
+        trips: List<TripItem> = emptyList(),
     ): MailFindCard? {
         val today = cal.epochDayOf(nowMs)
         val renewals = finds.filter { f ->
@@ -533,7 +549,8 @@ object MailRenewalRules {
         // A refund promise in the same shop's email is covered while its refund is offered or once he answered it.
         val answeredRefunds = refunds + finds.filter { it.kind == MailRefundRules.KIND_REFUND && it.state != MailFindState.OPEN }
         val promises = promisesAll.filterNot { MailRefundRules.covers(answeredRefunds, it) }
-        val open = (renewals + promises + followUps + school + subs + refunds).sortedWith(compareBy<MailFind> { it.renewDay }.thenBy { it.id })
+        val bookings = finds.filter { MailBookingRules.showable(it, trips, today) }
+        val open = (renewals + promises + followUps + school + subs + refunds + bookings).sortedWith(compareBy<MailFind> { it.renewDay }.thenBy { it.id })
         if (open.isEmpty()) return null
         val rows = open.take(SHOWN).map { f ->
             if (f.kind == MailPromiseRules.KIND_PROMISE) return@map MailPromiseRules.row(f, today)
@@ -542,6 +559,7 @@ object MailRenewalRules {
             if (f.kind == SchoolMailRules.KIND_SCHOOL) return@map SchoolMailRules.row(f, today, SchoolYearRules.otherYear(f, schoolYears))
             if (LifeAuditRules.isSubscription(f)) return@map LifeAuditRules.row(f, today)
             if (f.kind == MailRefundRules.KIND_REFUND) return@map MailRefundRules.row(f, MailRefundRules.match(f, waiting, cal)!!, today)
+            if (f.kind == MailBookingRules.KIND_BOOKING) return@map MailBookingRules.row(f, trips, today)
             val title = title(f)
             val line = line(f, today)
             MailFindRow(
@@ -549,16 +567,22 @@ object MailRenewalRules {
                 business = f.account == MailLabel.BUSINESS.label,
                 spoken = "$title. $line. From your ${f.account} mail.",
             )
+        }.let { all ->
+            val radar = (renewals + subs).map { it.id }.toSet()
+            all.map { it.copy(renewal = it.id in radar) }
         }
         val more = open.size - rows.size
         val others = renewals.size + promises.size + followUps.size + school.size
         val cardTitle = when {
+            bookings.isNotEmpty() -> if (bookings.size == open.size) MailBookingRules.TITLE else "To add from your mail"
             refunds.isNotEmpty() -> if (others + subs.size == 0) MailRefundRules.TITLE else "To add from your mail"
             subs.isEmpty() -> title(renewals.size, promises.size, followUps.size, school.size)
             others == 0 -> LifeAuditRules.TITLE
             else -> "To add from your mail"
         }
         val cardHeadline = when {
+            bookings.isNotEmpty() -> if (bookings.size == open.size) MailBookingRules.headline(bookings.size)
+                else "${open.size} to look at · nothing changes until you tap"
             refunds.isNotEmpty() -> if (others + subs.size == 0) MailRefundRules.headline(refunds.size)
                 else "${others + subs.size} to add · ${MailRefundRules.headline(refunds.size).substringBefore(" · ")} · nothing changes until you tap"
             subs.isEmpty() -> headline(renewals.size, promises.size, followUps.size, school.size, school.count(SchoolMailRules::isAsk))

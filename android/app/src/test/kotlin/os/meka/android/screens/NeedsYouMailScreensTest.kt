@@ -56,6 +56,7 @@ import os.meka.core.domain.NeedsYouGroup
 import os.meka.core.domain.CivilDate
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.MailNeedsRules
+import os.meka.core.domain.MailBookingRules
 import os.meka.core.domain.MailRenewalRules
 import os.meka.core.domain.MailRowAction
 import os.meka.core.domain.MailRowActionRules
@@ -490,6 +491,55 @@ class NeedsYouMailScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverMailByHand() { mailByHand(shoot("cover-dark-mail-by-hand")) }
+
+    /**
+     * Travel mode, bookings from email: a confirmed flight on the trip he typed sits in its box ("Found in your mail",
+     * never "renewals"), counted as "1 to add"; Add puts it on the trip and the box goes.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun coverMailBooking() {
+        val name = "cover-dark-mail-booking"
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val subject = "Your booking confirmation ABC123"
+        val b = MailBookingRules.read("Airline", null, subject, "Flight BA478 to Barcelona Sat 14 Nov 2026 07:40", received).singleOrNull()
+            ?: fail("$name: no flight read from \"$subject\"")
+        val id = MailBookingRules.findId("acc1", b)
+        serverWrite(EntityTypes.MAIL_FIND, id, MailBookingRules.serverFields(b, "Personal", subject, received))
+        val core = MekaCore(
+            householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = Server(SyncService(serverOps)),
+            secureRandom = Random(41), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
+        )
+        context.useCoreForScreens(core)
+        runBlocking {
+            core.tick()
+            core.addTrip("Barcelona 14–18 Nov")
+            if (!core.syncNow()) fail("$name: the stand-in server didn't sync")
+            core.tick()
+        }
+        if (find(core, id) == null) fail("$name: the flight isn't offered on the Barcelona trip")
+        NeedsYouGroupStore.save(context, NeedsYouGroup.entries.toSet())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { NeedsYouRoute(core) }
+            }
+        }
+        turns()
+        compose.waitForIdle()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
+        ScreenShots.assertSensible(compose, name)
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
+        fun showing(t: String) = compose.onAllNodes(ScreenShots.plainText(t, substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty()
+        if (!showing(NeedsYouGroupRules.FINDS_TITLE)) fail("$name: the box isn't named \"${NeedsYouGroupRules.FINDS_TITLE}\"")
+        if (!showing("1 to add") || showing("1 renewal")) fail("$name: the header counts the flight as a renewal")
+        tap(name, MailRenewalRules.ADD, hasContentDescription("Add Flight BA478 to Barcelona"))
+        until { find(core, id) == null }
+        if (find(core, id) != null) fail("$name: Add left the flight in Needs you")
+        val lines = core.tripsView.value.rows.singleOrNull()?.timeline?.flatMap { it.lines }.orEmpty()
+        if (lines.none { "BA478" in it.text }) fail("$name: the flight isn't on the trip")
+    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerMail() { shoot("inner-dark-mail") }

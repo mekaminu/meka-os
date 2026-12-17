@@ -16,12 +16,16 @@ struct NeedsYouHeaderCounts {
     /// Mail chip left the scam out while the foot said it still waited on him), counted as the Fold counts them.
     let renewals: Int
     let scams: Int
+    /// What else his mail offers to add (a booking for a trip, a promise, a refund): "1 to add".
+    let others: Int
 
-    init(decide: Int, chats: [TriageChat], mail: Int, school: Int = 0, renewals: Int = 0, scams: Int = 0) {
+    init(decide: Int, chats: [TriageChat], mail: Int, school: Int = 0, renewals: Int = 0, scams: Int = 0,
+         others: Int = 0) {
         self.decide = decide
         self.school = school
         self.renewals = renewals
         self.scams = scams
+        self.others = others
         reply = Int(NeedsYouLayoutRules.shared.replyCount(chats: chats))
         fyi = NeedsYouLayoutRules.shared.fyi(chats: chats).count
         self.mail = mail
@@ -30,7 +34,7 @@ struct NeedsYouHeaderCounts {
     /// "2 to decide · 4 to reply · 4 FYI · 3 mail · 1 possible scam", or "All clear" (the Fold's header, from the core).
     var subtitle: String {
         NeedsYouGroupRules.shared.subtitle(decide: Int32(decide), reply: Int32(reply), fyi: Int32(fyi), mail: Int32(mail),
-                                           renewals: Int32(renewals), school: Int32(school), scams: Int32(scams))
+                                           renewals: Int32(renewals), school: Int32(school), scams: Int32(scams), others: Int32(others))
     }
 
     /// All · Decide 2 · Reply 4 · FYI 4 · Mail 14 (Mail counts the possible scams to check too).

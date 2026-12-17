@@ -15,6 +15,7 @@ import os.meka.core.domain.MailScamJunkRules
 import os.meka.core.domain.MailReceipt
 import os.meka.core.domain.MailReceiptRules
 import os.meka.core.domain.MoneyBusinessMail
+import os.meka.core.domain.MailBookingRules
 import os.meka.core.domain.MailRefundRules
 import os.meka.core.domain.MailReturnRules
 import os.meka.core.domain.MailBillRules
@@ -870,6 +871,8 @@ class Integrations(
         stage(a, "subscriptions") { subscriptions(a, ms) }
         // Returns and warranties, completeness slice 2: refunds made, to close a refund row on Waiting for (on his tap).
         stage(a, "refunds") { refunds(a, ms) }
+        // Travel mode: confirmed flights, trains, stays and hire cars, offered on the trip they fall on (on his tap).
+        stage(a, "bookings") { bookings(a, ms) }
         // Money slice 13c: the side hustle's money in the Business mail, for Money's SIDE HUSTLE AND TAX (read only).
         stage(a, "businessInvoices") { businessInvoices(a, ms) }
     }
@@ -931,6 +934,38 @@ class Integrations(
             val r = MailRefundRules.read(h.fromName, h.fromAddress, h.subject, previews[h.id] ?: h.preview) ?: continue
             if (r.merchant == null) continue
             writeMail(a, id, MailRefundRules.serverFields(r, account, h.subject, LONDON.epochDayOf(h.receivedAtMs)), EntityTypes.MAIL_FIND)
+        }
+    }
+
+    /**
+     * Travel mode, bookings from email: the emails of the last [MailBookingRules.WINDOW_DAYS] days that the rules didn't
+     * sort as newsletters, promos or junk, and not from one of his own addresses, are read by [MailBookingRules.read]
+     * from the sender, subject and kept preview; each confirmed leg still to come becomes one `mail_find` (kind BOOKING)
+     * under an id from the account and the leg, written once. Nothing reaches Trips here: the apps offer it on the trip
+     * it falls on, and his Add puts it there.
+     */
+    internal fun bookings(a: AccountRow, ms: MailStore) {
+        val nowMs = now()
+        val own = store.accounts(a.householdId).map { it.email.lowercase() }.toSet() + a.email.lowercase()
+        val candidates = ms.messages(a.id).filter { h ->
+            nowMs - h.receivedAtMs <= MailBookingRules.WINDOW_MS && h.receivedAtMs <= nowMs + 60_000L &&
+                (h.fromAddress?.lowercase() ?: "") !in own &&
+                MailSortRules.sort(MailSortFacts(h.fromAddress, h.fromName, h.subject, h.labels, h.listUnsubscribe, h.listId)).sort
+                    .let { it != MailSort.NEWSLETTER && it != MailSort.PROMO && it != MailSort.JUNK }
+        }
+        if (candidates.isEmpty()) return
+        val previews = ms.previews(a.id, candidates.map { it.id })
+        val today = LONDON.epochDayOf(nowMs)
+        val account = MailLabel.of(a.label)?.label ?: "Mail"
+        val mirror = store.transaction { store.mirror(a.householdId, a.id) }
+        val written = mutableSetOf<String>()
+        for (h in candidates.sortedBy { it.receivedAtMs }) {
+            val day = LONDON.epochDayOf(h.receivedAtMs)
+            for (b in MailBookingRules.read(h.fromName, h.fromAddress, h.subject, previews[h.id] ?: h.preview, day)) {
+                val id = MailBookingRules.findId(a.id, b)
+                if ((b.endDay ?: b.day) < today || mirror.containsKey(id) || !written.add(id)) continue
+                writeMail(a, id, MailBookingRules.serverFields(b, account, h.subject, day), EntityTypes.MAIL_FIND)
+            }
         }
     }
 
