@@ -1118,7 +1118,8 @@ object ScreenShots {
         compose.onAllNodes(label, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
             val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-            if (laid.any { it.hasVisualOverflow }) fail("$name: \"$what\" is cut short: its pill has no room")
+            // One line always: the word needs its whole width (hasVisualOverflow also says yes to words that fit here).
+            if (laid.any { it.multiParagraph.intrinsics.maxIntrinsicWidth > n.size.width + 1f }) fail("$name: \"$what\" is cut short: its pill has no room")
         }
     }
 
