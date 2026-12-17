@@ -30,6 +30,7 @@ import os.meka.core.domain.SchoolMailRules
 import os.meka.core.domain.LifeAuditRules
 import os.meka.core.domain.MailFollowUpRules
 import os.meka.core.domain.MailSentFacts
+import os.meka.core.domain.MailFind
 import os.meka.core.domain.MailFindFields
 import os.meka.core.domain.ParcelRules
 import os.meka.core.domain.MailWarrantyRules
