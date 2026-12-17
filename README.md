@@ -546,6 +546,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/routines/cover-dark-empty.png](docs/screens/fold/routines/cover-dark-empty.png)
 - [fold/routines/cover-dark-ideas.png](docs/screens/fold/routines/cover-dark-ideas.png)
 - [fold/routines/cover-dark-last-time.png](docs/screens/fold/routines/cover-dark-last-time.png)
+- [fold/routines/cover-dark-list-running.png](docs/screens/fold/routines/cover-dark-list-running.png)
+- [fold/routines/cover-dark-many-info.png](docs/screens/fold/routines/cover-dark-many-info.png)
 - [fold/routines/cover-dark-many.png](docs/screens/fold/routines/cover-dark-many.png)
 - [fold/routines/cover-dark-new-empty.png](docs/screens/fold/routines/cover-dark-new-empty.png)
 - [fold/routines/cover-dark-new-list.png](docs/screens/fold/routines/cover-dark-new-list.png)
