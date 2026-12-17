@@ -68,7 +68,7 @@ object Transcripts {
     /** One more recording ended as [outcome]: "words", "silence" or why it couldn't be heard. Never a word of it. */
     fun tally(outcome: String) {
         val key = outcome.replace(Regex("[^A-Za-z0-9 .,:'-]"), " ").trim().take(90)
-        if (outcomes.size < 20 || key in outcomes) outcomes.merge(key, 1, Int::plus)
+        if (outcomes.size < 20 || outcomes.containsKey(key)) outcomes.merge(key, 1, Int::plus)
     }
 
     /** "transcribed since start: 2 words, 9 silence"; null before the first. */
