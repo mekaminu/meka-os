@@ -1464,6 +1464,7 @@ fun main(args: Array<String>) {
             }
             val voice = voiceFromEnv(opStore, PostgresDeviceRegistry(ds), push, speech, ai, numberLookup, ds)
             voice?.let { startRecordingSweep(it.assistant) }
+            voice?.let { startLeftMessages(it) }
             voice?.let { startCallClipsWarm(it) }
             voice?.booking?.let { startBookingCaller(it) }
             // The call assistant's low-balance guard: the phone service's credit, read a few times a day.
@@ -1538,7 +1539,7 @@ fun main(args: Array<String>) {
                         spam = { hh -> (numberLookup?.report(hh) ?: "off · the server has no Brave secret set") + (liveFacts?.let { " · " + it.report() } ?: "") },
                         kms = { os.meka.backend.integrations.KmsMeter.reportLine() },
                         fuel = { fuelFinder?.report() ?: "off · the server has no Fuel Finder secret set" },
-                        loops = { listOfNotNull(integrations?.slowAccounts(), LoopBoard.shared.report()).joinToString(" · ") },
+                        loops = { listOfNotNull(integrations?.slowAccounts(), LoopBoard.shared.report(), voice?.assistant?.leftReport()).joinToString(" · ") },
                         face = { faceFiles?.report() ?: "off · the server has no blob bucket set" }),
                     approvals = approvalsFromEnv(opStore, onWritten = { hh -> push?.serverChanged(hh) }),
                     recovery = Recovery(PostgresRecoveryKeyStore(ds), PostgresDeviceRegistry(ds), verifier),
@@ -1702,6 +1703,7 @@ fun voiceFromEnv(
         // The assistant talks to them (2026-10-17): the caller's number's web reputation while they say who they are.
         reputation = numberLookup?.let { lookup -> { hh, number, waitMs -> lookup.reputation(hh, number, waitMs) } },
         liveLine = liveCalls?.line,
+        heldMessages = { hh -> opStore.latestFields(hh, EntityTypes.HELD_MESSAGE) },
     )
     // Callers hear a chosen Google voice (natural voice, slice 3): its lines made once, on Google's meter.
     val clips = speech?.let { sp -> CallClips(synth = { text, v -> sp.callClip(text, v) }, store = recordings) }

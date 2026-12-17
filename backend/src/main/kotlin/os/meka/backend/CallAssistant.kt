@@ -229,6 +229,9 @@ object VoiceStep {
     fun path(provider: String, step: String) = "/v1/voice/$provider/$step"
 }
 
+/** A caller's message still at the phone service: its call, its recording, and whether it is [ready] to fetch. */
+data class LeftRecording(val callId: String, val recording: String, val ready: Boolean)
+
 /** A phone service the assistant answers through (ADR-009). Twilio first; a fake in tests. */
 interface VoiceProvider {
     val id: String
@@ -259,6 +262,12 @@ interface VoiceProvider {
      * null when it can't be had. Never larger than [VoiceRecordingRules.MAX_BYTES].
      */
     fun fetchRecording(recording: String): ByteArray? = null
+
+    /**
+     * The callers' messages still held by the phone service, recorded since [sinceMs] (short messages): the way to a
+     * message whose transcription callback never came. Null when the service couldn't be asked (or can't list them).
+     */
+    fun leftRecordings(sinceMs: Long): List<LeftRecording>? = null
 
     /**
      * Recordings with both voices: starts recording the call [callId] now, each side on its own channel, its end
@@ -484,6 +493,8 @@ class CallAssistant(
     private val reputation: ((householdId: String, number: String, waitMs: Long) -> NumberReputation?)? = null,
     /** Obi on calls, slice 1: whether a call goes live and its tickets; null keeps every call on the script. */
     private val liveLine: LiveCallLine? = null,
+    /** Every held message's current fields, by id (short messages, [settleLeft]); none finds nothing left over. */
+    private val heldMessages: (householdId: String) -> Map<String, Map<String, FieldValue>> = { emptyMap() },
 ) {
     private val clock = HlcClock(Integrations.SERVER_DEVICE, now)
 
@@ -566,6 +577,7 @@ class CallAssistant(
                     (intro?.let { mapOf(HeldMessageFields.INTRO to it.fv()) } ?: emptyMap()) +
                     (card?.let { bookingFields(it.id, it.business) } ?: emptyMap())
                 if (write(hh, id, values)) {
+                    if (awaiting.size < 500) awaiting[id] = now()
                     card?.let { linkCard(hh, id, it.id) }
                     runCatching { onWritten(hh) }
                 }
@@ -848,10 +860,85 @@ class CallAssistant(
         val id = CallAssistantRules.heldId(provider.id, event.callId)
         // A retried callback finds the words already settled: no second job.
         if (settled(hh, id)) return
-        val better = if (kept && !gone(hh, id)) {
-            VoiceRecordingRules.key(hh, id)?.let { key -> runCatching { transcriber?.transcribe(key) }.getOrNull() }
-        } else null
-        settle(hh, id, CallAssistantRules.transcript(better) ?: event.text)
+        // Already being heard (a late callback and [settleLeft] at once): one job, or each would delete the other's words.
+        if (!hearing.add(id)) return
+        try {
+            val better = if (kept && !gone(hh, id)) {
+                VoiceRecordingRules.key(hh, id)?.let { key -> runCatching { transcriber?.transcribe(key) }.getOrNull() }
+            } else null
+            settle(hh, id, CallAssistantRules.transcript(better) ?: event.text)
+        } finally {
+            hearing.remove(id)
+        }
+    }
+
+    /** The messages Amazon Transcribe is hearing right now, by held id. */
+    private val hearing: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Messages just taken, by held id, and when: [settleDue] looks at them once their callback is late. Memory only. */
+    private val awaiting = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val settling = java.util.concurrent.locks.ReentrantLock()
+    @Volatile private var leftLine: String? = null
+
+    /** Whether a message taken a few minutes ago may still be waiting for its words; cheap, asked every minute. */
+    fun settleDue(): Boolean = awaiting.values.any { now() - it >= LeftMessageRules.CALLBACK_MS }
+
+    /** The last look for left-over messages, counts only, for the publish job's notice; null before one found any. */
+    fun leftReport(): String? = leftLine
+
+    /**
+     * Short messages (2026-12-17): the phone service sends no transcription callback for a message of a few seconds,
+     * so its words and recording never came and it stayed blank. Every message still waiting after
+     * [LeftMessageRules.CALLBACK_MS] is looked for among the recordings the service still holds and finished as its
+     * callback would have: kept, transcribed, then deleted there. One the service has no recording of is marked "no
+     * words came through" after [LeftMessageRules.LOST_MS]. A recording that couldn't be fetched is tried again next
+     * time; one that is neither kept nor gave words is left with the service, so nothing is lost. Returns how many
+     * messages were finished.
+     */
+    fun settleLeft(provider: VoiceProvider): Int {
+        if (!settling.tryLock()) return 0
+        try {
+            val hh = household() ?: return 0
+            val at = now()
+            // Answered since, or old enough for the hourly look alone.
+            awaiting.entries.removeIf { at - it.value > LeftMessageRules.LOST_MS || settled(hh, it.key) }
+            val waiting = LeftMessageRules.waiting(heldMessages(hh), at).filterKeys { !settled(hh, it) }
+            if (waiting.isEmpty()) return 0
+            val left = provider.leftRecordings(waiting.values.min() - LeftMessageRules.CLOCK_MS) ?: run {
+                leftLine = "short messages: ${waiting.size} waiting, the phone service couldn't be asked"
+                return 0
+            }
+            val byId = left.associateBy { CallAssistantRules.heldId(provider.id, it.callId) }
+            var done = 0
+            var words = 0
+            for ((id, takenAt) in waiting) {
+                val found = byId[id]
+                if (found == null) {
+                    if (at - takenAt >= LeftMessageRules.LOST_MS) {
+                        settle(hh, id, null)
+                        if (settled(hh, id)) done++
+                    }
+                    continue
+                }
+                if (!found.ready || id in hearing) continue
+                val event = VoiceEvent.Transcribed(found.callId, null, found.recording)
+                val dismissed = gone(hh, id)
+                val held = runCatching { keepRecording(provider, event) }.getOrDefault(false)
+                // Couldn't be fetched just now: next time (unless there is nowhere to hold it, so there never will be).
+                if (!held && !dismissed && recordings != null && (transcriber != null || keepDays(hh) > 0)) continue
+                if (transcribesLater(event)) transcribeKept(provider, event, held) else settle(hh, id, null)
+                releaseUnkept(provider, event)
+                if (settled(hh, id)) done++
+                val gaveWords = ops.find(hh, opId(id, HeldMessageFields.TEXT)) != null
+                if (gaveWords) words++
+                val kept = fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)
+                if (kept || gaveWords || dismissed) runCatching { provider.deleteRecording(found.recording) }
+            }
+            leftLine = "short messages: ${waiting.size} waiting, $done finished, $words with words, ${waiting.keys.count { it in byId }} at the phone service"
+            return done
+        } finally {
+            settling.unlock()
+        }
     }
 
     /** Writes a message's words (or that none came through) once; nothing for one Meka already dismissed. */
@@ -941,7 +1028,9 @@ class CallAssistant(
         if (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)) return true
         // "Don't keep": held only while Amazon Transcribe hears it ([releaseUnkept] deletes it after); without
         // Transcribe there's nothing to hold it for.
-        val keep = keepDays(hh) > 0
+        // A message found long after the call ([settleLeft]) is past its days: heard for its words, never offered.
+        val takenAt = (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AT) as? FieldValue.Int64)?.value
+        val keep = keepDays(hh).let { days -> days > 0 && (takenAt == null || now() - takenAt < VoiceRecordingRules.keepMs(days)) }
         if (!keep && transcriber == null) return false
         val audio = provider.fetchRecording(recording)?.takeIf { it.isNotEmpty() && it.size <= VoiceRecordingRules.MAX_BYTES } ?: return false
         store.put(key, audio)
@@ -989,15 +1078,14 @@ class CallAssistant(
     }
 
     /**
-     * After [transcribeKept]: with "Don't keep" ([keepDays] 0), the recording held for Transcribe is deleted now (and
-     * any transcript left beside it). Nothing happens for a kept one.
+     * After [transcribeKept]: a recording held only for Transcribe ("Don't keep", or a message past its days) is
+     * deleted now (and any transcript left beside it). Nothing happens for a kept one.
      */
     fun releaseUnkept(provider: VoiceProvider, event: VoiceEvent.Transcribed) {
         val store = recordings ?: return
         val hh = household() ?: return
-        if (keepDays(hh) > 0) return
         val id = CallAssistantRules.heldId(provider.id, event.callId)
-        if (fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)) return
+        if (id in hearing || fields.latest(hh, EntityTypes.HELD_MESSAGE, id, HeldMessageFields.AUDIO) == FieldValue.Bool(true)) return
         VoiceRecordingRules.key(hh, id)?.let { key ->
             runCatching { store.delete(key) }
             runCatching { store.delete(Transcripts.outputKey(key)) }
@@ -1146,6 +1234,27 @@ class CallAssistant(
         const val INTRO_KEEP_MS = 10 * 60_000L
 
         fun opId(heldId: String, field: String) = "srvvoice$heldId${field.lowercase().filter(Char::isLetterOrDigit)}"
+    }
+}
+
+/**
+ * Short messages: looks for messages whose transcription callback never came ([CallAssistant.settleLeft]) a few minutes
+ * after one is taken, and hourly for any a restart left behind.
+ */
+fun startLeftMessages(voice: VoiceRoutes, everyMs: Long = 60 * 60_000L) {
+    Thread.ofPlatform().daemon().name("left-messages").start {
+        Thread.sleep(45_000)
+        var last: Long? = null
+        while (true) {
+            val at = System.currentTimeMillis()
+            if (last == null || at - last >= everyMs || runCatching { voice.assistant.settleDue() }.getOrDefault(false)) {
+                runCatching { LoopBoard.shared.turn("short messages") { voice.providers.values.sumOf { voice.assistant.settleLeft(it) } } }
+                    .onSuccess { n -> if (n > 0) System.err.println("left messages finished: $n") }
+                    .onFailure { System.err.println("left messages failed: ${it::class.simpleName}") } // no identifiers
+                last = at
+            }
+            Thread.sleep(60_000)
+        }
     }
 }
 
@@ -1346,6 +1455,39 @@ class TwilioVoice(
         return status == 204 || status == 404 // 404: already gone
     }
 
+    /**
+     * The account's recordings list (`Recordings.json?DateCreated>=…`, a page at a time): only callers' own messages
+     * (`RecordVerb`), never a live or booking call's. Null when any page couldn't be read; only the status is logged.
+     */
+    override fun leftRecordings(sinceMs: Long): List<LeftRecording>? {
+        val sid = accountSid()?.trim()?.takeIf { accountSidPattern.matches(it) } ?: return null
+        val token = authToken()?.takeIf { it.isNotBlank() } ?: return null
+        val headers = mapOf("Authorization" to "Basic " + Base64.getEncoder().encodeToString("$sid:$token".toByteArray(Charsets.UTF_8)))
+        val path = "/2010-04-01/Accounts/$sid/Recordings.json"
+        val since = java.time.Instant.ofEpochMilli(sinceMs).atOffset(java.time.ZoneOffset.UTC).toLocalDate()
+        var next: String? = "$path?DateCreated%3E=$since&PageSize=200"
+        val out = mutableListOf<LeftRecording>()
+        repeat(MAX_RECORDING_PAGES) {
+            val page = next ?: return out
+            val r = runCatching { get("https://api.twilio.com$page", headers) }
+                .getOrElse { System.err.println("left messages: couldn't reach the phone service (${it::class.simpleName})"); return null }
+            if (r.status != 200) { System.err.println("left messages: the phone service wouldn't list them (${r.status})"); return null }
+            val body = runCatching { Json.parseToJsonElement(r.body.decodeToString()).jsonObject }.getOrNull() ?: return null
+            val rows = body["recordings"] as? kotlinx.serialization.json.JsonArray ?: return null
+            for (row in rows) {
+                val o = row as? kotlinx.serialization.json.JsonObject ?: continue
+                fun text(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+                if (text("source") != "RecordVerb") continue
+                val call = text("call_sid")?.takeIf { callSid.matches(it) } ?: continue
+                val rec = text("sid")?.takeIf { recordingSid.matches(it) } ?: continue
+                out += LeftRecording(call, rec, ready = text("status") == "completed")
+            }
+            // Only ever this account's own list, with its credentials.
+            next = (body["next_page_uri"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.startsWith("$path?") }
+        }
+        return out
+    }
+
     override fun creditConfigured(): Boolean =
         accountSid()?.trim()?.let { accountSidPattern.matches(it) } == true && !authToken().isNullOrBlank()
 
@@ -1423,6 +1565,8 @@ class TwilioVoice(
         val NEURAL_VOICES = setOf("Amy", "Emma", "Brian", "Arthur")
         /** Those Twilio also offers on Polly's generative engine (`Polly.<Name>-Generative`). */
         val GENERATIVE_VOICES = setOf("Amy")
+        /** At most this many pages of 200: far more than a month of messages. */
+        const val MAX_RECORDING_PAGES = 10
         private val recordingSid = Regex("^RE[0-9a-fA-F]{32}$")
         private val callSid = Regex("^CA[0-9a-fA-F]{32}$")
         private val accountSidPattern = Regex("^AC[0-9a-fA-F]{32}$")

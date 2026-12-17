@@ -214,6 +214,35 @@ object CallAssistantRules {
 }
 
 /**
+ * Short messages (found 2026-12-17): the phone service never reports back on a message of a few seconds, so the server
+ * looks for those itself. Which held messages still wait for their words, and how long each step allows.
+ */
+object LeftMessageRules {
+    /** A message's callback normally comes within a minute or two; after this it is looked for. */
+    const val CALLBACK_MS = 4 * 60_000L
+    /** With no recording at the phone service by now there are no words to come. */
+    const val LOST_MS = 60 * 60_000L
+    /** Messages older than this are left as they are. */
+    const val LOOK_BACK_MS = 30L * 24 * 60 * 60_000L
+    /** Room for the two services' clocks when asking for recordings since a message. */
+    const val CLOCK_MS = 60 * 60_000L
+
+    /**
+     * The voice messages the assistant took that have neither words nor "no words came through", by id with when they
+     * were taken, newest first. One whose words went with an older app's Done is finished and never looked for.
+     */
+    fun waiting(held: Map<String, Map<String, FieldValue>>, nowMs: Long): Map<String, Long> = held.entries.mapNotNull { (id, f) ->
+        fun text(k: String) = (f[k] as? FieldValue.Text)?.value
+        fun on(k: String) = (f[k] as? FieldValue.Bool)?.value == true
+        if (text(HeldMessageFields.KIND) != CaptureKind.VOICE_MESSAGE.name || text(HeldMessageFields.APP) != CaptureApp.PHONE.name) return@mapNotNull null
+        if (text(HeldMessageFields.TEXT) != null || on(HeldMessageFields.NO_TRANSCRIPT)) return@mapNotNull null
+        if (on(HeldMessageFields.CLEARED) && !on(HeldMessageFields.KEPT_ON_DONE)) return@mapNotNull null
+        val at = (f[HeldMessageFields.AT] as? FieldValue.Int64)?.value ?: return@mapNotNull null
+        (id to at).takeIf { nowMs - at in CALLBACK_MS..LOOK_BACK_MS }
+    }.sortedByDescending { it.second }.toMap()
+}
+
+/**
  * Callers' recordings (call assistant polish 8c, Meka 2026-10-09: "can I not listen to it?"). Once the phone service
  * has transcribed a voice message, MEKA's server fetches the recording, keeps it encrypted in MEKA's own private
  * bucket (SSE-KMS with MEKA's key, no public address) and deletes the phone service's copy; then it writes
