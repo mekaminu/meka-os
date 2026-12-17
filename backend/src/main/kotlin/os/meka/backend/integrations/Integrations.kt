@@ -15,7 +15,9 @@ import os.meka.core.domain.MailScamJunkRules
 import os.meka.core.domain.MailReceipt
 import os.meka.core.domain.MailReceiptRules
 import os.meka.core.domain.MoneyBusinessMail
+import os.meka.core.domain.MailBookingCancel
 import os.meka.core.domain.MailBookingRules
+import os.meka.core.domain.MailBookingWhole
 import os.meka.core.domain.MailRefundRules
 import os.meka.core.domain.MailReturnRules
 import os.meka.core.domain.MailBillRules
@@ -872,6 +874,8 @@ class Integrations(
         // Returns and warranties, completeness slice 2: refunds made, to close a refund row on Waiting for (on his tap).
         stage(a, "refunds") { refunds(a, ms) }
         // Travel mode: confirmed flights, trains, stays and hire cars, offered on the trip they fall on (on his tap).
+        // Slice 2: a confirmation (or cancellation) whose subject and preview don't say enough is read whole first, once.
+        stage(a, "bookingBodies") { bookingBodies(a, m, token, ms) }
         stage(a, "bookings") { bookings(a, ms) }
         // Money slice 13c: the side hustle's money in the Business mail, for Money's SIDE HUSTLE AND TAX (read only).
         stage(a, "businessInvoices") { businessInvoices(a, ms) }
@@ -937,35 +941,96 @@ class Integrations(
         }
     }
 
-    /**
-     * Travel mode, bookings from email: the emails of the last [MailBookingRules.WINDOW_DAYS] days that the rules didn't
-     * sort as newsletters, promos or junk, and not from one of his own addresses, are read by [MailBookingRules.read]
-     * from the sender, subject and kept preview; each confirmed leg still to come becomes one `mail_find` (kind BOOKING)
-     * under an id from the account and the leg, written once. Nothing reaches Trips here: the apps offer it on the trip
-     * it falls on, and his Add puts it there.
-     */
-    internal fun bookings(a: AccountRow, ms: MailStore) {
+    /** The emails bookings are read from: the last [MailBookingRules.WINDOW_DAYS] days, no newsletters, promos, junk or his own. */
+    private fun bookingMail(a: AccountRow, ms: MailStore): List<MailHeader> {
         val nowMs = now()
         val own = store.accounts(a.householdId).map { it.email.lowercase() }.toSet() + a.email.lowercase()
-        val candidates = ms.messages(a.id).filter { h ->
+        return ms.messages(a.id).filter { h ->
             nowMs - h.receivedAtMs <= MailBookingRules.WINDOW_MS && h.receivedAtMs <= nowMs + 60_000L &&
                 (h.fromAddress?.lowercase() ?: "") !in own &&
                 MailSortRules.sort(MailSortFacts(h.fromAddress, h.fromName, h.subject, h.labels, h.listUnsubscribe, h.listId)).sort
                     .let { it != MailSort.NEWSLETTER && it != MailSort.PROMO && it != MailSort.JUNK }
         }
+    }
+
+    /** Travel mode, bookings from email, slice 2: what each email read whole said, in memory only, never its text. */
+    private val bookingRead = java.util.concurrent.ConcurrentHashMap<String, MailBookingWhole>()
+
+    /**
+     * Travel mode, bookings from email, slice 2: a confirmation whose subject and preview name no day, or a cancellation
+     * that doesn't say which booking ([MailBookingRules.needsWhole]), is read whole once from the provider, newest first, at
+     * most [MailBookingRules.PER_CHECK] a check. Only what [MailBookingRules.readWhole] takes from it is kept, in memory; the
+     * text is never kept, logged or given to the AI, and nothing in it is followed. After a restart it is read again (a
+     * find already written is never written twice). A refusal ends this check's reading.
+     */
+    internal fun bookingBodies(a: AccountRow, m: MailProvider, token: String, ms: MailStore) {
+        if (bookingRead.size > 5_000) bookingRead.clear()
+        val unread = bookingMail(a, ms).filter { !bookingRead.containsKey(bodyKey(a.id, it.id)) }
+        if (unread.isEmpty()) return
+        val previews = ms.previews(a.id, unread.map { it.id })
+        val due = unread.filter { h ->
+            MailBookingRules.needsWhole(h.fromName, h.fromAddress, h.subject, previews[h.id] ?: h.preview, LONDON.epochDayOf(h.receivedAtMs))
+        }.sortedByDescending { it.receivedAtMs }.take(MailBookingRules.PER_CHECK)
+        for (h in due) {
+            val facts: os.meka.core.domain.MailMessageFacts? = try {
+                m.message(token, h.id)
+            } catch (e: ReconnectRequired) {
+                throw e
+            } catch (e: Exception) {
+                break
+            }
+            // Gone from the mailbox: nothing to read, and not asked for again.
+            bookingRead[bodyKey(a.id, h.id)] = if (facts == null) MailBookingWhole(emptyList(), null) else MailBookingRules.readWhole(
+                h.fromName, h.fromAddress, h.subject, previews[h.id] ?: h.preview, SchoolBodyRules.plain(facts), LONDON.epochDayOf(h.receivedAtMs),
+            )
+        }
+    }
+
+    /**
+     * Travel mode, bookings from email: each of [bookingMail]'s emails is read by [MailBookingRules.read] from the sender,
+     * subject and kept preview (else what [bookingBodies] read); each confirmed leg still to come becomes one `mail_find`
+     * (kind BOOKING) under an id from the account and the leg, written once. Slice 2: a later email in the same account
+     * that cancels it ([MailBookingRules.cancels]) marks the find, so the apps stop offering it; a confirmation after that
+     * takes the mark off. Nothing reaches Trips here, and a booking he has already added stays on its trip: the apps offer
+     * it on the trip it falls on, and his Add puts it there.
+     */
+    internal fun bookings(a: AccountRow, ms: MailStore) {
+        val candidates = bookingMail(a, ms)
         if (candidates.isEmpty()) return
         val previews = ms.previews(a.id, candidates.map { it.id })
-        val today = LONDON.epochDayOf(nowMs)
+        val today = LONDON.epochDayOf(now())
         val account = MailLabel.of(a.label)?.label ?: "Mail"
         val mirror = store.transaction { store.mirror(a.householdId, a.id) }
-        val written = mutableSetOf<String>()
+        val fresh = linkedMapOf<String, Map<String, FieldValue>>()
+        val confirmedAt = mutableMapOf<String, Long>()
+        val cancels = mutableListOf<Pair<Long, MailBookingCancel>>()
         for (h in candidates.sortedBy { it.receivedAtMs }) {
             val day = LONDON.epochDayOf(h.receivedAtMs)
-            for (b in MailBookingRules.read(h.fromName, h.fromAddress, h.subject, previews[h.id] ?: h.preview, day)) {
+            val preview = previews[h.id] ?: h.preview
+            val whole = bookingRead[bodyKey(a.id, h.id)]
+            (whole?.cancel ?: MailBookingRules.cancelled(h.fromName, h.fromAddress, h.subject, preview, day))?.let { cancels += h.receivedAtMs to it }
+            for (b in MailBookingRules.read(h.fromName, h.fromAddress, h.subject, preview, day).ifEmpty { whole?.legs.orEmpty() }) {
                 val id = MailBookingRules.findId(a.id, b)
-                if ((b.endDay ?: b.day) < today || mirror.containsKey(id) || !written.add(id)) continue
-                writeMail(a, id, MailBookingRules.serverFields(b, account, h.subject, day), EntityTypes.MAIL_FIND)
+                confirmedAt[id] = h.receivedAtMs
+                if ((b.endDay ?: b.day) < today || mirror.containsKey(id) || id in fresh) continue
+                fresh[id] = MailBookingRules.serverFields(b, account, h.subject, day)
             }
+        }
+        fun cancelledAt(f: MailFind): Long? {
+            val since = confirmedAt[f.id] ?: LONDON.toEpochMs(f.receivedDay, 0)
+            return cancels.filter { (at, c) -> at > since && MailBookingRules.cancels(c, f) }.maxOfOrNull { it.first }
+        }
+        for ((id, fields) in fresh) {
+            if (MailRenewalRules.read(id, fields)?.let(::cancelledAt) == null) writeMail(a, id, fields, EntityTypes.MAIL_FIND)
+        }
+        if (mirror.isEmpty() || cancels.isEmpty()) return
+        // The ones already written, except any deleted with his mail data (a write would bring it back).
+        for ((id, fields) in reader.entities(a.householdId, EntityTypes.MAIL_FIND)) {
+            if (id !in mirror || fields[DELETED_FIELD] == FieldValue.Bool(true)) continue
+            val f = MailRenewalRules.read(id, fields)?.takeIf { it.kind == MailBookingRules.KIND_BOOKING } ?: continue
+            val at = cancelledAt(f)
+            if (at != null && f.answeredAtMs == null) writeMail(a, id, MailBookingRules.cancelledFields(at), EntityTypes.MAIL_FIND)
+            else if (at == null && f.answeredAtMs != null && (confirmedAt[id] ?: 0L) > f.answeredAtMs!!) writeMail(a, id, MailBookingRules.confirmedAgain(), EntityTypes.MAIL_FIND)
         }
     }
 

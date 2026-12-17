@@ -1335,6 +1335,48 @@ class MailSyncTest {
     }
 
     @Test
+    fun aBookingThatNamesNoDayIsReadWholeOnceAndACancellationTakesItsOfferAway() {
+        val ms = InMemoryMailStore()
+        val ops = InMemoryServerOpStore()
+        val (gmail, _, i) = world(ms, ops = ops)
+        val id = connect(i)
+        i.syncAccount(id)
+        val day = os.meka.core.domain.CivilDate.fromEpochDay(now / 86_400_000L + 30)
+        val iso = "${day.year}-${day.month.toString().padStart(2, '0')}-${day.day.toString().padStart(2, '0')}"
+        fun body(words: String) = os.meka.core.domain.MailMessageFacts(
+            from = os.meka.core.domain.MailPerson("Airco", "no-reply@airco.example"), to = emptyList(), cc = emptyList(), atMs = now,
+            subject = null, html = null, text = words, attachments = emptyList(),
+        )
+        fun finds() = EntityReader.scanning(ops).entities("home", EntityTypes.MAIL_FIND)
+            .filterValues { it[os.meka.core.domain.MailFindFields.KIND] == FieldValue.Text(os.meka.core.domain.MailBookingRules.KIND_BOOKING) }
+        fun answered() = finds().values.single()[os.meka.core.domain.MailFindFields.ANSWERED_AT]
+        gmail.mailbox["b1"] = msg("b1", 0, "no-reply@airco.example").copy(subject = "Your flight booking is confirmed", preview = "Thanks for booking with us", receivedAtMs = now - 50_000)
+        gmail.bodies["b1"] = body("Booking reference: ABC123\nFlight BA478\nDeparts $iso 07:40")
+        gmail.nextRound = { MailChanges(fetch = listOf("b1"), cursor = "h2") }
+        i.syncAccount(id)
+        assertEquals(FieldValue.Text("ABC123"), finds().values.single()[os.meka.core.domain.MailFindFields.REF])
+        assertNull(answered())
+        val reads = gmail.bodyReads.count { it == "b1" }
+        gmail.nextRound = { MailChanges(cursor = "h3") }
+        i.syncAccount(id)
+        assertEquals(reads, gmail.bodyReads.count { it == "b1" })
+
+        // The cancellation names its reference only in its text.
+        gmail.mailbox["b2"] = msg("b2", 0, "no-reply@airco.example").copy(subject = "Your flight booking has been cancelled", preview = "Sorry to see you go", receivedAtMs = now - 40_000)
+        gmail.bodies["b2"] = body("Booking reference: ABC123")
+        gmail.nextRound = { MailChanges(fetch = listOf("b2"), cursor = "h4") }
+        i.syncAccount(id)
+        assertEquals(FieldValue.Int64(now - 40_000), answered())
+
+        // Booked again afterwards under the same reference: offered again, the same find.
+        gmail.mailbox["b3"] = msg("b3", 0, "no-reply@airco.example").copy(subject = "Booking confirmation ABC123", preview = "Flight BA478 $iso 07:40", receivedAtMs = now - 30_000)
+        gmail.nextRound = { MailChanges(fetch = listOf("b3"), cursor = "h5") }
+        i.syncAccount(id)
+        assertTrue(answered() == null || answered() == FieldValue.Null)
+        assertEquals(1, finds().size)
+    }
+
+    @Test
     fun onlyTheBusinessMailsMoneyBecomesInvoiceFinds() {
         val ms = InMemoryMailStore()
         val ops = InMemoryServerOpStore()

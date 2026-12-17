@@ -85,4 +85,28 @@ class MailBookingFacadeTest {
         assertNull(fold.mailFinds.value)
         assertTrue(fold.tripsView.value.isEmpty)
     }
+
+    @Test
+    fun aCancelledBookingLeavesNeedsYouAndOneAlreadyAddedStaysOnItsTrip() = runTest {
+        val fold = core("android")
+        val mac = core("mac")
+        val today = fold.todayEpochDay()
+        val out = MailBooking(BookingKind.FLIGHT, "Flight BA478", CivilDate.toEpochDay(2026, 11, 14), null, 460, "ABC123")
+        val back = MailBooking(BookingKind.FLIGHT, "Flight BA479", CivilDate.toEpochDay(2026, 11, 18), null, 1100, "ABC123")
+        val ids = listOf(out, back).map { b -> MailBookingRules.findId("acc1", b).also { serverFind(it, b, today) } }
+        fold.addTrip("Barcelona 14–18 Nov")
+        assertTrue(fold.syncNow())
+        assertEquals(ids, fold.mailFinds.value!!.rows.map { it.id })
+        fold.addMailFind(ids[0])
+        now += 10_000
+        ids.forEach { id ->
+            MailBookingRules.cancelledFields(now).forEach { (f, v) ->
+                serverOps.append(Op("srvbk${k++}", "hh", EntityTypes.MAIL_FIND, id, f, v, clock.now(), emptyList(), "server"))
+            }
+        }
+        assertTrue(fold.syncNow()); assertTrue(mac.syncNow())
+        assertNull(fold.mailFinds.value)
+        assertNull(mac.mailFinds.value)
+        assertEquals(listOf(MailBookingRules.bookingId(ids[0])), mac.tripsView.value.rows.single().timeline.flatMap { it.lines }.map { it.bookingId })
+    }
 }

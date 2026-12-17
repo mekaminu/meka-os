@@ -145,4 +145,121 @@ class MailBookingTest {
         assertEquals(head, G.named(head, null))
         assertEquals("Still waiting on you: 1 renewal · 2 to add from your mail", NeedsYouStackRules.captionBeside(0, 1, 0, 2))
     }
+
+    // ---- Slice 2: read whole, and cancelled ----
+
+    private fun whole(subject: String?, body: String, preview: String? = null, name: String? = null): MailBookingWhole {
+        assertTrue(MailBookingRules.needsWhole(name, "no-reply@travelco.example", subject, preview, got))
+        return MailBookingRules.readWhole(name, "no-reply@travelco.example", subject, preview, body, got)
+    }
+
+    @Test
+    fun onlyAConfirmationThatNamesNoDayIsReadWhole() {
+        fun needs(s: String, p: String? = null) = MailBookingRules.needsWhole(null, "no-reply@travelco.example", s, p, got)
+        assertTrue(needs("Your flight booking is confirmed", "Thank you for booking with us"))
+        assertTrue(!needs("Your flight booking is confirmed", "BA478 Sat 14 Nov 2026 07:40"))
+        assertTrue(!needs("Your table booking is confirmed", "See you soon"))
+        assertTrue(!needs("Flights from £29", "Book now"))
+        assertTrue(!needs("Complete your flight booking"))
+        assertTrue(needs("Your booking has been cancelled"))
+        assertTrue(!needs("Your booking ABC123 has been cancelled"))
+    }
+
+    @Test
+    fun aFlightIsReadFromTheWholeEmail() {
+        val legs = whole(
+            "Your flight booking is confirmed",
+            """
+            Thank you for booking with us. Booked on 14 October 2026.
+            Booking reference
+            ABC123
+            LONDON to BARCELONA
+            Outbound flight BA0478
+            Sat 14-Nov-2026 07:40
+            Return flight BA0479
+            Wed 18-Nov-2026 18:20
+            Free cancellation until 1 November 2026.
+            Offer: flights to Rome, pay by 30 October 2026.
+            """.trimIndent(),
+            name = "British Airways",
+        ).legs
+        assertEquals(
+            listOf(
+                MailBooking(BookingKind.FLIGHT, "Flight BA478", nov(14), null, 7 * 60 + 40, "ABC123"),
+                MailBooking(BookingKind.FLIGHT, "Flight BA479", nov(18), null, 18 * 60 + 20, "ABC123"),
+            ),
+            legs,
+        )
+    }
+
+    @Test
+    fun aStayIsReadFromTheWholeEmailPastTheDaysThatArentIts() {
+        val s = whole(
+            "Booking confirmed: Hotel Miramar",
+            "Hello Alex,\nYou can cancel for free until 23:59 on 10 November 2026.\nConfirmation number: 4471220981\n" +
+                "Hotel Miramar, Barcelona\nCheck-in\nSaturday 14 November 2026\nfrom 15:00\nCheck-out\nWednesday 18 November 2026\nPayment due 1 December 2026",
+        ).legs.single()
+        assertEquals(MailBooking(BookingKind.STAY, "Hotel Miramar", nov(14), nov(18), null, "4471220981", "Barcelona"), s)
+        // Both headings, then both days.
+        val a = whole("Reservation confirmed for Lisbon", "Check-in Checkout\nSat, Nov 14 Wed, Nov 18", name = "Airbnb").legs.single()
+        assertEquals(nov(14) to nov(18), a.day to a.endDay)
+    }
+
+    @Test
+    fun aWholeEmailWithNoDayOfTravelReadsAsNothing() {
+        val t = "Your flight booking is confirmed"
+        assertTrue(whole(t, "See your account for your flights.\nInsurance offer valid until 20 November 2026.").legs.isEmpty())
+        assertTrue(whole(t, "Booked on 14 October 2026. Payment due 1 November 2026.").legs.isEmpty())
+        assertTrue(whole(t, "Your booking has since been changed. Your flight on 14 November 2026 has been cancelled.").legs.isEmpty())
+        assertTrue(whole(t, "").legs.isEmpty())
+        // The terms' "if" isn't a cancellation.
+        assertEquals(nov(14), whole(t, "Departs 14 November 2026 07:40.\nIf your flight is cancelled we will tell you.").legs.single().day)
+    }
+
+    private fun cancel(subject: String?, preview: String? = null, body: String? = null) =
+        MailBookingRules.cancelled(null, "no-reply@travelco.example", subject, preview, got, body)
+
+    @Test
+    fun onlyAnEmailThatSaysSoCancels() {
+        assertEquals("ABC123", cancel("Your booking ABC123 has been cancelled")?.ref)
+        assertEquals("ABC123", cancel("Booking cancelled: ABC123")?.ref)
+        assertEquals("ABC123", cancel("Cancellation of your booking", "Booking reference ABC123")?.ref)
+        assertEquals("ABC123", cancel("You’ve cancelled your reservation", body = "Reference: ABC123")?.ref)
+        assertNull(cancel("Your booking is confirmed", "Free cancellation until 10 Nov"))
+        assertNull(cancel("Your booking is confirmed", "If your flight is cancelled, we will tell you"))
+        assertNull(cancel("Your booking can be cancelled online"))
+        assertNull(cancel("Your booking has not been cancelled"))
+        assertNull(cancel(null))
+    }
+
+    @Test
+    fun aCancellationTakesAwayOnlyItsOwnBooking() {
+        fun takes(c: MailBookingCancel?, b: MailBooking) = MailBookingRules.cancels(c!!, find(b))
+        val back = flight.copy(title = "Flight BA479", day = nov(18))
+        val all = cancel("Your booking ABC123 has been cancelled")
+        assertTrue(takes(all, flight) && takes(all, back))
+        assertTrue(!takes(all, flight.copy(ref = "ZZZ999")))
+        // One leg of two, named by its number.
+        val one = cancel("Your flight BA478 has been cancelled", "Booking reference ABC123")
+        assertTrue(takes(one, flight) && !takes(one, back))
+        // No reference: the same kind, name and day.
+        val hotel = cancel("Your reservation at Hotel Miramar has been cancelled", "Your stay, check-in 14 Nov 2026")
+        assertTrue(takes(hotel, stay))
+        assertTrue(!takes(hotel, stay.copy(title = "Hotel Arts")))
+        assertTrue(!takes(hotel, stay.copy(day = nov(15))))
+        assertTrue(!takes(hotel, flight.copy(ref = null)))
+        assertTrue(takes(cancel("Your reservation at Hotel Miramar has been cancelled"), stay))
+        // Two references never match, even for the same hotel and day.
+        assertTrue(!takes(cancel("Your reservation 9981 at Hotel Miramar has been cancelled", "14 Nov 2026"), stay))
+        // Nothing to tell it by: nothing is hidden.
+        assertTrue(!takes(cancel("Your booking has been cancelled"), flight) && !takes(cancel("Your booking has been cancelled"), stay))
+    }
+
+    @Test
+    fun aCancelledBookingIsNotOfferedUntilItsConfirmedAgain() {
+        val fields = MailBookingRules.serverFields(flight, "Personal", "Your booking", got)
+        val gone = fields + MailBookingRules.cancelledFields(5L)
+        assertTrue(!MailBookingRules.showable(MailRenewalRules.read("f", gone)!!, listOf(trip), got))
+        assertTrue(MailBookingRules.showable(MailRenewalRules.read("f", gone + MailBookingRules.confirmedAgain())!!, listOf(trip), got))
+    }
 }
