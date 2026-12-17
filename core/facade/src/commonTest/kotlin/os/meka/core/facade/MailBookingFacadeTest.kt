@@ -2,6 +2,7 @@ package os.meka.core.facade
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import os.meka.core.domain.CivilDate
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.BookingKind
 import os.meka.core.domain.MailBooking
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
 
 /** Travel mode, bookings from email: offered on the trip they fall on, added on a tap with Undo, on both devices. */
 class MailBookingFacadeTest {
-    private var now = 1_792_225_800_000L // Wed 14 Oct 2026, 09:30 London
+    private var now = 1_792_225_800_000L // Sat 17 Oct 2026, 09:30 London
     private val serverOps = InMemoryServerOpStore()
     private val transport = os.meka.core.testing.FaultyTransport(SyncService(serverOps))
 
@@ -40,8 +41,8 @@ class MailBookingFacadeTest {
     fun aConfirmedFlightIsOfferedOnceTheTripIsThereAndAddsOnATap() = runTest {
         val fold = core("android")
         val mac = core("mac")
-        val today = fold.todayEpochDay() // Wed 14 Oct 2026
-        val day = today + 31 // Sat 14 Nov
+        val today = fold.todayEpochDay()
+        val day = CivilDate.toEpochDay(2026, 11, 14)
         val b = MailBooking(BookingKind.FLIGHT, "Flight BA478", day, null, 460, "ABC123")
         val fid = MailBookingRules.findId("acc1", b)
         serverFind(fid, b, today)
@@ -51,7 +52,7 @@ class MailBookingFacadeTest {
         fold.addTrip("Barcelona 14–18 Nov")
         fold.syncNow()
         val row = fold.mailFinds.value!!.rows.single()
-        assertEquals("Sat 14 Nov 07:40 · ref ABC123 · for Barcelona", row.line)
+        assertEquals("Sat 14 Nov 07:40 · ref\u00A0ABC123 · for Barcelona", row.line)
         assertEquals("Added to Barcelona · Flight BA478 · Sat 14 Nov 07:40 · ref ABC123", fold.addMailFind(fid))
         assertNull(fold.mailFinds.value)
         assertTrue(fold.syncNow()); assertTrue(mac.syncNow())

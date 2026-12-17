@@ -109,7 +109,7 @@ class MailBookingTest {
         assertTrue(MailBookingRules.showable(f, listOf(trip.copy(bookings = listOf(typed.copy(day = nov(18))))), got))
         val row = MailBookingRules.row(f, listOf(trip), got)
         assertEquals("Flight BA478", row.title)
-        assertEquals("Sat 14 Nov 07:40 · ref ABC123 · for Barcelona", row.line)
+        assertEquals("Sat 14 Nov 07:40 · ref\u00A0ABC123 · for Barcelona", row.line)
         assertEquals("Add" to "Add Flight BA478 to Barcelona", row.addLabel to row.addSpoken)
     }
 
@@ -121,7 +121,7 @@ class MailBookingTest {
         assertNull(MailBookingRules.newTrip(find(flight)))
         val row = MailBookingRules.row(f, emptyList(), got)
         assertEquals("Start trip", row.addLabel)
-        assertTrue(row.line.endsWith("ref 4471 · starts a trip to Barcelona"), row.line)
+        assertTrue(row.line.endsWith("ref\u00A04471 · starts a trip to Barcelona"), row.line)
         assertTrue(!MailBookingRules.showable(f, listOf(trip.copy(bookings = listOf(TripBooking("b", "t1", BookingKind.STAY, "Our hotel", nov(14), nov(18), null, null, 0)))), got))
     }
 

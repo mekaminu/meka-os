@@ -293,11 +293,12 @@ object MailBookingRules {
         val e = entry(f, trip?.id ?: "")
         // "Sat 14 Nov 07:40 · ref ABC123", as the trip's own line says it.
         val details = TripRules.bookingLine(e, "").removePrefix(" · ").removePrefix(e.title).removePrefix(" · ")
+            .replace(" · ref ", " · ref\u00A0") // the reference never leaves "ref" at a line's end
         val line = details + " · " + (trip?.let { "for ${it.name}" } ?: "starts a trip to ${newTrip(f)?.name ?: "there"}")
         val title = e.title
         return MailFindRow(
             id = f.id, title = title, line = line, from = MailRenewalRules.fromLine(f), business = f.account == MailLabel.BUSINESS.label,
-            spoken = "$title. $line. From your ${f.account} mail.",
+            spoken = "$title. ${DateGlue.plain(line)}. From your ${f.account} mail.",
             addSpoken = trip?.let { "Add $title to ${it.name}" } ?: "Start a trip to ${newTrip(f)?.name ?: "there"} with $title",
             notNeededSpoken = "$title isn't needed on Trips",
             addLabel = if (trip != null) MailRenewalRules.ADD else START_TRIP,
