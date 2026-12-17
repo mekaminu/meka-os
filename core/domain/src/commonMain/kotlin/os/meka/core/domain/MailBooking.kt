@@ -282,14 +282,35 @@ object MailBookingRules {
 
     private const val NOUN = """(?:bookings?|reservations?|flights?|trip|stay|order|itinerary|tickets?|car\s+hire|rental)"""
     private val CANCELLED = Regex(
-        """\b(?:$NOUN(?:\s+[^\s.!?]+){0,4}?\s+(?:is|are|was|were|has|have)\s+(?:now\s+)?(?:been\s+)?(?:successfully\s+|now\s+)?cancell?ed|$NOUN\s+cancell?ed|you(?:['’]ve|\s+have)?\s+(?:successfully\s+)?cancell?ed\s+(?:your|the)|cancell?ation\s+(?:is\s+)?(?:confirmed|confirmation)|confirmation\s+of\s+(?:your\s+)?cancell?ation)\b""", I,
+        """\b(?:$NOUN\s+cancell?ed|you(?:['’]ve|\s+have)?\s+(?:successfully\s+)?cancell?ed\s+(?:your|the)|cancell?ation\s+(?:is\s+)?(?:confirmed|confirmation)|confirmation\s+of\s+(?:your\s+)?cancell?ation)\b""", I,
     )
     private val CANCELLATION_OF = Regex("""^\W*cancell?ation\s+of\s+(?:your\s+)?$NOUN\b""", I)
     /** "If your flight is cancelled", "once your booking has been cancelled": what would happen, not what did. */
     private val IF = Regex("""\b(?:if|when|whenever|unless|until|should|in\s+case|once|whether|any)\b[^.!?|]*$""", I)
 
     private fun saysCancelled(t: String, subject: Boolean): Boolean =
-        (subject && CANCELLATION_OF.containsMatchIn(t)) || CANCELLED.findAll(t).any { m -> !IF.containsMatchIn(t.substring(0, m.range.last + 1).takeLast(120)) }
+        (subject && CANCELLATION_OF.containsMatchIn(t)) ||
+            (CANCELLED.findAll(t) + WAS_CANCELLED.findAll(t).filter { ofABooking(t.substring(0, it.range.first)) })
+                .any { m -> !IF.containsMatchIn(t.substring(0, m.range.last + 1).takeLast(120)) }
+
+    private val WAS_CANCELLED = Regex("""\s(?:is|are|was|were|has|have)\s+(?:now\s+)?(?:been\s+)?(?:successfully\s+|now\s+)?cancell?ed\b""", I)
+    private val NOUN_LAST = Regex("""\b$NOUN$""", I)
+
+    /**
+     * Whether [before] ends with a booking word and at most four more words of the same sentence ("flight on 14 November
+     * 2026" … has been cancelled). By hand, not a counted lazy group in [CANCELLED]: Kotlin/Native most likely missed the
+     * second booking word of an email that way (nightly Mac run, 2026-12-17; the JVM read it).
+     */
+    private fun ofABooking(before: String): Boolean {
+        var rest = before.trimEnd()
+        repeat(5) {
+            if (NOUN_LAST.containsMatchIn(rest)) return true
+            val word = rest.substringAfterLast(' ')
+            if (word.length == rest.length || word.any { it == '.' || it == '!' || it == '?' }) return false
+            rest = rest.substring(0, rest.length - word.length).trimEnd()
+        }
+        return false
+    }
 
     /** The booking the subject or preview says was cancelled ([body] only adds which one), or null when neither says so. */
     fun cancelled(fromName: String?, fromAddress: String?, subject: String?, preview: String?, receivedDay: Long, body: String? = null): MailBookingCancel? {

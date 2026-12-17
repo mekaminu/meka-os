@@ -208,10 +208,10 @@ class MailBookingTest {
     @Test
     fun aWholeEmailWithNoDayOfTravelReadsAsNothing() {
         val t = "Your flight booking is confirmed"
-        assertTrue(whole(t, "See your account for your flights.\nInsurance offer valid until 20 November 2026.").legs.isEmpty())
-        assertTrue(whole(t, "Booked on 14 October 2026. Payment due 1 November 2026.").legs.isEmpty())
-        assertTrue(whole(t, "Your booking has since been changed. Your flight on 14 November 2026 has been cancelled.").legs.isEmpty())
-        assertTrue(whole(t, "").legs.isEmpty())
+        assertTrue(whole(t, "See your account for your flights.\nInsurance offer valid until 20 November 2026.").legs.isEmpty(), "an offer's day")
+        assertTrue(whole(t, "Booked on 14 October 2026. Payment due 1 November 2026.").legs.isEmpty(), "a payment's day")
+        assertTrue(whole(t, "Your booking has since been changed. Your flight on 14 November 2026 has been cancelled.").legs.isEmpty(), "a cancelled flight's day")
+        assertTrue(whole(t, "").legs.isEmpty(), "no words")
         // The terms' "if" isn't a cancellation.
         assertEquals(nov(14), whole(t, "Departs 14 November 2026 07:40.\nIf your flight is cancelled we will tell you.").legs.single().day)
     }
@@ -230,6 +230,12 @@ class MailBookingTest {
         assertNull(cancel("Your booking can be cancelled online"))
         assertNull(cancel("Your booking has not been cancelled"))
         assertNull(cancel(null))
+        // An earlier booking word doesn't hide the one that was cancelled; up to four words may stand between, in one sentence.
+        val earlier = "Your booking has since been changed."
+        assertTrue(cancel("$earlier Your flight on 14 November 2026 has been cancelled") != null, "after an earlier booking word")
+        assertTrue(cancel("$earlier Your car hire was cancelled") != null, "car hire")
+        assertNull(cancel("Your flight from London to Barcelona on Saturday has been cancelled"), "six words between")
+        assertNull(cancel("Your booking is safe. The concert has been cancelled"), "another sentence")
     }
 
     @Test
