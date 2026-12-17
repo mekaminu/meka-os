@@ -154,6 +154,40 @@ class NotifyReportsTest {
     }
 
     @Test
+    fun oneDeploysStepsProbeEachServiceOnceAndTheNextDeployAsksAgain() {
+        var nowMs = at
+        val asked = mutableListOf<String>()
+        fun probe(name: String): String { asked += name; return "$name ${asked.count { it == name }}" }
+        val reports = NotifyReports(
+            InMemoryNotifyReportStore(), null, trains = { probe("trains $it") }, travel = { probe("travel $it") }, voice = { probe("voice") },
+            spam = { probe("spam $it") }, fuel = { probe("fuel") }, kms = { probe("kms") }, now = { nowMs },
+        )
+        val publisher = DeviceIdentity("hh", ReleasePublisher.ID)
+        // Ten steps read the whole page, some seconds apart: every service is asked once, and each step sees its answer.
+        repeat(10) {
+            val page = reports.latest(publisher)
+            assertEquals(listOf("trains hh 1", "travel hh 1", "voice 1", "spam hh 1", "fuel 1"), listOf(page.trains, page.travel, page.voice, page.spam, page.fuel))
+            nowMs += 6_000
+        }
+        // Our own counts are read fresh every time.
+        assertEquals(10, asked.count { it == "kms" })
+        // Another household never sees this one's line; the next deploy probes afresh.
+        assertEquals("travel other 1", reports.latest(DeviceIdentity("other", ReleasePublisher.ID)).travel)
+        nowMs = at + NotifyReports.PROBE_KEEP_MS
+        assertEquals("travel hh 2", reports.latest(publisher).travel)
+    }
+
+    @Test
+    fun aProbeThatThrowsIsAskedAgainAtTheNextRead() {
+        var down = true
+        val reports = NotifyReports(InMemoryNotifyReportStore(), null, travel = { if (down) error("down") else "probe OK" }, now = { at })
+        val publisher = DeviceIdentity("hh", ReleasePublisher.ID)
+        assertNull(reports.latest(publisher).travel)
+        down = false
+        assertEquals("probe OK", reports.latest(publisher).travel)
+    }
+
+    @Test
     fun thePublisherPrintsEachChannelsLastPostWhenThePhoneSendsThem() {
         val withPosts = report.copy(channels = listOf(
             NotifyDiagnosticsCodec.Channel("meka_heads_up", "Heads-ups", true, at - 60_000),

@@ -60,6 +60,20 @@ class NotifyReports(
         store.put(who.householdId, who.deviceId, report)
     }
 
+    /** What each probing line last said and when, by line and household ([probed]). */
+    private val probes = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, Pair<Long, String>>()
+
+    /**
+     * A line whose reading asks someone else's service (a drive, a voice clip, a search): asked once and kept for
+     * [PROBE_KEEP_MS]. The publish job reads this whole page about ten times a deploy, one step a line, and each read
+     * used to probe every service again: four deploys spent the day's drive-time look-ups (2026-12-17).
+     */
+    private fun probed(line: String, householdId: String, read: () -> String): String? {
+        val at = now()
+        probes[line to householdId]?.let { (then, said) -> if (at - then in 0 until PROBE_KEEP_MS) return said }
+        return runCatching { read() }.getOrNull()?.also { probes[line to householdId] = at to it }
+    }
+
     fun latest(who: DeviceIdentity): NotifyDiagnosticsCodec.Latest {
         val held = profile?.let { read -> AboutYouRules.held(runCatching { read(who.householdId) }.getOrNull()) }
         val calls = assistantCalls?.let { read -> runCatching { read(who.householdId) }.getOrNull() }?.map { e ->
@@ -73,12 +87,12 @@ class NotifyReports(
             null, aboutFilled = held?.filled, aboutFoldAtMs = held?.foldAtMs, aboutMacAtMs = held?.macAtMs,
             aboutClubs = held?.clubs, aboutCouncil = held?.council, aboutRoute = held?.route, assistant = calls, mail = mail,
             bank = bank?.let { read -> runCatching { read(who.householdId) }.getOrNull() },
-            trains = trains?.let { read -> runCatching { read(who.householdId) }.getOrNull() },
-            travel = travel?.let { read -> runCatching { read(who.householdId) }.getOrNull() },
-            voice = voice?.let { read -> runCatching { read() }.getOrNull() },
-            spam = spam?.let { read -> runCatching { read(who.householdId) }.getOrNull() },
+            trains = trains?.let { read -> probed("trains", who.householdId) { read(who.householdId) } },
+            travel = travel?.let { read -> probed("travel", who.householdId) { read(who.householdId) } },
+            voice = voice?.let { read -> probed("voice", who.householdId) { read() } },
+            spam = spam?.let { read -> probed("spam", who.householdId) { read(who.householdId) } },
             kms = kms?.let { read -> runCatching { read() }.getOrNull() },
-            fuel = fuel?.let { read -> runCatching { read() }.getOrNull() },
+            fuel = fuel?.let { read -> probed("fuel", who.householdId) { read() } },
             face = face?.let { read -> runCatching { read() }.getOrNull() },
             loops = loops?.let { read -> runCatching { read() }.getOrNull() },
         )
@@ -94,6 +108,9 @@ class NotifyReports(
     }
 
     companion object {
+        /** Long enough for one deploy's report steps, short enough that the next deploy probes afresh. */
+        const val PROBE_KEEP_MS = 10 * 60_000L
+
         /** "2026-10-16 06:50 UTC". */
         fun utc(ms: Long): String = java.time.Instant.ofEpochMilli(ms).toString().take(16).replace('T', ' ') + " UTC"
 
