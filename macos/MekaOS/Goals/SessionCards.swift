@@ -59,10 +59,12 @@ private struct SessionCardView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(card.spoken)
 
-            HStack(spacing: MekaSpace.l) {
+            HStack(spacing: MekaSpace.xs) {
                 if card.asks {
                     Button("Went") { model.sessionWent(card.habitId) }
+                        .mekaSlimPill(palette.accent, fill: palette.surface)
                     Button("Didn't go") { model.sessionMissed(card.habitId) }
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                 }
                 if card.answered {
                     Button("Undo") { model.undoSession(card.habitId) }
@@ -71,10 +73,10 @@ private struct SessionCardView: View {
                 // The workout app ("Open Hevy ↗"): its link opens in the app that claims it, else the browser.
                 if let label = card.openLabel, let link = card.appLink, let url = URL(string: link) {
                     Button("\(label) ↗") { MekaHaptics.light(); openURL(url) }
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                         .accessibilityHint("Opens \(card.appName ?? "the app") outside Navilife")
                 }
             }
-            .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
 
             if went && card.note == nil {
                 TextField("Add a note · push day, 5 km… (optional)", text: $note)

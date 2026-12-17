@@ -108,7 +108,7 @@ internal fun BreakItDown(g: GoalItem, actions: BreakdownActions) {
                         Text(GoalBreakdownRules.STEPS_LABEL, style = MekaType.caption, color = Meka.colors.textTertiary)
                         s.breakdown.steps.forEach { t -> Proposal(t, "s:$t" in ticked) { light(); ticked = ticked.toggle("s:$t") } }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Action(GoalBreakdownRules.keepLabel(ticked.size)) {
                             if (ticked.isEmpty()) { tick(); return@Action }
                             val ms = s.breakdown.milestones.filter { "m:$it" in ticked }
@@ -119,7 +119,7 @@ internal fun BreakItDown(g: GoalItem, actions: BreakdownActions) {
                                 stage = if (kept == null) BreakdownStage.Idle else BreakdownStage.Said(kept.line, kept.takeIf { !it.isEmpty })
                             }
                         }
-                        Action(GoalBreakdownRules.NOT_NOW) { tick(); stage = BreakdownStage.Idle }
+                        Action(GoalBreakdownRules.NOT_NOW, gold = false) { tick(); stage = BreakdownStage.Idle }
                     }
                 }
                 is BreakdownStage.Said -> Row(verticalAlignment = Alignment.CenterVertically) {

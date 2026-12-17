@@ -83,7 +83,7 @@ struct GoalsScreen: View {
                 if model.goals?.offersAddGym ?? true {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Button("Add Gym") { model.addGym() }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
+                            .mekaSlimPill(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                         Text("Three times a week, evenings, an hour: Navilife books the sessions around your calendar and work, and rebooks a missed one.")
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -261,7 +261,7 @@ private struct HabitRowView: View {
                         if let m = R.longNamed(h: habit, name: name) { model.setHabitMinutes(habit.id, m.int32Value) }
                     }
                     Button("Delete", role: .destructive) { model.deleteHabit(habit.id) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
                 .padding(.leading, 22 + MekaSpace.m)
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -401,7 +401,7 @@ private struct GoalRowView: View {
             .accessibilityHint(expanded ? "Hides actions" : "Shows actions")
             if expanded {
                 VStack(alignment: .leading, spacing: MekaSpace.m) {
-                    HStack(spacing: MekaSpace.l) {
+                    HStack(spacing: MekaSpace.xs) {
                         if !goal.counted {
                             Button("−10%") { model.stepGoal(goal.id, from: goal.progressPct, by: -10) }
                             Button("+10%") { model.stepGoal(goal.id, from: goal.progressPct, by: 10) }
@@ -413,9 +413,11 @@ private struct GoalRowView: View {
                                let i = GoalRules.shared.HORIZONS.firstIndex(of: h) { model.setGoalHorizon(goal.id, index: i) }
                         }
                         Button("Finished") { model.finishGoal(goal.id) }
-                        Button("Delete", role: .destructive) { model.deleteGoal(goal.id) }.foregroundStyle(palette.critical)
+                            .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                        Button("Delete", role: .destructive) { model.deleteGoal(goal.id) }
+                            .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                     if goal.counted {
                         Text("Progress counts itself from the habits, tasks and goals linked to this goal.")
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -660,7 +662,7 @@ private struct BreakItDownView: View {
             switch stage {
             case .idle:
                 Button("✦ " + GoalBreakdownRules.shared.ACTION) { ask() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 Text(GoalBreakdownRules.shared.HINT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             case .reading:
                 Text(GoalBreakdownRules.shared.READING_LINE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -674,14 +676,15 @@ private struct BreakItDownView: View {
                     Text(GoalBreakdownRules.shared.STEPS_LABEL).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     ForEach(steps, id: \.self) { t in proposal(t, key: "s:" + t) }
                 }
-                HStack(spacing: MekaSpace.l) {
+                HStack(spacing: MekaSpace.xs) {
                     Button(GoalBreakdownRules.shared.keepLabel(ticked: Int32(ticked.count))) {
                         keep(milestones: milestones.filter { ticked.contains("m:" + $0) }, steps: steps.filter { ticked.contains("s:" + $0) })
                     }
                     .disabled(ticked.isEmpty)
                     Button(GoalBreakdownRules.shared.NOT_NOW) { MekaHaptics.tick(); stage = .idle }
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
             case .said(let line, let undo):
                 HStack(spacing: MekaSpace.m) {
                     Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)

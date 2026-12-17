@@ -317,7 +317,7 @@ private fun RenewalEditSheet(item: RenewalItem, core: MekaCore, act: (suspend ()
                     CardButton(RenewalBoardRules.SAVE, primary = true, Modifier.weight(1f), gold = ListsGold.EDIT_DONE_IS_GOLD) { onClose() }
                     Text(
                         RenewalBoardRules.DELETE, style = MekaType.captionStrong, color = Meka.colors.critical, textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onDelete() }
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).clickable(role = Role.Button) { onDelete() }
                             .minTouch().padding(vertical = MekaSpace.xs).testTag("renewal-edit-delete"),
                     )
                 }

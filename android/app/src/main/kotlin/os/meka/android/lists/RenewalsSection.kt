@@ -221,16 +221,16 @@ private fun UpkeepRowView(row: UpkeepRow, add: () -> Unit) = UpkeepLine(row.titl
 @Composable
 private fun UpkeepLine(title: String, line: String, note: String, tracked: Boolean, use: (() -> Unit)? = null, add: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = MekaSpace.xs)) {
             Text(title, style = MekaType.body, color = Meka.colors.textPrimary)
             AnimatedContent(line, transitionSpec = { fadeIn(MekaMotion.appear(true)) togetherWith fadeOut(MekaMotion.appear(true)) }, label = "upkeep-line") { l ->
                 Text(l, style = MekaType.itemMeta, color = if (tracked) Meka.colors.textSecondary else Meka.colors.textTertiary)
             }
             Text(note, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        if (!tracked) Action("Add") { add() }
+        if (!tracked) Action("Add", compact = true) { add() }
         // Car slice 2: the radar's date differs from the DVLA's; never changed without this tap.
-        else if (use != null) Action("Use the DVLA's date") { use() }
+        else if (use != null) Action("Use the DVLA's date", compact = true) { use() }
     }
 }
 

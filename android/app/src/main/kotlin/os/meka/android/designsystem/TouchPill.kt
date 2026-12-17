@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import os.meka.core.domain.DonePillSpec
 
@@ -60,7 +61,7 @@ fun TouchPill(
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(label, animationSpec = MekaMotion.appear(reduced), label = "touch-pill-label") { t ->
-                Text(t, style = style, color = ink, maxLines = 1)
+                Text(t, style = style, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

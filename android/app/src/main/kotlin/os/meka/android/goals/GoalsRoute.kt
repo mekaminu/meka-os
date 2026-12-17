@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.minTouch
@@ -703,13 +704,13 @@ private fun GoalRowBody(
                 Modifier.fillMaxWidth().padding(start = MekaSpace.xs, end = MekaSpace.xs, bottom = MekaSpace.m),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     if (!g.counted) {
-                        Action("−10%") { step(-10) }
-                        Action("+10%") { step(10) }
+                        Action("−10%", gold = false, compact = true) { step(-10) }
+                        Action("+10%", gold = false, compact = true) { step(10) }
                     }
-                    Action("Finished") { finish() }
-                    Action("Delete", critical = true) { delete() }
+                    Action("Finished", compact = true) { finish() }
+                    Action("Delete", critical = true, compact = true) { delete() }
                 }
                 if (g.counted) Text("Progress counts itself from the habits, tasks and goals linked to this goal.", style = MekaType.caption, color = Meka.colors.textTertiary)
                 // Walk-through week 5, A17: one card row per setting ("Horizon" · "This month" ›) opening its sheet, each
@@ -954,14 +955,20 @@ internal fun goalsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else 
 /** Marks a node checked for gold, so the screen tests can count Goals' golds. */
 internal fun Modifier.goalsMark(gold: Boolean): Modifier = this.semantics { litGold = gold }
 
-/** [gold] false on Goals' own page, whose one gold is another button ([GoalsPageGold]). */
+/**
+ * An action on Goals and the pages beside it, a drawn pill and never a bare word (week 8, A15). [gold] is its label's ink,
+ * false on Goals' own page, whose one gold is another button ([GoalsPageGold]); [compact] where several share a line;
+ * [fill] the surface's on a raised card.
+ */
 @Composable
-internal fun Action(label: String, critical: Boolean = false, gold: Boolean = true, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else goalsInk(gold),
-        modifier = (if (gold) Modifier else Modifier.goalsMark(false)).clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.padding(vertical = MekaSpace.xxs).minTouch(),
-    )
-}
+internal fun Action(
+    label: String, critical: Boolean = false, gold: Boolean = true, compact: Boolean = false,
+    fill: Color = Meka.colors.surfaceRaised, onClick: () -> Unit,
+) = TouchPill(
+    label, fill, if (critical) Meka.colors.critical else goalsInk(gold),
+    if (gold) Modifier else Modifier.goalsMark(false), pad = if (compact) MekaSpace.xs else MekaSpace.m,
+    style = if (compact) MekaType.caption else MekaType.itemMeta, onClick = onClick,
+)
 
 /** A label and its chips, wrapping onto more lines rather than sliding one off the edge (walk-through A11, News' "Football E"); [lit] marks the current one. */
 @Composable

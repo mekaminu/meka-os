@@ -1,6 +1,6 @@
 package os.meka.android.today
 
-import os.meka.android.designsystem.wordsTap
+import os.meka.android.designsystem.SmallPill
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -299,7 +299,7 @@ private const val NOTES_SAVE_MS = 800L
 /**
  * The detail's actions as pills, like Up next's: Done (the sheet's one gold; outlined beside a list with its own,
  * [doneIsGold]) · Skip (repeating) · Tomorrow · Someday (one-off);
- * Delete is a quiet red line under them, with an undo bar rather than a dialog.
+ * Delete is a red-lettered pill under them (week 8, A15), with an undo bar rather than a dialog.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -314,12 +314,7 @@ internal fun DetailActions(task: Task, actions: TodayActions, doneIsGold: Boolea
             if (actions.whenOf(task).offersTomorrow) DetailPill("Tomorrow", filled = false) { haptics.tick(); actions.snooze(task.id) }
             if (!task.isRepeating) DetailPill("Someday", filled = false) { haptics.tick(); actions.someday(task.id) }
         }
-        Text(
-            "Delete", style = MekaType.itemMeta, color = Meka.colors.critical,
-            // Walk-through 2026-12-01 A21: a whole 48 dp tap in place, the line where it was.
-            modifier = Modifier.minTouchInPlace().wordsTap { haptics.tick(); actions.delete(task.id) }.wrapContentHeight()
-                .padding(vertical = MekaSpace.xs),
-        )
+        SmallPill("Delete", Meka.colors.critical, "Delete") { haptics.tick(); actions.delete(task.id) }
     }
 }
 

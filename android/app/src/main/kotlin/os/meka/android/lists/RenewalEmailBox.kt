@@ -59,7 +59,7 @@ internal fun RenewalEmailBox(id: String, box: RenewalEmail, core: MekaCore, tap:
                 }
             }
         }
-        Actions { Action(box.openLabel) { tap(); reading = true } }
+        Actions { Action(box.openLabel, fill = Meka.colors.surface) { tap(); reading = true } }
     }
     if (reading) {
         MailReaderSheet(

@@ -97,6 +97,7 @@ import kotlinx.coroutines.launch
 import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.LifePageInfo
 import os.meka.android.ask.TripPill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.FoldChevron
 import os.meka.android.designsystem.Meka
@@ -829,9 +830,8 @@ private fun SelectBar(n: Int, today: Long, onChoose: (String) -> Unit, onCancel:
             Crossfade(StudyRules.selectedLine(n), animationSpec = MekaMotion.appear(reduced), label = "study-selected", modifier = Modifier.weight(1f)) { line ->
                 Text(line, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.testTag("study-selected"))
             }
-            Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
-                    .semantics { contentDescription = "Stop selecting" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-select-cancel"))
+            SmallPill(StudyRules.CANCEL, studyInk(StudyPageGold.LINK_IS_GOLD), "Stop selecting",
+                Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-select-cancel"), compact = true, onClick = onCancel)
         }
         NotifyChoiceRowView(StudyLessonChoiceRules.selectRow(n), Modifier.testTag("study-select-plan"), raised = true, enabled = n > 0) { open = true }
     }
@@ -1032,13 +1032,8 @@ private fun PlanCard(
                 // While it folds away the plan is already at that length, so the label holds still.
                 val last = fitsAll ?: input.sessionMins
                 val label = StudyAutoRules.useLabel(last)
-                Text(
-                    // Walk-through 2026-12-06 A15: gold only while no session waits to start ([StudyPageGold.gold]).
-                    label, style = MekaType.captionStrong, color = studyInk(fitGold),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onFit(last) }
-                        .semantics { contentDescription = label }.goldMark(fitGold).minTouch()
-                        .padding(vertical = MekaSpace.xxs).testTag("study-fit-all"),
-                )
+                // Walk-through 2026-12-06 A15: gold only while no session waits to start ([StudyPageGold.gold]).
+                SmallPill(label, studyInk(fitGold), label, Modifier.goldMark(fitGold).testTag("study-fit-all"), compact = true) { onFit(last) }
             }
         }
         AnimatedVisibility(plan.obi != null, enter = unfold(), exit = fold()) {
@@ -1064,11 +1059,9 @@ private fun PlanCard(
  */
 @Composable
 private fun ScreenshotAction(onClick: () -> Unit) {
-    Text(
-        "+ " + StudyScanRules.ACTION, style = MekaType.caption, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }
-            .semantics { contentDescription = StudyScanRules.ACTION_DESCRIPTION }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch()
-            .padding(vertical = MekaSpace.xxs).testTag("study-from-screenshot"),
+    SmallPill(
+        "+ " + StudyScanRules.ACTION, studyInk(StudyPageGold.ADD_ROW_IS_GOLD), StudyScanRules.ACTION_DESCRIPTION,
+        Modifier.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).testTag("study-from-screenshot"), compact = true, onClick = onClick,
     )
 }
 
@@ -1323,12 +1316,9 @@ private fun ConfirmRow(question: String, yes: String, tag: String, onYes: () -> 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(studyShown(question), style = MekaType.caption, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(yes, style = MekaType.itemMeta, color = Meka.colors.critical,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onYes)
-                .semantics { contentDescription = "$yes: $question" }.minTouch().padding(MekaSpace.xs).testTag("$tag-yes"))
-        Text(StudyRules.CANCEL, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onNo)
-                .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("$tag-no"))
+        SmallPill(yes, Meka.colors.critical, "$yes: $question", Modifier.testTag("$tag-yes"), compact = true, fill = Meka.colors.surface, onClick = onYes)
+        SmallPill(StudyRules.CANCEL, studyInk(StudyPageGold.LINK_IS_GOLD), StudyRules.CANCEL,
+            Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("$tag-no"), compact = true, fill = Meka.colors.surface, onClick = onNo)
     }
 }
 
@@ -1380,9 +1370,8 @@ private fun LessonSheet(
             TripPill(if (done) StudyRules.MARK_UNDONE else StudyRules.MARK_DONE, tag = "study-lesson-mark") { onTick(!done) }
             TripPill(StudyRules.DELETE, on = confirming, tag = "study-lesson-delete", description = "Delete ${row.title}") { confirming = !confirming }
             Spacer(Modifier.weight(1f))
-            Text(StudyRules.DONE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDone)
-                    .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-lesson-done"))
+            SmallPill(StudyRules.DONE, studyInk(StudyPageGold.LINK_IS_GOLD), StudyRules.DONE,
+                Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-lesson-done"), compact = true, onClick = onDone)
         }
         AnimatedVisibility(confirming, enter = unfold(), exit = fold()) {
             ConfirmRow(StudyRules.confirmDelete(row.title), StudyRules.DELETE, "study-lesson-confirm", onYes = onDelete, onNo = { confirming = false })
@@ -1415,9 +1404,8 @@ private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String, (S
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TripPill(StudyRules.DELETE_MODULE, on = confirming, tag = "study-module-delete", description = "Delete ${m.name}") { confirming = !confirming }
             Spacer(Modifier.weight(1f))
-            Text(StudyRules.DONE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDone)
-                    .goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-module-done"))
+            SmallPill(StudyRules.DONE, studyInk(StudyPageGold.LINK_IS_GOLD), StudyRules.DONE,
+                Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-module-done"), compact = true, onClick = onDone)
         }
         AnimatedVisibility(confirming, enter = unfold(), exit = fold()) {
             ConfirmRow(StudyRules.confirmDeleteModule(m.name, m.lessons.size), StudyRules.DELETE, "study-module-confirm", onYes = onDelete, onNo = { confirming = false })
@@ -1431,9 +1419,8 @@ private fun AddInto(m: StudyModule, modifier: Modifier, onAdd: (String) -> Unit)
     var open by rememberSaveable(m.key) { mutableStateOf(false) }
     var text by rememberSaveable(m.key) { mutableStateOf("") }
     Column(modifier.padding(start = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(StudyRules.ADD_LESSON, style = MekaType.itemMeta, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { open = !open }
-                .semantics { contentDescription = "Add a lesson to ${m.name}" }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-add-into-${m.key}"))
+        SmallPill(StudyRules.ADD_LESSON, studyInk(StudyPageGold.ADD_ROW_IS_GOLD), "Add a lesson to ${m.name}",
+            Modifier.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).testTag("study-add-into-${m.key}"), compact = true) { open = !open }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             OutlineField(
                 text, { text = it }, { if (text.isNotBlank()) { onAdd(text); text = ""; open = false } },
@@ -1477,9 +1464,8 @@ private fun AddModule(modifier: Modifier, onAdd: (String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var text by rememberSaveable { mutableStateOf("") }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(StudyRules.ADD_MODULE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.ADD_ROW_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { open = !open }
-                .semantics { contentDescription = "Add a module" }.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-add-module"))
+        SmallPill(StudyRules.ADD_MODULE, studyInk(StudyPageGold.ADD_ROW_IS_GOLD), "Add a module",
+            Modifier.goldMark(StudyPageGold.ADD_ROW_IS_GOLD).testTag("study-add-module"), compact = true) { open = !open }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Field(StudyRules.ADD_MODULE_HINT, value = name, onValue = { name = it }, modifier = Modifier.testTag("study-add-module-name")) { }
@@ -1521,9 +1507,8 @@ private fun DeletedRow(d: StudyDeletedRow, modifier: Modifier, onRestore: () -> 
             Text(d.title, style = MekaType.body, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(studyShown(d.line), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Text(StudyRules.RESTORE, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRestore)
-                .semantics { contentDescription = "Restore ${d.title}" }.goldMark(StudyPageGold.LINK_IS_GOLD).minTouch().padding(MekaSpace.xs).testTag("study-restore-${d.id}"))
+        SmallPill(StudyRules.RESTORE, studyInk(StudyPageGold.LINK_IS_GOLD), "Restore ${d.title}",
+            Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-restore-${d.id}"), compact = true, onClick = onRestore)
     }
 }
 

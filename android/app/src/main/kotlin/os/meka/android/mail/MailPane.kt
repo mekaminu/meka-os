@@ -458,9 +458,9 @@ private fun MailAccountCard(
             }
             if (row.needsReconnect) {
                 // Walk-through 2026-12-06 A15: gold only as the page's lead (the first ended sign-in), else the strong ink.
-                Text("Reconnect", style = MekaType.itemMeta, color = if (reconnectGold) Meka.colors.accent else Meka.colors.textPrimary,
-                    modifier = Modifier.clickable(role = Role.Button) { onReconnect() }.semantics { litGold = reconnectGold }
-                        .minTouch().padding(start = MekaSpace.m))
+                TouchPill("Reconnect", if (reconnectGold) Meka.colors.accent else Meka.colors.surface,
+                    if (reconnectGold) Meka.colors.onAccent else Meka.colors.textPrimary,
+                    Modifier.padding(start = MekaSpace.xs).semantics { litGold = reconnectGold }, onClick = onReconnect)
             }
         }
         Crossfade(row.line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "mail-line") {
@@ -552,8 +552,8 @@ private fun MailAccountCard(
                 onChoose = { name -> MailLabelChoiceRules.named(row.label, name)?.let(onLabel) },
                 onClose = { choosingLabel = false },
             )
-            Text(MailAccountRules.DISCONNECT, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); asking = !asking }.minTouch())
+            SmallPill(MailAccountRules.DISCONNECT, Meka.colors.textSecondary, "${MailAccountRules.DISCONNECT} ${row.email}", compact = true,
+                fill = Meka.colors.surface) { haptics.tick(); asking = !asking }
         }
         AnimatedVisibility(
             asking,
@@ -562,16 +562,13 @@ private fun MailAccountCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs), modifier = Modifier.padding(top = MekaSpace.xs)) {
                 Text(MailAccountRules.disconnectAsk(row), style = MekaType.caption, color = Meka.colors.textSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
-                    Text(MailAccountRules.DISCONNECT, style = MekaType.itemMeta, color = Meka.colors.critical,
-                        modifier = Modifier.clickable(role = Role.Button) { asking = false; onDisconnect() }.minTouch())
-                    Text(MailAccountRules.KEEP, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                        modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); asking = false }.minTouch())
+                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    TouchPill(MailAccountRules.DISCONNECT, Meka.colors.surface, Meka.colors.critical) { asking = false; onDisconnect() }
+                    TouchPill(MailAccountRules.KEEP, Meka.colors.surface, Meka.colors.textPrimary) { haptics.tick(); asking = false }
                 }
                 // Completeness: Delete mail data per account, the heavier choice, with what it clears and keeps.
                 Text(MailAccountRules.DELETE_DATA_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
-                Text(MailAccountRules.DELETE_DATA, style = MekaType.itemMeta, color = Meka.colors.critical,
-                    modifier = Modifier.clickable(role = Role.Button) { asking = false; onDeleteData() }.minTouch())
+                TouchPill(MailAccountRules.DELETE_DATA, Meka.colors.surface, Meka.colors.critical) { asking = false; onDeleteData() }
             }
         }
     }
@@ -769,8 +766,8 @@ private fun RuleLine(r: MailRuleRow, onClear: () -> Unit) {
             Text(r.name, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
-        Text(r.action, style = MekaType.caption, color = Meka.colors.textPrimary,
-            modifier = Modifier.padding(start = MekaSpace.xs).clickable(role = Role.Button) { onClear() }.minTouch())
+        SmallPill(r.action, Meka.colors.textPrimary, "${r.action}: ${r.name}", Modifier.padding(start = MekaSpace.xs), compact = true,
+            fill = Meka.colors.surface, onClick = onClear)
     }
 }
 
@@ -791,16 +788,15 @@ private fun SenderLine(s: MailSenderRow, onRule: () -> Unit = {}, onUnsubscribe:
                 r?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
             }
             Crossfade(s.ruleAction, animationSpec = MekaMotion.appear(reduced), label = "sender-rule-action") { a ->
-                Text(a, style = MekaType.caption, color = Meka.colors.textPrimary,
-                    modifier = Modifier.clickable(role = Role.Button) { onRule() }.minTouch())
+                SmallPill(a, Meka.colors.textPrimary, "$a: ${s.name}", compact = true, fill = Meka.colors.surface, onClick = onRule)
             }
         }
         val link = s.link
         when {
-            link != null -> Text(MailSenderPanelRules.OPEN, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { runCatching { uri.openUri(link) } }.minTouch().padding(start = MekaSpace.m))
-            s.canUnsubscribe -> Text(MailSenderPanelRules.UNSUBSCRIBE, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.clickable(role = Role.Button) { onUnsubscribe() }.minTouch().padding(start = MekaSpace.m))
+            link != null -> SmallPill(MailSenderPanelRules.OPEN, Meka.colors.textPrimary, "${MailSenderPanelRules.OPEN}: ${s.name}",
+                Modifier.padding(start = MekaSpace.xs), compact = true, fill = Meka.colors.surface) { runCatching { uri.openUri(link) } }
+            s.canUnsubscribe -> SmallPill(MailSenderPanelRules.UNSUBSCRIBE, Meka.colors.textPrimary, "${MailSenderPanelRules.UNSUBSCRIBE}: ${s.name}",
+                Modifier.padding(start = MekaSpace.xs), compact = true, fill = Meka.colors.surface, onClick = onUnsubscribe)
         }
     }
 }

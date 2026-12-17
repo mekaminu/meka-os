@@ -105,6 +105,33 @@ class TextActionInkTest {
         assertTrue(macBare("Button(\"Undo\") { undo() }\n    .mekaSlimPill(ink, fill: f)").isEmpty())
     }
 
+    /**
+     * Week 8, A15 (slice 49): the last worded actions (a goal's Finished and Delete, a session's Went, Lists' rows, the
+     * task sheet's Delete, Mail's Reconnect and Disconnect, Study's and Money's data sheet) are pills, so no `Text` the
+     * hand taps says one of them on a bare background.
+     */
+    private val pillWords = Regex(
+        "^Text\\(\\s*(\"(Went|Didn't go|Finished|Delete|Kept|Chased)\"|MailAccountRules\\.(DISCONNECT|KEEP|DELETE_DATA)|" +
+            "MailSenderPanelRules\\.(OPEN|UNSUBSCRIBE)|StudyRules\\.(CANCEL|DONE|RESTORE|ADD_LESSON|ADD_MODULE)|MoneyRules\\.(IMPORT|DELETE_ALL)|" +
+            "MoneyMore\\.EXPORT|MoneyAccountList\\.(REMOVE|REMOVE_YES|CANCEL|IMPORT))",
+    )
+
+    private fun foldBareAction(src: String): List<String> =
+        Regex("(?<![\\w.])Text\\(").findAll(src).mapNotNull { m ->
+            val call = src.substring(m.range.first, close(src, m.range.last + 1, '(', ')'))
+            val taps = Regex("clickable\\(|wordsTap\\b").containsMatchIn(call)
+            if (taps && "background(" !in call && pillWords.containsMatchIn(call)) call.take(80) else null
+        }.toList()
+
+    @Test
+    fun theLastWordedActionsArePills() {
+        val bad = sources("src/main/kotlin", "kt").flatMap { f -> foldBareAction(f.readText()).map { "${f.name}: $it" } }
+        if (bad.isNotEmpty()) fail("bare words to tap, not pills:\n" + bad.joinToString("\n"))
+        assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.wordsTap { go() })").isNotEmpty())
+        assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.background(c).clickable { go() })").isEmpty())
+        assertTrue(foldBareAction("Text(\"Delete\", style = x)").isEmpty())
+    }
+
     @Test
     fun theScanCatchesTheTurnOffItWasWrittenFor() {
         val fold = """Text(

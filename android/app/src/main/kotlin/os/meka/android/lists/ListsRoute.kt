@@ -69,6 +69,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -471,20 +472,28 @@ internal fun fold() = if (Meka.reducedMotion) fadeOut(MekaMotion.expand(true)) e
 
 @Composable
 internal fun Actions(content: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) { content() }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { content() }
 }
 
 /** The accent where [ListsGold] says gold, else the page's strong ink. */
 @Composable
 internal fun listInk(gold: Boolean): androidx.compose.ui.graphics.Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
-/** A text action: in the page's ink, or in [gold] when it leads its sheet (+ Add's Add). */
+/**
+ * A row's or a sheet's action, a drawn pill and never a bare word (week 8, A15): in the page's ink, or filled [gold] when
+ * it leads its sheet (+ Add's Add). [compact] beside a row's words; [fill] the surface's on a raised card.
+ */
 @Composable
-internal fun Action(label: String, critical: Boolean = false, gold: Boolean = ListsGold.ROW_ACTION_IS_GOLD, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.itemTitle, color = if (critical) Meka.colors.critical else listInk(gold),
-        // Works by hand (quality gate): the word keeps its look, the tap reaches the 48 dp target around it.
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { onClick() }.semantics { litGold = gold && !critical }.minTouch(),
+internal fun Action(
+    label: String, critical: Boolean = false, gold: Boolean = ListsGold.ROW_ACTION_IS_GOLD, compact: Boolean = false,
+    fill: androidx.compose.ui.graphics.Color = Meka.colors.surfaceRaised, onClick: () -> Unit,
+) {
+    val lead = gold && !critical
+    TouchPill(
+        label, if (lead) Meka.colors.accent else fill,
+        if (critical) Meka.colors.critical else if (lead) Meka.colors.onAccent else listInk(false),
+        Modifier.semantics { litGold = lead }, pad = if (compact) MekaSpace.xs else MekaSpace.m,
+        style = if (compact) MekaType.caption else MekaType.itemMeta, onClick = onClick,
     )
 }
 

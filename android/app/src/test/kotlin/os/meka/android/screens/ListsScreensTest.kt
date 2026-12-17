@@ -238,7 +238,7 @@ class ListsScreensTest {
     /** Taps the first node [matcher] finds that answers a tap, scrolling the list to it first. */
     private fun tap(name: String, what: String, matcher: SemanticsMatcher) {
         val node = reach(name, matcher and hasClickAction(), "\"$what\" to tap")[0]
-        if (ScreenShots.isPillAction(what) || what == "Clear") ScreenShots.assertPill(compose, name, what, matcher)
+        if (ScreenShots.isPillAction(what) || what == "Clear" || what == "Kept") ScreenShots.assertPill(compose, name, what, matcher)
         node.performSemanticsAction(SemanticsActions.OnClick)
     }
 
@@ -302,6 +302,7 @@ class ListsScreensTest {
         tap(name, p.title, hasText(p.title))
         until { compose.onAllNodes(hasText("Kept") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, "Delete")
+        ScreenShots.assertPills(compose, name, listOf("Kept", "Delete"))
         if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things on an opened promise beside + Add")
         assertTouchTargets(name)
         val meta = p.meta
@@ -466,7 +467,10 @@ class ListsScreensTest {
 
     /** + Add's sheet with something typed: the form's Add is its one gold thing; the choice, the chips and Close are in ink. */
     private fun assertSheetGold(name: String) {
-        val gold = marked(true, LIFE_ADD_SHEET_TAG).map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: "?" }
+        // A pill's word is inside its tap (week 8, A15), so the node's own words or its label's.
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode): String =
+            n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: n.children.joinToString("") { words(it) }
+        val gold = marked(true, LIFE_ADD_SHEET_TAG).map { words(it).ifEmpty { "?" } }
         if (gold != listOf("Add")) fail("$name: gold on + Add's sheet: $gold, not its Add alone")
         if (marked(false, LIFE_ADD_SHEET_TAG).size < 3) fail("$name: + Add's chips and Close aren't checked for gold")
     }

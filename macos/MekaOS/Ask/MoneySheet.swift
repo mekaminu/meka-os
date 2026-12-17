@@ -3185,7 +3185,7 @@ struct MoneySheet: View {
                 } else {
                     // Walk-through A26: it reads as a button that deletes (the critical red), not plain text.
                     Button(MoneyRules.shared.DELETE_ALL) { deleting = true; MekaHaptics.tick() }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                         .padding(.top, MekaSpace.m)
                 }
             }
@@ -3382,7 +3382,7 @@ struct MoneySheet: View {
                     }
                 } else {
                     Button(MoneyAccountList.shared.REMOVE) { MekaHaptics.tick(); askingRemove = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
                 if let s = said {
                     Text(s.line).font(MekaType.caption).foregroundStyle(refusedInk(s.refused))

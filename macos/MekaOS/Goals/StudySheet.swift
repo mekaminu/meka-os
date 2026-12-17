@@ -483,9 +483,7 @@ struct StudySheet: View {
             .fixedSize()
             .disabled(picked.isEmpty)
             Button(StudyRules.shared.CANCEL) { selecting = nil; picking = nil }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta)
-                .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
+                .mekaSlimPill(studyInk(StudyPageGold.shared.LINK_IS_GOLD), fill: palette.surface)
                 .accessibilityLabel("Stop selecting")
         }
         .padding(MekaSpace.xs)
@@ -513,13 +511,9 @@ struct StudySheet: View {
                 planKey(ids, key: String(day), label: StudyRules.shared.plannedLabel(day: day, today: today))
                 selecting = nil
             }
-            .buttonStyle(MekaPressStyle())
-            .font(MekaType.captionStrong)
-            .foregroundStyle(palette.accent)
+            .mekaSlimPill(palette.accent, fill: palette.surface)
             Button(StudyRules.shared.CANCEL) { picking = nil }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surface)
         }
         .padding(MekaSpace.xs)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
@@ -549,9 +543,7 @@ struct StudySheet: View {
     @ViewBuilder
     private var addModuleRow: some View {
         Button(StudyRules.shared.ADD_MODULE) { addingModule.toggle() }
-            .buttonStyle(MekaPressStyle())
-            .font(MekaType.itemMeta)
-            .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
+            .mekaSlimPill(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD), fill: palette.surfaceRaised)
             .padding(.top, MekaSpace.xs)
             .accessibilityLabel("Add a module")
         if addingModule {
@@ -570,9 +562,7 @@ struct StudySheet: View {
                         if let r, !r.refused { moduleName = ""; moduleLessons = ""; addingModule = false }
                     }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.captionStrong)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
             }
             .transition(.opacity)
         }
@@ -606,9 +596,7 @@ struct StudySheet: View {
                     Spacer()
                     let id = d.id
                     Button(StudyRules.shared.RESTORE) { model.restoreStudyLesson(id) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.captionStrong)
-                        .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
+                        .mekaSlimPill(studyInk(StudyPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
                         .accessibilityLabel("Restore \(d.title)")
                 }
                 .padding(.leading, MekaSpace.m)
@@ -673,10 +661,8 @@ struct StudySheet: View {
                     tapSession = fits
                     Task { if !(await model.setStudySession(id, mins: fits)) { tapSession = before } }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.captionStrong)
                 // Walk-through 2026-12-06 A15: gold only while no session in the week waits to start.
-                .foregroundStyle(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGold.Gold.fit))
+                .mekaSlimPill(studyInk(StudyPageGold.shared.goldNamed(states: weekStates(c.week), fitShown: true) == StudyPageGold.Gold.fit), fill: palette.surfaceRaised)
                 .accessibilityLabel(label)
                 .transition(.opacity)
             }
@@ -893,14 +879,10 @@ struct StudySheet: View {
                     .onSubmit(add)
                 HStack(spacing: MekaSpace.m) {
                     Button("+ " + StudyScanRules.shared.ACTION_MAC, action: chooseScreenshot)
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
+                        .mekaSlimPill(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD), fill: palette.surfaceRaised)
                         .accessibilityLabel(StudyScanRules.shared.ACTION_DESCRIPTION)
                     Button(StudyScanRules.shared.PASTE_MAC, action: pasteScreenshot)
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     Spacer()
                 }
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
@@ -913,9 +895,7 @@ struct StudySheet: View {
                     Spacer()
                     if !outline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button("Add lessons", action: add)
-                            .buttonStyle(MekaPressStyle())
-                            .font(MekaType.captionStrong)
-                            .foregroundStyle(palette.accent)
+                            .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                             .keyboardShortcut(.return, modifiers: .command)
                             .transition(.opacity)
                     }
@@ -1103,9 +1083,7 @@ struct StudySheet: View {
                     }
             } else {
                 Button(StudyRules.shared.ADD_LESSON) { addText = ""; addInto = m.name }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD))
+                    .mekaSlimPill(studyInk(StudyPageGold.shared.ADD_ROW_IS_GOLD), fill: palette.surfaceRaised)
                     .padding(.leading, MekaSpace.m)
                     .accessibilityLabel("Add a lesson to \(m.name)")
             }

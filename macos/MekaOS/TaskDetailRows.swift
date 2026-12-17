@@ -271,9 +271,7 @@ struct DetailActionPills: View {
                 if !task.isRepeating { pill("Someday", filled: false) { MekaHaptics.tick(); model.moveToSomeday(task.id) } }
             }
             Button("Delete") { MekaHaptics.tick(); model.delete(task.id) }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta)
-                .foregroundStyle(palette.critical)
+                .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
         }
     }
 

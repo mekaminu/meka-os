@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,17 +108,17 @@ private fun SessionCardTile(core: MekaCore, card: SessionCard) {
             }
         }
         val context = LocalContext.current
-        Row(Modifier.padding(top = MekaSpace.m), horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
+        FlowRow(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             if (card.asks) {
-                Action("Went") { haptics.light(); act { core.sessionWent(card.habitId, null) } }
-                Action("Didn't go") { haptics.tick(); act { core.sessionMissed(card.habitId) } }
+                Action("Went", compact = true, fill = Meka.colors.surface) { haptics.light(); act { core.sessionWent(card.habitId, null) } }
+                Action("Didn't go", gold = false, compact = true, fill = Meka.colors.surface) { haptics.tick(); act { core.sessionMissed(card.habitId) } }
             }
             if (card.answered) UndoPill(ink = goalsInk(true), fill = Meka.colors.surface) { haptics.tick(); act { core.undoSession(card.habitId) } }
             // The workout app ("Open Hevy ↗"): its link opens the app when it's installed, else the browser.
             val l = card.appLink
             val label = card.openLabel
             if (l != null && label != null) {
-                Action("$label ↗") { haptics.light(); openAppLink(context, l) }
+                Action("$label ↗", gold = false, compact = true, fill = Meka.colors.surface) { haptics.light(); openAppLink(context, l) }
             }
         }
         AnimatedVisibility(card.status == SessionStatus.WENT && card.note == null, enter = unfold(), exit = fold()) {

@@ -7,6 +7,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -168,33 +171,27 @@ internal fun MoneyDataDetails(
         // The keyboard's Done keeps the name: it used to clear it, so Import then asked for the name again.
         Field(MoneyRules.ACCOUNT_HINT, value = account, onValue = onAccount, keep = true) { onAccount(it) }
         val leads = MoneyDataGold.importIsGold(account, busy)
-        val importInk by animateColorAsState(if (busy) Meka.colors.textSecondary else spendInk(leads), MekaMotion.appear(reduced), label = "money-import-ink")
-        Text(if (busy) "Reading the file…" else MoneyRules.IMPORT, style = MekaType.itemMeta, color = importInk,
-            modifier = Modifier.semantics { litGold = leads }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = !busy, onClick = onPick)
-                .minTouch().padding(vertical = MekaSpace.xs).testTag("money-import-file"))
+        val importInk by animateColorAsState(if (leads) Meka.colors.onAccent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "money-import-ink")
+        val importFill by animateColorAsState(if (leads) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "money-import-fill")
+        if (busy) ReadingFile(Modifier.testTag("money-import-file"))
+        else TouchPill(MoneyRules.IMPORT, importFill, importInk, Modifier.semantics { litGold = leads }.testTag("money-import-file"), onClick = onPick)
         if (connectLater) Text(moneyShown(MoneyRules.CONNECT_LATER), style = MekaType.caption, color = Meka.colors.textTertiary)
         Text("EXPORT", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.m))
         Text(moneyShown(MoneyMore.EXPORT_LINE), style = MekaType.caption, color = Meka.colors.textSecondary)
-        Text(MoneyMore.EXPORT, style = MekaType.itemMeta, color = spendInk(MoneyDataGold.EXPORT_IS_GOLD),
-            modifier = Modifier.semantics { litGold = MoneyDataGold.EXPORT_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onExport)
-                .minTouch().padding(vertical = MekaSpace.xs).testTag("money-export-all"))
+        TouchPill(MoneyMore.EXPORT, Meka.colors.surfaceRaised, spendInk(MoneyDataGold.EXPORT_IS_GOLD),
+            Modifier.semantics { litGold = MoneyDataGold.EXPORT_IS_GOLD }.testTag("money-export-all"), onClick = onExport)
         if (canDelete) AnimatedContent(
             asking, label = "money-delete-all", modifier = Modifier.padding(top = MekaSpace.m),
             transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
         ) { ask ->
             // Walk-through A26: it reads as a button that deletes (the critical red), not a line of plain text.
-            if (!ask) Text(MoneyRules.DELETE_ALL, style = MekaType.itemMeta, color = Meka.colors.critical,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = true }
-                    .minTouch().padding(vertical = MekaSpace.xs).testTag("money-delete-all"))
+            if (!ask) TouchPill(MoneyRules.DELETE_ALL, Meka.colors.surfaceRaised, Meka.colors.critical, Modifier.testTag("money-delete-all")) { asking = true }
             else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(MoneyRules.DELETE_ASK, style = MekaType.body, color = Meka.colors.textPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                    Text("Delete", style = MekaType.itemMeta, color = if (MoneyDataGold.DELETE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
-                        modifier = Modifier.semantics { litGold = MoneyDataGold.DELETE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onDeleteAll() }
-                            .minTouch().padding(MekaSpace.xs).testTag("money-delete-all-yes"))
-                    Text(MoneyAccountList.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false }
-                            .minTouch().padding(MekaSpace.xs))
+                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    TouchPill("Delete", Meka.colors.surfaceRaised, if (MoneyDataGold.DELETE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
+                        Modifier.semantics { litGold = MoneyDataGold.DELETE_IS_GOLD }.testTag("money-delete-all-yes")) { asking = false; onDeleteAll() }
+                    TouchPill(MoneyAccountList.CANCEL, Meka.colors.surfaceRaised, Meka.colors.textSecondary) { asking = false }
                 }
             }
         }
@@ -238,32 +235,30 @@ internal fun MoneyAccountDetails(
             MoneySwitchRow(MoneyAccountList.CARD_SWITCH, MoneyAccountList.CARD_SWITCH_LINE, a.card, "money-account-card") { onCard(!a.card) }
             a.sideHustle?.let { on -> MoneySwitchRow(MoneyBusiness.SWITCH, MoneyAccountList.SIDE_HUSTLE_LINE, on, "money-account-side") { onSideHustle(!on) } }
         }
-        Text(if (busy) "Reading the file…" else MoneyAccountList.IMPORT, style = MekaType.itemMeta,
-            color = if (busy) Meka.colors.textSecondary else spendInk(MoneyAccountsGold.LINK_IS_GOLD),
-            modifier = Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD }.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button, enabled = !busy, onClick = onImport).minTouch().padding(vertical = MekaSpace.xs)
-                .testTag("money-account-import"))
+        if (busy) ReadingFile(Modifier.padding(top = MekaSpace.xs).testTag("money-account-import"))
+        else TouchPill(MoneyAccountList.IMPORT, Meka.colors.surfaceRaised, spendInk(MoneyAccountsGold.LINK_IS_GOLD),
+            Modifier.semantics { litGold = MoneyAccountsGold.LINK_IS_GOLD }.padding(top = MekaSpace.xs).testTag("money-account-import"), onClick = onImport)
         AnimatedContent(
             asking, label = "money-account-remove",
             transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
         ) { ask ->
-            if (!ask) Text(MoneyAccountList.REMOVE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = true }
-                    .minTouch().padding(vertical = MekaSpace.xs).testTag("money-account-remove"))
+            if (!ask) RemovePill(MoneyAccountList.REMOVE, Modifier.testTag("money-account-remove"), label = MoneyAccountList.REMOVE) { asking = true }
             else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Text(a.removeAsk, style = MekaType.body, color = Meka.colors.textPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                    Text(MoneyAccountList.REMOVE_YES, style = MekaType.itemMeta, color = if (MoneyAccountsGold.REMOVE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
-                        modifier = Modifier.semantics { litGold = MoneyAccountsGold.REMOVE_IS_GOLD }.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false; onRemove() }
-                            .minTouch().padding(MekaSpace.xs).testTag("money-account-remove-yes"))
-                    Text(MoneyAccountList.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { asking = false }
-                            .minTouch().padding(MekaSpace.xs))
+                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                    TouchPill(MoneyAccountList.REMOVE_YES, Meka.colors.surfaceRaised, if (MoneyAccountsGold.REMOVE_IS_GOLD) Meka.colors.accent else Meka.colors.critical,
+                        Modifier.semantics { litGold = MoneyAccountsGold.REMOVE_IS_GOLD }.testTag("money-account-remove-yes")) { asking = false; onRemove() }
+                    TouchPill(MoneyAccountList.CANCEL, Meka.colors.surfaceRaised, Meka.colors.textSecondary) { asking = false }
                 }
             }
         }
     }
 }
+
+/** While a statement is read: a quiet line as tall as the Import pill it stands in for, so nothing moves. */
+@Composable
+private fun ReadingFile(modifier: Modifier) =
+    Text("Reading the file…", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = modifier.minTouch().wrapContentHeight())
 
 /** A switch as a row: the label over its line, and an On pill on the raised fill ringed in the strong ink (a tick haptic is the caller's). */
 @Composable

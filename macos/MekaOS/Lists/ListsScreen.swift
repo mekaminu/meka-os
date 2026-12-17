@@ -209,10 +209,11 @@ struct ListsScreen: View {
         ForEach(promised, id: \.id) { p in
             ListRowView(title: p.title, meta: p.meta, due: p.state == .due, expanded: open == p.id, palette: palette, toggle: { toggle(p.id) }) {
                 if let notes = p.notes { Text(notes).font(MekaType.body).foregroundStyle(palette.textSecondary) }
-                HStack(spacing: MekaSpace.l) {
+                HStack(spacing: MekaSpace.xs) {
                     Button("Kept") { open = nil; model.keptPromise(p.id) }
                     DayMenu(title: "Change the day", choices: ListRules.shared.PROMISE_CHOICES) { model.setPromiseBy(p.id, days: $0) }
                     Button("Delete", role: .destructive) { open = nil; model.deletePromise(p.id) }
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
                 .rowActions(palette)
             }
@@ -222,11 +223,12 @@ struct ListsScreen: View {
         ForEach(items, id: \.id) { w in
             ListRowView(title: w.title, meta: w.meta, due: w.state == .due, expanded: open == w.id, palette: palette, toggle: { toggle(w.id) }) {
                 if let notes = w.notes { Text(notes).font(MekaType.body).foregroundStyle(palette.textSecondary) }
-                HStack(spacing: MekaSpace.l) {
+                HStack(spacing: MekaSpace.xs) {
                     Button("Chased") { model.chased(w.id) }
                     Button("Got it") { open = nil; model.received(w.id) }
                     DayMenu(title: "Chase", choices: ListRules.shared.CHASE_CHOICES) { model.setChase(w.id, days: $0) }
                     Button("Delete", role: .destructive) { open = nil; model.deleteWaiting(w.id) }
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
                 .rowActions(palette)
             }
@@ -256,7 +258,7 @@ struct ListsScreen: View {
             ForEach(g.items, id: \.id) { t in
                 ListRowView(title: t.title, meta: nil, due: false, expanded: open == t.id, palette: palette, toggle: { toggle(t.id) }) {
                     if let notes = t.notes { Text(notes).font(MekaType.body).foregroundStyle(palette.textSecondary) }
-                    HStack(spacing: MekaSpace.l) {
+                    HStack(spacing: MekaSpace.xs) {
                         Button("Do it now") { open = nil; model.promote(t.id) }
                         Menu("Kind") {
                             ForEach(Self.kinds, id: \.self) { k in
@@ -265,6 +267,7 @@ struct ListsScreen: View {
                         }
                         .menuStyle(.button).fixedSize()
                         Button("Delete", role: .destructive) { open = nil; model.deleteSomeday(t.id) }
+                            .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                     }
                     .rowActions(palette)
                 }
@@ -282,12 +285,13 @@ struct ListsScreen: View {
         ForEach(items, id: \.id) { d in
             ListRowView(title: d.statement, meta: d.meta, due: d.state == .due, expanded: open == d.id, palette: palette, toggle: { toggle(d.id) }) {
                 if let why = d.rationale { Text("Why: \(why)").font(MekaType.body).foregroundStyle(palette.textSecondary) }
-                HStack(spacing: MekaSpace.l) {
+                HStack(spacing: MekaSpace.xs) {
                     DayMenu(title: d.state == .due ? "Still right…" : "Review", choices: ListRules.shared.REVIEW_CHOICES) {
                         model.keepDecision(d.id, againInDays: $0)
                     }
                     if d.status != .revisiting { Button("Revisit") { model.revisit(d.id) } }
                     Button("Delete", role: .destructive) { open = nil; model.deleteDecision(d.id) }
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
                 .rowActions(palette)
                 ReplaceField(palette: palette) { s in open = nil; model.replaceDecision(d.id, with: s) }
@@ -481,7 +485,8 @@ private struct AddDecisionRow: View {
 
 extension View {
     func rowActions(_ palette: MekaPalette) -> some View {
-        buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD))
+        // Week 8, A15: an opened row's actions and its menus are slim pills, never bare words; Delete keeps its red.
+        mekaSlimPill(palette.listInk(ListsGold.shared.ROW_ACTION_IS_GOLD), fill: palette.surfaceRaised)
     }
 }
 

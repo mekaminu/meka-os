@@ -460,9 +460,7 @@ private struct RulesPanelView: View {
                     Spacer()
                     let id = r.id, sets = r.sets
                     Button(r.action) { onRule(id, sets) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textPrimary)
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                 }
                 .padding(.top, MekaSpace.xxs)
                 .transition(.opacity)
@@ -537,23 +535,17 @@ private struct MailAccountRowView: View {
                 }
                 let id = s.id, sets = s.ruleSets
                 Button(s.ruleAction) { onRule(id, sets) }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.textPrimary)
+                    .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                     .contentTransition(.opacity)
             }
             Spacer()
             if let link = s.link, let url = URL(string: link) {
                 Button(MailSenderPanelRules.shared.OPEN) { openURL(url) }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.textPrimary)
+                    .mekaSlimPill(palette.textPrimary, fill: palette.surface)
             } else if s.canUnsubscribe {
                 let id = s.id
                 Button(MailSenderPanelRules.shared.UNSUBSCRIBE) { onUnsubscribe(id) }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.textPrimary)
+                    .mekaSlimPill(palette.textPrimary, fill: palette.surface)
             }
         }
         .padding(.top, MekaSpace.xxs)
@@ -571,9 +563,7 @@ private struct MailAccountRowView: View {
                 Spacer()
                 if row.needsReconnect {
                     Button("Reconnect", action: onReconnect)
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(reconnectGold ? palette.accent : palette.textPrimary)
+                        .mekaSlimPill(reconnectGold ? palette.onAccent : palette.textPrimary, fill: reconnectGold ? palette.accent : palette.surface)
                 }
             }
             Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.caption)
@@ -677,12 +667,8 @@ private struct MailAccountRowView: View {
                     MekaHaptics.tick()
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { asking.toggle() }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
                 // Never squeezed onto two lines by the chips (the Fold's Mail shots, quality gate slice 31).
-                .lineLimit(1)
-                .fixedSize()
+                .mekaSlimPill(palette.textSecondary, fill: palette.surface)
             }
             .padding(.top, MekaSpace.xs)
             if asking {
@@ -690,21 +676,17 @@ private struct MailAccountRowView: View {
                     Text(MailAccountRules.shared.disconnectAsk(row: row)).font(MekaType.caption)
                         .foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: MekaSpace.l) {
+                    HStack(spacing: MekaSpace.xs) {
                         Button(MailAccountRules.shared.DISCONNECT) {
                             asking = false
                             onDisconnect()
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.critical, fill: palette.surface)
                         Button(MailAccountRules.shared.KEEP) {
                             MekaHaptics.tick()
                             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { asking = false }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.textPrimary)
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surface)
                     }
                     // Completeness: Delete mail data per account, the heavier choice, with what it clears and keeps.
                     Text(MailAccountRules.shared.DELETE_DATA_LINE).font(MekaType.caption)
@@ -714,9 +696,7 @@ private struct MailAccountRowView: View {
                         asking = false
                         onDeleteData()
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.critical)
+                    .mekaSlimPill(palette.critical, fill: palette.surface)
                 }
                 .padding(.top, MekaSpace.xs)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
