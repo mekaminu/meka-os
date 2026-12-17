@@ -352,7 +352,9 @@ class AdminPlacesScreensTest {
         compose.waitForIdle()
         val m = matcher and hasClickAction()
         try {
-            reach(place, name, m, "\"$what\" to tap")[0].performSemanticsAction(SemanticsActions.OnClick)
+            val node = reach(place, name, m, "\"$what\" to tap")[0]
+            if (what.startsWith("Remove")) ScreenShots.assertPill(compose, name, what, matcher)
+            node.performSemanticsAction(SemanticsActions.OnClick)
         } catch (e: IllegalStateException) {
             if (e.message?.contains("attached to an owner") != true) throw e
             turns(500)

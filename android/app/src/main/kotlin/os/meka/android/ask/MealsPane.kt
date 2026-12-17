@@ -40,6 +40,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -259,20 +260,13 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs)) {
-                        Text(
-                            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                .clickable(role = Role.Button) {
-                                    haptics.tick()
-                                    rowKey = null
-                                    said = null
-                                    val id = meal.id
-                                    scope.launch { runCatching { core.removeMealForUndo(id) }.getOrNull()?.let { removed = id to it } }
-                                }
-                                .semantics { contentDescription = "Remove ${meal.title}"; litGold = MealsGold.REMOVE_IS_GOLD }
-                                // A 48 dp touch, the word starting where the lines above it do (as Emergency card's).
-                                .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
-                        )
+                        RemovePill("Remove ${meal.title}", Modifier.semantics { litGold = MealsGold.REMOVE_IS_GOLD }) {
+                            haptics.tick()
+                            rowKey = null
+                            said = null
+                            val id = meal.id
+                            scope.launch { runCatching { core.removeMealForUndo(id) }.getOrNull()?.let { removed = id to it } }
+                        }
                     }
                 }
                 openKey != null -> Text(MealsPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)

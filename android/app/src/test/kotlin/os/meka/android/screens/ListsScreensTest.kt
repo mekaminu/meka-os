@@ -237,7 +237,9 @@ class ListsScreensTest {
 
     /** Taps the first node [matcher] finds that answers a tap, scrolling the list to it first. */
     private fun tap(name: String, what: String, matcher: SemanticsMatcher) {
-        reach(name, matcher and hasClickAction(), "\"$what\" to tap")[0].performSemanticsAction(SemanticsActions.OnClick)
+        val node = reach(name, matcher and hasClickAction(), "\"$what\" to tap")[0]
+        if (what.startsWith("Remove")) ScreenShots.assertPill(compose, name, what, matcher)
+        node.performSemanticsAction(SemanticsActions.OnClick)
     }
 
     /** The page shape: + Add opens its sheet, then [key]'s choice shows that list's form (no open fields on the page). */

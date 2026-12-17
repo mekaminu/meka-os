@@ -494,6 +494,8 @@ struct SpendPlansSheet: View {
             HStack {
                 if let row {
                     Button("Remove") { editing = nil; model.removeSpendThing(row.id) }
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
+                        .accessibilityLabel("Remove \(row.name)")
                 }
                 Button(SpendPlanRules.shared.DONE) { addOpen = false; editing = nil }
                 Spacer()

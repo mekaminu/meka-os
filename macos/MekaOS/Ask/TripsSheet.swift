@@ -300,7 +300,7 @@ struct TripsSheet: View {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                         removeBooking(bookingId)
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(line.text)")
                     if let t = inTrip {
                         let tripKey = rules.tripKey(id: t.id)
@@ -416,9 +416,7 @@ private struct TripDetail: View {
                 TripDocsView(docs: docs, palette: palette, docSaid: docSaid, onOpenCopy: onOpenCopy)
             }
             Button("Remove trip") { onRemove(row.id) }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(row.name) and its bookings")
         }
     }

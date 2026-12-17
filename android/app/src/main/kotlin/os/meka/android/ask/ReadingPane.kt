@@ -47,6 +47,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -212,7 +213,7 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
                                 }
                             }
                         }
-                        SheetLink("Remove", Meka.colors.textTertiary, "Remove ${item.title}") {
+                        SheetLink("Remove", Meka.colors.textSecondary, "Remove ${item.title}") {
                             rowKey = null
                             act { core.removeReading(item.id) }
                         }
@@ -237,7 +238,7 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
                     Field(ReadingGoalRules.HINT) { t -> act(light = true) { core.setReadingGoal(t) } }
                     Text(ReadingGoalRules.FOOT, style = MekaType.caption, color = Meka.colors.textTertiary)
                     if (v.goalTarget > 0) {
-                        SheetLink("Clear the goal", Meka.colors.textTertiary, "Clear the reading goal") { act { core.setReadingGoal("none") } }
+                        SheetLink("Clear the goal", Meka.colors.textSecondary, "Clear the reading goal") { act { core.setReadingGoal("none") } }
                     }
                     said?.let { Text(it.line, style = MekaType.caption, color = saidColor) }
                 }
@@ -275,11 +276,8 @@ private fun SaidLine(said: ReadingSaid?, color: Color, onUndo: (String) -> Unit)
 
 @Composable
 private fun SheetLink(label: String, color: Color, description: String, onClick: () -> Unit) {
-    Text(label, style = MekaType.caption, color = color,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-            .minTouch().padding(horizontal = MekaSpace.xs))
+    // Week 8, A15: a slim pill in its 48 dp touch, never a bare small word.
+    SmallPill(label, color, description, onClick = onClick)
 }
 
 /** How far, in brass; it fades in and out with a fraction and grows on the expand spring. */

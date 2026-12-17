@@ -955,9 +955,7 @@ private struct TripItemSheetMac: View {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { if !newGroup.trimmingCharacters(in: .whitespaces).isEmpty { onGroup(newGroup); newGroup = "" } }
             Button(TripGroupRules.shared.REMOVE, role: .destructive, action: onRemove)
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
         }
         .padding(MekaSpace.m)
         .frame(width: 300)

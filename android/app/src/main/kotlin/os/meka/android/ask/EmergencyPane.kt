@@ -33,6 +33,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -195,18 +196,11 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                 Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "em-row-said") { l ->
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }
                 }
-                Text(
-                    "Remove", style = MekaType.caption, color = if (EmergencyGold.REMOVE_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) {
-                            haptics.tick()
-                            rowKey = null
-                            scope.launch { runCatching { core.removeEmergency(row.id) } }
-                        }
-                        .semantics { contentDescription = "Remove ${row.title}"; litGold = EmergencyGold.REMOVE_IS_GOLD }
-                        // Works by hand (quality gate (3)): a 48 dp touch, the word starting where the lines above it do.
-                        .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
-                )
+                RemovePill("Remove ${row.title}", Modifier.semantics { litGold = EmergencyGold.REMOVE_IS_GOLD }) {
+                    haptics.tick()
+                    rowKey = null
+                    scope.launch { runCatching { core.removeEmergency(row.id) } }
+                }
             }
         }
     }

@@ -316,9 +316,7 @@ private struct BigCountdown: View {
                     }
                     .padding(.top, MekaSpace.m)
                     Button(row.canRemove ? "Remove" : "Hide", action: onRemove)
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surface)
                         .accessibilityLabel((row.canRemove ? "Remove " : "Hide ") + row.name)
                 }
                 .padding(MekaSpace.l)

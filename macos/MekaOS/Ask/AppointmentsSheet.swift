@@ -169,9 +169,7 @@ struct AppointmentsSheet: View {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                     model.removeAppointment(id)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(title)")
             } else {
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)

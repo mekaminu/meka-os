@@ -47,6 +47,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -309,13 +310,7 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                         Text(booking.text, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                        Text(
-                            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                                .clickable(role = Role.Button) { rowKey = null; removeBooking(booking.bookingId) }
-                                .semantics { contentDescription = "Remove ${booking.text}" }
-                                .minTouch().padding(MekaSpace.xs),
-                        )
+                        RemovePill("Remove ${booking.text}") { rowKey = null; removeBooking(booking.bookingId) }
                         inTrip?.let { t ->
                             Text(
                                 "All of ${t.name} ›", style = MekaType.caption, color = Meka.colors.accent,
@@ -420,13 +415,7 @@ private fun TripSheetContent(
             }
         }
     }
-    Text(
-        "Remove trip", style = MekaType.caption, color = Meka.colors.textSecondary,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-            .clickable(role = Role.Button, onClick = onRemove)
-            .semantics { contentDescription = "Remove ${row.name} and its bookings" }
-            .minTouch().padding(MekaSpace.xs),
-    )
+    RemovePill("Remove ${row.name} and its bookings", label = "Remove trip", onClick = onRemove)
 }
 
 /** One travel document: its name, whether it lasts the trip (lit when not) and Open copy for a kept copy. */

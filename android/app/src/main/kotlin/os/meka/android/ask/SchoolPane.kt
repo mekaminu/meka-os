@@ -36,6 +36,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -267,18 +269,11 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                         { scope.launch { runCatching { core.undoDateToDay() }; toDay = null }; Unit }
                     } else null,
                 )
-                Text(
-                    "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) {
-                            haptics.tick()
-                            rowKey = null
-                            scope.launch { runCatching { core.removeSchool(row.id) } }
-                        }
-                        .semantics { contentDescription = "Remove ${row.title}" }
-                        // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-                        .minTouch().padding(horizontal = MekaSpace.xs),
-                )
+                RemovePill("Remove ${row.title}") {
+                    haptics.tick()
+                    rowKey = null
+                    scope.launch { runCatching { core.removeSchool(row.id) } }
+                }
             }
         }
         // A council's row: the council card as before (Fill in or Remove all, Add them, each with Undo).
@@ -384,24 +379,11 @@ private fun TermsCard(
                     Text(c.name, style = MekaType.body, color = Meka.colors.textPrimary)
                     Text(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                Text(
-                    "Fill in", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) { onFill(c.id) }
-                        .semantics { contentDescription = "Fill in ${c.name}'s holidays" }
-                        // Works by hand (quality gate (3)): a 48 dp touch, the words drawn as before.
-                        .minTouch().padding(horizontal = MekaSpace.xs),
-                )
+                SmallPill("Fill in", Meka.colors.accent, "Fill in ${c.name}'s holidays") { onFill(c.id) }
             }
         }
         card.filled?.let { f ->
-            Text(
-                "Remove all", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                    .clickable(role = Role.Button) { onRemove(f.id) }
-                    .semantics { contentDescription = "Remove all of ${f.name}'s holidays" }
-                    .minTouch().padding(MekaSpace.xs),
-            )
+            RemovePill("Remove all of ${f.name}'s holidays", Modifier.padding(top = MekaSpace.xs), label = "Remove all") { onRemove(f.id) }
         }
         if (card.filled == null && card.choices.isNotEmpty()) {
             Text(

@@ -162,22 +162,16 @@ struct FactsSheet: View {
                 }
                 HStack(spacing: MekaSpace.m) {
                     Button(FactRules.shared.COPY_BUTTON) { copy(row) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(ink(gold.COPY_IS_GOLD))
+                        .mekaSlimPill(gold.COPY_IS_GOLD ? palette.onAccent : palette.textSecondary, fill: gold.COPY_IS_GOLD ? palette.accent : palette.surfaceRaised)
                         .accessibilityLabel(row.copySpoken)
                     Button(row.aiButton) { model.setFactAi(id, use: kept) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .accessibilityLabel("\(row.aiButton): \(label)")
                     Button("Remove") {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                         model.removeFact(id)
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(label)")
                 }
             } else {

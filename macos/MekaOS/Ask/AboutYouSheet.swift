@@ -142,9 +142,7 @@ struct AboutYouSheet: View {
                         let index = c.index
                         Task { if let r = await model.removeAboutYouChild(index) { said["children"] = r } }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(c.name)")
                 }
                 .padding(.horizontal, MekaSpace.m)

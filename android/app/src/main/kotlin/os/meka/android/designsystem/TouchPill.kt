@@ -67,6 +67,36 @@ fun TouchPill(
 }
 
 /**
+ * A row's or a sheet's quiet Remove (week 8, A15: no bare small words to tap): the [TouchPill] in the secondary ink,
+ * never gold. [compact] is the one beside other things on a line: the caption with [MekaSpace.xs] sides, so it takes the
+ * room the bare word and its padding did. [label] only where one word isn't the whole of it ("Remove trip", "Hide").
+ */
+@Composable
+fun RemovePill(
+    spoken: String,
+    modifier: Modifier = Modifier,
+    label: String = "Remove",
+    compact: Boolean = false,
+    fill: Color = Meka.colors.surfaceRaised,
+    onClick: () -> Unit,
+) = SmallPill(label, Meka.colors.textSecondary, spoken, modifier, compact, fill, onClick)
+
+/** [RemovePill]'s neighbour on the same line (Done, Paid, Gift sorted), the same size, its label in [ink]. */
+@Composable
+fun SmallPill(
+    label: String,
+    ink: Color,
+    spoken: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    fill: Color = Meka.colors.surfaceRaised,
+    onClick: () -> Unit,
+) = TouchPill(
+    label, fill, ink, modifier, spoken = spoken, pad = if (compact) MekaSpace.xs else MekaSpace.m,
+    style = if (compact) MekaType.caption else MekaType.itemMeta, onClick = onClick,
+)
+
+/**
  * The On/Off pill at the end of a switch row (walk-through 2026-11-02 A9: About you's Watch for requests, Calendars'
  * ON TODAY, Notifications and the call assistant's rows drew it about 20 dp tall). The row is the 48 dp switch; the
  * pill is only its picture, drawn [DonePillSpec.HEIGHT_DP] (32 dp) high like every settings pill, its word centred,

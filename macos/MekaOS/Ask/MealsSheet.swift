@@ -221,9 +221,7 @@ struct MealsSheet: View {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { removed = r }
                     }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(meal.title)")
             } else {
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)

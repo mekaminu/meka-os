@@ -210,9 +210,7 @@ struct BinsSheet: View {
             action()
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
         }
-        .buttonStyle(MekaPressStyle())
-        .font(MekaType.caption)
-        .foregroundStyle(palette.textSecondary)
+        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
         .accessibilityLabel(label)
     }
 

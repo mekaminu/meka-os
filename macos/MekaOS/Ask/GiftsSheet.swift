@@ -217,13 +217,9 @@ private struct GiftOccasionView: View {
             }
             HStack(spacing: MekaSpace.m) {
                 Button(row.sorted ? "Not sorted yet" : "Gift sorted") { model.setGiftSorted(row.id, !row.sorted) }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 Button("Remove") { model.removeOccasion(row.id); onRemoved() }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(row.title)")
             }
         }

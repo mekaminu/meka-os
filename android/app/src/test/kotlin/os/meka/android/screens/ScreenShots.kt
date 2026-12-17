@@ -1109,6 +1109,12 @@ object ScreenShots {
         }
     }
 
+    /** A page's Remove found by [button] (what TalkBack reads) is a drawn pill inside its tap (week 8, A15), just before a hand taps it. */
+    fun assertPill(compose: ComposeContentTestRule, name: String, what: String, button: SemanticsMatcher) {
+        val pill = button and hasAnyDescendant(hasTestTag("touch-pill"))
+        if (compose.onAllNodes(pill, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: \"$what\" is a bare word to tap, not a pill")
+    }
+
     /**
      * Walk-through 2026-11-08 A13: no bare glyph stands in for a fold mark or a ⋯ button ("⌄", "˅", "^", "⋯" as a
      * line's whole text), and the drawn marks that replace them are whole: each `fold-chevron` at least

@@ -36,6 +36,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -236,18 +238,9 @@ private fun OccasionDetails(
     }
     Field(GiftRules.IDEA_HINT) { text -> onIdea(text) }
     toDay()
-    Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (row.sorted) "Not sorted yet" else "Gift sorted", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button) { onSorted(!row.sorted) }.minTouch().padding(MekaSpace.xs),
-        )
-        Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button, onClick = onRemove)
-                .semantics { contentDescription = "Remove ${row.title}" }
-                .minTouch().padding(MekaSpace.xs),
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+        val sort = if (row.sorted) "Not sorted yet" else "Gift sorted"
+        SmallPill(sort, Meka.colors.accent, sort) { onSorted(!row.sorted) }
+        RemovePill("Remove ${row.title}", onClick = onRemove)
     }
 }

@@ -35,6 +35,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -240,18 +241,11 @@ fun AppointmentsPane(core: MekaCore, onClose: () -> Unit) {
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) {
-                                haptics.tick()
-                                rowKey = null
-                                scope.launch { runCatching { core.removeAppointment(row.id) } }
-                            }
-                            .semantics { contentDescription = "Remove ${row.title}" }
-                            .minTouch()
-                            .padding(MekaSpace.xs),
-                    )
+                    RemovePill("Remove ${row.title}") {
+                        haptics.tick()
+                        rowKey = null
+                        scope.launch { runCatching { core.removeAppointment(row.id) } }
+                    }
                 }
             }
         }

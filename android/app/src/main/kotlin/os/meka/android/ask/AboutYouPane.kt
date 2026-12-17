@@ -36,6 +36,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -170,12 +171,9 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
                     Text(c.name, style = MekaType.body, color = Meka.colors.textPrimary)
                     Text(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) { scope.launch { runCatching { core.removeAboutYouChild(c.index) }.getOrNull()?.let { react("children", it) } } }
-                        .semantics { contentDescription = "Remove ${c.name}" }
-                        // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-                        .minTouch().padding(horizontal = MekaSpace.xs))
+                RemovePill("Remove ${c.name}", compact = true) {
+                    scope.launch { runCatching { core.removeAboutYouChild(c.index) }.getOrNull()?.let { react("children", it) } }
+                }
             }
         }
         item(key = "children-add") {

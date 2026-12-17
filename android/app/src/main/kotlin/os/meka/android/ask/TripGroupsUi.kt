@@ -46,6 +46,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.lists.Field
 import os.meka.core.domain.TripGroupRules
@@ -191,13 +193,9 @@ internal fun TripItemSheet(
         }
         if (newGroup) Field(TripGroupRules.ADD_GROUP_HINT, modifier = Modifier.testTag("trip-item-new-group-field")) { onGroup(it); newGroup = false }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            Text(TripGroupRules.REMOVE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
-                    .semantics { contentDescription = "Remove ${row.text}" }.minTouch().padding(MekaSpace.xs).testTag("trip-item-remove"))
+            RemovePill("Remove ${row.text}", Modifier.testTag("trip-item-remove"), label = TripGroupRules.REMOVE, onClick = onRemove)
             Spacer(Modifier.weight(1f))
-            Text(TripListRules.DONE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onDone)
-                    .minTouch().padding(MekaSpace.xs).testTag("trip-item-done"))
+            SmallPill(TripListRules.DONE, Meka.colors.accent, TripListRules.DONE, Modifier.testTag("trip-item-done"), onClick = onDone)
         }
     }
 }

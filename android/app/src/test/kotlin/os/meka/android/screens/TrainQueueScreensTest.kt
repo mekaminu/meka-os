@@ -325,6 +325,7 @@ class TrainQueueScreensTest {
             // The core's view can change a frame before the row is drawn (ci run 43557376345): wait for the row itself.
             until { n.fetchSemanticsNodes().isNotEmpty() }
             if (n.fetchSemanticsNodes().isEmpty()) fail("$name: no \"$description\"")
+            ScreenShots.assertPill(compose, name, description, hasContentDescription(description)) // Done, Back and Remove (week 8, A15)
             n[0].performSemanticsAction(SemanticsActions.OnClick)
         }
         tap("Done: ${top.title}")

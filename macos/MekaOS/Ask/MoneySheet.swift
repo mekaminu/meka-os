@@ -1154,7 +1154,7 @@ struct MoneySheet: View {
                     let key = b.key
                     Task { said = await model.moneyChallengeRemove(key: key) }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(b.title)")
             }
         }
@@ -1210,7 +1210,7 @@ struct MoneySheet: View {
                         let id = r.id
                         Task { said = await model.moneySharedRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(r.name) from what was paid")
                 }
                 .transition(.opacity)
@@ -1418,7 +1418,7 @@ struct MoneySheet: View {
                         MekaHaptics.tick()
                         Task { said = await model.moneyWorthRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(r.name) from your net worth")
                 }
                 .transition(.opacity)
@@ -2770,7 +2770,7 @@ struct MoneySheet: View {
                         let id = w.id
                         Task { said = await model.tradingWalletRemove(id: id) }
                     }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Stop following \(w.name)")
                 }
                 .transition(.opacity)

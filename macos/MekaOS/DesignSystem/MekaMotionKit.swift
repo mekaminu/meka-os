@@ -523,6 +523,30 @@ struct MekaSlimPill: View {
     }
 }
 
+/// The same slim pill for a button that keeps its own label and closure (a row's or a sheet's Remove, Done, Paid).
+struct MekaSlimPillStyle: ButtonStyle {
+    let ink: Color
+    let fill: Color
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(MekaType.caption).foregroundStyle(ink).lineLimit(1)
+            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
+            .fixedSize()
+            .scaleEffect(MotionMath.pressScale(pressed: configuration.isPressed, reduced: reduceMotion))
+            .opacity(MotionMath.pressOpacity(pressed: configuration.isPressed, reduced: reduceMotion))
+            .animation(MekaMotion.complete(reduced: reduceMotion), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// Week 8, A15: no bare small words to click.
+    func mekaSlimPill(_ ink: Color, fill: Color) -> some View { buttonStyle(MekaSlimPillStyle(ink: ink, fill: fill)) }
+}
+
 /// Cards lift 2 pt while the pointer is over them (motion pass 2: "hover lifts cards 2 pt"); no shadow, since elevation
 /// is surface tone (ADR-012). Motion → Off: still.
 private struct MekaHoverLift: ViewModifier {

@@ -80,9 +80,7 @@ private struct ShoppingRowView: View {
             }
             Spacer()
             Button("Remove") { model.removeShopping(item.id) }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
         }
         // Walk-through 2026-11-22 A17: each thing to buy is its own card, as Renewals' are, not bare text on the page.
         .padding(.leading, MekaSpace.m)

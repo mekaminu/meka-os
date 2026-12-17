@@ -65,6 +65,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -412,12 +413,8 @@ private fun BigCountdown(row: CountdownRow, onToday: Boolean, onShow: () -> Unit
                         .clickable(role = Role.Button, onClick = onDone).minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
                 )
             }
-            Text(
-                if (row.canRemove) "Remove" else "Hide", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
-                    .semantics { contentDescription = (if (row.canRemove) "Remove " else "Hide ") + row.name }
-                    .minTouch().padding(MekaSpace.xs),
-            )
+            RemovePill((if (row.canRemove) "Remove " else "Hide ") + row.name, label = if (row.canRemove) "Remove" else "Hide",
+                fill = Meka.colors.surface, onClick = onRemove)
         }
     }
 }

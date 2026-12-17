@@ -32,6 +32,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -120,13 +121,7 @@ private fun WinLine(w: WinRow, modifier: Modifier, onRemove: () -> Unit) {
             Text(w.text, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(w.dayLabel, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button, onClick = onRemove)
-                .semantics { contentDescription = "Remove ${w.text}" }
-                .minTouch().padding(horizontal = MekaSpace.xs),
-        )
+        RemovePill("Remove ${w.text}", compact = true, onClick = onRemove)
     }
 }
 

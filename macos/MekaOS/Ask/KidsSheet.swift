@@ -214,12 +214,12 @@ struct KidsSheet: View {
             Button("Paid") {
                 Task { if let r = await model.kidFeePaid(id: id) { feeLine = r } }
             }
-            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.FEE_SHEET_PAID_IS_GOLD))
+            .mekaSlimPill(gold.FEE_SHEET_PAID_IS_GOLD ? palette.onAccent : palette.textPrimary, fill: gold.FEE_SHEET_PAID_IS_GOLD ? palette.accent : palette.surfaceRaised)
             .accessibilityLabel("\(fee.title) paid")
             Button("Remove") {
                 Task { if let r = await model.removeKidFee(id: id) { feeLine = r } }
             }
-            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
             .accessibilityLabel("Remove \(fee.title)")
         }
     }
@@ -380,11 +380,11 @@ struct KidsSheet: View {
                 Button("Paid") {
                     Task { if let r = await model.kidFeePaid(id: id) { feeSaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(ink(gold.feePaidIsGold(kid: kid, feeId: id)))
+                .mekaSlimPill(gold.feePaidIsGold(kid: kid, feeId: id) ? palette.onAccent : palette.textPrimary, fill: gold.feePaidIsGold(kid: kid, feeId: id) ? palette.accent : palette.surfaceRaised)
                 Button("Remove") {
                     Task { if let r = await model.removeKidFee(id: id) { feeSaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
             }
         }
         TextField(KidsRules.shared.FEE_HINT, text: Binding(get: { feeTexts[name] ?? "" }, set: { feeTexts[name] = $0 }))
@@ -517,7 +517,7 @@ struct KidsSheet: View {
                 Button("Remove") {
                     Task { if let r = await model.removeKidChore(id: id) { moneySaid[name] = r } }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
             }
             HStack(spacing: MekaSpace.xs) {
                 ForEach(chore.days, id: \.day) { d in

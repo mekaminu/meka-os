@@ -194,9 +194,7 @@ struct SchoolSheet: View {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                     model.removeSchool(id)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(title)")
             } else {
                 // Removed (here or on the Fold) while it was open.
@@ -331,9 +329,7 @@ struct SchoolSheet: View {
                             addedIds = nil
                         }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                     .accessibilityLabel("Fill in \(c.name)'s holidays")
                 }
             }
@@ -346,9 +342,7 @@ struct SchoolSheet: View {
                         addedIds = nil
                     }
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove all of \(f.name)'s holidays")
             } else if !card.choices.isEmpty {
                 Text(SchoolTerms.shared.NOT_LISTED).font(MekaType.caption).foregroundStyle(palette.textTertiary)

@@ -56,6 +56,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.SlideSwitch
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
@@ -384,10 +385,9 @@ internal fun SpendPlansPage(core: MekaCore, onBack: () -> Unit) {
                 }
                 Text(SpendPlanRules.PHOTO_NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
             }
-            if (row != null) Text("Remove", style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) {
-                    haptics.tick(); sheet = null; scope.launch { runCatching { core.removeSpendThing(row.id) } }
-                }.minTouch().testTag("spend-thing-remove"))
+            if (row != null) RemovePill("Remove ${row.name}", Modifier.testTag("spend-thing-remove")) {
+                haptics.tick(); sheet = null; scope.launch { runCatching { core.removeSpendThing(row.id) } }
+            }
             SpendSaidLine(asMoney(said))
         }
         MoneyDetailSheet(sheet as? SpendSheet.Rate, title = { SpendPlanRules.RATE_SHEET }, tag = "spend-rate-sheet", done = SpendPlanRules.DONE,

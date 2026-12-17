@@ -83,6 +83,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
@@ -1887,9 +1888,7 @@ private fun TradingAddressesBlock(t: TradingView, addGold: Boolean, onAdd: () ->
                     color = warningInk(w.lit),
                     modifier = Modifier.testTag("money-address-line-${w.id}"), glue = ::moneyShown)
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(w.id) }
-                    .semantics { contentDescription = "Stop following ${w.name}" }.minTouch().padding(MekaSpace.xs))
+            RemovePill("Stop following ${w.name}", compact = true) { onRemove(w.id) }
         }
     } }
     TradingAddRowView(MoneyTradingLayout.addRow(t), addGold, onAdd)
@@ -2330,9 +2329,7 @@ internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
                 Text(moneyShown(l), style = MekaType.caption, color = moreWarning(b.lit),
                     modifier = Modifier.semantics { litGold = b.lit && MoneyMoreGold.WARNING_IS_GOLD })
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(b.key) }
-                    .semantics { contentDescription = "Remove ${b.title}" }.minTouch().padding(MekaSpace.xs))
+            RemovePill("Remove ${b.title}", compact = true) { onRemove(b.key) }
         }
     }
 }
@@ -2386,9 +2383,7 @@ private fun SharedBlock(
                     Text(moneyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
                 Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
-                Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onRemove(r.id) }
-                        .semantics { contentDescription = "Remove ${r.name} from what was paid" }.minTouch().padding(MekaSpace.xs))
+                RemovePill("Remove ${r.name} from what was paid", Modifier.padding(start = MekaSpace.xs), compact = true) { onRemove(r.id) }
             }
         }
         sh.merchantsLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
@@ -2749,10 +2744,8 @@ private fun WorthRow(r: MoneyWorthRow, onRemove: () -> Unit) {
         }
         if (r.amount.isNotEmpty()) Text(r.amount, style = MekaType.body, color = Meka.colors.textPrimary)
         if (r.removable) {
-            Text(MoneyWorthOther.REMOVE, style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
-                    .semantics { contentDescription = "Remove ${r.name} from your net worth" }.minTouch().padding(MekaSpace.xs)
-                    .testTag("money-worth-remove-${r.id}"))
+            RemovePill("Remove ${r.name} from your net worth", Modifier.padding(start = MekaSpace.xs).testTag("money-worth-remove-${r.id}"),
+                label = MoneyWorthOther.REMOVE, compact = true, onClick = onRemove)
         }
     }
 }

@@ -35,6 +35,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -328,12 +329,7 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(e.label, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-                            Text(
-                                "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { act.remove(e) }
-                                    .semantics { contentDescription = "Remove ${e.label}'s reflection" }
-                                    .minTouch().padding(horizontal = MekaSpace.xs),
-                            )
+                            RemovePill("Remove ${e.label}'s reflection", compact = true) { act.remove(e) }
                         }
                         // A19: each question keeps a gap above it, so its label sits with its own answer.
                         Column(

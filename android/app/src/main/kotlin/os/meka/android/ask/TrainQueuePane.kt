@@ -54,6 +54,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -260,28 +262,16 @@ internal fun QueueRowView(
                 }
             }
         }
-        // Under the words the buttons' text lines up with the words (no side padding); beside them they keep theirs.
-        val side = if (under) 0.dp else MekaSpace.xs
+        // Week 8, A15: a pill each, never bare small words; under the words the first pill starts where they do.
         val actions: @Composable () -> Unit = {
-            Text(
-                primary, style = MekaType.caption, color = if (QueueGold.ROW_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                    .clickable(role = Role.Button, onClick = onPrimary).minTouch()
-                    .semantics { contentDescription = "$primary: ${row.title}"; litGold = QueueGold.ROW_ACTION_IS_GOLD }
-                    .padding(horizontal = side, vertical = MekaSpace.xs),
-            )
-            Text(
-                "Remove", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                    .clickable(role = Role.Button, onClick = onRemove).minTouch()
-                    .semantics { contentDescription = "Remove ${row.title}" }
-                    .padding(horizontal = side, vertical = MekaSpace.xs),
-            )
+            SmallPill(primary, if (QueueGold.ROW_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, "$primary: ${row.title}",
+                Modifier.semantics { litGold = QueueGold.ROW_ACTION_IS_GOLD }, compact = !under, onClick = onPrimary)
+            RemovePill("Remove ${row.title}", compact = !under, onClick = onRemove)
         }
         if (under) {
             Column(Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs)) {
                 words(Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) { actions() }
+                Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) { actions() }
             }
         } else {
             Row(

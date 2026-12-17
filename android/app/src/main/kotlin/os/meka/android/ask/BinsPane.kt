@@ -44,6 +44,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -318,12 +319,5 @@ private fun BinsPill(label: String, spoken: String, gold: Boolean, onClick: () -
 
 @Composable
 private fun RemoveLink(label: String, onRemove: () -> Unit) {
-    Text(
-        "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-            .clickable(role = Role.Button, onClick = onRemove)
-            .semantics { contentDescription = label; litGold = BinsGold.REMOVE_IS_GOLD }
-            // Works by hand (quality gate (3)): a 48 dp touch, the word starting where the lines above it do.
-            .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
-    )
+    RemovePill(label, Modifier.semantics { litGold = BinsGold.REMOVE_IS_GOLD }, onClick = onRemove)
 }

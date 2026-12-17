@@ -45,6 +45,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -568,9 +570,7 @@ private fun KidChoreRowView(chore: KidChoreRow, onTick: (Long) -> Unit, onRemove
                     Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
-            Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
-                    .semantics { contentDescription = "Remove ${chore.title}" }.minTouch().padding(MekaSpace.xs))
+            RemovePill("Remove ${chore.title}", compact = true, onClick = onRemove)
         }
         Row(Modifier.fillMaxWidth()) {
             chore.days.forEach { d -> KidChoreDot(chore.title, d, Modifier.weight(1f)) { onTick(d.day) } }
@@ -621,12 +621,10 @@ private fun KidFeeRowView(fee: KidFeeRow, paidIsGold: Boolean, named: Boolean = 
                 DotListText(l, style = MekaType.caption, color = lineColor, spoken = false)
             }
         }
-        Text("Paid", style = MekaType.caption, color = kidsInk(paidIsGold),
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                .semantics { contentDescription = "${fee.title} paid"; litGold = paidIsGold }.minTouch().padding(MekaSpace.xs))
-        Text("Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onRemove)
-                .semantics { contentDescription = "Remove ${fee.title}" }.minTouch().padding(MekaSpace.xs))
+        SmallPill("Paid", if (paidIsGold) Meka.colors.onAccent else kidsInk(false), "${fee.title} paid",
+            Modifier.semantics { litGold = paidIsGold }, compact = true,
+            fill = if (paidIsGold) Meka.colors.accent else Meka.colors.surfaceRaised, onClick = onPaid)
+        RemovePill("Remove ${fee.title}", compact = true, onClick = onRemove)
     }
 }
 

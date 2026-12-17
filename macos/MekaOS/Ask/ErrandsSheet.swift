@@ -214,14 +214,10 @@ private struct ErrandRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(primary, action: onPrimary)
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 .accessibilityLabel("\(primary): \(row.shown)")
             Button("Remove", action: onRemove)
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(row.shown)")
         }
         .padding(.horizontal, MekaSpace.m)

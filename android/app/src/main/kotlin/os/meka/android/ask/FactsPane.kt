@@ -35,6 +35,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -232,15 +233,9 @@ private fun factsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else M
 @Composable
 private fun factsWarning(): Color = if (FactsGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
-/** One word in a fact's sheet (Copy · Keep from AI · Remove): a 48 dp touch; gold where it leads, else the secondary grey. */
+/** One action in a fact's sheet (Copy · Keep from AI · Remove): a slim pill in its 48 dp touch (week 8, A15); filled gold where it leads, else the secondary grey. */
 @Composable
 private fun SheetWord(label: String, gold: Boolean, spoken: String, onClick: () -> Unit) {
-    Text(
-        label, style = MekaType.caption, color = if (gold) Meka.colors.accent else Meka.colors.textSecondary, maxLines = 1, softWrap = false,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken; litGold = gold }
-            // The first word starts where the lines above it do; the room goes after each word.
-            .minTouch().padding(end = MekaSpace.xs + MekaSpace.xs),
-    )
+    SmallPill(label, if (gold) Meka.colors.onAccent else Meka.colors.textSecondary, spoken, Modifier.semantics { litGold = gold },
+        fill = if (gold) Meka.colors.accent else Meka.colors.surfaceRaised, onClick = onClick)
 }

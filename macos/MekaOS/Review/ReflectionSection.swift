@@ -295,7 +295,7 @@ struct ReflectionSection: View {
                                 removed = (e.weekStart, e.label)
                                 model.removeReflection(e.weekStart, removed: true)
                             }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                             .accessibilityLabel("Remove \(e.label)'s reflection")
                         }
                         VStack(alignment: .leading, spacing: MekaSpace.m) {

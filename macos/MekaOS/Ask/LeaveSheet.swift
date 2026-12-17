@@ -153,9 +153,7 @@ struct LeaveSheet: View {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                     model.removeLeave(id)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.textSecondary)
+                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 .accessibilityLabel("Remove \(row.title)")
             } else if let h = rules.holiday(view: v, key: key) {
                 let id = h.id

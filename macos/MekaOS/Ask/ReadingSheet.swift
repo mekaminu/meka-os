@@ -155,9 +155,7 @@ struct ReadingSheet: View {
                                 return await m.startReading(id)
                             }
                         }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                         .accessibilityLabel("\(a.label): \(item.title)")
                     }
                     Button("Remove") {
@@ -165,9 +163,7 @@ struct ReadingSheet: View {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                         act { m in await m.removeReading(id) }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(item.title)")
                 }
                 if let said { saidLine(said) }
@@ -200,9 +196,7 @@ struct ReadingSheet: View {
                 Text(ReadingGoalRules.shared.FOOT).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 if v.goalTarget > 0 {
                     Button("Clear the goal") { act { m in await m.setReadingGoal("none") } }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
                 if let said {
                     Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)

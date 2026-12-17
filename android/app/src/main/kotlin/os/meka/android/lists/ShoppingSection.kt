@@ -30,6 +30,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.TickRing
 import os.meka.android.designsystem.TickSize
 import os.meka.android.designsystem.bleedStart
@@ -115,12 +116,7 @@ private fun ShoppingRow(s: ShoppingItem, core: MekaCore, act: (suspend () -> Uni
             Text(s.title, style = MekaType.body, color = if (s.got) Meka.colors.textTertiary else Meka.colors.textPrimary)
             s.meta?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         }
-        Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { act { core.removeShopping(s.id) } }
-                .semantics { contentDescription = "Remove ${s.title}" }
-                .minTouch().padding(horizontal = MekaSpace.xs),
-        )
+        RemovePill("Remove ${s.title}", compact = true) { act { core.removeShopping(s.id) } }
     }
 }
 

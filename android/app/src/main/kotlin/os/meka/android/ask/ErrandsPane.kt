@@ -53,6 +53,8 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -340,21 +342,7 @@ private fun ErrandRowView(row: ErrandRow, modifier: Modifier, primary: String, o
             Text(row.shown, style = MekaType.body, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             row.meta?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        Text(
-            primary, style = MekaType.caption, color = Meka.colors.accent,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button, onClick = onPrimary)
-                .semantics { contentDescription = "$primary: ${row.shown}" }
-                .minTouch()
-                .padding(MekaSpace.xs),
-        )
-        Text(
-            "Remove", style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                .clickable(role = Role.Button, onClick = onRemove)
-                .semantics { contentDescription = "Remove ${row.shown}" }
-                .minTouch()
-                .padding(MekaSpace.xs),
-        )
+        SmallPill(primary, Meka.colors.accent, "$primary: ${row.shown}", compact = true, onClick = onPrimary)
+        RemovePill("Remove ${row.shown}", compact = true, onClick = onRemove)
     }
 }
