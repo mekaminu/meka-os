@@ -394,9 +394,9 @@ struct WorkSheet: View {
                     }
                     Spacer()
                     Button(SuspectedSpamRules.shared.NOT_SPAM_LABEL) { model.dismissSuspectedCaller(row.key) }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     Button(BlockedCallerRules.shared.BLOCK_LABEL) { model.confirmSuspectedCaller(row.key) }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
@@ -413,7 +413,7 @@ struct WorkSheet: View {
                     }
                     Spacer()
                     Button(WorkPageGold.shared.UNBLOCK) { model.unblockCaller(row.key) }
-                        .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textPrimary)
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
@@ -494,20 +494,20 @@ struct WorkSheet: View {
                     .contentTransition(.opacity)
                 if !on {
                     Button(WorkPageGold.shared.SPAM_ON) { model.setSpamProtection(true) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                 } else if spamConfirming {
                     Text(SpamProtectionRules.shared.OFF_CONFIRM)
                         .font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MekaSpace.m) {
                         Button(WorkPageGold.shared.KEEP_ON) { spamConfirming = false }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                            .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
                         Button("Turn off") { spamConfirming = false; model.setSpamProtection(false) }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.critical)
+                            .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                     }
                 } else {
                     Button("Turn spam protection off…") { spamConfirming = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
             }
         }

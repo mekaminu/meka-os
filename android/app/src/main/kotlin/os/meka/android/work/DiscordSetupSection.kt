@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.minTouch
 import os.meka.core.domain.DiscordWatchView
@@ -184,13 +185,13 @@ private fun DiscordAlertsBlock(core: MekaCore, view: DiscordWatchView, onSaid: (
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
-            Text(if (adding == true) "Cancel" else "Add a person", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); adding = if (adding == true) null else true }
-                    .minTouch())
-            Text(if (adding == false) "Cancel" else "Add a word", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); adding = if (adding == false) null else false }
-                    .minTouch())
+        Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            TouchPill(if (adding == true) "Cancel" else "Add a person", Meka.colors.surfaceRaised, Meka.colors.textPrimary, Modifier.inkAction()) {
+                haptics.tick(); adding = if (adding == true) null else true
+            }
+            TouchPill(if (adding == false) "Cancel" else "Add a word", Meka.colors.surfaceRaised, Meka.colors.textPrimary, Modifier.inkAction()) {
+                haptics.tick(); adding = if (adding == false) null else false
+            }
         }
     }
 }

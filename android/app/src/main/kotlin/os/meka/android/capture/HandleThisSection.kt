@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -136,12 +137,7 @@ internal fun HandleThisSection(
                         FormAnswersBlock(answers, copiedLine, firstStep = cards.size, onCopy = onCopy, onCopyAll = onCopyAll)
                     }
                     if (onDone != null) {
-                        Text(
-                            "Done", style = MekaType.itemMeta, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = onDone)
-                                .semantics { contentDescription = "Done: close; anything left waits in Needs you" }
-                                .minTouch(),
-                        )
+                        SmallPill("Done", Meka.colors.accent, "Done: close; anything left waits in Needs you", onClick = onDone)
                     }
                 }
             }
@@ -164,13 +160,7 @@ private fun FormAnswersBlock(
             Text(FormFillRules.TITLE.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.weight(1f))
             if (view.answers.size > 1) {
-                Text(
-                    FormFillRules.COPY_ALL, style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button, onClick = onCopyAll)
-                        .semantics { contentDescription = "Copy all ${view.answers.size} answers" }
-                        .padding(MekaSpace.xs).minTouch(),
-                )
+                SmallPill(FormFillRules.COPY_ALL, Meka.colors.accent, "Copy all ${view.answers.size} answers", compact = true, onClick = onCopyAll)
             }
         }
         view.answers.forEachIndexed { i, a ->
@@ -188,13 +178,7 @@ private fun FormAnswersBlock(
                         Text(a.field, style = MekaType.caption, color = Meka.colors.textSecondary)
                         Text(a.copyText, style = MekaType.body, color = Meka.colors.textPrimary)
                     }
-                    Text(
-                        FormFillRules.COPY, style = MekaType.caption, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
-                            .clickable(role = Role.Button) { onCopy(a) }
-                            .semantics { contentDescription = a.copySpoken }
-                            .padding(MekaSpace.xs).minTouch(),
-                    )
+                    SmallPill(FormFillRules.COPY, Meka.colors.accent, a.copySpoken, compact = true, fill = Meka.colors.surface) { onCopy(a) }
                 }
             }
         }

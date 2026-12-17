@@ -27,9 +27,7 @@ struct FormAnswersSheet: View {
                 Spacer()
                 if v.answers.count > 1 {
                     Button(FormFillRules.shared.COPY_ALL) { copy(v.copyAllText, line: FormFillRules.shared.copiedAllLine(view: v)) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(palette.accent)
+                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                         .accessibilityLabel("Copy all \(v.answers.count) answers")
                 }
             }
@@ -75,9 +73,7 @@ struct FormAnswersSheet: View {
             .accessibilityLabel(a.spoken)
             Spacer()
             Button(FormFillRules.shared.COPY) { copy(a.copyText, line: FormFillRules.shared.copiedLine(answer: a)) }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption)
-                .foregroundStyle(palette.accent)
+                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 .accessibilityLabel(a.copySpoken)
         }
         .padding(.horizontal, MekaSpace.m)

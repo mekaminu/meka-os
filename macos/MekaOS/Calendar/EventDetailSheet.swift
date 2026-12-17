@@ -177,8 +177,7 @@ struct EventDetailSheet: View {
                         let following = note.followingEvents
                         Task { if await model.deleteEvent(e, guestsOk: true, everyEvent: every, fromThisOne: following) == nil { dismiss() } }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .foregroundStyle(palette.critical)
+                    .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
                 }
             }
             .staggeredAppear(1)

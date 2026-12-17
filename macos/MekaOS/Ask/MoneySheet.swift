@@ -2142,7 +2142,7 @@ struct MoneySheet: View {
             // Walk-through A26: editing one of his, Cancel · Save sit at the popover's foot (ownCategorySheet), not here.
             if editing == nil { HStack {
                 Button(MoneyOwnCategories.shared.CANCEL) { makingCategory = false }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(editing == nil ? MoneyOwnCategories.shared.CREATE : MoneyOwnCategories.shared.SAVE) {
@@ -2269,14 +2269,14 @@ struct MoneySheet: View {
                             ownSheet = nil
                             Task { said = await model.deleteMoneyCategory(id: id) }
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical)
+                        .mekaSlimPill(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical, fill: palette.surfaceRaised)
                         Button(MoneyOwnCategories.shared.KEEP) { askingDelete = false }
-                            .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     }
                     .transition(.opacity)
                 } else {
                     Button(MoneyOwnCategories.shared.DELETE) { MekaHaptics.tick(); askingDelete = true }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical)
+                        .mekaSlimPill(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical, fill: palette.surfaceRaised)
                         .padding(.top, MekaSpace.xs)
                 }
                 // Walk-through A26: Cancel · Save at the foot, under Hide, the cap and Merge. Save writes the name, colour
@@ -2288,7 +2288,7 @@ struct MoneySheet: View {
                 let ready = MoneyMoreGold.shared.saveIsGold(name: newCategoryName)
                 HStack {
                     Button(MoneyOwnCategories.shared.CANCEL) { ownSheet = nil; askingDelete = false }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .keyboardShortcut(.cancelAction)
                     Spacer()
                     Button(MoneyOwnCategories.shared.SAVE) {

@@ -174,8 +174,7 @@ struct AfterWorkSheet: View {
                     Text(rules.BLOCKED_LINE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 } else {
                     Button(rules.BLOCK_LABEL) { model.blockHeldCaller(p) }
-                        .buttonStyle(MekaPressStyle())
-                        .foregroundStyle(palette.critical)
+                        .mekaSlimPill(palette.critical, fill: palette.surface)
                         .accessibilityLabel("Block \(rules.display(number: number))")
                 }
             }

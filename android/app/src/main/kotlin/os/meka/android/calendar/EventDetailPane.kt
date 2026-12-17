@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.MekaMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -248,19 +249,16 @@ private fun DetailContent(
                     Text(text, style = MekaType.caption, color = if (note.needsMeka) Meka.colors.accent else Meka.colors.textSecondary)
                 }
                 if (note.deleteAnyway && d.editable) {
-                    Text(
-                        "Delete anyway", style = MekaType.itemMeta, color = Meka.colors.critical,
-                        modifier = Modifier.padding(top = MekaSpace.xs).clickable(role = Role.Button) {
-                            haptics.light()
-                            scope.launch {
-                                val r = runCatching { core.deleteEvent(event, guestsOk = true, everyEvent = note.everyEvent, fromThisOne = note.followingEvents) }.getOrNull()
-                                if (r is os.meka.core.domain.EventEditResult.Made) {
-                                    onClose()
-                                    undo?.show(core.eventEditLine(r.id) ?: core.deletingLine(event, note.everyEvent, note.followingEvents)) { core.undoEventEdit(r.id) }
-                                }
+                    SmallPill("Delete anyway", Meka.colors.critical, "Delete anyway", Modifier.padding(top = MekaSpace.xs)) {
+                        haptics.light()
+                        scope.launch {
+                            val r = runCatching { core.deleteEvent(event, guestsOk = true, everyEvent = note.everyEvent, fromThisOne = note.followingEvents) }.getOrNull()
+                            if (r is os.meka.core.domain.EventEditResult.Made) {
+                                onClose()
+                                undo?.show(core.eventEditLine(r.id) ?: core.deletingLine(event, note.everyEvent, note.followingEvents)) { core.undoEventEdit(r.id) }
                             }
-                        }.padding(vertical = MekaSpace.xs).minTouch(),
-                    )
+                        }
+                    }
                 }
                 // Clash chooser (slice 2c-iii): both versions of what the edit touched; Meka chooses, never MEKA.
                 androidx.compose.animation.AnimatedVisibility(

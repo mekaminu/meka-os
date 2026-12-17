@@ -32,13 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
@@ -118,21 +117,19 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
             key("suspect:" + row.key) {
                 var shown by remember { mutableStateOf(true) }
                 AnimatedVisibility(shown, enter = enter, exit = exit) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(row.number, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                             Text(row.line, style = MekaType.caption, color = Meka.colors.textTertiary)
                         }
-                        Text(SuspectedSpamRules.NOT_SPAM_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.clickable(role = Role.Button) {
-                                haptics.tick(); shown = false
-                                scope.launch { core.dismissSuspectedCaller(row.key) }
-                            }.minTouch().padding(horizontal = MekaSpace.xs))
-                        Text(BlockedCallerRules.BLOCK_LABEL, style = MekaType.caption, color = Meka.colors.critical,
-                            modifier = Modifier.clickable(role = Role.Button) {
-                                haptics.light(); shown = false
-                                scope.launch { core.confirmSuspectedCaller(row.key) }
-                            }.minTouch().padding(horizontal = MekaSpace.xs))
+                        SmallPill(SuspectedSpamRules.NOT_SPAM_LABEL, Meka.colors.textSecondary, "${SuspectedSpamRules.NOT_SPAM_LABEL}: ${row.number}", compact = true) {
+                            haptics.tick(); shown = false
+                            scope.launch { core.dismissSuspectedCaller(row.key) }
+                        }
+                        SmallPill(BlockedCallerRules.BLOCK_LABEL, Meka.colors.critical, "${BlockedCallerRules.BLOCK_LABEL} ${row.number}", compact = true) {
+                            haptics.light(); shown = false
+                            scope.launch { core.confirmSuspectedCaller(row.key) }
+                        }
                     }
                 }
             }
@@ -144,29 +141,29 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
             key(row.key) {
                 var shown by remember { mutableStateOf(true) }
                 AnimatedVisibility(shown, enter = enter, exit = exit) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(row.number, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                             Text(row.line, style = MekaType.caption, color = Meka.colors.textTertiary)
                         }
-                        Text(BlockedCallerRules.REPORT_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); reportScamCall(context, row.number) }.minTouch().padding(horizontal = MekaSpace.xs))
-                        Text(os.meka.core.domain.WorkPageGold.UNBLOCK, style = MekaType.caption, color = Meka.colors.textPrimary,
-                            modifier = Modifier.inkAction().clickable(role = Role.Button) {
-                                haptics.tick(); shown = false
-                                scope.launch { core.unblockCaller(row.key) }
-                            }.minTouch().padding(horizontal = MekaSpace.xs))
+                        SmallPill(BlockedCallerRules.REPORT_LABEL, Meka.colors.textSecondary, "${BlockedCallerRules.REPORT_LABEL}: ${row.number}", compact = true) {
+                            haptics.tick(); reportScamCall(context, row.number)
+                        }
+                        SmallPill(os.meka.core.domain.WorkPageGold.UNBLOCK, Meka.colors.textPrimary, "${os.meka.core.domain.WorkPageGold.UNBLOCK} ${row.number}",
+                            Modifier.inkAction(), compact = true) {
+                            haptics.tick(); shown = false
+                            scope.launch { core.unblockCaller(row.key) }
+                        }
                     }
                 }
             }
         }
         // Walk-through week 5, A17: "+ Block a number" is a card row opening the number's sheet, not an open box on the page.
         GoalAddRowView(BlockedCallerRules.addRow, Modifier.testTag(BLOCK_ADD_ROW_TAG), gold = os.meka.core.domain.WorkPageGold.ADD_ROW_IS_GOLD) { refused = false; adding = true }
-        Text(CallScreeningRules.OPEN_DEFAULT_APPS, style = MekaType.caption, color = Meka.colors.textPrimary,
-            modifier = Modifier.inkAction().clickable(role = Role.Button) {
-                haptics.tick()
-                runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }.minTouch())
+        SmallPill(CallScreeningRules.OPEN_DEFAULT_APPS, Meka.colors.textPrimary, CallScreeningRules.OPEN_DEFAULT_APPS, Modifier.inkAction()) {
+            haptics.tick()
+            runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
         // Spam calls still ring, slice 1: spam protection is always on; only Advanced turns it off, after a question.
         var advanced by rememberSaveable { mutableStateOf(!work.spamProtection) }
         var confirming by remember { mutableStateOf(false) }
@@ -182,24 +179,22 @@ fun SpamProtectionSection(core: MekaCore, index: Int) {
                 }
                 Crossfade(confirming to work.spamProtection, animationSpec = MekaMotion.appear(reduced), label = "spam-confirm") { (asking, on) ->
                     when {
-                        !on -> Text(os.meka.core.domain.WorkPageGold.SPAM_ON, style = MekaType.caption, color = Meka.colors.textPrimary,
-                            modifier = Modifier.inkAction().clickable(role = Role.Button) {
-                                haptics.light(); scope.launch { core.setSpamProtection(true) }
-                            }.minTouch())
+                        !on -> SmallPill(os.meka.core.domain.WorkPageGold.SPAM_ON, Meka.colors.textPrimary, os.meka.core.domain.WorkPageGold.SPAM_ON, Modifier.inkAction()) {
+                            haptics.light(); scope.launch { core.setSpamProtection(true) }
+                        }
                         asking -> Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                             Text(SpamProtectionRules.OFF_CONFIRM, style = MekaType.caption, color = Meka.colors.textSecondary)
                             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                                Text(os.meka.core.domain.WorkPageGold.KEEP_ON, style = MekaType.caption, color = Meka.colors.textPrimary,
-                                    modifier = Modifier.inkAction().clickable(role = Role.Button) { haptics.tick(); confirming = false }.minTouch())
-                                Text("Turn off", style = MekaType.caption, color = Meka.colors.critical,
-                                    modifier = Modifier.clickable(role = Role.Button) {
-                                        haptics.tick(); confirming = false
-                                        scope.launch { core.setSpamProtection(false) }
-                                    }.minTouch())
+                                SmallPill(os.meka.core.domain.WorkPageGold.KEEP_ON, Meka.colors.textPrimary, os.meka.core.domain.WorkPageGold.KEEP_ON, Modifier.inkAction()) {
+                                    haptics.tick(); confirming = false
+                                }
+                                SmallPill("Turn off", Meka.colors.critical, "Turn spam protection off") {
+                                    haptics.tick(); confirming = false
+                                    scope.launch { core.setSpamProtection(false) }
+                                }
                             }
                         }
-                        else -> Text("Turn spam protection off…", style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); confirming = true }.minTouch())
+                        else -> SmallPill("Turn spam protection off…", Meka.colors.textSecondary, "Turn spam protection off, it asks first") { haptics.tick(); confirming = true }
                     }
                 }
             }

@@ -49,9 +49,7 @@ struct SignInLineView: View {
                             Task { await model.connectCalendar(provider, editing: editing) }
                         }
                     }
-                    .buttonStyle(MekaPressStyle())
-                    .font(MekaType.caption)
-                    .foregroundStyle(palette.accent)
+                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 }
                 .padding(.leading, MekaSpace.m)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))

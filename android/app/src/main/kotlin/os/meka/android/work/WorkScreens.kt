@@ -74,6 +74,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 import os.meka.android.MekaApplication
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.DonePill
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
@@ -870,16 +871,14 @@ private class PickedContact(val name: String?, val numbers: List<String?>) {
 @Composable
 private fun BlockAndReport(number: String, isBlocked: Boolean, haptics: MekaHaptics, onBlock: () -> Unit, onReport: () -> Unit) {
     Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Crossfade(isBlocked, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "held-block") { done ->
                 if (done) Text(BlockedCallerRules.BLOCKED_LINE, style = MekaType.caption, color = Meka.colors.textSecondary,
                     modifier = Modifier.padding(vertical = MekaSpace.xs))
-                else Text(BlockedCallerRules.BLOCK_LABEL, style = MekaType.itemMeta, color = Meka.colors.critical,
-                    modifier = Modifier.clickable(role = Role.Button) { haptics.light(); onBlock() }.minTouch()
-                        .semantics { contentDescription = "Block ${BlockedCallerRules.display(number)}" })
+                else TouchPill(BlockedCallerRules.BLOCK_LABEL, Meka.colors.surface, Meka.colors.critical,
+                    spoken = "Block ${BlockedCallerRules.display(number)}") { haptics.light(); onBlock() }
             }
-            Text(BlockedCallerRules.REPORT_LABEL, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onReport() }.minTouch())
+            TouchPill(BlockedCallerRules.REPORT_LABEL, Meka.colors.surface, Meka.colors.accent) { haptics.tick(); onReport() }
         }
         Text(BlockedCallerRules.REPORT_HINT, style = MekaType.caption, color = Meka.colors.textTertiary)
     }

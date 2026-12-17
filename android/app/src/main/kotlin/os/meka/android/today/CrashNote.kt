@@ -6,7 +6,6 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,12 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
-import os.meka.android.designsystem.minTouch
 import java.io.File
 
 /** Today's "Navilife closed unexpectedly" line, for screen tests. */
@@ -110,23 +108,18 @@ fun CrashNoteLine(modifier: Modifier = Modifier) {
         val n = note ?: return@AnimatedVisibility
         Column(modifier.fillMaxWidth().testTag(CRASH_NOTE_TAG)) {
             Text(CrashNote.line(n.first, System.currentTimeMillis()), style = MekaType.caption, color = Meka.colors.textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
-                Text(
-                    if (copied) CrashNote.COPIED else CrashNote.COPY, style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.testTag("$CRASH_NOTE_TAG-copy").clickable(role = Role.Button) {
-                        context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("Navilife crash", n.second))
-                        copied = true
-                        CrashNote.clear(context)
-                    }.minTouch().padding(vertical = MekaSpace.xxs),
-                )
-                Text(
-                    CrashNote.DISMISS, style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.testTag("$CRASH_NOTE_TAG-dismiss").clickable(role = Role.Button) {
-                        CrashNote.clear(context)
-                        note = null
-                    }.minTouch().padding(vertical = MekaSpace.xxs),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                val copy = if (copied) CrashNote.COPIED else CrashNote.COPY
+                SmallPill(copy, Meka.colors.accent, copy, Modifier.testTag("$CRASH_NOTE_TAG-copy"), compact = true) {
+                    context.getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText("Navilife crash", n.second))
+                    copied = true
+                    CrashNote.clear(context)
+                }
+                SmallPill(CrashNote.DISMISS, Meka.colors.textSecondary, CrashNote.DISMISS, Modifier.testTag("$CRASH_NOTE_TAG-dismiss"), compact = true) {
+                    CrashNote.clear(context)
+                    note = null
+                }
             }
         }
     }

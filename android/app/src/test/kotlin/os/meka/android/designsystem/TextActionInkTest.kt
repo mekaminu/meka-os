@@ -113,7 +113,11 @@ class TextActionInkTest {
     private val pillWords = Regex(
         "^Text\\(\\s*(\"(Went|Didn't go|Finished|Delete|Kept|Chased)\"|MailAccountRules\\.(DISCONNECT|KEEP|DELETE_DATA)|" +
             "MailSenderPanelRules\\.(OPEN|UNSUBSCRIBE)|StudyRules\\.(CANCEL|DONE|RESTORE|ADD_LESSON|ADD_MODULE)|MoneyRules\\.(IMPORT|DELETE_ALL)|" +
-            "MoneyMore\\.EXPORT|MoneyAccountList\\.(REMOVE|REMOVE_YES|CANCEL|IMPORT))",
+            "MoneyMore\\.EXPORT|MoneyAccountList\\.(REMOVE|REMOVE_YES|CANCEL|IMPORT)|" +
+            // Slice 50: a Money category, spam calls, Handle this, Today's Reconnect and crash lines, a Google event's Delete anyway.
+            "\"(Reconnect|Delete anyway|Turn off|Turn spam protection off…)\"|MoneyOwnCategories\\.(DELETE|DELETE_YES|KEEP|CANCEL)|" +
+            "FormFillRules\\.(COPY|COPY_ALL)|BlockedCallerRules\\.(BLOCK_LABEL|REPORT_LABEL)|SuspectedSpamRules\\.NOT_SPAM_LABEL|" +
+            "(os\\.meka\\.core\\.domain\\.)?WorkPageGold\\.(UNBLOCK|SPAM_ON|KEEP_ON)|CrashNote\\.(COPY|DISMISS))",
     )
 
     private fun foldBareAction(src: String): List<String> =
@@ -130,6 +134,7 @@ class TextActionInkTest {
         assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.wordsTap { go() })").isNotEmpty())
         assertTrue(foldBareAction("Text(\"Delete\", modifier = Modifier.background(c).clickable { go() })").isEmpty())
         assertTrue(foldBareAction("Text(\"Delete\", style = x)").isEmpty())
+        assertTrue(foldBareAction("Text(os.meka.core.domain.WorkPageGold.KEEP_ON, modifier = Modifier.clickable { go() })").isNotEmpty())
     }
 
     @Test

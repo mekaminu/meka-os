@@ -208,7 +208,6 @@ class WorkScreensTest {
         for (link in listOf(CallScreeningRules.OPEN_DEFAULT_APPS, os.meka.core.domain.WorkPageGold.KEEP_FROM_AI)) {
             val inInk = compose.onAllNodes(
                 androidx.compose.ui.test.hasText(link) and androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false),
-                useUnmergedTree = true,
             ).fetchSemanticsNodes()
             if (inInk.isEmpty()) fail("$name: \"$link\" isn't drawn in the page's ink")
         }

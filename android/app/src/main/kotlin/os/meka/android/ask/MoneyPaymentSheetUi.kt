@@ -1,6 +1,7 @@
 package os.meka.android.ask
 
 import androidx.activity.compose.BackHandler
+import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.edgeFades
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -353,9 +354,8 @@ private fun NewCategoryFoot(draft: CategoryDraft, onCancel: () -> Unit, onCreate
         Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).testTag("money-new-foot"),
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(MoneyOwnCategories.CANCEL, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onCancel)
-                .minTouch().padding(MekaSpace.xs).testTag("money-new-cancel"))
+        TouchPill(MoneyOwnCategories.CANCEL, Meka.colors.surfaceRaised, Meka.colors.textSecondary,
+            Modifier.testTag("money-new-cancel"), onClick = onCancel)
         Spacer(Modifier.weight(1f))
         val ready = MoneyOwnCategories.clean(draft.name.value) != null
         Box(
