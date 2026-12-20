@@ -63,19 +63,6 @@ class MoneyBillsLayoutScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
-        const val CURRENT = "Date,Description,Amount\n" +
-            "01/08/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
-            "15/08/2026,STREAMLY.COM,-10.99\n" +
-            "01/09/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
-            "05/09/2026,SALARY OAKFIELD LTD,2500.00\n" +
-            "15/09/2026,STREAMLY.COM,-10.99\n" +
-            "01/10/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
-            "05/10/2026,SALARY OAKFIELD LTD,2500.00\n" +
-            "09/10/2026,TESCO STORES 2041,-64.90\n" +
-            "15/10/2026,STREAMLY.COM,-10.99\n"
-        const val CARD = "Date,Description,Amount\n" +
-            "06/10/2026,AMAZON MARKETPLACE,-32.49\n" +
-            "13/10/2026,DELIVEROO,-21.80\n"
     }
 
     private fun open(): MekaCore {
@@ -89,13 +76,10 @@ class MoneyBillsLayoutScreensTest {
         runBlocking {
             core.tick()
             core.openMoney()
-            check(!core.importMoneyStatement("Current account", CURRENT).refused)
-            check(!core.importMoneyStatement("Platinum Card", CARD).refused)
-            core.tick()
-            val card = core.moneyView.value.accounts.firstOrNull { it.name == "Platinum Card" } ?: error("no card account")
-            check(!core.moneyCardKind(card.id, card = true, charge = false).refused)
-            // Walk-through 2026-11-15 A13: the Rewards Card Plan's Clear my cards lists is on Bills' CARDS too.
-            MoneyShotMonth.addRewards(core)
+            // Found and fixing week 9, A1 (g05 5): Bills' layout shots imported a short statement of their own (no
+            // everyday shops, the card's two payments, no card balances), so they sat on another month beside Plan's and
+            // Accounts'. They open on the Money shots' month now: the same bills, cards owing the same, the same goals.
+            MoneyShotMonth.fill(core)
             listOf("Refund · Shoe Shop · £40", "Refund · Lamp Store · £18", "Refund · Kettle Co · £25", "Refund · Book Barn · £9")
                 .forEach { core.addWaiting(it, null, null) }
             core.tick()
@@ -148,6 +132,16 @@ class MoneyBillsLayoutScreensTest {
         val rf = core.moneyView.value.refunds ?: fail("the refunds aren't on Bills")
         if (rf.rows.size != 4) fail("four refunds should be waiting, not ${rf.rows.size}")
         if (core.moneyView.value.bills?.rows.isNullOrEmpty()) fail("the bills aren't on Bills")
+        // Week 9, A1 (g05 5): the Money shots' month, so both cards owe what Accounts and Clear my cards say.
+        val v = core.moneyView.value
+        val cv = v.cards ?: fail("no cards on Bills")
+        val accounts = os.meka.core.domain.MoneyAccountList.items(v).associateBy { it.id }
+        val briefs = os.meka.core.domain.MoneyCards.briefs(cv)
+        if (briefs.map { it.name }.sorted() != MoneyShotMonth.CARD_NAMES.sorted()) fail("Bills' cards are ${briefs.map { it.name }}, not the month's ${MoneyShotMonth.CARD_NAMES}")
+        for (b in briefs) {
+            val a = accounts[b.id] ?: fail("${b.name} isn't on Accounts")
+            if (b.amount == null || b.amount != a.amount) fail("${b.name} is ${b.amount} on Bills but ${a.amount} on Accounts (the month types both cards' statements)")
+        }
         scrollTo("money-bills-list")
         if (showsText(MoneyBills.FOOT)) fail("the bills' source line still sits under them")
         scrollTo("money-refunds-card")
