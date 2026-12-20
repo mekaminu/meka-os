@@ -189,7 +189,7 @@ object FoldModeRules {
                     today.timeline.nextEvent?.let { add(it.line) }
                     today.upNext?.let { add("Next: ${it.title}") }
                 }
-                Triple("Up next", next.ifEmpty { listOf(NOTHING_NEXT) }, null)
+                Triple("Up next", next.ifEmpty { listOf(nothingLine(today)) }, null)
             }
         }
         return BedsideView(
@@ -200,7 +200,7 @@ object FoldModeRules {
             dim = quiet.isQuiet(minute),
             section = section,
             heading = heading,
-            lines = lines.filter { it.isNotBlank() }.distinct().take(MAX_LINES).ifEmpty { listOf(NOTHING_NEXT) },
+            lines = lines.filter { it.isNotBlank() }.distinct().take(MAX_LINES).ifEmpty { listOf(if (section == BedsideSection.EVENING) NOTHING_NEXT else nothingLine(today)) },
             opens = opens,
         )
     }
@@ -221,8 +221,21 @@ object FoldModeRules {
     const val BEDSIDE_RING_MAX_DP = 260f
     const val BEDSIDE_RING_MIN_WIDTH_DP = 600f
 
+    /**
+     * What the clock's Up next says with nothing still to come (walk-through week 9 A2, g11 13): "Nothing else planned
+     * today" only once something was on today (an event, a task done or still open); a day with nothing at all says
+     * "Nothing planned today", not "else" over an empty day.
+     */
+    fun nothingLine(today: Today): String {
+        val anything = today.events.isNotEmpty() || today.doneToday.isNotEmpty() || today.yourDay.isNotEmpty() ||
+            today.upNext != null || today.timeline.earlier.isNotEmpty() || today.timeline.rows.isNotEmpty() ||
+            today.timeline.allDay.isNotEmpty() || today.timeline.anytime.isNotEmpty()
+        return if (anything) NOTHING_NEXT else NOTHING_TODAY
+    }
+
     const val NO_ALARM = "No alarm set"
     const val NOTHING_NEXT = "Nothing else planned today"
+    const val NOTHING_TODAY = "Nothing planned today"
     private const val GLANCE_PREFIX = "Tomorrow: "
     private const val SCHOOL_TOMORROW_PREFIX = "Tomorrow · "
 }

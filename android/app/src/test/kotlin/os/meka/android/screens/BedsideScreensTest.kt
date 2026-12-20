@@ -305,7 +305,7 @@ class BedsideScreensTest {
         }
         when (scene) {
             Scene.EMPTY -> {
-                if (v.lines != listOf(FoldModeRules.NOTHING_NEXT)) fail("$name: nothing on, but the clock reads ${v.lines}")
+                if (v.lines != listOf(FoldModeRules.NOTHING_TODAY)) fail("$name: nothing on today, but the clock reads ${v.lines} (not \"Nothing planned today\")")
                 if (v.alarmLine != FoldModeRules.NO_ALARM) fail("$name: no alarm, but \"${v.alarmLine}\"")
             }
             Scene.MORNING -> ScreenShots.assertShows(compose, name, "Open the brief ›")

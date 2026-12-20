@@ -163,8 +163,14 @@ class FoldModesTest {
         assertEquals("Up next", v.heading)
         assertEquals(listOf("Call with Tunde in 25 min", "Next: Send the invoice"), v.lines)
         assertNull(v.opens)
-        // Nothing left: says so rather than an empty half.
-        assertEquals(listOf(FoldModeRules.NOTHING_NEXT), bedside(at(wed, 13, 35)).lines)
+        // Nothing left: says so rather than an empty half. A day with nothing at all says "Nothing planned today"
+        // (walk-through week 9 A2, g11 13); "else" only once something was on today.
+        assertEquals(listOf(FoldModeRules.NOTHING_TODAY), bedside(at(wed, 13, 35)).lines)
+        assertEquals("Nothing planned today", FoldModeRules.NOTHING_TODAY)
+        val doneOne = emptyToday.copy(doneToday = listOf(task("t2", "Book the MOT")))
+        assertEquals(listOf(FoldModeRules.NOTHING_NEXT), bedside(at(wed, 13, 35), today = doneOne).lines)
+        val endedEvent = emptyToday.copy(events = listOf(CalendarEvent("e2", "Stand-up", at(wed, 9, 0), at(wed, 9, 15), false, null, "google", null, null)))
+        assertEquals(listOf(FoldModeRules.NOTHING_NEXT), bedside(at(wed, 13, 35), today = endedEvent).lines)
     }
 
     @Test
