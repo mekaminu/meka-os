@@ -167,6 +167,21 @@ class MoneyCheckTest {
         assertEquals("£132 over usual", MoneySpendNote.of(MoneyCategory.GROCERIES, false, 19_175, 3, 6_025, "usual", true, 21, 31).text)
     }
 
+    /** Found and fixing week 9, A1 (g04 12, g05 4): nothing in the usual months is new, never "over" a usual of £0. */
+    @Test fun aNewCategoryIsNewOnPlanAndSpendingNotOverAUsualOfNothing() {
+        val oct21 = d(10, 21)
+        val ls = listOf(line(d(8, 1), -14_200, "COUNCIL TAX", MoneyCategory.BILLS), line(d(9, 1), -14_200, "COUNCIL TAX", MoneyCategory.BILLS),
+            line(d(10, 14), -5_810, "SHELL", MoneyCategory.FUEL))
+        val o = MoneyCheck.over(ls, oct21).single()
+        assertEquals("Fuel new this month", o.title)
+        assertEquals("£58 new", o.figure)
+        assertEquals("Fuel is new this month: nothing in your 2-month average. £58.10 so far in October, 10 days to go.", o.why)
+        assertTrue("over" !in o.why && "£0" !in o.why, o.why)
+        assertEquals("£58 new this month", MoneySpendNote.of(MoneyCategory.FUEL, false, 5_810, 1, 0, "usual", true, 21, 31).text)
+        // Plan's older tip says the same.
+        assertEquals("Fuel new this month", MoneyTips.over(ls, oct21).single { it.id == "over-fuel" }.title)
+    }
+
     @Test
     fun threeShowThenMore() {
         assertEquals("2 more ›", MoneyCheck.more(5, open = false))

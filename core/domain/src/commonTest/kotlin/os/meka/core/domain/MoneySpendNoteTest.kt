@@ -23,9 +23,9 @@ class MoneySpendNoteTest {
         assertEquals("£20 under September", note(pounds = 402, avgPounds = 422, usual = "September").text)
         assertEquals("about the same as September", note(pounds = 400, avgPounds = 400, usual = "September").text)
         // Week 8 A3: a new category says its figure as over, the way the ring's middle counts it.
-        assertEquals(MoneySpendNote.Note("£40 over September · none in September", MoneyTone.OVER), note(pounds = 40, avgPounds = 0, usual = "September"))
-        assertEquals(MoneySpendNote.Note("£40 over usual · new", MoneyTone.OVER), note(pounds = 40, avgPounds = 0))
-        assertEquals(MoneySpendNote.Note("£40 over usual · new this month", MoneyTone.OVER), note(pounds = 40, avgPounds = 0, partial = true, day = 21))
+        assertEquals(MoneySpendNote.Note("£40 new · none in September", MoneyTone.OVER), note(pounds = 40, avgPounds = 0, usual = "September"))
+        assertEquals(MoneySpendNote.Note("£40 new", MoneyTone.OVER), note(pounds = 40, avgPounds = 0))
+        assertEquals(MoneySpendNote.Note("£40 new this month", MoneyTone.OVER), note(pounds = 40, avgPounds = 0, partial = true, day = 21))
         // A small new one under the threshold stays quiet and counts nothing.
         assertEquals(MoneySpendNote.Note("new this month", MoneyTone.QUIET), note(pounds = 12, avgPounds = 0, partial = true, day = 21))
         assertEquals("none in September", note(pounds = 12, avgPounds = 0, usual = "September").text)
@@ -121,7 +121,7 @@ class MoneySpendNoteTest {
         assertEquals("£132 over usual", MoneySpendNote.of(MoneyCategory.GROCERIES, false, 19_175, 3, 6_000, "usual", true, 21, 31).text)
         assertEquals(5_800L, d(MoneyCategory.FUEL, 5_810, 0))
         // Week 8 A3: and its row says that £58 as over, so the over figures on the rows add up to the middle.
-        assertEquals("£58 over usual · new this month", MoneySpendNote.of(MoneyCategory.FUEL, false, 5_810, 1, 0, "usual", true, 21, 31).text)
+        assertEquals("£58 new this month", MoneySpendNote.of(MoneyCategory.FUEL, false, 5_810, 1, 0, "usual", true, 21, 31).text)
         assertEquals(0L, d(MoneyCategory.OTHER, 5_019, 4_000))
         assertEquals(0L, d(MoneyCategory.BILLS, 14_200, 14_200))
         // A small over under the threshold says "as usual", so it counts nothing.

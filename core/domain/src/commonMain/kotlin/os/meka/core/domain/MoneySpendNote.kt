@@ -64,7 +64,7 @@ object MoneySpendNote {
      * Found and fixing week 7, A5 (g2a 2): the ring's middle said "£61 over usual by the 5th" while every row still showed
      * its payment count, and "£349 over usual by the 21st" over rows whose overs added to about £212 (small overs under
      * the threshold, Other's and the unders netted in out of sight). The middle now adds exactly what the rows say: a
-     * row "£132 over usual" counts +£132, "£20 under usual" −£20, "new this month" its whole amount, and a row that says
+     * row "£132 over usual" counts +£132, "£20 under usual" −£20, "£58 new this month" its whole amount, and a row that says
      * "as usual", a payment count or "without a category" counts nothing. Same inputs as [of].
      */
     fun shownDiff(
@@ -101,17 +101,23 @@ object MoneySpendNote {
 
     /**
      * Found and fixing week 8, A3 (g2a 1, g2b 1, g2b 6): a category with nothing in the usual months said only "new this
-     * month" while the ring's middle counted its whole amount as over, so "£284 over usual by the 21st" sat over rows
-     * whose "over usual" figures added to £154, and Plan called the same Fuel "£58 over usual". A new category now says
-     * its figure the way the middle counts it and Plan names it: "£58 over usual · new this month" (lit), "£58 over
-     * September · none in September" with one month before, "£58 over usual · new" for a finished month. One under
-     * [MoneyRules.OVER_MIN_PENCE] stays a quiet "new this month" and counts nothing, like a small over that says "as usual".
+     * month" while the ring's middle counted its whole amount as over, so the rows' figures didn't add up to the middle.
+     * Found and fixing week 9, A1 (g04 12, g05 4): "£58 over usual · new this month" then said over a usual that
+     * doesn't exist (and Plan's idea "about £0 a month"). A new category now says its figure as new, lit, and the middle
+     * still counts it: "£58 new this month", "£58 new · none in September" with one month before, "£58 new" for a
+     * finished month. One under [MoneyRules.OVER_MIN_PENCE] stays a quiet "new this month" and counts nothing, like a
+     * small over that says "as usual".
      */
     private fun newNote(pence: Long, one: Boolean, usual: String, partial: Boolean): Pair<Note, Long> {
         val p = pence.coerceAtLeast(0)
-        val why = if (one) "none in $usual" else if (partial) "new this month" else "new"
-        if (p < MoneyRules.OVER_MIN_PENCE) return Note(if (one) why else "new this month", MoneyTone.QUIET) to 0L
-        return Note("${MoneySpending.whole(p)} over $usual · $why", MoneyTone.OVER) to roundPounds(p)
+        if (p < MoneyRules.OVER_MIN_PENCE) return Note(if (one) "none in $usual" else "new this month", MoneyTone.QUIET) to 0L
+        val whole = MoneySpending.whole(p)
+        val text = when {
+            one -> "$whole new · none in $usual"
+            partial -> "$whole new this month"
+            else -> "$whole new"
+        }
+        return Note(text, MoneyTone.OVER) to roundPounds(p)
     }
 
     /** The whole pounds a note shows, in pence, so the middle's sum is the sum of the figures on the rows. */

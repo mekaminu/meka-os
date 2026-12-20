@@ -142,11 +142,11 @@ internal object MoneyShotMonth {
      * Walk-through 2026-12-06 A5 (g2b 1): Obi's money check said "2 ideas" on Plan's shots, "Nothing to look at just now"
      * on the plan-forecast and plan-challenges shots (their own statement, with nothing over usual) and "£300 a year from
      * 1 of 3 ideas" on the plan-layout shots (nine more coffees), all beside Spending's "Groceries over usual". Every Plan
-     * shot on this month now says the same: Groceries and Fuel over usual, no yearly sum. The more-coffee shots are a
+     * shot on this month now says the same: Groceries over usual and Fuel new this month (week 9 A1), no yearly sum. The more-coffee shots are a
      * different month and say so in their names.
      */
     const val CHECK_TOTAL = "2 ideas"
-    val CHECK_IDEAS = listOf("Groceries over usual", "Fuel over usual")
+    val CHECK_IDEAS = listOf("Groceries over usual", "Fuel new this month")
 
     /** Fails [name] unless Obi's money check on [core] is this month's ([CHECK_TOTAL], [CHECK_IDEAS]). */
     fun assertCheck(core: MekaCore, name: String) {

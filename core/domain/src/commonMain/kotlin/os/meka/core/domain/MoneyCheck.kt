@@ -200,14 +200,36 @@ object MoneyCheck {
         val c = o.category
         val month = MoneyRules.monthOf(today)
         val ls = lines.filter { it.category == c && it.pence < 0 && MoneyRules.monthOf(it.day) == month }
-        val by = MoneySpending.whole(o.pence - o.avg)
-        val why = overWhy(c.label, by, o.avgName, o.avg, o.line)
-        MoneyIdea("over-${c.key}", MoneyIdeaKind.OVER.key, overTitle(c.label), "$by over", 0, why,
-            behind(ls), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(ls), spoken = "${c.label} $by over usual this month. ${o.line}")
+        overIdea("over-${c.key}", c.label, o.pence, o.avg, o.avgName, o.line, ls)
+    }
+
+    /**
+     * One over-usual idea. Found and fixing week 9, A1 (g04 12, g05 4): a category with nothing in the usual months was
+     * "Fuel over usual", "£58 over", "Usual is your 2-month average, about £0 a month"; it now reads as new, the way
+     * Spending's row says it ("£58 new this month"): "Fuel new this month", "£58 new", "Fuel is new this month: nothing
+     * in your 2-month average. £58 so far in October, 10 days to go."
+     */
+    private fun overIdea(id: String, label: String, pence: Long, avg: Long, avgName: String, line: String, ls: List<MoneyLine>): MoneyIdea {
+        if (avg <= 0L) {
+            val by = MoneySpending.whole(pence)
+            val why = newWhy(label, avgName, line)
+            return MoneyIdea(id, MoneyIdeaKind.OVER.key, newTitle(label), "$by new", 0, why, behind(ls), ACT_CAP_LABEL, ACT_CAP,
+                lit = true, behindMore = more(ls), spoken = "$label is new this month, nothing in $avgName. $line")
+        }
+        val by = MoneySpending.whole(pence - avg)
+        return MoneyIdea(id, MoneyIdeaKind.OVER.key, overTitle(label), "$by over", 0, overWhy(label, by, avgName, avg, line),
+            behind(ls), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(ls), spoken = "$label $by over usual this month. $line")
     }
 
     /** "Groceries over usual" (the card's one line; "this month" is in why). */
     fun overTitle(label: String): String = "$label over usual"
+
+    /** "Fuel new this month": a category with nothing in the usual months (week 9, A1). */
+    fun newTitle(label: String): String = "$label new this month"
+
+    /** "Fuel is new this month: nothing in your 2-month average. £58 so far in October, 10 days to go." */
+    fun newWhy(label: String, avgName: String, line: String): String =
+        "$label is new this month: nothing in $avgName. ${line.replace(" · ", ", ")}."
 
     /**
      * "Groceries £132 over usual this month. Usual is your 2-month average, about £60 a month. £191.75 so far in October,
@@ -257,12 +279,9 @@ object MoneyCheck {
             val p = byMonth[month] ?: 0L
             val avg = prior.sumOf { byMonth[it] ?: 0L } / prior.size
             if (p <= 0 || p - avg < MoneyRules.OVER_MIN_PENCE || p <= avg * (1 + MoneyRules.OVER_SHARE)) return@mapNotNull null
-            val by = MoneySpending.whole(p - avg)
             val line = "${fmt(p)} so far in $monthName · " + when (left) { 0 -> "last day of the month"; 1 -> "1 day to go"; else -> "$left days to go" }
             val cur = ls.filter { MoneyRules.monthOf(it.day) == month }
-            Triple(p - avg, c, MoneyIdea("over-" + MoneyOwnPlan.ideaKey(c), MoneyIdeaKind.OVER.key, overTitle(c.name), "$by over", 0,
-                overWhy(c.name, by, avgName, avg, line), behind(cur), ACT_CAP_LABEL, ACT_CAP, lit = true, behindMore = more(cur),
-                spoken = "${c.name} $by over usual this month. $line"))
+            Triple(p - avg, c, overIdea("over-" + MoneyOwnPlan.ideaKey(c), c.name, p, avg, avgName, line, cur))
         }.sortedByDescending { it.first }.take(MoneyTips.MAX_PER_KIND).map { it.third }
     }
 

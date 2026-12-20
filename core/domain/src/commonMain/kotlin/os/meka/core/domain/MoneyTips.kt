@@ -149,7 +149,9 @@ object MoneyTips {
         val monthName = CivilDate.MONTH_LONG[thisMonth % 12]
         val now = overIn(lines, thisMonth, firstMonth).map { (c, v) ->
             val (p, avg) = v
-            val title = "${c.label} ${fmt(p - avg)} over ${MoneyRules.averageName(priorOf(thisMonth, firstMonth))}"
+            // Week 9 A1: nothing in the usual months is new, not "£58 over" a usual of nothing.
+            val title = if (avg <= 0L) "${c.label} new this month"
+                else "${c.label} ${fmt(p - avg)} over ${MoneyRules.averageName(priorOf(thisMonth, firstMonth))}"
             val line = "${fmt(p)} so far in $monthName · " + when (left) { 0 -> "last day of the month"; 1 -> "1 day to go"; else -> "$left days to go" }
             MoneyTip("over-${c.key}", MoneyTipKind.OVER.key, title, line, lit = true, spoken = "$title. $line")
         }
@@ -157,8 +159,10 @@ object MoneyTips {
             .filter { (c, _) -> now.none { it.id == "over-${c.key}" } }
             .map { (c, v) ->
                 val (p, avg) = v
-                val title = "${c.label} was ${fmt(p - avg)} over ${MoneyRules.averageName(priorOf(thisMonth - 1, firstMonth))} in ${CivilDate.MONTH_LONG[(thisMonth - 1) % 12]}"
-                val line = "${fmt(p)} against about ${fmt(avg)} a month"
+                val inMonth = CivilDate.MONTH_LONG[(thisMonth - 1) % 12]
+                val title = if (avg <= 0L) "${c.label} was new in $inMonth"
+                    else "${c.label} was ${fmt(p - avg)} over ${MoneyRules.averageName(priorOf(thisMonth - 1, firstMonth))} in $inMonth"
+                val line = if (avg <= 0L) "${fmt(p)}, nothing in the months before" else "${fmt(p)} against about ${fmt(avg)} a month"
                 MoneyTip("overlast-${c.key}", MoneyTipKind.OVER.key, title, line, lit = false, spoken = "$title. $line")
             }
         return (now + last).take(MAX_PER_KIND)
