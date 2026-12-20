@@ -59,7 +59,7 @@ class SpamProtectionTest {
         assertEquals(HealthState.BAD, lost.state)
         assertEquals(HealthFix.CALL_ROLE, lost.fix)
         assertEquals("Fix", lost.fixLabel)
-        assertEquals("can ring · Navilife isn't your Caller ID & spam app", lost.line)
+        assertEquals("Unknown callers can ring · Navilife isn't your Caller ID & spam app", lost.line)
         assertEquals(HealthState.WARN, SpamProtectionRules.healthRow(true, protectionOn = false, mac = false)!!.state)
         assertEquals(HealthState.OK, SpamProtectionRules.healthRow(true, protectionOn = true, mac = false)!!.state)
         assertNull(SpamProtectionRules.healthRow(false, protectionOn = true, mac = true))
@@ -80,6 +80,7 @@ class SpamProtectionTest {
         assertEquals(HealthFix.CALL_ROLE, SpamProtectionRules.healthRow(false, protectionOn = true, mac = false, lookups = false)!!.fix)
         assertEquals(HealthFix.WORK, SpamProtectionRules.healthRow(true, protectionOn = false, mac = false, lookups = false)!!.fix)
         assertNull(SpamProtectionRules.healthRow(true, protectionOn = true, mac = true, lookups = false))
+        assertEquals("Repeat callers can ring · allow contacts and call log to block them", half.line)
     }
 
     @Test
@@ -146,5 +147,20 @@ class SpamProtectionTest {
         assertEquals("This week: 2 changes", intro("This week: 2 changes", true))
         assertEquals("Nothing this week", intro("Nothing this week", true))
         assertEquals("", ActivityRules.introLine(ActivityView("", emptyList(), ActivityRules.EMPTY_LINE), true))
+    }
+
+    @Test
+    fun everySpamHealthLineStartsWithACapitalAndStaysShort() {
+        // Week 9 A2 (g14 2): Health's "can ring · allow contacts and call log…" was lowercase and ran to five lines.
+        val rows = listOf(
+            SpamProtectionRules.healthRow(roleHeld = false, protectionOn = true, mac = false),
+            SpamProtectionRules.healthRow(roleHeld = true, protectionOn = false, mac = false),
+            SpamProtectionRules.healthRow(roleHeld = true, protectionOn = true, mac = false, lookups = false),
+            SpamProtectionRules.healthRow(roleHeld = true, protectionOn = true, mac = false, lookups = true),
+        ).map { it!!.line }
+        for (line in rows) {
+            assertTrue(line.first().isUpperCase(), "starts lowercase: $line")
+            assertTrue(line.length <= 72, "too long for two lines on the folded Fold: $line (${line.length})")
+        }
     }
 }

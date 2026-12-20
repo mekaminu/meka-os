@@ -173,7 +173,7 @@ class HealthTest {
         assertEquals(HealthFix.CALL_ROLE to HealthState.BAD, noRoleView.row("spam").fix to noRoleView.row("spam").state)
         // With the assistant off too, a lost role still shows: spam protection is always on.
         val offNoRole = HealthRules.view(facts(callAssistantOn = false, device = fold.copy(callRoleHeld = false)), cal)
-        assertEquals("Spam calls · can ring · Navilife isn't your Caller ID & spam app", offNoRole.todayLine)
+        assertEquals("Spam calls · Unknown callers can ring · Navilife isn't your Caller ID & spam app", offNoRole.todayLine)
         assertTrue(offNoRole.critical)
         // Slice 5: without contacts and the call log, Today says so (worth a look, not critical) with Allow.
         val noLookups = HealthRules.view(facts(device = fold.copy(callRoleHeld = true, callerLookups = false)), cal)

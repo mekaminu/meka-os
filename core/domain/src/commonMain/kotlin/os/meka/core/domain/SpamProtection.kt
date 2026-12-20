@@ -76,7 +76,7 @@ object SpamProtectionRules {
         if (mac) return null
         return when {
             roleHeld == false -> HealthRow(
-                HEALTH_KEY, TITLE, "can ring · Navilife isn't your Caller ID & spam app", HealthState.BAD, HealthFix.CALL_ROLE, "Fix",
+                HEALTH_KEY, TITLE, ROLE_LOST_LINE, HealthState.BAD, HealthFix.CALL_ROLE, "Fix",
             )
             !protectionOn -> HealthRow(HEALTH_KEY, TITLE, "Spam protection is off (Work mode → Spam protection → Advanced)", HealthState.WARN, HealthFix.WORK, "Work mode")
             // Slice 5 (the Fold's 14 Oct report: "contacts/call log NOT readable"): without them only spoofed numbers
@@ -91,9 +91,17 @@ object SpamProtectionRules {
 
     /**
      * Slice 5: the row (and Today's line) while Navilife can't read contacts and the call log. They're read on the
-     * phone only; without them it can't tell a stranger from a contact, so only spoofed numbers are stopped.
+     * phone only; without them it can't tell a stranger from a contact, so only spoofed numbers are stopped. Week 9 A2:
+     * one short capitalised line (it was a lowercase five-line sentence); "read on this phone only" lives in the ⓘ's
+     * Recognise callers line, and Allow asks for both.
      */
-    const val LOOKUPS_LINE = "can ring · allow contacts and call log so repeat callers and hang-ups are blocked (read on this phone only)"
+    const val LOOKUPS_LINE = "Repeat callers can ring · allow contacts and call log to block them"
+
+    /**
+     * Week 9 A2 (Health's lowercase five-line status): the role lost. Like every other Health row the line starts with a
+     * capital and says who gets through ("can ring" alone left the reader to guess what can).
+     */
+    const val ROLE_LOST_LINE = "Unknown callers can ring · Navilife isn't your Caller ID & spam app"
 
     /** The household profile's numbers (About you: partner, the call assistant, voicemail) as call keys: never screened as spam. */
     fun householdKeys(a: AboutYou): Set<String> =
