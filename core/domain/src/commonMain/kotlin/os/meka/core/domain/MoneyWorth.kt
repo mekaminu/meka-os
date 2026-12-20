@@ -342,6 +342,10 @@ object MoneyWorthOther {
     const val ADD_LINE = "A pension, savings elsewhere, the car or a loan"
     const val LINE = "Type one again with a new amount to update it · counted at today's figure on the line"
     const val HINT = "Pension £42,000 · Car £8,500 · Car loan £3,200"
+    /** The field's hint once every example is already typed. */
+    const val HINT_OTHER = "A name and an amount, e.g. ISA £5,000"
+    /** The hint's examples, in the order they're offered; Savings elsewhere stands in for one already typed. */
+    private val EXAMPLES = listOf("Pension" to "£42,000", "Car" to "£8,500", "Car loan" to "£3,200", "Savings elsewhere" to "£12,000")
     const val DONE = "Done"
     const val REMOVE = "Remove"
     /** Names shown on the row before "+ N more". */
@@ -349,6 +353,17 @@ object MoneyWorthOther {
 
     /** The typed things, owned first then owed, biggest first (as [MoneyWorth.view] orders them). */
     fun rows(w: MoneyWorthView?): List<MoneyWorthRow> = w?.rows.orEmpty().filter { it.kind == MoneyWorth.TYPED }
+
+    /**
+     * Found and fixing week 9, A1 (g04 6): the sheet's field said "Pension £42,000 · …" right under the £42,000 pension he
+     * had typed, so the example read as a second, real line. The hint leaves out an example whose name he has typed
+     * (Savings elsewhere takes its place), at most three; [HINT_OTHER] once every example is typed.
+     */
+    fun hint(rows: List<MoneyWorthRow>): String {
+        val typed = rows.filter { it.kind == MoneyWorth.TYPED }.map { it.name.trim().lowercase() }.toSet()
+        val left = EXAMPLES.filter { it.first.lowercase() !in typed }.take(NAMES)
+        return if (left.isEmpty()) HINT_OTHER else left.joinToString(" · ") { "${it.first} ${it.second}" }
+    }
 
     /** "Pension · Car · Car loan", "Pension · Car · Boat + 2 more". */
     fun names(rows: List<MoneyWorthRow>): String {

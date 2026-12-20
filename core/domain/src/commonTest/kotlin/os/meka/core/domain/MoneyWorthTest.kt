@@ -237,6 +237,17 @@ class MoneyWorthTest {
     }
 
     @Test
+    fun theSheetsHintNeverRepeatsWhatHeTyped() {
+        // Found and fixing week 9, A1 (g04 6): "Pension £42,000 · …" sat under the £42,000 pension he had typed.
+        fun hintWith(vararg names: String) = MoneyWorthOther.hint(MoneyWorthOther.rows(MoneyWorth.view(emptyList(), emptyList(),
+            names.mapIndexed { i, n -> MoneyWorthItem("n-$i", n, n.contains("loan"), 100_000, today) }, emptyList(), today)))
+        assertEquals(MoneyWorthOther.HINT, hintWith())
+        assertEquals("Car £8,500 · Car loan £3,200 · Savings elsewhere £12,000", hintWith("Pension"))
+        assertEquals("Pension £42,000 · Savings elsewhere £12,000", hintWith("car", "Car loan"))
+        assertEquals(MoneyWorthOther.HINT_OTHER, hintWith("Pension", "Car", "Car loan", "Savings elsewhere"))
+    }
+
+    @Test
     fun aTypedTotalIsShownOnceWhenItIsAllThereIs() {
         // Walk-through A14: only a typed pension counted → the card's head says "Outside these accounts £42,000", so
         // the row names what's in it and says Change instead of repeating £42,000.

@@ -1427,7 +1427,7 @@ struct MoneySheet: View {
                 }
                 .transition(.opacity)
             }
-            TextField(MoneyWorthOther.shared.HINT, text: $worthText)
+            TextField(MoneyWorthOther.shared.hint(rows: rows), text: $worthText)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     let text = worthText

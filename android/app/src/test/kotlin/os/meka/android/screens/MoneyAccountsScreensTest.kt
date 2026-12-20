@@ -378,9 +378,21 @@ class MoneyAccountsScreensTest {
         // the checks still run.
         ScreenShots.assertNoBrokenWords(compose, "worth-other-row")
         if (shows("money-worth-remove-n-pension")) fail("a typed thing's Remove sits on the page")
+        // Found and fixing week 9, A1 (g04 5): the sheet's shot showed "Your 4 accounts aren't in it yet" behind it while
+        // every other Accounts shot of this month owes £4,200 and £1,800 on the cards and has Savings' £800. The sheet is
+        // shot over that same month, so Accounts reads the same behind it (cover-dark-accounts).
+        runBlocking {
+            MoneyShotMonth.typeCardStatements(core)
+            MoneyShotMonth.typeSavingsBalance(core)
+        }
+        settle()
+        if (showsText("aren't in it yet")) fail("the sheet's Accounts still counts no account")
         tap("money-worth-other")
         assertTrue(shows("money-other-sheet"), "the typed things' sheet didn't open")
-        assertTrue(showsText(MoneyWorthOther.HINT), "the sheet has no add field")
+        // Week 9, A1 (g04 6): the field's examples leave out the pension he typed.
+        val hint = MoneyWorthOther.hint(MoneyWorthOther.rows(core.moneyView.value.worth))
+        assertTrue(!hint.contains("Pension"), "the hint still offers the pension: $hint")
+        assertTrue(showsText(hint), "the sheet has no add field")
         assertTrue(shows("money-worth-remove-n-pension"), "the sheet doesn't list the pension with Remove")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-worth-other-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-worth-other-sheet")

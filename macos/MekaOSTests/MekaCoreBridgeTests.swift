@@ -2340,6 +2340,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MoneyWorthOther.shared.TITLE, "Outside these accounts")
         XCTAssertNil(MoneyWorthOther.shared.row(w: nil))
         XCTAssertTrue(MoneyWorthOther.shared.rows(w: nil).isEmpty)
+        // Week 9, A1: the sheet's hint leaves out what he typed; with nothing typed it is the usual three examples.
+        XCTAssertEqual(MoneyWorthOther.shared.hint(rows: []), MoneyWorthOther.shared.HINT)
     }
 
     func testMoneyRefundsReachSwift() {

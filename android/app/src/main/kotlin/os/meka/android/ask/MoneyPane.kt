@@ -2731,8 +2731,10 @@ private fun WorthOtherRow(r: MoneyWorthOtherRow, onOpen: () -> Unit) {
 private fun WorthOtherDetails(w: MoneyWorthView, onAdd: (String) -> Unit, onRemove: (String) -> Unit) {
     var adding by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        MoneyWorthOther.rows(w).forEach { r -> key(r.id) { WorthRow(r, onRemove = { onRemove(r.id) }) } }
-        Field(MoneyWorthOther.HINT, modifier = Modifier.testTag("money-worth-add"), value = adding, onValue = { adding = it }) { adding = ""; onAdd(it) }
+        val rows = MoneyWorthOther.rows(w)
+        rows.forEach { r -> key(r.id) { WorthRow(r, onRemove = { onRemove(r.id) }) } }
+        // Week 9, A1 (g04 6): the hint never repeats a thing he has typed.
+        Field(MoneyWorthOther.hint(rows), modifier = Modifier.testTag("money-worth-add"), value = adding, onValue = { adding = it }) { adding = ""; onAdd(it) }
         Text(moneyShown(MoneyWorthOther.LINE), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }
