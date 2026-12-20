@@ -29,7 +29,7 @@ object FamilyPageRules {
     const val TURN_OFF = "Turn off"
     const val SHARE_AGAIN = "Share the link again"
     const val GONE = "This link isn't on the list any more."
-    const val NOT_SHARED = "Not shared yet"
+    const val NOT_SHARED = FamilyRules.NOT_SHARED
 
     private const val ROW = "link:"
     private const val LEAD = "lead:"
@@ -76,14 +76,17 @@ object FamilyPageRules {
         else -> null
     }
 
-    /** What Shared with says with no links. */
+    /**
+     * What Shared with says with no links: always "Not shared yet" first (week 9 A2: one phrase, not four), then the one
+     * step that shares it, worded as the view's summary words it.
+     */
     fun linksEmpty(v: FamilyView?): String {
         // The problem line above says why (walk-through 2026-12-06 A11: "+ Add makes Morgan's link" sat beside "Connect
         // this device to your server first.", inviting a tap that couldn't work).
         if (v?.problem != null) return NOT_SHARED
         return when (val name = v?.inviteName) {
-            null -> "$NOT_SHARED · add your partner in About you, then + Add makes their link"
-            else -> "No one yet · + Add makes $name's link to the shopping list"
+            null -> FamilyRules.NO_PARTNER
+            else -> FamilyRules.invitePrompt(name)
         }
     }
 

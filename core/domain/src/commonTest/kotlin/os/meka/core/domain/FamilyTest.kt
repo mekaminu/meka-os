@@ -58,7 +58,7 @@ class FamilyTest {
         assertNull(nobody.inviteName)
         assertEquals("", nobody.inviteLabel)
         val empty = FamilyRules.view(emptyList(), now, cal, partner = " Jordan ")
-        assertEquals("No one yet · make a link so Jordan can add to the shopping list", empty.summary)
+        assertEquals("Not shared yet · + Add makes Jordan's link to the shopping list", empty.summary)
         assertTrue(empty.canInvite)
         assertEquals("Jordan", empty.inviteName)
         assertEquals("Make a link for Jordan", empty.inviteLabel)

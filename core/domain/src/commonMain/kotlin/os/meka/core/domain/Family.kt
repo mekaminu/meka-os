@@ -50,7 +50,13 @@ data class FamilyView(
 data class FamilyLink(val id: String, val name: String, val url: String, val shareText: String, val note: String)
 
 object FamilyRules {
-    const val NO_PARTNER = "No one yet · add your partner in About you to make their link to the shopping list"
+    /**
+     * Found and fixing, week 9, A2: "nobody shared" was said four ways on one page ("Not shared yet", "Not shared yet · add
+     * your partner…", "No one yet · + Add makes…", "No one yet · make a link so…"). It is now one phrase, [NOT_SHARED],
+     * with at most one step after it, the same in the view's summary and on the page's Shared with card.
+     */
+    const val NOT_SHARED = "Not shared yet"
+    const val NO_PARTNER = "$NOT_SHARED · add your partner in About you, then + Add makes their link"
     const val MAX_NAME = 30
     const val MAX_OFF_SHOWN = 3
     const val SHARED = "Only the shopping list, the dinners and the emergency card (read only) are shared. Nothing else of yours leaves Navilife."
@@ -130,7 +136,7 @@ object FamilyRules {
             joined.isNotEmpty() -> "${names(joined)} can see and add to the shopping list and dinners"
             waiting.isNotEmpty() -> "Waiting for ${names(waiting)} to open the link"
             invite == null -> NO_PARTNER
-            else -> "No one yet · make a link so $invite can add to the shopping list"
+            else -> invitePrompt(invite)
         }
         return FamilyView(
             summary = summary,
@@ -142,6 +148,9 @@ object FamilyRules {
             inviteLabel = invite?.let { "Make a link for $it" }.orEmpty(),
         )
     }
+
+    /** "Not shared yet · + Add makes Jordan's link to the shopping list": nobody shared, a partner to make a link for. */
+    fun invitePrompt(name: String): String = "$NOT_SHARED · + Add makes $name's link to the shopping list"
 
     private fun names(n: List<String>): String = when (n.size) {
         1 -> n[0]

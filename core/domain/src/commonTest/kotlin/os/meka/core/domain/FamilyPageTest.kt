@@ -30,7 +30,7 @@ class FamilyPageTest {
         // Week 8 A12: no "None joined / None waiting"; Shared with says it isn't shared.
         assertTrue(p.tiles.isEmpty())
         assertEquals(listOf("Shared with", "School emails"), p.cards.map { it.title })
-        assertEquals("No one yet · + Add makes Jordan's link to the shopping list", p.cards[0].empty)
+        assertEquals("Not shared yet · + Add makes Jordan's link to the shopping list", p.cards[0].empty)
         // + Add offers the partner's link, and its sheet needs no note.
         assertEquals(listOf("A link for Jordan"), p.addChoices.map { it.label })
         assertNull(FamilyPageRules.addNote(v))
@@ -56,6 +56,23 @@ class FamilyPageTest {
         val allOff = SchoolLeadRules.view(SchoolLead(), autoOn = false)
         assertNotNull(FamilyPageRules.schoolNote(allOff))
         assertEquals("Off", FamilyPageRules.tiles(oneWaiting(), allOff).last().number)
+    }
+
+    @Test
+    fun nobodySharedIsSaidOneWayEverywhere() {
+        // Week 9 A2: four wordings of "nobody shared" on one page. Each empty state leads with "Not shared yet", and the
+        // card says what the view's summary says.
+        val withPartner = FamilyRules.view(emptyList(), now, cal, partner = "Jordan")
+        val noPartner = FamilyRules.view(emptyList(), now, cal, partner = null)
+        val offline = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.NOT_CONNECTED, partner = "Jordan")
+        for (v in listOf(withPartner, noPartner, offline)) {
+            val empty = FamilyPageRules.page(v, lead).cards[0].empty.orEmpty()
+            assertTrue(empty.startsWith(FamilyRules.NOT_SHARED), empty)
+            assertFalse("No one yet" in empty || "No one yet" in v.summary, empty)
+        }
+        assertEquals(withPartner.summary, FamilyPageRules.linksEmpty(withPartner))
+        assertEquals(noPartner.summary, FamilyPageRules.linksEmpty(noPartner))
+        assertEquals(FamilyRules.NOT_SHARED, FamilyPageRules.linksEmpty(offline))
     }
 
     private fun oneWaiting() = FamilyRules.view(listOf(member("a", "riley", FamilyState.WAITING, at(sat, 9))), now, cal, partner = "Riley")
