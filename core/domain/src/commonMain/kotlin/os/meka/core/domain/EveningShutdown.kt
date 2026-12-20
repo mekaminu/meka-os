@@ -303,7 +303,7 @@ object ShutdownRules {
         ).joinToString(" · ")
         return TomorrowHeading(
             label = if (titled) p.label.removePrefix("Tomorrow · ") else p.label,
-            first = p.first?.let { "Starts at ${it.time} · ${shorten(it.title)}" },
+            first = firstFact(p)?.text,
             counts = when {
                 counts.isNotEmpty() -> counts
                 // Walk-through 2026-11-22 g3a 6: "Nothing planned yet" sat right under the work day it then contradicted.
@@ -328,8 +328,11 @@ object ShutdownRules {
      * sheet's title does ("Bill due · Water bill £32.50", "School · Sam: PE kit").
      */
     fun facts(p: TomorrowPreview): List<TomorrowFact> = buildList {
-        p.first?.let { add(TomorrowFact("Starts at ${it.time} · ${shorten(it.title)}")) }
+        val first = firstFact(p)
+        val beforeWork = first != null && first.text.startsWith(STARTS_AT)
+        if (beforeWork) add(first!!)
         p.workLine?.let { add(TomorrowFact(it)) }
+        if (!beforeWork) first?.let { add(it) }
         p.train?.let { add(TomorrowFact(it.text, lit = it.lit, spoken = it.spoken)) }
         p.weatherLine?.let { add(TomorrowFact(it)) }
         p.school?.let { add(TomorrowFact("School · " + it.text.removePrefix("Tomorrow · "), lit = true, spoken = it.spoken)) }
@@ -350,7 +353,44 @@ object ShutdownRules {
         val all = facts(p)
         val first = p.first ?: return all
         if (p.rows.none { it.id == first.id }) return all
-        return all.drop(1)
+        val fact = firstFact(p) ?: return all
+        return all.filterNot { it == fact }
+    }
+
+    private const val STARTS_AT = "Starts at "
+
+    /** "Work 09:00–15:30", optionally "· leave 07:40 · …" after it (the facade's [CommuteRules.withDayLine]). */
+    private val WORK_HOURS = Regex("""^Work (\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})""")
+    private val LEAVE_AT = Regex("""(?i)\bleave (\d{1,2}):(\d{2})""")
+    private val ROW_TIME = Regex("""^(\d{1,2}):(\d{2})$""")
+
+    private fun minuteOf(h: String, m: String): Int = h.toInt() * 60 + m.toInt()
+
+    /**
+     * Walk-through 2026-12-20 A2 (g10 1): the card said "Starts at 14:00 · Book the MOT" above "Work 09:00–15:30 · leave
+     * 07:40", so the day seemed to start at two. "Starts at" is said only when the first thing comes before the work day
+     * (before he leaves on an office day, before work starts on a home day). Otherwise work leads the card and the first
+     * thing follows it, saying where it falls: "On your way in · 08:20 Call the garage" (after he's left, before work
+     * starts), "During work · 14:00 Book the MOT" (lit, so a thing inside work hours is marked), "After work · 19:00
+     * Football". With no work line (a day off, annual leave, a holiday) it is "Starts at …" as before.
+     */
+    fun firstFact(p: TomorrowPreview): TomorrowFact? {
+        val f = p.first ?: return null
+        val time = f.time ?: return null
+        val title = shorten(f.title)
+        val starts = TomorrowFact("$STARTS_AT$time · $title")
+        val line = p.workLine ?: return starts
+        val work = WORK_HOURS.find(line) ?: return starts
+        val at = ROW_TIME.find(time)?.let { minuteOf(it.groupValues[1], it.groupValues[2]) } ?: return starts
+        val start = minuteOf(work.groupValues[1], work.groupValues[2])
+        val end = minuteOf(work.groupValues[3], work.groupValues[4])
+        val leave = LEAVE_AT.find(line)?.let { minuteOf(it.groupValues[1], it.groupValues[2]) }?.takeIf { it <= start }
+        return when {
+            at < (leave ?: start) -> starts
+            at < start -> TomorrowFact("On your way in · $time $title", spoken = "$title at $time, after you leave for work")
+            end > start && at < end -> TomorrowFact("During work · $time $title", lit = true, spoken = "$title at $time, during your work hours")
+            else -> TomorrowFact("After work · $time $title", spoken = "$title at $time, after work")
+        }
     }
 
     /** Shut down's counts when tomorrow has facts (work, a bill, school) but no events or tasks. */

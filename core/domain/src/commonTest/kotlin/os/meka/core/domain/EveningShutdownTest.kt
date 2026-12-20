@@ -611,4 +611,37 @@ class EveningShutdownTest {
         assertEquals("Tomorrow · $label · 1 task · 5 bills due · first 07:40 Gym", ShutdownRules.peek(p, label).line)
         assertEquals("Tomorrow · $label · nothing planned yet", ShutdownRules.peek(empty, label).line)
     }
+
+    @Test
+    fun tomorrowNeverSaysItStartsWithSomethingAfterWorkHasStarted() {
+        // Walk-through 2026-12-20 A2 (g10 1): "Starts at 14:00 · Book the MOT" sat above "Work 09:00–15:30 · leave 07:40".
+        val mot = TomorrowRow("t-mot", "14:00", "Book the MOT", false, null)
+        val office = "Work 09:00–15:30 · leave 07:40 · home about 16:50"
+        val p = TomorrowPreview("Tomorrow · Thu 22 Oct", office, listOf(mot), 0, 1, "1 task", first = mot)
+        val facts = ShutdownRules.facts(p)
+        assertEquals(listOf(office, "During work · 14:00 Book the MOT"), facts.map { it.text })
+        assertTrue(facts[1].lit, "a thing inside work hours is marked")
+        assertEquals("Book the MOT at 14:00, during your work hours", facts[1].spoken)
+        facts.forEach { assertFalse(it.text.startsWith("Starts at"), it.text) }
+        assertEquals("During work · 14:00 Book the MOT", ShutdownRules.heading(p, titled = true).first)
+        // Shut down lists the MOT as a row, so it leaves the fact out, and keeps work.
+        assertEquals(listOf(office), ShutdownRules.shutdownFacts(p).map { it.text })
+
+        fun at(time: String) = TomorrowRow("t-x", time, "Call the garage", false, null).let { r -> p.copy(rows = listOf(r), first = r) }
+        // Before he leaves: the day starts with it, ahead of work.
+        assertEquals("Starts at 07:00 · Call the garage", ShutdownRules.facts(at("07:00")).first().text)
+        // After he's left, before work starts.
+        assertEquals(listOf(office, "On your way in · 08:20 Call the garage"), ShutdownRules.facts(at("08:20")).map { it.text })
+        // After work.
+        val after = ShutdownRules.facts(at("19:00"))
+        assertEquals("After work · 19:00 Call the garage", after[1].text)
+        assertFalse(after[1].lit)
+        // A home day (no leave time): work's start is the day's start.
+        val home = at("08:20").copy(workLine = "Work 09:00–17:30")
+        assertEquals("Starts at 08:20 · Call the garage", ShutdownRules.facts(home).first().text)
+        assertEquals("During work · 10:00 Call the garage", ShutdownRules.facts(home.copy(first = home.first!!.copy(time = "10:00"))).last().text)
+        // No work tomorrow (annual leave, a holiday, a day off): "Starts at" as before.
+        assertEquals("Starts at 14:00 · Book the MOT", ShutdownRules.facts(p.copy(workLine = "Annual leave · no work · back Mon 2 Nov")).first().text)
+        assertEquals("Starts at 14:00 · Book the MOT", ShutdownRules.facts(p.copy(workLine = null)).single().text)
+    }
 }

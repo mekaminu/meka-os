@@ -443,6 +443,11 @@ class TomorrowScreensTest {
         val row = core.shutdownView.value.tomorrow.rows.single()
         assertEquals("Book the MOT" to "14:00", row.title to row.time, "$name: the task added")
         assertTrue(shows("Added “Book the MOT”"), "$name: nothing says what was added")
+        // Walk-through 2026-12-20 A2 (g10 1): on a work day the 14:00 MOT never reads as when the day starts.
+        val said = ShutdownRules.facts(core.shutdownView.value.tomorrow).map { it.text }
+        if (core.shutdownView.value.tomorrow.workLine?.startsWith("Work ") == true) {
+            assertTrue(said.none { it.startsWith("Starts at 14:00") }, "$name: the card says the day starts at the 14:00 MOT ($said)")
+        }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-added"))
         compose.onAllNodes(hasText("Undo") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.shutdownView.value.tomorrow.rows.isEmpty() && shows(TomorrowPageRules.EMPTY) }
