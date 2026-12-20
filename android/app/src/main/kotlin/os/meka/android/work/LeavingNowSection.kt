@@ -74,7 +74,7 @@ fun LeavingNowSection(
     val reduced = Meka.reducedMotion
     var sheet by remember { mutableStateOf<LeavingSheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Crossfade(view.summary, animationSpec = MekaMotion.appear(reduced), label = "leaving-line") { line ->
+        Crossfade(LeavingChoiceRules.line(view), animationSpec = MekaMotion.appear(reduced), label = "leaving-line") { line ->
             Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
         NotifyChoiceRowView(LeavingChoiceRules.switchRow(view), Modifier.testTag(LEAVING_SWITCH_TAG)) { sheet = LeavingSheet.SWITCH }

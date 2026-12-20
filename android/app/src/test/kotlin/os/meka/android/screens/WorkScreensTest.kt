@@ -71,6 +71,7 @@ import os.meka.core.domain.CommuteChoiceRules
 import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.WhatsAppCallRules
 import os.meka.core.domain.LeavingChoiceRules
+import os.meka.core.domain.LeavingRules
 import os.meka.core.domain.MessagesChoiceRules
 import os.meka.core.domain.MessagesSetupRules
 import os.meka.core.domain.GroupMode
@@ -301,6 +302,9 @@ class WorkScreensTest {
         for (r in leavingRows) {
             if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no Leaving now \"${r.title}\" row saying ${r.value}")
         }
+        // Walk-through week 9, A2: the line over the rows says what's chosen, never "no one yet" a third time.
+        if (compose.onAllNodes(hasText(LeavingChoiceRules.line(lv))).fetchSemanticsNodes().isEmpty()) fail("$name: no Leaving now line \"${LeavingChoiceRules.line(lv)}\"")
+        if (compose.onAllNodes(hasText(LeavingRules.NO_ONE)).fetchSemanticsNodes().isNotEmpty()) fail("$name: Leaving now says \"no one yet\" over its rows again")
         if (compose.onAllNodes(hasContentDescription("Send to ", substring = true)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: Leaving now still has a row of name chips")
         }

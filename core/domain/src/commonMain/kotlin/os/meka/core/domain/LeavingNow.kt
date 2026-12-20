@@ -106,6 +106,13 @@ object LeavingRules {
      */
     const val NO_ONE = "On · no one yet, so nothing is drafted · choose someone below or add your partner in About you"
 
+    /**
+     * The Fold's line over its rows when there's no one to send to (walk-through week 9, A2): the switch row already
+     * says "On · no one yet" and the To row "No one yet", so the line says only what that means and where a name comes
+     * from, never the state a third time. The Mac keeps [NO_ONE] under its toggle, which has no such rows.
+     */
+    const val NO_ONE_HINT = "Nothing is drafted yet · choose who it goes to below, or add your partner in About you"
+
     fun read(fields: Map<String, FieldValue>?): LeavingSetting {
         if (fields == null) return LeavingSetting.DEFAULT
         val to = cleanName(fields[LeavingFields.TO]?.textOrNull) ?: defaultTo()

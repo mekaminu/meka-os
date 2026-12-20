@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -70,6 +71,12 @@ class LeavingChoicesTest {
         assertEquals("On · no one yet", LeavingChoiceRules.switchRow(none).value)
         assertEquals("Off", LeavingChoiceRules.switchRow(view(on = false, to = "")).value)
         assertTrue("no one yet" in LeavingRules.summary(LeavingSetting(true, "", 70)))
+        // Walk-through week 9, A2: the Fold's line over the rows never says "no one yet" a third time.
+        assertEquals(LeavingRules.NO_ONE_HINT, LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))))
+        assertFalse("no one yet" in LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))).lowercase())
+        assertFalse(LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))).startsWith("On"))
+        assertEquals("Off · no draft when work ends", LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(false, "", 70))))
+        assertEquals(LeavingRules.summary(LeavingSetting(true, "Sam", 70)), LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "Sam", 70))))
         assertTrue(LeavingChoiceRules.toSheet(none, lists).lit().isEmpty())
         assertEquals("Alex", LeavingChoiceRules.toNamed(none, lists, "Alex"))
     }

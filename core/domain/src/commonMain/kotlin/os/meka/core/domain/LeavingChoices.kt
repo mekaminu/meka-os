@@ -39,6 +39,12 @@ object LeavingChoiceRules {
         return NotifyChoiceRow(LeavingRules.TITLE, value, "${LeavingRules.TITLE}, $value. Opens the choices")
     }
 
+    /**
+     * The line over the Fold's rows: the summary, or with no one to send to [LeavingRules.NO_ONE_HINT], so "no one yet"
+     * is said by the two rows only, not a third time above them (walk-through week 9, A2).
+     */
+    fun line(v: LeavingView): String = if (v.on && v.to.isBlank()) LeavingRules.NO_ONE_HINT else v.summary
+
     /** The switch's sheet: On says what it drafts and when, Off what goes; the one in force lit. */
     fun switchSheet(v: LeavingView): NotifyChoiceSheet {
         val onLine = if (v.byArea) "A draft to say you're on your way, when you leave the work area on office days"
