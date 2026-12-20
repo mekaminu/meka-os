@@ -111,6 +111,13 @@ object ParkingRules {
     fun mapsSpoken(carTitle: String): String = "$MAPS: walk to $carTitle"
 
     const val LABEL_HINT = "The bay, e.g. level 3 row F"
+
+    /**
+     * Walk-through 2026-12-20 A2 (g21 4): the parked sheet's bay field starts with the bay already saved ("Level 3 ·
+     * Row F"), so he reads and changes it there; it was an empty field showing [LABEL_HINT] while the bay was kept. Empty
+     * (the hint shows) only when no bay is saved.
+     */
+    fun bayFieldValue(label: String?): String = label?.trim().orEmpty()
     const val SAVING = "Finding where you are…"
     const val FINDING = "Finding where you are…"
     const val NO_FIX = "Couldn't find where you are · try again, or type the bay"

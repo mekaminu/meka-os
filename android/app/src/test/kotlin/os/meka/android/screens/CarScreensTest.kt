@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -362,9 +363,12 @@ class CarScreensTest {
         if (compose.onAllNodes(hasContentDescription("${ParkingRules.FIND}: ", substring = true)).fetchSemanticsNodes().isEmpty())
             fail("$name: Hide the arrow didn't bring Find my car back")
 
-        // The bay: typed, then Done on the keyboard.
+        // The bay: the field holds the saved bay (walk-through 2026-12-20 A2, g21 4: it was empty under its hint), then a
+        // new one typed over it and Done on the keyboard.
         val bay = hasContentDescription(ParkingRules.LABEL_HINT) and hasSetTextAction()
-        reach(name, bay, "bay field")[0].performTextInput("level 2 row b")
+        val shown = reach(name, bay, "bay field")[0].fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
+        if (shown != startBay) fail("$name: the bay field shows \"$shown\", not the saved bay \"$startBay\"")
+        reach(name, bay, "bay field")[0].performTextReplacement("level 2 row b")
         until { false }
         compose.onAllNodes(bay)[0].performImeAction()
         until { ParkingStore.spots(context)[car]?.label == "Level 2 · Row B" }
@@ -372,7 +376,7 @@ class CarScreensTest {
         ScreenShots.assertShows(compose, name, "Level 2 · Row B")
         // Walk-through 2026-12-13 A8 (g13a 5, "Car by-hand parks on another level"): the bay is tried, then the start's
         // bay is typed back, so the shot's car is parked where One's is and differs only by +15 min and Diesel.
-        reach(name, bay, "bay field")[0].performTextInput(startBay.lowercase().replace(" · ", " "))
+        reach(name, bay, "bay field")[0].performTextReplacement(startBay.lowercase().replace(" · ", " "))
         until { false }
         compose.onAllNodes(bay)[0].performImeAction()
         until { ParkingStore.spots(context)[car]?.label == startBay }

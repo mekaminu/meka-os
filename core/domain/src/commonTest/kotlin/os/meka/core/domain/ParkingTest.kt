@@ -76,6 +76,15 @@ class ParkingTest {
     }
 
     @Test
+    fun theBayFieldHoldsTheSavedBay() {
+        // Walk-through 2026-12-20 A2 (g21 4): the field shows the bay that is saved, not an empty field with the hint.
+        assertEquals("Level 3 · Row F", ParkingRules.bayFieldValue("Level 3 · Row F"))
+        assertEquals("Level 3 · Row F", ParkingRules.bayFieldValue(ParkingRules.cleanLabel("level 3 row f")))
+        assertEquals("", ParkingRules.bayFieldValue(null))
+        assertEquals("", ParkingRules.bayFieldValue("  "))
+    }
+
+    @Test
     fun theBayReadsAsOnTheSign() {
         assertEquals("Level 3 · Row F", ParkingRules.cleanLabel("level 3 row f"))
         assertEquals("Level 2 · Blue zone", ParkingRules.cleanLabel("level 2, blue zone"))

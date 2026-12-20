@@ -798,7 +798,10 @@ private fun ParkedCard(
         ) {
             FindMyCar(row.spot, row.title, photoKey = "${row.spot.photoAtMs}-$photoTick")
         }
-        Field(ParkingRules.LABEL_HINT, Modifier.padding(top = MekaSpace.xxs), onDone = onLabel)
+        // Walk-through 2026-12-20 A2 (g21 4): the field holds the saved bay (it was empty, showing the hint, while the bay
+        // was kept); Done keeps what's typed, and once saved the field shows the bay as cleaned ("Level 2 · Row B").
+        var bay by remember(row.carId, row.spot.label) { mutableStateOf(ParkingRules.bayFieldValue(row.spot.label)) }
+        Field(ParkingRules.LABEL_HINT, Modifier.padding(top = MekaSpace.xxs), value = bay, onValue = { bay = it }, keep = true, onDone = onLabel)
     }
 }
 
