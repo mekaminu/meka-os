@@ -78,6 +78,17 @@ class SpeakUpTest {
         assertEquals("Muted till 09:20", v.sections.last().status)
         assertEquals(SpeakUpRules.UNMUTE_ACTION, v.sections.last().action)
         assertEquals("Said today: 2 of 6", v.sections.first { it.label == SpeakUpRules.OFTEN_LABEL }.steps.single())
+        assertEquals(listOf(SpeakUpRules.MUTED_LINE), v.sections.last().steps)
+    }
+
+    @Test
+    fun notMutedNeverSaysNothingIsSaid() {
+        // Week 9 A2: "Not muted" sat over "Nothing is said out loud … until then".
+        val v = SpeakUpRules.view(SpeakUpSettings(), 0, now, cal).sections.last()
+        assertEquals("Not muted", v.status)
+        assertEquals(listOf(SpeakUpRules.NOT_MUTED_LINE), v.steps)
+        assertFalse(v.steps.any { it.startsWith("Nothing is said") })
+        assertTrue(SpeakUpRules.NOT_MUTED_LINE.contains("2 hours"))
     }
 
     @Test

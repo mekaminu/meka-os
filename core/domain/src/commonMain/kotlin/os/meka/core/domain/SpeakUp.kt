@@ -96,6 +96,10 @@ object SpeakUpRules {
     const val MUTE_LABEL = "Mute"
     const val MUTE_ACTION = "Mute for 2 hours"
     const val UNMUTE_ACTION = "Speak again now"
+    /** The Mute card's line while muted: what holds until the time in its status. */
+    const val MUTED_LINE = "Nothing is said out loud on any of your devices until then; notifications still arrive."
+    /** The Mute card's line while not muted (week 9 A2): what muting would do, never that nothing is said now. */
+    const val NOT_MUTED_LINE = "Obi can speak up now. Mute him and nothing is said out loud on any of your devices for 2 hours; notifications still arrive."
     const val TURN_ON = "Turn on"
     const val TURN_OFF = "Turn off"
     const val ACTIVITY_WHY = "Said out loud: it's one of your Speaking up moments, and you could hear it privately"
@@ -251,7 +255,7 @@ object SpeakUpRules {
         val muted = s.muted(nowMs)
         val mute = TalkSetupSection(MUTE_LABEL,
             if (muted) "Muted till ${LocalClock.formatMinute(cal.minuteOfDay(s.mutedUntilMs!!))}" else "Not muted", muted,
-            listOf("Nothing is said out loud on any of your devices until then; notifications still arrive."),
+            listOf(if (muted) MUTED_LINE else NOT_MUTED_LINE),
             if (muted) UNMUTE_ACTION else MUTE_ACTION)
         return SpeakUpView(TITLE, INTRO, moments + often + mute, "Everything Obi says on his own is in Activity.")
     }
