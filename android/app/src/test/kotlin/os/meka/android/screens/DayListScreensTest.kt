@@ -41,6 +41,7 @@ import os.meka.android.today.DAY_TASK_SHEET_TAG
 import os.meka.core.domain.BoardArea
 import os.meka.core.domain.BoardAreaRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.DayListRow
 import os.meka.core.domain.DayListRules
 import os.meka.core.domain.TaskEstimateRules
 import os.meka.core.facade.MekaCore
@@ -187,6 +188,12 @@ class DayListScreensTest {
         until { shows(breaks.last()) }
         assertTrue(shows(breaks.last()), "$name: the dinner's line isn't drawn above the row after it")
         assertTrue(shows("Swimming lesson 18:30–19:15"), "$name: the first row's line isn't drawn")
+        // Found and fixing week 9, A2 (g07 5): the 12:00 window cleaner, gone by now, says where it runs in the plan.
+        val cleaner = view.rows.single { it.title == ShotLife.WINDOW_CLEANER }
+        val late = cleaner.late ?: fail("$name: the window cleaner's gone 12:00 doesn't say where it runs now")
+        assertTrue(late.startsWith(DayListRow.LATE_NOW), "$name: $late")
+        until { shows(late) }
+        assertTrue(shows(late), "$name: the window cleaner's \"$late\" isn't drawn")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))
         assertWordsWhole("$name-added")
 

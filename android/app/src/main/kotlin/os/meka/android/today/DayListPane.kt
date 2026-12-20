@@ -606,6 +606,7 @@ private fun DayListRowView(
                     textDecoration = if (r.done) TextDecoration.LineThrough else null,
                     modifier = Modifier.testTag(DAY_LIST_TITLE_TAG),
                 )
+                r.late?.let { LateLine(it) }
                 val chipBelow = r.length.takeIf { !chipOnTime }
                 if (r.area != null || chipBelow != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -633,6 +634,7 @@ private fun DayListRowView(
                     color = if (r.done) Meka.colors.textTertiary else Meka.colors.textPrimary,
                     textDecoration = if (r.done) TextDecoration.LineThrough else null,
                 )
+                r.late?.let { LateLine(it) }
                 // Walk-through 2026-12-01 A3 (g4a 3): the area tag beside the title squeezed it to ~53 dp on the cover
                 // ("Complet / e feed…"); the area sits under the title (with the time when times are off), so the
                 // title has the row's width.
@@ -669,6 +671,21 @@ const val DAY_LIST_CUE_DP = 16
 
 /** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */
 const val DAY_LIST_BREAK_TAG = "day-list-break"
+
+/** A row whose own time has already gone today ([DayListRow.late]): "Time passed · now about 19:15". */
+const val DAY_LIST_LATE_TAG = "day-list-late"
+
+/**
+ * Found and fixing week 9, A2 (g07 5): the 12:00 window cleaner at 19:10 runs 19:15–19:45 in the plan; one quiet line
+ * under its title says so, so the call landing at 19:45 isn't a jump nothing explains.
+ */
+@Composable
+private fun LateLine(text: String) {
+    Text(
+        text, style = MekaType.micro, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = MekaSpace.xxs).testTag(DAY_LIST_LATE_TAG),
+    )
+}
 
 /** A row's length ("30m"), faint while it's only a guess. */
 @Composable

@@ -30,7 +30,22 @@ data class DayListRow(
      * Null when the row follows on (a gap under [DayListRules.GAP_MIN]) or nothing busy explains the gap.
      */
     val breakBefore: String? = null,
+    /**
+     * Found and fixing week 9, A2 (g07 5): today, with Times on, a task whose own time has already gone (the 12:00
+     * window cleaner at 19:10) still shows "12:00" but takes its slot in the plan from now, so the call after it landed
+     * at 19:45 with nothing saying what filled 19:15–19:45. This says where it runs now, in one quiet line under the
+     * title: "Time passed · now about 19:15" ([late]). [lateAt] is that slot's start ("19:15"); null otherwise.
+     */
+    val lateAt: String? = null,
 ) {
+    /** "Time passed · now about 19:15" while [lateAt] is set; null otherwise. */
+    val late: String?
+        get() = lateAt?.let { "$LATE_NOW$it" }
+
+    /** Where the row runs in the plan: "about 19:15" for a time already gone ([lateAt]), else [lineTime]. */
+    val planTime: String?
+        get() = lateAt?.let { "$ABOUT$it" } ?: lineTime
+
     /**
      * Found and fixing week 7, A1 (g4a 6): the time on its own line (the open Fold's narrow columns, the Mac's): its own
      * time as is, a projected start as "about 16:50", so an untimed task the Calendar calls "Any time" isn't read as
@@ -41,11 +56,14 @@ data class DayListRow(
 
     /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done"; a projected start is "about 16:50". */
     val spoken: String
-        get() = listOfNotNull(title, lineTime, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
+        get() = listOfNotNull(title, lineTime, late, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
 
     companion object {
         /** What a projected start is prefixed with on its own line and to a screen reader. */
         const val ABOUT = "about "
+
+        /** [late]'s words before the slot's time. */
+        const val LATE_NOW = "Time passed · now about "
     }
 }
 
@@ -247,13 +265,14 @@ object DayListRules {
         val t = TaskTitleRules.display(title)
         val plain = "Moved “$t” ${if (movedUp) "up" else "down"}"
         if (before == null || after == null || !after.timesOn) return plain
-        val was = before.rows.filter { !it.done }.associate { it.id to it.time }
-        val changed = after.rows.filter { !it.done && it.id in was && was[it.id] != it.time && it.lineTime != null }
+        // A time already gone keeps showing it but runs at [DayListRow.lateAt]: its slot moving counts as a change.
+        val was = before.rows.filter { !it.done }.associate { it.id to it.planTime }
+        val changed = after.rows.filter { !it.done && it.id in was && was[it.id] != it.planTime && it.planTime != null }
         val self = changed.firstOrNull { it.id == taskId }
         val others = changed.filter { it.id != taskId }
-        fun now(r: DayListRow) = "“${r.title}” now ${r.lineTime}"
+        fun now(r: DayListRow) = "“${r.title}” now ${r.planTime}"
         return when {
-            self != null -> "Moved “$t” to ${self.lineTime}" + when (others.size) {
+            self != null -> "Moved “$t” to ${self.planTime}" + when (others.size) {
                 0 -> ""
                 1 -> " · ${now(others[0])}"
                 else -> " · ${others.size} others moved"
@@ -396,11 +415,15 @@ object DayListRules {
                 else -> null
             }
             val est = c.task.estimateMinutes
+            // Week 9 A2 (g07 5): a time already gone today runs from now in the plan; say where, so the gap is its slot.
+            val late = if (timesOn && day.isToday && set != null && set < holdFrom) {
+                starts[c.id]?.takeIf { it != set }?.let(TaskWhenRules::timeLabel)
+            } else null
             DayListRow(
                 id = c.id, title = c.title, time = time, timeIsSet = set != null,
                 area = BoardAreaRules.of(c), areaLabel = BoardAreaRules.cardLabel(c),
                 length = (est ?: c.suggestedMinutes)?.let(TaskEstimateRules::label), lengthGuessed = est == null,
-                done = c.done, card = c,
+                done = c.done, card = c, lateAt = late,
             )
         }
         // With times showing, the open rows read as the day runs (stable for ties); done ones stay at the foot.

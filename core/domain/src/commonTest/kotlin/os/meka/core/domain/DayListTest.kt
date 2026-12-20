@@ -453,4 +453,34 @@ class DayListTest {
         val free = DayListRules.view(day(listOf(w, s)), 0, true)
         assertEquals("Moved “Complete feedbacks” down", DayListRules.reorderedLine("w", "Complete feedbacks", false, free, free))
     }
+
+    @Test
+    fun aTimeAlreadyGoneSaysWhereItRunsNow() {
+        // Week 9 A2 (g07 5): at 19:10 the 12:00 window cleaner still reads 12:00 but fills 19:15–19:45 in the plan, which
+        // is why the call lands at 19:45 and not Fit times' 19:15. The row now says so.
+        val busy = listOf(DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"), DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"))
+        val late = card(task("c", "Pay the window cleaner"), time = "12:00")
+        val w = card(task("w", "Complete feedbacks", 30, area = "work"))
+        val s = card(task("s", "Call the school about Friday", 15, area = "family"))
+        val v = DayListRules.view(day(listOf(late, s, w), today = true, busy = busy), hm(19, 10), timesOn = true)
+        val cleaner = v.rows.first { it.id == "c" }
+        assertEquals("12:00", cleaner.time)
+        assertTrue(cleaner.timeIsSet)
+        assertEquals("Time passed · now about 19:15", cleaner.late)
+        assertEquals("about 19:15", cleaner.planTime)
+        assertTrue("Time passed · now about 19:15" in cleaner.spoken)
+        assertEquals("about 19:45", v.rows.first { it.id == "s" }.lineTime, "the call follows the cleaner's slot")
+        // Only the gone time says it: the others, Times off, another day and a time still to come say nothing.
+        assertEquals(listOf(null, null), v.rows.filter { it.id != "c" }.map { it.late })
+        assertNull(DayListRules.view(day(listOf(late, s, w), today = true, busy = busy), hm(19, 10), timesOn = false).rows.first { it.id == "c" }.late)
+        assertNull(DayListRules.view(day(listOf(late, s, w), busy = busy), 0, timesOn = true).rows.first { it.id == "c" }.late)
+        assertNull(DayListRules.view(day(listOf(late, s, w), today = true), hm(11), timesOn = true).rows.first { it.id == "c" }.late)
+        // Moving the cleaner below the call moves its slot, and the bar says so.
+        val after = DayListRules.view(day(listOf(s, late, w), today = true, busy = busy), hm(19, 10), timesOn = true)
+        assertEquals("Time passed · now about 19:30", after.rows.first { it.id == "c" }.late)
+        assertEquals(
+            "Moved “Pay the window cleaner” to about 19:30 · “Call the school about Friday” now about 19:15",
+            DayListRules.reorderedLine("c", "Pay the window cleaner", movedUp = false, v, after),
+        )
+    }
 }

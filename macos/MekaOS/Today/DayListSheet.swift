@@ -312,6 +312,10 @@ struct DayListRowView: View {
                         Text(row.title).font(MekaType.taskTitle).lineLimit(2)
                             .foregroundStyle(row.done ? palette.textTertiary : palette.textPrimary)
                             .strikethrough(row.done)
+                        // Week 9 A2 (g07 5): a time already gone today says where it runs in the plan now.
+                        if let late = row.late {
+                            Text(late).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(1)
+                        }
                         if !timesOn, let t = row.time {
                             Text(t).font(MekaType.micro).foregroundStyle(palette.textSecondary)
                         }
@@ -355,6 +359,9 @@ struct DayListRowView: View {
                     .foregroundStyle(row.done ? palette.textTertiary : palette.textPrimary)
                     .strikethrough(row.done)
                     .fixedSize(horizontal: false, vertical: true)
+                if let late = row.late {
+                    Text(late).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(1)
+                }
                 if let a = row.area {
                     HStack(spacing: MekaSpace.xxs) {
                         Circle().fill(palette.areaTone(a)).frame(width: 7, height: 7)
