@@ -30,8 +30,9 @@ class MoneyBillsTidyTest {
         val b = MoneyCards.brief(row(MoneyCard("c1", "Platinum Card", MoneyCards.CREDIT, statementPence = 64_000, dueDayOfMonth = 29)))
         assertEquals("Due Thu 29 Oct · in 2 days", b.line)
         assertTrue(b.lit)
-        assertEquals("£640", b.amount)
-        assertEquals("Platinum Card, Due Thu 29 Oct · in 2 days, statement £640, opens its details", b.spoken)
+        assertEquals("−£640", b.amount)
+        assertTrue(b.owes)
+        assertEquals("Platinum Card, Due Thu 29 Oct · in 2 days, owes £640, opens its details", b.spoken)
     }
 
     @Test
@@ -55,6 +56,43 @@ class MoneyBillsTidyTest {
             emptyList(), emptyList(), today,
         )
         assertEquals(listOf("soon", "late"), MoneyCards.briefs(cv).map { it.id })
+    }
+
+    /**
+     * Walk-through 2026-12-20 A1 (g03 4, g04 13): Bills said "£4,200" white while Accounts said "−£4,200" in the owed ink,
+     * and a card with only its balance known showed nothing on Bills. Bills now shows what Accounts shows: the statement,
+     * else the balance as owed, signed, with [MoneyCardBrief.owes] for the ink.
+     */
+    @Test
+    fun billsShowsWhatACardOwesAsAccountsDoes() {
+        val accounts = listOf(
+            MoneyAccount("typed", "Platinum Card", "csv", null, balance = MoneyBalance(-420_000, today, typed = true)),
+            MoneyAccount("feed", "Rewards Card", MoneyBank.SOURCE, null, balance = MoneyBalance(-180_000, today, typed = false)),
+            MoneyAccount("credit", "Spare Card", MoneyBank.SOURCE, null, balance = MoneyBalance(300_000, today, typed = false)),
+            MoneyAccount("none", "New Card", "csv", null),
+        )
+        val cards = listOf(
+            MoneyCard("typed", "Platinum Card", MoneyCards.CREDIT, statementPence = 420_000, dueDayOfMonth = 29),
+            MoneyCard("feed", "Rewards Card", MoneyCards.CREDIT, dueDayOfMonth = 5),
+            MoneyCard("credit", "Spare Card", MoneyCards.CREDIT, dueDayOfMonth = 10),
+            MoneyCard("none", "New Card", MoneyCards.CREDIT),
+        )
+        val b = MoneyCards.briefs(MoneyCards.view(cards, accounts, emptyList(), today)).associateBy { it.id }
+        assertEquals("−£4,200", b.getValue("typed").amount)
+        assertTrue(b.getValue("typed").owes)
+        // No statement typed: the feed balance's owed, as net worth and Accounts count it.
+        assertEquals("−£1,800", b.getValue("feed").amount)
+        assertTrue(b.getValue("feed").owes)
+        assertTrue(b.getValue("feed").spoken.contains("owes £1,800"))
+        // Available credit on a feed card is nothing owed, in the plain ink.
+        assertEquals("£0", b.getValue("credit").amount)
+        assertFalse(b.getValue("credit").owes)
+        assertTrue(b.getValue("credit").spoken.contains("nothing owed"))
+        assertNull(b.getValue("none").amount)
+
+        // Accounts' figure for each is the same text.
+        val worth = MoneyWorth.view(accounts, cards, emptyList(), emptyList(), today)
+        for (id in listOf("typed", "feed", "credit")) assertEquals(worth.rows.first { it.id == id }.amount, b.getValue(id).amount, id)
     }
 
     private fun payday(payLine: String? = "Payday Fri 30 Oct · in 3 days", safe: String? = null, safeLit: Boolean = false, account: String? = "a1", known: Boolean = false) =

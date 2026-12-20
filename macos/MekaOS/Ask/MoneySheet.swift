@@ -714,7 +714,7 @@ struct MoneySheet: View {
                                     .lineLimit(1).contentTransition(.opacity)
                             }
                             Spacer()
-                            if let a = b.amount { Text(a).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary) }
+                            if let a = b.amount { Text(a).font(MekaType.metaStrong).foregroundStyle(palette.owedInk(b.owes)) } // A1 (2026-12-20): as Accounts
                             Text("›").font(MekaType.body).foregroundStyle(palette.textTertiary)
                         }
                         .contentShape(Rectangle())

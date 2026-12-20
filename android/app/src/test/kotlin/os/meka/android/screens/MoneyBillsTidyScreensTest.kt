@@ -158,6 +158,13 @@ class MoneyBillsTidyScreensTest {
         val bills = v.bills ?: fail("Bills has no card with three months of statements in")
         if (bills.rows.none { !it.paid }) fail("Bills found no bill to come: ${bills.count}")
         if (showsText(MoneyBills.NONE_FOUND)) fail("Bills says \"${MoneyBills.NONE_FOUND}\" with the council tax on three statements")
+        // Walk-through 2026-12-20 A1 (g03 4, g04 13): a card's figure on Bills is Accounts' figure, sign and all.
+        val accounts = os.meka.core.domain.MoneyAccountList.items(v).associateBy { it.id }
+        for (b in os.meka.core.domain.MoneyCards.briefs(cv)) {
+            val a = accounts[b.id] ?: continue
+            if (a.addBalance) { if (b.amount != null) fail("${b.name} shows ${b.amount} on Bills but Add balance on Accounts") }
+            else if (b.amount != a.amount || b.owes != a.owes) fail("${b.name} is ${b.amount} on Bills but ${a.amount} on Accounts")
+        }
         scrollTo("money-cards-card")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-bills-tidy"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-tidy")

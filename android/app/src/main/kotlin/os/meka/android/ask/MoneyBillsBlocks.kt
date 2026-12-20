@@ -60,6 +60,7 @@ import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.minTouch
 import os.meka.core.domain.MoneyBillRow
 import os.meka.core.domain.MoneyColumns
+import os.meka.core.domain.MoneyAccountsGold
 import os.meka.core.domain.MoneyBillsGold
 import os.meka.core.domain.MoneyBillsView
 import os.meka.core.domain.MoneyCardBrief
@@ -168,7 +169,9 @@ internal fun MoneyCardsBriefCard(rows: List<MoneyCardBrief>, modifier: Modifier 
                             modifier = Modifier.semantics { litGold = r.lit && MoneyBillsGold.WARNING_IS_GOLD })
                     }
                 }
-                r.amount?.let { a -> Text(a, style = MekaType.metaStrong, color = Meka.colors.textPrimary) }
+                // Walk-through 2026-12-20 A1: what it owes, signed and inked as Accounts draws it.
+                r.amount?.let { a -> Text(a, style = MekaType.metaStrong, color = owedInk(r.owes),
+                    modifier = Modifier.semantics { litGold = r.owes && MoneyAccountsGold.OWED_IS_GOLD }.testTag("money-card-amount-${r.id}")) }
                 Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
             }
         }

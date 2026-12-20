@@ -75,15 +75,23 @@ data class MoneyCardRow(
     val statementLine: String?, val useLine: String?, val useLit: Boolean,
     val promoLine: String?, val promoLit: Boolean, val feesLine: String?,
     val charge: Boolean, val fields: List<MoneyCardField>, val spoken: String,
+    /**
+     * Walk-through 2026-12-20 A1 (g03 4, g04 13): what the card owes, as Accounts and net worth count it: the statement
+     * he typed, else its account's balance as owed ([MoneyCards.owedFromBalance]); null with neither.
+     */
+    val owedPence: Long? = null,
 )
 
 /**
  * Money review (Meka 2026-10-26 22:12, Bills): a card as one row on Bills, "Amex Platinum · Due Fri 30 Oct · in 3 days ·
  * £640", or "Add its due day" before its due day is in; a tap opens the card's sheet (the lines, Paid and the typed
  * fields), so no form ever sits open on the page. [lit] when it's due within three days, near its limit, near the end
- * of 0% or charged a fee; [amount] is the statement, when typed.
+ * of 0% or charged a fee; [amount] is what it owes, signed and inked as Accounts draws it ("−£4,200", [owes] in Money's
+ * owed ink; walk-through 2026-12-20 A1: Bills said "£4,200" white beside Accounts' orange "−£4,200", and nothing when
+ * only the balance was known).
  */
-data class MoneyCardBrief(val id: String, val name: String, val line: String, val lit: Boolean, val amount: String?, val spoken: String)
+data class MoneyCardBrief(val id: String, val name: String, val line: String, val lit: Boolean, val amount: String?, val spoken: String,
+    val owes: Boolean = false)
 
 /** An account he could mark as a card. */
 data class MoneyCardOffer(val id: String, val name: String)
@@ -284,7 +292,10 @@ object MoneyCards {
         else -> "th"
     }
 
-    fun row(c: MoneyCard, today: Long, lines: List<MoneyCardLine>): MoneyCardRow {
+    fun row(c: MoneyCard, today: Long, lines: List<MoneyCardLine>): MoneyCardRow = row(c, today, lines, null)
+
+    /** [row] with what its account's balance says it owes ([owedFromBalance]), used when no statement is typed. */
+    fun row(c: MoneyCard, today: Long, lines: List<MoneyCardLine>, balanceOwed: Long?): MoneyCardRow {
         val due = nextDue(c, today)
         val paid = paidRecently(c, today)
         val nothingOwed = c.statementPence == 0L
@@ -326,6 +337,7 @@ object MoneyCards {
             c.id, c.name, kindLine, dueLine, dueLit, canPay = due != null && !nothingOwed, paidLine = paidLine,
             statementLine = statementLine, useLine = useLine, useLit = useLit, promoLine = promoLine, promoLit = promoLit,
             feesLine = feesLine, charge = c.charge, fields = fieldsOf(c), spoken = spoken,
+            owedPence = c.statementPence ?: balanceOwed,
         )
     }
 
@@ -335,7 +347,9 @@ object MoneyCards {
      */
     fun view(cards: List<MoneyCard>, accounts: List<MoneyAccount>, lines: List<MoneyCardLine>, today: Long): MoneyCardsView {
         val ids = cards.map { it.id }.toSet()
-        val rows = cards.sortedWith(compareBy({ nextDue(it, today) ?: Long.MAX_VALUE }, { it.name.lowercase() })).map { row(it, today, lines) }
+        val byId = accounts.associateBy { it.id }
+        val rows = cards.sortedWith(compareBy({ nextDue(it, today) ?: Long.MAX_VALUE }, { it.name.lowercase() }))
+            .map { c -> row(c, today, lines, byId[c.id]?.let(::owedFromBalance)) }
         val (others, offers) = accounts.filter { it.id !in ids }
             .sortedWith(compareBy({ !looksLikeCard(it.name) }, { it.name.lowercase() }))
             .map { MoneyCardOffer(it.id, it.name) }
@@ -346,7 +360,8 @@ object MoneyCards {
 
     /** The card's one row on Bills ([MoneyCardBrief]): due, or paid, or what to add; the statement on the right. */
     fun brief(c: MoneyCardRow): MoneyCardBrief {
-        val amount = c.fields.firstOrNull { it.key == STATEMENT }?.value?.takeIf { it.isNotEmpty() }
+        val owed = c.owedPence
+        val amount = owed?.let { MoneyRules.signedPlain(-it) }
         val line = when {
             c.dueLine == NO_DUE -> ADD_DETAILS
             c.paidLine != null && !c.canPay -> c.paidLine
@@ -354,8 +369,9 @@ object MoneyCards {
             else -> c.dueLine
         }
         val lit = c.dueLit || c.useLit || c.promoLit || c.feesLine != null
-        val spoken = listOfNotNull(c.name, line, amount?.let { "statement $it" }).joinToString(", ") + ", opens its details"
-        return MoneyCardBrief(c.id, c.name, line, lit, amount, spoken)
+        val said = owed?.let { if (it == 0L) "nothing owed" else "owes ${fmt(it)}" }
+        val spoken = listOfNotNull(c.name, line, said).joinToString(", ") + ", opens its details"
+        return MoneyCardBrief(c.id, c.name, line, lit, amount, spoken, owes = (owed ?: 0L) > 0)
     }
 
     /** Every card's row on Bills, soonest due first (the view's order). */
