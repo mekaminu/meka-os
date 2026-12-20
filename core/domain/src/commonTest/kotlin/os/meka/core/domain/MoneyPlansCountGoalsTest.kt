@@ -1,0 +1,79 @@
+package os.meka.core.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Found and fixing week 9, A1 (g05 3): "each plan spends the whole £2,110 without the others". What if I save… and
+ * Clear my cards each said what was spare from the whole average month, while Christmas's goal needed £180 a month of
+ * it; the dated money goals' monthly need now comes off first (never a plan's own goal), on Plan and in Ask Obi.
+ */
+class MoneyPlansCountGoalsTest {
+    private val oct2026 = 2026 * 12 + 9
+    private val today = CivilDate.toEpochDay(2026, 10, 21)
+
+    private fun metric(target: Long, current: Long, due: Long?, reached: Boolean = false) = GoalMetric(
+        targetX100 = target, unit = "£", currentX100 = current, sinceDay = today - 30, dueDay = due, points = emptyList(),
+    ).let { if (reached) it.copy(currentX100 = target) else it }
+
+    @Test
+    fun aGoalNeedsWhatItsNoteSaysAMonthAndNothingWithoutADateToCome() {
+        // £600, £240 in, due 15 Dec: £360 over 2 months = £180 a month, as its note says.
+        val m = metric(60_000, 24_000, CivilDate.toEpochDay(2026, 12, 15))
+        assertEquals(18_000, MoneyGoals.perMonth(m, today))
+        assertTrue(MoneyGoals.note(m, today).first.startsWith("£180 a month"))
+        assertNull(MoneyGoals.perMonth(metric(60_000, 24_000, null), today))
+        assertNull(MoneyGoals.perMonth(metric(60_000, 24_000, today - 1), today))
+        assertNull(MoneyGoals.perMonth(metric(60_000, 60_000, today + 60), today))
+    }
+
+    @Test
+    fun theAsideNamesOneGoalOrCountsSeveralAndSkipsThePlansOwn() {
+        val one = MoneyGoalsAside.of(listOf(MoneyGoalNeed("Christmas", 18_000)))
+        assertEquals(18_000, one.pence)
+        assertEquals("£180 a month for Christmas", one.words)
+        val two = MoneyGoalsAside.of(listOf(MoneyGoalNeed("Christmas", 18_000), MoneyGoalNeed("Holiday 2027", 20_000)))
+        assertEquals("£380 a month for your 2 goals", two.words)
+        assertEquals(MoneyGoalsAside.NONE, MoneyGoalsAside.of(listOf(MoneyGoalNeed("Christmas", 18_000))) { it == "Christmas" })
+    }
+
+    @Test
+    fun savingSaysWhatsSpareAfterTheGoals() {
+        val base = MoneySaveBase(211_000, oct2026, 50_000, goals = listOf(MoneyGoalNeed("Christmas", 18_000)))
+        val v = MoneySave.view(105_000, 6, 0, base)
+        // £2,110 − £180 − £1,050 = £880.
+        assertTrue("leaves about £880 spare in an average month after £180 a month for Christmas." in v.obi, v.obi)
+        assertEquals(88_000, MoneySave.spareAfter(105_000, 211_000, 18_000))
+        // More than the month less the goals: said with both figures, lit.
+        val over = MoneySave.view(200_000, 6, 0, base)
+        assertTrue(over.obiLit)
+        assertTrue("(£2,110 a month, less £180 a month for Christmas)" in over.obi, over.obi)
+        // Without goals, as before.
+        val plain = MoneySave.view(105_000, 6, 0, base.copy(goals = emptyList()))
+        assertTrue(plain.obi.endsWith("leaves about £1,060 spare in an average month."), plain.obi)
+    }
+
+    @Test
+    fun aSavingMadeAGoalIsntCountedAgainstItself() {
+        val base = MoneySaveBase(211_000, oct2026, 50_000)
+        val title = MoneySave.view(105_000, 6, 0, base).goalTitle
+        val withOwn = MoneySave.view(105_000, 6, 0, base.copy(goals = listOf(MoneyGoalNeed(title, 105_000))))
+        assertFalse("after" in withOwn.obi, withOwn.obi)
+    }
+
+    @Test
+    fun clearingTheCardsLeavesWhatsSpareAfterTheGoalsButNotItsOwnGoal() {
+        val cards = listOf(MoneyClearCard("p", "Platinum Card", 420_000, 2_290, false))
+        val base = MoneyClearBase(cards, 211_000, oct2026, 15_000, 150_000, 50_000,
+            goals = listOf(MoneyGoalNeed("Christmas", 18_000), MoneyGoalNeed("${MoneyClear.GOAL_PREFIX}Mar 2027", 50_000)))
+        val v = MoneyClear.view(50_000, MoneyClear.BY_RATE, base)
+        // £2,110 − £180 − £500 = £1,430 (the cards' own goal isn't counted).
+        assertTrue("leaving about £1,430 after £180 a month for Christmas." in v.obi, v.obi)
+        val tight = MoneyClear.view(150_000, MoneyClear.BY_RATE, base.copy(leftPence = 160_000))
+        assertTrue(tight.obiLit)
+        assertTrue("less £180 a month for Christmas" in tight.obi, tight.obi)
+    }
+}

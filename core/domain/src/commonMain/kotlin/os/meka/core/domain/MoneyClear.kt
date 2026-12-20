@@ -38,6 +38,8 @@ data class MoneyClearCard(
 data class MoneyClearBase(
     val cards: List<MoneyClearCard>, val leftPence: Long?, val thisMonth: Int,
     val minPence: Long, val maxPence: Long, val startPence: Long,
+    /** Week 9 A1: the money goals with a date still to come and what each needs a month (see [MoneySaveBase.goals]). */
+    val goals: List<MoneyGoalNeed> = emptyList(),
 )
 
 /** One card's row: [rate] "24.9% APR · clear by Mar 2027" ([rateLit] when its rate is unknown), [owed] "£4,200". */
@@ -69,6 +71,8 @@ object MoneyClear {
     const val USE = "Use this plan"
     const val FREE = "Debt-free"
     const val INTEREST = "Interest you'll pay"
+    /** Use this plan's goal title starts so ("Clear my cards by Mar 2027"). */
+    const val GOAL_PREFIX = "Clear my cards by "
     const val STEP_PENCE = 2_500L
     const val MIN_PAY_PENCE = 2_500L
     const val MIN_RATE_PERCENT = 2.5
@@ -202,10 +206,17 @@ object MoneyClear {
         var lit = plan.months == null
         if (plan.months == null) parts += "At ${fmt(pay)} a month the interest keeps up with the payments: slide it higher to see a date."
         val left = base.leftPence
+        // Found and fixing week 9, A1 (g05 3): the money goals' monthly need comes off first (not this plan's own goal).
+        val aside = MoneyGoalsAside.of(base.goals) { it.startsWith(GOAL_PREFIX) }
         when {
             left == null -> parts += "Once two whole months of payments are in, I can say whether ${fmt(pay)} a month fits your usual month."
-            left < pay -> { parts += "That's more than you usually have left (${fmt(MoneyForecast.roundTen(left.coerceAtLeast(0)))} a month), so some months it would come from savings."; lit = true }
-            else -> parts += "${fmt(pay)} a month fits inside an average month, leaving about ${fmt(MoneySave.spareAfter(pay, left))}."
+            left - aside.pence < pay -> {
+                parts += "That's more than you usually have left (${fmt(MoneyForecast.roundTen(left.coerceAtLeast(0)))} a month" +
+                    (aside.words?.let { ", less $it" } ?: "") + "), so some months it would come from savings."
+                lit = true
+            }
+            else -> parts += "${fmt(pay)} a month fits inside an average month, leaving about ${fmt(MoneySave.spareAfter(pay, left, aside.pence))}" +
+                (aside.words?.let { " after $it" } ?: "") + "."
         }
         base.cards.firstOrNull { it.aprBp == null }?.let { parts += "Type ${it.name}'s APR in its sheet on Bills for the true interest." }
         if (plan.interestPence >= 10_000) parts += "A 0% balance transfer could cut the interest; worth checking what you're offered."
@@ -240,7 +251,7 @@ object MoneyClear {
         val orders = if (base.cards.size < 2) emptyList() else listOf(BY_RATE, BY_SMALL).map { k ->
             MoneyClearChip(k, orderLabel(k), k == ord, orderLabel(k) + if (k == ord) ", selected" else "")
         }
-        val goal = plan.months?.let { "Clear my cards by ${monthShort(base.thisMonth + it)}" }
+        val goal = plan.months?.let { "$GOAL_PREFIX${monthShort(base.thisMonth + it)}" }
         return MoneyClearView(
             HEAD, rows, payLabel, fmt(pay), pay, orders, FREE, free, plan.months == null, INTEREST, interest, vsMin, obi, lit,
             goalTitle = goal, basis = BASIS,

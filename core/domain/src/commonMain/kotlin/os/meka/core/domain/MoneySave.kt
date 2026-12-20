@@ -40,9 +40,10 @@ data class MoneySaveView(
 /**
  * What the Plan tab needs from the money view to work out What if I save… on the device: [leftPence] his average month's
  * money left over (null before two whole months are in, or with no pay on the statements), [thisMonth] (year × 12 +
- * month − 1) and [startPence] where the slider starts.
+ * month − 1) and [startPence] where the slider starts. Week 9 A1: [goals] the money goals with a date still to come and
+ * what each needs a month, so what's spare isn't also what Christmas needs.
  */
-data class MoneySaveBase(val leftPence: Long?, val thisMonth: Int, val startPence: Long)
+data class MoneySaveBase(val leftPence: Long?, val thisMonth: Int, val startPence: Long, val goals: List<MoneyGoalNeed> = emptyList())
 
 object MoneySave {
     const val HEAD = "WHAT IF I SAVE…"
@@ -135,11 +136,15 @@ object MoneySave {
 
     private fun pct(bp: Int): String = if (bp % 100 == 0) "${bp / 100}%" else "${bp / 100}.${(bp % 100).toString().padStart(2, '0').trimEnd('0')}%"
 
-    /** What's left each month after saving [amountPence]: the forecast's rounded month less it, at least nothing. */
-    fun spareAfter(amountPence: Long, leftPence: Long): Long = (MoneyForecast.roundTen(leftPence) - amountPence).coerceAtLeast(0)
+    /**
+     * What's left each month after saving [amountPence]: the forecast's rounded month less it and less what the money
+     * goals need a month ([asidePence], week 9 A1), at least nothing.
+     */
+    fun spareAfter(amountPence: Long, leftPence: Long, asidePence: Long = 0L): Long =
+        (MoneyForecast.roundTen(leftPence) - asidePence - amountPence).coerceAtLeast(0)
 
     /** Obi's line: whether [amountPence] a month fits his average month, and whether it's lit (it doesn't fit). */
-    fun obi(amountPence: Long, leftPence: Long?): Pair<String, Boolean> {
+    fun obi(amountPence: Long, leftPence: Long?, aside: MoneyGoalsAside = MoneyGoalsAside.NONE): Pair<String, Boolean> {
         val amt = fmt(amountPence)
         if (leftPence == null) return "Once two whole months of payments are in, I can say whether $amt a month fits your usual month." to false
         if (leftPence < 1_000) {
@@ -149,14 +154,17 @@ object MoneySave {
         }
         // Walk-through A21: the forecast's rounded month less the amount, the sum the split line and the card above say
         // ("About £2,230 left over" less £1,125 is £1,105), never the unrounded month less it rounded again (£1,110).
+        // Found and fixing week 9, A1 (g05 3): the money goals' own monthly need ("£180 a month for Christmas") comes off
+        // first, so this plan and the goals don't both spend the same left over.
         val usual = MoneyForecast.roundTen(leftPence)
-        val spare = usual - amountPence
-        val left = fmt(usual)
+        val spare = usual - aside.pence - amountPence
+        val after = aside.words?.let { " after $it" } ?: ""
+        val left = fmt(usual) + " a month" + (aside.words?.let { ", less $it" } ?: "")
         return when {
-            spare >= 40_000 -> "$amt a month still leaves about ${fmt(spare)} spare in an average month." to false
-            spare >= 15_000 -> "Doable: it leaves about ${fmt(spare)} in an average month, so a dearer month (December) would be tight." to false
-            spare >= 0 -> "Tight: about ${fmt(spare)} would be left in an average month, so one dear month could undo it. A little less would leave room." to true
-            else -> "That's more than you usually have left ($left a month), so some months you'd be dipping into savings or the cards." to true
+            spare >= 40_000 -> "$amt a month still leaves about ${fmt(spare)} spare in an average month$after." to false
+            spare >= 15_000 -> "Doable: it leaves about ${fmt(spare)} in an average month$after, so a dearer month (December) would be tight." to false
+            spare >= 0 -> "Tight: about ${fmt(spare)} would be left in an average month$after, so one dear month could undo it. A little less would leave room." to true
+            else -> "That's more than you usually have left ($left), so some months you'd be dipping into savings or the cards." to true
         }
     }
 
@@ -185,17 +193,19 @@ object MoneySave {
         val split = if (interest >= 50) {
             "You put in ${fmt(paidIn)} · interest about ${fmt(MoneyForecast.roundTen(interest).coerceAtLeast(100))}"
         } else ""
-        val (obi, lit) = obi(amt, base.leftPence)
+        val totalText = fmt(roundPound(total))
+        val goalTitle = "Save $totalText $by"
+        // Week 9 A1: once this saving is made a goal, it isn't counted against itself.
+        val (obi, lit) = obi(amt, base.leftPence, MoneyGoalsAside.of(base.goals) { it == goalTitle })
         val monthChips = MONTHS.map { m ->
             MoneySaveChip(m, "$m months", m == n, "$m months" + if (m == n) ", selected" else "")
         }
         val rateChips = RATES_BP.map { r ->
             MoneySaveChip(r, rateChip(r), r == bp, rateLabel(r) + if (r == bp) ", selected" else "")
         }
-        val totalText = fmt(roundPound(total))
         return MoneySaveView(
             HEAD, EACH, fmt(amt), amt, monthChips, rateChips, bars, totalText, total, end, split, obi, lit,
-            goalTitle = "Save $totalText $by", goalTarget = totalText, basis = BASIS,
+            goalTitle = goalTitle, goalTarget = totalText, basis = BASIS,
             spoken = "Save ${fmt(amt)} a month for $n months, ${rateLabel(bp).lowercase()}: $totalText $end. ${if (split.isEmpty()) "" else "$split. "}$obi",
             forRow = forRow(n), forSheet = forSheet(amt, n, bp, base.thisMonth),
             rateRow = rateRow(bp), rateSheet = rateSheet(amt, n, bp, base.thisMonth),

@@ -1430,6 +1430,9 @@ class MekaCore(
                 business = v.business?.let { b -> b.copy(mail = moneyBusinessMail(businessFinds, accounts, txns, rules, bizAccounts, bizMerchants, today)) },
                 goals = if (v.locked || goalList == null) null
                 else os.meka.core.domain.MoneyGoals.view(goalList, accounts, cards.map { it.id }.toSet(), today),
+                // Found and fixing week 9, A1: What if I save… and Clear my cards count what the dated money goals need a month.
+                save = v.save?.let { b -> goalList?.let { b.copy(goals = os.meka.core.domain.MoneyGoals.needs(it, today)) } ?: b },
+                clear = v.clear?.let { b -> goalList?.let { b.copy(goals = os.meka.core.domain.MoneyGoals.needs(it, today)) } ?: b },
             )
         }
         moneyJob = scope.launch(moneyBuilder) {

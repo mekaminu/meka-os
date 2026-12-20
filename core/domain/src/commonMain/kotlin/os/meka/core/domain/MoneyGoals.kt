@@ -17,6 +17,28 @@ package os.meka.core.domain
  * account it follows and the chips to change it moved into the goal's sheet (layout rule (e): no choices open on the
  * page), opened by a tap on the row.
  */
+/** Week 9 A1: one money goal's [title] and what it needs a month ([pence]) to reach its date. */
+data class MoneyGoalNeed(val title: String, val pence: Long)
+
+/**
+ * Week 9 A1: what the money goals need a month, besides the plan being worked out: [goals] those counted ("Christmas",
+ * "your 2 goals") and [pence] together; [words] "£180 a month for Christmas". Empty when none needs anything.
+ */
+data class MoneyGoalsAside(val pence: Long, val words: String?) {
+    companion object {
+        val NONE = MoneyGoalsAside(0L, null)
+
+        /** The [needs] less any goal titled [skip] (the plan's own goal, once it's made), said in a few words. */
+        fun of(needs: List<MoneyGoalNeed>, skip: (String) -> Boolean = { false }): MoneyGoalsAside {
+            val counted = needs.filter { it.pence > 0 && !skip(it.title) }
+            if (counted.isEmpty()) return NONE
+            val total = counted.sumOf { it.pence }
+            val who = if (counted.size == 1) counted[0].title else "your ${counted.size} goals"
+            return MoneyGoalsAside(total, "${MoneyRules.fmt(total)} a month for $who")
+        }
+    }
+}
+
 object MoneyGoals {
     /** Only £ goals can follow an account. */
     const val UNIT = "£"
@@ -66,6 +88,25 @@ object MoneyGoals {
         return if (short <= 0) "$head · on track" to false
         else "$head · ${GoalMetricRules.format(upToPound(short), UNIT)} behind" to true
     }
+
+    /**
+     * Found and fixing week 9, A1 (g05 3, "each plan spends the whole £2,110 without the others"): what an open £ goal
+     * with a date still to come needs a month, the same figure its note says ("£180 a month to 15 Dec"); null when it's
+     * reached, has no date or its date has passed.
+     */
+    fun perMonth(m: GoalMetric, today: Long): Long? {
+        if (m.reached) return null
+        val due = m.dueDay ?: return null
+        if (due < today) return null
+        val left = m.targetX100 - m.currentX100
+        if (left <= 0) return null
+        val months = monthsLeft(today, due)
+        return upToPound((left + months - 1) / months)
+    }
+
+    /** Week 9 A1: each open, dated £ goal and what it needs a month, for What if I save… and Clear my cards. */
+    fun needs(goals: List<GoalItem>, today: Long): List<MoneyGoalNeed> =
+        candidates(goals).mapNotNull { g -> perMonth(g.metric!!, today)?.let { MoneyGoalNeed(g.title, it) } }
 
     fun entryId(goalId: String, day: Long): String = "$goalId.m$day"
 

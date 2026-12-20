@@ -5365,7 +5365,7 @@ final class MekaCoreBridgeTests: XCTestCase {
     }
     /// Plan's What if I save…: the sums, chips, bars and Obi's line cross the bridge; the Plan tab shows it.
     func testMoneySaveOnTheMac() {
-        let base = MoneySaveBase(leftPence: KotlinLong(value: 95_000), thisMonth: 2026 * 12 + 9, startPence: MoneySave.shared.start(leftPence: KotlinLong(value: 95_000)))
+        let base = MoneySaveBase(leftPence: KotlinLong(value: 95_000), thisMonth: 2026 * 12 + 9, startPence: MoneySave.shared.start(leftPence: KotlinLong(value: 95_000)), goals: [])
         XCTAssertEqual(base.startPence, 47_500)
         let v = MoneySave.shared.view(amountPence: 30_000, months: 6, rateBp: 0, base: base)
         XCTAssertEqual(v.total, "£1,800")
@@ -5392,7 +5392,7 @@ final class MekaCoreBridgeTests: XCTestCase {
             MoneyClearCard(id: "a", name: "Card ••09", owedPence: 420_000, aprBp: KotlinInt(value: 2_490), estimated: false, promoEndMonth: nil),
             MoneyClearCard(id: "b", name: "Card ••01", owedPence: 180_000, aprBp: KotlinInt(value: 2_290), estimated: false, promoEndMonth: nil),
         ]
-        let base = MoneyClearBase(cards: cards, leftPence: KotlinLong(value: 95_000), thisMonth: 2026 * 12 + 9, minPence: 15_000, maxPence: 150_000, startPence: 50_000)
+        let base = MoneyClearBase(cards: cards, leftPence: KotlinLong(value: 95_000), thisMonth: 2026 * 12 + 9, minPence: 15_000, maxPence: 150_000, startPence: 50_000, goals: [])
         let v = MoneyClear.shared.view(payPence: 60_000, order: MoneyClear.shared.BY_RATE, base: base)
         XCTAssertEqual(v.pay, "£600")
         XCTAssertEqual(v.payLabel, "Pay each month, both cards")
