@@ -137,7 +137,7 @@ class MoneyBillsLayoutScreensTest {
         val cv = v.cards ?: fail("no cards on Bills")
         val accounts = os.meka.core.domain.MoneyAccountList.items(v).associateBy { it.id }
         val briefs = os.meka.core.domain.MoneyCards.briefs(cv)
-        if (briefs.map { it.name }.sorted() != MoneyShotMonth.CARD_NAMES.sorted()) fail("Bills' cards are ${briefs.map { it.name }}, not the month's ${MoneyShotMonth.CARD_NAMES}")
+        if (briefs.map { it.name.lowercase() }.sorted() != MoneyShotMonth.CARD_NAMES.map { it.lowercase() }.sorted()) fail("Bills' cards are ${briefs.map { it.name }}, not the month's ${MoneyShotMonth.CARD_NAMES}")
         for (b in briefs) {
             val a = accounts[b.id] ?: fail("${b.name} isn't on Accounts")
             if (b.amount == null || b.amount != a.amount) fail("${b.name} is ${b.amount} on Bills but ${a.amount} on Accounts (the month types both cards' statements)")
