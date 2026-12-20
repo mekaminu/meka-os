@@ -87,6 +87,8 @@ class MailFindAutoTest {
         assertTrue(MailFindAutoRules.read(MailFindAutoRules.switchFields(true, now)))
         val off = MailFindAutoRules.row(on = false, paused = false)
         assertEquals(MailFindAutoRules.OFF_LINE, off.line)
+        // Week 9 A2: the off line names the tap on the card's own button, never "for your Add".
+        assertEquals("Off · each waits in Needs you until you tap ${MailRenewalRules.ADD}", off.line)
         assertEquals(MailFindAutoRules.TURN_ON, off.action)
         assertFalse(off.onItsOwn)
         val on = MailFindAutoRules.row(on = true, paused = false)

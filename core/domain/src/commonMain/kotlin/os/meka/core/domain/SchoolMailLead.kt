@@ -45,7 +45,7 @@ object SchoolLeadRules {
     const val ON_LINE = "What Navilife makes for each school event it adds for you. A change applies to the next ones; " +
         "those already added keep theirs."
     const val OFF_LINE = "“School events from the school's emails” is off in What Navilife may do, so each school date " +
-        "waits for your Add."
+        "waits in Needs you until you tap Add."
 
     fun read(fields: Map<String, FieldValue>?): SchoolLead {
         fun on(k: String) = fields?.get(k)?.boolOrNull != false

@@ -68,7 +68,7 @@ class AutonomyChoicesTest {
 
         val finds = rules.sheet(MailFindAutoRules.row(on = false, paused = false), paused = false)!!
         assertEquals(listOf("Off"), finds.lit())
-        assertEquals("Each waits in Needs you for your Add", finds.choices[1].line)
+        assertEquals("Each waits in Needs you until you tap Add", finds.choices[1].line)
         assertTrue(rules.changes(finds.choices[0].name))
 
         val school = rules.sheet(SchoolAutoRules.row(on = true, paused = true), paused = true)!!

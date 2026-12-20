@@ -124,6 +124,8 @@ class SchoolMailAutoTest {
         assertEquals(SchoolAutoRules.TURN_OFF, on.action)
         assertEquals(AutonomyRules.PAUSED_LINE, SchoolAutoRules.row(on = true, paused = true).line)
         assertEquals(SchoolAutoRules.OFF_LINE, SchoolAutoRules.row(on = false, paused = false).line)
+        // Week 9 A2: said plainly, never "for your Add".
+        assertEquals("Off · each waits in Needs you until you tap Add", SchoolAutoRules.OFF_LINE)
         val v = AutonomyRules.view(
             emptyMap(), AutonomySetting(false, null), cal, now, MailAutopilotSetting(on = false, changedAtMs = null),
             mailFinds = false, direct = DirectAddSetting(askFirst = true), school = true,

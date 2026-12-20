@@ -32,7 +32,7 @@ object MailFindAutoRules {
     /** Quality gate slice 54: said plainly (it read "Puts renewals from your mail on Renewals and promises on …"). */
     const val ON_LINE = "Adds renewals and promises from your mail to your lists · each with Undo · never pays, cancels " +
         "or replies"
-    const val OFF_LINE = "Off · each waits in Needs you for your Add"
+    const val OFF_LINE = "Off · each waits in Needs you until you tap Add"
     const val TURN_ON = "Turn on"
     const val TURN_OFF = "Turn off"
 
@@ -52,7 +52,7 @@ object MailFindAutoRules {
 
     fun switchedLine(on: Boolean): String =
         if (on) "Navilife will add renewals and promises from your mail for you · each in Activity with Undo"
-        else "Renewals and promises from your mail wait for your Add again"
+        else "Renewals and promises from your mail wait in Needs you until you tap Add again"
 
     /** One Activity entry per find, so two devices adding the same find write the same entry. */
     fun activityId(findId: String): String = "ma" + ActivityRules.fnv64("mailfindauto:$findId")

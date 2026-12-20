@@ -62,7 +62,7 @@ object SchoolAutoRules {
     const val TITLE = "School events from the school's emails"
     const val ON_LINE = "Puts each school date in School and each school event in your calendar, with reminders and " +
         "tasks the day before and on the day · each with Undo · never pays, signs or replies"
-    const val OFF_LINE = "Off · each waits in Needs you for your Add"
+    const val OFF_LINE = "Off · each waits in Needs you until you tap Add"
     const val TURN_ON = "Turn on"
     const val TURN_OFF = "Turn off"
     const val WHY = "“School events from the school's emails” is on in What Navilife may do"
@@ -85,7 +85,7 @@ object SchoolAutoRules {
 
     fun switchedLine(on: Boolean): String =
         if (on) "Navilife will put the school's dates in School with reminders and tasks for you · each in Activity with Undo"
-        else "The school's dates wait for your Add again"
+        else "The school's dates wait in Needs you until you tap Add again"
 
     /** The row on What Navilife may do (under Your mail). */
     fun row(on: Boolean, paused: Boolean) = AutonomyRow(
