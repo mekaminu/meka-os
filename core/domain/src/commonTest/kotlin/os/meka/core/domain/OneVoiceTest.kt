@@ -47,6 +47,23 @@ class OneVoiceTest {
     }
 
     @Test
+    fun theObisVoiceTagFollowsHisPick() {
+        // Week 9 A2 (g15 1): "Obi's voice" stayed on Charon with Orus chosen.
+        val orus = OneVoiceRules.view("Orus", chosen = null, state = SpeechRules.ON, usageLine = null, mac = false)
+        assertEquals(listOf("Orus"), orus.choices.filter { it.detail.endsWith("· Obi's voice") }.map { it.id })
+        assertEquals("Firm · Obi's voice", orus.choices.single { it.id == "Orus" }.detail)
+        assertEquals("Informative", orus.choices.single { it.id == "Charon" }.detail)
+        val charon = OneVoiceRules.view("Charon", chosen = null, state = SpeechRules.ON, usageLine = null, mac = false)
+        assertEquals("Informative · Obi's voice", charon.choices.single { it.id == "Charon" }.detail)
+        // The phone's own voice chosen: no Google row claims to be Obi's.
+        val device = OneVoiceRules.view("Orus", chosen = MekaVoiceRules.DEVICE, state = SpeechRules.ON, usageLine = null, mac = false)
+        assertTrue(device.choices.none { it.detail.contains("Obi's voice") })
+        // Live's own rows follow the same rule.
+        val live = LiveTalkRules.view(on = true, voice = "Orus", meterKnown = true, configured = true, level = "ok", spentPence = 0, capPence = 500)
+        assertEquals(listOf("Orus"), live.voices.filter { it.detail.contains("Obi's voice") }.map { it.name })
+    }
+
+    @Test
     fun healthSaysWhetherTheVoiceIsLives() {
         assertNull(OneVoiceRules.inUse(null, true, "Charon"))
         assertEquals("Brian", OneVoiceRules.inUse("Brian", false, "Charon"))

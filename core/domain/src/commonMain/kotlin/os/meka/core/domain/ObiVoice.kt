@@ -66,7 +66,8 @@ object OneVoiceRules {
         val lit = LiveTalkRules.voice(voice)
         val reachable = connected && state == SpeechRules.ON
         val rows = LiveTalkRules.VOICES.map {
-            VoiceChoice(it.name, it.name, it.detail, selected = !device && it.name == lit, sample = reachable, group = GROUP)
+            val on = !device && it.name == lit
+            VoiceChoice(it.name, it.name, LiveTalkRules.detail(it, on), selected = on, sample = reachable, group = GROUP)
         } + VoiceChoice(
             MekaVoiceRules.DEVICE, VoicePickerRules.deviceLabel(mac), VoicePickerRules.DEVICE_DETAIL, selected = device,
             group = if (mac) "On this Mac" else "On this phone",

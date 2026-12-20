@@ -290,6 +290,8 @@ class VoiceScreensTest {
             }
             Fill.MANY -> {
                 if (!onScreen(os.meka.core.domain.OneVoiceRules.GROUP.uppercase())) fail("$name: Obi's voices have no heading")
+                // Week 9 A2 (g15 1): the tag follows the pick, never left on Charon with Orus chosen.
+                if (!onScreen("Firm · Obi's voice") || onScreen("Informative · Obi's voice")) fail("$name: \"Obi's voice\" isn't on the voice he picked")
                 if (onScreen(LiveTalkRules.VOICE_TITLE.uppercase())) fail("$name: Live still shows a voice list of its own")
                 if (!onScreen("+2 more")) fail("$name: the phone's voices past six aren't folded")
                 if (!onScreen("Speed · 1.1× faster")) fail("$name: the speed line doesn't read the setting")

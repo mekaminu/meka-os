@@ -87,7 +87,7 @@ object LiveTalkRules {
      * The Live prompt asks for a British accent whichever voice speaks.
      */
     val VOICES: List<Voice> = listOf(
-        Voice("Charon", "Informative · Obi's voice"),
+        Voice("Charon", "Informative"),
         Voice("Orus", "Firm"),
         Voice("Iapetus", "Clear"),
         Voice("Achird", "Friendly"),
@@ -128,6 +128,14 @@ object LiveTalkRules {
         heard.replace(Regex("""\s+"""), " ").trim().take(AskRules.MAX_QUESTION).ifEmpty { HEARD_NONE }
 
     const val HEARD_NONE = "In Live"
+
+    /**
+     * Week 9 A2: a voice row's line under its name: its character, with "· Obi's voice" on the one Obi speaks in
+     * ([lit]) only, so the tag follows his pick (it stayed on Charon with Orus chosen). "Firm · Obi's voice".
+     */
+    fun detail(v: Voice, lit: Boolean): String = if (lit) "${v.detail} · $OBI_TAG" else v.detail
+
+    const val OBI_TAG = "Obi's voice"
 
     /** A stored Live voice as one the picker offers, else the default. */
     fun voice(stored: String?): String =
@@ -206,7 +214,7 @@ object LiveTalkRules {
             line = if (on) meter else OFF_LINE,
             meterLine = if (on) null else meter.takeIf { meterKnown && configured },
             sharing = LiveModeRules.SHARING,
-            voices = VOICES.map { LiveVoiceRow(it.name, it.detail, it.name == chosen) },
+            voices = VOICES.map { LiveVoiceRow(it.name, detail(it, it.name == chosen), it.name == chosen) },
             showVoices = on,
         )
     }
