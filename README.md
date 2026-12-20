@@ -390,6 +390,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/plan-forecast-six-cover.png](docs/screens/fold/money/plan-forecast-six-cover.png)
 - [fold/money/plan-forecast-tiles-cover.png](docs/screens/fold/money/plan-forecast-tiles-cover.png)
 - [fold/money/plan-forecast-tiles-unfolded.png](docs/screens/fold/money/plan-forecast-tiles-unfolded.png)
+- [fold/money/plan-goals-empty-cover.png](docs/screens/fold/money/plan-goals-empty-cover.png)
 - [fold/needs-you/cover-dark-by-hand.png](docs/screens/fold/needs-you/cover-dark-by-hand.png)
 - [fold/needs-you/cover-dark-empty.png](docs/screens/fold/needs-you/cover-dark-empty.png)
 - [fold/needs-you/cover-dark-mail-ai-info.png](docs/screens/fold/needs-you/cover-dark-mail-ai-info.png)
