@@ -1076,7 +1076,7 @@ class MekaCore(
 
     /** Every payment to [txnId]'s merchant goes in [category] from now on; Undo by [undoMoneyCategory]. */
     suspend fun setMoneyCategory(txnId: String, category: String): os.meka.core.domain.MoneySaved = onCore {
-        if (!moneyOpen) moneyLocked() else money.setCategory(txnId, category).also { refreshMoney() }
+        if (!moneyOpen) moneyLocked() else money.setCategory(txnId, category, todayEpochDay()).also { refreshMoney() }
     }
 
     /**
@@ -1086,7 +1086,7 @@ class MekaCore(
     suspend fun addMoneyCategory(name: String, tone: Int, icon: String, txnId: String?): os.meka.core.domain.MoneySaved = onCore {
         if (!moneyOpen) return@onCore moneyLocked()
         val i = os.meka.core.domain.MoneyOwnCategories.ICONS.firstOrNull { it.name == icon } ?: os.meka.core.domain.MoneyIcon.DOTS
-        money.addOwnCategory(name, tone, i, txnId).also { refreshMoney() }
+        money.addOwnCategory(name, tone, i, txnId, todayEpochDay()).also { refreshMoney() }
     }
 
     /** Money, his own categories, slice 3: renames [id] and sets its colour [tone] 0–6 and [icon] (by name). Undo by [undoMoneyCategory]. */

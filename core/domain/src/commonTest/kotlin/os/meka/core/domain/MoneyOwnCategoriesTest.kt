@@ -52,6 +52,30 @@ class MoneyOwnCategoriesTest {
         assertEquals(7, MoneyOwnCategories.TONES.size)
     }
 
+    /**
+     * Walk-through 2026-12-20 A1 (coffee): "moved 5 payments from Costa Coffee" beside the cap's "£10 of £15" read as £17
+     * against £10; the line now says how many of them are this month's when they aren't all.
+     */
+    @Test
+    fun theMovedLineSaysHowManyAreThisMonthsWhenNotAll() {
+        val r = replica()
+        val m = Money(r) { oct16 * CivilDate.DAY_MS }.also { m -> r.addListener { m.changed(it) } }
+        m.import("Current account", "Date,Description,Amount\n" +
+            "20/09/2026,CORNER CAFE,-3.40\n25/09/2026,CORNER CAFE,-3.20\n02/10/2026,CORNER CAFE,-3.20\n" +
+            "09/10/2026,CORNER CAFE,-3.40\n14/10/2026,CORNER CAFE,-3.40\n")
+        val cafe = m.txns().first { it.text == "CORNER CAFE" }
+        val saved = m.addOwnCategory("Treats", 3, MoneyIcon.CUP, cafe.id, oct16)
+        assertEquals("Made Treats · moved 5 payments from Corner Cafe, 3 this month", saved.line)
+        // Picking it again on the sheet says the same; with no day given, nothing about the month.
+        assertEquals("Moved 5 payments from Corner Cafe to Treats, 3 this month",
+            m.setCategory(cafe.id, m.ownCategories().single().key, oct16).line)
+        assertEquals("Moved 5 payments from Corner Cafe to Groceries", m.setCategory(cafe.id, MoneyCategory.GROCERIES.key).line)
+        // All this month's: nothing added; none of them: "none this month".
+        assertEquals("", MoneyPaymentSheet.thisMonthPart(3, 3))
+        assertEquals(", none this month", MoneyPaymentSheet.thisMonthPart(4, 0))
+        assertEquals("Made Vape · moved 2 payments from Corner News", MoneyOwnCategories.madeLine("Vape", "Corner News", 2, 2))
+    }
+
     @Test
     fun aNewCategoryTakesThePayeePastAndFutureAndShowsOnSpending() {
         val m = money()

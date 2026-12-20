@@ -202,10 +202,16 @@ object MoneyOwnCategories {
     }
     fun takenLine(name: String): String = "You already have $name"
 
-    /** "Made Vape · moved 14 payments from News ON The", or "Made Vape · News ON The is Vape from now on". */
-    fun madeLine(name: String, merchant: String?, count: Int): String = when {
+    /**
+     * "Made Vape · moved 14 payments from News ON The", or "Made Vape · News ON The is Vape from now on". With [thisMonth]
+     * (how many of the [count] fall in this month) the line says so when they don't all, "…, 3 this month", so a cap's
+     * "£10 of £15" beside "moved 5 payments" reads as this month's three (walk-through 2026-12-20 A1, coffee).
+     */
+    fun madeLine(name: String, merchant: String?, count: Int): String = madeLine(name, merchant, count, null)
+
+    fun madeLine(name: String, merchant: String?, count: Int, thisMonth: Int?): String = when {
         merchant == null -> "Made $name"
-        count > 1 -> "Made $name · moved $count payments from $merchant"
+        count > 1 -> "Made $name · moved $count payments from $merchant" + MoneyPaymentSheet.thisMonthPart(count, thisMonth)
         else -> "Made $name · $merchant is $name from now on"
     }
 

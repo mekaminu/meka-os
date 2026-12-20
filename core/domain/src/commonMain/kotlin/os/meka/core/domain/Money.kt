@@ -1195,7 +1195,7 @@ class Money(private val replica: Replica, private val nowMs: () -> Long) {
      * future) when given. A name that is a built-in category is refused; one he already has is reused (a removed one comes
      * back). Undo by [undoCategory] puts the payee back and takes away a category this made.
      */
-    fun addOwnCategory(name: String, tone: Int, icon: MoneyIcon, txnId: String?): MoneySaved {
+    fun addOwnCategory(name: String, tone: Int, icon: MoneyIcon, txnId: String?, today: Long? = null): MoneySaved {
         val clean = MoneyOwnCategories.clean(name) ?: return MoneySaved(MoneyOwnCategories.NO_NAME, refused = true)
         MoneyOwnCategories.builtIn(clean)?.let { return MoneySaved(MoneyOwnCategories.alreadyLine(it), refused = true) }
         val t = txnId?.let { id -> txns().firstOrNull { it.id == id } ?: return MoneySaved(MoneyRules.GONE, refused = true) }
@@ -1207,6 +1207,7 @@ class Money(private val replica: Replica, private val nowMs: () -> Long) {
         val c = existing ?: MoneyOwnCategory(id, clean, tone.coerceIn(0, MoneySpending.TONES - 1), icon.takeIf { it in MoneyOwnCategories.ICONS } ?: MoneyIcon.DOTS, nowMs())
         var ruleUndo = ""
         var count = 0
+        var inMonth: Int? = null
         var merchant: String? = null
         replica.batched {
             if (made) replica.commitLocal(EntityTypes.MONEY_CATEGORY, id, mapOf(
@@ -1219,12 +1220,14 @@ class Money(private val replica: Replica, private val nowMs: () -> Long) {
                 val before = replica.entity(EntityTypes.MONEY_RULE, rid)?.get(MoneyRuleFields.CATEGORY)?.textOrNull
                 replica.commitLocal(EntityTypes.MONEY_RULE, rid, mapOf(MoneyRuleFields.MERCHANT to key.fv(), MoneyRuleFields.CATEGORY to c.key.fv()))
                 ruleUndo = "$rid|${before.orEmpty()}"
-                count = txns().count { MoneyCategoryRules.merchantKey(it.text) == key }
+                val theirs = txns().filter { MoneyCategoryRules.merchantKey(it.text) == key }
+                count = theirs.size
+                inMonth = today?.let { d -> MoneyRules.monthOf(d).let { m -> theirs.count { MoneyRules.monthOf(it.day) == m } } }
                 merchant = MoneyCategoryRules.merchantLabel(key)
             }
         }
-        val line = if (made) MoneyOwnCategories.madeLine(c.name, merchant, count)
-        else merchant?.let { MoneyPaymentSheet.movedLine(it, c.name, count) } ?: "${c.name} is already yours"
+        val line = if (made) MoneyOwnCategories.madeLine(c.name, merchant, count, inMonth)
+        else merchant?.let { MoneyPaymentSheet.movedLine(it, c.name, count, inMonth) } ?: "${c.name} is already yours"
         return MoneySaved(line, undo = OWN_UNDO + id + "|" + (if (made) "1" else "0") + "|" + ruleUndo)
     }
 
@@ -1637,7 +1640,7 @@ class Money(private val replica: Replica, private val nowMs: () -> Long) {
     }
 
     /** Puts every payment to [txnId]'s merchant in [categoryKey] from now on; Undo hands back the old choice. */
-    fun setCategory(txnId: String, categoryKey: String): MoneySaved {
+    fun setCategory(txnId: String, categoryKey: String, today: Long? = null): MoneySaved {
         val t = txns().firstOrNull { it.id == txnId } ?: return MoneySaved(MoneyRules.GONE, refused = true)
         // A built-in category, or one of his own that is still there.
         val label = MoneyCategory.of(categoryKey)?.label
@@ -1647,8 +1650,9 @@ class Money(private val replica: Replica, private val nowMs: () -> Long) {
         val rid = MoneyRules.ruleId(key)
         val before = replica.entity(EntityTypes.MONEY_RULE, rid)?.get(MoneyRuleFields.CATEGORY)?.textOrNull
         replica.commitLocal(EntityTypes.MONEY_RULE, rid, mapOf(MoneyRuleFields.MERCHANT to key.fv(), MoneyRuleFields.CATEGORY to categoryKey.fv()))
-        val count = txns().count { MoneyCategoryRules.merchantKey(it.text) == key }
-        return MoneySaved(MoneyPaymentSheet.movedLine(MoneyCategoryRules.merchantLabel(key), label, count), undo = "$rid|${before.orEmpty()}")
+        val theirs = txns().filter { MoneyCategoryRules.merchantKey(it.text) == key }
+        val inMonth = today?.let { d -> MoneyRules.monthOf(d).let { m -> theirs.count { MoneyRules.monthOf(it.day) == m } } }
+        return MoneySaved(MoneyPaymentSheet.movedLine(MoneyCategoryRules.merchantLabel(key), label, theirs.size, inMonth), undo = "$rid|${before.orEmpty()}")
     }
 
     /** Undo for [setCategory]: the merchant goes back to what it was (or to its words' own category). */

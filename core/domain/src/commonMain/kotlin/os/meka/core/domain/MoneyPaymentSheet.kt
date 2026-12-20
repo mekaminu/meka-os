@@ -99,9 +99,22 @@ object MoneyPaymentSheet {
     /** The line after a pick: "Moved 14 payments from News ON The to Shopping", or "Costa Coffee is Eating out from now on". */
     fun movedLine(merchant: String, category: MoneyCategory, count: Int): String = movedLine(merchant, category.label, count)
 
-    /** As above for any category's [label], his own included. */
-    fun movedLine(merchant: String, label: String, count: Int): String =
-        if (count > 1) "Moved $count payments from $merchant to $label" else "$merchant is $label from now on"
+    /**
+     * As above for any category's [label], his own included. With [thisMonth] (how many of the [count] are this month's)
+     * the line adds ", 3 this month" when they aren't all, as the category's figures are this month's.
+     */
+    fun movedLine(merchant: String, label: String, count: Int): String = movedLine(merchant, label, count, null)
+
+    /** As above, saying how many of them are this month's when not all ([thisMonth]; null says nothing). */
+    fun movedLine(merchant: String, label: String, count: Int, thisMonth: Int?): String =
+        if (count > 1) "Moved $count payments from $merchant to $label" + thisMonthPart(count, thisMonth) else "$merchant is $label from now on"
+
+    /** ", 3 this month" or ", none this month" when only some of [count] payments are this month's; else nothing. */
+    fun thisMonthPart(count: Int, thisMonth: Int?): String = when {
+        thisMonth == null || thisMonth >= count -> ""
+        thisMonth <= 0 -> ", none this month"
+        else -> ", $thisMonth this month"
+    }
 }
 
 /** One category chip on the payment sheet. */
