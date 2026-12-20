@@ -71,6 +71,8 @@ class MoneyPaymentSheetScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+        /** The month's weekly shop, as its payee reads (several payments, Groceries). */
+        const val TESCO = "Tesco Stores"
     }
 
     private fun open(theme: ThemeChoice): MekaCore {
@@ -113,7 +115,7 @@ class MoneyPaymentSheetScreensTest {
     /** Taps the newest payment, or the newest from [merchant], in Spending's latest payments; its id. */
     private fun tapNewest(core: MekaCore, merchant: String? = null): String {
         val rows = core.moneyView.value.month?.spending?.latest.orEmpty().flatMap { it.rows }
-        val row = (if (merchant == null) rows.firstOrNull() else rows.firstOrNull { it.merchant == merchant }) ?: fail("no latest payment")
+        val row = (if (merchant == null) rows.firstOrNull() else rows.firstOrNull { it.merchant == merchant } ?: rows.firstOrNull { it.merchant.startsWith(merchant) }) ?: fail("no latest payment from $merchant")
         val tag = "money-txn-${row.id}"
         // A lazy list's scroll waits for a frame, so the clock runs while it scrolls (as BriefScreensTest does).
         compose.mainClock.autoAdvance = true
@@ -146,8 +148,11 @@ class MoneyPaymentSheetScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun aTapOpensTheSheetAndAChipMovesEveryPaymentFromThePayee() {
         val core = open(ThemeChoice.DARK)
-        val id = tapNewest(core)
+        // Week 9, A1: the month's newest payments are now the week abroad's (one each), so the shot opens Tesco Stores,
+        // the payee the walk-through read (every payment from it moves together).
+        val id = tapNewest(core, TESCO)
         val payee = core.moneyView.value.month!!.txns.first { it.id == id }.merchant
+        val before = core.moneyView.value.month!!.txns.first { it.id == id }.category
         val fromPayee = core.moneyView.value.month!!.txns.count { it.merchant == payee }
         assertTrue(fromPayee > 1, "the newest payee has one payment, so the shot can't show every payment moving")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-payment-sheet"))
@@ -180,13 +185,20 @@ class MoneyPaymentSheetScreensTest {
         awaitTag("money-sheet-said", "no line after the pick")
         awaitTag("money-sheet-undo", "no Undo after the pick")
         ScreenShots.assertPaymentSheetGold(compose, "a payment moved, with Undo", inInk = 10)
+        // What the pick did, with Undo, is a bar above Done, not a line below the edge among the chips.
+        ScreenShots.assertPaymentFootInView(compose, "a payment moved, with Undo", "money-sheet-said-bar", "money-sheet-undo", "money-sheet-done")
+        // Found and fixing week 9, A1 (g03 3): the marked shot was taken after this pick, so it read as marking Tesco
+        // Stores Shared changing its category to Going out and fun. Undo puts every payment back first, so the marked
+        // shot shows one change: Shared on, the payment still in its own category.
+        tap("money-sheet-undo")
+        waitFor(core) { core.moneyView.value.month?.txns?.count { it.merchant == moved.merchant && it.category == before } == fromPayee }
         // A mark switched on is ringed in ink, as the picked category is.
         tap("money-sheet-mark-payment_shared")
         waitFor(core) { core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.shared == true }
-        ScreenShots.assertPaymentSheetGold(compose, "a payment moved and shared", inInk = 10)
+        assertEquals(before, core.moneyView.value.month!!.txns.first { it.id == id }.category, "marking a payment Shared changed its category")
+        ScreenShots.assertPaymentSheetGold(compose, "a payment shared", inInk = 10)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-payment-sheet-marked"))
-        // What the pick did, with Undo, is a bar above Done, not a line below the edge among the chips.
-        ScreenShots.assertPaymentFootInView(compose, "cover-dark-payment-sheet-marked", "money-sheet-said-bar", "money-sheet-undo", "money-sheet-done")
+        ScreenShots.assertPaymentFootInView(compose, "cover-dark-payment-sheet-marked", "money-sheet-done")
         compose.onNodeWithTag("money-sheet-done", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         if (shows("money-sheet")) fail("Done didn't close the sheet")
@@ -195,7 +207,7 @@ class MoneyPaymentSheetScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theSheetInLight() {
         val core = open(ThemeChoice.LIGHT)
-        tapNewest(core)
+        tapNewest(core, TESCO)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-light-payment-sheet"))
         assertTrue(shows("money-sheet"), "the payment sheet didn't open")
         ScreenShots.assertNoBrokenWords(compose, "cover-light-payment-sheet")

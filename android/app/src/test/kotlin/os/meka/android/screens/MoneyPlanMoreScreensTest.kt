@@ -75,12 +75,10 @@ class MoneyPlanMoreScreensTest {
          * Walk-through 2026-11-08 A32: they end on the day the other Money shots' statements end (they ended on 13).
          * Walk-through 2026-11-15 A13 (g1b 6): that day is Tue 20 Oct ([MoneyShotMonth]'s last line, Accounts'
          * "Statement to Tue 20 Oct"); Challenges said "Your statements reach Thu 15 Oct" beside it.
+         * Found and fixing week 9, A1 (g05 1, g04 8): the week is the Money shots' own card month now, so every shot of
+         * this month has it (Plan's "October so far" read £645 here and £583 on the forecast and goals shots).
          */
-        const val CARD = "Date,Description,Amount\n" +
-            "19/10/2026,RESTAURANTE SOL EUR 46.20,-40.00\n" +
-            "19/10/2026,NON-STERLING TRANSACTION FEE,-1.20\n" +
-            "20/10/2026,MERCADO CENTRAL 23.10 EUR,-20.00\n" +
-            "20/10/2026,NON-STERLING TRANSACTION FEE,-0.60\n"
+        const val CARD = MoneyShotMonth.CARD
         /** [CARD]'s account: the Platinum Card Accounts and Bills list on the other Money shots (the week abroad joins its statement). */
         const val CARD_NAME = MoneyShotMonth.CARD_NAME
         /** The last day of [CARD], the day every Money shot's statements run to. */
@@ -88,6 +86,7 @@ class MoneyPlanMoreScreensTest {
     }
 
     private fun open(card: Boolean = false): MekaCore {
+        // [card] names the shots that show the week abroad (Challenges, Paying abroad); every shot's month holds it.
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
@@ -100,8 +99,7 @@ class MoneyPlanMoreScreensTest {
             core.openMoney()
             MoneyShotMonth.fill(core)
             // Walk-through 2026-11-22 A13 (g1b 8): the card is the Money shots' own Platinum card; "Credit card" was
-            // a card Accounts and Bills never list.
-            if (card) check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
+            // a card Accounts and Bills never list. Week 9, A1: its week abroad comes with [MoneyShotMonth.fill].
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -159,6 +157,12 @@ class MoneyPlanMoreScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theForecastIsTilesAndBarsAndGoalsStartFromATile() {
         val core = open()
+        // Found and fixing week 9, A1 (g05 1, g04 8): the forecast's month is the challenges shots' month, week abroad
+        // and all, and Spending's latest payments show it (Paying abroad named payments Spending never listed).
+        val month = core.moneyView.value.month ?: fail("no month")
+        assertTrue(month.txns.any { it.merchant.startsWith(MoneyShotMonth.MARKET) && it.category == "groceries" }, "the week abroad isn't in the forecast shots' month")
+        assertTrue(month.spending?.latest.orEmpty().flatMap { it.rows }.any { it.merchant.startsWith(MoneyShotMonth.MARKET) },
+            "Spending's latest payments leave out the week abroad")
         plan(core)
         scrollTo("money-forecast-tiles")
         assertTrue(showsText(MoneyPlanMore.IN) && showsText(MoneyPlanMore.LEFT), "the forecast should open on its tiles")
@@ -261,7 +265,7 @@ class MoneyPlanMoreScreensTest {
         tap("money-abroad-payments-toggle")
         assertTrue(shows("money-abroad-payments") && showsText("£1.20 fee"), "See the payments behind it should list each fee")
         // Walk-through 2026-11-22 A13 (g1b 8): each fee names who was paid and the bar the card he has.
-        assertTrue(showsText("Restaurante Sol · Mon 19 Oct") && showsText("Mercado Central · Tue 20 Oct"),
+        assertTrue(showsText("Restaurante Sol · Sun 18 Oct") && showsText("Mercado Central · Tue 20 Oct"),
             "each fee row should name the payee abroad, not the payment's category")
         if (showsText("Other · ")) fail("a fee row shows the category \"Other\" where the payee goes")
         assertTrue(showsText(CARD_NAME), "PAYING ABROAD's bar should be the Platinum card Accounts lists")

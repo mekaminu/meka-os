@@ -76,10 +76,24 @@ internal object MoneyShotMonth {
         return (listOf(lines.first()) + kept).joinToString("\n", postfix = "\n")
     }
 
+    /**
+     * The Platinum card's month. Found and fixing week 9, A1 (g05 1, g04 8): the week abroad (two payments in euros, each
+     * with its foreign fee) was imported only by Plan's challenges shots, so their "October so far" read £645 beside the
+     * forecast's and goals' £583, and Paying abroad named Mercado Central and Restaurante Sol while Spending's latest
+     * payments had neither. It is part of this month now, on every shot that opens on it; the restaurant is on the
+     * Sunday, so Spending's five latest payments still reach Monday's Costa (a shot opens it there).
+     */
     const val CARD = "Date,Description,Amount\n" +
         "06/10/2026,AMAZON MARKETPLACE,-32.49\n" +
         "13/10/2026,DELIVEROO,-21.80\n" +
-        "18/10/2026,CINEWORLD OAKFIELD,-17.50\n"
+        "18/10/2026,CINEWORLD OAKFIELD,-17.50\n" +
+        "18/10/2026,RESTAURANTE SOL EUR 46.20,-40.00\n" +
+        "18/10/2026,NON-STERLING TRANSACTION FEE,-1.20\n" +
+        "20/10/2026,MERCADO CENTRAL 23.10 EUR,-20.00\n" +
+        "20/10/2026,NON-STERLING TRANSACTION FEE,-0.60\n"
+
+    /** The week abroad's market, as its payee starts; the shots sort it as Groceries ([sortAbroad]). */
+    const val MARKET = "Mercado Central"
 
     /** The second card: only last month's repayment, which Money counts as a transfer (neither spent nor in). */
     const val REWARDS = "Date,Description,Amount\n" +
@@ -181,7 +195,7 @@ internal object MoneyShotMonth {
         check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
         sortStreaming(core)
         check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
-        core.tick()
+        sortAbroad(core)
         val card = core.moneyView.value.accounts.firstOrNull { it.name == CARD_NAME } ?: error("no card account")
         check(!core.moneyCardKind(card.id, card = true, charge = false).refused)
         addRewards(core)
@@ -229,6 +243,17 @@ internal object MoneyShotMonth {
             core.tick()
         }
         check(!core.setMoneyCategory((row ?: error("no $STREAMING payment to sort")).id, "subscriptions").refused)
+        core.tick()
+    }
+
+    /**
+     * Sorts the week abroad's market ([MARKET]) as Groceries once, as he would, so the month's "payments without a
+     * category" stay Hillside Crafts and The Garden Shop ([UNSORTED]): a market's name in Spanish has no shop words.
+     */
+    suspend fun sortAbroad(core: MekaCore) {
+        core.tick()
+        val row = core.moneyView.value.month?.txns.orEmpty().firstOrNull { it.merchant.startsWith(MARKET) } ?: error("no $MARKET payment to sort")
+        check(!core.setMoneyCategory(row.id, "groceries").refused)
         core.tick()
     }
 
