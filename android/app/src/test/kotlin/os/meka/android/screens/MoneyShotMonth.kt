@@ -1,5 +1,7 @@
 package os.meka.android.screens
 
+import os.meka.core.domain.CivilDate
+import os.meka.core.domain.GoalHorizon
 import os.meka.core.domain.MoneyCards
 import os.meka.core.facade.MekaCore
 
@@ -192,9 +194,10 @@ internal object MoneyShotMonth {
      * ([CARD_STATEMENTS]) unless [cards] is false. Found and fixing week 8, A3 (g2b 2): Clear my cards showed Platinum
      * £4,200 and Rewards £1,800 while Accounts' and Bills' shots of the same month asked to "Add balance" for both, so
      * every shot of this month now owes the same on its cards. Savings' balance ([SAVINGS_BALANCE]) is typed with them
-     * (week 8, A3, g2b 3), so a goal following Savings reads the same £800 everywhere.
+     * (week 8, A3, g2b 3), so a goal following Savings reads the same £800 everywhere. [goals] adds the month's two money
+     * goals ([addGoals]; week 9, A1).
      */
-    suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true) {
+    suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true, goals: Boolean = true) {
         check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
         sortStreaming(core)
         check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
@@ -209,7 +212,38 @@ internal object MoneyShotMonth {
             typeCardStatements(core)
             typeSavingsBalance(core)
         }
+        if (goals) addGoals(core)
     }
+
+    /** The money goals every shot of this month has ([addGoals]): Christmas, dated, and the Holiday that follows Savings. */
+    const val CHRISTMAS = "Christmas"
+    const val HOLIDAY = "Holiday 2027"
+
+    /** What Christmas still needs a month to reach £600 by 15 Dec from its £240, as What if I save… and Clear my cards say it. */
+    const val CHRISTMAS_ASIDE = "£180 a month for Christmas"
+
+    /**
+     * Adds the month's two money goals (after [fill]'s accounts): Christmas, £240 of £600 by Tue 15 Dec, and Holiday 2027,
+     * £3,000 with no date, following Savings. Found and fixing week 9, A1 (g05 2): only the goals card's shots had them,
+     * so its sheet said "Holiday 2027 £800 of £3,000" while every other Plan shot of the same month said "No money goals
+     * yet", and What if I save… and Clear my cards spent the whole left over without Christmas's £180 a month. The one
+     * shot of Plan with no goal ([fill] with goals = false) is the empty card's own, named so.
+     */
+    suspend fun addGoals(core: MekaCore) {
+        val christmas = core.addGoal(CHRISTMAS, null, GoalHorizon.YEAR)
+        check(core.setGoalNumber(christmas, "£600"))
+        core.setGoalDue(christmas, CivilDate.toEpochDay(2026, 12, 15))
+        check(core.addGoalUpdate(christmas, "+240") != null)
+        val holiday = core.addGoal(HOLIDAY, null, GoalHorizon.YEAR)
+        check(core.setGoalNumber(holiday, "£3,000"))
+        val savings = core.moneyView.value.accounts.firstOrNull { it.name == SAVINGS_NAME } ?: error("no $SAVINGS_NAME")
+        check(!core.moneyGoalFollow(holiday, savings.id).refused)
+        core.tick()
+    }
+
+    /** The id of the month's goal named [title] (after [addGoals]). */
+    fun goalId(core: MekaCore, title: String): String =
+        core.moneyView.value.goals?.rows?.firstOrNull { it.title == title }?.id ?: error("no money goal $title")
 
     /** Types [SAVINGS_BALANCE] as Savings' balance (after [fill]). */
     suspend fun typeSavingsBalance(core: MekaCore) {

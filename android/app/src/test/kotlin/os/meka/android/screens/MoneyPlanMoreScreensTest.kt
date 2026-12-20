@@ -85,7 +85,7 @@ class MoneyPlanMoreScreensTest {
         const val LAST_DAY = "20/10/2026"
     }
 
-    private fun open(card: Boolean = false): MekaCore {
+    private fun open(card: Boolean = false, goals: Boolean = true): MekaCore {
         // [card] names the shots that show the week abroad (Challenges, Paying abroad); every shot's month holds it.
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
@@ -97,7 +97,9 @@ class MoneyPlanMoreScreensTest {
         runBlocking {
             core.tick()
             core.openMoney()
-            MoneyShotMonth.fill(core)
+            // Found and fixing week 9, A1 (g05 2): the month's two money goals come with it, as on every Plan shot;
+            // only the empty goals card's own shot leaves them out.
+            MoneyShotMonth.fill(core, goals = goals)
             // Walk-through 2026-11-22 A13 (g1b 8): the card is the Money shots' own Platinum card; "Credit card" was
             // a card Accounts and Bills never list. Week 9, A1: its week abroad comes with [MoneyShotMonth.fill].
             core.tick()
@@ -145,17 +147,19 @@ class MoneyPlanMoreScreensTest {
         settle()
     }
 
-    private fun plan(core: MekaCore) {
+    private fun plan(core: MekaCore, goals: Boolean = true) {
         pick(MoneyTab.PLAN)
         val v = core.moneyView.value
         val f = v.forecast ?: fail("the forecast isn't on Plan")
         if (MoneyPlanMore.forecast(f, 12, 0) == null) fail("three whole months with pay should make the forecast's tiles: ${f.notReady}")
         if (f.outRounded != MoneyShotMonth.FORECAST_OUT_PENCE) fail("OUT / MONTH is ${f.outRounded}p, not the Money shots' ${MoneyShotMonth.FORECAST_OUT_PENCE}p")
-        if (v.goals?.rows?.isNotEmpty() != false) fail("there should be no £ goal yet")
+        val titles = v.goals?.rows.orEmpty().map { it.title }
+        if (goals && titles.sorted() != listOf(MoneyShotMonth.CHRISTMAS, MoneyShotMonth.HOLIDAY)) fail("the month's two money goals should be on Plan, not $titles")
+        if (!goals && titles.isNotEmpty()) fail("there should be no £ goal yet, not $titles")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun theForecastIsTilesAndBarsAndGoalsStartFromATile() {
+    fun theForecastIsTilesAndBars() {
         val core = open()
         // Found and fixing week 9, A1 (g05 1, g04 8): the forecast's month is the challenges shots' month, week abroad
         // and all, and Spending's latest payments show it (Paying abroad named payments Spending never listed).
@@ -196,13 +200,24 @@ class MoneyPlanMoreScreensTest {
         assertTrue(abs(track.left - bars.left) <= 1f && abs(track.right - bars.right) <= 1f, "the slider's track $track should span the bars $bars")
         tap("money-forecast-span-6")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-forecast-six-cover"))
-        // Walk-through A20: when the goals' start card already sits under the six-month forecast, that shot shows it and
-        // a second one would be the same bytes; only a scroll that moved the page earns its own shot.
-        val goalsInSix = ScreenShots.wholeOnScreen(compose, "money-goals-empty")
+        // Found and fixing week 9, A1 (g05 2): the month's goals sit under the forecast, as on the goals card's own shots.
+        scrollTo("money-goals-card")
+        assertTrue(showsText(MoneyShotMonth.CHRISTMAS) && showsText(MoneyShotMonth.HOLIDAY), "the month's goals aren't under the forecast")
+        if (showsText(MoneyPlanMore.GOALS_EMPTY_TITLE)) fail("Plan says there are no money goals beside the month's two")
+    }
+
+    /**
+     * Found and fixing week 9, A1 (g05 2): the empty goals card is its own shot, the one Plan shot of this month with no
+     * goal (every other has Christmas and Holiday 2027), named so.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun goalsStartFromATileWithNoGoalYet() {
+        val core = open(goals = false)
+        plan(core, goals = false)
         scrollTo("money-goals-empty")
         assertTrue(showsText(MoneyPlanMore.GOALS_EMPTY_TITLE), "no £ goal should show the start card")
         assertTrue(shows("money-goal-start-add"), "Add a £ goal should always be a tile")
-        if (!goalsInSix) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-goals-empty-cover"))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-goals-empty-cover"))
         // Walk-through 2026-12-06 A15: the empty card's ring and its start tiles' icons aren't gold beside Plan's lead.
         assertTrue(shows("money-goals-empty-mark"), "Goals' empty card should have its ring")
         assertChartsNotGold("plan-goals-empty-cover", atLeast = 2)

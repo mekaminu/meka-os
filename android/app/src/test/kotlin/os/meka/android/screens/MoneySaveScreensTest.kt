@@ -41,6 +41,7 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.core.domain.MoneyForecast
+import os.meka.core.domain.MoneyGoalsAside
 import os.meka.core.domain.MoneyRules
 import os.meka.core.domain.MoneySave
 import os.meka.core.domain.MoneyTab
@@ -163,9 +164,14 @@ class MoneySaveScreensTest {
         val left = base.leftPence ?: fail("the shared month's two whole months should make a forecast")
         assertEquals(MoneyShotMonth.FORECAST_LEFT_PENCE, MoneyForecast.roundTen(left), "Plan's average month isn't the shared month's")
         assertFalse(showsText("Once two whole months"), "Obi still says two whole months aren't in")
-        val spare = MoneyRules.fmt(MoneySave.spareAfter(base.startPence, left))
-        assertTrue(MoneySave.obi(base.startPence, left).first.contains("leaves about $spare spare"), "Obi's sum isn't the split line's")
+        // Found and fixing week 9, A1 (g05 3): the month's Christmas goal needs £180 a month, so what's spare is after it
+        // as well (£2,110 less £180 less the £200), and Obi says so.
+        val aside = MoneyGoalsAside.of(base.goals)
+        assertEquals(MoneyShotMonth.CHRISTMAS_ASIDE, aside.words, "the save card's base should carry Christmas's monthly need")
+        val spare = MoneyRules.fmt(MoneySave.spareAfter(base.startPence, left, aside.pence))
+        assertTrue(MoneySave.obi(base.startPence, left, aside).first.contains("leaves about $spare spare"), "Obi's sum isn't the split line's")
         assertTrue(showsText("leaves about $spare spare"), "Obi's line isn't what's spare after the amount ($spare)")
+        assertTrue(showsText("after ${MoneyShotMonth.CHRISTMAS_ASIDE}"), "Obi's line doesn't say what Christmas needs comes off first")
         // Found and fixing week 5, A15 (Plan open): the split line no longer says the same spare above Obi's line.
         if (showsText("after saving this")) fail("What if I save says what's spare twice (the split line and Obi's)")
         assertEquals(1, compose.onAllNodes(ScreenShots.plainText(spare, substring = true) and hasAnyAncestor(hasTestTag("money-save-card")), useUnmergedTree = true).fetchSemanticsNodes().size,

@@ -37,8 +37,6 @@ import os.meka.android.ask.MoneyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
-import os.meka.core.domain.CivilDate
-import os.meka.core.domain.GoalHorizon
 import os.meka.core.domain.MoneyGoals
 import os.meka.core.domain.MoneyTab
 import os.meka.core.domain.MoneyTabs
@@ -81,20 +79,16 @@ class MoneyGoalsScreensTest {
         context.useCoreForScreens(core)
         runBlocking {
             core.tick()
-            christmas = core.addGoal("Christmas", null, GoalHorizon.YEAR)
-            check(core.setGoalNumber(christmas, "£600"))
-            core.setGoalDue(christmas, CivilDate.toEpochDay(2026, 12, 15))
-            check(core.addGoalUpdate(christmas, "+240") != null)
-            holiday = core.addGoal("Holiday 2027", null, GoalHorizon.YEAR)
-            check(core.setGoalNumber(holiday, "£3,000"))
             core.openMoney()
             // Found and fixing week 5, A5 (g1a 2): the goal follows the Money shots' own Savings, the account every
             // Accounts shot lists, not a Savings only this shot imported.
             // Found and fixing week 8, A3 (g2b 3): the month types Savings' £800 balance and the Holiday goal follows it
             // from the start, so the goals card's "£800 of £3,000" is the sheet's, not "£0 of £3,000" beside it.
+            // Found and fixing week 9, A1 (g05 2): both goals are the month's own ([MoneyShotMonth.addGoals]), so every
+            // Plan shot has them, not only this one beside "No money goals yet".
             MoneyShotMonth.fill(core)
-            val savings = core.moneyView.value.accounts.first { it.name == MoneyShotMonth.SAVINGS_NAME }
-            check(!core.moneyGoalFollow(holiday, savings.id).refused)
+            christmas = MoneyShotMonth.goalId(core, MoneyShotMonth.CHRISTMAS)
+            holiday = MoneyShotMonth.goalId(core, MoneyShotMonth.HOLIDAY)
             core.tick()
         }
         compose.mainClock.autoAdvance = false

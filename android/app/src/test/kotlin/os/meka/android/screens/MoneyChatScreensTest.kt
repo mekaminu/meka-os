@@ -219,7 +219,9 @@ class MoneyChatScreensTest {
         val base = core.moneyView.value.save ?: fail("no save base")
         val left = base.leftPence ?: fail("the shared month should make a forecast")
         assertEquals(MoneyShotMonth.FORECAST_LEFT_PENCE, MoneyForecast.roundTen(left), "Obi's average month isn't Plan's")
-        val spare = os.meka.core.domain.MoneyRules.fmt(MoneySave.spareAfter(base.startPence, left))
+        // Found and fixing week 9, A1 (g05 3): after the month's Christmas goal's £180 a month, as on Plan.
+        val aside = os.meka.core.domain.MoneyGoalsAside.of(base.goals)
+        val spare = os.meka.core.domain.MoneyRules.fmt(MoneySave.spareAfter(base.startPence, left, aside.pence))
         // The answer glues its words with no-break spaces (no lone words), so it's read as plain text.
         assertTrue(showsText("leaves about $spare spare"), "Obi's spare isn't Plan's $spare: ${drawn("money-chat-answer-0")}")
         // Found and fixing week 4, A16 (and week 5, A15): "not financial advice" is the Money tab's foot only; the answer doesn't say it.
