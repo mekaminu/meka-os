@@ -54,6 +54,9 @@ class ProtectedOpenTodayTest {
         assertTrue(after.openToday)
         assertEquals("Protect today again", after.undoAction)
         assertEquals("Today is open, just this once · the planner may use it and work mail shows as it comes", after.todayLine)
+        // Week 9 A2: the header doesn't say "nothing is planned into them" over today's opened line.
+        assertEquals("Evenings from 19:00, weekends and bank holidays · nothing is planned into them", before.summary)
+        assertEquals("Evenings from 19:00, weekends and bank holidays · nothing is planned into them, except today", after.summary)
         assertEquals("Protected today · none · he opened today himself, just this once",
             ProtectedRules.askLines(open, sat, nineToFive, none)[1])
         // A lift on a past day changes nothing today; nothing to lift on a day without protected time.
@@ -84,5 +87,22 @@ class ProtectedOpenTodayTest {
             }
             assertFalse(l.line.contains(" as usual"), l.line)
         }
+    }
+
+    @Test
+    fun theHeaderNamesTonightWhileItIsOpenedAndOnlyThen() {
+        val open = both.copy(openDay = tue)
+        assertEquals("Evenings from 19:00, weekends and bank holidays · nothing is planned into them, except tonight",
+            ProtectedRules.view(open, tue, nineToFive, none).summary)
+        // Wednesday, with Tuesday's lift stale, says the plain rule again.
+        assertEquals("Evenings from 19:00, weekends and bank holidays · nothing is planned into them",
+            ProtectedRules.view(open, tue + 1, nineToFive, none).summary)
+        // Evenings only, lifted tonight.
+        val evenings = ProtectedSetting(evenings = true, fromMin = 18 * 60 + 30, weekends = false, openDay = tue)
+        assertEquals("Evenings from 18:30 · nothing is planned into them, except tonight",
+            ProtectedRules.view(evenings, tue, nineToFive, none).summary)
+        // Off stays off, whatever day was opened.
+        assertEquals(ProtectedRules.OFF_LINE,
+            ProtectedRules.view(ProtectedSetting(false, 19 * 60, false, openDay = tue), tue, nineToFive, none).summary)
     }
 }

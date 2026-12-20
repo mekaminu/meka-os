@@ -333,6 +333,10 @@ class ProtectedTimeScreensTest {
         until { core.protectedView.value.openToday && onScreen(done) }
         if (!core.protectedView.value.openToday) fail("$name: Open tonight left tonight protected")
         ScreenShots.assertShows(compose, name, done)
+        // Week 9 A2: the header names tonight while it is opened, never "nothing is planned into them" over it.
+        val header = core.protectedView.value.summary
+        if (!header.endsWith(", except tonight")) fail("$name: the header still says \"$header\" with tonight opened")
+        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(header))
         assertGold(name, "Protect tonight again")
         // Week 5 A11: the by-hand shot shows what the taps did (19:30, tonight opened), not the one state again.
         turns()
@@ -344,6 +348,7 @@ class ProtectedTimeScreensTest {
         undo[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !core.protectedView.value.openToday && onScreen("Open tonight, just this once") }
         if (core.protectedView.value.openToday) fail("$name: Undo left tonight lifted")
+        if (core.protectedView.value.summary.contains("except")) fail("$name: the header kept \"except tonight\" after Undo")
         ScreenShots.assertShows(compose, name, "Open tonight, just this once")
         assertGold(name, null, quiet = "Open tonight, just this once")
     }

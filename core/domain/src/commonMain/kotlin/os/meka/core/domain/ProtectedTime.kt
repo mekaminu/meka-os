@@ -179,6 +179,18 @@ object ProtectedRules {
         return "$what · nothing is planned into them"
     }
 
+    /**
+     * The pane's header (week 9 A2): [summary], except while [today] is opened just this once, when it says so instead
+     * of "nothing is planned into them" over "Tonight is open, just this once": "Evenings from 19:00, weekends and bank
+     * holidays · nothing is planned into them, except tonight" (or "… except today"); today's line says the rest.
+     */
+    fun header(s: ProtectedSetting?, today: Long, schedule: WorkSchedule, holidays: HolidayCalendar): String {
+        val plain = summary(s)
+        if (s == null || s.openDay != today) return plain
+        val lift = lifted(s, today, schedule, holidays) ?: return plain
+        return "$plain, except ${if (lift == Lifted.DAY) "today" else "tonight"}"
+    }
+
     /** "Waits for Mon 12 Oct" on a wholly protected day; null otherwise (the plan says "Won't fit today"). */
     fun waitLabel(s: ProtectedSetting?, day: Long, schedule: WorkSchedule, holidays: HolidayCalendar): String? {
         if (!wholeDay(s, day, schedule, holidays)) return null
@@ -379,7 +391,7 @@ object ProtectedRules {
             evenings = s?.evenings == true,
             fromMin = s?.fromMin ?: DEFAULT_FROM,
             weekends = s?.weekends == true,
-            summary = summary(s),
+            summary = header(s, today, schedule, holidays),
             todayLine = todayLine(s, today, schedule, holidays),
             holdMail = s?.holdMail != false,
             mailLine = mailLine,
