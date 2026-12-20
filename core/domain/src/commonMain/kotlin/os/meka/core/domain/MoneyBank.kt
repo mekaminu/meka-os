@@ -207,29 +207,44 @@ object MoneyBank {
     ): MoneyBankView? {
         if (s == null) return null
         val banks = accounts.filter { it.source == SOURCE }
-        val reconnect = banks.filter { it.bankStatus == RECONNECT }.sortedBy { it.name.lowercase() }.map { a ->
-            MoneyBankReconnect(a.id, "Reconnect ${a.name} in Lunch Flow · " +
-                (a.importedAtMs?.let { "last updated ${CivilDate.shortLabel(cal.epochDayOf(it))}" } ?: "not updated yet") +
+        val stale = banks.filter { it.bankStatus == RECONNECT }
+        val reconnect = stale.sortedBy { it.name.lowercase() }.map { a ->
+            MoneyBankReconnect(a.id, "Reconnect ${a.name} in Lunch Flow · " + lastUpdated(a.importedAtMs, nowMs, cal) +
                 " · its bank asks every 90 days or so")
         }
         val n = banks.size
-        val count = "$n account${if (n == 1) "" else "s"}"
-        val updated = s.lastOkMs?.let { "updated ${at(it, nowMs, cal)}" }
+        val fresh = n - stale.size
+        // Week 9 A1: a sync that ran isn't news for an account its bank stopped sharing, so the line counts only the
+        // accounts it really updated ("1 of 2 accounts"), and with none it says it checked ("checked just now · nothing
+        // new until you reconnect"), never "updated just now" over "Reconnect … last updated Wed 21 Oct".
+        val count = if (stale.isEmpty()) "$n account${if (n == 1) "" else "s"}" else "$fresh of $n accounts"
+        val noneFresh = n > 0 && fresh == 0
+        val updated = s.lastOkMs?.let { "${if (noneFresh) "checked" else "updated"} ${at(it, nowMs, cal)}" }
         val line = when (s.state) {
             KEY -> "Lunch Flow refused Navilife's key · make a new one in Lunch Flow and put it in Navilife's secret (Needs Meka)" +
                 (updated?.let { " · last $it" } ?: "")
             ERROR -> "Couldn't reach Lunch Flow " + (s.lastTryMs?.let { "at ${at(it, nowMs, cal)}" } ?: "") +
                 " · trying again within the hour" + (updated?.let { " · last $it" } ?: "")
-            else -> listOfNotNull("Through Lunch Flow, read-only", updated, count).joinToString(" · ")
+            else -> listOfNotNull("Through Lunch Flow, read-only", updated,
+                if (noneFresh) "nothing new until you reconnect" else count).joinToString(" · ")
         }.replace("  ", " ")
+        // The Updated pill is when his money last really came in: with every account waiting, the newest account's own time.
+        val pillMs = if (noneFresh) stale.mapNotNull { it.importedAtMs }.maxOrNull() ?: s.lastOkMs else s.lastOkMs
         val skipped = if (s.skipped > 0) " · ${s.skipped} not in pounds left out" else ""
         val restore = if (removed > 0) "$removed bank account${if (removed == 1) "" else "s"} you removed ${if (removed == 1) "isn't" else "aren't"} synced" else null
         return MoneyBankView(
             HEAD, line + skipped, lit = s.state == KEY || s.state == ERROR || reconnect.isNotEmpty(),
             refreshing = refreshing(s, askedAtMs, nowMs), reconnect = reconnect, restoreLine = restore,
             spoken = (listOf(line) + reconnect.map { it.line }).joinToString(". "),
-            updated = s.lastOkMs?.let { at(it, nowMs, cal) },
+            updated = pillMs?.let { at(it, nowMs, cal) },
         )
+    }
+
+    /** An account to reconnect's own last update: "last updated today", "last updated Wed 21 Oct", "not updated yet". */
+    private fun lastUpdated(ms: Long?, nowMs: Long, cal: LocalCalendar): String {
+        ms ?: return "not updated yet"
+        val day = cal.epochDayOf(ms)
+        return "last updated " + if (day == cal.epochDayOf(nowMs)) "today" else CivilDate.shortLabel(day)
     }
 
     /** Health's Bank sync row; null before the server has synced anything. Never a name or an amount. */

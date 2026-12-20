@@ -29,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.Rule
@@ -327,13 +328,15 @@ class MoneyAccountsScreensTest {
         val server = Replica("hh", "server", HlcClock("server", { now }), store, MekaSchema) { "bank${k++}" }
         server.commitLocal(EntityTypes.MONEY_ACCOUNT, MoneyBank.accountId("101"), mapOf(
             MoneyAccountFields.NAME to "Oakbank Current".fv(), MoneyAccountFields.SOURCE to MoneyBank.SOURCE.fv(),
-            MoneyBankAccountFields.STATUS to MoneyBank.RECONNECT.fv(), MoneyAccountFields.IMPORTED_AT to now.fv(),
+            // Week 9 A1: its bank stopped sharing nine days ago, as it really happens; the sync just now brought nothing.
+            MoneyBankAccountFields.STATUS to MoneyBank.RECONNECT.fv(), MoneyAccountFields.IMPORTED_AT to (now - 9 * 86_400_000L).fv(),
         ))
         server.commitLocal(EntityTypes.CONTEXT_MODE, MoneyBank.SYNC_ID,
             MoneyBank.fields(MoneyBankSync(MoneyBank.RECONNECT, now, now, accounts = 1, txns = 0, reconnect = 1)))
         val core = open(store = store)
         pick(MoneyTab.ACCOUNTS)
         assertTrue(core.moneyView.value.bank?.lit == true, "the bank to reconnect didn't light the card")
+        assertFalse(core.moneyView.value.bank!!.line.contains("updated"), "the banks' line said updated over a bank to reconnect")
         // The title row with a bank in: "Money" whole beside the time of the last sync (it broke as "Mone / y").
         assertTrue(shows("money-updated"), "no Updated pill with a bank connected")
         ScreenShots.assertNoBrokenWords(compose, "Accounts' title row with a bank")

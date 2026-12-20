@@ -56,7 +56,9 @@ class MoneyBankTest {
         assertNull(MoneyBank.view(null, accounts, 0, null, now, cal))
         val s = MoneyBankSync(MoneyBank.RECONNECT, cal.toEpochMs(today, 6 * 60 + 10), cal.toEpochMs(today, 6 * 60 + 10), 2, 300, reconnect = 1)
         val v = MoneyBank.view(s, accounts, removed = 1, askedAtMs = null, nowMs = now, cal = cal)!!
-        assertEquals("Through Lunch Flow, read-only · updated 06:10 · 2 accounts", v.line)
+        // Week 9 A1: only the account the sync really updated is counted.
+        assertEquals("Through Lunch Flow, read-only · updated 06:10 · 1 of 2 accounts", v.line)
+        assertEquals("06:10", v.updated)
         assertTrue(v.lit)
         assertEquals(listOf("Reconnect Riverside Card in Lunch Flow · last updated Thu 15 Oct · its bank asks every 90 days or so"), v.reconnect.map { it.line })
         assertEquals("1 bank account you removed isn't synced", v.restoreLine)
@@ -64,6 +66,25 @@ class MoneyBankTest {
         val err = MoneyBank.view(s.copy(state = MoneyBank.ERROR, lastTryMs = now - 60_000), accounts.take(1), 0, null, now, cal)!!
         assertTrue(err.line.startsWith("Couldn't reach Lunch Flow at 08:59"))
         assertTrue(err.lit)
+    }
+
+    @Test
+    fun withEveryAccountToReconnectTheLineSaysItCheckedNotUpdated() {
+        // Week 9 A1: "updated just now · 1 account" sat over "Reconnect Oakbank Current … last updated Wed 21 Oct".
+        val old = cal.toEpochMs(d(10, 12), 6 * 60)
+        val accounts = listOf(MoneyAccount("l1", "Oakbank Current", MoneyBank.SOURCE, old, bankStatus = MoneyBank.RECONNECT))
+        val s = MoneyBankSync(MoneyBank.RECONNECT, now - 30_000, now - 30_000, 1, 0, reconnect = 1)
+        val v = MoneyBank.view(s, accounts, 0, null, now, cal)!!
+        assertEquals("Through Lunch Flow, read-only · checked just now · nothing new until you reconnect", v.line)
+        assertFalse(v.line.contains("updated"))
+        assertEquals(listOf("Reconnect Oakbank Current in Lunch Flow · last updated Mon 12 Oct · its bank asks every 90 days or so"),
+            v.reconnect.map { it.line })
+        // The Updated pill is when his money last came in, not when the server last asked.
+        assertEquals("Mon 12 Oct 06:00", v.updated)
+        assertEquals("Updated Mon 12 Oct 06:00", MoneyHeader.pill(v))
+        // Its bank stopped sharing earlier today: "today", not today's date.
+        val today = MoneyBank.view(s, listOf(accounts[0].copy(importedAtMs = now - 3_600_000)), 0, null, now, cal)!!
+        assertTrue(today.reconnect.single().line.contains("last updated today"), today.reconnect.single().line)
     }
 
     @Test
