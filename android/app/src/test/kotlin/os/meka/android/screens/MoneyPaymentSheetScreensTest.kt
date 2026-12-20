@@ -319,6 +319,9 @@ class MoneyPaymentSheetScreensTest {
         tap("money-own-hide")
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.hidden == true }
         assertTrue(core.moneyView.value.ownRows.single().hidden, "Hide from the ring didn't land")
+        // Flaky on CI 2026-12-20 (run 50608857793): the core had the hide but the sheet's Undo bar hadn't drawn, so one
+        // fewer thing was counted; wait for the bar before counting.
+        awaitTag("money-own-undo", "no Undo after Hide from the ring")
         assertOwnSheetGold("hidden from the ring", inInk = 4)
         tap("money-own-delete")
         assertTrue(shows("money-own-delete-yes"), "Delete didn't ask first")
