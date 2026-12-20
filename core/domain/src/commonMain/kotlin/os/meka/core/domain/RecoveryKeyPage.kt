@@ -25,10 +25,13 @@ object RecoveryKeyPageRules {
     const val BACK_TO_WORDS = "Show the words again"
     const val NOT_NOW = "Not now"
 
-    /** The title's ⓘ. */
+    /**
+     * The title's ⓘ. Found and fixing, week 9, A2 (walk-through 2026-12-20, g18 16): it said "it can't show them to you
+     * again" while the check step offers [BACK_TO_WORDS]; the words are only gone once the key is saved, so it says when.
+     */
     const val INFO = "The key is 24 words you keep on paper. If you lose both your phone and your Mac, the words connect a new one " +
-        "and your data comes back. Keep the paper at home, away from both. Navilife never sees the words, so it can't show them " +
-        "to you again. A key works once, and making another stops the old one."
+        "and your data comes back. Keep the paper at home, away from both. Navilife never keeps the words, so once you've saved " +
+        "the key it can't show them to you again. A key works once, and making another stops the old one."
 
     /** Make is gold while there's no key that works and it can be pressed; never over "Saved". */
     fun makeIsGold(view: RecoveryKeyView, saved: Boolean): Boolean = view.lit && view.canMake && !saved

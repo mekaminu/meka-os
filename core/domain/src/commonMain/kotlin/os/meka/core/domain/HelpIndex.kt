@@ -559,7 +559,7 @@ internal object HelpIndex {
             keywords = listOf("recovery key", "lost phone", "new phone", "restore"),
             what = "24 words on paper that connect a new phone or Mac, and bring your data back, if you lose both.",
             how = "Tap Make a recovery key, write the 24 words on paper in order, tap I've written them down, then type three of them back and Save.",
-            tips = listOf("Keep the paper at home, away from your phone and Mac, and don't photograph the words or keep them in notes: Navilife never sees them, so it can't show them to you again.", "A key works once, and making another stops the old one."),
+            tips = listOf("Keep the paper at home, away from your phone and Mac, and don't photograph the words or keep them in notes: Navilife never keeps them, so once you've saved the key it can't show them to you again.", "A key works once, and making another stops the old one."),
             fold = HelpPlace.RECOVERY,
             foldWhere = "Ask → Settings → Recovery key",
             mac = HelpPlace.RECOVERY,

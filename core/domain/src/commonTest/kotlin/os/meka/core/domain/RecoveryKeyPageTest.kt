@@ -42,11 +42,21 @@ class RecoveryKeyPageTest {
 
     @Test
     fun theHelpIsSaidOnceAndTheWarningStaysWithTheWords() {
-        listOf("24 words", "away from both", "never sees the words", "works once").forEach { assertTrue(it in page.INFO, it) }
+        listOf("24 words", "away from both", "never keeps the words", "works once").forEach { assertTrue(it in page.INFO, it) }
         // What matters while writing is open over the words, not only behind the ⓘ.
         assertTrue("Don't photograph them" in page.WORDS_NOTE)
         assertTrue("in order" in page.WORDS_NOTE)
         assertFalse("photograph" in page.INFO)
         assertEquals(emptyList(), ScreenSenseRules.problems(listOf(page.INFO, page.WORDS_NOTE)))
+    }
+
+    @Test
+    fun theWordsAreOnlyGoneOnceTheKeyIsSaved() {
+        // Week 9, A2: the check step offers "Show the words again", so the ⓘ never says they can't be shown, full stop.
+        assertEquals("Show the words again", page.BACK_TO_WORDS)
+        assertTrue("once you've saved the key it can't show them to you again" in page.INFO)
+        assertFalse(Regex("never (sees|keeps) the words, so it can't").containsMatchIn(page.INFO))
+        val help = HelpIndex.ENTRIES.first { it.id == "recovery-key" }
+        assertTrue(help.tips.any { "once you've saved the key" in it }, "${help.tips}")
     }
 }
