@@ -95,6 +95,9 @@ internal object MoneyShotMonth {
     /** The week abroad's market, as its payee starts; the shots sort it as Groceries ([sortAbroad]). */
     const val MARKET = "Mercado Central"
 
+    /** The week abroad's restaurant, as its payee starts; sorted as Eating out ([sortAbroad]). */
+    const val RESTAURANT = "Restaurante"
+
     /** The second card: only last month's repayment, which Money counts as a transfer (neither spent nor in). */
     const val REWARDS = "Date,Description,Amount\n" +
         "15/10/2026,PAYMENT THANK YOU,50.00\n"
@@ -247,13 +250,17 @@ internal object MoneyShotMonth {
     }
 
     /**
-     * Sorts the week abroad's market ([MARKET]) as Groceries once, as he would, so the month's "payments without a
-     * category" stay Hillside Crafts and The Garden Shop ([UNSORTED]): a market's name in Spanish has no shop words.
+     * Sorts the week abroad's market ([MARKET]) as Groceries and its restaurant ([RESTAURANT]) as Eating out once, as he
+     * would, so the month's "payments without a category" stay Hillside Crafts and The Garden Shop ([UNSORTED]): names
+     * in Spanish have no shop words ("Restaurante" isn't "restaurant").
      */
     suspend fun sortAbroad(core: MekaCore) {
-        core.tick()
-        val row = core.moneyView.value.month?.txns.orEmpty().firstOrNull { it.merchant.startsWith(MARKET) } ?: error("no $MARKET payment to sort")
-        check(!core.setMoneyCategory(row.id, "groceries").refused)
+        for ((payee, category) in listOf(MARKET to "groceries", RESTAURANT to "eating_out")) {
+            core.tick()
+            val row = core.moneyView.value.month?.txns.orEmpty().firstOrNull { it.merchant.startsWith(payee, ignoreCase = true) }
+                ?: error("no $payee payment to sort")
+            check(!core.setMoneyCategory(row.id, category).refused)
+        }
         core.tick()
     }
 
