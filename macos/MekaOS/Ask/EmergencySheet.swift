@@ -131,24 +131,27 @@ struct EmergencySheet: View {
                 let title = row.title
                 Text(title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.partLabel(row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(row.detailShown ?? rules.NAME_ONLY).font(MekaType.body)
-                    .foregroundStyle(row.detail == nil ? palette.textSecondary : palette.textPrimary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: row.detail)
-                    .accessibilityLabel(row.spoken)
-                TextField(rules.CHANGE_HINT, text: $changeText)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit {
-                        guard let typed = rules.changeText(row: row, typed: changeText) else { return }
-                        let m = model
-                        Task {
-                            guard let r = await m.addEmergency(section: section, text: typed) else { return }
-                            said = r
-                            if !r.refused { changeText = "" }
-                        }
+                // Walk-through 2026-12-20 A2 (g20 1): the field holds the details to change in place (empty for a name
+                // alone), its hint names the line, and Save shows while what's typed differs from what's kept.
+                let current = rules.fieldValue(row: row)
+                let save = {
+                    guard let typed = rules.changeText(row: row, typed: changeText) else { return }
+                    let m = model
+                    Task {
+                        guard let r = await m.addEmergency(section: section, text: typed) else { return }
+                        said = r
                     }
+                }
+                TextField(rules.changeHint(row: row), text: $changeText)
+                    .textFieldStyle(.roundedBorder)
+                    .task(id: key + "\u{1F}" + current) { changeText = current }
+                    .onSubmit { save() }
+                if rules.canSave(row: row, typed: changeText) {
+                    Button(rules.SAVE) { save() }
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
+                        .accessibilityLabel("\(rules.SAVE) \(title)")
+                        .transition(.opacity)
+                }
                 if let said {
                     Text(said.line).font(MekaType.caption)
                         .foregroundStyle(said.refused ? warning : palette.textSecondary)

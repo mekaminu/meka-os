@@ -146,6 +146,26 @@ class FactsPageTest {
         assertTrue(refused.second.isEmpty())
     }
 
+    /**
+     * Walk-through 2026-12-20 A2 (g20 1): the sheet's field holds the fact to change in place, its hint names that fact
+     * (never the car's reg under the Wi-Fi), and Save shows only once what's typed differs from what's kept.
+     */
+    @Test
+    fun theSheetSFieldHoldsTheFactWithItsOwnHintAndSavesOnlyAChange() {
+        val wifi = listOf(fact("Wi-Fi name", "  Oakfield-5G "))
+        val row = FactRules.view(wifi).groups.single().rows.single()
+        assertEquals("Oakfield-5G", FactsPageRules.fieldValue(row))
+        assertEquals("New details for Wi-Fi name", FactsPageRules.changeHint(row))
+        assertFalse(FactsPageRules.changeHint(row).contains("AB12"))
+        assertFalse(FactsPageRules.canSave(row, FactsPageRules.fieldValue(row)))
+        assertFalse(FactsPageRules.canSave(row, " Oakfield-5G  "))
+        assertFalse(FactsPageRules.canSave(row, "  "))
+        assertNull(FactsPageRules.changeText(row, "Oakfield-5G"))
+        assertTrue(FactsPageRules.canSave(row, "Oakfield-Home"))
+        assertEquals("Wi-Fi name: Oakfield-Home", FactsPageRules.changeText(row, " Oakfield-Home "))
+        assertEquals("Save", FactsPageRules.SAVE)
+    }
+
     /** Found and fixing, week 7, A15: "4 facts · Obi can use 3 · 1 kept from AI" said the three tiles again. */
     @Test
     fun theTilesAreTheNumbersSoNoLineRepeatsThemUnderTheHeader() {

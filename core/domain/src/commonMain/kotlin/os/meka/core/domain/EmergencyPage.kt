@@ -19,7 +19,21 @@ object EmergencyPageRules {
     /** A line with only a name. */
     const val NAME_ONLY = "Name only"
     /** The row sheet's field: short enough for one line on the cover screen (its number broke over two). */
-    const val CHANGE_HINT = "New details, e.g. 01632 123456"
+    /**
+     * Walk-through 2026-12-20 A2 (g20 1): the line's sheet showed its details as text over an empty field whose example
+     * was a phone number whatever the line ("e.g. 01632 123456" under Wills), and only the keyboard's Done saved it.
+     * Now the field holds the details themselves ([fieldValue]; empty under a name-only line), its hint names the line
+     * ([changeHint]), and a Save ([SAVE]) shows while what's typed differs from what's kept ([canSave]).
+     */
+    fun changeHint(row: EmergencyRow): String = "New details for ${row.title}"
+
+    /** What the line's sheet field starts with: its details as kept, empty when only a name was typed. */
+    fun fieldValue(row: EmergencyRow): String = row.detail?.trim().orEmpty()
+
+    /** Whether the sheet's Save shows: something typed, and not the details as they already are. */
+    fun canSave(row: EmergencyRow, typed: String): Boolean = typed.trim().let { it.isNotEmpty() && it != fieldValue(row) }
+
+    const val SAVE = "Save"
 
     /** + Add's three choices, one a part; the key is the part's [EmergencySection.key]. */
     val ADD_CHOICES = listOf(
@@ -132,5 +146,5 @@ object EmergencyPageRules {
      * What the row sheet's field adds: the line's own name with the newly typed details, so [EmergencyRules.addPlan]
      * updates that line (and turns away a secret or a number exactly as + Add does). Null when nothing was typed.
      */
-    fun changeText(row: EmergencyRow, typed: String): String? = typed.trim().takeIf { it.isNotEmpty() }?.let { "${row.title}: $it" }
+    fun changeText(row: EmergencyRow, typed: String): String? = typed.trim().takeIf { canSave(row, it) }?.let { "${row.title}: $it" }
 }

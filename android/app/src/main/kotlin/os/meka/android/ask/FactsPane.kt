@@ -1,5 +1,6 @@
 package os.meka.android.ask
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
@@ -27,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
@@ -41,6 +41,8 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.goals.fold
+import os.meka.android.goals.unfold
 import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
@@ -54,6 +56,8 @@ import os.meka.core.facade.MekaCore
 /** The pane's own list, for the hand tests' bounded scrolls (quality gate (3)). */
 const val FACTS_LIST_TAG = "facts-list"
 const val FACTS_ROW_SHEET_TAG = "facts-row-sheet"
+/** The fact sheet's field, holding the fact to change in place. */
+const val FACTS_CHANGE_FIELD_TAG = "facts-change-field"
 const val FACTS_ALL_SHEET_TAG = "facts-all-sheet"
 
 /**
@@ -85,9 +89,8 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
     var infoOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
     var addChosen by remember { mutableStateOf<String?>(null) }
-    // What + Add's field and the row sheet's field hold (kept after a refusal, to fix).
+    // What + Add's field holds (kept after a refusal, to fix); the row sheet's field holds its own.
     var addText by remember { mutableStateOf("") }
-    var changeText by remember { mutableStateOf("") }
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
@@ -148,7 +151,7 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                     LifePageCard(
                         c, Modifier.animateItem().appear(rememberAppearance(3 + i)),
                         onMore = { haptics.tick(); allCard = c.key },
-                        onRow = { r -> haptics.tick(); said = null; changeText = ""; rowKey = r.key },
+                        onRow = { r -> haptics.tick(); said = null; rowKey = r.key },
                     )
                 }
             }
@@ -171,7 +174,7 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
             if (all != null) FactsPageRules.allRows(v, all).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) { haptics.tick(); allCard = null; said = null; changeText = ""; rowKey = r.key }
+                        .clickable(role = Role.Button) { haptics.tick(); allCard = null; said = null; rowKey = r.key }
                         .semantics(mergeDescendants = true) {}
                         .minTouch().padding(vertical = MekaSpace.xs),
                 ) {
@@ -188,18 +191,20 @@ fun FactsPane(core: MekaCore, onClose: () -> Unit) {
                 if (openKey != null) Text(FactsPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
                 Text(FactsPageRules.groupLabel(row), style = MekaType.caption, color = Meka.colors.textTertiary)
-                Crossfade(row.valueShown, animationSpec = MekaMotion.appear(reduced), label = "fact-value") { d ->
-                    Text(d, style = MekaType.body, color = Meka.colors.textPrimary,
-                        modifier = Modifier.semantics { contentDescription = row.spoken })
-                }
                 Crossfade(row.aiLine, animationSpec = MekaMotion.appear(reduced), label = "fact-ai") { l ->
                     l?.let {
                         Text(it, style = MekaType.caption, color = if (FactsGold.KEPT_IS_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
                             modifier = Modifier.semantics { litGold = FactsGold.KEPT_IS_GOLD })
                     }
                 }
-                Field(FactsPageRules.CHANGE_HINT, value = changeText, onValue = { changeText = it }, keep = true) { typed ->
-                    FactsPageRules.changeText(row, typed)?.let { text -> add(text, keptFromAi = false) { changeText = "" } }
+                // Walk-through 2026-12-20 A2 (g20 1): the field holds the fact itself to change in place (it was the fact as
+                // text over an empty field hinting the car's reg), and Save shows while what's typed differs from it.
+                var changeText by remember(row.id, row.value) { mutableStateOf(FactsPageRules.fieldValue(row)) }
+                val save = { FactsPageRules.changeText(row, changeText)?.let { text -> add(text, keptFromAi = false) {} } }
+                Field(FactsPageRules.changeHint(row), value = changeText, onValue = { changeText = it }, keep = true,
+                    tag = FACTS_CHANGE_FIELD_TAG) { save() }
+                AnimatedVisibility(FactsPageRules.canSave(row, changeText), enter = unfold(), exit = fold()) {
+                    SheetWord(FactsPageRules.SAVE, FactsGold.SAVE_IS_GOLD, "${FactsPageRules.SAVE} ${row.label}") { haptics.light(); save() }
                 }
                 Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "fact-row-said") { l ->
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }

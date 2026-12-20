@@ -133,27 +133,31 @@ struct FactsSheet: View {
                 let kept = row.keptFromAi
                 Text(label).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.groupLabel(row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(row.valueShown).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: row.value)
-                    .accessibilityLabel(row.spoken)
                 if let line = row.aiLine {
                     Text(line).font(MekaType.caption).foregroundStyle(gold.KEPT_IS_GOLD ? palette.accent : palette.textSecondary)
                         .contentTransition(.opacity)
                 }
-                TextField(rules.CHANGE_HINT, text: $changeText)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit {
-                        guard let typed = rules.changeText(row: row, typed: changeText) else { return }
-                        let m = model
-                        Task {
-                            guard let r = await m.addFact(typed) else { return }
-                            said = r
-                            if !r.refused { changeText = "" }
-                        }
+                // Walk-through 2026-12-20 A2 (g20 1): the field holds the fact to change in place, its hint names the fact,
+                // and Save shows while what's typed differs from what's kept.
+                let current = rules.fieldValue(row: row)
+                let save = {
+                    guard let typed = rules.changeText(row: row, typed: changeText) else { return }
+                    let m = model
+                    Task {
+                        guard let r = await m.addFact(typed) else { return }
+                        said = r
                     }
+                }
+                TextField(rules.changeHint(row: row), text: $changeText)
+                    .textFieldStyle(.roundedBorder)
+                    .task(id: key + "\u{1F}" + current) { changeText = current }
+                    .onSubmit { save() }
+                if rules.canSave(row: row, typed: changeText) {
+                    Button(rules.SAVE) { save() }
+                        .mekaSlimPill(gold.SAVE_IS_GOLD ? palette.onAccent : palette.textPrimary, fill: gold.SAVE_IS_GOLD ? palette.accent : palette.surfaceRaised)
+                        .accessibilityLabel("\(rules.SAVE) \(label)")
+                        .transition(.opacity)
+                }
                 if let said {
                     Text(said.line).font(MekaType.caption)
                         .foregroundStyle(said.refused ? warning : palette.textSecondary)

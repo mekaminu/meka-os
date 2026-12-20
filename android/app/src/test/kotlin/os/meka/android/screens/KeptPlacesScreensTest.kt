@@ -40,9 +40,11 @@ import os.meka.android.ask.DATE_NIGHT_LIST_TAG
 import os.meka.android.ask.DATE_NIGHT_ROW_SHEET_TAG
 import os.meka.android.ask.DateNightPane
 import os.meka.android.ask.EMERGENCY_LIST_TAG
+import os.meka.android.ask.EMERGENCY_CHANGE_FIELD_TAG
 import os.meka.android.ask.EMERGENCY_ROW_SHEET_TAG
 import os.meka.android.ask.EmergencyPane
 import os.meka.android.ask.FACTS_LIST_TAG
+import os.meka.android.ask.FACTS_CHANGE_FIELD_TAG
 import os.meka.android.ask.FACTS_ROW_SHEET_TAG
 import os.meka.android.ask.FactsPane
 import os.meka.android.ask.LEAVE_LIST_TAG
@@ -238,7 +240,7 @@ class KeptPlacesScreensTest {
         // Each add field's hint is one example on one line (the quality gate's rule for hints, slice 20), and each
         // row's buttons keep their words whole.
         ScreenShots.assertEachOneLine(compose, name, listOf(LeaveRules.ADD_HINT, FactRules.HINT, FactRules.COPY_BUTTON,
-            FactRules.KEEP_BUTTON, FactRules.USE_BUTTON, FactsPageRules.CHANGE_HINT, DateNightRules.SKIP_LABEL, DateNightRules.KEEP_LABEL, "Remove") +
+            FactRules.KEEP_BUTTON, FactRules.USE_BUTTON, DateNightRules.SKIP_LABEL, DateNightRules.KEEP_LABEL, "Remove") +
             EmergencySection.entries.flatMap { listOf(it.hint, it.moreHint) })
         when (place) {
             Place.DATE_NIGHT -> {
@@ -486,6 +488,28 @@ class KeptPlacesScreensTest {
 
     private fun shows(m: SemanticsMatcher) = compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
 
+    /** The edit field inside [tag] (a Facts or Emergency row sheet's). */
+    private fun changeField(tag: String) = hasSetTextAction() and hasAnyAncestor(hasTestTag(tag))
+
+    /** Walk-through 2026-12-20 A2 (g20 1): a row sheet's field opens holding what's kept, to change in place. */
+    private fun assertFieldHolds(name: String, tag: String, value: String) {
+        val nodes = compose.onAllNodes(changeField(tag)).fetchSemanticsNodes()
+        if (nodes.isEmpty()) fail("$name: the sheet has no field")
+        val held = nodes[0].config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+        if (held != value) fail("$name: the sheet's field holds \"$held\", not \"$value\"")
+    }
+
+    /** Changes a row sheet's field from [was] to [text] and taps its Save ([saveSpoken]), which shows only once it differs. */
+    private fun change(place: Place, name: String, tag: String, was: String, saveSpoken: String, text: String) {
+        assertFieldHolds(name, tag, was)
+        if (shows(hasContentDescription(saveSpoken))) fail("$name: Save shows before anything changed")
+        reach(place, name, changeField(tag), "the sheet's field")[0].performTextClearance()
+        compose.onAllNodes(changeField(tag))[0].performTextInput(text)
+        turns(500)
+        until { shows(hasContentDescription(saveSpoken)) }
+        tap(place, name, "Save", hasContentDescription(saveSpoken))
+    }
+
     /**
      * Every button drawn answers a 48 dp touch (Date night's Skip this one / Keep it, Leave's Book, − / + and Remove,
      * and the Emergency card's Remove were 30–40 dp before this check).
@@ -681,7 +705,7 @@ class KeptPlacesScreensTest {
         until { shows(hasContentDescription("Remove ${call.title}")) }
         assertTouchTargets(name)
         // A new number for the same office, the kind of change he'd make (not a doctor's details on the school's line).
-        type(p, name, EmergencyPageRules.CHANGE_HINT, "01632 960457")
+        change(p, name, EMERGENCY_CHANGE_FIELD_TAG, EmergencyPageRules.fieldValue(call), "${EmergencyPageRules.SAVE} ${call.title}", "01632 960457")
         until { rows().firstOrNull { it.id == call.id }?.detail == "01632 960457" }
         if (rows().firstOrNull { it.id == call.id }?.detail != "01632 960457") fail("$name: the sheet's field didn't change ${call.title}")
         closeSheet()
@@ -763,7 +787,7 @@ class KeptPlacesScreensTest {
         tap(p, name, back.aiButton, hasContentDescription("${back.aiButton}: ${back.label}"))
         until { cur()?.keptFromAi == car.keptFromAi }
         if (cur()?.keptFromAi != car.keptFromAi) fail("$name: ${back.aiButton} didn't put ${car.label} back")
-        type(p, name, FactsPageRules.CHANGE_HINT, "XY99 ZZZ")
+        change(p, name, FACTS_CHANGE_FIELD_TAG, FactsPageRules.fieldValue(cur() ?: car), "${FactsPageRules.SAVE} ${car.label}", "XY99 ZZZ")
         until { cur()?.value == "XY99 ZZZ" }
         if (cur()?.value != "XY99 ZZZ") fail("$name: the sheet's field didn't change ${car.label}")
         closeSheet()
@@ -938,12 +962,10 @@ class KeptPlacesScreensTest {
         tap(p, name, gp.title, hasText(gp.title) and !sheet)
         until { shows(hasContentDescription("Remove ${gp.title}")) }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-line-sheet"))
-        // Slice 32's shot broke the field's example inside its number ("01632 / 123456").
-        compose.onAllNodes(hasText(EmergencyPageRules.CHANGE_HINT) and sheet, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
-            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-            results.firstOrNull()?.let { if (it.lineCount != 1) fail("$name: the change field's example takes ${it.lineCount} lines") }
-        }
+        // Walk-through 2026-12-20 A2 (g20 1): the field holds the line's details, not an empty field under a phone-number
+        // example, and no Save shows until they're changed.
+        assertFieldHolds(name, EMERGENCY_CHANGE_FIELD_TAG, EmergencyPageRules.fieldValue(gp))
+        if (shows(hasContentDescription("${EmergencyPageRules.SAVE} ${gp.title}"))) fail("$name: Save shows before anything changed")
         assertGold("$name, a line's sheet", null, inInk = listOf(hasContentDescription("Remove ${gp.title}"), hasText("Close") and sheet))
         tap(p, name, "the sheet's Close", hasText("Close") and sheet)
         until { !shows(sheet) }

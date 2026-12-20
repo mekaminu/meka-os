@@ -18,6 +18,8 @@ object FactsGold {
     const val COPY_IS_GOLD = true
     /** "Kept from AI" under a fact: how it stands, not something to tap. */
     const val KEPT_IS_GOLD = false
+    /** A sheet's Save, shown while the field holds a change (walk-through 2026-12-20 A2): in ink, the change is his own. */
+    const val SAVE_IS_GOLD = false
     /** Keep from AI, Let Navilife use it and Remove. */
     const val OTHER_ACTION_IS_GOLD = false
     /** A line turned away (a password, a card number): amber, not gold. */

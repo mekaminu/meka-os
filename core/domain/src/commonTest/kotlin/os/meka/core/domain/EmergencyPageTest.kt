@@ -137,6 +137,28 @@ class EmergencyPageTest {
         assertNull(EmergencyPageRules.changeText(row, "   "))
     }
 
+    /**
+     * Walk-through 2026-12-20 A2 (g20 1): the line's sheet field holds its details (empty for a name alone), its hint
+     * names the line (never a phone number under Wills), and Save shows only once what's typed differs.
+     */
+    @Test
+    fun theSheetSFieldHoldsTheDetailsWithItsOwnHintAndSavesOnlyAChange() {
+        val v = EmergencyRules.view(some)
+        val rows = v.groups.flatMap { it.rows }
+        val withDetail = rows.first { it.detail != null }
+        assertEquals(withDetail.detail!!.trim(), EmergencyPageRules.fieldValue(withDetail))
+        assertEquals("New details for ${withDetail.title}", EmergencyPageRules.changeHint(withDetail))
+        assertFalse(EmergencyPageRules.changeHint(withDetail).contains("01632"))
+        assertFalse(EmergencyPageRules.canSave(withDetail, " ${withDetail.detail} "))
+        assertNull(EmergencyPageRules.changeText(withDetail, withDetail.detail!!))
+        assertTrue(EmergencyPageRules.canSave(withDetail, "Somewhere new"))
+        val nameOnly = EmergencyRules.view(listOf(entry(EmergencySection.DOCUMENTS, "Wills"))).groups.flatMap { it.rows }.single()
+        assertEquals("", EmergencyPageRules.fieldValue(nameOnly))
+        assertFalse(EmergencyPageRules.canSave(nameOnly, ""))
+        assertEquals("Wills: loft, blue box", EmergencyPageRules.changeText(nameOnly, "loft, blue box"))
+        assertEquals("Save", EmergencyPageRules.SAVE)
+    }
+
     /** Found and fixing, week 7, A15: "4 lines" over the three counts; the partner's read-only card keeps who keeps it. */
     @Test
     fun noCountUnderTheHeaderButThePartnerStillSeesWhoKeepsIt() {

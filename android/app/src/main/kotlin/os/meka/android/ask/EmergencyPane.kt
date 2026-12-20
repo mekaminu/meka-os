@@ -1,5 +1,6 @@
 package os.meka.android.ask
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
@@ -25,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
@@ -34,11 +34,14 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
+import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
+import os.meka.android.goals.fold
+import os.meka.android.goals.unfold
 import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
@@ -51,6 +54,8 @@ import os.meka.core.facade.MekaCore
 /** The pane's own list, for the hand tests' bounded scrolls (quality gate (3)). */
 const val EMERGENCY_LIST_TAG = "emergency-list"
 const val EMERGENCY_ROW_SHEET_TAG = "emergency-row-sheet"
+/** A line's sheet field, holding its details to change in place. */
+const val EMERGENCY_CHANGE_FIELD_TAG = "emergency-change-field"
 const val EMERGENCY_ALL_SHEET_TAG = "emergency-all-sheet"
 
 /**
@@ -83,7 +88,6 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
     var addChosen by remember { mutableStateOf<String?>(null) }
     // What + Add's field and the row sheet's field hold (kept after a refusal, to fix).
     var addText by remember { mutableStateOf("") }
-    var changeText by remember { mutableStateOf("") }
     var allCard by remember { mutableStateOf<String?>(null) }
     var rowKey by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
@@ -146,7 +150,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                     LifePageCard(
                         c, Modifier.animateItem().appear(rememberAppearance(3 + i)),
                         onMore = { haptics.tick(); allCard = c.key },
-                        onRow = { r -> haptics.tick(); said = null; changeText = ""; rowKey = r.key },
+                        onRow = { r -> haptics.tick(); said = null; rowKey = r.key },
                     )
                 }
             }
@@ -169,7 +173,7 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
             if (all != null) EmergencyPageRules.allRows(v, all).forEach { r ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
-                        .clickable(role = Role.Button) { haptics.tick(); allCard = null; said = null; changeText = ""; rowKey = r.key }
+                        .clickable(role = Role.Button) { haptics.tick(); allCard = null; said = null; rowKey = r.key }
                         .semantics(mergeDescendants = true) {}
                         .minTouch().padding(vertical = MekaSpace.xs),
                 ) {
@@ -186,12 +190,16 @@ fun EmergencyPane(core: MekaCore, onClose: () -> Unit) {
                 if (openKey != null) Text(EmergencyPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
                 Text(EmergencyPageRules.partLabel(row), style = MekaType.caption, color = Meka.colors.textTertiary)
-                Crossfade(row.detailShown ?: EmergencyPageRules.NAME_ONLY, animationSpec = MekaMotion.appear(reduced), label = "em-detail") { d ->
-                    Text(d, style = MekaType.body, color = if (row.detail == null) Meka.colors.textSecondary else Meka.colors.textPrimary,
-                        modifier = Modifier.semantics { contentDescription = row.spoken })
-                }
-                Field(EmergencyPageRules.CHANGE_HINT, value = changeText, onValue = { changeText = it }, keep = true) { typed ->
-                    EmergencyPageRules.changeText(row, typed)?.let { text -> add(row.section, text) { changeText = "" } }
+                // Walk-through 2026-12-20 A2 (g20 1): the field holds the line's details to change in place (they were text
+                // over an empty field hinting a phone number whatever the line), and Save shows while what's typed differs.
+                var changeText by remember(row.id, row.detail) { mutableStateOf(EmergencyPageRules.fieldValue(row)) }
+                val save = { EmergencyPageRules.changeText(row, changeText)?.let { text -> add(row.section, text) {} } }
+                Field(EmergencyPageRules.changeHint(row), value = changeText, onValue = { changeText = it }, keep = true,
+                    tag = EMERGENCY_CHANGE_FIELD_TAG) { save() }
+                AnimatedVisibility(EmergencyPageRules.canSave(row, changeText), enter = unfold(), exit = fold()) {
+                    SmallPill(EmergencyPageRules.SAVE, Meka.colors.textPrimary, "${EmergencyPageRules.SAVE} ${row.title}",
+                        Modifier.semantics { litGold = EmergencyGold.SAVE_IS_GOLD }, compact = true,
+                        fill = Meka.colors.surfaceRaised) { haptics.light(); save() }
                 }
                 Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "em-row-said") { l ->
                     l?.let { Text(it, style = MekaType.caption, color = saidColor) }

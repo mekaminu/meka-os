@@ -14,6 +14,8 @@ object EmergencyGold {
     const val CLOSE_IS_GOLD = false
     /** The part picked in + Add's sheet. */
     const val CHOICE_IS_GOLD = false
+    /** A sheet's Save, shown while the field holds a change (walk-through 2026-12-20 A2): in ink, the change is his own. */
+    const val SAVE_IS_GOLD = false
     /** A line's sheet: Remove. */
     const val REMOVE_IS_GOLD = false
     /** A line turned away (a password, a PIN, an account number): amber, not gold. */

@@ -19,8 +19,21 @@ object FactsPageRules {
         "Passwords, PINs and card, bank or ID numbers are turned away; write where they are instead."
     const val ADD_TITLE = "Add to what Navilife knows"
     const val GONE = "That fact isn't on the page now"
-    /** The row sheet's field. */
-    const val CHANGE_HINT = "The new fact, e.g. AB12 CDE"
+    /**
+     * Walk-through 2026-12-20 A2 (g20 1): the row sheet showed the fact as text over an empty field whose example was the
+     * car's reg whatever the fact ("e.g. AB12 CDE" under a Wi-Fi name), and only the keyboard's Done saved it. Now the
+     * field holds the fact itself ([fieldValue]) to change in place, its hint names the fact ([changeHint]), and a Save
+     * ([SAVE]) shows while what's typed differs from what's kept ([canSave]).
+     */
+    fun changeHint(row: FactRow): String = "New details for ${row.label}"
+
+    /** What the row sheet's field starts with: the fact as kept. */
+    fun fieldValue(row: FactRow): String = row.value.trim()
+
+    /** Whether the sheet's Save shows: something typed, and not the fact as it already is. */
+    fun canSave(row: FactRow, typed: String): Boolean = typed.trim().let { it.isNotEmpty() && it != fieldValue(row) }
+
+    const val SAVE = "Save"
     /** A row's right-hand words while the AI never sees it: "Kept from AI", never a bare "Kept" that reads as stored. */
     const val KEPT_SHORT = FactRules.KEPT_LINE
     /** The one card while nothing is on the page yet. */
@@ -119,5 +132,5 @@ object FactsPageRules {
      * that fact (and turns away a secret or a number exactly as + Add does). Null when nothing was typed.
      */
     fun changeText(row: FactRow, typed: String): String? =
-        typed.trim().takeIf { it.isNotEmpty() }?.let { "${row.label}: $it" }
+        typed.trim().takeIf { canSave(row, it) }?.let { "${row.label}: $it" }
 }
