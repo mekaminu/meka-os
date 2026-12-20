@@ -91,4 +91,52 @@ class MoneyBusinessTest {
         assertEquals(40, MoneyBusiness.setAside(MoneyBusiness.setAsideFields(40, 1L)))
         assertNotNull(MoneyBusiness.view(accounts, emptyList(), setOf("a-gone"), emptyMap(), 20, today)?.intro)
     }
+
+    /** Week 9 A1: the cost rows add up to "Out … · N costs", the categories past the first four in one row. */
+    @Test
+    fun theCostRowsAddUpToTheOutLine() {
+        val cats = listOf(MoneyCategory.SUBSCRIPTIONS, MoneyCategory.SHOPPING, MoneyCategory.TRAVEL, MoneyCategory.BILLS,
+            MoneyCategory.FEES, MoneyCategory.HOME)
+        val lines = cats.mapIndexed { i, c -> List(i + 1) { j -> line("a-shop", 2026, 6, 1 + j, -(10_000L - i * 1_000), "m$i", c) } }.flatten()
+        val v = MoneyBusiness.view(accounts, lines, setOf("a-shop"), emptyMap(), 20, today)!!
+        assertEquals("Out £1,400 · 21 costs", v.outLine)
+        assertEquals(5, v.costs.size)
+        val rest = v.costs.last()
+        assertEquals(MoneyBusiness.REST_KEY, rest.key)
+        assertEquals("Everything else", rest.label)
+        assertEquals("2 more categories · 3 payments", rest.line)
+        fun p(s: String) = MoneyCsv.pence(s.removePrefix("£"))!!
+        assertEquals(140_000L, v.costs.sumOf { p(it.amount) })
+        assertEquals(21, v.costs.sumOf { it.line.substringAfterLast("· ").substringBefore(" payment").substringBefore(" payments").toInt() })
+        // One category past four keeps its own name: no "Everything else" for a single row.
+        val five = MoneyBusiness.view(accounts, lines.filter { it.category != MoneyCategory.HOME }, setOf("a-shop"), emptyMap(), 20, today)!!
+        assertEquals(5, five.costs.size)
+        assertTrue(five.costs.none { it.key == MoneyBusiness.REST_KEY })
+    }
+
+    /** Week 9 A1: his pay into a marked account isn't side hustle income, unless he marks that payer Business. */
+    @Test
+    fun payIntoAMarkedAccountIsNotSideHustleIncome() {
+        val lines = listOf(
+            MoneyBusinessLine("a-current", CivilDate.toEpochDay(2026, 9, 25), 250_000, "oakfield ltd", MoneyCategory.INCOME, "OAKFIELD LTD SALARY"),
+            MoneyBusinessLine("a-current", CivilDate.toEpochDay(2026, 9, 28), 12_000, "etsy", MoneyCategory.INCOME, "ETSY PAYOUT"),
+            MoneyBusinessLine("a-current", CivilDate.toEpochDay(2026, 9, 29), -2_000, "canva", MoneyCategory.SUBSCRIPTIONS, "CANVA"),
+        )
+        val v = MoneyBusiness.view(accounts, lines, setOf("a-current"), emptyMap(), 20, today)!!
+        assertEquals("In £120 · 1 payment", v.inLine)
+        assertEquals("Profit £100", v.profitLine)
+        assertTrue(v.allowanceLine!!.startsWith("Under HMRC's £1,000"))
+        assertEquals(MoneyBusiness.PAY_KEPT_OUT, v.payLine)
+        assertFalse(MoneyBusiness.counts(lines[0], setOf("a-current"), emptyMap()))
+        // His own mark wins: marked Business, it counts and the line goes.
+        val marked = MoneyBusiness.view(accounts, lines, setOf("a-current"), mapOf("oakfield ltd" to true), 20, today)!!
+        assertEquals("In £2,620 · 2 payments", marked.inLine)
+        assertNull(marked.payLine)
+        // A dedicated account with no pay on it says nothing; money out reading "salary" (paying someone) still counts.
+        val shop = MoneyBusiness.view(accounts, listOf(
+            MoneyBusinessLine("a-shop", CivilDate.toEpochDay(2026, 9, 1), -30_000, "jo", MoneyCategory.OTHER, "JO SMITH SALARY"),
+        ), setOf("a-shop"), emptyMap(), 20, today)!!
+        assertNull(shop.payLine)
+        assertEquals("Out £300 · 1 cost", shop.outLine)
+    }
 }

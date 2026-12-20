@@ -701,9 +701,9 @@ object MoneyRules {
         val liveCards = cards.filter { it.id in names }
         val worth = MoneyWorth.view(counted, liveCards, worthItems, mine.map { Triple(it.account, it.day, it.pence) }, today, trading)
         // Slice 13: the side hustle over every line (whatever month is shown).
-        val bizLines = mine.map { MoneyBusinessLine(it.account, it.day, it.pence, keyOf(it), cat(it)) }
+        val bizLines = mine.map { MoneyBusinessLine(it.account, it.day, it.pence, keyOf(it), cat(it), it.text) }
         val business = MoneyBusiness.view(accounts, bizLines, businessAccounts, businessMerchants, setAsidePct, today)
-        fun isBiz(t: MoneyTxn) = MoneyBusiness.counts(MoneyBusinessLine(t.account, t.day, t.pence, keyOf(t), cat(t)), businessAccounts, businessMerchants)
+        fun isBiz(t: MoneyTxn) = MoneyBusiness.counts(MoneyBusinessLine(t.account, t.day, t.pence, keyOf(t), cat(t), t.text), businessAccounts, businessMerchants)
         // Slice 14: shared costs over every line (whatever month is shown).
         fun sharedLine(t: MoneyTxn) = MoneySharedLine(t.id, t.day, t.pence, keyOf(t), cat(t))
         val shared = MoneyShared.view(accounts.isNotEmpty(), mine.map { sharedLine(it) }, sharedTxns, sharedMerchants, sharedEntries, sharedSetting, partner, today)

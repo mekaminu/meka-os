@@ -2157,6 +2157,8 @@ private fun BusinessBlock(
                 }
             }
             b.allowanceLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+            // Week 9 A1: pay on a marked account is left out, and says so.
+            b.payLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
             b.costs.forEach { c ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

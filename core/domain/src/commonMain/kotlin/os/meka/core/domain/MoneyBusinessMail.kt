@@ -165,7 +165,7 @@ object MoneyBusinessMail {
             val title = "$who · ${fmt(p)}"
             val way = if (f.direction == IN) "Paid to you" else "A cost"
             val l = match[f.id]
-            val counted = l != null && MoneyBusiness.counts(MoneyBusinessLine(l.account, l.day, l.pence, l.merchant, l.category), businessAccounts, merchants)
+            val counted = l != null && MoneyBusiness.counts(MoneyBusinessLine(l.account, l.day, l.pence, l.merchant, l.category, l.text), businessAccounts, merchants)
             val due = f.receivedDay + LATE_DAYS
             val lit = l == null && lastLine != null && lastLine >= due && today >= due
             val state = when {

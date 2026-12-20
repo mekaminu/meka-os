@@ -30,6 +30,8 @@ object MoneyBusinessFields {
 /** One statement line as the side hustle sees it. */
 data class MoneyBusinessLine(
     val account: String, val day: Long, val pence: Long, val merchantKey: String, val category: MoneyCategory,
+    /** The statement's own words (week 9 A1: pay into a side hustle account reads as pay, "SALARY", and isn't counted). */
+    val text: String = "",
 )
 
 /** A cost category's total this tax year. */
@@ -75,6 +77,8 @@ data class MoneyBusinessView(
     val export: TradingExportView? = null,
     /** Slice 13c: FROM YOUR BUSINESS EMAIL ([MoneyBusinessMail]); null when the Business mail shows nothing this tax year. */
     val mail: MoneyBusinessMailView? = null,
+    /** Week 9 A1: [MoneyBusiness.PAY_KEPT_OUT] when pay on a marked account was left out this tax year; else null. */
+    val payLine: String? = null,
 ) {
     /** Index access for Swift. */
     fun costAt(i: Int): MoneyBusinessCost = costs[i]
@@ -115,12 +119,30 @@ object MoneyBusiness {
         if (on) "$merchant counts as business from now on · on every account"
         else "$merchant no longer counts as business"
 
-    /** Whether a line is the side hustle's: the payer's own mark first, then the account's; transfers never. */
+    /**
+     * Whether a line is the side hustle's: the payer's own mark first, then the account's; transfers never. Week 9 A1:
+     * money in whose words say it is his pay or a benefit ("SALARY", "WAGES", "PAYROLL", "CHILD BENEFIT") is never the
+     * side hustle's just because its account is marked (a current account his pay goes into); only marking that payer
+     * Business counts it.
+     */
     fun counts(l: MoneyBusinessLine, accounts: Set<String>, merchants: Map<String, Boolean>): Boolean {
         if (l.category == MoneyCategory.TRANSFERS) return false
         merchants[l.merchantKey]?.let { return it }
+        if (readsAsPay(l)) return false
         return l.account in accounts
     }
+
+    private val PAY_WORDS = Regex("(^|[^a-z0-9])(salary|salaries|wages|payroll|child benefit)([^a-z0-9]|$)")
+
+    /** Week 9 A1: money in whose words say it is pay or a benefit. */
+    fun readsAsPay(l: MoneyBusinessLine): Boolean = l.pence > 0 && PAY_WORDS.containsMatchIn(" " + l.text.lowercase() + " ")
+
+    /** Week 9 A1: said under the figures when pay on a marked account was left out. */
+    const val PAY_KEPT_OUT = "Your pay into a side hustle account isn't counted as its income · if a payment is the side hustle's, tap it and choose Business"
+
+    /** Week 9 A1: the cost row that holds every category past the first [SHOWN_COSTS], so the rows add up to Out. */
+    const val REST_KEY = "rest"
+    const val REST_LABEL = "Everything else"
 
     /** The UK tax year (6 April – 5 April) [day] falls in, as its first year. */
     fun taxYearOf(day: Long): Int {
@@ -193,11 +215,19 @@ object MoneyBusiness {
             moneyIn <= ALLOWANCE_PENCE -> "Under HMRC's £1,000 trading allowance so far (${fmt(moneyIn)} in) · gov.uk explains when you needn't tell HMRC"
             else -> "Over HMRC's £1,000 trading allowance this tax year · that usually means a Self Assessment return"
         }
-        val costs = out.groupBy { it.category }.mapValues { (_, l) -> -l.sumOf { it.pence } }
-            .entries.sortedByDescending { it.value }.take(SHOWN_COSTS).map { (c, p) ->
-                val n = out.count { it.category == c }
-                MoneyBusinessCost(c.key, c.label, fmt(p), "$n payment${if (n == 1) "" else "s"}")
-            }
+        // Week 9 A1: every cost is in a row, so the rows add up to "Out … · N costs": the biggest categories, then one
+        // "Everything else" row for the rest (a single leftover category keeps its own name).
+        val byCat = out.groupBy { it.category }.entries.sortedWith(
+            compareByDescending<Map.Entry<MoneyCategory, List<MoneyBusinessLine>>> { e -> -e.value.sumOf { it.pence } }.thenBy { it.key.ordinal })
+        fun payments(n: Int) = "$n payment${if (n == 1) "" else "s"}"
+        val shownCats = if (byCat.size <= SHOWN_COSTS + 1) byCat else byCat.take(SHOWN_COSTS)
+        val costs = shownCats.map { (c, l) -> MoneyBusinessCost(c.key, c.label, fmt(-l.sumOf { it.pence }), payments(l.size)) } +
+            byCat.drop(shownCats.size).takeIf { it.isNotEmpty() }?.let { rest ->
+                val ls = rest.flatMap { it.value }
+                listOf(MoneyBusinessCost(REST_KEY, REST_LABEL, fmt(-ls.sumOf { it.pence }), "${rest.size} more categories · ${payments(ls.size)}"))
+            }.orEmpty()
+        val payKeptOut = lines.any { it.day in start..today && it.account in bizAccounts && merchants[it.merchantKey] == null &&
+            it.category != MoneyCategory.TRANSFERS && readsAsPay(it) }
         val lastStart = yearStart(year - 1)
         val last = biz.filter { it.day in lastStart until start }
         val lastYearLine = if (last.isEmpty()) null else {
@@ -210,6 +240,7 @@ object MoneyBusiness {
         return MoneyBusinessView(
             HEAD, null, yearLine, inLine, outLine, profitLine, profit > 0, setAsideLine, chips, allowanceLine, costs,
             lastYearLine, dates, accountRows, merchantsLine, FOOT, spoken, MoneyBusinessExport.view(year),
+            payLine = if (payKeptOut) PAY_KEPT_OUT else null,
         )
     }
 }
@@ -308,7 +339,7 @@ object MoneyBusinessExport {
         val lines = merged.mapNotNull { t ->
             val key = MoneyCategoryRules.merchantKey(t.text)
             val cat = MoneyTransfers.categoryOf(t, key, rules, moves)
-            val l = MoneyBusinessLine(t.account, t.day, t.pence, key, cat)
+            val l = MoneyBusinessLine(t.account, t.day, t.pence, key, cat, t.text)
             if (!MoneyBusiness.counts(l, biz, merchants)) null
             else MoneyBusinessExportLine(t.day, names[t.account].orEmpty(), t.text, cat, t.pence)
         }

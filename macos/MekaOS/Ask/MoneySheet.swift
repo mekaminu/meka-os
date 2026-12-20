@@ -1298,6 +1298,10 @@ struct MoneySheet: View {
                 if let l = b.allowanceLine {
                     Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
+                // Week 9 A1: pay on a marked account is left out, and says so.
+                if let p = b.payLine {
+                    Text(p).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(b.costs, id: \.key) { c in
                     HStack {
                         VStack(alignment: .leading, spacing: 0) {
