@@ -304,6 +304,12 @@ object GiftRules {
 
     fun isSorted(o: Occasion, day: Long): Boolean = o.sortedForDay == day
 
+    /**
+     * Past the order-by day but an order placed [today] still arrives by [day]: only the spare day is gone
+     * (Found and fixing, week 9, A2: "Order-by day passed" read as too late while there was still time).
+     */
+    fun stillInTime(o: Occasion, day: Long, today: Long): Boolean = orderBy(o, day) < today && today + o.deliveryDays <= day
+
     /** "turns 60", "11 years"; null without a year. */
     fun age(o: Occasion, day: Long): String? {
         if (o.year <= 0) return null
@@ -381,7 +387,8 @@ object GiftRules {
             val note = when {
                 sorted -> "✓ Gift sorted"
                 day == today -> "Today · no gift sorted"
-                by < today -> "Order-by day passed · ${o.deliveryDays} days' delivery"
+                stillInTime(o, day, today) -> "Order today · ${o.deliveryDays} days' delivery, just in time"
+                by < today -> "Too late for ${o.deliveryDays} days' delivery"
                 by == today -> "Order today · ${o.deliveryDays} days' delivery"
                 else -> "Order by ${CivilDate.shortLabel(by)} · ${o.deliveryDays} days' delivery"
             }
@@ -420,8 +427,11 @@ object GiftRules {
         }, { o ->
             val day = next(o, today)
             val by = orderBy(o, day)
-            (if (by == today) "Order ${giftOf(o)} today" else "${giftOf(o).replaceFirstChar { it.uppercase() }} not sorted yet") +
-                " · ${o.kind.word} ${CivilDate.shortLabel(day)}"
+            when {
+                by == today -> "Order ${giftOf(o)} today · ${o.kind.word} ${CivilDate.shortLabel(day)}"
+                stillInTime(o, day, today) -> "Order ${giftOf(o)} today · ${o.kind.word} ${CivilDate.shortLabel(day)} · just in time"
+                else -> "${giftOf(o).replaceFirstChar { it.uppercase() }} not sorted yet · ${o.kind.word} ${CivilDate.shortLabel(day)}"
+            }
         }, lit = true)
     }
 

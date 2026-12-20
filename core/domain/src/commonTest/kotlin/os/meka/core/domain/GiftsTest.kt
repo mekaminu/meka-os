@@ -87,7 +87,12 @@ class GiftsTest {
 
         assertNull(GiftRules.todayLine(listOf(mum), d(10, 29)))
         assertEquals(GiftLine("Order Mum's gift today · birthday Tue 3 Nov", "Order Mum's gift today · birthday Tue 3 Nov.", true), GiftRules.todayLine(listOf(mum), d(10, 30)))
-        assertEquals("Mum's gift not sorted yet · birthday Tue 3 Nov", GiftRules.todayLine(listOf(mum), d(10, 31))?.text)
+        // Week 9, A2: the day after the order-by day an order still arrives in time; the day after that it can't.
+        assertEquals("Order Mum's gift today · birthday Tue 3 Nov · just in time", GiftRules.todayLine(listOf(mum), d(10, 31))?.text)
+        assertEquals("Mum's gift not sorted yet · birthday Tue 3 Nov", GiftRules.todayLine(listOf(mum), d(11, 1))?.text)
+        assertEquals("Order today · 3 days' delivery, just in time", GiftRules.view(listOf(mum), d(10, 31)).rows[0].note)
+        assertEquals("Order today · 3 days' delivery", GiftRules.view(listOf(mum), d(10, 30)).rows[0].note)
+        assertEquals("Too late for 3 days' delivery", GiftRules.view(listOf(mum), d(11, 1)).rows[0].note)
         assertNull(GiftRules.todayLine(listOf(mum.copy(sortedForDay = d(11, 3))), d(10, 31)))
         assertEquals("Mum's birthday tomorrow", GiftRules.todayLine(listOf(mum), d(11, 2))?.text)
         assertEquals("Mum's birthday today · turns 60", GiftRules.todayLine(listOf(mum), d(11, 3))?.text)

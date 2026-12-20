@@ -133,8 +133,8 @@ class GiftsPageTest {
         assertEquals(4, coming.count)
         assertEquals(PageTile("3", "to sort, next two weeks", true), p.tileAt(1))
         assertEquals(3, coming.rows.count { it.lit })
-        // The one whose order-by day has passed is counted, the most urgent.
-        assertTrue(coming.rows[0].line.startsWith("Order-by day passed"))
+        // The one too late for its delivery is counted, the most urgent.
+        assertTrue(coming.rows[0].line.startsWith("Too late for 3 days' delivery"))
         assertTrue(coming.rows[0].lit)
     }
 }
