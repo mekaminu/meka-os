@@ -430,7 +430,7 @@ class MoneyAccountsScreensTest {
         // Found and fixing week 6, A8 (g1a 1): the line names the account it waits for, beside the current account's
         // August-to-October statements, instead of "once a second month is in your statements".
         assertEquals(MoneyWorth.chartWaitLine(MoneyShotMonth.SAVINGS_NAME, 2026 * 12 + 9), w.chartLine)
-        assertTrue(w.chartLine!!.contains("statements start in October, so the line starts in November"), "chart line was ${w.chartLine}")
+        assertTrue(w.chartLine!!.contains("line shows here from November: ${MoneyShotMonth.SAVINGS_NAME}"), "chart line was ${w.chartLine}")
         if (showsText("since the end of")) fail("a change line shows")
         if (showsText(MoneyWorth.HEAD) || showsText("You have ")) fail("the NET WORTH label or the have/owe line still shows")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-accounts-total"))

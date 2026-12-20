@@ -91,13 +91,15 @@ object MoneyWorth {
     /**
      * Found and fixing week 6, A8 (g1a 1): "once a second month is in your statements" sat beside a current account whose
      * statements cover August to October, so Money seemed unsure how many months it had. The line waits for the account
-     * whose statements start latest; say which one and when the line starts: "Savings' statements start in October, so
-     * the line starts in November." [CHART_ONE] when the account has no name.
+     * whose statements start latest; say when the line shows and which account it waits for: "A month-by-month line shows
+     * here from November: Savings' statements start in October." [CHART_ONE] when the account has no name.
      */
     fun chartWaitLine(name: String, firstMonth: Int): String {
         if (name.isBlank()) return CHART_ONE
         val owner = if (name.endsWith("s")) "$name'" else "$name's"
-        return "$owner statements start in ${CivilDate.MONTH_LONG[firstMonth % 12]}, so the line starts in ${CivilDate.MONTH_LONG[(firstMonth + 1) % 12]}."
+        // Found and fixing week 9, A1 (g03 10, g04 7): "so the line starts in November" sat where no line is drawn yet, so
+        // it read as a line gone missing; it says the line shows here from that month, then why.
+        return "A month-by-month line shows here from ${CivilDate.MONTH_LONG[(firstMonth + 1) % 12]}: $owner statements start in ${CivilDate.MONTH_LONG[firstMonth % 12]}."
     }
     const val BAD = "Type a name and an amount, e.g. Pension £42,000, Car 8.5k or Car loan £3,200."
     const val NO_NAME = "Say what it is first, e.g. Pension £42,000."

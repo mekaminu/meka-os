@@ -41,6 +41,22 @@ object MoneyTotal {
     }
 
     /**
+     * Found and fixing week 9, A1 (g03 16, g04 7): "Across 3 accounts £36,800" counted the £42,000 pension shown under
+     * "Outside these accounts" too, so the head named fewer things than the figure held. What he typed outside them is
+     * named with the accounts: "Across 3 accounts and 1 thing outside", "Across 3 accounts, trading and 2 things outside".
+     */
+    fun head(accounts: Int, trading: Int, outside: Int): String {
+        if (outside <= 0) return head(accounts, trading)
+        val things = "$outside thing${if (outside == 1) "" else "s"} outside"
+        val parts = buildList {
+            if (accounts > 0) add("$accounts account${if (accounts == 1) "" else "s"}")
+            if (trading > 0) add("trading")
+        }
+        if (parts.isEmpty()) return OUTSIDE_ONLY
+        return "Across " + parts.joinToString(", ") + " and " + things
+    }
+
+    /**
      * Shown over the total when only what he typed outside his accounts is counted (walk-through A4, 2026-10-30).
      * Walk-through 2026-11-08 A10: it said "Outside these accounts", the same words as the row under it, so the label
      * showed twice and the big figure read as if it were the outside row's own; now the head says what the figure is.
@@ -55,8 +71,9 @@ object MoneyTotal {
     fun headFor(w: MoneyWorthView): String {
         if (w.total == null) return head(w.accountCount, w.tradingCount)
         val counted = w.rows.count { (it.kind == MoneyWorth.ACCOUNT || it.kind == MoneyWorth.CARD) && it.amount.isNotEmpty() }
-        if (counted == 0 && w.tradingCount == 0 && w.rows.any { it.kind == MoneyWorth.TYPED }) return OUTSIDE_ONLY
-        return head(counted, w.tradingCount)
+        val typed = w.rows.count { it.kind == MoneyWorth.TYPED }
+        if (counted == 0 && w.tradingCount == 0 && typed > 0) return OUTSIDE_ONLY
+        return head(counted, w.tradingCount, typed)
     }
 
     /**

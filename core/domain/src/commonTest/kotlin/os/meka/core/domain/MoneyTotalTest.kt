@@ -49,7 +49,8 @@ class MoneyTotalTest {
             MoneyWorthItem("n-car-loan", "Car loan", true, 320_000, today),
         )
         val c = MoneyTotal.card(MoneyWorth.view(accounts, emptyList(), items, emptyList(), today))!!
-        assertEquals("Across 1 account", c.head)
+        // Found and fixing week 9, A1: the head names what he typed outside too, as the total counts it.
+        assertEquals("Across 1 account and 2 things outside", c.head)
         assertEquals("£38,750", c.total)
         assertEquals("Cash −£50 · outside £38,800", c.breakdown)
     }
@@ -71,6 +72,29 @@ class MoneyTotalTest {
         assertNull(MoneyTotal.card(null))
         assertEquals("Across trading", MoneyTotal.head(0, 1))
         assertEquals(MoneyTotal.NONE, MoneyTotal.head(0, 0))
+    }
+
+    @Test
+    fun theHeadNamesEverythingTheTotalCounts() {
+        // Found and fixing week 9, A1 (g03 16, g04 7): "Across 3 accounts £36,800" held the £42,000 pension shown under
+        // "Outside these accounts" as well.
+        assertEquals("Across 3 accounts and 1 thing outside", MoneyTotal.head(3, 0, 1))
+        assertEquals("Across 3 accounts, trading and 2 things outside", MoneyTotal.head(3, 1, 2))
+        assertEquals("Across trading and 1 thing outside", MoneyTotal.head(0, 1, 1))
+        assertEquals(MoneyTotal.OUTSIDE_ONLY, MoneyTotal.head(0, 0, 1))
+        assertEquals("Across 3 accounts", MoneyTotal.head(3, 0, 0))
+        val accounts = listOf(
+            MoneyAccount("a-cur", "Current account", "csv", 1L, MoneyBalance(124_000, today, typed = true)),
+            MoneyAccount("a-sav", "Savings", "csv", 1L, MoneyBalance(80_000, today, typed = true)),
+            MoneyAccount("a-c1", "Card 09", "bank", 1L),
+        )
+        val cards = listOf(MoneyCard("a-c1", "Card 09", MoneyCards.CREDIT, statementPence = 420_000))
+        val items = listOf(MoneyWorthItem("n-pension", "Pension", false, 4_200_000, today))
+        val c = MoneyTotal.card(MoneyWorth.view(accounts, cards, items, emptyList(), today))!!
+        assertEquals("Across 3 accounts and 1 thing outside", c.head)
+        assertEquals("£39,840", c.total)
+        assertEquals("Cash £2,040 · owed on cards £4,200 · outside £42,000", c.breakdown)
+        assertTrue(c.spoken.startsWith("Total £39,840, across 3 accounts and 1 thing outside."), c.spoken)
     }
 
     @Test
@@ -97,7 +121,7 @@ class MoneyTotalTest {
         val one = MoneyWorth.view(listOf(accounts[0].copy(balance = MoneyBalance(100_000, today, typed = true)), accounts[1]),
             emptyList(), items, emptyList(), today)
         val c1 = MoneyTotal.card(one)!!
-        assertEquals("Across 1 account", c1.head)
+        assertEquals("Across 1 account and 1 thing outside", c1.head)
         assertEquals("Cash £1,000 · outside £42,000", c1.breakdown)
         assertEquals("Partial · 1 account has no balance yet", one.missingLine)
         // Cash alone: no breakdown repeating the total.
