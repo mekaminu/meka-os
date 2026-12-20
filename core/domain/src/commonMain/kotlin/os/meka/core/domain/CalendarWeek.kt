@@ -615,6 +615,8 @@ object CalendarWeekRules {
 /**
  * The Calendar tab's ⓘ (found and fixing, week 8, A9, g4a 7: the tab had no ⓘ while every other page has one). It sits
  * after the tab's title on Week (open and folded) and Agenda, drawn quiet, and opens a sheet with [TITLE] over [LINES].
+ * Its dot lines say what the key says (found and fixing, week 9, A2, g07 4): the amber dot covers the commute too
+ * ([CalendarWeekRules.CLASH_BOTH_KEY]), so a swim before he's home isn't a puzzle, and the grey past dot is named.
  */
 object CalendarTabHelp {
     const val TITLE = "Calendar"
@@ -622,7 +624,8 @@ object CalendarTabHelp {
     val LINES: List<String> = listOf(
         "Week shows your days as a time grid, Board your tasks day by day, and Agenda everything as one list.",
         "Each calendar has its own colour, named in the key; tasks have a plain grey edge so they never pass for a calendar's event.",
-        "A small amber dot means it clashes with work.",
+        "A small amber dot means it clashes with work or the commute: it's during work hours, before you're home or after you've left.",
+        "A grey dot means it was during work and is over now.",
         "Where a calendar allows editing, tap an empty hour to add an event there, or hold one of your own events and drag it to move it, with Undo.",
         "Connect Google or Outlook in Ask → Settings → Calendars.",
     )

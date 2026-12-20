@@ -280,6 +280,21 @@ class CalendarWeekTest {
     }
 
     @Test
+    fun theCalendarTabsInfoExplainsEveryDotTheKeyCanShow() {
+        // Found and fixing, week 9, A2 (g07 4): the ⓘ said the amber dot "clashes with work" while the key said "work or
+        // the commute" and a swim after work carried the dot; the grey "Was during work" dot was never explained.
+        val dots = CalendarTabHelp.LINES.filter { "dot" in it }
+        val amber = dots.single { "amber dot" in it }
+        listOf("work", "commute", "before you're home", "after you've left").forEach { assertTrue(it in amber, it) }
+        val grey = dots.single { "grey dot" in it }
+        assertTrue(WorkClash.PAST_WORK.lowercase() in grey.lowercase(), grey)
+        // Every key the grid can draw is covered by the amber line's words.
+        listOf(CalendarWeekRules.CLASH_KEY, CalendarWeekRules.CLASH_JOURNEY_KEY, CalendarWeekRules.CLASH_BOTH_KEY).forEach { key ->
+            key.removePrefix("Clashes with ").split(" or ").map { it.removePrefix("the ") }.forEach { assertTrue(it in amber, "$key → $it") }
+        }
+    }
+
+    @Test
     fun aTaskWithNoTimeSaysWhereTheDayListPencilsItIn() {
         // Walk-through 2026-12-13, A1 (g4a 3): Thursday's school call sat in the week grid's "all day" strip as if it took
         // the day, while the open Board pencilled it in "about 16:50". The chip now carries the Board's own start.
