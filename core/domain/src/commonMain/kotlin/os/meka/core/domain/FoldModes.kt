@@ -224,11 +224,11 @@ object FoldModeRules {
     /**
      * What the clock's Up next says with nothing still to come (walk-through week 9 A2, g11 13): "Nothing else planned
      * today" only once something was on today (an event, a task done or still open); a day with nothing at all says
-     * "Nothing planned today", not "else" over an empty day.
+     * "Nothing planned today", not "else" over an empty day. The timeline's now line and free gaps don't count.
      */
     fun nothingLine(today: Today): String {
         val anything = today.events.isNotEmpty() || today.doneToday.isNotEmpty() || today.yourDay.isNotEmpty() ||
-            today.upNext != null || today.timeline.earlier.isNotEmpty() || today.timeline.rows.isNotEmpty() ||
+            today.upNext != null || (today.timeline.earlier + today.timeline.rows).any { it.task != null || it.event != null || it.session != null } ||
             today.timeline.allDay.isNotEmpty() || today.timeline.anytime.isNotEmpty()
         return if (anything) NOTHING_NEXT else NOTHING_TODAY
     }

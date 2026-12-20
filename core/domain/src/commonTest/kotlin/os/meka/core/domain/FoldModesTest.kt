@@ -171,6 +171,9 @@ class FoldModesTest {
         assertEquals(listOf(FoldModeRules.NOTHING_NEXT), bedside(at(wed, 13, 35), today = doneOne).lines)
         val endedEvent = emptyToday.copy(events = listOf(CalendarEvent("e2", "Stand-up", at(wed, 9, 0), at(wed, 9, 15), false, null, "google", null, null)))
         assertEquals(listOf(FoldModeRules.NOTHING_NEXT), bedside(at(wed, 13, 35), today = endedEvent).lines)
+        // The now line alone (an empty day's timeline still draws it) is not something on today.
+        val nowOnly = emptyToday.copy(timeline = DayTimeline.EMPTY.copy(rows = listOf(TimelineRow("now", TimelineKind.NOW, "13:35", "Now", null, null, null, false, at(wed, 13, 35)))))
+        assertEquals(listOf(FoldModeRules.NOTHING_TODAY), bedside(at(wed, 13, 35), today = nowOnly).lines)
     }
 
     @Test
