@@ -279,6 +279,14 @@ object SetupRules {
     private fun elsewhere(f: SetupFacts, key: String, title: String): SetupStep =
         if (f.device.mac) SetupStep(key, title, ON_THE_FOLD, SetupState.ELSEWHERE) else SetupStep(key, title, COULDNT, SetupState.UNKNOWN)
 
+    /** "Sam", "Sam and Alex", "Sam, Alex and 1 more": never "and … and" (week 9 A2). */
+    internal fun namesLine(names: List<String>): String = when (names.size) {
+        0 -> ""
+        1 -> names[0]
+        2 -> "${names[0]} and ${names[1]}"
+        else -> "${names[0]}, ${names[1]} and ${names.size - 2} more"
+    }
+
     private fun family(f: SetupFacts): SetupStep {
         val title = "Family"
         val people = f.device.people ?: return elsewhere(f, "calls.family", title)
@@ -289,7 +297,7 @@ object SetupRules {
             val who = if (missing.size == 1) "${missing[0]} has no number" else "${missing.size} have no number"
             return SetupStep("calls.family", title, "$who · their calls won't be recognised", SetupState.TODO, SetupFix.WORK, "Fix")
         }
-        return SetupStep("calls.family", title, names.take(2).joinToString(" and ") + (if (names.size > 2) " and ${names.size - 2} more" else "") + " always ring", SetupState.DONE)
+        return SetupStep("calls.family", title, "Calls from ${namesLine(names)} always ring", SetupState.DONE)
     }
 
     private fun messages(f: SetupFacts): List<SetupStep> {
@@ -310,7 +318,7 @@ object SetupRules {
                 SetupStep("messages.watch", "Requests from", "Pick who Navilife reads for requests (Work mode → People)", SetupState.TODO, SetupFix.WORK, "Pick")
             else -> {
                 val names = (watch.people.sorted() + watch.groups.sorted())
-                SetupStep("messages.watch", "Requests from", "Watching " + names.take(2).joinToString(" and ") + if (names.size > 2) " and ${names.size - 2} more" else "", SetupState.DONE)
+                SetupStep("messages.watch", "Requests from", "Watching " + namesLine(names), SetupState.DONE)
             }
         }
         return listOf(access, ai, watched)

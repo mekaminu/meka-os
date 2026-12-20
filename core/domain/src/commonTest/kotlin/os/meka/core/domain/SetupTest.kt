@@ -74,7 +74,7 @@ class SetupTest {
         assertFalse(SetupRules.cardShown(v, hiddenOnDay = null, today = day))
         assertEquals("Connected · Personal", v.step("calendar.google").line)
         assertEquals("Allowed on Google · add and move events from Navilife", v.step("calendar.editing").line)
-        assertEquals("Jordan always ring", v.step("calls.family").line)
+        assertEquals("Calls from Jordan always ring", v.step("calls.family").line)
         assertEquals("Speaking as Amy", v.step("voice.picked").line)
         assertEquals("Home Oakfield · work Riverside · change in Calendars", v.step("weather").line)
         assertEquals("Home not set, showing London · work not set · add them in About you", SetupRules.weatherLine(null, null))
@@ -158,7 +158,17 @@ class SetupTest {
         assertEquals("Jordan has no number · their calls won't be recognised", v.step("calls.family").line)
         assertEquals(SetupFix.WORK, v.step("calls.family").fix)
         val many = SetupRules.view(facts(device = fold.copy(people = PeopleLists(family = setOf("A", "B", "C"), numbers = mapOf("A" to setOf("1"), "B" to setOf("2"), "C" to setOf("3"))))))
-        assertEquals("A and B and 1 more always ring", many.step("calls.family").line)
+        assertEquals("Calls from A, B and 1 more always ring", many.step("calls.family").line)
+    }
+
+    @Test
+    fun namesAreListedWithOneAndNeverTwo() {
+        assertEquals("Sam", SetupRules.namesLine(listOf("Sam")))
+        assertEquals("Sam and Alex", SetupRules.namesLine(listOf("Sam", "Alex")))
+        assertEquals("Sam, Alex and 1 more", SetupRules.namesLine(listOf("Sam", "Alex", "Jo")))
+        assertEquals("Sam, Alex and 2 more", SetupRules.namesLine(listOf("Sam", "Alex", "Jo", "Kit")))
+        val two = SetupRules.view(facts(device = fold.copy(people = PeopleLists(family = setOf("Morgan", "Priya"), numbers = mapOf("Morgan" to setOf("1"), "Priya" to setOf("2"))))))
+        assertEquals("Calls from Morgan and Priya always ring", two.step("calls.family").line)
     }
 
     @Test
