@@ -3957,7 +3957,14 @@ class MekaCore(
         val index = os.meka.core.domain.DayListRules.boardIndex(view, d.openCards.map { it.id }, taskId, toRow) ?: return@onCore null
         val cal = ZoneCalendar(timeZone)
         val move = os.meka.core.domain.WeekBoardRules.move(board, taskId, day, index, cal.epochDayOf(nowMs()), cal) ?: return@onCore null
-        placeOnBoard(board, move)
+        val line = placeOnBoard(board, move)
+        // Found and fixing week 9, A2 (g07 5): say whose time changed, not only which row was dragged.
+        val title = d.cards.firstOrNull { it.id == taskId }?.title ?: return@onCore line
+        val fromRow = view.rows.filter { !it.done }.indexOfFirst { it.id == taskId }
+        runCatching {
+            val after = boardNow().day(day)?.let { os.meka.core.domain.DayListRules.view(it, cal.minuteOfDay(nowMs()), timesOn) }
+            os.meka.core.domain.DayListRules.reorderedLine(taskId, title, toRow < fromRow, view, after)
+        }.getOrDefault(line)
     }
 
     /**

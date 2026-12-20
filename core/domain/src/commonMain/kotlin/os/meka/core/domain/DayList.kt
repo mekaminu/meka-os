@@ -235,6 +235,35 @@ object DayListRules {
         else -> " · ${moved.size} others moved"
     }
 
+    /**
+     * Found and fixing week 9, A2 (g07 5): the undo bar after a reorder in the Day list. With Times on, Move down on
+     * "Complete feedbacks" said "Moved “Complete feedbacks” down" while the row the eye saw move was "Call the school",
+     * up to 19:45, and "Complete feedbacks" kept its 21:30. The line now says whose time changed: the moved task's own
+     * new time ("Moved “Book MOT” to about 19:30", with one other "· “Gym” now about 20:00"), or, when only another row's
+     * time changed, that row ("“Call the school” now about 19:45, before “Complete feedbacks”"). With nothing on the
+     * clock changed (Times off, or timed rows that hold), it stays "Moved “Book MOT” up" / "down".
+     */
+    fun reorderedLine(taskId: String, title: String, movedUp: Boolean, before: DayListView?, after: DayListView?): String {
+        val t = TaskTitleRules.display(title)
+        val plain = "Moved “$t” ${if (movedUp) "up" else "down"}"
+        if (before == null || after == null || !after.timesOn) return plain
+        val was = before.rows.filter { !it.done }.associate { it.id to it.time }
+        val changed = after.rows.filter { !it.done && it.id in was && was[it.id] != it.time && it.lineTime != null }
+        val self = changed.firstOrNull { it.id == taskId }
+        val others = changed.filter { it.id != taskId }
+        fun now(r: DayListRow) = "“${r.title}” now ${r.lineTime}"
+        return when {
+            self != null -> "Moved “$t” to ${self.lineTime}" + when (others.size) {
+                0 -> ""
+                1 -> " · ${now(others[0])}"
+                else -> " · ${others.size} others moved"
+            }
+            others.size == 1 -> "${now(others[0])}, ${if (movedUp) "after" else "before"} “$t”"
+            others.size > 1 -> "$plain · ${others.size} others moved"
+            else -> plain
+        }
+    }
+
     private fun minuteOf(time: String?): Int? = time?.let { TIME.matchEntire(it) }?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
 
     /**

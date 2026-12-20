@@ -411,4 +411,46 @@ class DayListTest {
         assertFalse("Enter" in DayListRules.EMPTY)
         assertFalse("Type" in DayListRules.EMPTY)
     }
+
+    /**
+     * Found and fixing week 9, A2 (g07 5): Move down on "Complete feedbacks" said "Moved “Complete feedbacks” down" while
+     * the row that moved on the clock was "Call the school", up to 19:45 (the 12:00 window cleaner, already late, runs
+     * 19:15–19:45 in the plan). The undo bar now names whose time changed.
+     */
+    @Test
+    fun aReorderSaysWhoseTimeChanged() {
+        val busy = listOf(DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"), DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"))
+        val late = card(task("c", "Pay the window cleaner"), time = "12:00")
+        val w = card(task("w", "Complete feedbacks", 30, area = "work"))
+        val s = card(task("s", "Call the school about Friday", 15, area = "family"))
+        fun v(vararg cards: BoardCard, timesOn: Boolean = true) = DayListRules.view(day(cards.toList(), today = true, busy = busy), hm(19, 10), timesOn)
+        val before = v(late, w, s)
+        assertEquals(listOf("12:00", "21:30", "22:00"), before.rows.map { it.time })
+        val after = v(late, s, w)
+        assertEquals(listOf("12:00", "19:45", "21:30"), after.rows.map { it.time })
+        assertEquals(
+            "“Call the school about Friday” now about 19:45, before “Complete feedbacks”",
+            DayListRules.reorderedLine("w", "Complete feedbacks", movedUp = false, before, after),
+        )
+        // The other way round: Complete feedbacks keeps 21:30 round the dinner, so the call is named again.
+        assertEquals(
+            "“Call the school about Friday” now about 22:00, after “Complete feedbacks”",
+            DayListRules.reorderedLine("w", "Complete feedbacks", movedUp = true, after, before),
+        )
+        // Another day from 09:00: the moved task's own time changes, and the other row's.
+        val a = DayListRules.view(day(listOf(w, s)), 0, true)
+        val b = DayListRules.view(day(listOf(s, w)), 0, true)
+        assertEquals(
+            "Moved “Complete feedbacks” to about 09:15 · “Call the school about Friday” now about 09:00",
+            DayListRules.reorderedLine("w", "Complete feedbacks", movedUp = false, a, b),
+        )
+        // Times off: nothing on the clock to name.
+        assertEquals(
+            "Moved “Complete feedbacks” down",
+            DayListRules.reorderedLine("w", "Complete feedbacks", movedUp = false, v(late, w, s, timesOn = false), v(late, s, w, timesOn = false)),
+        )
+        // Rows whose times hold (no busy stretch, the swap only trades places): the plain line.
+        val free = DayListRules.view(day(listOf(w, s)), 0, true)
+        assertEquals("Moved “Complete feedbacks” down", DayListRules.reorderedLine("w", "Complete feedbacks", false, free, free))
+    }
 }

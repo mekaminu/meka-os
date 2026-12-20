@@ -102,7 +102,8 @@ class DayListFacadeTest {
         assertEquals(listOf("Complete feedbacks", "Email Sam", "Pay the nursery", "Dentist"), titles(true))
         val pay = fold.dayList(fold.weekBoard.value, day, true)!!.rows[2].id
 
-        assertEquals("Moved “Pay the nursery” up", fold.reorderDayList(day, pay, 0, timesOn = true))
+        // Found and fixing week 9, A2 (g07 5): the line says whose time changed, not only "up".
+        assertEquals("Moved “Pay the nursery” to about 09:00 · 2 others moved", fold.reorderDayList(day, pay, 0, timesOn = true))
         val v = fold.dayList(fold.weekBoard.value, day, true)!!
         assertEquals(listOf("Pay the nursery", "Complete feedbacks", "Email Sam", "Dentist"), v.rows.map { it.title })
         assertEquals(listOf("09:00", "09:30", "10:00", "14:00"), v.rows.map { it.time })
