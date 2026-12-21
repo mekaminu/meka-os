@@ -178,9 +178,17 @@ class GoalsScreensTest {
         when (fill) {
             // Nothing set up: the pace line says what a habit does, never a bare heading.
             Fill.EMPTY -> ScreenShots.assertShows(compose, name, "Add a habit")
-            // With habits the pace line under the title counts them (the habits sit under the Fasting tile and may
-            // be below the fold, so they are scrolled to and read below).
-            else -> core.goalsView.value.paceLine?.let { ScreenShots.assertShows(compose, name, it) }
+            // With habits the line under the title counts them as Habits does (walk-through 2026-12-20 A4: "3 of 8
+            // done today · 3 behind", never "2 to do today" beside Habits' five open circles); the habits sit under
+            // the Fasting tile and may be below the fold, so they are scrolled to and read below.
+            else -> core.goalsView.value.let { v ->
+                val line = v.pageLine
+                if (line != null) {
+                    ScreenShots.assertShows(compose, name, line)
+                    val board = os.meka.core.domain.HabitBoardRules.board(v).doneLine
+                    if (!line.startsWith("All ")) assertTrue(line.startsWith(board), "$name: Goals says \"$line\", Habits \"$board\"")
+                }
+            }
         }
         if (fill == Fill.EMPTY) return
         // Down to the habits: each whole, nothing cut or broken there either.

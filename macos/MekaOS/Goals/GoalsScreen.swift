@@ -29,7 +29,7 @@ struct GoalsScreen: View {
                     .font(MekaType.greeting).tracking(MekaType.greetingTracking)
                     .foregroundStyle(palette.textPrimary)
                     .staggeredAppear(0)
-                Text(model.goals?.paceLine ?? "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.")
+                Text(model.goals?.pageLine ?? "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.")
                     .font(MekaType.itemMeta)
                     .foregroundStyle((model.goals?.behind ?? 0) > 0 ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                     .contentTransition(.opacity)

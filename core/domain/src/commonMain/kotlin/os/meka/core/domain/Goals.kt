@@ -230,6 +230,22 @@ data class GoalsView(
         return parts.joinToString(" · ").ifEmpty { "All habits on track" }
     }
 
+    /**
+     * Walk-through 2026-12-20 A4 (g06 1): the Goals page's line under its title said "3 habits behind · 2 to do today"
+     * while Habits, one tap away, said "3 of 8 done today" with five unticked, so "2 to do today" read as all that was
+     * left. The page now leads with Habits' own count, worked out by [HabitBoardRules.board] from this same view, then
+     * how many of the rest are behind: "3 of 8 done today · 3 behind", "All 8 done today", "1 of 1 done today". Null
+     * with no habits (the page's add hint shows). The brief keeps [paceLine].
+     */
+    val pageLine: String? get() {
+        if (habits.isEmpty()) return null
+        val board = HabitBoardRules.board(this)
+        val today = board.days.lastOrNull()
+        if (today != null && today.total > 1 && today.done == today.total) return "All ${today.total} done today"
+        val left = habits.count { !it.doneToday && it.pace == HabitPace.BEHIND }
+        return board.doneLine + if (left > 0) " · $left behind" else ""
+    }
+
     /** The habits with each booked one's week line from [sessions]. */
     fun withSessions(sessions: SessionsView): GoalsView =
         if (sessions.lines.isEmpty()) this else copy(habits = habits.map { h -> sessions.lines[h.id]?.let { h.copy(sessionLine = it) } ?: h })

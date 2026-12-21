@@ -207,7 +207,8 @@ fun GoalsRoute(core: MekaCore) {
             }
         }
         item(key = "pace") {
-            val line = view.paceLine
+            // Walk-through 2026-12-20 A4: Habits' own count first ("3 of 8 done today · 3 behind"), so the two agree.
+            val line = view.pageLine
             Text(
                 line ?: "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.",
                 style = MekaType.itemMeta,

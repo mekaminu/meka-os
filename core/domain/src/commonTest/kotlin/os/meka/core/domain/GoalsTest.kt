@@ -70,6 +70,8 @@ class GoalsTest {
         val run = g.addHabit("Run", perWeek = 3)
         assertEquals(HabitPace.ON_TRACK, habit(run).pace)
         assertEquals("1 habit to do today · 1 more this week", g.view(d.tasks.all()).paceLine)
+        // Walk-through 2026-12-20 A4: never "1 to do today" over two open circles on Habits; the page says Habits' count.
+        assertEquals("0 of 2 done today", g.view(d.tasks.all()).pageLine)
         g.setHabitDone(h, true)
         // Nothing due today: the week's open one alone isn't a to-do.
         assertEquals("All habits on track", g.view(d.tasks.all()).paceLine)
@@ -256,6 +258,12 @@ class GoalsTest {
         val v = g.view(d.tasks.all())
         assertEquals(listOf(late, ok), v.habits.map { it.id })
         assertEquals("1 habit behind", v.paceLine)
+        // Walk-through 2026-12-20 A4: the Goals page leads with Habits' own count, then how many are behind.
+        assertEquals("1 of 2 done today", HabitBoardRules.board(v).doneLine)
+        assertEquals("1 of 2 done today · 1 behind", v.pageLine)
+        g.setHabitDone(late, true)
+        assertEquals("All 2 done today", g.view(d.tasks.all()).pageLine)
+        g.setHabitDone(late, false)
         assertEquals(listOf(PlannerHabit(late, "Journal", 15, HabitTiming.ANYTIME, behind = true)), g.plannerHabits())
     }
 
