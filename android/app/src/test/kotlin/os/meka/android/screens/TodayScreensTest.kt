@@ -596,10 +596,13 @@ class TodayScreensTest {
             listOf("Open Setup", "Not today").forEach { link ->
                 val m = hasText(link) and androidx.compose.ui.test.hasClickAction()
                 ScreenShots.assertTallTarget(compose, name, m)
-                val words = compose.onAllNodes(hasText(SETUP_LABEL), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-                    ?: return fail("$name: no setup card")
-                val target = compose.onAllNodes(m).fetchSemanticsNodes().first().boundsInRoot
-                if (target.top < words.bottom) fail("$name: $link's target reaches over the card's label")
+                // Week 9 A5: only what the column places (a settled column's glides can leave a copy composed but unplaced).
+                val target = compose.onAllNodes(m).fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced }?.boundsInRoot
+                    ?: return fail("$name: no $link placed")
+                val words = compose.onAllNodes(hasText(SETUP_LABEL), useUnmergedTree = true).fetchSemanticsNodes()
+                    .filter { it.layoutInfo.isPlaced && it.boundsInRoot.top <= target.top }.maxByOrNull { it.boundsInRoot.top }?.boundsInRoot
+                    ?: return fail("$name: no setup card label over $link")
+                if (target.top < words.bottom) fail("$name: $link's target (top ${target.top}) reaches over the card's label (bottom ${words.bottom})")
             }
         }
     }
