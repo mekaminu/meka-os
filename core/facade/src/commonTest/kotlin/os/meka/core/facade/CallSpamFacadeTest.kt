@@ -352,7 +352,7 @@ class CallSpamFacadeTest {
         val view = c.blockedCallers.value
         assertEquals(listOf("01632 960000", "01632 960691"), view.stopped.map { it.number })
         val police = view.stopped.single { it.number == "01632 960691" }
-        assertEquals("2 calls stopped · last today 10:01", police.line)
+        assertEquals("Rang twice · both stopped · last today 10:01", police.line)
         assertEquals("Blocked today · Scam call claiming to be the police", police.why)
         assertTrue(police.blocked)
         assertEquals("2 numbers in the last 30 days", view.stoppedLine)

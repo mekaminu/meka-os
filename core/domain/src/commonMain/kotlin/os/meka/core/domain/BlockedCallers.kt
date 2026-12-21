@@ -56,7 +56,7 @@ object BlockedCallerFields {
 data class StoppedCallerRow(
     val key: String,
     val number: String,
-    /** "3 calls stopped · last today 14:02" */
+    /** "Rang 3 times · all stopped · last today 14:02" ([StoppedCallRules.line]). */
     val line: String,
     /** "Blocked Fri 9 Oct · Failed the network's caller check" or [StoppedCallRules.UNBLOCKED_LINE]. */
     val why: String,
@@ -396,18 +396,26 @@ object StoppedCallRules {
     const val BLOCK_AGAIN_LABEL = "Block again"
     const val UNBLOCKED_LINE = "Unblocked · their calls ring again"
 
-    /** "1 call stopped · today 14:02", "3 calls stopped · last Fri 9 Oct 14:02". */
+    /**
+     * One number's card: "Rang once · stopped today 14:02", "Rang twice · both stopped · last today 17:16",
+     * "Rang 3 times · all stopped · last Fri 9 Oct 14:02". Walk-through week 9, A2: "2 calls stopped" on the one row
+     * under Blocked calls read as two calls with one shown; the line now says it was this number ringing that often.
+     */
     fun line(count: Long, lastAtMs: Long, nowMs: Long, cal: LocalCalendar): String {
         val label = SearchRules.dayLabel(cal.epochDayOf(lastAtMs), cal.epochDayOf(nowMs))
         val day = if (label == "Today" || label == "Yesterday") label.lowercase() else label
         val m = cal.minuteOfDay(lastAtMs)
         val time = "${(m / 60).toString().padStart(2, '0')}:${(m % 60).toString().padStart(2, '0')}"
-        return if (count <= 1) "1 call stopped · $day $time" else "$count calls stopped · last $day $time"
+        return when {
+            count <= 1 -> "Rang once · stopped $day $time"
+            count == 2L -> "Rang twice · both stopped · last $day $time"
+            else -> "Rang $count times · all stopped · last $day $time"
+        }
     }
 
     /**
      * "2 numbers in the last 30 days"; null when nothing was stopped. Walk-through week 6, A17: how many calls is each
-     * number's card's to say ("3 calls stopped · last today 14:02"), so the section only says how many numbers and
+     * number's card's to say ("Rang 3 times · all stopped · last today 14:02"), so the section only says how many numbers and
      * over what time, never a third count of the same calls.
      */
     fun summary(rows: List<StoppedCallerRow>): String? {

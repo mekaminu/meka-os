@@ -124,8 +124,9 @@ class SpamProtectionTest {
     @Test
     fun blockedCallsLinesCountTheStoppedCalls() {
         val t = 1_791_622_800_000L // Sat 10 Oct 2026, 09:00 UTC
-        assertEquals("1 call stopped · today 09:00", StoppedCallRules.line(1, t, t + 60_000, LocalCalendar.UTC))
-        assertEquals("3 calls stopped · last yesterday 09:00", StoppedCallRules.line(3, t, t + 86_400_000L, LocalCalendar.UTC))
+        assertEquals("Rang once · stopped today 09:00", StoppedCallRules.line(1, t, t + 60_000, LocalCalendar.UTC))
+        assertEquals("Rang twice · both stopped · last today 09:00", StoppedCallRules.line(2, t, t + 60_000, LocalCalendar.UTC))
+        assertEquals("Rang 3 times · all stopped · last yesterday 09:00", StoppedCallRules.line(3, t, t + 86_400_000L, LocalCalendar.UTC))
         assertNull(StoppedCallRules.summary(emptyList()))
         val row = StoppedCallerRow("tel:+441632960691", "01632 960691", "", "", true, t, 1)
         // Walk-through week 6, A17: the section counts numbers only; each card counts its calls.

@@ -72,7 +72,7 @@ import kotlin.test.fail
  * nonsense, cut lines, broken words, split dates, times and numbers, and lines leaving a word alone. "Works by hand":
  * Talk over's Turn off changes its line (slice 28), Activity's filter chip narrows the days and Undo takes a change back.
  * Slice 28: "add book the boiler service on friday" is a task on Friday (not Reading's), and the blocked number's two
- * calls, a minute apart, read "2 calls stopped".
+ * calls, a minute apart, read "Rang twice · both stopped" on its card (week 9, A2).
  * Invented data only (rule 13).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -315,7 +315,12 @@ class TalkActivityScreensTest {
                 // title leaves them to Blocked calls, and its line counts the number only.
                 ScreenShots.assertShows(compose, name, ActivityRules.weekLineWithoutStopped(v.weekLine))
                 val counted = ScreenShots.texts(compose).count { DateGlue.plain(it).contains("calls stopped") }
-                if (counted != 1) fail("$name: the stopped calls are counted $counted times, not once on the card")
+                if (counted != 0) fail("$name: the stopped calls are counted $counted more times than on the card")
+                // Week 9, A2: "2 calls stopped" on the one row read as two calls with one shown; the card says the one
+                // number rang twice and both were stopped.
+                if (ScreenShots.texts(compose).none { DateGlue.plain(it).contains("Rang twice · both stopped") }) {
+                    fail("$name: the blocked number's card doesn't say it rang twice")
+                }
                 ScreenShots.assertShows(compose, name, "1 number in the last 30 days")
                 // Walk-through 2026-11-15 A20: Undo and Unblock were bare text links about 24 dp tall to hit.
                 ScreenShots.assertTallTarget(compose, name, hasText("Undo") and hasClickAction())
