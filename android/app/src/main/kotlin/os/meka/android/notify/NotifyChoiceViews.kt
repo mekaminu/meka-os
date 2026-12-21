@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import os.meka.android.ask.litGold
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.lightCardEdge
@@ -122,6 +122,9 @@ internal fun NotifyChoiceSaidRow(row: NotifyChoiceRow, said: String?, modifier: 
     }
 }
 
+/** A stacked choice row's value line, laid at its dots (week 9, A5), for the screen tests. */
+const val NOTIFY_CHOICE_VALUE_TAG = "notify-choice-value"
+
 /** The lines inside a choice row's card, under its title (week 8, A13), for the screen tests. */
 const val NOTIFY_CHOICE_UNDER_TAG = "notify-choice-under"
 
@@ -142,7 +145,11 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
             // and what's written reads under it.
             Column(Modifier.weight(1f)) {
                 EasedText(row.title, style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
-                Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu
+                // 09:0…" on the cover. What's written now wraps at its dots, each part whole and the dot dropped at the
+                // break ("Mon–Wed, Fri · 09:00–17:30" over "Thu 09:00–15:30"), never cut with "…".
+                DotListText(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary,
+                    glue = LoneWordGlue::partHeld, spoken = false, textModifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
             }
         } else {
             // Found and fixing week 8, A7 (g10 6): the title is laid for its width, so a hold never leaves its first word alone

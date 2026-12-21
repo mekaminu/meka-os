@@ -56,6 +56,8 @@ import os.meka.core.domain.DiscordChannel
 import os.meka.core.domain.DiscordChoiceRules
 import os.meka.core.domain.DiscordRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_VALUE_TAG
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import os.meka.android.work.WORK_HOURS_ROW_TAG
@@ -190,6 +192,7 @@ class WorkScreensTest {
             if (w.schedule.enabled) HOURS_ON_LINE else HOURS_OFF_LINE,
         )
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(w.line))
+        assertHoursValueWhole(name, w.schedule)
         ScreenShots.assertNoLoneWords(compose, name, lines + callLine)
         ScreenShots.assertNoDotStartingALine(compose, name, lines + callLine)
         ScreenShots.assertEachOneLine(compose, name, listOf("Stop work now", "Start work now"))
@@ -350,6 +353,39 @@ class WorkScreensTest {
             }
         }
         return core
+    }
+
+    /**
+     * Found and fixing week 9, A5 (g13 2): "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu 09:0…" on the cover.
+     * The hours row's value is drawn whole: never cut with "…", and every drawn line holds only whole " · " parts.
+     */
+    private fun assertHoursValueWhole(name: String, schedule: os.meka.core.domain.WorkSchedule) {
+        val value = os.meka.core.domain.WorkPageGold.hoursRow(schedule).value
+        val parts = value.split(" · ").toSet()
+        var seen = 0
+        fun walk(n: androidx.compose.ui.semantics.SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            if (n.config.getOrNull(SemanticsProperties.TestTag) == NOTIFY_CHOICE_VALUE_TAG && text != null &&
+                os.meka.core.domain.DotBreak.plain(text) == value
+            ) {
+                seen++
+                val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+                val r = results.firstOrNull() ?: fail("$name: the hours value has no layout")
+                if (r.isLineEllipsized(r.lineCount - 1)) fail("$name: the hours value \"$value\" is cut with \u2026")
+                for (line in 0 until r.lineCount) {
+                    val drawn = os.meka.core.domain.DateGlue.plain(text.substring(r.getLineStart(line), r.getLineEnd(line))).trim()
+                    for (piece in drawn.split(" · ").map { it.trim().trimEnd('·').trim() }.filter { it.isNotEmpty() }) {
+                        if (parts.none { it.equals(piece, ignoreCase = true) }) {
+                            fail("$name: the hours value breaks inside a part: \"$piece\" on a line of \"$value\"")
+                        }
+                    }
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        if (seen == 0) fail("$name: no hours value \"$value\" drawn on its own line")
     }
 
     /**

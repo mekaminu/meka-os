@@ -676,8 +676,9 @@ struct WorkSheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                        Text(row.value).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                            .lineLimit(1).contentTransition(.opacity)
+                        // Found and fixing week 9, A5 (g13 2): a short day's hours wrap between whole parts, never "Thu 09:0…".
+                        Text(LoneWordGlue.shared.partHeld(line: row.value)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
                     }
                     Spacer()
                     Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textSecondary)

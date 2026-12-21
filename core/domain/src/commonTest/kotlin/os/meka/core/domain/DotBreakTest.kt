@@ -168,6 +168,20 @@ class DotBreakTest {
         assertEquals(expired, DotBreak.plain(DotBreak.laid(expired, { laidLines(it, 30).size }, kept)))
     }
 
+    @Test fun workModesHoursRowBreaksAtItsDotNeverMidTime() {
+        // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu 09:0…"
+        // on the cover. Laid at its dots with each part held, the short Thursday goes down whole on its own line.
+        val s = WorkSchedule(setOf(1, 2, 3, 4, 5), 540, 1050, dayHours = mapOf(4 to DayHours(540, 930)))
+        val value = WorkPageGold.hoursRow(s).value
+        assertEquals("Mon–Wed, Fri · 09:00–17:30 · Thu 09:00–15:30", value)
+        val held: (String) -> String = LoneWordGlue::partHeld
+        val got = laidLines(DotBreak.laid(value, { laidLines(it, 34).size }, held), 34).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf("Mon–Wed, Fri · 09:00–17:30", "Thu 09:00–15:30"), got)
+        assertEquals(value, DotBreak.plain(DotBreak.laid(value, { laidLines(it, 34).size }, held)))
+        // Where it fits it is left on one line.
+        assertEquals(1, laidLines(DotBreak.laid(value, { laidLines(it, 60).size }, held), 60).size)
+    }
+
     @Test fun theFoldedBoardsHintBreaksAtItsDot() {
         // Walk-through 2026-11-22, A22 (g3b 13): the folded Week board's "Tap a task to move it to another day · hold its ≡
         // / to reorder" now breaks at its dot.
