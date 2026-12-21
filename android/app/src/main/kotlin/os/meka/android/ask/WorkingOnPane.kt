@@ -529,7 +529,7 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = fa
             os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.textPrimary, glue = LoneWordGlue::kept,
                 modifier = Modifier.testTag("working-on-need"))
         }
-        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.s), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             LeadPill(c.errand.openLabel, gold, spoken = "${c.errand.openLabel}: ${c.title}",
                 modifier = Modifier.testTag("working-on-open"), onClick = onOpen)
             onTurnOff?.let { turnOff ->
