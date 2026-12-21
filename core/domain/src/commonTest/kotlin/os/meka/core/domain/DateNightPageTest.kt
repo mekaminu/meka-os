@@ -46,8 +46,23 @@ class DateNightPageTest {
         assertEquals(DateNightPageRules.BOOKED, p.tiles[1].number)
         val night = DateNightPageRules.night(v, p.cards.first().rows[0].key)!!
         assertTrue(night.booked)
-        assertEquals(DateNightPageRules.NOT_BOOKED, DateNightPageRules.bookLabel(night))
+        assertEquals(DateNightPageRules.UNMARK_BOOKED, DateNightPageRules.bookLabel(night))
         assertEquals(DateNightRules.SKIP_LABEL, DateNightPageRules.skipLabel(night))
+        assertEquals("19:00 · kept clear · booked", DateNightPageRules.sheetLine(night))
+    }
+
+    @Test
+    fun anUnbookedNightsSheetSaysSoAndItsButtonSaysWhatATapDoes() {
+        // Walk-through 2026-12-20 A2 (g21 2): "Booked" as a filled pill on a night that isn't booked read as its state.
+        val v = view()
+        val night = DateNightPageRules.night(v, DateNightPageRules.nightKey(friday))!!
+        assertFalse(night.booked)
+        assertEquals("Mark as booked", DateNightPageRules.bookLabel(night))
+        assertTrue(DateNightGold.bookIsGold(night))
+        assertEquals("19:00 · kept clear · not booked yet", DateNightPageRules.sheetLine(night))
+        assertTrue(DateNightPageRules.bookLabel(night) != DateNightPageRules.BOOKED)
+        val skipped = DateNightPageRules.night(v, DateNightPageRules.nightKey(d(12, 4)))!!
+        assertEquals(skipped.line, DateNightPageRules.sheetLine(skipped))
     }
 
     @Test

@@ -7,7 +7,7 @@ package os.meka.core.domain
  * starts, in the sheet, never chips on the page), three numbers (how soon the next one is, whether it's booked, the
  * time and its weekday), then **Coming up** (the next four nights: the day, its line, Booked / To book / Skipped or how
  * far off on the right; always there, saying how to start while it's off) and, while on, **The evening** (one row that
- * opens the same chooser with Turn off). A night's row opens its sheet with Booked (or Not booked yet), Skip this one
+ * opens the same chooser with Turn off). A night's row opens its sheet with Mark as booked (or Mark as not booked), Skip this one
  * or Keep it. Built from the [DateNightView] both apps already have; nothing new is read or sent. Non-AI, pure.
  */
 object DateNightPageRules {
@@ -28,8 +28,14 @@ object DateNightPageRules {
     const val SKIPPED = "Skipped"
     /** A skipped night's line. */
     const val FREE = "Free to plan"
-    /** The sheet's button that takes Booked back. */
-    const val NOT_BOOKED = "Not booked yet"
+    /**
+     * Walk-through 2026-12-20 A2 (g21 2): a night's sheet showed "Booked" as a filled gold pill on a night that isn't
+     * booked, so it read as the night's state. The sheet now says the state in its line ([sheetLine]) and its button
+     * says what a tap does: [MARK_BOOKED] until it's booked, then [UNMARK_BOOKED].
+     */
+    const val NOT_BOOKED = "not booked yet"
+    const val MARK_BOOKED = "Mark as booked"
+    const val UNMARK_BOOKED = "Mark as not booked"
     /** The evening row's right. */
     const val CHANGE = "Change"
     /** The chooser's three rows. */
@@ -124,11 +130,17 @@ object DateNightPageRules {
     fun night(view: DateNightView, key: String): DateNightRow? =
         key.takeIf { it.startsWith("night:") }?.removePrefix("night:")?.toLongOrNull()?.let { d -> view.nights.firstOrNull { it.day == d } }
 
-    /** Whether the night's sheet offers Booked / Not booked yet (a kept night only: a skipped one is free to plan). */
+    /** Whether the night's sheet offers Mark as booked / Mark as not booked (a kept night only: a skipped one is free to plan). */
     fun canBook(r: DateNightRow): Boolean = !r.skipped
 
-    /** The sheet's book button: "Booked" to mark it, [NOT_BOOKED] to take that back. */
-    fun bookLabel(r: DateNightRow): String = if (r.booked) NOT_BOOKED else BOOKED
+    /** The sheet's book button, an action: [MARK_BOOKED] to mark it, [UNMARK_BOOKED] to take that back. */
+    fun bookLabel(r: DateNightRow): String = if (r.booked) UNMARK_BOOKED else MARK_BOOKED
+
+    /**
+     * The sheet's line, saying the night's state: "19:00 · kept clear · booked", "19:00 · kept clear · not booked yet",
+     * or a skipped night's own line.
+     */
+    fun sheetLine(r: DateNightRow): String = if (r.skipped || r.booked) r.line else "${r.line} · $NOT_BOOKED"
 
     /** The sheet's skip button. */
     fun skipLabel(r: DateNightRow): String = if (r.skipped) DateNightRules.KEEP_LABEL else DateNightRules.SKIP_LABEL

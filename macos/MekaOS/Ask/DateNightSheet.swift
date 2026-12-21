@@ -5,8 +5,8 @@ import SwiftUI
 /// docs/design/look/LifePage.dc.html), like the Fold's DateNightPane: the title with its ⓘ, one gold + Add (The
 /// evening: the weekday, the start time and which of the next two weeks it starts, as chips in its form), three numbers
 /// (how soon the next one is, whether it's booked, the time), then Coming up (the next four nights) and The evening (its
-/// row opens the same chooser with Turn off). A night's row opens in place with ‹ Date night back: the gold Booked (or
-/// Not booked yet) and Skip this one / Keep it. The planner and Gym bookings keep each evening clear; Needs you asks a
+/// row opens the same chooser with Turn off). A night's row opens in place with ‹ Date night back: the gold Mark as booked (or
+/// Mark as not booked) and Skip this one / Keep it. The planner and Gym bookings keep each evening clear; Needs you asks a
 /// week before. Only Ints, an Int64 and a Bool cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; the chooser and the ⓘ unfold on the expand spring; a
@@ -99,7 +99,7 @@ struct DateNightSheet: View {
         .onDisappear { model.forgetDateNightSaid() }
     }
 
-    /// An open night: its line, Booked (or Not booked yet) and Skip this one / Keep it.
+    /// An open night: its line with its state, Mark as booked (or Mark as not booked) and Skip this one / Keep it.
     @ViewBuilder
     private func nightDetail(_ key: String, _ v: DateNightView) -> some View {
         let rules = DateNightPageRules.shared
@@ -110,10 +110,11 @@ struct DateNightSheet: View {
                 let booked = night.booked
                 let skipped = night.skipped
                 Text(label).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
-                Text(night.line).font(MekaType.body)
+                let line = rules.sheetLine(r: night)
+                Text(line).font(MekaType.body)
                     .foregroundStyle(skipped ? palette.textTertiary : palette.textPrimary)
                     .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: night.line)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
                 HStack(spacing: MekaSpace.xs) {
                     if rules.canBook(r: night) {
                         let bookLabel = rules.bookLabel(r: night)

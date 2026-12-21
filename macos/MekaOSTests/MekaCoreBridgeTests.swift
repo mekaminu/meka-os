@@ -3506,6 +3506,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(page.blank(view: v))
         // Week 8, A15: Booked leads a night until it's booked; the evening's picks and Turn off are in ink.
         XCTAssertTrue(try DateNightGold.shared.bookIsGold(r: XCTUnwrap(v.nights.first)))
+        // Week 9, A2: the button says what a tap does, the line says the night isn't booked yet.
+        XCTAssertEqual(try page.bookLabel(r: XCTUnwrap(v.nights.first)), "Mark as booked")
+        XCTAssertEqual(try page.sheetLine(r: XCTUnwrap(v.nights.first)), "19:00 · kept clear · not booked yet")
         XCTAssertFalse(DateNightGold.shared.CHOICE_IS_GOLD || DateNightGold.shared.OFF_IS_GOLD || DateNightGold.shared.CLOSE_IS_GOLD)
     }
 

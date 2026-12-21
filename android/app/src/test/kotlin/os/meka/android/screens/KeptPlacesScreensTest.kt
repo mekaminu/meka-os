@@ -530,7 +530,7 @@ class KeptPlacesScreensTest {
 
     /**
      * Works by hand, Date night (the page shape, slice 11): every button a 48 dp touch; a night's row opens its sheet,
-     * Booked books it and Not booked yet takes that back, Skip this one skips it and Keep it keeps it again; + Add → The
+     * Mark as booked books it and Mark as not booked takes that back, Skip this one skips it and Keep it keeps it again; + Add → The
      * evening's sheet moves the start with a time chip, the evening with a weekday chip, the first night with the other
      * First night chip, and Turn off turns it off.
      */
@@ -550,19 +550,21 @@ class KeptPlacesScreensTest {
         tap(p, name, night.label, hasText(night.label) and !rowSheet)
         until { shows(hasContentDescription("Skip ${night.label}")) }
         assertTouchTargets(name)
-        // Week 8, A15: Booked leads a night's sheet until it's booked; Skip this one and Close are in ink.
+        // Week 8, A15: Mark as booked leads a night's sheet until it's booked; Skip this one and Close are in ink.
+        // Week 9, A2: the line says it isn't booked yet, never a "Booked" pill on an unbooked night.
+        until { shows(hasText(DateNightPageRules.sheetLine(night)) and rowSheet) }
         val close = hasText("Close") and rowSheet
-        assertGold("$name, a night's sheet", hasContentDescription("${DateNightPageRules.BOOKED}, ${night.label}"),
+        assertGold("$name, a night's sheet", hasContentDescription("${DateNightPageRules.MARK_BOOKED}, ${night.label}"),
             inInk = listOf(hasContentDescription("Skip ${night.label}"), close))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-night-sheet"))
-        tap(p, name, DateNightPageRules.BOOKED, hasContentDescription("${DateNightPageRules.BOOKED}, ${night.label}"))
+        tap(p, name, DateNightPageRules.MARK_BOOKED, hasContentDescription("${DateNightPageRules.MARK_BOOKED}, ${night.label}"))
         until { cur()?.booked == true }
-        if (cur()?.booked != true) fail("$name: Booked didn't book ${night.label}")
-        until { shows(hasContentDescription("${DateNightPageRules.NOT_BOOKED}, ${night.label}")) }
+        if (cur()?.booked != true) fail("$name: Mark as booked didn't book ${night.label}")
+        until { shows(hasContentDescription("${DateNightPageRules.UNMARK_BOOKED}, ${night.label}")) }
         assertGold("$name, a booked night's sheet", null, inInk = listOf(hasContentDescription("Skip ${night.label}"), close))
-        tap(p, name, DateNightPageRules.NOT_BOOKED, hasContentDescription("${DateNightPageRules.NOT_BOOKED}, ${night.label}"))
+        tap(p, name, DateNightPageRules.UNMARK_BOOKED, hasContentDescription("${DateNightPageRules.UNMARK_BOOKED}, ${night.label}"))
         until { cur()?.booked == false }
-        if (cur()?.booked != false) fail("$name: Not booked yet left ${night.label} booked")
+        if (cur()?.booked != false) fail("$name: Mark as not booked left ${night.label} booked")
         tap(p, name, DateNightRules.SKIP_LABEL, hasContentDescription("Skip ${night.label}"))
         until { cur()?.skipped == true }
         if (cur()?.skipped != true) fail("$name: Skip this one didn't skip ${night.label}")

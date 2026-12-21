@@ -6,7 +6,7 @@ package os.meka.core.domain
  * them, and beside the gold + Add the page's own Close was gold too. The page keeps gold for **+ Add** (or, while date
  * night is off, its empty card's one button).
  *
- * A night's sheet leads with **Booked**, until it is. The evening's sheet has nothing that leads: each pick saves as it is
+ * A night's sheet leads with **Mark as booked**, until it is. The evening's sheet has nothing that leads: each pick saves as it is
  * tapped, so the picks, Turn off (a whole outlined pill) and Close are in ink. Both apps draw from here.
  */
 object DateNightGold {
@@ -18,6 +18,6 @@ object DateNightGold {
     /** A night's sheet: Skip this one, or Keep it. */
     const val SKIP_IS_GOLD = false
 
-    /** A night's sheet: Booked leads until the night is booked (then Not booked yet is a quiet pill). */
+    /** A night's sheet: Mark as booked leads until the night is booked (then Mark as not booked is a quiet pill). */
     fun bookIsGold(r: DateNightRow): Boolean = DateNightPageRules.canBook(r) && !r.booked
 }

@@ -66,7 +66,7 @@ const val DATE_NIGHT_EVENING_SHEET_TAG = "date-night-evening-sheet"
  * `docs/design/look/LifePage.dc.html`): the title with its ⓘ, one gold + Add (The evening: the weekday, the start time
  * and which of the next two weeks it starts, as chips in its sheet), three numbers (how soon the next one is, whether
  * it's booked, the time), then Coming up (the next four nights) and The evening (its row opens the same chooser with
- * Turn off). A night's row opens its sheet: the gold Booked (or Not booked yet) and Skip this one / Keep it. The
+ * Turn off). A night's row opens its sheet: the gold Mark as booked (or Mark as not booked) and Skip this one / Keep it. The
  * planner and Gym bookings keep each night's evening clear; Needs you asks a week before. Navilife books nothing.
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
@@ -160,14 +160,14 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                 scope.launch { runCatching { core.dateNightOff() } }
             }
         }
-        // A night's sheet: its line, Booked (or Not booked yet) and Skip this one / Keep it.
+        // A night's sheet: its line with its state, Mark as booked (or Mark as not booked) and Skip this one / Keep it.
         val openKey = rowKey
         val night = openKey?.let { DateNightPageRules.night(v, it) }
         LifeSheet(openKey != null, night?.label ?: DateNightPageRules.TITLE, DATE_NIGHT_ROW_SHEET_TAG, closeIsGold = DateNightGold.CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (night == null) {
                 if (openKey != null) Text(DateNightPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
-                Crossfade(night.line, animationSpec = MekaMotion.appear(reduced), label = "night-line") { l ->
+                Crossfade(DateNightPageRules.sheetLine(night), animationSpec = MekaMotion.appear(reduced), label = "night-line") { l ->
                     Text(l, style = MekaType.body, color = if (night.skipped) Meka.colors.textTertiary else Meka.colors.textPrimary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {

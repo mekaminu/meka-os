@@ -6929,7 +6929,7 @@ final class CoreModel {
     /// The sheet closed: its line goes with it.
     func forgetDateNightSaid() { dateNightSaid = nil }
 
-    /// Booked (or Not booked yet) on a night's row in Ask → Date night (the page shape, slice 11): an Int64 and a Bool
+    /// Mark as booked (or Mark as not booked) on a night's row in Ask → Date night (the page shape, slice 11): an Int64 and a Bool
     /// cross, a String comes back. Navilife books nothing; it only stops Needs you asking.
     func markDateNightBooked(day: Int64, booked: Bool) {
         guard let core else { return }
