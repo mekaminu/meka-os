@@ -622,7 +622,9 @@ class StudyScreensTest {
             assertTrue(nodes.isNotEmpty(), "cover-dark-this-week: \"$title\" isn't on screen")
             nodes.forEach { n ->
                 val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+                val action: ((MutableList<androidx.compose.ui.text.TextLayoutResult>) -> Boolean)? =
+                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action
+                action?.invoke(laid)
                 laid.firstOrNull()?.let { assertEquals(1, it.lineCount, "cover-dark-this-week: \"$title\" takes ${it.lineCount} lines") }
             }
         }
