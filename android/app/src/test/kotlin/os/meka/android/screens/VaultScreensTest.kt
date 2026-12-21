@@ -231,8 +231,8 @@ class VaultScreensTest {
     private fun yourDataHelpByHand(name: String) {
         val info = compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction(), useUnmergedTree = true)
         if (info.fetchSemanticsNodes().size != 1) fail("$name: no ⓘ by Your data's title")
-        val words = LifePageRules.shown(YourDataPageRules.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE))
-        fun open() = compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        val words = YourDataPageRules.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE)
+        fun open() = compose.onAllNodes(ScreenShots.plainText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         info[0].performSemanticsAction(SemanticsActions.OnClick)
         until { open() }
         if (!open()) fail("$name: the ⓘ doesn't unfold the help")
@@ -262,11 +262,11 @@ class VaultScreensTest {
         if (info.fetchSemanticsNodes().size != 1) fail("$name: no ⓘ by the Vault's title")
         info[0].performSemanticsAction(SemanticsActions.OnClick)
         until { false }
-        val words = LifePageRules.shown(VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE))
-        if (compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the ⓘ doesn't unfold the Vault's help")
+        val words = VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE)
+        if (compose.onAllNodes(ScreenShots.plainText(words), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the ⓘ doesn't unfold the Vault's help")
         info[0].performSemanticsAction(SemanticsActions.OnClick)
         until { false }
-        if (compose.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the ⓘ's help stayed open")
+        if (compose.onAllNodes(ScreenShots.plainText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the ⓘ's help stayed open")
     }
 
     /**

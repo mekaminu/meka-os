@@ -403,7 +403,7 @@ class TomorrowScreensTest {
 
     private val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
 
-    private fun helpOpen() = compose.onAllNodes(hasText(LifePageRules.shown(TomorrowPageRules.info(mac = false))), useUnmergedTree = true)
+    private fun helpOpen() = compose.onAllNodes(ScreenShots.plainText(TomorrowPageRules.info(mac = false)), useUnmergedTree = true)
         .fetchSemanticsNodes().isNotEmpty()
 
     /** Week 8, A15: an empty tomorrow, its ⓘ, then + Add by hand: the task lands on tomorrow and Undo takes it away. */

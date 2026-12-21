@@ -99,7 +99,7 @@ class LifeTitleInfoTargetTest {
                 "ⓘ x ${i.positionInRoot.x / d}..${(i.positionInRoot.x + i.size.width) / d} dp, " +
                 "Add x ${add.positionInRoot.x / d}..${(add.positionInRoot.x + add.size.width) / d} dp")
         }
-        compose.onNode(hasText(LifePageRules.shown(info), substring = true)).assertExists()
+        compose.onNode(ScreenShots.plainText(info, substring = true)).assertExists()
         tapAt(2f)
         if (state() != "Hidden") fail("a tap 2 dp inside the target's left edge didn't fold the words (state ${state()})")
     }

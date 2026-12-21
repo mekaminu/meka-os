@@ -302,4 +302,48 @@ class LifePageTest {
         assertEquals(TitleFit(19, 2), fits.last())
         assertEquals(listOf(TitleFit(19, 1), TitleFit(19, 2)), LifePageRules.titleFits(19, 19))
     }
+
+    /** Found and fixing week 9, A5 (g08 4): an ⓘ's help laid for its width never breaks early for a hold. */
+    @Test
+    fun helpLaidForItsWidthNeverBreaksEarlyForAHold() {
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ', '\n')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        fun laid(s: String, width: Int): List<String> {
+            val out = mutableListOf<String>()
+            var cur = ""
+            for (w in s.split(' ')) {
+                cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+            }
+            return out + cur
+        }
+        val study = StudyPageRules.PLAN_HELP
+        val calendars = CalendarsPageRules.info(anyEditable = false, onToday = true, phone = true, mac = false)
+        // Study's plan help: "Navilife works out the sessions a week / and suggests" left "and" room on the line above.
+        assertEquals("Navilife works out the sessions a week", laid(LifePageRules.shown(study), 43)[1].let(DateGlue::plain))
+        val studyLaid = laid(LifePageRules.laid(study, lines(43)), 43).map(DateGlue::plain)
+        assertEquals("Navilife works out the sessions a week and", studyLaid[1])
+        assertEquals("suggests lessons for them, in course order.", studyLaid[2])
+        // At every width, a paragraph at a time: the same words, never more lines than shown, never a word left alone.
+        for (text in listOf(study, calendars)) {
+            val paras = text.split(LifePageRules.PARAGRAPH)
+            for (w in 24..60) {
+                val got = LifePageRules.laid(text, lines(w)).split(LifePageRules.PARAGRAPH)
+                assertEquals(text, DateGlue.plain(got.joinToString(LifePageRules.PARAGRAPH)), "$w")
+                paras.zip(got).forEach { (p, g) ->
+                    val before = LifePageRules.shown(p)
+                    assertTrue(lines(w)(g) <= lines(w)(before), "$w: $g")
+                    val l = laid(g, w)
+                    if (l.size > 1 && DateGlue.plain(laid(before, w).last()).contains(' ')) assertTrue(DateGlue.plain(l.last()).contains(' '), "$w: $l")
+                }
+            }
+            // A width it fits whole reads as shown.
+            assertEquals(LifePageRules.shown(text), LifePageRules.laid(text, lines(10_000)))
+        }
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -46,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -228,11 +230,21 @@ internal fun LifePageInfo(info: String, infoOpen: Boolean, modifier: Modifier = 
         enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
         exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
     ) {
-        Text(
-            LifePageRules.shown(info), style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+        // Found and fixing week 9, A5 (g08 4): the words are laid for the width they are drawn at, a paragraph at a time,
+        // so a small word's hold never breaks a line early (Study's "… the sessions a week / and suggests").
+        BoxWithConstraints(
+            modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-        )
+        ) {
+            val measurer = rememberTextMeasurer()
+            val width = constraints.maxWidth
+            val style = MekaType.caption
+            val laid = remember(info, width, style) {
+                if (width == Constraints.Infinity) LifePageRules.shown(info)
+                else LifePageRules.laid(info) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }
+            }
+            Text(laid, style = style, color = Meka.colors.textSecondary, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 

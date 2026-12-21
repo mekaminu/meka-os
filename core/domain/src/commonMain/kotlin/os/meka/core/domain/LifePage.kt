@@ -178,6 +178,17 @@ object LifePageRules {
      */
     fun shown(text: String): String = text.split(PARAGRAPH).joinToString(PARAGRAPH) { LoneWordGlue.measured(it) }
 
+    /**
+     * Found and fixing week 9, A5 (g08 4, g20 8): an ⓘ's words laid for the width they are drawn at, a paragraph at a time.
+     * [shown] holds each small leading word to the next one, so Study's and Calendars' help broke early with a word's room
+     * left on the line above ("… suggests / lessons for them"); laid by [LoneWordGlue.filled], a hold lets go when the
+     * paragraph then lays differently on no more lines and its last line keeps two words. Durations and percentages stay
+     * whole as in [shown]. [lineCount] measures one paragraph at that width. Reads as [shown] where no hold costs room.
+     */
+    fun laid(text: String, lineCount: (String) -> Int): String = text.split(PARAGRAPH).joinToString(PARAGRAPH) {
+        LoneWordGlue.filled(LoneWordGlue.percentsHeld(DurationGlue.kept(it)), lineCount)
+    }
+
     /** The blank line between an ⓘ's paragraphs. */
     const val PARAGRAPH = "\n\n"
 
