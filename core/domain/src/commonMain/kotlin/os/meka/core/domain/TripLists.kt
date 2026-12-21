@@ -112,6 +112,12 @@ data class TripListGroup(
     val key: String, val name: String, val count: String, val allDone: Boolean, val rows: List<TripListRow>,
     /** Editing slice 4a: false for Other, which can't be renamed, moved or deleted. */
     val editable: Boolean = name != TripListRules.ADDED,
+    /**
+     * Walk-through 2026-12-20 A4 (g19 3): To pack's Documents group says what the Vault holds for the trip, the same
+     * count as Trips' travel documents ("3 in the Vault for this trip · all last the trip"), so its "1 of 4" reads as
+     * things to pack, not documents. Empty for every other group.
+     */
+    val note: String = "",
 )
 
 /** One tab: its groups (packing's carry [TripListRow.sub] = whose). */
@@ -792,6 +798,7 @@ object TripListRules {
     fun view(
         trip: TripItem, all: List<TripListItem>, today: Long, trips: List<TripItem> = emptyList(), about: AboutYou = AboutYou.EMPTY,
         templates: List<TripTemplate> = emptyList(), forecast: WeatherForecast = WeatherForecast.EMPTY,
+        docs: List<DocumentItem> = emptyList(),
     ): TripListsView {
         val items = all.filter { it.tripId == trip.id }
         val partnerLabel = firstName(about.partnerName) ?: TripWho.PARTNER.label
@@ -812,7 +819,8 @@ object TripListRules {
             countdownLit = today >= trip.startDay - 2 && today <= trip.endDay,
             bought = bought,
             packed = packed,
-            tabs = TripList.entries.map { tab(it, items, trip.startDay, trip.groups[it], partnerLabel) },
+            tabs = TripList.entries.map { tab(it, items, trip.startDay, trip.groups[it], partnerLabel) }
+                .map { t -> if (t.list == TripList.PACK) withVaultNote(t, TripDocRules.vaultNote(trip, docs, today)) else t },
             summary = summary,
             startFrom = options.firstOrNull(),
             going = goingChips(trip, about),
@@ -826,11 +834,19 @@ object TripListRules {
         )
     }
 
+    /** Walk-through 2026-12-20 A4: To pack's Documents group carries [note] (the Vault's count for the trip). */
+    private fun withVaultNote(tab: TripListTab, note: String): TripListTab =
+        if (note.isEmpty()) tab
+        else tab.copy(groups = tab.groups.map { g -> if (g.name.equals(DOCUMENTS_GROUP, ignoreCase = true)) g.copy(note = note) else g })
+
+    /** To pack's built-in group for passports, tickets and cards. */
+    const val DOCUMENTS_GROUP = "Documents"
+
     /** Every trip's lists, by trip, in the trips' order. */
     fun views(
         trips: List<TripItem>, items: List<TripListItem>, today: Long, about: AboutYou = AboutYou.EMPTY, templates: List<TripTemplate> = emptyList(),
-        forecast: WeatherForecast = WeatherForecast.EMPTY,
-    ): List<TripListsView> = trips.map { view(it, items, today, trips, about, templates, forecast) }
+        forecast: WeatherForecast = WeatherForecast.EMPTY, docs: List<DocumentItem> = emptyList(),
+    ): List<TripListsView> = trips.map { view(it, items, today, trips, about, templates, forecast, docs) }
 }
 
 /**

@@ -80,6 +80,9 @@ class TripListsScreensTest {
         context.useCoreForScreens(core)
         val tripId = runBlocking {
             core.tick()
+            // Walk-through 2026-12-20 A4 (g19 3): the Vault's documents, as Trips reads them, so To pack's Documents
+            // says the same count as Trips' travel documents ("1 of 4" sat beside Trips' "3" with nothing joining them).
+            ShotLife.VAULT_DOCUMENTS.forEach { check(!core.addDocument(it).refused) }
             check(!core.addTrip(ShotLife.NEXT_TRIP).refused)
             val id = core.tripsView.value.rows.single().id
             listOf(
@@ -90,6 +93,8 @@ class TripListsScreensTest {
             val pass = core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.first().id
             core.tickTripItem(pass, true)
             core.tick()
+            val docs = core.tripListsView.value.single().tab(TripList.PACK).groups.first { it.name == TripListRules.DOCUMENTS_GROUP }
+            assertEquals("3 in the Vault for this trip · all last the trip", docs.note, "To pack's Documents doesn't say Trips' count")
             id
         }
         return core to tripId

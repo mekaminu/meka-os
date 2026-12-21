@@ -643,14 +643,22 @@ struct TripListsPanel: View {
         let open = !folded.contains(g.key)
         let done = g.rows.filter { isDone($0) }.count
         let allDone = !g.rows.isEmpty && done == g.rows.count
+        let countWords: String = allDone ? "all done" : "\(done) of \(g.rows.count)"
+        let headLabel: String = g.note.isEmpty ? "\(g.name), \(countWords)" : "\(g.name), \(countWords), \(g.note)"
         Button {
             MekaHaptics.tick()
             if open { folded.insert(g.key) } else { folded.remove(g.key) }
         } label: {
             HStack(spacing: MekaSpace.xs) {
-                Text(g.name)
-                    .font(MekaType.upNextCardTitle)
-                    .foregroundStyle(palette.textPrimary)
+                // Walk-through 2026-12-20 A4: To pack's Documents says the Vault's count for the trip, as Trips does.
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(g.name)
+                        .font(MekaType.upNextCardTitle)
+                        .foregroundStyle(palette.textPrimary)
+                    if !g.note.isEmpty {
+                        Text(g.note).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    }
+                }
                 Spacer()
                 Text(g.rows.isEmpty ? TripGroupRules.shared.EMPTY : (allDone ? "All done" : "\(done) of \(g.rows.count)")).font(MekaType.caption)
                     .foregroundStyle(allDone ? palette.success : palette.textSecondary)
@@ -664,7 +672,7 @@ struct TripListsPanel: View {
         }
         .buttonStyle(MekaPressStyle())
         .padding(.vertical, MekaSpace.xs)
-        .accessibilityLabel("\(g.name), \(allDone ? "all done" : "\(done) of \(g.rows.count)")")
+        .accessibilityLabel(headLabel)
         // Slice 4b: drag a thing onto a group's head to move it there; drag a head onto another to take its place.
         .modifier(GroupHeadDrag(name: g.name, editable: g.editable))
         .dropDestination(for: String.self) { items, _ in

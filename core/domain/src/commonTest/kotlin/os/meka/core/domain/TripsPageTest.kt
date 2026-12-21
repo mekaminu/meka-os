@@ -113,7 +113,7 @@ class TripsPageTest {
         assertEquals(listOf("Hotel Arts", "Flight BA478", "Check out · Hotel Arts", "Flight BA479"), booked.map { it.name })
         assertEquals("", booked[0].whenText)
         assertEquals("07:40", booked[1].whenText)
-        val gh = p.cardAt(2).rows.first { it.name == "GHIC" }
+        val gh = p.cardAt(2).rows.first { it.name == "Your GHIC" }
         assertEquals(TripsPageRules.CHECK, gh.whenText)
         assertTrue(gh.lit)
     }

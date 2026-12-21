@@ -881,14 +881,20 @@ private fun GroupHead(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(glow)
             .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onMenu, onLongClickLabel = if (onMenu != null) "Change the group" else null)
             .semantics(mergeDescendants = true) {
-                contentDescription = "${g.name}, $count, " + if (open) "tap to fold" else "tap to open"
+                contentDescription = "${g.name}, $count, " + (if (g.note.isNotEmpty()) "${g.note}, " else "") + if (open) "tap to fold" else "tap to open"
                 if (lit) stateDescription = "Drop here"
             }
             .minTouch(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text(g.name, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+        // Walk-through 2026-12-20 A4: To pack's Documents says the Vault's count for the trip under its name, as Trips does.
+        Column(Modifier.weight(1f)) {
+            Text(g.name, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
+            if (g.note.isNotEmpty()) {
+                Text(g.note, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.testTag("trip-group-note-${g.name}"))
+            }
+        }
         Text(count, style = MekaType.caption, color = if (allDone) Meka.colors.success else Meka.colors.textSecondary)
         FoldChevron(open, Meka.colors.textSecondary)
         if (onMenu != null) {

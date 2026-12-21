@@ -15662,8 +15662,9 @@ class MekaCore(
         val tripTemplates = tripLists.templates()
         // Slice 3b: Obi's suggestions read the destination's forecast once the server has it.
         val tripSky = tripWeather.forecast()
-        _tripLists.value = timed("Trip lists") { viewMemo.keep("Trip lists", listOf(tripItems, tripListItems, todayDay, tripAbout, tripTemplates, tripSky)) {
-            os.meka.core.domain.TripListRules.views(tripItems, tripListItems, todayDay, tripAbout, tripTemplates, tripSky)
+        _tripLists.value = timed("Trip lists") { viewMemo.keep("Trip lists", listOf(tripItems, tripListItems, todayDay, tripAbout, tripTemplates, tripSky, docItems)) {
+            // Walk-through 2026-12-20 A4: To pack's Documents group says the Vault's count for the trip, as Trips does.
+            os.meka.core.domain.TripListRules.views(tripItems, tripListItems, todayDay, tripAbout, tripTemplates, tripSky, docItems)
         } }
         val studyCourses = study.courses()
         // Slice 2b: the lessons with today's suggestions (worked out with Today's lines above).

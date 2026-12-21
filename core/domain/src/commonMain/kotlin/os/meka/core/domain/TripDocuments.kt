@@ -83,9 +83,10 @@ object TripDocRules {
             .sortedWith(compareBy({ !it.second.second }, { order(it.first.kind) }, { it.first.title.lowercase() }))
             .map { (d, c) ->
                 val copy = d.file != null
+                val title = shownTitle(d.title)
                 TripDocRow(
-                    d.id, d.title, c.first, c.second, copy, d.file?.isPdf == true,
-                    "${d.title}. ${c.first}." + (if (copy) " Copy kept." else ""),
+                    d.id, title, c.first, c.second, copy, d.file?.isPdf == true,
+                    "$title. ${c.first}." + (if (copy) " Copy kept." else ""),
                 )
             }
         val count = if (rows.size == 1) "1 document for this trip" else "${rows.size} documents for this trip"
@@ -102,6 +103,40 @@ object TripDocRules {
             else -> "$copies with copies"
         }
         return TripDocs(rows, listOfNotNull(count, tail, copyPart).joinToString(" · "), summaryLit = toCheck > 0)
+    }
+
+    /**
+     * Walk-through 2026-12-20 A4 (g19 3): a document typed as only its kind ("Passport", "GHIC") is his own, so the
+     * trip's list says whose it is, "Your passport" beside "Alex passport", never a bare "Passport". Anything naming
+     * someone or something more stays as typed, as does a policy ("Travel insurance" may cover everyone).
+     */
+    fun shownTitle(title: String): String {
+        val t = title.trim()
+        if (!bareKind.matches(t)) return title
+        val acronym = t.length <= 4 && t.all { it.isUpperCase() }
+        return "Your " + if (acronym) t else t.lowercase()
+    }
+
+    private val bareKind = Regex(
+        """(?:passport|ghic|ehic|id\s+card|identity\s+card|health\s+card|driving\s+licen[cs]e|licen[cs]e)""", opt,
+    )
+
+    /**
+     * Walk-through 2026-12-20 A4 (g19 3): Trip lists' Documents group line, the same count as Trips' TRAVEL DOCUMENTS:
+     * "3 in the Vault for this trip · all last the trip", "… · 1 to check", "1 in the Vault for this trip · it lasts the
+     * trip". Empty once the trip is over or when the Vault holds none for it (Trips says how to add them).
+     */
+    fun vaultNote(trip: TripItem, docs: List<DocumentItem>, today: Long): String {
+        val view = forTrip(trip, docs, today) ?: return ""
+        if (view.isEmpty) return ""
+        val n = view.rows.size
+        val toCheck = view.rows.count { it.lit }
+        val tail = when {
+            toCheck > 0 -> "$toCheck to check"
+            n == 1 -> "it lasts the trip"
+            else -> "all last the trip"
+        }
+        return "$n in the Vault for this trip · $tail"
     }
 
     // ---- Ask and Talk ----
