@@ -626,6 +626,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/task-sheet/fold-dark-all-ticked.png](docs/screens/fold/task-sheet/fold-dark-all-ticked.png)
 - [fold/task-sheet/fold-dark-many.png](docs/screens/fold/task-sheet/fold-dark-many.png)
 - [fold/task-sheet/fold-dark-unfolded.png](docs/screens/fold/task-sheet/fold-dark-unfolded.png)
+- [fold/task-sheet/fold-light-all-ticked.png](docs/screens/fold/task-sheet/fold-light-all-ticked.png)
 - [fold/task-sheet/fold-light-many.png](docs/screens/fold/task-sheet/fold-light-many.png)
 - [fold/team/cover-dark-busy.png](docs/screens/fold/team/cover-dark-busy.png)
 - [fold/team/cover-dark-info.png](docs/screens/fold/team/cover-dark-info.png)
