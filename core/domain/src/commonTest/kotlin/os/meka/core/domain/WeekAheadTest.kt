@@ -86,8 +86,11 @@ class WeekAheadTest {
             listOf("Office 09:00–17:30", "Office 09:00–17:30", "Work from home 09:00–17:30", "Office 09:00–15:30", "Annual leave", null, null),
             v.days.map { it.dayLine },
         )
-        // Monday: the dentist, then lunch, in time order.
-        assertEquals(listOf("09:30 Dentist", "12:00 Team lunch"), v.days[0].lines.map { "${it.time} ${it.text}" })
+        // Monday: the dentist, then lunch, in time order; lunch is inside the office hours and says so, as Today and the
+        // Calendar do (walk-through 2026-12-20, A4, g10 2).
+        assertEquals(listOf("09:30 Dentist", "12:00 Team lunch · Clashes with work until 17:30"), v.days[0].lines.map { "${it.time} ${it.text}" })
+        assertEquals("Team lunch" to "Clashes with work until 17:30", v.days[0].lines[1].let { it.title to it.markLine })
+        assertTrue(v.days[0].lines[1].lit)
         // Tuesday: PE (no time) before the evening, which starts before he's home from the office (commute slice 3).
         assertEquals(listOf("Max: PE", "Parents' evening · Before you're home · about 18:50"), v.days[1].lines.map { it.text })
         assertEquals("Parents' evening" to "Before you're home · about 18:50", v.days[1].lines[1].let { it.title to it.markLine })
@@ -226,5 +229,27 @@ class WeekAheadTest {
         ))
         assertEquals(listOf("Wed 28 Oct", "Thu 29 – Fri 30 Oct", "Sat 31 Oct", "Sun 1 Nov"), mixed.map { it.label })
         assertEquals(emptyList(), WeekAheadRules.shownDays(emptyList()))
+    }
+
+    /**
+     * Walk-through 2026-12-20, A4 (g10 2): on an office day the 13:45 Dentist and the 17:00 call with Priya sat inside
+     * "Office 09:00–17:30" with no mark, while Today and the Calendar marked both. Each now says why, as they do.
+     */
+    @Test
+    fun eventsInsideOfficeHoursSayTheyClash() {
+        fun timed(id: String, title: String, h: Int, m: Int, mins: Int) =
+            CalendarEvent(id, title, at(mon, h, m), at(mon, h, m) + mins * 60_000L, false, null, "google", "meka@gmail.com", "Personal")
+        val i = inputs().copy(events = listOf(timed("d", "Dentist", 13, 45, 30), timed("c", "Call with Priya", 17, 0, 45)), appointments = emptyList())
+        val mon0 = view(i = i).days[0]
+        assertEquals("Office 09:00–17:30", mon0.dayLine)
+        val (dentist, call) = mon0.lines
+        assertEquals("Dentist" to "Clashes with work until 17:30", dentist.title to dentist.markLine)
+        assertEquals("Call with Priya", call.title)
+        assertTrue(call.markLine!!.startsWith("Clashes with work and the commute"), call.markLine)
+        assertTrue(dentist.lit && call.lit)
+        assertTrue("Clashes with work" in dentist.spoken)
+        // A weekend event isn't during work and stays plain.
+        val sat = inputs().copy(events = listOf(ev("s", "Swim", mon + 5, 10)), appointments = emptyList())
+        assertEquals(null, view(i = sat).days[5].lines.single().markLine)
     }
 }

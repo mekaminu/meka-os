@@ -287,11 +287,13 @@ object WeekAheadRules {
         val first = weekDays.first()
         // On an office day, an event before he's home or after he's left (the commute counts everywhere, slice 3), and a
         // child's training or match during work, is lit with its mark: "18:00 · Training · You're home about 18:50 ·
-        // who's taking?". A plain event during work (a team lunch) stays quiet here; Today and the Calendar mark it.
+        // who's taking?". A plain event during work is marked too, as Today and the Calendar mark it (walk-through
+        // 2026-12-20, A4, g10 2: the 13:45 Dentist and the 17:00 call with Priya sat inside "Office 09:00–17:30" with no
+        // mark): "13:45 · Dentist · Clashes with work until 17:30", "Clashes with work and the commute · home about 18:50".
         val clashes = WorkClashRules.clashes(
             inputs.events.filter { it.overlaps(window) }, inputs.work.blocks(day, cal), cal, inputs.children,
             CommuteRules.bands(inputs.work, day, cal),
-        ).filter { it.against != ClashWith.WORK || it.needsCover }.associateBy { it.eventId }
+        ).associateBy { it.eventId }
         for (e in inputs.events) {
             if (!e.overlaps(window)) continue
             val fixture = e.isFixture || FootballRules.isClubFixture(e)
