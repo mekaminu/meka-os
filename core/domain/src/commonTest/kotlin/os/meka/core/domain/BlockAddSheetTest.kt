@@ -22,6 +22,9 @@ class BlockAddSheetTest {
         assertEquals(BlockedCallerRules.ADD_SPOKEN, sheet.spokenHint)
         assertEquals(BlockedCallerRules.BLOCK_LABEL, sheet.addLabel)
         assertTrue("Unblock" in sheet.note)
+        // Walk-through week 9, A5: the sheet says what blocking does in the row's own words, not a second wording.
+        assertTrue(sheet.note.startsWith(BlockedCallerRules.addRow.line))
+        assertFalse("declined" in sheet.note)
         // The example is a number the list would take.
         assertNotNull(BlockedCallerRules.keyOf(sheet.hint))
     }

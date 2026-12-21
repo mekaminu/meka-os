@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import os.meka.android.designsystem.sheetEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -109,7 +110,7 @@ internal fun AppointmentBookSheetView(
                         alpha = rise.value
                         if (!reduced) translationY = (1f - rise.value) * 48.dp.toPx()
                     }
-                    .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
+                    .sheetEdge()
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 640.dp)

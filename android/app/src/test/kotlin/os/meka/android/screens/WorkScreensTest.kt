@@ -643,6 +643,20 @@ class WorkScreensTest {
             fail("Work: Block stays lit under \"${BlockedCallerRules.NOT_A_NUMBER}\"")
         }
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-block-refused"))
+        // Walk-through week 9, A5: on the open Fold the capped sheet floats whole, a gap under it, not a card whose
+        // bottom runs off the screen; and its note says what blocking does in the row's own words.
+        run {
+            val sheet = compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val window = compose.onAllNodes(hasContentDescription("Close ${BlockedCallerRules.addSheet.title}"), useUnmergedTree = true)
+                .fetchSemanticsNodes().first().boundsInRoot
+            val density = compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).fetchSemanticsNode().layoutInfo.density.density
+            val gapDp = (window.bottom - sheet.bottom) / density
+            if (gapDp < os.meka.core.domain.SheetPlacement.FOOT_GAP_DP - 1) {
+                fail("Work: the block sheet runs to the open Fold's foot (${gapDp} dp under it), it should float whole")
+            }
+            if (compose.onAllNodes(hasText(LoneWordGlue.kept(BlockedCallerRules.addSheet.note)) and hasAnyAncestor(hasTestTag(GOAL_ADD_SHEET_TAG)),
+                    useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("Work: the block sheet doesn't say \"${BlockedCallerRules.addSheet.note}\"")
+        }
         compose.onAllNodes(blockBox, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(BlockedCallerRules.ADD_EXAMPLE)) }
         turns(500)
         if (compose.onAllNodes(blockButton, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.contains(SemanticsProperties.Disabled) == true) {

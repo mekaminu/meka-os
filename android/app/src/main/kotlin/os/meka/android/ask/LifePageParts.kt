@@ -1,5 +1,6 @@
 package os.meka.android.ask
 
+import os.meka.android.designsystem.sheetEdge
 import os.meka.android.designsystem.lightCardEdge
 
 import androidx.activity.compose.BackHandler
@@ -406,7 +407,7 @@ internal fun LifeSheet(open: Boolean, title: String, tag: String, onClose: () ->
                         enter = if (reduced) fadeIn(MekaMotion.expand(true)) else slideInVertically(MekaMotion.expand(false)) { it / 3 },
                         exit = if (reduced) fadeOut(MekaMotion.expand(true)) else slideOutVertically(MekaMotion.expand(false)) { it / 3 },
                     )
-                    .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
+                    .sheetEdge()
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 620.dp)

@@ -1,5 +1,6 @@
 package os.meka.android.goals
 
+import os.meka.android.designsystem.sheetEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.expandVertically
@@ -259,7 +260,7 @@ internal fun GoalAddSheetFrame(
                         alpha = rise.value
                         if (!reduced) translationY = (1f - rise.value) * 48.dp.toPx()
                     }
-                    .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
+                    .sheetEdge()
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 600.dp)

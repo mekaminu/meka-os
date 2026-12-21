@@ -150,15 +150,18 @@ object BlockedCallerRules {
     /** The longest number kept from the sheet. */
     const val MAX_TYPED = 40
 
+    /** What blocking does, said the same way on the row and in its sheet (walk-through week 9, A5: two wordings). */
+    const val WHAT_BLOCKING_DOES = "Its calls won't ring, on the phone or the Mac"
+
     /** The card row: "+ Block a number" with what blocking does under it. */
-    val addRow: GoalAddRow = GoalAddRow(ADD_ROW, "Its calls won't ring, on the phone or the Mac")
+    val addRow: GoalAddRow = GoalAddRow(ADD_ROW, WHAT_BLOCKING_DOES)
 
     /** The sheet: the number with an example, what Navilife does with it, Close · Block. */
     val addSheet: GoalAddSheet = GoalAddSheet(
         title = "Block a number",
         hint = ADD_EXAMPLE,
         spokenHint = ADD_SPOKEN,
-        note = "Its calls are declined without ringing. It shows under Spam protection, where Unblock takes it off.",
+        note = "$WHAT_BLOCKING_DOES. Unblock under Spam protection takes it off.",
         addLabel = BLOCK_LABEL,
     )
 

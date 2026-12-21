@@ -1,5 +1,6 @@
 package os.meka.android.work
 
+import os.meka.android.designsystem.sheetEdge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ internal fun WorkInfoSheet(title: String, lines: List<String>, onClose: () -> Un
                         alpha = rise.value
                         if (!reduced) translationY = (1f - rise.value) * 48.dp.toPx()
                     }
-                    .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
+                    .sheetEdge()
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 620.dp)

@@ -1,5 +1,6 @@
 package os.meka.android.activity
 
+import os.meka.android.designsystem.sheetEdge
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -120,7 +121,7 @@ internal fun ActivityShowSheetView(sheet: ActivityShowSheet, onChoose: (Activity
                         alpha = rise.value
                         if (!reduced) translationY = (1f - rise.value) * 48.dp.toPx()
                     }
-                    .clip(RoundedCornerShape(topStart = MekaRadius.l, topEnd = MekaRadius.l))
+                    .sheetEdge()
                     .background(Meka.colors.surface)
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 560.dp)
