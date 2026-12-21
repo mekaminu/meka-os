@@ -384,7 +384,8 @@ internal fun JobCard(
             color = if (j.needsYou) Meka.colors.textPrimary else Meka.colors.textSecondary)
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.xs))
-        Text(LoneWordGlue.kept(j.did), style = MekaType.body, color = Meka.colors.textSecondary)
+        // Found and fixing week 9, A5 (g12 5): laid for its width, so "firms near home" never leaves the line above room.
+        os.meka.android.designsystem.FilledText(j.did, style = MekaType.body, color = Meka.colors.textSecondary)
         j.need?.let { need ->
             Text(WorkingOnRules.NEED.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.xs))
@@ -566,7 +567,8 @@ private fun ErrandSwitch(s: WorkingOnSwitch, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).testTag(STANDING_ERRAND_ROW_TAG), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = MekaSpace.m), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(s.errand.title, style = MekaType.body, color = if (s.on) Meka.colors.textPrimary else Meka.colors.textTertiary)
-            Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = Meka.colors.textSecondary)
+            // Week 9, A5 (g12 5): "Your renewals, MOT and / subscriptions: …", never "MOT / and subscriptions" with room left.
+            os.meka.android.designsystem.FilledText(s.line, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         LeadPill(s.action, gold = false, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
     }

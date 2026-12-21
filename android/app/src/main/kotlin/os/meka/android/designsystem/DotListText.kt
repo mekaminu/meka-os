@@ -99,3 +99,21 @@ fun EasedText(text: String, style: TextStyle, color: Color, modifier: Modifier =
         Text(laid, style = style, color = color)
     }
 }
+
+/**
+ * A body line laid by [LoneWordGlue.filled] for the width it is drawn at (found and fixing week 9, A5, g12 5: Working
+ * on's "Done so far: Find fencing / firms near home"): a hold lets go when the line above has room for the word, while
+ * the last line keeps two words. Reads as [LoneWordGlue.kept] until its width is known.
+ */
+@Composable
+fun FilledText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) {
+        val measurer = rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val laid = remember(text, width, style) {
+            if (width == Constraints.Infinity) LoneWordGlue.kept(text)
+            else LoneWordGlue.filled(text) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }
+        }
+        Text(laid, style = style, color = color)
+    }
+}

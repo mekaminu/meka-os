@@ -639,4 +639,48 @@ class LoneWordGlueTest {
         }
         assertEquals(emptyList(), LoneWordGlue.leadsLetGo("Spreadsheets refresher", "Spreadsheets refresher"))
     }
+
+    /** Found and fixing week 9, A5 (g12 5): a body line laid for its width never breaks early for a hold. */
+    @Test
+    fun filledLinesNeverBreakEarlyForAHold() {
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        fun laid(s: String, width: Int): List<String> {
+            val out = mutableListOf<String>()
+            var cur = ""
+            for (w in s.split(' ')) {
+                cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+            }
+            return (out + cur).map { DateGlue.plain(it) }
+        }
+        // The short last pair no longer takes the word before it down when the line above has room for it.
+        val fence = "Done so far: Find fencing firms near home"
+        assertEquals(listOf("Done so far: Find fencing", "firms near home"), laid(LoneWordGlue.kept(fence), 32))
+        assertEquals(listOf("Done so far: Find fencing firms", "near home"), laid(LoneWordGlue.filled(fence, lines(32)), 32))
+        // A small leading word lets go of the next one when that leaves the line above room.
+        val renewals = "Your renewals, MOT and subscriptions: a word four weeks ahead"
+        assertEquals("Your renewals, MOT", laid(LoneWordGlue.kept(renewals), 30).first())
+        val filled = LoneWordGlue.filled(renewals, lines(30))
+        assertEquals(listOf("Your renewals, MOT and", "subscriptions: a word four", "weeks ahead"), laid(filled, 30))
+        // The determiner's hold stays ("after / your tap"), as does a line that fits.
+        val tap = "Obi can ring businesses after your tap"
+        for (w in 10..40) assertEquals(LoneWordGlue.kept(tap), LoneWordGlue.filled(tap, lines(w)), "$w")
+        assertEquals(LoneWordGlue.kept(fence), LoneWordGlue.filled(fence, lines(60)))
+        // At every width: the same words, never more lines than kept, and never a word alone on the last line.
+        for (t in listOf(fence, renewals, "Parents' evening at Oakfield School", "Send it to Oakfield Heating when you're ready, or tell me what to change")) {
+            for (w in 12..60) {
+                val f = LoneWordGlue.filled(t, lines(w))
+                assertEquals(t, DateGlue.plain(f), "$w")
+                assertTrue(lines(w)(f) <= lines(w)(LoneWordGlue.kept(t)), "$w: $f")
+                val l = laid(f, w)
+                if (l.size > 1 && laid(LoneWordGlue.kept(t), w).last().contains(' ')) assertTrue(l.last().contains(' '), "$w: $l")
+            }
+        }
+    }
 }

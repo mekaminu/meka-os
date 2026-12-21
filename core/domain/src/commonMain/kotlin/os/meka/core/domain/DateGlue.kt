@@ -287,6 +287,51 @@ object LoneWordGlue {
     }
 
     /**
+     * Found and fixing week 9, A5 (g12 5, g10 3, g04 16): [kept] laid for the width a body line is drawn at, so a hold
+     * never breaks a line early when the line above has room. Working on's "Done so far: Find fencing / firms near home"
+     * (the short last pair took "firms" down), the standing errands' "Your renewals, MOT / and subscriptions: …" and
+     * "Cap a category / for the month" (a small leading word held to the next one) left a word's room on the line above.
+     * First the short last pair's extra word lets go, then each [LEADS] or [CONJUNCTIONS] hold, from the line's start; each
+     * is taken only when the line then lays differently, on no more lines, and its last line keeps two words or more. The
+     * determiner's hold ("after / your tap"), articles, "+ Add", dates, numbers, phrases and dots stay as [kept] holds
+     * them. A line that fits, or one [lineCount] can't split at its spaces, reads as [kept].
+     */
+    fun filled(line: String, lineCount: (String) -> Int): String {
+        val held = kept(line)
+        val n = lineCount(held)
+        if (n < 2) return held
+        val heldLines = laidLines(held, lineCount) ?: return held
+        fun takes(t: String, before: List<Pair<Int, String>>): List<Pair<Int, String>>? {
+            if (lineCount(t) > n) return null
+            val after = laidLines(t, lineCount) ?: return null
+            if (after.map { it.second } == before.map { it.second } || words(after.last().second) < 2) return null
+            return after
+        }
+        var cur = held
+        var curLines = heldLines
+        // The short last pair's extra word ("firms near home" → "near home"), never a determiner's ("after your tap").
+        val base = inner(line)
+        val starts = wordStarts(base)
+        if (starts.size >= 3) {
+            val last = starts.size - 2
+            val pairOnly = if (word(base, starts, last).lowercase() in DETERMINERS) null else held(base, starts, last, freeDot = false)
+            if (pairOnly != null && pairOnly.length == cur.length && pairOnly != cur) takes(pairOnly, curLines)?.let { cur = pairOnly; curLines = it }
+        }
+        // Each small leading word held to the next mid-line, from the start.
+        val tail = cur.lastIndexOf(' ')
+        val noLeads = dotsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd())))))
+        if (noLeads.length != cur.length) return cur
+        for (i in cur.indices) {
+            if (i >= tail || cur[i] != NBSP || noLeads[i] != ' ') continue
+            val lead = cur.substring(0, i).substringAfterLast(' ').substringAfterLast(NBSP).lowercase()
+            if (lead !in LEADS && lead !in CONJUNCTIONS) continue
+            val t = cur.substring(0, i) + " " + cur.substring(i + 1)
+            takes(t, curLines)?.let { cur = t; curLines = it }
+        }
+        return cur
+    }
+
+    /**
      * [s] split into the lines [lineCount] lays it on, each with where it starts, found by measuring it up to each plain
      * space (a screen wraps greedily, so a longer start never takes fewer lines). Null when a run wraps inside itself.
      */
