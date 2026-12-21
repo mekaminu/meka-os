@@ -15067,8 +15067,12 @@ class MekaCore(
                 listOfNotNull(os.meka.core.domain.DateNightRules.slot(dateNightNow, day, cal))
         }
         val adminWeek = os.meka.core.domain.GoalRules.weekStart(todayEpochDay())
-        val adminThis = os.meka.core.domain.LifeAdminRules.slot(lifeAdminNow, adminWeek, cal, adminBusy)
-        val adminNext = os.meka.core.domain.LifeAdminRules.slot(lifeAdminNow, adminWeek + 7, cal, adminBusy)
+        // Walk-through 2026-12-20 A4 (g19 1): never on a day away on a trip or a birthday kept in Gifts.
+        val adminOff = if (lifeAdminNow?.on == true) {
+            os.meka.core.domain.LifeAdminRules.offDays(trips.awayDays(), gifts.items(), adminWeek, adminWeek + 13)
+        } else emptyMap()
+        val adminThis = os.meka.core.domain.LifeAdminRules.slot(lifeAdminNow, adminWeek, cal, adminOff, adminBusy)
+        val adminNext = os.meka.core.domain.LifeAdminRules.slot(lifeAdminNow, adminWeek + 7, cal, adminOff, adminBusy)
         lifeAdminWeek = adminThis
         _sessions.value = if (sessionHabits.isEmpty()) os.meka.core.domain.SessionsView.EMPTY
         else os.meka.core.domain.SessionRules.book(sessionHabits, todayEpochDay(), nowMs(), cal) { day ->

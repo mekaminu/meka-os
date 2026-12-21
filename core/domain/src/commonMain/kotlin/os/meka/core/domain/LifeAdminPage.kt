@@ -14,7 +14,7 @@ object LifeAdminPageRules {
     const val TITLE = LifeAdminRules.TITLE
     const val INFO = "One hour a week, booked around your calendar, for the small jobs: calls, forms, renewals and replies. " +
         "Overdue ones wait for the hour instead of coming up in every digest. The planner and Gym leave it clear; if a " +
-        "meeting lands on it, it moves. Skip a week and that hour is free again."
+        "meeting lands on it, it moves, and it's never booked on a day away or a birthday. Skip a week and that hour is free again."
     const val ADD_TITLE = "Add to Life admin hour"
     const val JOBS = "Gathered into it"
     const val HOUR = "The hour"
@@ -28,6 +28,13 @@ object LifeAdminPageRules {
     const val BOOKED_LINE = "Booked around your calendar"
     const val SKIPPED_LINE = "Skipped · the hour is free again"
     const val NEXT_LINE = "The next hour"
+
+    /** "Moved off Sat 31 Oct · Seville trip" (walk-through 2026-12-20 A4, g19 1), or null when it wasn't moved. */
+    fun movedLine(slot: LifeAdminSlot?): String? = slot?.movedOff?.let { "Moved off $it" }
+
+    /** This week's hour's line, on the page and in its sheet: skipped, moved off a day kept clear, or booked. */
+    fun weekLine(view: LifeAdminView): String =
+        if (view.skipped) SKIPPED_LINE else movedLine(view.thisWeek) ?: BOOKED_LINE
     const val EVERY_LINE = "One hour a week"
     /** A gathered task's sheet button, and a renewal's line in its sheet. */
     const val DONE = "Done"
@@ -96,12 +103,12 @@ object LifeAdminPageRules {
 
     private fun hourRows(view: LifeAdminView, today: Long): List<PageRow> = buildList {
         view.thisWeek?.let { w ->
-            add(PageRow(WEEK_KEY, w.whenLine, if (view.skipped) SKIPPED_LINE else BOOKED_LINE, "", false))
+            add(PageRow(WEEK_KEY, w.whenLine, weekLine(view), "", false))
         }
         view.next?.takeIf { it != view.thisWeek }?.let { n ->
             // Week 6 A11: what falls due before it is said on its row, so skipping a week never hides a renewal.
             val first = LifeAdminRules.dueFirstLine(view.dueFirstCount)
-            add(PageRow(NEXT_KEY, n.whenLine, listOfNotNull(NEXT_LINE, first).joinToString(" · "), LifePageRules.until(n.day, today), first != null))
+            add(PageRow(NEXT_KEY, n.whenLine, listOfNotNull(NEXT_LINE, movedLine(n)?.replaceFirstChar { it.lowercase() }, first).joinToString(" · "), LifePageRules.until(n.day, today), first != null))
         }
         add(PageRow(EVERY_KEY, LifeAdminRules.everyLine(LifeAdminSetting(view.weekday, view.startMin)), EVERY_LINE, CHANGE, false))
     }

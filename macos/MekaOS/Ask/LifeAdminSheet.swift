@@ -95,7 +95,7 @@ struct LifeAdminSheet: View {
             if key == rules.WEEK_KEY || key == rules.NEXT_KEY {
                 Text(v.thisWeek?.whenLine ?? v.next?.whenLine ?? rules.HOUR)
                     .font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
-                Text(v.skipped ? rules.SKIPPED_LINE : rules.BOOKED_LINE).font(MekaType.body)
+                Text(rules.weekLine(view: v)).font(MekaType.body)
                     .foregroundStyle(v.skipped ? palette.textTertiary : palette.textPrimary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.skipped)

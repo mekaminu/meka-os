@@ -327,4 +327,42 @@ class LifeAdminTest {
         assertEquals("1 job due before it", LifeAdminRules.dueFirstLine(1))
         assertNull(LifeAdminRules.dueFirstLine(0))
     }
+
+    /**
+     * Walk-through 2026-12-20 A4 (g19 1): skipping the hour moved it onto the Seville trip's last day, which was also
+     * Alex's birthday. A day away or a birthday kept in Gifts is never booked; the hour says which day it moved off.
+     */
+    @Test
+    fun theHourIsNeverBookedOnADayAwayOrABirthday() {
+        val s = LifeAdminSetting(6, 10 * 60)
+        val sat2 = sat + 7
+        fun occasion(id: String, person: String, kind: OccasionKind, m: Int, day: Int, added: Long) =
+            Occasion(id, person, kind, m, day, 2019, 3, -1, added)
+        val alex = occasion("o1", "Alex", OccasionKind.BIRTHDAY, 10, 24, 2)
+        val anniversary = occasion("o2", "", OccasionKind.ANNIVERSARY, 10, 18, 1)
+        val away = mapOf(sat2 - 2 to "Seville", sat2 - 1 to "Seville", sat2 to "Seville")
+        val off = LifeAdminRules.offDays(away, listOf(alex, anniversary), mon, mon + 13)
+        assertEquals(mapOf(sat + 1 to "Wedding anniversary", sat2 - 2 to "Seville trip", sat2 - 1 to "Seville trip", sat2 to "Seville trip"), off)
+
+        // This week: Saturday is free, kept; nothing was moved.
+        val free = LifeAdminRules.slot(s, mon, cal, off) { emptyList() }!!
+        assertEquals(sat, free.day)
+        assertNull(free.movedOff)
+        // Next week: the trip covers Thursday to Saturday, so Sunday 10:00, moved off Saturday.
+        val next = LifeAdminRules.slot(s, mon + 7, cal, off) { emptyList() }!!
+        assertEquals(sat2 + 1, next.day)
+        assertEquals("Sat 24 Oct · Seville trip", next.movedOff)
+
+        // A birthday on the chosen day, and its Sunday kept clear too: the week has no room.
+        val bday = LifeAdminRules.offDays(emptyMap(), listOf(alex.copy(day = 24), occasion("o3", "Sam", OccasionKind.BIRTHDAY, 10, 25, 3)), mon + 7, mon + 13)
+        assertEquals("Alex's birthday", bday[sat2])
+        assertNull(LifeAdminRules.slot(s, mon + 7, cal, bday) { emptyList() })
+        // A meeting moving it is said as before (no "moved off").
+        val busy = LifeAdminRules.slot(s, mon, cal, emptyMap()) { day -> if (day == sat) listOf(DayPlanner.Slot(at(sat, 0), at(sat + 1, 0))) else emptyList() }!!
+        assertNull(busy.movedOff)
+
+        assertEquals("Seville trip", LifeAdminRules.tripWord("Seville"))
+        assertEquals("Half term holiday", LifeAdminRules.tripWord("Half term holiday"))
+        assertEquals("Rome trip", LifeAdminRules.tripWord("Rome"))
+    }
 }

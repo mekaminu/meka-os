@@ -104,6 +104,11 @@ class LifeAdminScreensTest {
                 // Walk-through 2026-11-22 A13: the car's dates are Car's shots' own, and the home insurance's day is the
                 // one shot's (it was Fri 30 Oct here beside Mon 26 Oct there).
                 ShotCar.dates(core, many = true)
+                // Walk-through 2026-12-20 A4 (g19 1): the shared life's trip and birthdays, as Trips and Gifts keep them,
+                // so the hour keeps off Priya's birthday (Sat 24 Oct) and the Seville trip's last day, Alex's birthday
+                // (Sat 31 Oct), as the app does (skipping had moved it onto both).
+                check(!core.addTrip(ShotLife.NEXT_TRIP).refused)
+                ShotLife.BIRTHDAYS.forEach { check(!core.addOccasion(it).refused) }
                 core.addRenewal("Home insurance for the flat and its contents", ObligationKind.INSURANCE, today + ShotCar.HOME_INSURANCE_DAYS, RenewalRepeat.YEARLY, null, null)
                 listOf(
                     "Call the GP about the results", "Renew the parking permit", "Reply to the council about the bins",
@@ -260,6 +265,12 @@ class LifeAdminScreensTest {
                 if (!v.jobs.first().overdue) fail("$name: the overdue job isn't first (${v.jobs.map { it.title }})")
                 if (v.jobs[1].title != ShotCar.INSURANCE) fail("$name: the nearest renewal isn't next after the overdue job (${v.jobs})")
                 ScreenShots.assertShows(compose, name, LifeAdminPageRules.OVERDUE)
+                val week = v.thisWeek ?: fail("$name: no hour this week")
+                if (!week.whenLine.startsWith("Sun 25 Oct") || week.movedOff != "Sat 24 Oct · Priya's birthday") {
+                    fail("$name: this week's hour is ${week.whenLine} (moved off ${week.movedOff}), not Sun 25 Oct off Priya's birthday")
+                }
+                val weekRow = page.cards.flatMap { it.rows }.firstOrNull { it.key == LifeAdminPageRules.WEEK_KEY }
+                if (weekRow?.line != "Moved off Sat 24 Oct · Priya's birthday") fail("$name: this week's row says '${weekRow?.line}'")
                 // A13: every car date gathered here (the insurance, and the MOT within its four weeks) is on Car's Dates too.
                 val carJobs = v.jobs.filter { it.kind == LifeAdminJobKind.RENEWAL && CarRules.PRESETS.any { p -> p.title == it.title } }.map { it.title }
                 if (carJobs.size < 2) fail("$name: the car's insurance and MOT aren't both gathered (${v.jobs.map { it.title }})")
@@ -318,8 +329,13 @@ class LifeAdminScreensTest {
         // state again.
         ScreenShots.awaitShows(compose, name, LifeAdminPageRules.SKIPPED_LINE)
         if (v().weekday != manyDay) fail("$name: skipping moved the hour from day $manyDay to day ${v().weekday}")
-        // Week 6 A11: skipped, the next hour is Sat 31 Oct; car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct)
-        // fall due first, and the page says so on their rows and the next hour's.
+        // Week 6 A11: skipped, the next hour is Sun 1 Nov (walk-through 2026-12-20 A4: never Sat 31 Oct, the Seville
+        // trip's last day and Alex's birthday); car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct) fall due
+        // first, and the page says so on their rows and the next hour's.
+        val next = v().next ?: fail("$name: no next hour once skipped")
+        if (!next.whenLine.startsWith("Sun 1 Nov") || next.movedOff != "Sat 31 Oct · Seville trip") {
+            fail("$name: the next hour is ${next.whenLine} (moved off ${next.movedOff}), not Sun 1 Nov off the Seville trip")
+        }
         if (v().dueFirstCount != 2) fail("$name: ${v().dueFirstCount} jobs due before the next hour, not the two insurances")
         ScreenShots.awaitShows(compose, name, LifeAdminRules.dueFirstLine(2)!!)
         ScreenShots.awaitShows(compose, name, LifeAdminRules.BEFORE_HOUR)

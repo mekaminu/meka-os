@@ -65,6 +65,11 @@ data class LifeAdminSlot(
     val endMs: Long,
     /** "Sat 17 Oct 10:00–11:00". */
     val whenLine: String,
+    /**
+     * Walk-through 2026-12-20 A4 (g19 1): the chosen day it was kept off, and why, when that day is kept clear
+     * ([LifeAdminRules.offDays]): "Sat 31 Oct · Seville trip"; null when it sits on the chosen day or a meeting moved it.
+     */
+    val movedOff: String? = null,
 )
 
 /** Today's header on the hour's day: "Life admin hour at 10:00 · 4 jobs". */
@@ -128,7 +133,8 @@ object LifeAdminRules {
     const val OFF_LINE = "Off · pick a day and Navilife books one hour a week for the small admin jobs"
     const val NOTE = "Navilife gathers tasks like calls, forms, renewals and replies into the hour, and the renewals that need you. " +
         "Overdue ones wait for the hour instead of coming up in every digest. " +
-        "The planner and Gym leave it clear; if a meeting lands on it, it moves. Skip a week and that hour is free again."
+        "The planner and Gym leave it clear; if a meeting lands on it, it moves, and it's never booked on a day away or a birthday. " +
+        "Skip a week and that hour is free again."
     /** Slice 2: a task ticked this long after the hour still counts as done in it. */
     const val CLOSE_GRACE_MS = 30 * 60_000L
     const val OFF_LABEL = "Turn off"
@@ -256,18 +262,45 @@ object LifeAdminRules {
      * ([SessionRules.busyOn] plus date night). Worked out from the whole day, so it stays put while the day goes by. Null
      * when off or the week has no room.
      */
-    fun slot(s: LifeAdminSetting?, weekStart: Long, cal: LocalCalendar, busy: (Long) -> List<DayPlanner.Slot>): LifeAdminSlot? {
+    fun slot(
+        s: LifeAdminSetting?, weekStart: Long, cal: LocalCalendar, off: Map<Long, String> = emptyMap(),
+        busy: (Long) -> List<DayPlanner.Slot>,
+    ): LifeAdminSlot? {
         if (s == null || !s.on) return null
         val first = weekStart + s.weekday - 1
         val window = s.startMin until LAST_END_MIN
+        // Walk-through 2026-12-20 A4 (g19 1): a day kept clear (away on a trip, a birthday) is passed over, as a full day.
+        val movedOff = off[first]?.let { "${CivilDate.shortLabel(first)} · $it" }
         for (d in first..weekStart + 6) {
+            if (d in off) continue
             val slot = SessionRules.slotOn(d, window, LENGTH_MIN, busy(d), Long.MIN_VALUE, cal) ?: continue
             val whenLine = "${CivilDate.shortLabel(d)} ${LocalClock.formatMinute(cal.minuteOfDay(slot.startMs))}–" +
                 LocalClock.formatMinute(cal.minuteOfDay(slot.endMs))
-            return LifeAdminSlot(d, weekStart, slot.startMs, slot.endMs, whenLine)
+            return LifeAdminSlot(d, weekStart, slot.startMs, slot.endMs, whenLine, movedOff)
         }
         return null
     }
+
+    /**
+     * Walk-through 2026-12-20 A4 (g19 1): the days from [from] to [to] the hour is never booked on, each with why. A day
+     * away on a trip ([TripRules.awayDays], [away]: "Seville trip") comes first, then a birthday or anniversary kept in
+     * Gifts ("Alex's birthday"). Skipping the hour had moved it onto the Seville trip's last day, which was also Alex's
+     * birthday.
+     */
+    fun offDays(away: Map<Long, String>, occasions: List<Occasion>, from: Long, to: Long): Map<Long, String> {
+        val out = mutableMapOf<Long, String>()
+        for (d in from..to) {
+            val trip = away[d]?.trim()?.takeIf { it.isNotEmpty() }
+            val occasion = occasions.sortedBy { it.addedAtMs }.firstOrNull { GiftRules.next(it, d) == d }
+            val why = trip?.let(::tripWord) ?: occasion?.let(GiftRules::title) ?: continue
+            out[d] = why
+        }
+        return out
+    }
+
+    /** "Seville" → "Seville trip"; a name that already says trip or holiday stays as it is. */
+    fun tripWord(name: String): String =
+        if (Regex("\\b(trip|holiday|break|weekend)\\b", RegexOption.IGNORE_CASE).containsMatchIn(name)) name else "$name trip"
 
     /** This week's hour as kept (not skipped), for the planner, Gym and moving a late task; null otherwise. */
     fun kept(s: LifeAdminSetting?, slot: LifeAdminSlot?): LifeAdminSlot? =

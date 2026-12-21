@@ -109,4 +109,21 @@ class LifeAdminPageTest {
         assertEquals("10 days", p.tiles[0].number)
         assertEquals(LifeAdminRules.KEEP_LABEL, LifeAdminPageRules.skipLabel(skipped))
     }
+
+    /** Walk-through 2026-12-20 A4 (g19 1): an hour moved off a day kept clear says so on its row and in its sheet. */
+    @Test
+    fun anHourMovedOffADayAwaySaysSo() {
+        val moved = slot(sat + 1, mon).copy(movedOff = "Sat 24 Oct · Priya's birthday")
+        val nextMoved = slot(sat + 8, mon + 7).copy(movedOff = "Sat 31 Oct · Seville trip")
+        val v = LifeAdminRules.view(s, moved, nextMoved, emptyList(), now)
+        assertEquals("Moved off Sat 24 Oct · Priya's birthday", LifeAdminPageRules.weekLine(v))
+        val rows = LifeAdminPageRules.page(v, wed, cal).cards[1].rows
+        assertEquals("Moved off Sat 24 Oct · Priya's birthday", rows[0].line)
+
+        val skipped = LifeAdminRules.view(s.copy(skipped = setOf(mon)), moved, nextMoved, emptyList(), now)
+        assertEquals(LifeAdminPageRules.SKIPPED_LINE, LifeAdminPageRules.weekLine(skipped))
+        val next = LifeAdminPageRules.page(skipped, wed, cal).cards[1].rows.first { it.key == LifeAdminPageRules.NEXT_KEY }
+        assertEquals("The next hour · moved off Sat 31 Oct · Seville trip", next.line)
+        assertEquals(LifeAdminPageRules.BOOKED_LINE, LifeAdminPageRules.weekLine(view(emptyList())))
+    }
 }

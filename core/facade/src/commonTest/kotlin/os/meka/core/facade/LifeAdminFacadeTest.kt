@@ -83,4 +83,24 @@ class LifeAdminFacadeTest {
         mac.tick()
         assertEquals("✓ Life admin hour done · 1 job ticked · 1 left for next week", mac.today.value.lifeAdmin?.text)
     }
+
+    /**
+     * Walk-through 2026-12-20 A4 (g19 1): a trip and a birthday kept on the Fold keep the Mac's hour off their days; the
+     * hour moves to the next free day and says which day it moved off.
+     */
+    @Test
+    fun theHourKeepsOffADayAwayAndABirthday() = runTest {
+        val fold = core("android")
+        val mac = core("mac")
+        fold.setLifeAdmin(6, 10 * 60)
+        assertFalse(fold.addTrip("Seville 15–17 Oct").refused)
+        assertFalse(fold.addOccasion("Alex's birthday 25 Oct 2019").refused)
+        fold.syncNow(); mac.syncNow()
+        mac.tick()
+
+        val v = mac.lifeAdminView.value
+        assertEquals("Sun 18 Oct 10:00–11:00", v.thisWeek?.whenLine)
+        assertEquals("Sat 17 Oct · Seville trip", v.thisWeek?.movedOff)
+        assertEquals("Moved off Sat 17 Oct · Seville trip", os.meka.core.domain.LifeAdminPageRules.weekLine(v))
+    }
 }

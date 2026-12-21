@@ -158,7 +158,7 @@ fun LifeAdminPane(core: MekaCore, onClose: () -> Unit) {
         LifeSheet(weekOpen, v.thisWeek?.whenLine ?: v.next?.whenLine ?: LifeAdminPageRules.HOUR, LIFE_ADMIN_WEEK_SHEET_TAG, onClose = { weekOpen = false }) {
             Crossfade(v.skipped, animationSpec = MekaMotion.appear(reduced), label = "life-admin-week-line") { skipped ->
                 Text(
-                    if (skipped) LifeAdminPageRules.SKIPPED_LINE else LifeAdminPageRules.BOOKED_LINE,
+                    LifeAdminPageRules.weekLine(v),
                     style = MekaType.body, color = if (skipped) Meka.colors.textTertiary else Meka.colors.textPrimary,
                 )
             }
