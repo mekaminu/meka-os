@@ -116,9 +116,14 @@ data class WeekTaskBlock(
     val columns: Int = 1,
     val firstHour: Int = CalendarWeekRules.FIRST_HOUR,
     val endHour: Int = CalendarWeekRules.END_HOUR,
+    /**
+     * Found and fixing week 9, A4 (g07 1): a task with no time of its own, drawn on the grid where the Day list pencils it
+     * in. Its [time] is then "about 16:50" (no end: the length is a guess), so it never reads as booked.
+     */
+    val pencilled: Boolean = false,
 ) {
-    /** "Task Pay the window cleaner, 12:00 to 12:30" */
-    val spoken: String get() = "Task $title, " + time.replace("–", " to ")
+    /** "Task Pay the window cleaner, 12:00 to 12:30" · "Task Ring the school, pencilled in about 16:50" */
+    val spoken: String get() = if (pencilled) "Task $title, pencilled in $time" else "Task $title, " + time.replace("–", " to ")
 
     fun oneLine(hourDp: Float): Boolean = heightDp(hourDp) < CalendarWeekRules.TWO_LINE_DP
 
@@ -451,6 +456,9 @@ object CalendarWeekRules {
             .toMap()
     }
 
+    /** "about 16:50" → 16 and 50 (a pencilled start, [DayListRow.lineTime]). */
+    private val PENCILLED = Regex("""${DayListRow.ABOUT}(\d{1,2}):(\d{2})""")
+
     private fun taskMinutes(c: BoardCard): Int =
         c.task.estimateMinutes?.takeIf { it > 0 } ?: c.suggestedMinutes?.takeIf { it > 0 } ?: BoardTimelineRules.DEFAULT_TASK_MIN
 
@@ -531,17 +539,32 @@ object CalendarWeekRules {
             gridded += c.id
             raw += DayBlock("t:${c.id}", c.title, start, end, DayBlockKind.TASK, taskId = c.id)
         }
+        // A task with no time of its own goes on the grid where the Day list pencils it in, when that falls inside the grid's
+        // hours: Thursday's school call sat in the all-day strip ("about 16:50 Ring the sc…") while the open Board drew it
+        // at 16:50 (found and fixing week 9, A4, g07 1). Its time says "about"; a pencilled time outside the hours stays a chip.
+        val pencilled = pencilledTimes(board?.day(d), calendar.minuteOfDay(nowMs))
+        val aboutKeys = mutableMapOf<String, String>()
+        for (c in open) {
+            if (c.id in gridded || c.time != null) continue
+            val about = pencilled[c.id] ?: continue
+            val start = PENCILLED.matchEntire(about)?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() } ?: continue
+            if (start < firstHour * 60 || start >= endHour * 60) continue
+            val end = minOf(dayMin, start + taskMinutes(c))
+            gridded += c.id
+            aboutKeys["t:${c.id}"] = about
+            raw += DayBlock("t:${c.id}", c.title, start, end, DayBlockKind.TASK, taskId = c.id)
+        }
         val laid = BoardTimelineRules.columns(raw)
         val blocks = laid.filter { it.kind == DayBlockKind.EVENT }.map { b ->
             val (e, against, was) = byKey.getValue(b.key)
             WeekBlock(b.key, b.title, b.label, b.startMinute, b.endMinute, b.tone, e, against != null, b.column, b.columns, against, firstHour, endHour, was)
         }
         val taskBlocks = laid.filter { it.kind == DayBlockKind.TASK }.map { b ->
-            WeekTaskBlock(b.key, b.taskId!!, b.title, b.label, b.startMinute, b.endMinute, b.column, b.columns, firstHour, endHour)
+            val about = aboutKeys[b.key]
+            WeekTaskBlock(b.key, b.taskId!!, b.title, about ?: b.label, b.startMinute, b.endMinute, b.column, b.columns, firstHour, endHour, about != null)
         }
         // A task with no time of its own says where the Day list pencils it in ("about 16:50 Ring the school…"), so the
         // strip never reads it as all day while the open Board puts it at 16:50 (walk-through 2026-12-13, A1, g4a 3).
-        val pencilled = pencilledTimes(board?.day(d), calendar.minuteOfDay(nowMs))
         val tasks = open.filter { it.id !in gridded }.map { c ->
             val about = if (c.time == null) pencilled[c.id] else null
             val text = listOfNotNull(c.time ?: about, c.title).joinToString(" ")

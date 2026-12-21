@@ -417,14 +417,19 @@ class CalendarScreensTest {
         val core = shoot("week-inner-dark-many", Fill.MANY, mode = os.meka.core.domain.CalendarMode.WEEK)
         assertWeek("week-inner-dark-many", open = true)
         ScreenShots.assertShows(compose, "week-inner-dark-many", "Booked this week")
-        // Thursday's school call has no time: its chip says where the open Board pencils it in ("about 16:50"), never
-        // reading as all day beside the Board's time (walk-through 2026-12-13, A1, g4a 3).
+        // Thursday's school call has no time: it says where the open Board pencils it in ("about 16:50"), never reading
+        // as all day beside the Board's time (walk-through 2026-12-13, A1, g4a 3), and is drawn on the grid at that time,
+        // not in the all-day strip (found and fixing week 9, A4, g07 1).
         val thu = core.weekBoard.value.let { b -> core.dayList(b, b.todayEpochDay + 1, timesOn = true) }!!
         val about = thu.rows.single { it.title == ShotLife.RING_SCHOOL }.lineTime
             ?: fail("week-inner-dark-many: the Day list doesn't pencil the school call in")
-        if (!shows(androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_CHIP_TAG) and
+        if (!shows(androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_TASK_BLOCK_TAG) and
                 hasContentDescription("Task ${ShotLife.RING_SCHOOL}, pencilled in $about"))) {
-            fail("week-inner-dark-many: Thursday's school call doesn't say it's pencilled in $about")
+            fail("week-inner-dark-many: Thursday's school call isn't on the grid pencilled in $about")
+        }
+        if (shows(androidx.compose.ui.test.hasTestTag(os.meka.android.calendar.WEEK_CHIP_TAG) and
+                hasContentDescription("Task ${ShotLife.RING_SCHOOL}", substring = true))) {
+            fail("week-inner-dark-many: Thursday's school call is still in the all-day strip")
         }
         // 7 h of timed events in the week (Wednesday's dinner with Grandma Rose too, walk-through 2026-12-06 A1), Saturday's
         // football training's hour said apart (walk-through 2026-11-15, A10).

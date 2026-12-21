@@ -247,11 +247,13 @@ class CalendarWeekTest {
         assertEquals(8, g.firstHour)
         assertEquals(21, g.endHour)
         assertTrue(d.blocks.isEmpty())
-        assertEquals(listOf("Half term", "04:00 Night ferry", "05:30 Flight", "about 09:00 Cancel a subscription", "14:30 Call the garage"), d.chips.map { it.text })
-        assertEquals(listOf(WeekChipKind.ALL_DAY, WeekChipKind.OUTSIDE, WeekChipKind.OUTSIDE, WeekChipKind.TASK, WeekChipKind.TASK), d.chips.map { it.kind })
+        // The open task with no time is drawn on the grid where the Day list pencils it in (found and fixing week 9, A4).
+        assertEquals(listOf("Half term", "04:00 Night ferry", "05:30 Flight", "14:30 Call the garage"), d.chips.map { it.text })
+        assertEquals(listOf(WeekChipKind.ALL_DAY, WeekChipKind.OUTSIDE, WeekChipKind.OUTSIDE, WeekChipKind.TASK), d.chips.map { it.kind })
+        assertEquals(listOf("Cancel a subscription" to "about 09:00"), d.taskBlocks.map { it.title to it.time })
         assertEquals("Monday 9 November, today, 3 events, 2 tasks", d.spoken)
         val shown = CalendarWeekRules.shownChips(d.chips)
-        assertEquals(listOf("Half term", "04:00 Night ferry", "+3 more"), shown.map { it.text })
+        assertEquals(listOf("Half term", "04:00 Night ferry", "+2 more"), shown.map { it.text })
     }
 
     @Test
@@ -261,7 +263,7 @@ class CalendarWeekTest {
         // calendar is ever given.
         val events = (1..6).map { i -> ev("e$i", "Event $i", mon, 0, 24 * 60, allDay = true, provider = "p$i") }
         val t = task("t1", "Cancel a subscription")
-        val g = CalendarWeekRules.build(mon, 5, events, board(mon, BoardCard(t, t.title, null, null, false, false)), null, ms(mon, 0), cal)
+        val g = CalendarWeekRules.build(mon, 5, events, board(mon, BoardCard(t, t.title, "22:30", null, false, false)), null, ms(mon, 0), cal)
         val d = g.days[0]
         val tasks = d.chips.filter { it.kind == WeekChipKind.TASK }
         assertEquals(listOf(CalendarTones.TASK), tasks.map { it.tone })
@@ -301,12 +303,25 @@ class CalendarWeekTest {
         val thu = mon + 3
         val t = task("s", "Ring the school")
         val b = board(thu, BoardCard(t, t.title, null, null, false, false))
+        // Found and fixing week 9, A4 (g07 1): it still sat in the all-day strip, only worded "about 16:50"; inside the
+        // grid's hours it is now drawn on the grid at that time, its time "about 16:50", never in the strip.
         val g = CalendarWeekRules.build(mon, 5, emptyList(), b, null, ms(mon, 12 * 60), cal)
-        val chip = g.days[3].chips.single()
         val about = DayListRules.view(b.day(thu)!!, 12 * 60, timesOn = true).rows.single().lineTime!!
         assertTrue(about.startsWith(DayListRow.ABOUT), about)
-        assertEquals("$about Ring the school", chip.text)
-        assertEquals("Task Ring the school, pencilled in $about", chip.spoken)
+        assertTrue(g.days[3].chips.isEmpty(), "${g.days[3].chips}")
+        val block = g.days[3].taskBlocks.single()
+        assertEquals("Ring the school", block.title)
+        assertEquals(about, block.time)
+        assertTrue(block.pencilled)
+        assertEquals(about.removePrefix(DayListRow.ABOUT), LocalClock.formatMinute(block.startMinute))
+        assertEquals("Task Ring the school, pencilled in $about", block.spoken)
+        // Pencilled in after the grid's last hour, it stays a chip that says where.
+        val tonight = WeekBoard(mon, b.weeks.map { w -> w.copy(days = w.days.map { it.copy(isToday = it.epochDay == thu) }) })
+        val late = CalendarWeekRules.build(mon, 5, emptyList(), tonight, null, ms(thu, 21 * 60 + 30), cal).days[3]
+        assertTrue(late.taskBlocks.isEmpty(), "${late.taskBlocks}")
+        val chip = late.chips.single()
+        assertTrue(chip.text.startsWith(DayListRow.ABOUT) && chip.text.endsWith(" Ring the school"), chip.text)
+        assertTrue(chip.spoken.startsWith("Task Ring the school, pencilled in about "), chip.spoken)
         // A task with its own time keeps it, never "about".
         val set = board(thu, BoardCard(t, t.title, "22:30", null, false, false))
         assertEquals("22:30 Ring the school", CalendarWeekRules.build(mon, 5, emptyList(), set, null, ms(mon, 12 * 60), cal).days[3].chips.single().text)
@@ -367,17 +382,19 @@ class CalendarWeekTest {
             BoardCard(long, long.title, "15:00", null, false, false), BoardCard(loose, loose.title, null, null, false, false))
         val d = CalendarWeekRules.build(mon, 5, events, b, null, ms(mon, 0), cal).days[3]
         // The 07:00 task starts the grid at 07:00 and sits on it too (A14, week 6).
-        assertEquals(listOf("Feed the cat", "Pay the window cleaner", "Sort the loft"), d.taskBlocks.map { it.title })
-        assertEquals(listOf("07:00–07:30", "12:00–12:30", "15:00–16:30"), d.taskBlocks.map { it.time })
-        val noonBlock = d.taskBlocks[1]
+        // With no time it sits on the grid where the Day list pencils it in, "about 09:00" (found and fixing week 9, A4,
+        // g07 1; before, a chip in the strip: walk-through 2026-12-13, A1).
+        assertEquals(listOf("Feed the cat", "Call the garage", "Pay the window cleaner", "Sort the loft"), d.taskBlocks.map { it.title })
+        assertEquals(listOf("07:00–07:30", "about 09:00", "12:00–12:30", "15:00–16:30"), d.taskBlocks.map { it.time })
+        assertEquals(listOf(false, true, false, false), d.taskBlocks.map { it.pencilled })
+        val noonBlock = d.taskBlocks[2]
         assertEquals("t1", noonBlock.taskId)
         assertEquals("Task Pay the window cleaner, 12:00 to 12:30", noonBlock.spoken)
         // It shares the width with the event it overlaps.
         assertEquals(2, noonBlock.columns)
         assertEquals(2, d.blocks.single().columns)
-        assertEquals(1, d.taskBlocks[2].columns)
-        // With no time it stays a chip, with where the Day list pencils it in (walk-through 2026-12-13, A1).
-        assertEquals(listOf("about 09:00 Call the garage"), d.chips.map { it.text })
+        assertEquals(1, d.taskBlocks[3].columns)
+        assertTrue(d.chips.isEmpty(), "${d.chips}")
         assertEquals("Thursday 12 November, 1 event, 4 tasks", d.spoken)
         assertEquals(5, d.load)
         assertEquals(200f, noonBlock.topDp(40f))
