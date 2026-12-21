@@ -105,7 +105,7 @@ class ListsScreensTest {
     private fun titles(tab: ListTab, fill: Fill): List<String> = when {
         fill == Fill.EMPTY -> emptyList()
         tab == ListTab.SHOPPING -> listOf("Milk", "Bread", "Washing-up liquid", "Bananas", "Coffee beans")
-        tab == ListTab.RENEWALS -> listOf("Car insurance", "Streaming subscription", "Boiler service")
+        tab == ListTab.RENEWALS -> ShotLife.RENEWAL_TITLES
         fill == Fill.ONE -> listOf(ShotLife.OWED.first().title)
         else -> ShotLife.OWED.map { it.title }
     }
@@ -122,12 +122,10 @@ class ListsScreensTest {
             if (fill == Fill.MANY) {
                 core.addSomeday("Weekend in the Lakes", SomedayKind.TRIP)
                 core.recordDecision("Keep the old car one more year", "It passed its MOT", 90)
-                val today = core.todayEpochDay()
                 // Week 6 A11: the same car insurance as Life admin's and Car's shots (Sat 24 Oct, ShotCar), not Mon 26
-                // Oct (Home insurance's day there); cancel by the day before, so still "cancel in 2 days".
-                core.addRenewal(ShotCar.INSURANCE, ObligationKind.INSURANCE, today + ShotCar.INSURANCE_DAYS, RenewalRepeat.YEARLY, "£420", 1)
-                core.addRenewal("Streaming subscription", ObligationKind.SUBSCRIPTION, today + 12, RenewalRepeat.MONTHLY, "£10.99", null)
-                core.addRenewal("Boiler service", ObligationKind.BOILER, today + 40, RenewalRepeat.YEARLY, null, null)
+                // Oct (Home insurance's day there); cancel by the day before, so still "cancel in 2 days". Week 9 A4:
+                // from ShotLife, so Working on's Renewals watcher watches the same three.
+                ShotLife.addRenewals(core)
                 core.addShopping("Milk, Bread, Washing-up liquid, Bananas, Coffee beans")
             }
             core.tick()

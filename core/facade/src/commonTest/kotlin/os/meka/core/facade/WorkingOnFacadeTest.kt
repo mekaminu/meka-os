@@ -47,6 +47,37 @@ class WorkingOnFacadeTest {
         secureRandom = Random(device.hashCode()), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
     )
 
+    /**
+     * Week 9's walk-through (A4, g12 1, 2): Working on and Lists read the same things, so the watcher watches Lists'
+     * renewals, its first need is Lists' soonest, and the chaser chases whom Lists has due today, whatever order they
+     * were added in ("Chase Casey" over Lists' "Taylor · chase today" was two pages disagreeing).
+     */
+    @Test
+    fun theWatcherAndTheChaserSayWhatListsSays() = runTest {
+        val fold = core("android")
+        val today = fold.todayEpochDay()
+        fold.addRenewal("Boiler service", ObligationKind.BOILER, today + 40, RenewalRepeat.YEARLY, null, null)
+        fold.addRenewal("Streaming subscription", ObligationKind.SUBSCRIPTION, today + 12, RenewalRepeat.MONTHLY, "£10.99", null)
+        fold.addRenewal("Car insurance", ObligationKind.INSURANCE, today + 3, RenewalRepeat.YEARLY, "£420", 1)
+        fold.addWaiting("Quote for the fence", "Casey", 3)
+        fold.addWaiting("Their sign-off on the rota", "Taylor", 0)
+        fold.addWaiting("Parcel from the garden shop", null, 2)
+        fold.tick()
+
+        val lists = fold.listsView.value
+        val v = fold.workingOnView()
+        val all = v.cards.joinToString("\n") { "${it.title} | ${it.did} | ${it.need}" }
+        val watcher = v.cards.single { it.errand == StandingErrand.RENEWALS }
+        val listed = lists.renewals.attention + lists.renewals.upcoming + lists.renewals.later
+        assertEquals("Watching ${listed.size} renewals", watcher.did, all)
+        assertTrue(watcher.need!!.startsWith(listed.minBy { it.dueDay }.title + " "), all)
+        val chaser = v.cards.single { it.errand == StandingErrand.FOLLOW_UPS }
+        val first = lists.waiting.first()
+        assertEquals("Taylor", first.who)
+        assertTrue(chaser.need!!.startsWith("Chase ${first.who}: ${first.title}"), all)
+        assertEquals("Waiting on ${lists.waiting.size} things for you", chaser.did, all)
+    }
+
     @Test
     fun theStandingErrandsSayWhatTheyDidAndWhatTheyNeedAndSwitchOffOnBothApps() = runTest {
         val fold = core("android")

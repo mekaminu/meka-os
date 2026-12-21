@@ -55,8 +55,6 @@ import os.meka.core.domain.ObiJobState
 import os.meka.core.domain.ObiStep
 import os.meka.core.domain.ObiStepKind
 import os.meka.core.domain.HelpPlace
-import os.meka.core.domain.ObligationKind
-import os.meka.core.domain.RenewalRepeat
 import os.meka.core.domain.StandingErrand
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.WorkingOnGold
@@ -91,6 +89,8 @@ class WorkingOnScreensTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+        /** A chaser's need this long or shorter ("Chase Casey: Quote for the fence") sits on one line of the cover. */
+        const val ONE_LINE_NEED = 40
     }
 
     private enum class Fill { EMPTY, ONE, MANY, ERRANDS, CALL, FOUND, REDRAFTED }
@@ -181,14 +181,15 @@ class WorkingOnScreensTest {
     }
 
     private suspend fun fill(core: MekaCore, fill: Fill) {
-        val today = core.todayEpochDay()
         when (fill) {
             Fill.EMPTY, Fill.ERRANDS, Fill.CALL, Fill.FOUND, Fill.REDRAFTED -> Unit
             Fill.ONE -> core.addWaiting(ShotLife.CHASED.title, ShotLife.CHASED.who, 0)
             Fill.MANY -> {
-                core.addRenewal("Home insurance", ObligationKind.INSURANCE, today + 15, RenewalRepeat.YEARLY, null, null)
+                // Week 9's walk-through (A4, g12 1, 2): Lists' own renewals and waiting-fors, so the watcher and the
+                // chaser say what Lists says (the car insurance first, Taylor Whitfield to chase today).
+                ShotLife.addRenewals(core)
                 core.addOccasion(ShotLife.SAM_BIRTHDAY)
-                core.addWaiting(ShotLife.CHASED.title, ShotLife.CHASED.who, 0)
+                ShotLife.addWaitingFors(core)
             }
         }
     }
@@ -346,8 +347,10 @@ class WorkingOnScreensTest {
             if (onScreen(it)) fail("$name: the page's help (\"$it\") is open on the page")
         }
         // Walk-through 2026-11-08 A28: the chaser card wrapped ~140 px early; its did and need lines now sit on one line each.
+        // Week 9 (A4): a need naming a long waiting-for (Lists' Taylor sign-off) may wrap at a word; a short one never.
         v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.let { c ->
-            ScreenShots.assertEachOneLine(compose, name, listOfNotNull(c.did, c.need).map { LoneWordGlue.kept(it) })
+            val oneLine = listOfNotNull(c.did, c.need?.takeIf { it.length <= ONE_LINE_NEED })
+            ScreenShots.assertEachOneLine(compose, name, oneLine.map { LoneWordGlue.kept(it) })
         }
         // Week 7's walk-through (A12, g7 4): never chase as owed to him what the shared shots say he promised (the drill).
         v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.need?.let { need ->
@@ -427,6 +430,14 @@ class WorkingOnScreensTest {
                 // A22: Sam's birthday is ShotLife's 3 Nov, 13 days out, so it is watched but doesn't need him yet.
                 if (v.summary != "Keeping an eye on 3 things · 2 need you") fail("$name: the summary reads \"${v.summary}\"")
                 if (!onScreen(WorkingOnRules.NEED.uppercase())) fail("$name: no WHAT I NEED FROM YOU")
+                // Week 9's walk-through (A4, g12 1, 2): the same renewals and the same chase as Lists' shots.
+                val renewals = v.cards.firstOrNull { it.errand == StandingErrand.RENEWALS } ?: fail("$name: no Renewals watcher")
+                if (!renewals.did.startsWith("Watching ${ShotLife.RENEWAL_TITLES.size} renewals")) fail("$name: the watcher reads \"${renewals.did}\"")
+                if (renewals.need?.startsWith(ShotLife.RENEWAL_TITLES.first()) != true) fail("$name: the watcher's need is \"${renewals.need}\", not Lists' first renewal")
+                val dueToday = ShotLife.OWED.single { !it.promised && it.inDays == 0 }
+                val chase = v.cards.firstOrNull { it.errand == StandingErrand.FOLLOW_UPS }?.need
+                if (chase?.startsWith("Chase ${dueToday.who}: ") != true) fail("$name: the chaser says \"$chase\", not Lists' ${dueToday.who} due today")
+                if (onScreen("Home insurance")) fail("$name: Home insurance is watched, which Lists doesn't list")
                 assertActionsStart(name, "working-on-card", "working-on-open")
                 // Walk-through 2026-11-22, A22: the empty errands line and each need are laid at their dots, so where they
                 // wrap no line ends or starts on "·" ("Home insurance renews Thu 5 Nov / keep it, or look around first?").

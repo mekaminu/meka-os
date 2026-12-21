@@ -119,6 +119,29 @@ object ShotLife {
         }
     }
 
+    /**
+     * Adds only [OWED]'s waiting-fors (all of them), as Lists keeps them: Working on's Follow-up chaser reads these, so it
+     * chases whom Lists says is due today (the walk-through 2026-12-20 A4, g12 2: Working on said "Chase Casey" while
+     * Lists had "Taylor Whitfield · chase today").
+     */
+    suspend fun addWaitingFors(core: os.meka.core.facade.MekaCore) {
+        OWED.filter { !it.promised }.forEach { core.addWaiting(it.title, it.who, it.inDays) }
+    }
+
+    /**
+     * The renewals Lists' Renewals tab keeps, as Working on's Renewals watcher reads them too (the walk-through 2026-12-20
+     * A4, g12 1: Working on watched "Home insurance" while Lists listed three renewals without it). The car insurance is
+     * Life admin's and Car's (ShotCar), cancel by the day before; then a monthly subscription and the boiler.
+     */
+    val RENEWAL_TITLES: List<String> = listOf(ShotCar.INSURANCE, "Streaming subscription", "Boiler service")
+
+    suspend fun addRenewals(core: os.meka.core.facade.MekaCore) {
+        val today = core.todayEpochDay()
+        core.addRenewal(ShotCar.INSURANCE, os.meka.core.domain.ObligationKind.INSURANCE, today + ShotCar.INSURANCE_DAYS, os.meka.core.domain.RenewalRepeat.YEARLY, "£420", 1)
+        core.addRenewal(RENEWAL_TITLES[1], os.meka.core.domain.ObligationKind.SUBSCRIPTION, today + 12, os.meka.core.domain.RenewalRepeat.MONTHLY, "£10.99", null)
+        core.addRenewal(RENEWAL_TITLES[2], os.meka.core.domain.ObligationKind.BOILER, today + 40, os.meka.core.domain.RenewalRepeat.YEARLY, null, null)
+    }
+
     /** A full set's Work mode switch: Setup's full shot says the call assistant is on, so Health's full one does too. */
     const val CALL_ASSISTANT_ON_WHEN_FULL = true
 
