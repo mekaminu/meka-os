@@ -44,7 +44,7 @@ data class WorkingOnCard(
 /** A standing errand's switch: on or off, with its line and the button's words. */
 data class WorkingOnSwitch(val errand: StandingErrand, val on: Boolean) {
     val line: String get() = if (on) errand.about else "Off · Obi isn't watching this"
-    val action: String get() = if (on) "Turn off" else "Turn on"
+    val action: String get() = if (on) WorkingOnRules.TURN_OFF else WorkingOnRules.TURN_ON
 }
 
 data class WorkingOnView(
@@ -61,6 +61,15 @@ data class WorkingOnView(
     val isEmpty: Boolean get() = cards.isEmpty() && jobs.isEmpty() && calls.isEmpty()
     /** Errands he asked for that are still open (Stop shows). */
     val openJobs: Int get() = jobs.count { it.canStop }
+    /**
+     * Found and fixing, week 9, A4 (g12 4: the Follow-up chaser named twice on one screen, its card and then its row in
+     * Standing errands): the rows the Standing errands card lists, the errands with no card above. An errand with a card
+     * carries its own Turn off on that card ([cardSwitch]), so each errand is named once on the page; when every errand
+     * has a card the Standing errands heading and card go.
+     */
+    val listed: List<WorkingOnSwitch> get() = switches.filter { s -> cards.none { it.errand == s.errand } }
+    /** The Turn off a card carries (its errand is on, or it would have no card). */
+    fun cardSwitch(c: WorkingOnCard): WorkingOnSwitch = switches.firstOrNull { it.errand == c.errand } ?: WorkingOnSwitch(c.errand, true)
 
     companion object {
         val EMPTY = WorkingOnView(emptyList(), StandingErrand.entries.map { WorkingOnSwitch(it, true) }, WorkingOnRules.emptyLine(StandingErrand.entries.size))
@@ -92,6 +101,8 @@ object WorkingOnRules {
         else "${plural(on, "standing errand")} on · nothing for them to watch yet"
     const val ALL_OFF_LINE = "Every standing errand is off · turn one on below"
     const val SWITCHES = "Standing errands"
+    const val TURN_OFF = "Turn off"
+    const val TURN_ON = "Turn on"
     /** The heading over the standing errands' cards, under the errands he asked for (part 3 slice 4). */
     const val WATCHING = "What Obi keeps an eye on"
     const val DID = "What I did"

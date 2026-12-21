@@ -59,24 +59,29 @@ struct WorkingOnSheet: View {
                             card(c).staggeredAppear(v.jobs.count + i + 2)
                                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                         }
-                        Text(WorkingOnRules.shared.SWITCHES.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                            .foregroundStyle(palette.textTertiary)
-                            .padding(.top, MekaSpace.m)
-                            .accessibilityAddTraits(.isHeader)
-                        // Walk-through 2026-12-01 A18 (g5c 7): the standing errands are rows in one card, each with its
-                        // Turn off / Turn on at the right, not a title, a sentence and a button bare on the sheet.
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(v.switches.enumerated()), id: \.element.errand.code) { i, s in
-                                if i > 0 { Rectangle().fill(palette.hairline).frame(height: 1) }
-                                switchRow(s)
+                        // Found and fixing, week 9, A4 (g12 4): only the errands with no card above, so none is named
+                        // twice; a card carries its own Turn off.
+                        let listed = v.listed
+                        if !listed.isEmpty {
+                            Text(WorkingOnRules.shared.SWITCHES.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                                .foregroundStyle(palette.textTertiary)
+                                .padding(.top, MekaSpace.m)
+                                .accessibilityAddTraits(.isHeader)
+                            // Walk-through 2026-12-01 A18 (g5c 7): the standing errands are rows in one card, each with its
+                            // Turn off / Turn on at the right, not a title, a sentence and a button bare on the sheet.
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(listed.enumerated()), id: \.element.errand.code) { i, s in
+                                    if i > 0 { Rectangle().fill(palette.hairline).frame(height: 1) }
+                                    switchRow(s)
+                                }
                             }
+                            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                            .lightCardEdge(palette)
+                            .accessibilityElement(children: .contain)
+                            .staggeredAppear(v.jobs.count + v.cards.count + 3)
                         }
-                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
-                        .lightCardEdge(palette)
-                        .accessibilityElement(children: .contain)
-                        .staggeredAppear(v.jobs.count + v.cards.count + 3)
                     }
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.cards.count)
                     .animation(MekaMotion.expand(reduced: reduceMotion), value: v.jobs.count)
@@ -789,6 +794,7 @@ struct WorkingOnSheet: View {
 
     private func card(_ c: WorkingOnCard) -> some View {
         let place = c.errand.place
+        let errandCode = c.errand.code
         let gold = lead == WorkingOnGold.shared.key(card: c.errand.code, act: c.errand.openLabel)
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
@@ -815,6 +821,14 @@ struct WorkingOnSheet: View {
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(gold ? palette.accent : palette.surface, in: Capsule())
                 .accessibilityLabel("\(c.errand.openLabel): \(c.title)")
+                // Week 9 A4: the errand's Turn off sits on its card, not again in Standing errands.
+                Button(WorkingOnRules.shared.TURN_OFF) { toggle(errandCode, on: false) }
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(palette.textPrimary)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(palette.surface, in: Capsule())
+                    .accessibilityLabel("\(WorkingOnRules.shared.TURN_OFF): \(c.title)")
                 Spacer(minLength: 0)
             }
             .padding(.top, MekaSpace.xs)

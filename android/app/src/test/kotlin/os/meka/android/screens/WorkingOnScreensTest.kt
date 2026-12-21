@@ -320,13 +320,13 @@ class WorkingOnScreensTest {
             }
         }
         val v = runBlocking { core.workingOnView() }
-        until { onScreen(WorkingOnRules.SWITCHES.uppercase()) }
+        until { onScreen(WorkingOnRules.TITLE) && (v.listed.isEmpty() || onScreen(WorkingOnRules.SWITCHES.uppercase())) }
         compose.waitForIdle()
         // Walk-through 2026-11-08 A20: a by-hand walk whose opening is another test's shot takes none of its own.
         if (shot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", name))
         val lines = listOf(v.summary, ObiJobRules.EMPTY, ObiJobRules.DRAFT_FOOT) +
             v.cards.flatMap { listOfNotNull(it.did, it.need) } + v.jobs.flatMap { listOfNotNull(it.title, it.status, it.did, it.need) } +
-            v.switches.map { it.line } + v.calls.flatMap { listOfNotNull(it.status, it.resultOnCard, it.lengthOnCard, it.triedAgainLine) } +
+            v.listed.map { it.line } + v.calls.flatMap { listOfNotNull(it.status, it.resultOnCard, it.lengthOnCard, it.triedAgainLine) } +
             (if (v.calls.any { it.canPlay }) listOf(os.meka.core.domain.CallRecordingRules.BOOKING_FOOT) else emptyList())
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
@@ -470,7 +470,7 @@ class WorkingOnScreensTest {
         } else if (!said.startsWith(act)) fail("$name: \"$said\" is gold, not \"$act\"")
         // Close, the head and each standing errand's switch are marked too, so an unmarked page can't pass.
         val marked = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().size
-        if (marked < 2 + v.switches.size) fail("$name: only $marked things checked for gold")
+        if (marked < 2 + v.listed.size + v.cards.size) fail("$name: only $marked things checked for gold")
     }
 
     /** The ⓘ by hand: the page's help unfolds under the title, says the promise once, and folds away again. */
@@ -497,12 +497,24 @@ class WorkingOnScreensTest {
      * each bare on the page: one card, a row per errand, and every Turn off / Turn on inside it.
      */
     private fun assertStandingErrandsCard(name: String, v: WorkingOnView) {
-        if (compose.onAllNodes(hasTestTag(STANDING_ERRANDS_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1)
-            fail("$name: the standing errands aren't one card")
+        // Found and fixing, week 9, A4 (g12 4): an errand with a card is named once, its Turn off on its card, never
+        // again as a row in Standing errands; the card lists only the rest.
+        for (c in v.cards) {
+            if (timesOnScreen(c.title) != 1) fail("$name: \"${c.title}\" is named ${timesOnScreen(c.title)} times")
+            if (compose.onAllNodes(hasContentDescription("${WorkingOnRules.TURN_OFF}: ${c.title}") and hasClickAction() and
+                    hasAnyAncestor(hasTestTag("working-on-card")), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: ${c.title}'s card has no Turn off")
+        }
+        val cardsOf = compose.onAllNodes(hasTestTag(STANDING_ERRANDS_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (v.listed.isEmpty()) {
+            if (cardsOf != 0) fail("$name: a standing errands card with every errand on a card above")
+            return
+        }
+        if (cardsOf != 1) fail("$name: the standing errands aren't one card")
         val rows = compose.onAllNodes(hasTestTag(STANDING_ERRAND_ROW_TAG) and hasAnyAncestor(hasTestTag(STANDING_ERRANDS_TAG)), useUnmergedTree = true)
             .fetchSemanticsNodes().size
-        if (rows != v.switches.size) fail("$name: $rows standing errand rows in the card, not ${v.switches.size}")
-        for (s in v.switches) {
+        if (rows != v.listed.size) fail("$name: $rows standing errand rows in the card, not ${v.listed.size}")
+        for (s in v.listed) {
             if (compose.onAllNodes(hasContentDescription("${s.action}: ${s.errand.title}") and hasClickAction() and
                     hasAnyAncestor(hasTestTag(STANDING_ERRANDS_TAG)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                 fail("$name: ${s.errand.title}'s ${s.action} isn't in the standing errands' card")

@@ -272,15 +272,24 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                     modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base)))
             }
             v.cards.forEachIndexed { i, c ->
-                ErrandCard(c, Modifier.appear(rememberAppearance(base + i + 1)), gold = lead == WorkingOnGold.key(c.errand.code, c.errand.openLabel)) { onOpen(c.errand.place) }
+                // Found and fixing, week 9, A4 (g12 4): an errand with a card carries its Turn off here, not again below.
+                val off = v.cardSwitch(c)
+                ErrandCard(c, Modifier.appear(rememberAppearance(base + i + 1)), gold = lead == WorkingOnGold.key(c.errand.code, c.errand.openLabel),
+                    onTurnOff = {
+                        haptics.tick()
+                        scope.launch { view = runCatching { core.setStandingErrand(off.errand.code, false) }.getOrNull() ?: view }
+                    }) { onOpen(c.errand.place) }
             }
-            Text(WorkingOnRules.SWITCHES.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base + v.cards.size + 1)))
-            // Walk-through 2026-12-01 A18 (g5c 7): the standing errands were a title, a sentence and a pill each, bare on
-            // the page under cards; now they are rows in one card, each with its Turn off / Turn on at the right.
-            StandingErrandsCard(v.switches, Modifier.appear(rememberAppearance(base + v.cards.size + 2))) { s ->
-                haptics.tick()
-                scope.launch { view = runCatching { core.setStandingErrand(s.errand.code, !s.on) }.getOrNull() ?: view }
+            if (v.listed.isNotEmpty()) {
+                Text(WorkingOnRules.SWITCHES.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                    modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(base + v.cards.size + 1)))
+                // Walk-through 2026-12-01 A18 (g5c 7): the standing errands were a title, a sentence and a pill each, bare on
+                // the page under cards; now they are rows in one card, each with its Turn off / Turn on at the right. Week 9
+                // A4: only the errands with no card above, so none is named twice.
+                StandingErrandsCard(v.listed, Modifier.appear(rememberAppearance(base + v.cards.size + 2))) { s ->
+                    haptics.tick()
+                    scope.launch { view = runCatching { core.setStandingErrand(s.errand.code, !s.on) }.getOrNull() ?: view }
+                }
             }
         }
         BookingCallWordsSheet(reading, onClose = { reading = null })
@@ -498,7 +507,7 @@ private fun ErrandTextSheet(
 }
 
 @Composable
-internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = false, onOpen: () -> Unit) {
+internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = false, onTurnOff: (() -> Unit)? = null, onOpen: () -> Unit) {
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
             .background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
@@ -520,9 +529,13 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = fa
             os.meka.android.designsystem.DotListText(need, style = MekaType.body, color = Meka.colors.textPrimary, glue = LoneWordGlue::kept,
                 modifier = Modifier.testTag("working-on-need"))
         }
-        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.s), verticalAlignment = Alignment.CenterVertically) {
             LeadPill(c.errand.openLabel, gold, spoken = "${c.errand.openLabel}: ${c.title}",
                 modifier = Modifier.testTag("working-on-open"), onClick = onOpen)
+            onTurnOff?.let { turnOff ->
+                LeadPill(WorkingOnRules.TURN_OFF, gold = false, spoken = "${WorkingOnRules.TURN_OFF}: ${c.title}",
+                    modifier = Modifier.testTag("working-on-turn-off"), onClick = turnOff)
+            }
         }
     }
 }

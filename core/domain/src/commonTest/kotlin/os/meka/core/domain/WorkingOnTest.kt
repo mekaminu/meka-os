@@ -123,4 +123,23 @@ class WorkingOnTest {
         assertTrue(BookingCallRules.INTRO.length < 170, BookingCallRules.INTRO)
         assertEquals(1, WorkingOnRules.emptyLine(5).count { it == '·' })
     }
+
+    @Test
+    fun anErrandWithACardIsNamedOnceItsTurnOffOnTheCard() {
+        // Found and fixing, week 9, A4 (g12 4): the Follow-up chaser's card, then its row again in Standing errands.
+        val one = WorkingOnRules.view(WorkingOnSetting(setOf(StandingErrand.SCHOOL)), RenewalsView.EMPTY, GiftsView.EMPTY,
+            listOf(waiting("The drill back", "Casey", DueState.DUE, today)), today)
+        assertEquals(listOf(StandingErrand.FOLLOW_UPS), one.cards.map { it.errand })
+        assertEquals(listOf(StandingErrand.RENEWALS, StandingErrand.BIRTHDAYS, StandingErrand.INBOX, StandingErrand.SCHOOL),
+            one.listed.map { it.errand })
+        val off = one.cardSwitch(one.cards.single())
+        assertEquals(StandingErrand.FOLLOW_UPS, off.errand)
+        assertEquals("Turn off", off.action)
+        // The off one stays listed with Turn on; nothing with a card is.
+        assertEquals("Turn on", one.listed.last().action)
+        assertTrue(one.listed.none { s -> one.cards.any { it.errand == s.errand } })
+        // With nothing to watch, every switch is listed.
+        val none = WorkingOnRules.view(WorkingOnSetting(), RenewalsView.EMPTY, GiftsView.EMPTY, emptyList(), today)
+        assertEquals(none.switches, none.listed)
+    }
 }
