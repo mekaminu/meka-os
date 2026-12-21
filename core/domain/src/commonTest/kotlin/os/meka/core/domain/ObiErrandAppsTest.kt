@@ -40,6 +40,28 @@ class ObiErrandAppsTest {
         val done = view(listOf(job("a", ObiJobState.DONE, found = "Three engineers nearby")))
         assertEquals(0, done.openJobs)
         assertFalse(done.isEmpty)
+        assertEquals("1 errand done · nothing needs you", done.summary)
+    }
+
+    /** Week 9's walk-through (A4, g12 3): "On 2 errands for you" sat over three cards, the third one stopped. */
+    @Test
+    fun aStoppedOrFinishedErrandIsCountedInTheHeadBesideItsCard() {
+        val v = view(listOf(
+            job("a", ObiJobState.NEEDS_YOU, need = "Which day suits you?"), job("b", ObiJobState.WORKING),
+            job("c", ObiJobState.WORKING, stopped = true),
+        ))
+        assertEquals(3, v.jobs.size)
+        assertEquals("On 2 errands for you · 1 stopped · 1 needs you", v.summary)
+        val mixed = view(listOf(
+            job("a", ObiJobState.WORKING), job("b", ObiJobState.DONE, found = "Three engineers nearby"),
+            job("c", ObiJobState.STOPPED),
+        ))
+        assertEquals("On 1 errand for you · 1 done · 1 stopped · nothing needs you", mixed.summary)
+        val ended = view(listOf(job("b", ObiJobState.DONE, found = "Three engineers nearby"), job("c", ObiJobState.STOPPED)))
+        assertEquals("2 errands · 1 done, 1 stopped · nothing needs you", ended.summary)
+        assertEquals("1 errand stopped · nothing needs you", view(listOf(job("c", ObiJobState.STOPPED))).summary)
+        // Every errand he asked for still open: the head is as before.
+        assertEquals("On 2 errands for you · nothing needs you", view(listOf(job("a", ObiJobState.WORKING), job("b", ObiJobState.WORKING))).summary)
     }
 
     @Test

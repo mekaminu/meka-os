@@ -643,6 +643,10 @@ class WorkingOnScreensTest {
         if (onScreen("carry on in a minute")) fail("$name: \"carry on in a minute\" is still said")
         val has = timesOnScreen("your answer")
         if (has != 1) fail("$name: \"your answer\" is said $has times")
+        // Week 9's walk-through (A4, g12 3): the stopped half-term errand keeps its card, so the head counts it.
+        val head = runBlocking { core.workingOnView() }.summary
+        if (head != "On 2 errands for you · 1 stopped · nothing needs you") fail("$name: the head reads \"$head\" over three cards")
+        if (!onScreen(head)) fail("$name: the head isn't shown")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-answered"))
     }
 
