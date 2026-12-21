@@ -259,6 +259,12 @@ class PlansPlacesScreensTest {
                 val page = core.giftsPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
+                // Found and fixing, week 9, A5: Alex's row read "…the rocket and la…"; a row's grey line is never cut with "…".
+                ScreenShots.assertNotEllipsized(compose, name, page.cards.flatMap { c -> c.rows.map { it.line } }.filter { it.isNotEmpty() })
+                if (fill == Fill.MANY) {
+                    val alex = page.cards.last().rows.first { it.name.startsWith("Alex") }.line
+                    if (!alex.endsWith("+1 more") || "…" in alex) fail("$name: Alex's row reads \"$alex\"")
+                }
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 if (fill == Fill.EMPTY) {
                     // Walk-through 2026-11-22 A15: said once, with one button; no "No …"/"Nothing" tiles, no cards

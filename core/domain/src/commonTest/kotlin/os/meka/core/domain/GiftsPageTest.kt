@@ -41,6 +41,36 @@ class GiftsPageTest {
         assertEquals(listOf("birthday", "anniversary"), p.addChoices.map { it.key })
     }
 
+    /**
+     * Found and fixing, week 9, A5: Alex's row read "Birthday Sat 31 Oct · turns 7 · Ideas: Football boots, size 13; A space
+     * Lego set with the rocket and la…", a third line cut mid-word on the cover. The whole grey line now fits
+     * [GiftsPageRules.ROW_CHARS]: an idea that doesn't fit whole is counted, never cut on the row.
+     */
+    @Test
+    fun aRowsLineHoldsWholeIdeasAndCountsTheRest() {
+        val alex = GiftsPageRules.page(
+            view(occ("a", "Alex", 10, 31, 2019, ideas = listOf("Football boots, size 13", "A space Lego set with the rocket and launch pad"))), today,
+        ).cardAt(1).rows.single().line
+        assertTrue(alex.endsWith(" · Ideas: Football boots, size 13 +1 more"), alex)
+        assertTrue(alex.length <= GiftsPageRules.ROW_CHARS, alex)
+        assertTrue("…" !in alex, alex)
+        // Two short ones still both show; a third is counted as before.
+        val short = GiftsPageRules.page(view(occ("a", "Alex", 10, 31, 2019, ideas = listOf("Lego", "A ball", "Kite"))), today).cardAt(1).rows.single().line
+        assertTrue(short.endsWith(" · Ideas: Lego, A ball +1 more"), short)
+        // A lone long idea after a long day line is cut on a word to what's left, and the line still fits.
+        val long = GiftsPageRules.page(
+            view(occ("a", "Alexandra-Josephine Montgomery", 10, 31, 2019, kind = OccasionKind.ANNIVERSARY,
+                ideas = listOf("A space Lego set with the rocket and launch pad", "Kite"))), today,
+        ).cardAt(1).rows.single().line
+        assertTrue(long.length <= GiftsPageRules.ROW_CHARS + 1, long)
+        assertTrue(long.endsWith(" +1 more"), long)
+        // Every row's line, whatever its ideas, stays within the two lines it's given.
+        val many = GiftsPageRules.page(
+            view(occ("a", "Theo", 10, 17, 2016, ideas = List(5) { "A really quite long gift idea number $it for Theo" })), today,
+        ).cardAt(1).rows.single().line
+        assertTrue(many.length <= GiftsPageRules.ROW_CHARS + 1, many)
+    }
+
     /** Found and fixing, week 8, A6: "Football boots, size 13, A bike helmet" read as three ideas. */
     @Test
     fun anIdeaWithACommaReadsAsOne() {
