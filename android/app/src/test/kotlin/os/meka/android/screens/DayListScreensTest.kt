@@ -184,6 +184,12 @@ class DayListScreensTest {
         // the swimming lesson it waits for, so "Fit times from 19:15" is explained; after it, only the dinner.
         val opening = view.rows.first().breakBefore
         assertTrue(opening != null && opening.startsWith("Earlier:") && "Swimming lesson 18:30–19:15" in opening, "$name: the first row doesn't say what was on: $opening")
+        // Found and fixing week 9, A4 (g07 2): the call with Priya that just ended is named (it hid behind the commute's
+        // "+ 3 more"), and the line isn't over the gone 12:00 window cleaner, which sits where it runs in the plan.
+        assertTrue("Call with Priya" in opening && DayListRules.TO_WORK !in opening, "$name: the earlier line hides the call: $opening")
+        assertTrue(view.rows.first().title != ShotLife.WINDOW_CLEANER, "$name: the earlier line sits over the gone 12:00")
+        until { shows(opening) }
+        assertTrue(shows(opening), "$name: the first row's line isn't drawn: $opening")
         assertEquals(listOf("Dinner with Grandma Rose 20:00–21:30"), breaks.drop(1), "$name: the jump to 21:30 isn't explained")
         until { shows(breaks.last()) }
         assertTrue(shows(breaks.last()), "$name: the dinner's line isn't drawn above the row after it")

@@ -337,16 +337,30 @@ object DayListRules {
         }.sortedBy { it.startMinute }
     }
 
-    /** How many of the day's earlier stretches [earlierLine] names before "+ N more". */
+    /** How many of the day's earlier events [earlierLine] names (the latest ones) besides work. */
     const val EARLIER_MAX = 3
 
-    /** "Earlier: Journey to work, Work, Call with Priya + 1 more"; null when nothing named is over yet. */
+    /**
+     * "Earlier: Work, Dentist, Call with Priya"; null when nothing named is over yet.
+     *
+     * Found and fixing week 9, A4 (g07 2): Wednesday at 19:10 read "Earlier: Journey to work, Work, Quarterly planning…
+     * + 3 more", so the call with Priya that had just ended was hidden behind the commute, and the open Fold's narrow
+     * column cut the line at "+ 3 more ·…". Work stands for the whole work day (the journeys either side aren't named
+     * beside it), then his own events in time order; past [EARLIER_MAX] the latest are named, as they're what he'll
+     * remember: "Earlier: Work, 1 more, then Dentist, Call with Priya, Book club".
+     */
     fun earlierLine(earlier: List<DayBusy>): String? {
-        val titles = earlier.sortedBy { it.startMinute }.mapNotNull { it.title }.distinct()
+        val sorted = earlier.sortedBy { it.startMinute }
+        val titles = sorted.mapNotNull { it.title }.distinct()
         if (titles.isEmpty()) return null
-        val shown = titles.take(EARLIER_MAX).joinToString(", ")
-        val more = titles.size - EARLIER_MAX
-        return "Earlier: $shown" + if (more > 0) " + $more more" else ""
+        val hasWork = WORK in titles
+        val lead = if (hasWork) listOf(WORK) else titles.filter { it == TO_WORK || it == HOME }
+        val events = titles.filter { it != WORK && it != TO_WORK && it != HOME }
+        val names = if (events.size <= EARLIER_MAX) (lead + events).joinToString(", ") else {
+            val cut = events.size - EARLIER_MAX
+            (lead + "$cut more").joinToString(", ") + ", then " + events.takeLast(EARLIER_MAX).joinToString(", ")
+        }
+        return "Earlier: $names"
     }
 
     /** [from] pushed past every busy stretch it falls in (for [area]; null area: past all of them). */
@@ -431,7 +445,10 @@ object DayListRules {
         // commute, the call), so the list doesn't read as an empty day that only starts at 19:15.
         val earlier = if (day.isToday) busy.filter { it.title != null && it.endMinute <= base } else emptyList()
         val rows = if (!timesOn) built else withBreaks(
-            built.filter { !it.done }.sortedBy { r -> minuteOf(r.time) ?: Int.MAX_VALUE }, base, busy, starts, earlier,
+            // Week 9 A4 (g07 2): a time already gone today sits where it runs in the plan ("12:00 · Time passed · now
+            // about 21:30"), not first, so the line over the first row ("Earlier: … · Swimming lesson 18:30–19:15") is
+            // over the row that waits for it, never over a 12:00.
+            built.filter { !it.done }.sortedBy { r -> (minuteOf(r.lateAt) ?: minuteOf(r.time)) ?: Int.MAX_VALUE }, base, busy, starts, earlier,
         ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)

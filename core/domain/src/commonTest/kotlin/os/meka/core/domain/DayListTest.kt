@@ -134,7 +134,7 @@ class DayListTest {
         val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 7), timesOn = true)
         assertEquals(hm(19, 15), v.fitFrom)
         assertEquals(
-            "Earlier: Journey to work, Work, Call with Priya + 1 more · Swimming lesson 18:30–19:15",
+            "Earlier: Work, Call with Priya · Swimming lesson 18:30–19:15",
             v.rows.first().breakBefore,
         )
         assertNull(v.rows[1].breakBefore)
@@ -145,6 +145,51 @@ class DayListTest {
         assertTrue(other.rows.mapNotNull { it.breakBefore }.none { it.startsWith("Earlier") })
         assertEquals(null, DayListRules.earlierLine(emptyList()))
         assertEquals("Earlier: Work", DayListRules.earlierLine(listOf(DayBusy(hm(9), hm(17), title = "Work"), DayBusy(hm(10), hm(11)))))
+    }
+
+    /**
+     * Found and fixing week 9, A4 (g07 2): Wednesday at 19:10 read "Earlier: Journey to work, Work, Quarterly planning…
+     * + 3 more", hiding the call with Priya that had just ended, and the line sat over the 12:00 window cleaner. Work
+     * stands for the work day and its journeys, his events follow in time order (the latest named past three), and a
+     * time already gone sits where it runs in the plan, so the line is over the row that waits for the lesson.
+     */
+    @Test
+    fun theEarlierLineNamesHisEventsAndSitsOverTheRowThatWaits() {
+        val busy = listOf(
+            DayBusy(hm(8, 10), hm(9), title = DayListRules.TO_WORK),
+            DayBusy(hm(9), hm(17, 30), work = true, title = DayListRules.WORK),
+            DayBusy(hm(10), hm(11, 30), title = "Quarterly planning"),
+            DayBusy(hm(13, 45), hm(14, 15), title = "Dentist"),
+            DayBusy(hm(17), hm(17, 45), title = "Call with Priya"),
+            DayBusy(hm(17, 30), hm(18, 50), title = DayListRules.HOME),
+            DayBusy(hm(18, 30), hm(19, 15), title = "Swimming lesson"),
+            DayBusy(hm(20), hm(21, 30), title = "Dinner with Grandma Rose"),
+        )
+        val earlier = busy.filter { it.endMinute <= hm(19, 10) }
+        assertEquals("Earlier: Work, Quarterly planning, Dentist, Call with Priya", DayListRules.earlierLine(earlier))
+        // Past three events, the latest are named.
+        assertEquals(
+            "Earlier: Work, 1 more, then Dentist, Call with Priya, Book club",
+            DayListRules.earlierLine(earlier + DayBusy(hm(18, 51), hm(19), title = "Book club")),
+        )
+        // No work (a home day): his events only; the commute alone is named as it is.
+        assertEquals("Earlier: Dentist", DayListRules.earlierLine(listOf(DayBusy(hm(13, 45), hm(14, 15), title = "Dentist"))))
+        assertEquals("Earlier: Journey home", DayListRules.earlierLine(listOf(DayBusy(hm(17), hm(18), title = DayListRules.HOME))))
+
+        val cards = listOf(
+            card(task("f", "Complete feedbacks", 30, area = "work")),
+            card(task("s", "Call the school", 15, area = "family")),
+            card(task("c", "Pay the window cleaner", 15), time = "12:00"),
+        )
+        val v = DayListRules.view(day(cards, today = true, busy = busy), hm(19, 10), timesOn = true)
+        val first = v.rows.first()
+        assertEquals("Complete feedbacks", first.title)
+        assertEquals("Earlier: Work, Quarterly planning, Dentist, Call with Priya · Swimming lesson 18:30–19:15", first.breakBefore)
+        // The gone 12:00 sits where it runs, after the rows before it in the plan, still saying its time and its slot.
+        val cleaner = v.rows.single { it.title == "Pay the window cleaner" }
+        assertEquals("12:00", cleaner.time)
+        val order = v.rows.filter { !it.done }.map { it.planTime }
+        assertEquals(order.sortedBy { t -> t?.substringAfterLast(' ')?.let { it.take(2).toInt() * 60 + it.takeLast(2).toInt() } }, order)
     }
 
     /** A14 (g4a 7): on an office day the first task after work names work and the journey home, and Work tasks don't. */
