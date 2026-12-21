@@ -289,7 +289,7 @@ class StudyScreensTest {
         // Every row of the week, its lessons and length whole (no "…"), and no word broken where a row wraps.
         scrollTo(hasTestTag("study-week"))
         assertTrue(c.week.isNotEmpty(), "$name: no week rows")
-        c.week.forEach { ScreenShots.assertShows(compose, name, it.lessons) }
+        c.week.forEach { ScreenShots.assertShows(compose, name, it.title) }
         // Walk-through 2026-12-06 A15: the first session to start is the page's one gold; a later Start is not.
         val at = os.meka.core.domain.StudyPageGold.sessionRow(c.week.map { if (it.button == null) null else it.state })
         assertTrue(at >= 0, "$name: no session to start: ${c.week.map { it.state }}")
@@ -611,18 +611,26 @@ class StudyScreensTest {
         ScreenShots.assertSensible(compose, "cover-dark-this-week")
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-this-week")
         // Walk-through 2026-12-01 A15 (g4b 5): seven days from a Wednesday hold next Monday, so the card isn't called
-        // "This week"; and today's 30 min lesson in a 1 h session says the session's length, so the choice shows.
+        // "This week".
         ScreenShots.assertShows(compose, "cover-dark-this-week", "NEXT 7 DAYS")
         compose.onAllNodes(ScreenShots.plainText("THIS WEEK")).assertCountEquals(0)
-        ScreenShots.assertShows(compose, "cover-dark-this-week", "Welcome and setup · 30 min")
-        ScreenShots.assertShows(compose, "cover-dark-this-week", "Evening · 1 h session")
-        // Found and fixing week 8, A7 (g4b 2): "Welcome / and setup / 30 min" took three lines beside "Spreadsheets /
-        // refresher · 45 min"; the length now sits on the title's last line, never on a line of its own.
-        val welcome = ScreenShots.texts(compose).filter { os.meka.core.domain.DotBreak.plain(it) == "Welcome and setup · 30 min" }
-        assertTrue(welcome.isNotEmpty() && welcome.none { it.contains(os.meka.core.domain.DotBreak.BREAK) }, "Welcome row: $welcome")
-        // A15 (g4b 9): each row's lesson and place lines are never cut.
+        // Walk-through 2026-12-20 A5 (g08 3): "Welcome and / setup · 30 min / Evening · 1 h session" took three lines
+        // beside Start; on the cover the name has the row's width and one line, the day, time, length and where the next.
         val week = core.studyView.value.course(id)!!.week
-        ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { os.meka.core.domain.LoneWordGlue.measured(it.lessons) } + week.map { it.place })
+        listOf("Welcome and setup", "Spreadsheets refresher").forEach { title ->
+            val nodes = compose.onAllNodes(ScreenShots.laidText(title), useUnmergedTree = true).fetchSemanticsNodes()
+            assertTrue(nodes.isNotEmpty(), "cover-dark-this-week: \"$title\" isn't on screen")
+            nodes.forEach { n ->
+                val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+                laid.firstOrNull()?.let { assertEquals(1, it.lineCount, "cover-dark-this-week: \"$title\" takes ${it.lineCount} lines") }
+            }
+        }
+        week.forEach { ScreenShots.assertShows(compose, "cover-dark-this-week", it.compactSub) }
+        ScreenShots.assertShows(compose, "cover-dark-this-week", "Today 20:30 · 30 min · Evening")
+        compose.onAllNodes(ScreenShots.plainText("1 h session", substring = true)).assertCountEquals(0)
+        // A15 (g4b 9): each row's lesson and place lines are never cut.
+        ScreenShots.assertNotEllipsized(compose, "cover-dark-this-week", week.map { os.meka.core.domain.LoneWordGlue.measured(it.title) } + week.map { it.compactSub })
         compose.onNodeWithTag("study-week-button-$today").performClick()
         compose.mainClock.advanceTimeBy(16L)
         compose.onNode(hasContentDescription("Done, tick 1 lessons"), useUnmergedTree = true).assertExists()

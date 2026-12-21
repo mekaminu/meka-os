@@ -4361,6 +4361,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         let row = try XCTUnwrap(week.first { $0.button == StudyWeekRules.shared.START })
         XCTAssertEqual(row.state.name, "START")
         XCTAssertEqual(row.button, StudyWeekRules.shared.START)
+        // 2026-12-20 A5 (g08 3): the row's name and its second line (length, where) cross as Strings.
+        XCTAssertFalse(row.title.isEmpty)
+        XCTAssertTrue(row.compactSub.hasPrefix(row.dayLabel), row.compactSub)
         let started = try await core.startStudySession(key: row.key)
         XCTAssertTrue(started.boolValue)
         XCTAssertEqual(core.studyView.value.course(id: id)?.week.first { $0.key == row.key }?.state.name, "ON")

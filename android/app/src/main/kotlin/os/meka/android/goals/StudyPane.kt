@@ -25,6 +25,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -859,6 +860,10 @@ private fun WeekCard(
         SectionLabel(label)
         // Walk-through 2026-12-06 A15: the page's one gold is the session on now, else the first to start.
         val goldRow = StudyPageGold.sessionRow(rows.map { r -> if (r.button == null) null else taps[r.key]?.first ?: r.state })
+        // Walk-through 2026-12-20 A5 (g08 3): on the cover the day column left the name a third of the row.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < StudyWeekRules.COMPACT_BELOW_DP.dp
+        Column {
         rows.forEach { row ->
             val state = taps[row.key]?.first ?: row.state
             val note = if (state == StudyWeekState.ON) row.note ?: "On now" else null
@@ -869,7 +874,7 @@ private fun WeekCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
             ) {
-                Column(Modifier.widthIn(min = 52.dp)) {
+                if (!compact) Column(Modifier.widthIn(min = 52.dp)) {
                     Text(row.dayLabel, style = MekaType.caption, color = Meka.colors.textSecondary)
                     row.time?.let { Text(it, style = MekaType.captionStrong, color = Meka.colors.textPrimary) }
                 }
@@ -880,16 +885,21 @@ private fun WeekCard(
                         // mid-word (CI run 44027724729), so the lesson's name wraps as it is.
                         // Walk-through 2026-12-01 A15 (g4b 6): two lines cut "Welcome and setup + 2 more ·…"; the row
                         // grows instead and breaks at its dot ("Charts that say something / 40 min"), never mid-word.
-                        row.lessons, style = MekaType.body,
+                        // Walk-through 2026-12-20 A5 (g08 3): the length moved down to the place line, so the
+                        // lesson's name keeps the first line ("Welcome and setup", not "Welcome and / setup · 30 min").
+                        row.title, style = MekaType.body,
                         color = if (row.catchUp) Meka.colors.textTertiary else Meka.colors.textPrimary,
                         spoken = false,
                     )
-                    Crossfade(note ?: row.place, animationSpec = MekaMotion.appear(reduced), label = "study-week-where") { line ->
-                        Text(line, style = MekaType.caption, color = if (note != null) studyInk(StudyPageGold.NOTE_IS_GOLD) else Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Crossfade(note?.let { if (compact) "${row.dayLabel} · $it" else it } ?: if (compact) row.compactSub else row.sub, animationSpec = MekaMotion.appear(reduced), label = "study-week-where") { line ->
+                        // A calendar session's own title after the length wraps at its dots, never cut.
+                        DotListText(line, style = MekaType.caption, color = if (note != null) studyInk(StudyPageGold.NOTE_IS_GOLD) else Meka.colors.textSecondary, spoken = false)
                     }
                 }
                 if (row.button != null) WeekButton(state, row, gold = rows.indexOf(row) == goldRow) { onTap(row, state) }
             }
+        }
+        }
         }
         AnimatedVisibility(done != null, enter = unfold(), exit = fold()) {
             done?.let { r -> UndoLine(r) { onUndo(r) } }

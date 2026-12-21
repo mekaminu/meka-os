@@ -270,7 +270,22 @@ data class StudyWeekRow(
     val mins: Int = 0,
     /** Where it is without the session's length ([place] may add "· 1 h session"), for the nudge's one line. */
     val where: String = place,
-)
+    /**
+     * Walk-through 2026-12-20 A5 (g08 3): what the row's first line draws: the lessons without their length
+     * ("Welcome and setup"), so a lesson's name keeps its line in the narrow column beside the day and Start; a
+     * catch-up keeps its short "Catch-up · 45 min".
+     */
+    val title: String = lessons,
+    /** The second line: the length, then where ("30 min · Evening", "45 min · Train morning"). */
+    val sub: String = place,
+) {
+    /**
+     * Walk-through 2026-12-20 A5 (g08 3): on the cover the day column left the lesson's name a third of the row, so
+     * "Welcome and / setup · 30 min / Evening · 1 h session" took three lines; there the day and time lead the second
+     * line instead ("Today 20:30 · 30 min · Evening") and the name has the row's width.
+     */
+    val compactSub: String get() = listOfNotNull(listOfNotNull(dayLabel, time).joinToString(" "), sub).joinToString(" · ")
+}
 
 /**
  * Study plan, slice 2b part 2 (the board: "Start/Done on a session ticking its lessons"; mockup's THIS WEEK): a course's
@@ -291,6 +306,8 @@ object StudyWeekRules {
     const val CATCH_UP_LINE = "Nothing left to put in it"
     const val DONE_WORD = "done"
     const val DAYS = 7
+    /** Walk-through 2026-12-20 A5 (g08 3): a card narrower than this (the cover) puts the day on the second line. */
+    const val COMPACT_BELOW_DP = 360
 
     fun key(courseId: String, day: Long): String = "$courseId:$day"
 
@@ -355,6 +372,15 @@ object StudyWeekRules {
                 picked && mins < sessionMins -> "$where · ${StudyRules.minsLabel(sessionMins)} session"
                 else -> where
             }
+            // Walk-through 2026-12-20 A5 (g08 3): "Welcome and / setup · 30 min / Evening · 1 h session" took three lines
+            // beside Start; the length moves down to the place line, and that line no longer adds "1 h session" (g08 2:
+            // under a 30 min lesson it read as a mistake; the plan's "Each session 1 h" sits just above).
+            val title = if (on.isEmpty()) lessonsLine else what
+            val sub = when {
+                on.isEmpty() -> CATCH_UP_LINE
+                allDone -> where
+                else -> "${StudyRules.minsLabel(mins)} · $where"
+            }
             val note = started[k]?.takeIf { state == StudyWeekState.ON }?.let { "Started ${timeOf(it)}" }
             val button = when {
                 on.isEmpty() -> null
@@ -369,6 +395,7 @@ object StudyWeekRules {
                 k, day, dayLabel, time, lessonsLine, place, on.filter { !it.done }.map { it.id }, state, button, note,
                 catchUp = on.isEmpty(), spoken = spoken, startMin = startMin, mins = mins,
                 where = if (on.isEmpty()) CATCH_UP_LINE else where,
+                title = title, sub = sub,
             )
         }
     }

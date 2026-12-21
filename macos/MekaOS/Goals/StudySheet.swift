@@ -706,9 +706,10 @@ struct StudySheet: View {
                         // Walk-through A9: the lesson's name wraps, not cut; 2026-12-01 A15 (g4b 6): two lines cut "+ 2
                         // more ·…", so the row grows, its count and length held whole.
                         // A long name breaks at its dot, never inside a word ("Charts that say something / 40 min").
-                        DotListText(text: row.lessons, style: .body)
+                        // 2026-12-20 A5 (g08 3): the length is on the place line, the lesson's name keeps the first.
+                        DotListText(text: row.title, style: .body)
                             .foregroundStyle(row.catchUp ? palette.textTertiary : palette.textPrimary)
-                        Text(note ?? row.place).font(MekaType.caption).lineLimit(1)
+                        Text(note ?? row.sub).font(MekaType.caption).lineLimit(2)
                             .foregroundStyle(note != nil ? studyInk(StudyPageGold.shared.NOTE_IS_GOLD) : palette.textSecondary)
                             .contentTransition(.opacity)
                     }

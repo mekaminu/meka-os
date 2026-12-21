@@ -144,4 +144,33 @@ class StudyWeekTest {
         assertEquals(StudyWeekState.DONE, rows[0].state)
         assertFalse(rows.any { it.lessons.endsWith("2 h") })
     }
+
+    @Test
+    fun aRowsFirstLineIsTheLessonAndItsLengthGoesOnThePlaceLine() {
+        // Walk-through 2026-12-20 A5 (g08 3): "Welcome and / setup · 30 min / Evening · 1 h session" took three lines.
+        val wed = mon + 2
+        val eve = StudyCourse("c1", "Data analytics certificate", 0L, sessionMins = 60, slots = setOf("eve"))
+        val lessons = listOf(lesson("a", 30, 1), lesson("b", 45, 2), lesson("c", 45, 3))
+        val (s, _) = StudyAutoRules.sessions(listOf(eve), lessons, emptyList(), wed, dayOf, { false }, { null })
+        val rows = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, s, wed, dayOf), s, wed, emptyMap(), dayOf, timeOf)
+        assertEquals("Lesson a", rows[0].title)
+        assertEquals("30 min · Evening", rows[0].sub)
+        assertEquals("Today 19:00 · 30 min · Evening", rows[0].compactSub.replace(rows[0].time!!, "19:00"))
+        assertEquals("Lesson b", rows[1].title)
+        assertEquals("45 min · Evening", rows[1].sub)
+        assertTrue(rows[1].compactSub.startsWith("Mon "), rows[1].compactSub)
+        // Nothing of the old lines is lost: the spoken row still says the lesson, its length and where.
+        assertTrue(rows[0].spoken.contains("Lesson a, 30 min, Evening"), rows[0].spoken)
+        // A session its lessons fill says only the length; a catch-up keeps its short title over its own line.
+        val train = listOf(lesson("a", 30, 1), lesson("b", 30, 2), lesson("c", 45, 3), lesson("d", 60, 4))
+        val (ts, _) = StudyAutoRules.sessions(listOf(course), train, emptyList(), mon, dayOf, { d -> CivilDate.isoDayOfWeek(d) <= 3 }, { null })
+        val tr = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(course), train, ts, mon, dayOf), ts, mon, emptyMap(), dayOf, timeOf)
+        assertEquals("Lesson a + 1 more", tr[0].title); assertEquals("1 h · Train morning", tr[0].sub)
+        assertEquals("Catch-up · 1 h", tr[3].title); assertEquals(StudyWeekRules.CATCH_UP_LINE, tr[3].sub)
+        assertEquals("Sat 09:00 · ${StudyWeekRules.CATCH_UP_LINE}", tr[3].compactSub)
+        // A calendar session's own title follows the length.
+        val (cs, _) = StudyAutoRules.sessions(listOf(eve), lessons, listOf(event("e1", "Study · Data analytics", wed, 19, 0, 60)), wed, dayOf, { false }, { ms -> ((ms.mod(day)) / 60_000L).toInt() })
+        val cal = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, cs, wed, dayOf), cs, wed, emptyMap(), dayOf, timeOf).single()
+        assertTrue(cal.sub.endsWith(" · Study · Data analytics"), cal.sub)
+    }
 }
