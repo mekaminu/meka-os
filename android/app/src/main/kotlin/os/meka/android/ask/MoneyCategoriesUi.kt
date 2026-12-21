@@ -191,7 +191,9 @@ internal fun OwnCategorySheet(
                 val wholeFootRef = remember { arrayOfNulls<WholeFoot>(1) }
                 fun Modifier.piece(key: String) = edge.piece(this, key).onGloballyPositioned { wholeFootRef[0]?.update() }
                 val gapPx = with(LocalDensity.current) { MekaSpace.xs.roundToPx() }
-                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = true)
+                // While a write's line with Undo shows, EdgeSettle keeps the edge off a row instead, and the body keeps all
+                // its room (week 7, A6: the bar adds its own height rather than taking the body's).
+                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = said == null)
                 wholeFootRef[0] = wholeFoot
                 Column(
                     Modifier.weight(1f, fill = false).fillMaxWidth().then(wholeFoot.modifier)
