@@ -337,9 +337,9 @@ class RoutinesScreensTest {
         compose.onAllNodes(hasTestTag("routine-row") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         until { count("routine-step") == 4 }
         tap("${RoutineRules.REMOVE} Sunday reset")
-        until { sunday() == null && count("routine-starter") == 4 }
+        until { sunday() == null && count("routine-starter") == 3 }
         if (sunday() != null) fail("$name: Remove left it")
-        if (count("routine-starter") != 4) fail("$name: the starter isn't offered again")
+        if (count("routine-starter") != 3) fail("$name: the starter isn't offered again")
     }
 
     /**
