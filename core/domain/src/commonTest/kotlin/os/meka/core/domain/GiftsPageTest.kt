@@ -57,18 +57,25 @@ class GiftsPageTest {
         // Two short ones still both show; a third is counted as before.
         val short = GiftsPageRules.page(view(occ("a", "Alex", 10, 31, 2019, ideas = listOf("Lego", "A ball", "Kite"))), today).cardAt(1).rows.single().line
         assertTrue(short.endsWith(" · Ideas: Lego, A ball +1 more"), short)
-        // A lone long idea after a long day line is cut on a word to what's left, and the line still fits.
+        // The CI shot's order (the long one first, "in 10 days" in the line): the one that fits whole is named, never cut.
+        val shot = GiftsPageRules.page(
+            view(occ("a", "Alex", 10, 22, 2019, ideas = listOf("A space Lego set with the rocket and launch pad", "Football boots, size 13"))), today,
+        ).cardAt(1).rows.single().line
+        assertTrue(shot.endsWith(" · Ideas: Football boots, size 13 +1 more"), shot)
+        // Two long ideas after a long day line: neither fits whole, so the row just counts them.
         val long = GiftsPageRules.page(
             view(occ("a", "Alexandra-Josephine Montgomery", 10, 31, 2019, kind = OccasionKind.ANNIVERSARY,
-                ideas = listOf("A space Lego set with the rocket and launch pad", "Kite"))), today,
+                ideas = listOf("A space Lego set with the rocket and launch pad", "A wooden castle with knights and a drawbridge"))), today,
         ).cardAt(1).rows.single().line
-        assertTrue(long.length <= GiftsPageRules.ROW_CHARS + 1, long)
-        assertTrue(long.endsWith(" +1 more"), long)
+        assertTrue(long.length <= GiftsPageRules.ROW_CHARS, long)
+        assertTrue(long.endsWith(" · 2 gift ideas") || long.endsWith("+1 more"), long)
+        assertTrue("…" !in long, long)
         // Every row's line, whatever its ideas, stays within the two lines it's given.
         val many = GiftsPageRules.page(
             view(occ("a", "Theo", 10, 17, 2016, ideas = List(5) { "A really quite long gift idea number $it for Theo" })), today,
         ).cardAt(1).rows.single().line
-        assertTrue(many.length <= GiftsPageRules.ROW_CHARS + 1, many)
+        assertTrue(many.length <= GiftsPageRules.ROW_CHARS, many)
+        assertTrue("…" !in many, many)
     }
 
     /** Found and fixing, week 8, A6: "Football boots, size 13, A bike helmet" read as three ideas. */

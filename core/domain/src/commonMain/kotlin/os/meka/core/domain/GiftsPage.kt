@@ -115,8 +115,8 @@ object GiftsPageRules {
      * The row's grey line under its name: the day and age, then the ideas, all within [ROW_CHARS] so the two lines the
      * row gives it hold it whole. Found and fixing, week 9, A5: Alex's "Birthday Sat 31 Oct · turns 7 · Ideas: Football
      * boots, size 13; A space Lego set with the rocket and la…" ran to a third line on the cover and was cut mid-word;
-     * now an idea that doesn't fit whole is counted instead ("Ideas: Football boots, size 13 +1 more"), each one whole
-     * in the occasion's sheet.
+     * now an idea that doesn't fit whole is counted instead ("Ideas: Football boots, size 13 +1 more"), never cut on
+     * the row, each one whole in the occasion's sheet.
      */
     fun rowLine(r: GiftRow): String {
         val room = ROW_CHARS - r.line.length - SEP.length
@@ -125,30 +125,35 @@ object GiftsPageRules {
 
     private const val SEP = " · "
 
-    /** The ideas in at most [room] characters: as many whole as fit (at most two), then "+N more"; the first is cut on a word if it must be. */
+    /**
+     * The ideas in at most [room] characters, never cut on the row: both of the first two when they fit, else the
+     * first one that fits whole with "+N more" for the rest (a lone long one cut on a word, as before), else just how
+     * many ("2 gift ideas"); each is whole in the
+     * occasion's sheet.
+     */
     private fun ideasLine(r: GiftRow, room: Int): String? {
         val i = r.ideas
         if (i.isEmpty()) return null
         val head = if (i.size == 1) "Idea: " else "Ideas: "
-        val sep = GiftRules.ideaSeparator(i.take(2).map { it.text })
         fun more(n: Int) = if (n > 0) " +$n more" else ""
-        val first = short(i[0].text)
-        val two = if (i.size >= 2) head + first + sep + short(i[1].text) + more(i.size - 2) else null
-        if (two != null && two.length <= room) return two
-        val one = head + first + more(i.size - 1)
-        if (one.length <= room) return one
-        // Even the first idea alone runs past the row: cut it on a word to what's left.
-        val left = (room - head.length - more(i.size - 1).length).coerceAtLeast(MIN_IDEA_CHARS)
-        return head + short(i[0].text, left - 1) + more(i.size - 1)
+        if (i.size >= 2) {
+            val sep = GiftRules.ideaSeparator(i.take(2).map { it.text })
+            val two = head + short(i[0].text) + sep + short(i[1].text) + more(i.size - 2)
+            if (two.length <= room) return two
+        }
+        i.map { it.text.trim() }.firstOrNull { it.length <= IDEA_CHARS && (head + it + more(i.size - 1)).length <= room }
+            ?.let { return head + it + more(i.size - 1) }
+        // A lone idea past IDEA_CHARS keeps its cut on a word (week 8 A6) when that fits.
+        if (i.size == 1) (head + short(i[0].text)).takeIf { it.length <= room }?.let { return it }
+        return if (i.size == 1) "1 gift idea" else "${i.size} gift ideas"
     }
 
     /** An idea cut at [IDEA_CHARS] on a word, whole in the occasion's sheet. */
-    private fun short(t: String, chars: Int = IDEA_CHARS): String {
+    private fun short(t: String): String {
         val w = t.trim()
-        val n = minOf(chars, IDEA_CHARS)
-        if (w.length <= n) return w
-        val cut = w.take(n).substringBeforeLast(' ').trimEnd(',', ';', ' ')
-        return (cut.ifEmpty { w.take(n) }) + "…"
+        if (w.length <= IDEA_CHARS) return w
+        val cut = w.take(IDEA_CHARS).substringBeforeLast(' ').trimEnd(',', ';', ' ')
+        return (cut.ifEmpty { w.take(IDEA_CHARS) }) + "…"
     }
 
     /** An idea this long shows whole on its occasion's row (two lines of caption on the cover at most). */
@@ -156,7 +161,6 @@ object GiftsPageRules {
 
     /** A row's whole grey line, day and ideas, in two lines of caption on the closed Fold's cover. */
     const val ROW_CHARS = 84
-    private const val MIN_IDEA_CHARS = 12
 
     /** The occasion behind a row's key, or null when it's gone (removed while the sheet was opening). */
     fun occasion(view: GiftsView, rowKey: String): GiftRow? = occasionId(rowKey)?.let { id -> view.rows.firstOrNull { it.id == id } }
