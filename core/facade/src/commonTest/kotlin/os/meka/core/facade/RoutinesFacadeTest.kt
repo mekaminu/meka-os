@@ -30,13 +30,13 @@ class RoutinesFacadeTest {
         val fold = core("android")
         val mac = core("mac")
         assertEquals(RoutineRules.EMPTY_LINE, fold.routinesView.value.summary)
-        assertEquals(4, fold.routinesView.value.starters.size)
+        assertEquals(3, fold.routinesView.value.starters.size)
         assertNull(fold.addStarterRoutine("nope"))
         assertEquals("Added Sunday reset · Every Sunday at 19:00", fold.addStarterRoutine("sunday-reset")?.line)
         assertTrue(fold.addStarterRoutine("sunday-reset")!!.refused)
         val row = fold.routinesView.value.rows.single()
         assertEquals("Next: tomorrow", row.next)
-        assertEquals(3, fold.routinesView.value.starters.size)
+        assertEquals(2, fold.routinesView.value.starters.size)
 
         fold.syncNow(); mac.syncNow()
         val onMac = mac.routinesView.value.rows.single()
@@ -68,7 +68,7 @@ class RoutinesFacadeTest {
         assertTrue(fold.removeRoutine(row.id))
         fold.syncNow(); mac.syncNow()
         assertTrue(mac.routinesView.value.isEmpty)
-        assertEquals(4, mac.routinesView.value.starters.size)
+        assertEquals(3, mac.routinesView.value.starters.size)
     }
 
     @Test

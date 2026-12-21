@@ -304,6 +304,16 @@ object RoutineRules {
         ),
     )
 
+    /** The built-in Morning brief's starter: it stays for routines added from it, but isn't offered any more. */
+    const val BRIEF_STARTER = "morning-brief"
+
+    /**
+     * Walk-through 2026-12-20 A4 (g16 8): the starters Start with one offers. Navilife's own Morning brief already comes
+     * every morning (Ask → Daily reads "Morning brief · Tomorrow 07:00"), so a "Morning brief" routine to add beside it
+     * read as if the brief weren't set up; it is left out. One he added before keeps working.
+     */
+    val OFFERED: List<RoutineStarter> get() = STARTERS.filter { it.key != BRIEF_STARTER }
+
     // ---- The hard rule ----
 
     private val forbidden = Regex(
@@ -725,7 +735,7 @@ object RoutineRules {
             .map { row(it, today, nowMinute, payday) }
         val taken = items.mapNotNull { it.starter }.toSet()
         val names = items.map { it.name.lowercase() }.toSet()
-        val starters = STARTERS.filter { s -> s.key !in taken && s.name.lowercase() !in names && items.none { covers(it, s) } }
+        val starters = OFFERED.filter { s -> s.key !in taken && s.name.lowercase() !in names && items.none { covers(it, s) } }
             .map { starterRow(it) }
         val running = if (nowMs == null) emptyList() else items
             .mapNotNull { r -> liveRun(r, nowMs)?.let { r to it } }

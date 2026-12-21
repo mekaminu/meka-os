@@ -96,7 +96,7 @@ class RoutinesTest {
         val empty = r.view()
         assertTrue(empty.isEmpty)
         assertEquals(RoutineRules.EMPTY_LINE, empty.summary)
-        assertEquals(listOf("Sunday reset", "Morning brief", "Study night", "Payday check"), empty.starters.map { it.name })
+        assertEquals(listOf("Sunday reset", "Study night", "Payday check"), empty.starters.map { it.name })
         assertEquals("Every Sunday at 19:00", empty.starters.first().whenLine)
 
         val sunday = r.addStarter("sunday-reset")!!
@@ -117,7 +117,7 @@ class RoutinesTest {
         assertEquals("Bills, plan the week, inbox, bins", row.line)
         assertEquals("Next: Sun 8 Nov", row.next)
         assertEquals("Pause Sunday reset", row.switchSpoken)
-        assertEquals(listOf("Morning brief"), v.starters.map { it.name })
+        assertTrue(v.starters.isEmpty(), v.starters.map { it.name }.toString())
         // Ask's Daily row: the next to run, lit tonight; none → the fixed words.
         assertEquals(DailyLine("Study night · tonight", true), RoutineRules.dailyLine(v))
         assertEquals(DailyLine("Study night · tonight", true), DailyRules.lines(DailyInputs(nowMinute = 0, routines = RoutineRules.dailyLine(v))).of(DailyRow.ROUTINES))
@@ -406,7 +406,7 @@ class RoutinesTest {
         assertTrue(v.rows.single().on)
         // "Sunday evening", Sundays 19:00 with bills, next week, inbox and bins, is Sunday reset under another name.
         assertFalse(v.starters.any { it.key == "sunday-reset" }, v.starters.map { it.name }.toString())
-        assertEquals(3, v.starters.size)
+        assertEquals(2, v.starters.size)
     }
 
     @Test

@@ -180,7 +180,9 @@ class RoutinesScreensTest {
             Fill.EMPTY -> {
                 if (v.summary != RoutineRules.EMPTY_LINE) fail("$name: the summary reads \"${v.summary}\"")
                 if (count("routine-row") != 0) fail("$name: rows with no routines")
-                if (count("routine-starter") != 4) fail("$name: ${count("routine-starter")} starters, not 4")
+                if (count("routine-starter") != 3) fail("$name: ${count("routine-starter")} starters, not 3")
+                // Walk-through 2026-12-20 A4 (g16 8): the Morning brief comes by itself, so it isn't offered as a routine.
+                if (onScreen("Morning brief")) fail("$name: Morning brief is offered as a routine beside the brief that already comes")
             }
             Fill.MANY -> {
                 if (v.summary != "2 on · 1 paused") fail("$name: the summary reads \"${v.summary}\"")
@@ -394,8 +396,8 @@ class RoutinesScreensTest {
         if (page.steps.any { it.title.contains(ShotLife.PARTNER) }) fail("$name: a step that texts someone was saved")
         if (!onScreen("Saved Sunday evening · first run")) fail("$name: the list doesn't say it was saved")
         // Walk-through 2026-11-15 A8: Sunday evening is Sunday reset in his words, so START WITH ONE doesn't offer it again.
-        until { count("routine-starter") == 3 }
-        if (count("routine-starter") != 3 || core.routinesView.value.starters.any { it.key == "sunday-reset" }) {
+        until { count("routine-starter") == 2 }
+        if (count("routine-starter") != 2 || core.routinesView.value.starters.any { it.key == "sunday-reset" }) {
             fail("$name: Sunday reset is still offered beside the Sunday evening just saved")
         }
         // Walk-through 2026-11-22 A12: the saved routine's line is short, like its siblings, never cut with ….
