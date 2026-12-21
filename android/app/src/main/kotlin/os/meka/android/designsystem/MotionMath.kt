@@ -335,23 +335,28 @@ object MotionMath {
 
     /**
      * Found and fixing week 9, A5 slice 6 (g03 6): [settleEdge] minded only the lower edge, so after a cap or Hide on the
-     * Edit category sheet its glide could leave a row half under the sheet's head at the body's [top]. This settles both
-     * edges at once: the nearest glide, forward first (what the lower edge cuts comes into view, as before), that leaves
-     * no row cut by either edge, never past what's left to scroll ([room]) or back past the body's start ([back]). When
-     * no glide keeps both whole (rows taller than the gap allows), the lower edge wins as [settleEdge] does, since the
-     * line with Undo sits there. 0 when neither edge cuts a row.
+     * Edit category sheet its glide could leave a row half under the sheet's head at the body's [top]. The lower edge's
+     * glide stays the start; if it leaves a row cut by the head, the glide is nudged within that row's reach (its top
+     * whole under the head, or its bottom just past it) to the nearest place that also leaves the lower edge on no row,
+     * past the edge's glide first, then short of it; never past what's left to scroll ([room]) or back past the body's
+     * start ([back]). Kept within that one row's reach, everything else that was whole stays whole. When no such place
+     * keeps both edges whole, the lower edge wins as [settleEdge] does, since the line with Undo sits there.
      */
     fun settleEdges(top: Float, edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float, back: Float): Float {
-        fun cuts(line: Float) = pieces.any { (t, b) -> t < line - 0.5f && b > line + 0.5f }
-        fun whole(s: Float) = !cuts(top + s) && !cuts(edge + s)
-        if (whole(0f)) return 0f
-        val hi = room.coerceAtLeast(0f)
-        val lo = -back.coerceAtLeast(0f)
-        val tries = pieces.flatMap { (t, b) -> listOf(b + gap - edge, t - gap - edge, t - gap - top, b + gap - top) }
-            .filter { it in lo..hi && whole(it) }
-        return tries.filter { it >= 0f }.minOrNull()
-            ?: tries.filter { it < 0f }.maxOrNull()
-            ?: settleEdge(edge, pieces, gap, room)
+        fun cutBy(line: Float) = pieces.filter { (t, b) -> t < line - 0.5f && b > line + 0.5f }
+        val old = settleEdge(edge, pieces, gap, room)
+        val under = cutBy(top + old)
+        if (under.isEmpty()) return old
+        val lo = maxOf(-back.coerceAtLeast(0f), under.minOf { it.first } - gap - top)
+        val hi = minOf(room.coerceAtLeast(0f), under.maxOf { it.second } + gap - top)
+        fun whole(s: Float) = cutBy(top + s).isEmpty() && cutBy(edge + s).isEmpty()
+        fun pick(by: Float): Float? {
+            val tries = pieces.flatMap { (t, b) -> listOf(b + by - edge, t - by - edge, t - by - top, b + by - top) }
+                .filter { it in lo..hi && whole(it) }
+            return tries.filter { it >= old }.minOrNull() ?: tries.filter { it < old }.maxOrNull()
+        }
+        // In a gap first, else right on a row's edge (still not cut).
+        return pick(gap) ?: pick(0f) ?: old
     }
 
     /**
