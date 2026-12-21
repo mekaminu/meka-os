@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,8 +149,15 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
                 // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu
                 // 09:0…" on the cover. What's written now wraps at its dots, each part whole and the dot dropped at the
                 // break ("Mon–Wed, Fri · 09:00–17:30" over "Thu 09:00–15:30"), never cut with "…".
-                DotListText(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary,
-                    glue = LoneWordGlue::partHeld, spoken = false, textModifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
+                // A value with no dot (Reflection's one-line preview, already shortened by its rules) stays one line.
+                val valueInk = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary
+                if (row.value.contains(" · ")) {
+                    DotListText(row.value, style = MekaType.itemMeta, color = valueInk,
+                        glue = LoneWordGlue::partHeld, spoken = false, textModifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
+                } else {
+                    Text(row.value, style = MekaType.itemMeta, color = valueInk, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
+                }
             }
         } else {
             // Found and fixing week 8, A7 (g10 6): the title is laid for its width, so a hold never leaves its first word alone
