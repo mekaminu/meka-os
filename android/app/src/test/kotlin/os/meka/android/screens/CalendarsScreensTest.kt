@@ -52,6 +52,7 @@ import os.meka.core.domain.WeatherPlaceChoiceRules
 import os.meka.core.domain.CalendarAccessAction
 import os.meka.core.domain.CalendarAccessRules
 import os.meka.core.domain.CalendarRules
+import os.meka.core.domain.CalendarAccountRules
 import os.meka.core.domain.CalendarOnTodayChoiceRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.semantics.Role
@@ -421,11 +422,19 @@ class CalendarsScreensTest {
         // nothing and a second shot would be byte for byte cover-*-many; it's kept only on a screen where it scrolls in.
         ScreenShots.shootIfScrolled(compose, "calendars", name, header, before)
         ScreenShots.assertSensible(compose, name)
+        // Found and fixing week 9, A4 (g08 7): the expired Outlook's calendar reads "Paused", never "On", under its
+        // account's "Access expired"; the Google calendars stay "On".
+        val expired = accounts(Fill.MANY).filter { it.needsReconnect }.map { CalendarAccountRules.key(it.provider, it.email) }
         core.calendarsOnToday.value.forEach { c ->
-            if (compose.onAllNodes(hasContentDescription(CalendarOnTodayChoiceRules.row(c).spoken)).fetchSemanticsNodes().isEmpty()) {
-                fail("$name: no ON TODAY row for ${c.label}")
+            val paused = CalendarOnTodayChoiceRules.paused(c, expired)
+            if (compose.onAllNodes(hasContentDescription(CalendarOnTodayChoiceRules.row(c, paused).spoken)).fetchSemanticsNodes().isEmpty()) {
+                fail("$name: no ON TODAY row for ${c.label} saying ${CalendarOnTodayChoiceRules.row(c, paused).value}")
             }
         }
+        val outlook = core.calendarsOnToday.value.filter { it.key.startsWith("microsoft|") }
+        if (outlook.isEmpty() || outlook.any { !CalendarOnTodayChoiceRules.paused(it, expired) }) fail("$name: the expired Outlook's calendar isn't paused ($outlook)")
+        if (core.calendarsOnToday.value.any { it.key.startsWith("google|") && CalendarOnTodayChoiceRules.paused(it, expired) }) fail("$name: a Google calendar reads paused")
+        ScreenShots.assertShows(compose, name, CalendarOnTodayChoiceRules.PAUSED)
         ScreenShots.assertShows(compose, name, "Kids")
         ScreenShots.assertShows(compose, name, "Personal")
     }

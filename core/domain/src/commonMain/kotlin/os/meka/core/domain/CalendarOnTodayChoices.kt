@@ -33,6 +33,40 @@ object CalendarOnTodayChoiceRules {
     /** True to show it on Today, false to hide it; null when [name] isn't a choice or is already in force. */
     fun named(onToday: Boolean, name: String): Boolean? = CallChoiceRules.named(onToday, name)
 
+    /*
+     * Found and fixing week 9, A4 (g08 7): Calendars' Outlook account read "Access expired" with Reconnect while its
+     * calendar under ON TODAY read "On", as if it were coming through. A calendar whose account needs reconnecting is
+     * paused: its row's value says "Paused" while it's on (off stays "Off": nothing of it shows anyway), its line says
+     * "not updating until you reconnect", and its sheet says its events stay as last synced. What's stored is unchanged,
+     * so reconnecting brings it back as it was. The plain [row]/[sheet] stay for callers without accounts.
+     */
+    const val PAUSED = "Paused"
+    const val PAUSED_LINE = "not updating until you reconnect"
+    const val PAUSED_NOTE = "Its account's access expired, so its events stay as they were last synced. Reconnect it above and they update again."
+
+    /**
+     * Whether [c] belongs to an account that needs reconnecting; [expiredAccounts] are those accounts'
+     * [CalendarAccountRules.key]s ("microsoft|alex.work@example.com"). A calendar's key starts with its account's.
+     */
+    fun paused(c: CalendarChoice, expiredAccounts: List<String>): Boolean =
+        expiredAccounts.any { a -> a.isNotBlank() && c.key.startsWith("$a|") }
+
+    /** [row], with "Paused" for a calendar on Today whose account needs reconnecting. */
+    fun row(c: CalendarChoice, paused: Boolean): NotifyChoiceRow =
+        if (!paused || !c.onToday) row(c)
+        else NotifyChoiceRow(c.label, PAUSED, "${spokenTitle(c)}, On but $PAUSED_LINE. Opens the choices")
+
+    /** The row's line: [CalendarChoice.detail], with "not updating until you reconnect" when [paused]. */
+    fun detail(c: CalendarChoice, paused: Boolean): String? =
+        if (!paused) c.detail else listOfNotNull(c.detail, PAUSED_LINE).joinToString(" · ")
+
+    /** [detail] without its provider for a narrow row ([CalendarRules.detailShort]); null keeps [detail]. */
+    fun detailShort(c: CalendarChoice, paused: Boolean): String? = CalendarRules.detailShort(detail(c, paused))
+
+    /** [sheet], its note leading with why the calendar isn't updating when [paused]. */
+    fun sheet(c: CalendarChoice, paused: Boolean): NotifyChoiceSheet =
+        if (!paused) sheet(c) else sheet(c).copy(note = "$PAUSED_NOTE $NOTE")
+
     private fun valueOf(on: Boolean) = if (on) CallChoiceRules.ON_LABEL else CallChoiceRules.OFF_LABEL
 
     private fun choice(name: String, label: String, line: String, lit: Boolean) =

@@ -31,6 +31,33 @@ class CalendarOnTodayChoicesTest {
     }
 
     @Test
+    fun aCalendarWhoseAccountNeedsReconnectingSaysPausedNotOn() {
+        // Found and fixing week 9, A4 (g08 7): Outlook "Access expired" over its calendar "On".
+        val work = CalendarChoice("microsoft|alex.work@example.com|Calendar", "Outlook", "Outlook · main calendar", onToday = true)
+        val expired = listOf(CalendarAccountRules.key("microsoft", "Alex.Work@example.com"))
+        assertTrue(rules.paused(work, expired))
+        assertEquals(false, rules.paused(kids, expired))
+        assertEquals(false, rules.paused(work, emptyList()))
+        // Another account whose address starts the same isn't caught.
+        assertEquals(false, rules.paused(work.copy(key = "microsoft|alex.work@example.com.uk|Calendar"), expired))
+
+        val row = rules.row(work, paused = true)
+        assertEquals("Paused", row.value)
+        assertEquals("Outlook on Today, On but not updating until you reconnect. Opens the choices", row.spoken)
+        assertEquals("Off", rules.row(work.copy(onToday = false), paused = true).value)
+        assertEquals(rules.row(work), rules.row(work, paused = false))
+
+        assertEquals("Outlook · main calendar · not updating until you reconnect", rules.detail(work, paused = true))
+        assertEquals("Outlook · main calendar", rules.detail(work, paused = false))
+
+        val sheet = rules.sheet(work, paused = true)
+        assertTrue(sheet.note.startsWith("Its account's access expired"))
+        assertTrue("Calendar tab" in sheet.note)
+        assertEquals(listOf("On"), sheet.lit())
+        assertEquals(rules.sheet(work), rules.sheet(work, paused = false))
+    }
+
+    @Test
     fun aChoiceWritesOnlyWhatChanges() {
         assertEquals(false, rules.named(true, CallChoiceRules.OFF))
         assertEquals(true, rules.named(false, CallChoiceRules.ON))

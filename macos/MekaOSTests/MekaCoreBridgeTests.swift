@@ -3874,6 +3874,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(sheet.choices.first(where: { $0.lit })?.label, "On")
         XCTAssertEqual(rules.named(onToday: true, name: CallChoiceRules.shared.OFF)?.boolValue, false)
         XCTAssertNil(rules.named(onToday: true, name: CallChoiceRules.shared.ON))
+        // Found and fixing week 9, A4: a calendar whose account needs reconnecting is "Paused", not "On".
+        let work = CalendarChoice(key: "microsoft|alex.work@example.com|Calendar", label: "Outlook", detail: "Outlook · main calendar", onToday: true, defaultLabel: "Outlook", canRename: true)
+        let expired = [CalendarAccountRules.shared.key(provider: "microsoft", email: "alex.work@example.com")]
+        XCTAssertTrue(rules.paused(c: work, expiredAccounts: expired))
+        XCTAssertFalse(rules.paused(c: kids, expiredAccounts: expired))
+        XCTAssertEqual(rules.row(c: work, paused: true).value, "Paused")
+        XCTAssertEqual(rules.detail(c: work, paused: true), "Outlook · main calendar · not updating until you reconnect")
     }
 
     func testVoiceNotesPageShapeReachesSwift() {

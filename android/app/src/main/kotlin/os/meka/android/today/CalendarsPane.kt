@@ -118,9 +118,11 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
     var infoOpen by remember { mutableStateOf(false) }
     // Walk-through week 5, A17: the calendar whose On · Off sheet is open (its key), not a switch on the page.
     var choiceFor by remember { mutableStateOf<String?>(null) }
+    // Found and fixing week 9, A4 (g08 7): a calendar whose account needs reconnecting reads "Paused", not "On".
+    val expired = accounts.orEmpty().filter { it.needsReconnect }.map { CalendarAccountRules.key(it.provider, it.email) }
     onToday.firstOrNull { it.key == choiceFor }?.let { c ->
         NotifyChoiceSheetView(
-            CalendarOnTodayChoiceRules.sheet(c),
+            CalendarOnTodayChoiceRules.sheet(c, CalendarOnTodayChoiceRules.paused(c, expired)),
             onChoose = { name ->
                 CalendarOnTodayChoiceRules.named(c.onToday, name)?.let { show ->
                     scope.launch { runCatching { if (show) core.showCalendarOnToday(c.key) else core.hideCalendarFromToday(c.key, c.label) } }
@@ -187,7 +189,7 @@ fun CalendarsPane(core: MekaCore, onClose: () -> Unit) {
             Text("ON TODAY", style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
             onToday.forEachIndexed { i, c ->
                 CalendarSwitchRow(
-                    c, Modifier.appear(rememberAppearance(i)),
+                    c, Modifier.appear(rememberAppearance(i)), paused = CalendarOnTodayChoiceRules.paused(c, expired),
                     // Rename (Fold review 2026-10-09 07:26, item 9): MEKA's name only; blank goes back to the default.
                     onRename = { typed -> TypingSaves.launch { runCatching { core.renameCalendar(c.key, typed) } } },
                 ) { choiceFor = c.key }
@@ -296,8 +298,10 @@ internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, reco
  * Reduced motion: cross-fades.
  */
 @Composable
-internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier, onRename: (String) -> Unit = {}, onOpen: () -> Unit) {
-    val row = CalendarOnTodayChoiceRules.row(c)
+internal fun CalendarSwitchRow(
+    c: CalendarChoice, modifier: Modifier = Modifier, paused: Boolean = false, onRename: (String) -> Unit = {}, onOpen: () -> Unit,
+) {
+    val row = CalendarOnTodayChoiceRules.row(c, paused)
     var renaming by rememberSaveable(c.key) { mutableStateOf(false) }
     val haptics = rememberMekaHaptics()
     Column(modifier.fillMaxWidth()) {
@@ -312,7 +316,7 @@ internal fun CalendarSwitchRow(c: CalendarChoice, modifier: Modifier = Modifier,
                 Crossfade(c.label, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "calendar-name") {
                     Text(it, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
                 }
-                c.detail?.let { CalendarDetailLine(it, c.detailShort) }
+                CalendarOnTodayChoiceRules.detail(c, paused)?.let { CalendarDetailLine(it, CalendarOnTodayChoiceRules.detailShort(c, paused)) }
             }
             if (c.canRename) {
                 TouchPill("Rename", Meka.colors.surfaceRaised, calendarsInk(CalendarsGold.RENAME_IS_GOLD),

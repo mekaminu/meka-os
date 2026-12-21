@@ -1073,8 +1073,11 @@ struct CalendarsSheet: View {
             // On Today (all-day polish): a planning calendar can stay in the Calendar section but off Today. Synced.
             if !model.calendarsOnToday.isEmpty {
                 SectionLabel("On Today", palette).padding(.top, MekaSpace.m)
+                // Found and fixing week 9, A4 (g08 7): a calendar whose account needs reconnecting reads "Paused", not "On".
+                let expired: [String] = (model.accounts ?? []).filter { $0.needsReconnect }
+                    .map { CalendarAccountRules.shared.key(provider: $0.provider, email: $0.email) }
                 ForEach(Array(model.calendarsOnToday.enumerated()), id: \.element.key) { i, c in
-                    CalendarOnTodayRow(choice: c, palette: palette)
+                    CalendarOnTodayRow(choice: c, paused: CalendarOnTodayChoiceRules.shared.paused(c: c, expiredAccounts: expired), palette: palette)
                         .staggeredAppear(i)
                 }
             }
@@ -1733,25 +1736,27 @@ private struct CalendarOnTodayRow: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let choice: CalendarChoice
+    var paused: Bool = false
     let palette: MekaPalette
     @State private var renaming = false
 
     var body: some View {
         let key = choice.key, label = choice.label, onToday = choice.onToday
         let rules = CalendarOnTodayChoiceRules.shared
-        let row = rules.row(c: choice), sheet = rules.sheet(c: choice)
+        let row = rules.row(c: choice, paused: paused), sheet = rules.sheet(c: choice, paused: paused)
+        let detailLine = rules.detail(c: choice, paused: paused), detailShort = rules.detailShort(c: choice, paused: paused)
         let lit = sheet.choices.first(where: { $0.lit })
         let litName = lit?.name ?? ""
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(label).font(MekaType.itemMeta).id(label).transition(.opacity)
-                    if let detail = choice.detail {
+                    if let detail = detailLine {
                         // Quality gate slice 35: whole when it fits on one line, else without its provider so the
                         // address starts the line (core detailShort), never "Outlook ·" alone above it.
                         ViewThatFits(in: .horizontal) {
                             Text(detail).lineLimit(1)
-                            Text(choice.detailShort ?? detail)
+                            Text(detailShort ?? detail)
                         }
                         .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                         .accessibilityLabel(detail)
