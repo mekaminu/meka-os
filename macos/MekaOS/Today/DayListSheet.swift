@@ -77,6 +77,12 @@ struct DayListSheet: View {
                 if v.isToday {
                     Text(dayPart(v.title, first: false)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 }
+                // Week 9 A4 (g07 3): the day's events the rows don't name, never cut.
+                if let cal = v.calendarLine {
+                    Text(cal).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("day-list-calendar")
+                }
             }
             .staggeredAppear(0)
             if DayListHints.shared.showsCounts(view: v) {

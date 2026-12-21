@@ -302,6 +302,13 @@ fun DayListPane(
                         if (v.isToday) Text(v.title.substringAfter(" · "), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     }
                 }
+                // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never cut.
+                v.calendarLine?.let { cal ->
+                    item(key = "calendar") {
+                        Text(cal, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                            modifier = Modifier.testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(1)))
+                    }
+                }
                 if (os.meka.core.domain.DayListHints.showsCounts(v)) item(key = "bar") { DayProgressBar(v.progress, listOfNotNull(v.doneLine, v.endsLine).joinToString(" · "), Modifier.appear(rememberAppearance(1))) }
                 if (v.isEmpty) {
                     item(key = "empty") {
@@ -675,6 +682,9 @@ const val DAY_LIST_BREAK_TAG = "day-list-break"
 
 /** A row whose own time has already gone today ([DayListRow.late]): "Time passed · now about 19:15". */
 const val DAY_LIST_LATE_TAG = "day-list-late"
+
+/** Week 9 A4 (g07 3): the line under the day's title naming its calendar events the rows don't ("On the calendar: …"). */
+const val DAY_LIST_CALENDAR_TAG = "day-list-calendar"
 
 /**
  * Found and fixing week 9, A2 (g07 5): the 12:00 window cleaner at 19:10 runs 19:15–19:45 in the plan; one quiet line

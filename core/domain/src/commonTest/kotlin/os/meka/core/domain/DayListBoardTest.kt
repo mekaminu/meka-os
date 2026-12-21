@@ -201,4 +201,43 @@ class DayListBoardTest {
         assertNull(DayListHints.hint(allDone, DayListPlace.FOLDED_BOARD))
         assertNull(DayListHints.hint(allDone, DayListPlace.SPREAD))
     }
+
+    /**
+     * Found and fixing week 9, A4 (g07 3): the Board left out Thursday's Parents' evening, Friday's Inset day and
+     * Wednesday's Book fair week. A day's events the rows don't name sit in one line under its title, all-day first.
+     */
+    @Test
+    fun theDaysEventsAreNamedUnderItsTitleOnceEach() {
+        val thu = day(mon + 3, today).copy(busy = listOf(
+            DayBusy(9 * 60, 17 * 60 + 30, work = true, title = DayListRules.WORK),
+            DayBusy(17 * 60 + 30, 18 * 60, title = DayListRules.HOME),
+            DayBusy(18 * 60, 19 * 60, title = "Parents' evening"),
+        ))
+        assertEquals("On the calendar: Parents' evening 18:00–19:00", DayListRules.view(thu, 0, true).calendarLine)
+        val fri = day(mon + 4, today).copy(allDay = listOf("Inset day"))
+        assertEquals("On the calendar: Inset day all day", DayListRules.view(fri, 0, false).calendarLine)
+        // A day with nothing on its calendar, or only work and the journeys, says nothing.
+        assertNull(DayListRules.view(day(mon + 2, today), 0, true).calendarLine)
+        assertNull(DayListRules.view(thu.copy(busy = thu.busy.take(2)), 0, true).calendarLine)
+
+        // An event a row's line already names (the dinner the tasks wait for) isn't said again; the rest are.
+        val wed = day(mon + 2, today, listOf(card(task("late", 60).copy(scheduledAtMs = null)))).copy(
+            allDay = listOf("Book fair week"),
+            busy = listOf(DayBusy(9 * 60, 12 * 60, title = "Dinner with Grandma Rose"), DayBusy(15 * 60, 16 * 60, title = "Dentist")),
+        )
+        val v = DayListRules.view(wed, 0, true)
+        val said = v.rows.mapNotNull { it.breakBefore }.joinToString()
+        assertEquals(true, said.contains("Dinner with Grandma Rose"), said)
+        assertEquals("On the calendar: Book fair week all day · Dentist 15:00–16:00", v.calendarLine)
+
+        // Past four it ends "+ N more"; a whole-day timed event is named once, as all day.
+        val many = day(mon + 5, today).copy(
+            allDay = listOf("Half term", "Long day"),
+            busy = listOf(DayBusy(0, 24 * 60, title = "Long day")) + (1..4).map { DayBusy(10 * 60 + it * 60, 10 * 60 + it * 60 + 30, title = "E$it") },
+        )
+        assertEquals(
+            "On the calendar: Half term all day · Long day all day · E1 11:00–11:30 · E2 12:00–12:30 · + 2 more",
+            DayListRules.view(many, 0, true).calendarLine,
+        )
+    }
 }

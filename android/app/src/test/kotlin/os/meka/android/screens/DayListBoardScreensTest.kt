@@ -73,7 +73,8 @@ class DayListBoardScreensTest {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val core = MekaCore(
-            householdId = "hh", deviceId = "android", store = InMemoryReplicaStore().also { ShotLife.seedEvents(it, now) }, transport = null,
+            householdId = "hh", deviceId = "android", // Week 9 A4 (g07 3): the Calendar's whole week (Thursday's parents' evening, Friday's inset day), not Wednesday's alone.
+            store = InMemoryReplicaStore().also { ShotLife.seedEvents(it, now, ShotLife.CALENDAR_WEEK) }, transport = null,
             secureRandom = Random(37), timeZone = { london }, nowMs = { now },
         )
         context.useCoreForScreens(core)
@@ -155,6 +156,10 @@ class DayListBoardScreensTest {
         assertTrue(shows("Wed 21 October · today"), "$name: the day's line isn't shown")
         assertTrue(shows("Complete feedbacks") && shows("1 of 4 done"), "$name: today's list isn't under the strip")
         assertTrue(shows("Add to Wed"), "$name: the add bar doesn't name the day")
+        // Week 9 A4 (g07 3): the Board names the day's all-day Book fair week, as the Calendar does.
+        val wedLine = DayListRules.view(week.days.first { it.isToday }, 0, true).calendarLine
+        assertTrue(wedLine != null && "Book fair week all day" in wedLine, "$name: Wednesday's events line reads $wedLine")
+        assertTrue(shows("Book fair week all day"), "$name: the Board leaves out Book fair week")
         val friPill = DayListBoardRules.strip(week)[4]
         assertTrue(shows(friPill.length), "$name: Friday's pill doesn't show its length (${friPill.length})")
         assertTouchTargets(name)
@@ -167,12 +172,17 @@ class DayListBoardScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, hints)
         ScreenShots.assertNoLoneWords(compose, name, hints)
 
+        // Week 9 A4 (g07 3): Thursday's list names the parents' evening (over its rows or under its title).
+        described("Thursday 22 October")[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { shows("Thu 22 October") }
+        assertTrue(shows("Parents' evening at Oakfield School"), "$name: Thursday's list leaves out the parents' evening")
         // A pill's tap brings that day's list; Enter there adds to that day.
         described("Friday 23 October").fetchSemanticsNodes().ifEmpty { fail("$name: no Friday pill") }
         described("Friday 23 October")[0].performSemanticsAction(SemanticsActions.OnClick)
         until { shows("Fri 23 October") && shows("Study module 6") }
         assertTrue(shows("Fri 23 October") && shows("Study module 6") && shows("Add to Fri"), "$name: Friday's list didn't come into view")
         assertTrue(!shows("Complete feedbacks"), "$name: today's rows stayed")
+        assertTrue(shows("On the calendar: Inset day all day"), "$name: Friday's list leaves out the inset day")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-friday"))
         compose.onNode(hasSetTextAction()).performTextInput("Gym 45m")
         compose.onNode(hasSetTextAction()).performImeAction()

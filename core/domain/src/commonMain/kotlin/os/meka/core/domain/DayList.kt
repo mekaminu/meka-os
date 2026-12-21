@@ -93,6 +93,12 @@ data class DayListView(
     val busy: List<DayBusy> = emptyList(),
     /** Where the day's open tasks run from before the busy stretches push it on (now on today, else 09:00). */
     val fitBase: Int = fitFrom,
+    /**
+     * Found and fixing week 9, A4 (g07 3): the day's calendar events the rows don't already name, in one quiet line
+     * under the day's title ([DayListRules.calendarLine]): "On the calendar: Book fair week all day · Parents' evening
+     * 18:00–19:00". Null when there are none or every one is named over a row.
+     */
+    val calendarLine: String? = null,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
     val openIds: List<String> get() = rows.filter { !it.done }.map { it.id }
@@ -451,6 +457,7 @@ object DayListRules {
             built.filter { !it.done }.sortedBy { r -> (minuteOf(r.lateAt) ?: minuteOf(r.time)) ?: Int.MAX_VALUE }, base, busy, starts, earlier,
         ) + built.filter { it.done }
         val total = cards.sumOf(::lengthOf)
+        val calendar = calendarLine(day, rows)
         val doneMin = cards.filter { it.done }.sumOf(::lengthOf)
         val shown = cards.sumOf { shownMinutesOf(it) ?: 0 }
         val open = cards.count { !it.done }
@@ -471,7 +478,38 @@ object DayListRules {
             fitFrom = from,
             busy = busy,
             fitBase = base,
+            calendarLine = calendar,
         )
+    }
+
+    /** [calendarLine]'s words before the events. */
+    const val ON_CALENDAR = "On the calendar: "
+
+    /** How many events [calendarLine] names before "+ N more". */
+    const val CALENDAR_MAX = 4
+
+    /**
+     * Found and fixing week 9, A4 (g07 3): the Board (the folded Day lists, the open spread, the Mac's) left out
+     * Thursday's Parents' evening, Friday's Inset day and Wednesday's Book fair week while the Calendar showed them: the
+     * Day list only named an event when it pushed a task's time on ([withBreaks]), and never an all-day one. The day's
+     * events now sit in one line under its title, all-day first ("Book fair week all day"), then the timed ones in time
+     * order ("Parents' evening 18:00–19:00"), leaving out any a row's line over it already names (Earlier: …, a gap's
+     * "Dinner with Grandma Rose 20:00–21:30"), so nothing is said twice. Work and the journeys aren't events. Past
+     * [CALENDAR_MAX] it ends "+ N more". Null when nothing is left to name.
+     */
+    fun calendarLine(day: BoardDay, rows: List<DayListRow>): String? {
+        val said = rows.mapNotNull { it.breakBefore }
+        fun named(title: String) = said.any { it.contains(title) }
+        val allDay = day.allDay.map { "$it all day" }
+        val timed = day.busy.filter { b ->
+            !b.work && b.title != null && b.title != WORK && b.title != TO_WORK && b.title != HOME && !named(b.title) &&
+                b.title.trim() !in day.allDay
+        }.sortedBy { it.startMinute }.mapNotNull { it.label }.distinct()
+        val names = allDay + timed
+        if (names.isEmpty()) return null
+        val shown = names.take(CALENDAR_MAX)
+        val more = names.size - shown.size
+        return ON_CALENDAR + (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
     }
 
     /**

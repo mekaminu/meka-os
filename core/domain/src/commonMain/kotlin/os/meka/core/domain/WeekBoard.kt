@@ -88,6 +88,11 @@ data class BoardDay(
     val study: StudyDayLine? = null,
     /** The day's busy stretches (events, work, the commute) the Day list's times step round ([DayListRules.busy]). */
     val busy: List<DayBusy> = emptyList(),
+    /**
+     * Found and fixing week 9, A4 (g07 3): the day's all-day events by title ("Book fair week", "Inset day"), every one
+     * (not capped like [chips]), so the Day list can name them; they hold no time, so [busy] leaves them out.
+     */
+    val allDay: List<String> = emptyList(),
 ) {
     /** "Today" · "Mon 19" */
     val title: String get() = if (isToday) "Today" else "$weekday $number"
@@ -421,6 +426,7 @@ object WeekBoardRules {
             capacity = capacity,
             freeTimes = BoardBlockRules.freeTimes(d, today, nowMs, events, calendar, work),
             busy = DayListRules.busy(d, today, events, calendar, work),
+            allDay = chips.filter { it.time == "All day" }.map { it.title.trim() }.filter { it.isNotEmpty() }.distinct(),
         )
     }
 

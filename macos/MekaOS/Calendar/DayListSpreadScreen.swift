@@ -252,6 +252,12 @@ private struct SpreadColumn: View {
                         Text(v.total).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary).monospacedDigit().lineLimit(1)
                     }
                 }
+                // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never cut.
+                if let cal = v.calendarLine {
+                    Text(cal).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("day-list-calendar")
+                }
                 if DayListHints.shared.showsCounts(view: v) {
                     DayListBar(progress: Double(v.progress), line: [v.doneLine, v.endsLine].compactMap { $0 }.joined(separator: " · "), palette: palette)
                 }
