@@ -347,6 +347,18 @@ object ScreenShots {
         if (found.isEmpty() && texts(compose).none { DotBreak.plain(it).contains(DateGlue.plain(text)) }) fail("$name: \"$text\" isn't on screen")
     }
 
+    /** Like [assertOneLine] for a line drawn glued or broken at its dots: found by its plain words ([laidText]). */
+    fun assertLaidOneLine(compose: ComposeContentTestRule, name: String, text: String) {
+        val nodes = compose.onAllNodes(laidText(text), useUnmergedTree = true).fetchSemanticsNodes()
+        if (nodes.isEmpty()) fail("$name: \"$text\" isn't on screen")
+        nodes.forEach { n ->
+            val results = mutableListOf<TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val lines = results.firstOrNull()?.lineCount ?: return@forEach
+            if (lines != 1) fail("$name: \"$text\" takes $lines lines")
+        }
+    }
+
     /** Fails when a line reading exactly [text] (as plain words) is drawn: [why] says what it would repeat. */
     fun assertNotDrawn(compose: ComposeContentTestRule, name: String, text: String, why: String) {
         val plain = DateGlue.plain(text)

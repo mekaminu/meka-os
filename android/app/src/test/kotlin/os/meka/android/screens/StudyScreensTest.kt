@@ -617,17 +617,7 @@ class StudyScreensTest {
         // Walk-through 2026-12-20 A5 (g08 3): "Welcome and / setup · 30 min / Evening · 1 h session" took three lines
         // beside Start; on the cover the name has the row's width and one line, the day, time, length and where the next.
         val week = core.studyView.value.course(id)!!.week
-        listOf("Welcome and setup", "Spreadsheets refresher").forEach { title ->
-            val nodes = compose.onAllNodes(ScreenShots.laidText(title), useUnmergedTree = true).fetchSemanticsNodes()
-            assertTrue(nodes.isNotEmpty(), "cover-dark-this-week: \"$title\" isn't on screen")
-            nodes.forEach { n ->
-                val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                val action: ((MutableList<androidx.compose.ui.text.TextLayoutResult>) -> Boolean)? =
-                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action
-                action?.invoke(laid)
-                laid.firstOrNull()?.let { assertEquals(1, it.lineCount, "cover-dark-this-week: \"$title\" takes ${it.lineCount} lines") }
-            }
-        }
+        listOf("Welcome and setup", "Spreadsheets refresher").forEach { ScreenShots.assertLaidOneLine(compose, "cover-dark-this-week", it) }
         week.forEach { ScreenShots.assertShows(compose, "cover-dark-this-week", it.compactSub) }
         ScreenShots.assertShows(compose, "cover-dark-this-week", "Today 20:30 · 30 min · Evening")
         compose.onAllNodes(ScreenShots.plainText("1 h session", substring = true)).assertCountEquals(0)
