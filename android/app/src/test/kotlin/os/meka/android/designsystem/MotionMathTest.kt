@@ -334,6 +334,27 @@ class MotionMathTest {
         assertEquals(0f, MotionMath.settleEdge(420f, emptyList(), gap = 4f, room = 500f))
     }
 
+    /** Found and fixing week 9, A5 slice 6 (g03 6): after a cap or Hide the glide never leaves a row half under the head. */
+    @Test
+    fun bothEdgesSettleSoNoRowSitsHalfUnderTheHead() {
+        // The Hide chips 0–40, the cap label 48–96, the cap field 104–152; Merge chips rows 400–448 and 456–504.
+        val rows = listOf(0f to 40f, 48f to 96f, 104f to 152f, 400f to 448f, 456f to 504f)
+        // The old glide (32, the edge's) would put the head's line at 112, across the cap field: settleEdges goes on to
+        // the next whole place instead, both edges in gaps (head 168, foot 508).
+        assertEquals(32f, MotionMath.settleEdge(420f, rows, gap = 4f, room = 500f))
+        assertEquals(88f, MotionMath.settleEdges(80f, 420f, rows, gap = 4f, room = 500f, back = 500f))
+        // Not that far left to scroll: it glides back instead, the cap label whole under the head (44) and the chips
+        // waiting below the foot (384).
+        assertEquals(-36f, MotionMath.settleEdges(80f, 420f, rows, gap = 4f, room = 50f, back = 500f))
+        // Neither way keeps both whole: the foot wins, as before, since the line with Undo sits there.
+        assertEquals(32f, MotionMath.settleEdges(80f, 420f, rows, gap = 4f, room = 50f, back = 0f))
+        // Neither edge cuts a row: nothing moves.
+        assertEquals(0f, MotionMath.settleEdges(100f, 396f, rows, gap = 4f, room = 500f, back = 500f))
+        // Only the head cuts a row: the nearest whole place, forward first (the cap label slips out above, the foot
+        // lands in the gap over the chips).
+        assertEquals(16f, MotionMath.settleEdges(80f, 380f, rows, gap = 4f, room = 500f, back = 500f))
+    }
+
     @Test
     fun swipeColourDeepensAndIconPopsAtTheArmPoint() {
         assertEquals(96, MekaChoreography.swipeArmDistanceDp)

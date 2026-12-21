@@ -341,9 +341,10 @@ internal fun rememberEdgeSettle(said: MoneySaved?, scroll: ScrollState, reduced:
     LaunchedEffect(said) {
         if (said == null) return@LaunchedEffect
         delay(MekaMotion.expandDurationMs.toLong() + SETTLE_EXTRA_MS)
-        val by = MotionMath.settleEdge(edge.body.bottom, edge.pieces.values.map { it.top to it.bottom }, gapPx,
-            (scroll.maxValue - scroll.value).toFloat())
-        if (by > 0f) { if (reduced) scroll.scrollBy(by) else scroll.animateScrollBy(by) }
+        // Week 9, A5 slice 6: both edges settle, so the glide never leaves a row half under the sheet's head.
+        val by = MotionMath.settleEdges(edge.body.top, edge.body.bottom, edge.pieces.values.map { it.top to it.bottom }, gapPx,
+            (scroll.maxValue - scroll.value).toFloat(), scroll.value.toFloat())
+        if (by != 0f) { if (reduced) scroll.scrollBy(by) else scroll.animateScrollBy(by) }
     }
     return edge
 }
