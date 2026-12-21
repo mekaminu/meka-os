@@ -2610,11 +2610,9 @@ private fun WhatIfBlock(f: MoneyForecastView, onCut: (String) -> Unit, onExtra: 
     var extra by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         f.rows.forEach { r -> ForecastRow(r) }
-        if (f.cuts.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                f.cuts.forEach { c -> CutChip(c, onCut) }
-            }
-        }
+        // Walk-through 2026-12-20 A5 (g04 1): the cuts were one Row, so a third ("Halve Shopping · +£20 a month") was
+        // squeezed to one letter wide on the cover. Each is now its own whole-width row, as trading's already was.
+        f.cuts.forEach { c -> CutChip(c, onCut) }
         // Trading tracker, slice 11: trading at the pace it has gone, on its own row, with where the figure comes from.
         f.trading?.let { t -> CutChip(t, onCut) }
         f.tradingLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary) }
@@ -2627,13 +2625,15 @@ private fun WhatIfBlock(f: MoneyForecastView, onCut: (String) -> Unit, onExtra: 
 private fun CutChip(c: MoneyCutChip, onCut: (String) -> Unit) {
     val reduced = Meka.reducedMotion
     val col by animateColorAsState(if (c.on) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-cut-${c.key}")
-    Column(
-        Modifier.clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Switch) { onCut(c.key) }.minTouch()
-            .semantics(mergeDescendants = true) { contentDescription = c.spoken }
+            .semantics(mergeDescendants = true) { contentDescription = c.spoken }.testTag("money-cut-chip")
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
-        Text(c.label, style = MekaType.caption, color = col)
+        Text(c.label, style = MekaType.caption, color = col, modifier = Modifier.weight(1f))
         Text(moneyShown(c.line), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }

@@ -1521,11 +1521,8 @@ struct MoneySheet: View {
     @ViewBuilder
     private func whatIf(_ f: MoneyForecastView) -> some View {
                 forecastRows(f)
-                if !f.cuts.isEmpty {
-                    HStack(spacing: MekaSpace.xs) {
-                        ForEach(f.cuts, id: \.key) { c in cutChip(c) }
-                    }
-                }
+                // Walk-through 2026-12-20 A5 (g04 1): one whole-width row per cut, never three squeezed side by side.
+                ForEach(f.cuts, id: \.key) { c in cutChip(c) }
                 // Trading tracker, slice 11: trading at the pace it has gone, on its own row, and where it's from.
                 if let t = f.trading { cutChip(t) }
                 if let l = f.tradingLine {
@@ -1695,11 +1692,13 @@ struct MoneySheet: View {
         Button {
             model.moneyForecastCut(c.key)
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MekaSpace.m) {
                 Text(c.label).font(MekaType.caption).foregroundStyle(c.on ? palette.accent : palette.textSecondary)
+                Spacer(minLength: 0)
                 Text(c.line).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+            .frame(maxWidth: .infinity)
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
         }
         .buttonStyle(MekaPressStyle())

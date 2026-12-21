@@ -353,6 +353,15 @@ class MoneyScreensTest {
         settle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-plan-whatif"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-plan-whatif")
+        // Walk-through 2026-12-20 A5 (g04 1): a cut is a whole-width row, never squeezed to a letter wide beside the others.
+        val chips = compose.onAllNodesWithTag("money-cut-chip", useUnmergedTree = true).fetchSemanticsNodes()
+        if (chips.size != v.forecast?.cuts?.size) fail("the What if sheet shows ${chips.size} cuts, the forecast has ${v.forecast?.cuts?.size}")
+        val wide = chips.maxOf { it.boundsInRoot.width }
+        chips.forEach { n ->
+            val w = n.boundsInRoot.width; val h = n.boundsInRoot.height
+            if (w < wide - 1f) fail("a What if cut is ${w}px wide beside one of ${wide}px: they should be whole-width rows")
+            if (h > 72f * compose.density.density) fail("a What if cut is ${h}px tall: its words are squeezed")
+        }
         if (compose.onAllNodes(ScreenShots.plainText(halve.label, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("the What if sheet doesn't show ${halve.label}")
     }
