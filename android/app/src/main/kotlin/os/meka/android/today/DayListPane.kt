@@ -256,6 +256,7 @@ fun DayListPane(
                         val after = when {
                             key.startsWith("r-") -> ids.indexOf(key.removePrefix("r-")).let { i -> if (i < 0) 0 else ids.size - 1 - i }
                             key == "hint" -> 0
+                            key == "calendar" && inBoard?.narrow == true -> 0
                             else -> ids.size
                         }
                         os.meka.core.domain.DayListFoot.Span(pad + item.offset, pad + item.offset + item.size, after)
@@ -302,8 +303,10 @@ fun DayListPane(
                         if (v.isToday) Text(v.title.substringAfter(" · "), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     }
                 }
-                // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never cut.
-                v.calendarLine?.let { cal ->
+                // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never cut: under
+                // the title, or in the open Fold's narrow columns under the rows, so the tasks keep the top.
+                val calendarAtFoot = inBoard?.narrow == true
+                if (!calendarAtFoot) v.calendarLine?.let { cal ->
                     item(key = "calendar") {
                         Text(cal, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                             modifier = Modifier.testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(1)))
@@ -351,6 +354,12 @@ fun DayListPane(
                         modifier = Modifier.then(if (dragId != null) Modifier else Modifier.animateItem()).appear(rememberAppearance(2))
                             .graphicsLayer { translationY = if (held) 0f else slide.value },
                         grip = grip, onMeasured = { if (it > 0f) rowPx = it + gapPx })
+                }
+                if (calendarAtFoot) v.calendarLine?.let { cal ->
+                    item(key = "calendar") {
+                        Text(cal, style = MekaType.micro, color = Meka.colors.textSecondary,
+                            modifier = Modifier.padding(top = MekaSpace.xs).testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(2)))
+                    }
                 }
                 // A18: the hint names a ≡ only when a row has one, and an empty day has none.
                 val place = when {
