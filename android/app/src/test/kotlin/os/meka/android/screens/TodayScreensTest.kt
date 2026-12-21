@@ -586,9 +586,19 @@ class TodayScreensTest {
             assertSettledWhole(name, TODAY_RIGHT_LIST_TAG)
             // Walk-through 2026-11-22 A2: ShotLife's Wednesday is a longer schedule, so the setup card under it is reached
             // by scrolling the right column (last, so the checks above saw the schedule as shot).
-            // Week 9 A5: scrolled to the card itself, so its item starts whole at the column's top and nothing glides it.
-            compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performScrollToNode(hasText(SETUP_LABEL))
-            settle()
+            // Week 9 A5: small steps (scrolling to the node hung here), each settling on a whole item, until the card's label
+            // and its buttons are both placed on screen.
+            fun setupShown(): Boolean {
+                val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+                fun placed(m: androidx.compose.ui.test.SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes()
+                    .any { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0f && it.boundsInRoot.bottom <= screen.bottom }
+                return placed(hasText(SETUP_LABEL)) && placed(hasText("Not today"))
+            }
+            repeat(12) {
+                if (setupShown()) return@repeat
+                compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 200f) }
+                settle()
+            }
             // Walk-through 2026-11-15 A20: the setup card's Open Setup and Not today are whole 48 dp targets, drawn inside
             // the card (the row is lifted into the card's old bottom inset, so the card keeps its height).
             listOf("Open Setup", "Not today").forEach { link ->
