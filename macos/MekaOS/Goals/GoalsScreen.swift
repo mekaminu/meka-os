@@ -229,6 +229,10 @@ private struct HabitRowView: View {
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(habit.dotsLabel)
                             }
+                            // Walk-through week 9, A4 (g06 2): a habit to do says what its red dot is.
+                            if let note = habit.dotsNote {
+                                Text(note).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            }
                             if habit.streak >= 2 {
                                 HStack(spacing: 0) {
                                     Text("\(habit.streak)")

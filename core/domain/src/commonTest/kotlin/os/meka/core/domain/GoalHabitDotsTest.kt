@@ -66,6 +66,30 @@ class GoalHabitDotsTest {
         assertEquals(rows.single { it.id == biscuits }.week, b.dots)
     }
 
+    /**
+     * Walk-through week 9, A4 (g06 2): Read 20 pages' one red dot beside Floss's none at the same "0 of 7" read as a
+     * keep-off habit's slip. A habit to do says what its red is beside the dots; a keep-off habit's line already does.
+     */
+    @Test
+    fun aHabitToDoSaysWhatItsRedDotIs() {
+        val read = added("Read 20 pages")
+        val floss = added("Floss")
+        val biscuits = added("No biscuits").also { g.setHabitAvoid(it, true) }
+        val run = g.addHabit("Run", 3)
+        g.setHabitMark(read, today() - 2, HabitMark.MISSED)
+        g.setHabitMark(biscuits, today() - 1, HabitMark.MISSED)
+        g.setHabitMark(run, today() - 1, HabitMark.MISSED)
+        val v = view()
+        assertEquals("1 marked missed", v.habits.single { it.id == read }.dotsNote)
+        assertEquals(null, v.habits.single { it.id == floss }.dotsNote)
+        val b = v.habits.single { it.id == biscuits }
+        assertEquals(null, b.dotsNote)
+        assertEquals("1 slip in the last 7 days", b.meta)
+        assertEquals(null, v.habits.single { it.id == run }.dotsNote)
+        g.setHabitMark(read, today() - 4, HabitMark.MISSED)
+        assertEquals("2 marked missed", view().habits.single { it.id == read }.dotsNote)
+    }
+
     /** Walk-through week 6, A9 (g4b 4): "No cake · Behind · 0 of 7 this week" with no slip at all. */
     @Test
     fun aKeepOffHabitWithNoSlipIsNeverBehind() {

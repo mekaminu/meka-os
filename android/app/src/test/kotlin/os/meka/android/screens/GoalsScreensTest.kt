@@ -227,6 +227,15 @@ class GoalsScreensTest {
             if ("Drink water" in habits) assertTrue(dotShown("Drink water", 6, os.meka.core.domain.HabitMark.DONE), "$name: Drink water's tick today isn't the last dot")
             if ("No biscuits" in habits) assertTrue(dotShown("No biscuits", 5, os.meka.core.domain.HabitMark.MISSED), "$name: No biscuits' slip yesterday isn't shown")
             assertTrue(listOf("Brush teeth", "Drink water", "No biscuits").any { it in habits }, "$name: none of the dot checks' habits is listed")
+            // Week 9, A4 (g06 2): a habit to do with a red dot says what it is; a keep-off habit's line already does.
+            view.shownHabits().forEach { h ->
+                val note = compose.onAllNodes(hasTestTag("goals-dots-note-${h.id}"), useUnmergedTree = true).fetchSemanticsNodes()
+                if (h.dotsNote != null) {
+                    assertTrue(note.isNotEmpty(), "$name: ${h.title}'s red dot doesn't say what it is")
+                    ScreenShots.assertShows(compose, name, h.dotsNote!!)
+                } else assertTrue(note.isEmpty(), "$name: ${h.title} has a dots note with no red dot to explain")
+            }
+            if ("Read 20 pages" in habits) assertEquals("1 marked missed", byTitle.getValue("Read 20 pages").dotsNote)
             val habitsBoard = os.meka.core.domain.HabitBoardRules.board(core.goalsView.value, 6, os.meka.core.domain.HabitBoardRules.ALL)
             habitsBoard.groups.flatMap { it.rows }.forEach { r ->
                 val h = core.goalsView.value.habits.single { it.id == r.id }

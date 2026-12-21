@@ -97,6 +97,19 @@ data class HabitItem(
             return "$head $done of the last ${HabitBoardRules.DAYS} days$tail"
         }
 
+    /**
+     * Walk-through week 9, A4 (g06 2): what a red dot means on a habit to do, said beside the dots ("1 marked missed").
+     * Read 20 pages, marked missed on Monday, had one red dot while Floss, never marked, had none at the same "0 of 7",
+     * and the same red is a slip on a keep-off habit, whose line already says so ("1 slip in the last 7 days"), so it
+     * reads as a slip. Null with no red dot, for a keep-off habit (its line says the slips) and for N a week (no dots).
+     */
+    val dotsNote: String?
+        get() {
+            if (avoid || weekly) return null
+            val missed = dots.count { it == HabitMark.MISSED }
+            return if (missed == 0) null else "$missed $MARKED_MISSED"
+        }
+
     /** "Hevy"; null without a link. */
     val appName: String? get() = appLink?.let { SessionRules.appName(it) }
     /** Behind or due, and not one he keeps off (nothing to make room for; walk-through week 6, A9). */
@@ -109,6 +122,11 @@ data class HabitItem(
     val countLabel: String? get() = if (weekly) "$slotsFilled/$weekTarget" else null
     /** "Push · Pull · Legs", "No rotation". */
     val rotationLabel: String get() = SessionRules.rotationLabel(rotation)
+
+    companion object {
+        /** [dotsNote]'s words after the count. */
+        const val MARKED_MISSED = "marked missed"
+    }
 }
 
 data class GoalItem(

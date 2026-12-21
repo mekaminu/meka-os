@@ -460,6 +460,13 @@ private fun HabitRow(
                 h.sessionLine?.let { Text(it, style = MekaType.caption, color = goalsInk(GoalsPageGold.LINE_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINE_IS_GOLD)) }
                 Row(Modifier.padding(top = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
                     if (h.weekly) WeekSlots(h.slotsFilled, h.weekTarget, h.week) else WeekDots(h.dots, h.dotsLabel, h.id)
+                    // Walk-through week 9, A4 (g06 2): a habit to do says what its red dot is ("1 marked missed"), so it
+                    // doesn't read as a keep-off habit's slip.
+                    h.dotsNote?.let {
+                        Spacer(Modifier.width(MekaSpace.xs))
+                        Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
+                            modifier = Modifier.testTag("goals-dots-note-${h.id}"))
+                    }
                     if (h.streak >= 2) {
                         Spacer(Modifier.width(MekaSpace.xs))
                         RollingNumber(h.streak)
