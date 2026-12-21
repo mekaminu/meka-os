@@ -736,7 +736,6 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/work/cover-dark-empty.png](docs/screens/fold/work/cover-dark-empty.png)
 - [fold/work/cover-dark-many-hours.png](docs/screens/fold/work/cover-dark-many-hours.png)
 - [fold/work/cover-dark-many.png](docs/screens/fold/work/cover-dark-many.png)
-- [fold/work/cover-dark-one-hours.png](docs/screens/fold/work/cover-dark-one-hours.png)
 - [fold/work/cover-dark-one.png](docs/screens/fold/work/cover-dark-one.png)
 - [fold/work/cover-light-many-hours.png](docs/screens/fold/work/cover-light-many-hours.png)
 - [fold/work/cover-light-many.png](docs/screens/fold/work/cover-light-many.png)
