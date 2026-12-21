@@ -233,6 +233,15 @@ class MoneyChatScreensTest {
         val lines = listOf(question, drawn("money-chat-answer-0"), MoneyChat.FOOT)
         ScreenShots.assertNoLoneWords(compose, "cover-dark-ask-obi-answer", lines)
         ScreenShots.assertNoDotStartingALine(compose, "cover-dark-ask-obi-answer", lines)
+        // Found and fixing week 9, A5 (g03 8): the privacy line was the scrolling turns' last line, cut by Done. It is the
+        // sheet's foot now: drawn once, whole on screen, right over Done.
+        assertEquals(1, compose.onAllNodes(ScreenShots.plainText(MoneyChat.FOOT.take(24), substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size, "the privacy line isn't drawn exactly once")
+        val foot = compose.onNodeWithTag("money-chat-sheet-foot", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val doneAt = compose.onNodeWithTag("money-chat-sheet-done", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        assertTrue(foot.bottom <= doneAt.top + 0.5.dp && foot.top >= screen.top && doneAt.bottom <= screen.bottom,
+            "the privacy line isn't whole over Done: line ${foot.top}–${foot.bottom}, Done from ${doneAt.top}, screen to ${screen.bottom}")
 
         tap("money-chat-act-goal-0")
         until(core) { showsText("Made a goal: Save") }

@@ -1433,7 +1433,8 @@ fun MoneyPane(
         SheetSaid(said)
     }
     // Ask Obi: Obi · money, answered on the device; an answer's buttons make the goal, use the cards plan or show Plan.
-    MoneyDetailSheet(MoneyChat.HEAD.takeIf { chatOpen }, title = { it }, tag = "money-chat-sheet", done = MoneyChat.DONE, onClose = { chatOpen = false; chatListen = false }) { _ ->
+    MoneyDetailSheet(MoneyChat.HEAD.takeIf { chatOpen }, title = { it }, tag = "money-chat-sheet", done = MoneyChat.DONE, onClose = { chatOpen = false; chatListen = false },
+        footLine = MoneyChat.FOOT) { _ ->
         MoneyChatContent(chatTurns, chatTry, chatWorking, listenNow = chatListen, onListenTaken = { chatListen = false },
             onAsk = { q ->
                 if (!chatWorking) {

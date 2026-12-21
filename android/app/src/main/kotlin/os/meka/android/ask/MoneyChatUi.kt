@@ -166,7 +166,7 @@ private fun ObiDot() {
     Box(Modifier.size(MekaSpace.l).clip(CircleShape).background(Brush.radialGradient(listOf(a, a.copy(alpha = 0.45f)))))
 }
 
-/** The sheet's insides: the turns (or Obi's hello), the Try chips, the field and the foot line. */
+/** The sheet's insides: the turns (or Obi's hello), the Try chips and the field; the privacy line is the sheet's foot. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoneyChatContent(
@@ -263,7 +263,8 @@ internal fun MoneyChatContent(
             Text(moneyShown(p), style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.testTag("money-chat-heard").semantics { liveRegion = LiveRegionMode.Polite })
         }
-        Text(moneyShown(MoneyChat.FOOT), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Found and fixing week 9, A5 (g03 8): the privacy line (MoneyChat.FOOT) is the sheet's foot line over Done, not the
+        // end of these scrolling turns, where Done's edge cut it.
     }
 }
 

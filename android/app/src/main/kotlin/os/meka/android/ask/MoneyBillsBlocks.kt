@@ -219,6 +219,9 @@ internal fun <T : Any> MoneyDetailSheet(
     // Week 8, A15: a sheet with its own lead while something is typed (Import, export and delete) says whether Done is the
     // gold one now; the pill keeps its place and size and blends between the two. Null: always gold, and says nothing.
     doneGold: Boolean? = null,
+    // Found and fixing week 9, A5 (g03 8): a line that belongs with Done (Ask Obi's privacy line) sits fixed in the foot,
+    // over Done, never at the end of the scrolling body where Done's edge cut it.
+    footLine: String? = null,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val reduced = Meka.reducedMotion
@@ -268,6 +271,10 @@ internal fun <T : Any> MoneyDetailSheet(
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     content(it)
+                }
+                footLine?.let { l ->
+                    Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).fillMaxWidth().testTag("$tag-foot"))
                 }
                 if (quietDone) Box(
                     Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs, bottom = MekaSpace.xs).fillMaxWidth()
