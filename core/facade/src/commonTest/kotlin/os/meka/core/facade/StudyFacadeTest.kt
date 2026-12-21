@@ -111,7 +111,9 @@ class StudyFacadeTest {
         assertEquals("2 sessions a week", c.plan.perWeek)
         assertEquals("On track for Mon 23 Nov", c.plan.status)
         assertTrue(!c.plan.fits, c.plan.fit)
-        assertEquals("With 45-minute sessions it fits the times you picked.", c.plan.obi)
+        // Walk-through 2026-12-20 A3 (g08 1): 45-minute sessions would leave Pivot tables (1 h) running past its session,
+        // so the length Obi names holds every lesson.
+        assertEquals("With 60-minute sessions it fits the times you picked.", c.plan.obi)
         fold.syncNow(); mac.syncNow()
         assertEquals(c.plan, mac.studyView.value.course(id)!!.plan)
     }
