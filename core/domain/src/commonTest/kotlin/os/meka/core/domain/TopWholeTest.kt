@@ -2,63 +2,50 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
+/** Found and fixing week 9, A5 (g09 1, 2): a column at rest settles on a whole item, never on a dead band. */
 class TopWholeTest {
     private fun s(top: Int, bottom: Int) = TopWhole.Span(top, bottom)
-    private fun p(top: Int, bottom: Int, inSection: Boolean = false, first: Boolean = false) = PinnedHead.Span(top, bottom, inSection, first)
+    private val far = Int.MAX_VALUE
 
-    @Test fun aCardAcrossTheFadesLowerEdgeIsLeftUndrawn() {
-        // The ghost half-card: its top in the band (0–56), its bottom crisp below it.
-        assertEquals(TopWhole.Clip(110), TopWhole.clipAt(listOf(s(20, 110), s(118, 300), s(308, 400)), 0, 56, 200))
+    @Test fun nothingCutIsWholeAndNothingMoves() {
+        // A whole item starting inside what was the fade's band is drawn, crisp: no band is left empty above it.
+        val r = TopWhole.settle(listOf(s(-90, -8), s(0, 120), s(128, 300)), 0, 8, 300, far)
+        assertEquals(TopWhole.Settle.WHOLE, r)
+        assertTrue(r.whole)
+        assertEquals(TopWhole.Settle.WHOLE, TopWhole.settle(listOf(s(20, 110), s(118, 300)), 0, 8, 300, far))
     }
 
-    @Test fun aStubInTheBandGoesAndTheNextWholeCardStays() {
-        assertEquals(TopWhole.Clip(30), TopWhole.clipAt(listOf(s(-60, 30), s(60, 200)), 0, 56, 200))
+    @Test fun aRowMostlyInViewGlidesWholeIntoView() {
+        // The Schedule's 09:00 row cut 20 px at the top: it comes back whole rather than leaving 70 px for the next.
+        assertEquals(TopWhole.Settle(-20), TopWhole.settle(listOf(s(-20, 60), s(68, 200)), 0, 8, 300, far))
     }
 
-    @Test fun everythingTouchingTheBandGoes() {
-        assertEquals(TopWhole.Clip(90), TopWhole.clipAt(listOf(s(-40, 10), s(18, 90), s(98, 220)), 0, 56, 200))
+    @Test fun aRowMostlyGoneGlidesOutAndTheNextLandsOnTheLine() {
+        // The ghost "Navilife health" line: 50 of its 60 px already gone; the Setup card under it lands on the line.
+        assertEquals(TopWhole.Settle(18), TopWhole.settle(listOf(s(-50, 10), s(18, 400)), 0, 8, 300, far))
     }
 
-    @Test fun nothingInTheBandDrawsAsItIs() {
-        assertNull(TopWhole.clipAt(listOf(s(-80, -8), s(60, 200)), 0, 56, 200))
+    @Test fun underAPinnedLabelTheLineIsTheLabelsFoot() {
+        // The label (40 px with its gap) is pinned; the row it cuts at 40 comes in whole under it.
+        assertEquals(TopWhole.Settle(-10), TopWhole.settle(listOf(s(-50, 26), s(30, 120), s(124, 200)), 40, 4, 300, far))
     }
 
-    @Test fun aTallCardStartingInTheBandStaysWholeAndCrisp() {
-        // What's above it goes; the fade is off so its top isn't dissolved.
-        assertEquals(TopWhole.Clip(40, fade = false), TopWhole.clipAt(listOf(s(-20, 32), s(40, 400)), 0, 56, 200))
+    @Test fun atItsEndTheListNeverRevealsUpwardsAndGainsRoomInstead() {
+        // Scrolled to its end, revealing would push the list's last item back under the foot: it moves on instead, with
+        // room added under the end for what it can't scroll.
+        assertEquals(TopWhole.Settle(68, tail = 68), TopWhole.settle(listOf(s(-20, 60), s(68, 200)), 0, 8, 300, 0))
+        assertEquals(TopWhole.Settle(18, tail = 8), TopWhole.settle(listOf(s(-50, 10), s(18, 200)), 0, 8, 300, 10))
+        // Near its end but able to scroll on, the nearer way still wins.
+        assertEquals(TopWhole.Settle(-20), TopWhole.settle(listOf(s(-20, 60), s(68, 200)), 0, 8, 300, 20))
+        // With room enough it simply scrolls on.
+        assertEquals(TopWhole.Settle(68), TopWhole.settle(listOf(s(-200, 60), s(68, 200)), 0, 8, 300, 500))
     }
 
-    @Test fun aTallCardAlreadyCutAtTheTopKeepsTheFade() {
-        assertNull(TopWhole.clipAt(listOf(s(-10, 400)), 0, 56, 200))
-    }
-
-    @Test fun theBandStartsUnderAPinnedLabel() {
-        // The Schedule's label (40 px with its gap) is pinned; its rows under it go to the first one below the band.
-        val spans = listOf(p(-50, 30, inSection = true, first = true), p(34, 120, inSection = true), p(124, 200, inSection = true), p(204, 300))
-        assertEquals(TopWhole.Rest(0, TopWhole.Clip(120)), TopWhole.rest(spans, 40, 56, 900))
-    }
-
-    @Test fun theLabelGoesIfNoneOfItsRowsAreLeft() {
-        // Giving up the band would leave the pinned label over Also today; the label goes and the band is the column's top.
-        val spans = listOf(p(-50, 60, inSection = true), p(64, 140), p(148, 400))
-        assertEquals(TopWhole.Rest(null, TopWhole.Clip(60)), TopWhole.rest(spans, 40, 56, 900))
-    }
-
-    @Test fun theRowCarryingTheLabelIsNeverGivenUp() {
-        // Scrolled a little: the Schedule's first row, with its label, still whole in the band; nothing is cleared.
-        val spans = listOf(p(-30, 10), p(18, 120, inSection = true, first = true), p(124, 200, inSection = true))
-        assertEquals(TopWhole.Rest(null, null), TopWhole.rest(spans, 40, 56, 900))
-    }
-
-    @Test fun withNoSectionTheBandIsTheColumnsTop() {
-        assertEquals(TopWhole.Rest(null, TopWhole.Clip(110)), TopWhole.rest(listOf(p(20, 110), p(118, 300)), 40, 56, 900))
-    }
-
-    @Test fun aThirdOfTheColumnIsTheMostLeftEmpty() {
-        assertEquals(TopWhole.Rest(null, TopWhole.Clip(290)), TopWhole.rest(listOf(p(20, 290)), 40, 56, 900))
-        assertEquals(TopWhole.Rest(null, TopWhole.Clip(20, fade = false)), TopWhole.rest(listOf(p(20, 310)), 40, 56, 900))
-        assertEquals(TopWhole.Rest(null, null), TopWhole.rest(listOf(p(-5, 310)), 40, 56, 900))
+    @Test fun aTallCardBeingReadStaysUnderTheFade() {
+        // Cut 400 px in and 300 px still to go: neither way is within a third of the column; it stays as it is.
+        assertEquals(TopWhole.Settle.KEEP, TopWhole.settle(listOf(s(-400, 300), s(308, 500)), 0, 8, 300, far))
+        assertTrue(!TopWhole.Settle.KEEP.whole)
     }
 }

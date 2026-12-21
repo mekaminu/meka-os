@@ -43,17 +43,14 @@ fun Modifier.footFade(): Modifier = this
  * eased fade so a row's stub at rest is all but gone); null keeps the straight ramp.
  * Found and fixing week 8, A7 (g5a 2): [topInset] (px) clears a band at the top for a label pinned over the list (core
  * PinnedHead) and starts the fade under it, so rows dissolve below the label, never through it. 0 for none.
- * Found and fixing week 8, A7 (g5a 4): [topHide] (px) clears everything above it, at [topHideAlpha] (0–1), so a column
- * at rest starts on a whole item (core TopWhole). 0 for none. [topFadeOff] (0–1) turns the top fade off at rest when a
- * tall card is kept whole (TopWhole.Clip.fade false). 0 keeps the fade.
+ * Found and fixing week 9, A5 (g09 1, 2): [topFadeOff] (0–1) turns the top fade off once a column at rest has settled
+ * on a whole item (core TopWhole.settle), so it is drawn crisp from its top. 0 keeps the fade.
  */
 fun Modifier.edgeFades(
     more: () -> Boolean = { true },
     topDp: Int = MotionMath.FOOT_FADE_DP,
     topStops: List<Float>? = null,
     topInset: () -> Float = { 0f },
-    topHide: () -> Float = { 0f },
-    topHideAlpha: () -> Float = { 1f },
     topFadeOff: () -> Float = { 0f },
     scrolled: () -> Boolean,
 ): Modifier = this
@@ -65,7 +62,7 @@ fun Modifier.edgeFades(
             val inset = topInset().coerceIn(0f, size.height / 2)
             if (inset > 0f) drawRect(Color.Transparent, topLeft = Offset.Zero, size = Size(size.width, inset), blendMode = BlendMode.Clear)
             val topFade = topDp.dp.toPx().coerceAtMost(size.height / 2)
-            // Week 8 A7 (g5a 4): [topFadeOff] (0–1) lifts the fade toward none, so a tall card kept at rest is crisp.
+            // Week 9 A5: [topFadeOff] (0–1) lifts the fade toward none, so a column settled at rest is crisp.
             val off = topFadeOff().coerceIn(0f, 1f)
             fun lift(a: Float) = a.coerceIn(0f, 1f) + (1f - a.coerceIn(0f, 1f)) * off
             val brush = if (topStops != null && topStops.size >= 2) {
@@ -82,13 +79,6 @@ fun Modifier.edgeFades(
                 topLeft = Offset(0f, inset),
                 size = Size(size.width, topFade),
                 blendMode = BlendMode.DstIn,
-            )
-            // Found and fixing week 8, A7 (g5a 4): at rest, what sat in the fade's band is left undrawn (core TopWhole),
-            // eased out by [topHideAlpha], so the column starts on a whole item instead of a ghost half-card.
-            val hide = topHide().coerceIn(0f, size.height)
-            val hideAlpha = topHideAlpha().coerceIn(0f, 1f)
-            if (hide > 0f && hideAlpha > 0f) drawRect(
-                Color.Black.copy(alpha = hideAlpha), topLeft = Offset.Zero, size = Size(size.width, hide), blendMode = BlendMode.DstOut,
             )
         }
         if (!more()) return@drawWithContent

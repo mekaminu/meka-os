@@ -136,6 +136,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import os.meka.android.news.NewsPane
 import os.meka.android.news.TodayNewsRow
 import os.meka.android.news.rememberTickerMode
@@ -1623,11 +1628,11 @@ private fun SplitToday(
         val headerMax = maxHeight * TodayColumnsRules.HEADER_MAX_SHARE
         // Found and fixing week 5, A12 slice 44: the columns' top fade eases in, so a row's stub at rest is all but gone.
         val splitTopStops = remember { TodayColumnsRules.topFadeStops() }
-        // Found and fixing week 8, A7 (g5a 4): scrolled to its end, a column showed a ghost half-card, its top dissolved
-        // in the fade and its bottom crisp. At rest a scrolled column starts on a whole item: what sits in the fade's band
-        // is eased out (core TopWhole); while it scrolls everything draws with the fade as before.
+        // Found and fixing week 9, A5 (g09 1, 2): at rest a scrolled column settles on a whole item (core TopWhole.settle):
+        // what its top cuts glides whole into view or out of it and the top fade goes, so no dead band or ghost line shows;
+        // while it scrolls the fade works as before.
         val density = LocalDensity.current
-        val fadePx = with(density) { TodayColumnsRules.TOP_FADE_DP.dp.roundToPx() }
+        val gapPx = with(density) { MekaSpace.xs.roundToPx() }
         val reduced = Meka.reducedMotion
         Column(Modifier.fillMaxSize()) {
             Box(
@@ -1636,27 +1641,20 @@ private fun SplitToday(
             ) { header() }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 val half = MekaSpace.gutter / 2
-                val leftClip by remember {
-                    derivedStateOf<os.meka.core.domain.TopWhole.Clip?> {
-                        if (leftState.isScrollInProgress || !leftState.canScrollBackward) return@derivedStateOf null
-                        val info = leftState.layoutInfo
-                        val spans = info.visibleItemsInfo.map { os.meka.core.domain.PinnedHead.Span(it.offset, it.offset + it.size, false) }
-                        os.meka.core.domain.TopWhole.rest(spans, 0, fadePx, info.viewportEndOffset - info.viewportStartOffset).clip
-                    }
-                }
-                val leftHide = topHideAlpha(leftClip, reduced)
+                val leftSettle = rememberTopWhole(leftState, gapPx, reduced) { 0 }
                 LazyColumn(
                     state = leftState,
                     modifier = Modifier.weight(TodayColumnsRules.LEFT_SHARE).fillMaxHeight()
                         .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
-                            topHide = { leftClip?.at?.toFloat() ?: 0f }, topHideAlpha = { leftHide.value },
-                            topFadeOff = { if (leftClip?.fade == false) leftHide.value else 0f }) { leftState.canScrollBackward }
-                        .topWholeClip(leftClip?.takeIf { leftHide.value >= 1f })
+                            topFadeOff = { leftSettle.fadeOff.value }) { leftState.canScrollBackward }
+                        .topWholeLine(leftSettle)
                         .testTag(TODAY_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = MekaSpace.gutter, end = half, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
-                    content = left,
-                )
+                ) {
+                    left()
+                    topWholeTail(leftSettle)
+                }
                 val rightState = rememberLazyListState()
                 // Found and fixing week 8, A7 (g5a 2): scrolled to the evening, the Schedule lost its label and the top of
                 // its card under the fade. Now its label stays pinned at the column's top while any of its rows are in
@@ -1664,31 +1662,26 @@ private fun SplitToday(
                 val headGapPx = with(density) { MekaSpace.xs.roundToPx() }
                 var headPx by remember { mutableIntStateOf(with(density) { PINNED_HEAD_GUESS_DP.dp.roundToPx() }) }
                 val head by rememberUpdatedState(rightHead)
-                // Week 8 A7 (g5a 4): at rest the pinned label and the band under it follow core TopWhole.rest.
-                val rightRest by remember {
+                val headTop by remember {
                     derivedStateOf {
-                        if (!rightState.canScrollBackward) return@derivedStateOf os.meka.core.domain.TopWhole.Rest(null, null)
-                        val info = rightState.layoutInfo
-                        val spans = info.visibleItemsInfo.map { item ->
+                        if (!rightState.canScrollBackward) return@derivedStateOf null
+                        val spans = rightState.layoutInfo.visibleItemsInfo.map { item ->
                             val inSection = head != null && isScheduleKey(item.key)
                             os.meka.core.domain.PinnedHead.Span(item.offset, item.offset + item.size, inSection, first = inSection && item.index == 0)
                         }
-                        if (rightState.isScrollInProgress) os.meka.core.domain.TopWhole.Rest(os.meka.core.domain.PinnedHead.headTop(spans, headPx), null)
-                        else os.meka.core.domain.TopWhole.rest(spans, headPx, fadePx, info.viewportEndOffset - info.viewportStartOffset)
+                        os.meka.core.domain.PinnedHead.headTop(spans, headPx)
                     }
                 }
-                val headTop = rightRest.headTop
-                val rightClip = rightRest.clip
-                val rightHide = topHideAlpha(rightClip, reduced)
+                // Week 9 A5: under a pinned label the line a column settles on is the label's foot.
+                val rightSettle = rememberTopWhole(rightState, gapPx, reduced) { os.meka.core.domain.PinnedHead.fadeStart(headTop, headPx) }
                 Box(Modifier.weight(1f - TodayColumnsRules.LEFT_SHARE).fillMaxHeight().clipToBounds()) {
                 LazyColumn(
                     state = rightState,
                     modifier = Modifier.fillMaxSize()
                         .edgeFades(topDp = TodayColumnsRules.TOP_FADE_DP, topStops = splitTopStops,
-                            topInset = { os.meka.core.domain.PinnedHead.fadeStart(rightRest.headTop, headPx).toFloat() },
-                            topHide = { rightRest.clip?.at?.toFloat() ?: 0f }, topHideAlpha = { rightHide.value },
-                            topFadeOff = { if (rightRest.clip?.fade == false) rightHide.value else 0f }) { rightState.canScrollBackward }
-                        .topWholeClip(rightClip?.takeIf { rightHide.value >= 1f })
+                            topInset = { os.meka.core.domain.PinnedHead.fadeStart(headTop, headPx).toFloat() },
+                            topFadeOff = { rightSettle.fadeOff.value }) { rightState.canScrollBackward }
+                        .topWholeLine(rightSettle)
                         .testTag(TODAY_RIGHT_LIST_TAG),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = half, end = MekaSpace.gutter, bottom = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -1701,6 +1694,7 @@ private fun SplitToday(
                         }
                     }
                     rightTail()
+                    topWholeTail(rightSettle)
                 }
                 val pinned = headTop
                 val label = rightHead
@@ -1719,24 +1713,80 @@ private fun SplitToday(
 }
 
 /**
- * Week 8 A7 (g5a 4): how much of a column's top band is cleared: eases in once the column comes to rest with a [clip]
- * line, and snaps back to nothing the moment it scrolls, so a touch never finds rows missing. Reduced motion uses the
- * catalogue's plain fade.
+ * Found and fixing week 9, A5 (g09 1, 2): a column's settling at rest (core TopWhole.settle). [fadeOff] (0–1) eases the
+ * top fade away once nothing is cut and snaps back the moment the column scrolls, so a touch never finds rows missing;
+ * [tailPx] is the room added under the list's end so it can move on far enough; [line] is where the column settled (px
+ * from its top), null while it scrolls, is at its top or keeps a tall card under the fade.
  */
-@Composable
-private fun topHideAlpha(clip: os.meka.core.domain.TopWhole.Clip?, reduced: Boolean): androidx.compose.runtime.State<Float> {
-    val alpha = remember { Animatable(0f) }
-    LaunchedEffect(clip) {
-        if (clip == null) alpha.snapTo(0f) else alpha.animateTo(1f, MekaMotion.appear(reduced))
-    }
-    return alpha.asState()
+private class TopWholeState {
+    val fadeOff = Animatable(0f)
+    var tailPx by mutableIntStateOf(0)
+    var line by mutableStateOf<Int?>(null)
 }
 
-/** Week 8 A7 (g5a 4): the line (px from the column's top) a column at rest leaves undrawn above, for the shot checks. */
-internal val TopWholeClipKey = androidx.compose.ui.semantics.SemanticsPropertyKey<os.meka.core.domain.TopWhole.Clip>("TopWholeClip")
+@Composable
+private fun rememberTopWhole(state: LazyListState, gapPx: Int, reduced: Boolean, line: () -> Int): TopWholeState {
+    val settle = remember { TopWholeState() }
+    val lineNow by rememberUpdatedState(line)
+    LaunchedEffect(state, reduced) {
+        // Collected in turn, not latest: the column's own glide is a scroll too and must not cancel itself.
+        snapshotFlow { state.isScrollInProgress to state.canScrollBackward }.collect { (moving, scrolled) ->
+            settle.line = null
+            if (moving || !scrolled) {
+                settle.fadeOff.snapTo(0f)
+                if (!scrolled && !moving) settle.tailPx = 0
+                return@collect
+            }
+            // At most a few steps: a glide out can leave the pinned label's own row cut at the column's top.
+            repeat(3) {
+                // Let the list lay out where it came to rest (and the pinned label find its place) before reading it.
+                withFrameNanos { }
+                val info = state.layoutInfo
+                val spans = info.visibleItemsInfo.map { os.meka.core.domain.TopWhole.Span(it.offset, it.offset + it.size) }
+                val last = info.visibleItemsInfo.lastOrNull()
+                val room = if (last != null && last.index == info.totalItemsCount - 1)
+                    (last.offset + last.size + info.afterContentPadding - info.viewportEndOffset).coerceAtLeast(0) else Int.MAX_VALUE
+                val viewport = info.viewportEndOffset - info.viewportStartOffset
+                val at = lineNow()
+                val s = os.meka.core.domain.TopWhole.settle(spans, at, gapPx,
+                    (viewport * os.meka.core.domain.TopWhole.MAX_SHIFT_SHARE).toInt(), room)
+                if (s.whole) {
+                    settle.line = at
+                    settle.fadeOff.animateTo(1f, MekaMotion.appear(reduced))
+                    return@collect
+                }
+                if (s.shift == 0) return@collect
+                if (s.tail > 0) {
+                    settle.tailPx += s.tail
+                    withFrameNanos { }
+                }
+                try {
+                    if (reduced) state.scrollBy(s.shift.toFloat())
+                    else state.animateScrollBy(s.shift.toFloat(), MekaMotion.appear(reduced))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // A finger took the column back: leave it to them, and settle when it next comes to rest.
+                    if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
+                    return@collect
+                }
+            }
+        }
+    }
+    return settle
+}
 
-private fun Modifier.topWholeClip(clip: os.meka.core.domain.TopWhole.Clip?): Modifier =
-    if (clip == null) this else semantics { this[TopWholeClipKey] = clip }
+/** Week 9 A5: the room added under a column's end so it can settle on a whole item there. */
+private fun LazyListScope.topWholeTail(settle: TopWholeState) {
+    val px = settle.tailPx
+    if (px > 0) item(key = "top-whole-tail") {
+        Spacer(Modifier.height(with(LocalDensity.current) { px.toDp() }))
+    }
+}
+
+/** Week 9 A5: the line (px from the column's top) a column at rest settled on, for the shot checks. */
+internal val TopWholeLineKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Int>("TopWholeLine")
+
+private fun Modifier.topWholeLine(settle: TopWholeState): Modifier =
+    settle.line?.let { at -> semantics { this[TopWholeLineKey] = at } } ?: this
 
 /** The Schedule's rows in the open Fold's right column (the keys TodaySlot.TIMELINE lays). */
 private fun isScheduleKey(key: Any): Boolean = (key as? String)?.let {

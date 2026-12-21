@@ -188,6 +188,8 @@ class TodayScreensTest {
         val LONG_TITLES = listOf("Plan Saturday's football run with Alex")
         /** The Calendar screen's coming days (its ev4–ev6), seeded into the full day's shots. */
         val COMING_TITLES = listOf("Inset day", "Football training")
+        /** Week 9 A5: the most space from a settled column's top to its first line (an item's own padding, not a band). */
+        const val SETTLED_BAND_MAX_DP = 48f
         /** The Schedule card's day ([seedSchedule]). */
         val SCHEDULE_TITLES = listOf(ShotLife.BOOK_FAIR.title, ShotLife.DENTIST.title, ShotLife.SWIM.title, ShotLife.DINNER.title)
     }
@@ -310,11 +312,11 @@ class TodayScreensTest {
         // Found and fixing week 5, A12: on the open Fold each column, scrolled to its end, dissolves what slid under the
         // header's habit chips instead of slicing it ("Fix the gate latch", Up next's buttons, 09:00 Work).
         if (compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().isNotEmpty()) {
-            // Found and fixing week 8, A7 (g5a 4): at rest a scrolled column starts on a whole item (core TopWhole): what sat
-            // in the fade's band is undrawn, the page's colour down to the line; where a column keeps its fade (nothing in
-            // the band, or a tall card cut at its top), the fade's checks below hold as before.
+            // Found and fixing week 9, A5 (g09 1, 2): at rest a scrolled column settles on a whole item (core TopWhole.settle):
+            // nothing sliced at its top and no empty band under it; where a column keeps its fade (a tall card being read),
+            // the fade's checks below hold as before.
             listOf(TODAY_LIST_TAG, TODAY_RIGHT_LIST_TAG).forEach { tag ->
-                if (assertClearAbove(name, tag)) return@forEach
+                if (assertSettledWhole(name, tag)) return@forEach
                 if (tag == TODAY_LIST_TAG) assertTrue("$name: the left column never scrolled, so nothing was checked",
                     ScreenShots.assertTopDissolves(compose, name, tag))
                 else ScreenShots.assertTopDissolves(compose, name, tag, pinnedTag = PINNED_HEAD_TAG)
@@ -497,16 +499,10 @@ class TodayScreensTest {
                 compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 120f) }
                 settle()
             }
-        } else {
-            // Walk-through 2026-12-01, A13 (g3a 4): the call's clash now also names the commute home and takes two
-            // lines, so the late dinner can sit just under the open Fold's right column; scroll it in, a little at a time.
-            repeat(6) {
-                if (compose.onAllNodes(ScreenShots.plainText(SCHEDULE_TITLES[3], substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-                        .any { it.boundsInRoot.bottom <= compose.onRoot().fetchSemanticsNode().boundsInRoot.bottom }) return@repeat
-                compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
-                settle()
-            }
         }
+        // Found and fixing week 9, A5 (g09 2): the open Fold's shot named "schedule" was scrolled to bring in the late
+        // dinner and lost the card's head (its all-day row and "2 earlier") under an empty band. It is shot unscrolled, the
+        // Schedule whole from its label; the dinner is reached by scrolling after the checks below.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
         ScreenShots.assertSensible(compose, name)
         // Walk-through 2026-12-01 A21: every link, pill and tick on Today takes a whole 48 dp tap.
@@ -550,7 +546,11 @@ class TodayScreensTest {
                 ?: return fail("$name: no SCHEDULE label")
             compose.onAllNodesWithTag(os.meka.android.today.SIDE_HOUSEKEEPING_TAG, useUnmergedTree = true).fetchSemanticsNodes()
                 .forEach { if (it.boundsInRoot.top < sched) fail("$name: Health and Setup sit above the Schedule") }
-            ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[3])
+            // Week 9 A5 (g09 2): unscrolled, the card's head is on screen: its all-day row and the earlier line.
+            ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[0])
+            if (compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNode().config
+                    .getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke()?.let { it > 0.5f } == true)
+                fail("$name: the right column is scrolled, so the Schedule's head isn't shown")
         }
         val lines = compose.onAllNodesWithTag(os.meka.android.today.SCHEDULE_BACKGROUND_TAG, useUnmergedTree = true).fetchSemanticsNodes()
         if (lines.isEmpty()) fail("$name: Work isn't one dim line in the Schedule card")
@@ -567,7 +567,7 @@ class TodayScreensTest {
         // below it, so the gaps are read between those.
         val bandEnd = if (name.startsWith("inner")) {
             val list = compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNode()
-            list.config.getOrNull(os.meka.android.today.TopWholeClipKey)?.let { list.boundsInRoot.top + it.at } ?: 0f
+            list.config.getOrNull(os.meka.android.today.TopWholeLineKey)?.let { list.boundsInRoot.top + it } ?: 0f
         } else 0f
         rows.filter { it.top >= bandEnd }.zipWithNext().filter { (a, b) -> b.top - a.bottom >= 4f && kotlin.math.abs(a.left - b.left) < 1f }.forEach { (a, b) ->
             val y = (a.bottom + (b.top - a.bottom) / 4f).toInt()
@@ -576,6 +576,14 @@ class TodayScreensTest {
             if (inGap == screen) fail("$name: the screen's background shows between two Schedule rows at y=$y px")
         }
         if (name.startsWith("inner")) {
+            // Week 9 A5: the late dinner is in the column, reached by scrolling it (each stop settling on a whole item).
+            repeat(10) {
+                if (shownText(SCHEDULE_TITLES[3])) return@repeat
+                compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 200f) }
+                settle()
+            }
+            ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[3])
+            assertSettledWhole(name, TODAY_RIGHT_LIST_TAG)
             // Walk-through 2026-11-22 A2: ShotLife's Wednesday is a longer schedule, so the setup card under it is reached
             // by scrolling the right column (last, so the checks above saw the schedule as shot).
             repeat(10) {
@@ -615,33 +623,27 @@ class TodayScreensTest {
     }
 
     /**
-     * Found and fixing week 8, A7 (g5a 4): a column at rest that leaves its top undrawn (core TopWhole) shows only the
-     * page's colour from its top (or from under the pinned label) down to that line, so no ghost half-card sits there.
-     * False when the column keeps its fade (nothing was left undrawn).
+     * Found and fixing week 9, A5 (g09 1, 2): a column at rest that settled (core TopWhole.settle) starts on a whole item
+     * right at its line (the column's top, or under the pinned label): no line of text is sliced by it, and no empty band
+     * sits between it and the first line drawn (the open Fold's end shots had a Setup card's worth of black there, and a
+     * ghost "Navilife health" line in the fade). False when the column didn't settle (unscrolled, or a tall card kept
+     * under the fade), so the fade's own checks apply.
      */
-    private fun assertClearAbove(name: String, tag: String): Boolean {
+    private fun assertSettledWhole(name: String, tag: String): Boolean {
         val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
-        val clip = node.config.getOrNull(os.meka.android.today.TopWholeClipKey) ?: return false
-        val shot = compose.onNodeWithTag("screen").captureToImage().asAndroidBitmap()
+        val line = node.config.getOrNull(os.meka.android.today.TopWholeLineKey) ?: return false
         val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
         val b = node.boundsInRoot
-        val pinned = compose.onAllNodesWithTag(PINNED_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
-            ?.boundsInRoot?.takeIf { tag == TODAY_RIGHT_LIST_TAG }
-        val from = (pinned?.bottom ?: b.top).toInt().coerceAtLeast(0)
-        val to = (b.top + clip.at).toInt().coerceAtMost(shot.height)
-        val left = b.left.toInt().coerceAtLeast(0)
-        val right = b.right.toInt().coerceAtMost(shot.width)
-        for (y in from until to) {
-            val bg = shot.getPixel(left + 1, y)
-            for (x in left until right) {
-                val p = shot.getPixel(x, y)
-                val d = maxOf(kotlin.math.abs(android.graphics.Color.red(p) - android.graphics.Color.red(bg)),
-                    kotlin.math.abs(android.graphics.Color.green(p) - android.graphics.Color.green(bg)),
-                    kotlin.math.abs(android.graphics.Color.blue(p) - android.graphics.Color.blue(bg)))
-                if (d > 24) fail("$name: $tag draws something ${(y - b.top) / density} dp from its top, above the whole item it " +
-                    "starts on at rest (${clip.at / density} dp; x $x differs from the background by $d)")
-            }
-        }
+        val y = b.top + line
+        val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && it.boundsInRoot.center.x in b.left..b.right && it.boundsInRoot.bottom > b.top && it.boundsInRoot.top < b.bottom }
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }
+        texts.filter { it.boundsInRoot.top < y - 1f && it.boundsInRoot.bottom > y + 1f }
+            .forEach { fail("$name: $tag at rest slices \"${words(it)}\" at its top") }
+        val first = texts.filter { it.boundsInRoot.top >= y - 1f }.minByOrNull { it.boundsInRoot.top }
+            ?: return true.also { fail("$name: $tag at rest shows nothing under its top") }
+        val band = (first.boundsInRoot.top - y) / density
+        if (band > SETTLED_BAND_MAX_DP) fail("$name: $tag at rest leaves $band dp empty above \"${words(first)}\"")
         return true
     }
 
