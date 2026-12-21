@@ -168,6 +168,21 @@ class DotBreakTest {
         assertEquals(expired, DotBreak.plain(DotBreak.laid(expired, { laidLines(it, 30).size }, kept)))
     }
 
+    @Test fun aTidysWhatMovedLineNeverLeavesACountWithoutItsNoun() {
+        // Found and fixing week 9, A5 (g02 4): Mail's log read "… 8 notifications and promos archived · 2" over "junk emails
+        // → Trash". Laid at its dots with each short part held, no line ends on a bare count and the junk part stays whole.
+        val kinds = linkedMapOf(MailTidy.NEWSLETTER to 3, MailTidy.RECEIPT to 1, MailTidy.ARCHIVE to 8, MailTidy.JUNK_TRASH to 2)
+        val detail = MailAutopilotRules.lines(kinds, "Personal").second
+        assertTrue("2 junk emails → Trash" in detail, detail)
+        val held: (String) -> String = LoneWordGlue::partHeld
+        listOf(30, 36, 40, 44, 52).forEach { w ->
+            val got = laidLines(DotBreak.laid(detail, { laidLines(it, w).size }, held), w).map { it.replace(nbsp, ' ') }
+            got.dropLast(1).forEach { l -> assertFalse(l.trimEnd().last().isDigit(), "width $w: \"$l\" ends on a bare count in $got") }
+            assertTrue(got.any { "2 junk emails → Trash" in it }, "width $w: the junk part split in $got")
+            assertEquals(detail, DotBreak.plain(DotBreak.laid(detail, { laidLines(it, w).size }, held)))
+        }
+    }
+
     @Test fun workModesHoursRowBreaksAtItsDotNeverMidTime() {
         // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu 09:0…"
         // on the cover. Laid at its dots with each part held, the short Thursday goes down whole on its own line.

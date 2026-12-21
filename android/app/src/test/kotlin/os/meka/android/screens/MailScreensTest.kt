@@ -409,6 +409,7 @@ class MailScreensTest {
             }
             Fill.OFFLINE -> Unit
         }
+        tidiesWhole(name, v)
         // Walk-through A15: One, Many and by-hand shot the same top of the screen (the switches; the accounts sit below
         // them), so the end of the page gets its own shot, which must differ from every other.
         val last = if (fill == Fill.ONE || fill == Fill.MANY) v.connects.lastOrNull()?.label ?: v.rows.last().title else null
@@ -416,6 +417,35 @@ class MailScreensTest {
         // The whole page on screen from the start (nothing to scroll): the top is One's only shot, and it shows the end.
         if (topIsMany && shotBelow) top.delete()
         return core
+    }
+
+    /**
+     * Found and fixing week 9, A5 (g02 4): a tidy's what-moved line read "… archived · 2 / junk emails → Trash" with Undo
+     * half way down it. Each line wraps only between its parts (never a count without its noun), and Undo sits level
+     * with the tidy's headline, not down the lines under it.
+     */
+    private fun tidiesWhole(name: String, v: MailAccountsView) {
+        val details = v.rows.flatMap { r -> r.tidies.mapNotNull { it.detail } }
+        if (details.isEmpty()) return
+        ScreenShots.assertPartsWhole(compose, name, details)
+        compose.onAllNodesWithTag(os.meka.android.mail.MAIL_TIDY_DETAIL_TAG, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val results = mutableListOf<TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val r = results.firstOrNull() ?: return@forEach
+            val text = r.layoutInput.text.text
+            (0 until r.lineCount - 1).forEach { i ->
+                val line = text.substring(r.getLineStart(i), r.getLineEnd(i)).trimEnd()
+                if (line.isNotEmpty() && line.last().isDigit()) fail("$name: a tidy's line ends on a bare count: \"$line\"")
+            }
+        }
+        val heads = compose.onAllNodesWithTag(os.meka.android.mail.MAIL_TIDY_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        val undos = compose.onAllNodesWithTag(os.meka.android.mail.MAIL_TIDY_UNDO_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        val slack = 16 * compose.density.density
+        undos.forEach { u ->
+            val b = u.boundsInRoot
+            val head = heads.minByOrNull { kotlin.math.abs(it.boundsInRoot.top - b.top) }?.boundsInRoot ?: fail("$name: an Undo with no tidy headline")
+            if (b.top > head.top + slack) fail("$name: a tidy's Undo starts ${(b.top - head.top) / compose.density.density} dp under its headline")
+        }
     }
 
     /**

@@ -27,6 +27,7 @@ import os.meka.android.designsystem.MotionMath
 import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.UndoPill
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.footFade
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -733,20 +734,31 @@ private fun RulesCard(v: MailAccountsView, modifier: Modifier, onRule: (String, 
     }
 }
 
+/** A tidy's headline and what-moved lines, and its Undo (week 9, A5), for the screen tests. */
+const val MAIL_TIDY_HEAD_TAG = "mail-tidy-head"
+const val MAIL_TIDY_DETAIL_TAG = "mail-tidy-detail"
+const val MAIL_TIDY_UNDO_TAG = "mail-tidy-undo"
+
 /** One tidy under its account: "09:05 · Tidied 3 emails · Personal", what moved, and Undo (or how the Undo went). */
 @Composable
 private fun TidyLine(t: MailTidyRow, onUndo: () -> Unit) {
     val reduced = Meka.reducedMotion
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = MekaSpace.xxs)) {
+    // Found and fixing week 9, A5 (g02 4): the what-moved line read "… archived · 2 / junk emails → Trash", a count left
+    // at a line's end without its noun, with Undo floating half way down the lines. Undo now sits level with the tidy's
+    // headline, and what moved wraps at its dots, each part whole and the dot dropped at the break.
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(top = MekaSpace.xxs)) {
         Column(Modifier.weight(1f)) {
-            Text("${t.time} · ${t.summary}", style = MekaType.caption, color = Meka.colors.textSecondary)
-            t.detail?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
+            Text("${t.time} · ${t.summary}", style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag(MAIL_TIDY_HEAD_TAG))
+            t.detail?.let {
+                DotListText(it, style = MekaType.caption, color = Meka.colors.textTertiary, glue = LoneWordGlue::partHeld,
+                    textModifier = Modifier.testTag(MAIL_TIDY_DETAIL_TAG))
+            }
             Crossfade(t.state, animationSpec = MekaMotion.appear(reduced), label = "tidy-state") { st ->
                 st?.let { Text(it, style = MekaType.caption, color = Meka.colors.textPrimary) }
             }
         }
         if (t.canUndo) {
-            UndoPill(Modifier.semantics { litGold = MailPageGold.UNDO_IS_GOLD }, ink = Meka.colors.textPrimary, fill = Meka.colors.surface) { onUndo() }
+            UndoPill(Modifier.testTag(MAIL_TIDY_UNDO_TAG).semantics { litGold = MailPageGold.UNDO_IS_GOLD }, ink = Meka.colors.textPrimary, fill = Meka.colors.surface) { onUndo() }
         }
     }
 }

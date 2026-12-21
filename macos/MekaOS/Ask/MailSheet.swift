@@ -583,11 +583,13 @@ private struct MailAccountRowView: View {
             }
             // Slice 3b-2: what Autopilot tidied here, newest first, each with Undo.
             ForEach(row.tidies, id: \.id) { t in
-                HStack(alignment: .center) {
+                // Found and fixing week 9, A5 (g02 4): Undo level with the tidy's headline, and what moved wraps between
+                // whole parts, never "· 2" over "junk emails → Trash".
+                HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(t.time) · \(t.summary)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         if let detail = t.detail {
-                            Text(detail).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                            Text(LoneWordGlue.shared.partHeld(line: detail)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let state = t.state {
