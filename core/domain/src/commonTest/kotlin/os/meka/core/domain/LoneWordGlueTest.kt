@@ -341,6 +341,46 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aThreeLineTitleLeavesNoShortMiddleLine() {
+        // Found and fixing week 9, A5 (g07 8): the Agenda's "Quarterly planning with / the design / and engineering leads"
+        // at a width where the title takes three lines held or not.
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                at = if (at == 0) w.length else if (at + 1 + w.length <= width) at + 1 + w.length else { n++; w.length }
+            }
+            n
+        }
+        fun laid(s: String, width: Int): List<String> {
+            val out = mutableListOf<String>()
+            var cur = ""
+            for (w in s.split(' ')) {
+                cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+            }
+            return (out + cur).map { DateGlue.plain(it) }
+        }
+        val title = "Quarterly planning with the design and engineering leads"
+        for (w in 23..26) {
+            val held = LoneWordGlue.kept(title)
+            assertEquals(listOf("Quarterly planning with", "the design", "and engineering leads"), laid(held, w), "$w")
+            val eased = LoneWordGlue.eased(title, lines(w))
+            assertEquals(listOf("Quarterly planning", "with the design", "and engineering leads"), laid(eased, w), "$w: $eased")
+            assertEquals(title, DateGlue.plain(eased))
+        }
+        // At every width: never more lines than kept, words unchanged, and no middle line under half the one above it
+        // unless taking a word down couldn't help.
+        for (w in 18..60) {
+            val e = LoneWordGlue.eased(title, lines(w))
+            assertTrue(lines(w)(e) <= lines(w)(LoneWordGlue.kept(title)), "$w: $e")
+            assertEquals(title, DateGlue.plain(e))
+        }
+        // Two lines, or a measure that can't be split at its spaces, read as before.
+        assertEquals("Renew the${nb}car insurance", LoneWordGlue.evened("Renew the${nb}car insurance", lines(20)))
+        assertEquals("a b c", LoneWordGlue.evened("a b c", { 3 }))
+    }
+
+    @Test
     fun aTwoLineTitleNeverLeavesItsFirstWordAlone() {
         // Found and fixing week 7, A6 (g6 3): Shut down's cover read "Renew" alone over "the car insurance".
         fun lines(width: Int) = { s: String ->

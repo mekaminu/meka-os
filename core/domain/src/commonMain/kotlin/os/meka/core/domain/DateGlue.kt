@@ -251,9 +251,65 @@ object LoneWordGlue {
      * 2026-12-01, A20, g3a 7 / g4a 13: the Brief's and the Agenda's "Quarterly planning with / the design / and
      * engineering leads" left "the design" alone on a short middle line; laid, it reads "Quarterly planning with the /
      * design and engineering leads"). [lineCount] is the text's own measure at that width. The last words' hold, dates,
-     * numbers and counts stay whole; a line that fits, or that wraps no longer for its holds, reads exactly as [kept].
+     * numbers and counts stay whole; a line that fits, or that wraps no longer for its holds, reads as [kept].
+     * A title of three lines or more is then [evened], so no middle line is left short.
      */
-    fun eased(line: String, lineCount: (String) -> Int): String {
+    fun eased(line: String, lineCount: (String) -> Int): String = evened(easedHolds(line, lineCount), lineCount)
+
+    /**
+     * Found and fixing week 9, A5 (g07 8): at a width where the title takes three lines held or not, the Agenda still read
+     * "Quarterly planning with / the design / and engineering leads", "the design" short between two full lines. A
+     * middle line shorter than half the line above it takes that line's last word down with it ("Quarterly planning /
+     * with the design / and engineering leads"), while the title keeps its line count, the line above keeps two words or
+     * more and the shortest line grows. Only ever holds one more space, so the words, their holds and the last line's
+     * words stay as they were. A title of fewer than three lines, or one [lineCount] can't split at its spaces, is
+     * unchanged.
+     */
+    fun evened(laid: String, lineCount: (String) -> Int): String {
+        var cur = laid
+        val n = lineCount(cur)
+        if (n < 3) return cur
+        repeat(n) {
+            val lines = laidLines(cur, lineCount) ?: return cur
+            val k = (1 until lines.lastIndex).firstOrNull { i -> lines[i].second.length * 2 < lines[i - 1].second.length } ?: return cur
+            val (prevStart, prev) = lines[k - 1]
+            val gap = prevStart + prev.length // the plain space the line above breaks at
+            if (gap >= cur.length || cur[gap] != ' ') return cur
+            val cut = prev.lastIndexOf(' ')
+            if (cut <= 0 || words(prev.substring(0, cut)) < 2) return cur
+            val t = cur.substring(0, gap) + NBSP + cur.substring(gap + 1)
+            if (lineCount(t) != n) return cur
+            val after = laidLines(t, lineCount) ?: return cur
+            if (after.minOf { it.second.length } <= lines.minOf { it.second.length }) return cur
+            cur = t
+        }
+        return cur
+    }
+
+    /**
+     * [s] split into the lines [lineCount] lays it on, each with where it starts, found by measuring it up to each plain
+     * space (a screen wraps greedily, so a longer start never takes fewer lines). Null when a run wraps inside itself.
+     */
+    private fun laidLines(s: String, lineCount: (String) -> Int): List<Pair<Int, String>>? {
+        val ends = s.indices.filter { s[it] == ' ' } + s.length
+        val out = mutableListOf<Pair<Int, String>>()
+        var start = 0
+        var count = lineCount(s.substring(0, ends[0]))
+        if (count != 1) return null
+        for (k in 1 until ends.size) {
+            val c = lineCount(s.substring(0, ends[k]))
+            if (c > count + 1) return null
+            if (c > count) {
+                out += start to s.substring(start, ends[k - 1])
+                start = ends[k - 1] + 1
+                count = c
+            }
+        }
+        out += start to s.substring(start)
+        return if (out.size == lineCount(s)) out else null
+    }
+
+    private fun easedHolds(line: String, lineCount: (String) -> Int): String {
         val held = kept(line)
         val free = PhraseGlue.kept(line.trimEnd())
         if (held.length != free.length) return held

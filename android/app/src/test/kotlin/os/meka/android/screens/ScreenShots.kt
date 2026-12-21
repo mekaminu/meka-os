@@ -770,6 +770,33 @@ object ScreenShots {
     }
 
     /**
+     * Found and fixing week 9, A5 (g07 8): fails, naming each, when one of [texts] drawn on three lines or more has a
+     * middle line shorter than half the line above it ("Quarterly planning with / the design / and engineering leads").
+     */
+    fun assertNoShortMiddleLine(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DotBreak.plain(it) }.toSet()
+        val short = mutableListOf<String>()
+        fun walk(n: SemanticsNode) {
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            val action = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (text != null && action != null && DotBreak.plain(text) in wanted) {
+                val results = mutableListOf<TextLayoutResult>()
+                action(results)
+                results.firstOrNull()?.takeIf { it.lineCount >= 3 }?.let { r ->
+                    val s = r.layoutInput.text.text
+                    val ls = (0 until r.lineCount).map { s.substring(r.getLineStart(it), r.getLineEnd(it)).trim() }
+                    for (i in 1 until ls.lastIndex) if (ls[i].length * 2 < ls[i - 1].length) {
+                        short += "\"${DateGlue.plain(ls[i])}\" short under \"${DateGlue.plain(ls[i - 1])}\" in \"${DateGlue.plain(text)}\""
+                    }
+                }
+            }
+            n.children.forEach { walk(it) }
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        if (short.isNotEmpty()) fail("$name leaves a short middle line:\n" + short.joinToString("\n") { "- $it" })
+    }
+
+    /**
      * Walk-through 2026-12-01, A20 (g3a 7, g4a 13): fails, naming each, when one of [texts] takes more lines than its
      * plain words would at the same width and style, so a small word held to the next one broke it early ("Quarterly
      * planning with / the design / and engineering leads").
