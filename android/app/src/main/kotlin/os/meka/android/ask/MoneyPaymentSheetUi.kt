@@ -5,6 +5,14 @@ import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.edgeFades
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.LaunchedEffect
+import os.meka.core.domain.BottomWhole
+import os.meka.core.domain.TopWhole
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -182,10 +190,18 @@ internal fun PaymentSheet(
                 // foot while more is below, and a row the undo bar's edge would cut glides up whole (EdgeSettle).
                 val body = rememberScrollState()
                 val edge = rememberEdgeSettle(said, body, reduced)
-                fun Modifier.piece(key: String) = edge.piece(this, key)
+                val wholeFootRef = remember { arrayOfNulls<WholeFoot>(1) }
+                fun Modifier.piece(key: String) = edge.piece(this, key).onGloballyPositioned { wholeFootRef[0]?.update() }
+                // Found and fixing week 9, A5 (g04 9): at rest the body ends where a row starts (core BottomWhole), so a
+                // mark the foot would slice waits whole below for a scroll; the body's foot is then crisp, nothing being cut.
+                val gapPx = with(LocalDensity.current) { MekaSpace.xs.roundToPx() }
+                // Only over the chips: the New category form's fields are read in place (its pieces aren't drawn then).
+                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = !making)
+                wholeFootRef[0] = wholeFoot
                 Column(
-                    Modifier.weight(1f, fill = false).fillMaxWidth().then(edge.viewport(Modifier)).clipToBounds()
-                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue }).verticalScroll(body)
+                    Modifier.weight(1f, fill = false).fillMaxWidth().then(wholeFoot.modifier).then(edge.viewport(Modifier)).clipToBounds()
+                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue && !wholeFoot.crisp(body.value) })
+                        .verticalScroll(body)
                         .padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs)
                         .testTag("money-sheet-body"),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -370,6 +386,47 @@ private fun NewCategoryFoot(draft: CategoryDraft, onCancel: () -> Unit, onCreate
             Text(MoneyOwnCategories.CREATE, style = MekaType.metaStrong, color = if (ready) Meka.colors.onAccent else Meka.colors.textTertiary)
         }
     }
+}
+
+/**
+ * Found and fixing week 9, A5 (g04 9): the payment sheet's scrolling body at rest ends where a row of chips starts
+ * (core [BottomWhole]), so its foot never slices a chip behind Done. [modifier] holds the body to [capPx] once the pieces
+ * are laid out; [crisp] says the body's foot cuts nothing, so its "more below" fade is left off.
+ */
+internal class WholeFoot(private val edge: EdgeSettle, private val scroll: ScrollState, private val gapPx: Int) {
+    var on by mutableStateOf(true)
+    var capPx by mutableStateOf<Int?>(null)
+        private set
+    private var roomPx = 0
+
+    val modifier: Modifier = Modifier.layout { m, c ->
+        roomPx = if (c.hasBoundedHeight) c.maxHeight else 0
+        val cap = capPx
+        val p = m.measure(if (cap != null && cap < c.maxHeight) c.copy(maxHeight = cap) else c)
+        layout(p.width, p.height) { p.place(0, 0) }
+    }
+
+    /** At rest, unscrolled, the foot cuts nothing. */
+    fun crisp(scrolled: Int): Boolean = capPx != null && scrolled == 0
+
+    /** Reads the laid-out pieces from the body's top, as if unscrolled, and sets the cap (null when nothing is cut). */
+    fun update() {
+        val top = edge.body.top
+        if (!on || roomPx <= 0 || edge.body == Rect.Zero) { if (capPx != null) capPx = null; return }
+        val spans = edge.pieces.values.map {
+            TopWhole.Span((it.top - top).roundToInt() + scroll.value, (it.bottom - top).roundToInt() + scroll.value)
+        }
+        val next = BottomWhole.cap(spans, roomPx, gapPx)
+        if (next != capPx) capPx = next
+    }
+}
+
+@Composable
+internal fun rememberWholeFoot(edge: EdgeSettle, scroll: ScrollState, gapPx: Int, on: Boolean): WholeFoot {
+    val foot = remember(edge, scroll, gapPx) { WholeFoot(edge, scroll, gapPx) }
+    foot.on = on
+    LaunchedEffect(on) { foot.update() }
+    return foot
 }
 
 /** The payment sheet's tallest height without its undo bar; the screen's own height still holds it short of the status bar. */

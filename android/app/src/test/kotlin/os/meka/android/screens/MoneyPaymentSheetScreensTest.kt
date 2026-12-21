@@ -163,6 +163,7 @@ class MoneyPaymentSheetScreensTest {
         // Week 8, A15: Done is the one gold thing; the amount, every category, New category and the marks are in ink.
         ScreenShots.assertPaymentSheetGold(compose, "cover-dark-payment-sheet", inInk = 10)
         ScreenShots.assertPaymentFootInView(compose, "cover-dark-payment-sheet", "money-sheet-done")
+        assertPaymentChipsNotCut("cover-dark-payment-sheet")
         compose.onNodeWithTag("money-sheet-cat-fun", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         // The write runs on the core's own thread; wait for it to land in the view.
@@ -213,6 +214,30 @@ class MoneyPaymentSheetScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-light-payment-sheet")
         ScreenShots.assertPaymentSheetGold(compose, "cover-light-payment-sheet", inInk = 10)
         ScreenShots.assertPaymentFootInView(compose, "cover-light-payment-sheet", "money-sheet-done")
+        // Found and fixing week 9, A5 (g04 9): the fourth mark sat sliced behind Done; at rest no chip is cut by the foot.
+        assertPaymentChipsNotCut("cover-light-payment-sheet")
+    }
+
+    /**
+     * Found and fixing week 9, A5 (g04 9): every category chip, New category and mark on the payment sheet is drawn wholly
+     * inside its scrolling body or wholly beyond its edges, never sliced by the body's foot over Done.
+     */
+    private fun assertPaymentChipsNotCut(shot: String) {
+        val body = compose.onNodeWithTag("money-sheet-body").fetchSemanticsNode().boundsInRoot
+        val chip = SemanticsMatcher("a payment sheet chip") {
+            val t = it.config.getOrNull(SemanticsProperties.TestTag) ?: return@SemanticsMatcher false
+            t.startsWith("money-sheet-cat-") || t.startsWith("money-sheet-mark-") || t == "money-sheet-new"
+        }
+        val nodes = compose.onAllNodes(chip, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(nodes.size >= 4, "$shot: the payment sheet's chips weren't found")
+        for (n in nodes) {
+            val top = n.positionInRoot.y
+            val bottom = top + n.size.height
+            val inside = top >= body.top - 1f && bottom <= body.bottom + 1f
+            val beyond = bottom <= body.top + 1f || top >= body.bottom - 1f
+            assertTrue(inside || beyond,
+                "$shot: the body's foot cuts ${n.config.getOrNull(SemanticsProperties.TestTag)} (top $top, bottom $bottom) in $body")
+        }
     }
 
     private fun tap(tag: String) {
