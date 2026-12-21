@@ -33,14 +33,14 @@ class TripSuggestTest {
         val s = TripSuggestRules.suggest(trip(), emptyList(), mon, about = family)
         val pack = assertNotNull(s.firstOrNull { it.list == TripList.PACK })
         assertEquals("For 5 days with 4 people, worth packing:", pack.lead)
-        assertEquals(listOf("Passports × 4", "GHIC cards × 4", "Travel insurance", "Phone chargers × 2", "Your medicines", "Toothbrushes and paste"), pack.chips.map { it.label })
+        assertEquals(listOf("Passports × 4", "GHIC cards × 4", "Phone chargers × 2", "Your medicines", "Toothbrushes and paste", "Underwear and socks × 20"), pack.chips.map { it.label })
         assertEquals(TripWho.ME, pack.chips.first { it.key == "pack:medicines" }.entry.who)
         assertEquals("Documents", pack.chips.first().entry.group)
         assertEquals(listOf("Plug adapters × 2", "Calpol sachets", "Snacks for the journey", "Plasters"), labels(s, TripList.BUY))
         assertTrue(TripSuggestRules.MAX_CHIPS >= pack.chips.size)
-        // Before we leave: charge everything and bags by the door the night before, the house jobs for five days.
+        // Before we leave: travel insurance to sort, charge everything the night before, the house jobs for five days.
         assertEquals(
-            listOf("Charge everything · Tue 21:00", "Put the bins out", "Heating to holiday mode", "Empty the fridge", "Water the plants", "Bags by the door · Tue 21:30"),
+            listOf("Check travel insurance", "Charge everything · Tue 21:00", "Put the bins out", "Heating to holiday mode", "Empty the fridge", "Water the plants"),
             labels(s, TripList.LEAVE),
         )
     }
@@ -112,10 +112,33 @@ class TripSuggestTest {
         assertTrue(labels(s, TripList.BUY).contains("Travel-size toiletries"))
         val leave = s.first { it.list == TripList.LEAVE }
         assertEquals("You leave home at 06:30. Worth doing before you go:", leave.lead)
-        val check = leave.chips.first()
+        assertEquals("Check travel insurance", leave.chips.first().label)
+        val check = leave.chips[1]
         assertEquals("Check in online · Tue 09:40", check.label)
         assertEquals(TripRemind(-1, 9 * 60 + 40), check.entry.remind)
         assertEquals("Check in online, remind Tue 09:40", check.spoken)
+    }
+
+    @Test
+    fun travelInsuranceIsSortedBeforeYouGoNeverPacked() {
+        // Walk-through week 9 A2 (g19 2): Obi's suggestion put Travel insurance on To pack.
+        val s = TripSuggestRules.suggest(trip(), emptyList(), mon, about = family)
+        assertFalse(labels(s, TripList.PACK).any { it.contains("insurance", ignoreCase = true) })
+        val chip = s.first { it.list == TripList.LEAVE }.chips.first()
+        assertEquals("leave:insurance", chip.key)
+        assertEquals("Check travel insurance", chip.label)
+        assertEquals(TripList.LEAVE, chip.entry.list)
+        assertEquals("Paperwork", chip.entry.group)
+        assertEquals("Paperwork", TripListRules.groupOf(TripList.LEAVE, "Check travel insurance"))
+        // Already on the lists, on Before we leave or (added before the move) on To pack: not suggested again.
+        val t = trip()
+        for (list in listOf(TripList.LEAVE, TripList.PACK)) {
+            val again = TripSuggestRules.suggest(t, listOf(item(t.id, list, "Travel insurance")), mon, about = family)
+            assertFalse(labels(again, TripList.LEAVE).any { it.contains("insurance", ignoreCase = true) }, list.name)
+        }
+        // At home, nothing to insure.
+        val home = TripSuggestRules.suggest(trip(name = "Lake District"), emptyList(), mon, about = family)
+        assertFalse(labels(home, TripList.LEAVE).any { it.contains("insurance", ignoreCase = true) })
     }
 
     @Test
@@ -130,8 +153,8 @@ class TripSuggestTest {
         val pack = s.first { it.list == TripList.PACK }
         assertTrue(pack.lead.endsWith("Some are from your Paris trip."))
         // After the documents, so they show on a full card; Passports isn't doubled.
-        assertEquals(listOf("Passports × 4", "GHIC cards × 4", "Travel insurance", "Sun hats", "Kindle"), pack.chips.take(5).map { it.label })
-        assertEquals("last:pack:sun-hat", pack.chips[3].key)
+        assertEquals(listOf("Passports × 4", "GHIC cards × 4", "Sun hats", "Kindle"), pack.chips.take(4).map { it.label })
+        assertEquals("last:pack:sun-hat", pack.chips[2].key)
         // With nothing on this trip's lists, Start from last trip offers them all instead.
         val fresh = TripSuggestRules.suggest(t, items.dropLast(1), mon, listOf(paris, t), family)
         assertFalse(fresh.first { it.list == TripList.PACK }.chips.any { it.key.startsWith("last:") })
@@ -156,7 +179,7 @@ class TripSuggestTest {
         assertEquals(setOf("pack:passports", "pack:ghic"), onMac.suggestNo)
         val pack = labels(TripSuggestRules.suggest(onMac, emptyList(), mon), TripList.PACK)
         assertFalse(pack.any { it.startsWith("Passports") || it.startsWith("GHIC") })
-        assertTrue(pack.contains("Travel insurance"))
+        assertTrue(pack.contains("Phone chargers"))
         // Kept to the newest few.
         val many = TripSuggestRules.dismissed(emptySet(), (1..100).map { "k$it" })
         assertEquals(TripSuggestRules.MAX_DISMISSED, many.size)

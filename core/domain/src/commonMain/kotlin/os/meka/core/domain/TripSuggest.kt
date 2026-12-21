@@ -25,6 +25,9 @@ object TripSuggestRules {
     const val ADD_ALL = "Add all"
     const val NOT_NOW = "Not now"
     const val NOTHING = "Those are on the lists already."
+    /** Walk-through week 9 A2: insurance is sorted before you go (Before we leave), never packed. */
+    const val INSURANCE = "Check travel insurance"
+    const val PAPERWORK = "Paperwork"
     /** At most this many chips on a card, the most useful first. */
     const val MAX_CHIPS = 6
     /** At most this many of them from the last trip's lists. */
@@ -69,6 +72,8 @@ object TripSuggestRules {
     private class Idea(
         val key: String, val list: TripList, val text: String, val group: String, val match: List<String>,
         val who: TripWho = TripWho.EVERYONE, val qty: Int? = null, val remind: TripRemind? = null,
+        /** Other lists where it counts as there already (insurance put on To pack before it moved to Before we leave). */
+        val alsoOn: Set<TripList> = emptySet(),
     )
 
     /** Lowercase words, a plural's "s" dropped ("chargers" → "charger"), so "Phone chargers" covers "charger". */
@@ -121,7 +126,6 @@ object TripSuggestRules {
         if (f.abroad) add(Idea("pack:passports", TripList.PACK, "Passports", "Documents", listOf("passport"), qty = each(f.people)))
         if (f.abroad && f.place?.id in GHIC_ZONES) add(Idea("pack:ghic", TripList.PACK, "GHIC cards", "Documents", listOf("ghic", "ehic"), qty = each(f.people)))
         if (f.flight != null) add(Idea("pack:boarding", TripList.PACK, "Boarding passes", "Documents", listOf("boarding")))
-        if (f.abroad) add(Idea("pack:insurance", TripList.PACK, "Travel insurance", "Documents", listOf("insurance")))
         if (f.warm) add(Idea("pack:swim", TripList.PACK, "Swimwear", "Clothes", listOf("swimwear", "swimsuit", "swimming", "trunks", "swim"), qty = each(f.people)))
         if (f.cold) add(Idea("pack:coats", TripList.PACK, "Warm coats", "Clothes", listOf("coat", "jacket", "raincoat"), qty = each(f.people)))
         if (f.rainy > 0) add(Idea("pack:umbrella", TripList.PACK, "Travel umbrella", "Clothes", listOf("umbrella", "brolly")))
@@ -142,7 +146,9 @@ object TripSuggestRules {
         if (f.kids) add(Idea("buy:calpol", TripList.BUY, "Calpol sachets", "Pharmacy", listOf("calpol", "paracetamol", "ibuprofen", "nurofen")))
         if (f.kids || f.days == 1) add(Idea("buy:snacks", TripList.BUY, "Snacks for the journey", "Supermarket", listOf("snack")))
         add(Idea("buy:plasters", TripList.BUY, "Plasters", "Pharmacy", listOf("plaster", "first-aid", "first aid")))
-        // Before we leave, with a reminder where one helps.
+        // Before we leave, with a reminder where one helps. Walk-through week 9 A2 (g19 2): travel insurance is
+        // something to sort before you go, not a thing to pack, so it leads Before we leave.
+        if (f.abroad) add(Idea("leave:insurance", TripList.LEAVE, INSURANCE, PAPERWORK, listOf("insurance"), alsoOn = setOf(TripList.PACK)))
         val f0 = f.flight
         if (f0 != null) {
             val r = f0.minute?.takeIf { f0.day == f.trip.startDay }?.let { TripRemind(-1, it) }
@@ -219,7 +225,8 @@ object TripSuggestRules {
         return TripList.entries.mapNotNull { list ->
             val against = mine.filter { it.list == list || (list == TripList.BUY && it.list == TripList.PACK) }
             fun onLists(text: String, match: List<String>) = against.any { covers(it.text, match) || covers(text, words(it.text).let { w -> listOf(w.joinToString(" ")) }) }
-            val chips = ideas.filter { it.list == list && it.key !in no && !onLists(it.text, it.match) }.map { i ->
+            fun elsewhere(i: Idea) = i.alsoOn.isNotEmpty() && mine.any { it.list in i.alsoOn && covers(it.text, i.match) }
+            val chips = ideas.filter { it.list == list && it.key !in no && !onLists(it.text, it.match) && !elsewhere(it) }.map { i ->
                 chip(i.key, TripListEntry(i.list, i.text, i.group, i.qty, i.who, i.remind), trip.startDay)
             }.toMutableList()
             var fromLast: TripItem? = null

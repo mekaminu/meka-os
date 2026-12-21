@@ -391,14 +391,16 @@ class TripListsScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("trip-lists", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
-        ScreenShots.assertShows(compose, name, "Travel insurance")
+        // Walk-through week 9 A2 (g19 2): travel insurance is no longer a thing to pack (it's on Before we leave).
+        ScreenShots.assertShows(compose, name, "Your medicines")
         ScreenShots.assertShows(compose, name, "Add all")
-        compose.onNodeWithTag("trip-suggest-chip-pack:insurance").performClick()
-        compose.mainClock.advanceTimeBy(16L)
         compose.onNodeWithTag("trip-suggest-chip-pack:insurance").assertDoesNotExist()
+        compose.onNodeWithTag("trip-suggest-chip-pack:medicines").performClick()
+        compose.mainClock.advanceTimeBy(16L)
+        compose.onNodeWithTag("trip-suggest-chip-pack:medicines").assertDoesNotExist()
         compose.mainClock.autoAdvance = true
         compose.waitUntil(5_000L) {
-            core.tripListsView.value.single().tab(TripList.PACK).groups.flatMap { it.rows }.any { it.text == "Travel insurance" }
+            core.tripListsView.value.single().tab(TripList.PACK).groups.flatMap { it.rows }.any { it.text == "Your medicines" }
         }
         // Walk-through A15: the suggest shot was the pack shot again; it's the screen once the chip has landed.
         ScreenShots.reshootAfterHand(compose, "trip-lists", name)

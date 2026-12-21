@@ -277,7 +277,7 @@ object TripListRules {
     val GROUPS: Map<TripList, List<String>> = mapOf(
         TripList.BUY to listOf("Pharmacy", "Supermarket", "Online", ADDED),
         TripList.PACK to listOf("Documents", "Clothes", "Toiletries", "Medicines", "Tech", "Kids", "Kitchen", "Beach", ADDED),
-        TripList.LEAVE to listOf("The house", "On the day", ADDED),
+        TripList.LEAVE to listOf("Paperwork", "The house", "On the day", ADDED),
     )
 
     private fun words(vararg w: String) = w.toSet()
@@ -330,6 +330,8 @@ object TripListRules {
             "Beach" to words("bucket", "spade", "spades", "snorkel", "snorkels", "goggles", "inflatable", "lilo", "windbreak", "beach"),
         ),
         TripList.LEAVE to listOf(
+            // Walk-through week 9 A2: insurance and visas are sorted before you go.
+            "Paperwork" to words("insurance", "visa", "visas", "esta", "evisa", "currency"),
             "The house" to words(
                 "bins", "bin", "heating", "boiler", "plants", "fridge", "windows", "lights", "post", "milk", "neighbour",
                 "alarm", "water", "hoover", "bed", "beds", "dishwasher", "washing", "laundry", "rubbish", "cancel", "lock",
