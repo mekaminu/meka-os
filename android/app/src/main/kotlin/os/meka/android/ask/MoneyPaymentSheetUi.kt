@@ -195,8 +195,9 @@ internal fun PaymentSheet(
                 // Found and fixing week 9, A5 (g04 9): at rest the body ends where a row starts (core BottomWhole), so a
                 // mark the foot would slice waits whole below for a scroll; the body's foot is then crisp, nothing being cut.
                 val gapPx = with(LocalDensity.current) { MekaSpace.xs.roundToPx() }
-                // Only over the chips: the New category form's fields are read in place (its pieces aren't drawn then).
-                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = !making)
+                // Slice 5 (g03 6): the New category form's rows are pieces too, so with the form open the marks' "Side hustle"
+                // row waits whole below Cancel · Create rather than sliced by them.
+                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = true)
                 wholeFootRef[0] = wholeFoot
                 Column(
                     Modifier.weight(1f, fill = false).fillMaxWidth().then(wholeFoot.modifier).then(edge.viewport(Modifier)).clipToBounds()
@@ -216,7 +217,7 @@ internal fun PaymentSheet(
                         if (form) NewCategoryForm(
                             own = own,
                             onCreate = { name, tone, icon -> making = false; onNewCategory(name, tone, icon) },
-                            draft = draft,
+                            draft = draft, piece = { k -> piece(k) },
                         ) else Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                                 for (c in if (so != null) MoneySorter.chips(order, own) else MoneyPaymentSheet.chips(order, r.category, own)) {
@@ -305,6 +306,9 @@ internal fun NewCategoryForm(
     // Found and fixing week 6, A3: the edit sheet on the cover starts with the colour and icon folded into one row, so the
     // name, the cap and Merge read whole without the body scrolling under its head or into Cancel · Save.
     lookFolded: Boolean = false,
+    // Found and fixing week 9, A5 slice 5: the sheet marks the form's rows as pieces, so its whole-foot rule can end the
+    // body above a row of swatches or icons rather than across it.
+    piece: Modifier.(String) -> Modifier = { this },
 ) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -314,12 +318,12 @@ internal fun NewCategoryForm(
     var icon by draft.icon
     val create = { MoneyOwnCategories.clean(name)?.let { onCreate(it, tone, icon) } }
     Column(Modifier.fillMaxWidth().testTag("money-new-category"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(title, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+        Text(title, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() }.piece("form-title"))
         Field(
             MoneyOwnCategories.NAME_HINT, value = name, onValue = { name = it.take(MoneyOwnCategories.MAX_NAME) },
-            modifier = Modifier.testTag("money-new-name"),
+            modifier = Modifier.piece("form-name").testTag("money-new-name"),
         ) { create() }
-        if (!lookOpen) LookRow(tone, icon) { lookOpen = true; haptics.tick() }
+        if (!lookOpen) Box(Modifier.piece("form-look")) { LookRow(tone, icon) { lookOpen = true; haptics.tick() } }
         // Change opens the colours and icons in place (the sheet's expand; reduced motion fades).
         AnimatedVisibility(
             visible = lookOpen,
@@ -327,12 +331,12 @@ internal fun NewCategoryForm(
             exit = fadeOut(MekaMotion.expand(reduced)),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(MoneyOwnCategories.COLOUR_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+                Text(MoneyOwnCategories.COLOUR_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.piece("form-colour-label"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     for (t in MoneyOwnCategories.TONES) {
                         val on = t.tone == tone
                         Box(
-                            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { tone = t.tone; haptics.tick() }
+                            Modifier.piece("form-tone-${t.tone}").size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { tone = t.tone; haptics.tick() }
                                 .semantics { contentDescription = MoneyOwnCategories.toneSpoken(t, on); selected = on }
                                 .testTag("money-new-tone-${t.tone}"),
                             contentAlignment = Alignment.Center,
@@ -344,12 +348,12 @@ internal fun NewCategoryForm(
                         }
                     }
                 }
-                Text(MoneyOwnCategories.ICON_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+                Text(MoneyOwnCategories.ICON_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.piece("form-icon-label"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     for (i in MoneyOwnCategories.ICONS) {
                         val on = i == icon
                         Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(MekaRadius.s))
+                            Modifier.piece("form-icon-${i.name.lowercase()}").size(48.dp).clip(RoundedCornerShape(MekaRadius.s))
                                 .then(if (on) Modifier.border(2.dp, Meka.colors.moneyTone(tone), RoundedCornerShape(MekaRadius.s)) else Modifier)
                                 .clickable(role = Role.RadioButton) { icon = i; haptics.tick() }
                                 .semantics(mergeDescendants = true) { contentDescription = MoneyOwnCategories.iconSpoken(i, on); selected = on }

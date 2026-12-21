@@ -73,6 +73,10 @@ class MoneyPaymentSheetScreensTest {
         const val SETTLE_MS = 3_000L
         /** The month's weekly shop, as its payee reads (several payments, Groceries). */
         const val TESCO = "Tesco Stores"
+        /** The New category form's name, swatches, icons and folded look row (week 9, A5 slice 5). */
+        val NEW_FORM = arrayOf("money-new-name", "money-new-look", "money-new-tone-", "money-new-icon-")
+        /** Everything the Edit category sheet's body draws that a tap or a reader needs whole. */
+        val OWN_SHEET = NEW_FORM + arrayOf("money-own-hide", "money-own-cap-field", "money-own-cap", "money-own-merge-", "money-own-delete")
     }
 
     private fun open(theme: ThemeChoice): MekaCore {
@@ -222,14 +226,21 @@ class MoneyPaymentSheetScreensTest {
      * Found and fixing week 9, A5 (g04 9): every category chip, New category and mark on the payment sheet is drawn wholly
      * inside its scrolling body or wholly beyond its edges, never sliced by the body's foot over Done.
      */
-    private fun assertPaymentChipsNotCut(shot: String) {
-        val body = compose.onNodeWithTag("money-sheet-body").fetchSemanticsNode().boundsInRoot
-        val chip = SemanticsMatcher("a payment sheet chip") {
+    private fun assertPaymentChipsNotCut(shot: String) =
+        assertNoneCutByBody(shot, "money-sheet-body", "money-sheet-cat-", "money-sheet-mark-", "money-sheet-new")
+
+    /**
+     * Found and fixing week 9, A5 (g04 9, g03 6): every node whose tag starts with one of [prefixes] (a whole tag ends
+     * with no "-") is drawn wholly inside the sheet's scrolling [bodyTag] or wholly beyond its edges, never sliced by it.
+     */
+    private fun assertNoneCutByBody(shot: String, bodyTag: String, vararg prefixes: String) {
+        val body = compose.onNodeWithTag(bodyTag).fetchSemanticsNode().boundsInRoot
+        val chip = SemanticsMatcher("a sheet's chip or field") {
             val t = it.config.getOrNull(SemanticsProperties.TestTag) ?: return@SemanticsMatcher false
-            t.startsWith("money-sheet-cat-") || t.startsWith("money-sheet-mark-") || t == "money-sheet-new"
+            prefixes.any { p -> if (p.endsWith("-")) t.startsWith(p) else t == p }
         }
         val nodes = compose.onAllNodes(chip, useUnmergedTree = true).fetchSemanticsNodes()
-        assertTrue(nodes.size >= 4, "$shot: the payment sheet's chips weren't found")
+        assertTrue(nodes.size >= 4, "$shot: the sheet's chips weren't found")
         for (n in nodes) {
             val top = n.positionInRoot.y
             val bottom = top + n.size.height
@@ -265,6 +276,8 @@ class MoneyPaymentSheetScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-new-category")
         ScreenShots.assertPaymentSheetGold(compose, "cover-dark-new-category", inInk = 1, createLeads = true)
         ScreenShots.assertPaymentFootInView(compose, "cover-dark-new-category", "money-new-cancel", "money-new-create", "money-sheet-done")
+        // Found and fixing week 9, A5 slice 5 (g03 6): with the form open, "Side hustle" sat sliced by Cancel · Create.
+        assertNoneCutByBody("cover-dark-new-category", "money-sheet-body", *NEW_FORM, "money-sheet-mark-")
         tap("money-new-create")
         var i = 0
         while (core.moneyView.value.month?.txns?.firstOrNull { it.id == id }?.categoryLabel != "Treats" && i++ < 160) {
@@ -331,6 +344,8 @@ class MoneyPaymentSheetScreensTest {
         assertWholeInBody("money-new-name", "cover-dark-own-category")
         assertWholeInBody("money-own-cap-field", "cover-dark-own-category")
         assertWholeInBody("money-new-look", "cover-dark-own-category")
+        // Found and fixing week 9, A5 slice 5 (g03 6): at rest no Merge chip, field or pill is sliced by Cancel · Save.
+        assertNoneCutByBody("cover-dark-own-category", "money-own-body", *OWN_SHEET)
         if (shows("money-new-tone-0")) fail("the colours show before Change, so the sheet is as tall as before")
         // Walk-through A26: Cancel · Save sit at the sheet's foot, below Hide from the ring and the cap (never between the
         // form and them), the form draws no buttons of its own, and the sheet stops short of the screen's top edge.
@@ -588,9 +603,12 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(shows("money-new-tone-0") && shows("money-new-icon-cup"), "Change didn't open the colours and icons")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-own-category-look"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category-look")
+        // Slice 5 (g03 6): the opened colours and icons push the cap field down; it waits whole below, never cut by the foot.
+        assertNoneCutByBody("cover-dark-own-category-look", "money-own-body", *OWN_SHEET)
         tap("money-new-tone-0")
         tap("money-own-save")
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.tone == 0 }
         assertEquals(0, core.moneyView.value.ownRows.single().tone, "the colour picked after Change didn't save")
     }
+
 }

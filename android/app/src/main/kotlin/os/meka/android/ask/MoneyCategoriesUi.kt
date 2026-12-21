@@ -42,7 +42,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Rect
@@ -182,11 +185,19 @@ internal fun OwnCategorySheet(
                 // bar shows, the body drops its bottom fade, so no half-faded chips sit against the bar (that read as the
                 // bar covering them). Reduced motion jumps rather than glides. His own scrolling is never taken over.
                 val edge = rememberEdgeSettle(said, body, reduced)
-                fun Modifier.piece(key: String) = edge.piece(this, key)
+                // Found and fixing week 9, A5 slice 5 (g03 6): at rest the body ends where a row starts (core BottomWhole),
+                // as the payment sheet's does, so a Merge chips row, the cap field or a row of icons waits whole below for a
+                // scroll instead of being sliced by Cancel · Save; the body's foot is then crisp, nothing being cut.
+                val wholeFootRef = remember { arrayOfNulls<WholeFoot>(1) }
+                fun Modifier.piece(key: String) = edge.piece(this, key).onGloballyPositioned { wholeFootRef[0]?.update() }
+                val gapPx = with(LocalDensity.current) { MekaSpace.xs.roundToPx() }
+                val wholeFoot = rememberWholeFoot(edge, body, gapPx, on = true)
+                wholeFootRef[0] = wholeFoot
                 Column(
-                    Modifier.weight(1f, fill = false).fillMaxWidth()
+                    Modifier.weight(1f, fill = false).fillMaxWidth().then(wholeFoot.modifier)
                         .then(edge.viewport(Modifier)).clipToBounds()
-                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue }).verticalScroll(body)
+                        .edgeFades(scrolled = { body.value > 0 }, more = { said == null && body.value < body.maxValue && !wholeFoot.crisp(body.value) })
+                        .verticalScroll(body)
                         .padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.m, top = MekaSpace.xs)
                         .testTag("money-own-body"),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -195,6 +206,7 @@ internal fun OwnCategorySheet(
                         own = own, onCreate = onSave,
                         title = MoneyOwnCategories.EDIT_TITLE,
                         startName = r.name, startTone = r.tone, startIcon = r.icon, draft = draft, lookFolded = true,
+                        piece = { k -> piece(k) },
                     )
                     FlowRow(Modifier.padding(top = MekaSpace.xs).piece("hide"), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         MoneyChip(MoneyOwnCategories.HIDE, on = r.hidden, tag = "money-own-hide", gold = MoneyMoreGold.CHIP_IS_GOLD,
@@ -297,8 +309,26 @@ private val OWN_SHEET_MAX = 680.dp
 internal class EdgeSettle {
     val pieces = mutableMapOf<String, Rect>()
     var body = Rect.Zero
-    fun piece(m: Modifier, key: String): Modifier = m.onGloballyPositioned { pieces[key] = Rect(it.positionInRoot(), it.size.toSize()) }
+    /** Found and fixing week 9, A5 slice 5: a piece that leaves the body (the chips while New category's form shows) is forgotten, so a rule never reads where it used to be. */
+    fun piece(m: Modifier, key: String): Modifier = m.then(PieceElement(this, key))
     fun viewport(m: Modifier): Modifier = m.onGloballyPositioned { body = Rect(it.positionInRoot(), it.size.toSize()) }
+}
+
+private class PieceElement(val edge: EdgeSettle, val key: String) : ModifierNodeElement<PieceNode>() {
+    override fun create() = PieceNode(edge, key)
+    override fun update(node: PieceNode) {
+        if (node.edge !== edge || node.key != key) node.edge.pieces.remove(node.key)
+        node.edge = edge; node.key = key
+    }
+    override fun equals(other: Any?) = other is PieceElement && other.edge === edge && other.key == key
+    override fun hashCode() = 31 * System.identityHashCode(edge) + key.hashCode()
+}
+
+private class PieceNode(var edge: EdgeSettle, var key: String) : Modifier.Node(), GlobalPositionAwareModifierNode {
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        edge.pieces[key] = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
+    }
+    override fun onDetach() { edge.pieces.remove(key) }
 }
 
 /** An [EdgeSettle] for the body scrolled by [scroll], which settles each time [said] brings a line. */
