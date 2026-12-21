@@ -284,6 +284,15 @@ class DayListSpreadScreensTest {
         turns(600)
         assertTrue(compose.onAllNodesWithTag(DAY_LIST_GHOST_TAG).fetchSemanticsNodes().isNotEmpty(), "$name: no card under the finger while dragging across")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-drag"))
+        // Week 9 A5 (g07 7): while the task is carried across, Wednesday keeps its ending at rest: whole rows and
+        // "↓ N more", no row sliced at the column's foot under the fade (it sliced the 22:00 row).
+        assertNoCutRow("$name-drag")
+        val wedCol = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
+        assertTrue(compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+            var p = n.parent; var inWed = false
+            while (p != null) { if (p.id == wedCol.id) { inWed = true; break }; p = p.parent }
+            inWed
+        }, "$name-drag: Wednesday lost its \"↓ more\" line while a task was carried across")
         grip.performTouchInput { up() }
         until { core.weekBoard.value.day(board.todayEpochDay + 1)?.cards?.any { it.id == call } == true }
         assertTrue(core.weekBoard.value.day(board.todayEpochDay + 1)!!.cards.any { it.id == call }, "$name: the dragged task didn't land on Thursday")

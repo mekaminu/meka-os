@@ -28,6 +28,21 @@ object DayListFoot {
         return Foot(kept.bottom, kept.rowsAfter)
     }
 
+    /**
+     * Found and fixing week 9, A5 (g07 7): while a task was held the whole list drew again with its fade, so on the open
+     * Fold's Board, dragging a task across to another day left Wednesday's 22:00 row sliced at the column's foot. A held
+     * task now keeps the list's ending at rest ([rest]): whole rows and "↓ N more". The list only opens up (null: draw
+     * everything, with the fade) while the held row itself, carried within its own day, reaches below that ending
+     * ([heldBottom], the held row's bottom where the finger has it). Once it crosses to another day ([crossing]) the
+     * card under the finger carries it, so the list stays at rest.
+     */
+    fun held(rest: Foot?, heldBottom: Int?, crossing: Boolean): Foot? = when {
+        rest == null -> null
+        crossing || heldBottom == null -> rest
+        heldBottom > rest.clipAt -> null
+        else -> rest
+    }
+
     /** "↓ 1 more" · "↓ 3 more": the tasks a scroll brings into view. */
     fun moreLine(rows: Int): String = "↓ $rows more"
 

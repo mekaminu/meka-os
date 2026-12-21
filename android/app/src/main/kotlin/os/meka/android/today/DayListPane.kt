@@ -116,6 +116,7 @@ import os.meka.android.capture.CaptureListener
 import os.meka.android.capture.VoiceNoteRecorder
 import os.meka.core.domain.DayListSpoken
 import os.meka.core.domain.TalkProblem
+import kotlin.math.roundToInt
 
 /**
  * The Day list (approved 2026-11-08, `docs/design/day-list/Main.dc.html`): one screen for one day where a long list of
@@ -264,7 +265,14 @@ fun DayListPane(
                     os.meka.core.domain.DayListFoot.foot(spans, pad + info.viewportEndOffset, cuePx)
                 }
             }
-            val footNow = foot.takeIf { dragId == null }
+            // Week 9 A5 (g07 7): a held task keeps the ending at rest (dragging one across to Thursday sliced Wednesday's
+            // 22:00 row); only the held row itself, carried below that ending within its day, opens the list.
+            val footNow = dragId?.let { id ->
+                val info = listState.layoutInfo
+                val item = info.visibleItemsInfo.firstOrNull { it.key == "r-$id" }
+                val heldBottom = item?.let { info.beforeContentPadding + it.offset + it.size + dragDy.roundToInt() }
+                os.meka.core.domain.DayListFoot.held(foot, heldBottom, crossing)
+            } ?: foot.takeIf { dragId == null }
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
                 Modifier.fillMaxSize().drawWithContent {

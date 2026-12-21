@@ -33,6 +33,21 @@ class DayListFootTest {
         assertNull(DayListFoot.foot(listOf(s(0, 290, 1), s(294, 500, 0)), viewportEnd = 300, cuePx = 30))
     }
 
+    @Test fun aHeldTaskKeepsTheListsEndingAtRest() {
+        // Week 9 A5 (g07 7): dragging a task across to Thursday left Wednesday's 22:00 row sliced at the foot.
+        val rest = DayListFoot.Foot(clipAt = 440, moreRows = 3)
+        assertEquals(rest, DayListFoot.held(rest, heldBottom = 200, crossing = false), "a held row above the ending keeps it")
+        assertEquals(rest, DayListFoot.held(rest, heldBottom = 600, crossing = true), "a task carried to another day keeps it")
+        assertEquals(rest, DayListFoot.held(rest, heldBottom = null, crossing = false), "a held row out of view keeps it")
+        assertEquals(rest, DayListFoot.held(rest, heldBottom = 440, crossing = false), "a row ending right on it keeps it")
+    }
+
+    @Test fun aHeldRowCarriedBelowTheEndingOpensTheList() {
+        val rest = DayListFoot.Foot(clipAt = 440, moreRows = 3)
+        assertNull(DayListFoot.held(rest, heldBottom = 441, crossing = false))
+        assertNull(DayListFoot.held(null, heldBottom = 100, crossing = true), "a list with nothing cut stays as it is")
+    }
+
     @Test fun theCueReads() {
         assertEquals("↓ 1 more", DayListFoot.moreLine(1))
         assertEquals("↓ 3 more", DayListFoot.moreLine(3))
