@@ -586,11 +586,9 @@ class TodayScreensTest {
             assertSettledWhole(name, TODAY_RIGHT_LIST_TAG)
             // Walk-through 2026-11-22 A2: ShotLife's Wednesday is a longer schedule, so the setup card under it is reached
             // by scrolling the right column (last, so the checks above saw the schedule as shot).
-            repeat(10) {
-                if (shownText("Open Setup")) return@repeat
-                compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 300f) }
-                settle()
-            }
+            // Week 9 A5: scrolled to the card itself, so its item starts whole at the column's top and nothing glides it.
+            compose.onNodeWithTag(TODAY_RIGHT_LIST_TAG).performScrollToNode(hasText(SETUP_LABEL))
+            settle()
             // Walk-through 2026-11-15 A20: the setup card's Open Setup and Not today are whole 48 dp targets, drawn inside
             // the card (the row is lifted into the card's old bottom inset, so the card keeps its height).
             listOf("Open Setup", "Not today").forEach { link ->
