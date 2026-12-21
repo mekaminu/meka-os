@@ -324,9 +324,20 @@ private fun SheetField(
                 capitalization = if (keyboard == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             ),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
+            // Walk-through week 9, A5 (g11 6: "…/news/strike" over "-2"): a link's hyphens are drawn held, one character
+            // for one, so it wraps at its slashes and dots, never inside a word; what's typed and saved is unchanged.
+            visualTransformation = if (wraps) LinkHeldHyphens else androidx.compose.ui.text.input.VisualTransformation.None,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = spoken },
         )
     }
+}
+
+/** Draws a pasted link with [os.meka.core.domain.LinkWrapRules.shown]: same length, so the offsets map one to one. */
+private val LinkHeldHyphens = androidx.compose.ui.text.input.VisualTransformation { typed ->
+    androidx.compose.ui.text.input.TransformedText(
+        androidx.compose.ui.text.AnnotatedString(os.meka.core.domain.LinkWrapRules.shown(typed.text)),
+        androidx.compose.ui.text.input.OffsetMapping.Identity,
+    )
 }
 
 /** The tag of a task row in Link a task's sheet; the task's id follows. */

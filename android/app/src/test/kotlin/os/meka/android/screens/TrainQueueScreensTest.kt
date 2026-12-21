@@ -300,6 +300,22 @@ class TrainQueueScreensTest {
         // so the field is taller than its one line of "just words" instead of sliding sideways to the cursor.
         val tall = compose.onAllNodes(box, useUnmergedTree = true)[0].fetchSemanticsNode().size.height
         if (tall < oneLine * 1.5f) fail("$name: the pasted link didn't wrap (field $tall px tall, one line $oneLine px)")
+        // Walk-through week 9, A5 (g11 6: "…/news/strike" over "-2"): the link wraps at its slashes and dots, never
+        // beside a hyphen, so "strike-2" stays whole on one line.
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onAllNodes(box, useUnmergedTree = true)[0].fetchSemanticsNode().config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val drawn = layouts.firstOrNull() ?: fail("$name: the link field has no text layout")
+        val drawnText = drawn.layoutInput.text.text
+        if (drawn.lineCount < 2) fail("$name: the pasted link is on one line, so its wrap isn't checked")
+        for (line in 1 until drawn.lineCount) {
+            val at = drawn.getLineStart(line)
+            val near = listOfNotNull(drawnText.getOrNull(at - 1), drawnText.getOrNull(at))
+            if (near.any { it == '-' || it == os.meka.core.domain.LinkWrapRules.HELD_HYPHEN }) {
+                fail("$name: the link breaks beside a hyphen: \"${drawnText.substring(drawn.getLineStart(line - 1), at)}\" over \"${drawnText.substring(at)}\"")
+            }
+        }
+        if (!drawnText.contains("strike${os.meka.core.domain.LinkWrapRules.HELD_HYPHEN}2")) fail("$name: the link's hyphen isn't drawn held ($drawnText)")
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("train-queue", "cover-dark-add-link"))
         compose.onAllNodes(save, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }
