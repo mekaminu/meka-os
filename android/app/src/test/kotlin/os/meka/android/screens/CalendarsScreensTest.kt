@@ -465,7 +465,12 @@ class CalendarsScreensTest {
         val choices = core.calendarsOnToday.value.filter { it.detail != null }
         // Weekly walk-through 2026-11-02, A7: a row names its account by title, never by address.
         choices.firstOrNull { '@' in it.detail.orEmpty() }?.let { fail("$name: ON TODAY shows an address: \"${it.detail}\"") }
-        val wanted = choices.flatMap { listOfNotNull(it.detail, it.detailShort) }.map { DateGlue.plain(it) }.toSet()
+        // Found and fixing week 9, A4: an expired account's calendar draws its line with "not updating until you reconnect".
+        val expired = runBlocking { core.connectedAccounts() }.filter { it.needsReconnect }.map { CalendarAccountRules.key(it.provider, it.email) }
+        val wanted = choices.flatMap { c ->
+            val p = CalendarOnTodayChoiceRules.paused(c, expired)
+            listOfNotNull(CalendarOnTodayChoiceRules.detail(c, p), CalendarOnTodayChoiceRules.detailShort(c, p))
+        }.map { DateGlue.plain(it) }.toSet()
         val bad = mutableListOf<String>()
         var seen = 0
         fun walk(n: SemanticsNode) {
