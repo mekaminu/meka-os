@@ -298,8 +298,10 @@ class StudyTest {
         assertFalse(sFold.setSlot(id, "sat", true))
         assertFalse(sFold.setSlot(id, "moon", true))
         p = sFold.view(today).course(id)!!.plan
-        assertTrue(p.fits)
-        assertEquals("Fits · 1 spare session a week", p.fit)
+        // Walk-through 2026-12-20 A3 (g08 1): the room is there, but the 50 and 60 min lessons left (seven) can't fit a
+        // 45 min session, so the plan never says "Fits"; the page's "Use 1 h sessions" says what does.
+        assertFalse(p.fits)
+        assertEquals("7 lessons run past 45 min", p.fit)
         // Week 8, A15: the sum is the page's ⓘ's, and Obi speaks up only when something has to change.
         assertEquals("Train mornings (3), Thu after work (1) and Sat morning (1) give 5 sessions a week; you need 4.", p.how)
         assertNull(p.obi)

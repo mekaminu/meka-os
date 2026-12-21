@@ -112,6 +112,11 @@ data class StudyPlanInput(
     val avgKnownMins: Int?,
     val planFromDay: Long?,
     val planLeft: Int?,
+    /**
+     * Walk-through 2026-12-20 A3 (g08 1): each lesson left's minutes (one that doesn't say counts as the average); a
+     * session shorter than one can't hold it, so the plan never says "Fits" over it. Null when unknown.
+     */
+    val leftLessonMins: List<Int>? = null,
 ) {
     fun withFinish(day: Long) = copy(finishByDay = day, planFromDay = today, planLeft = leftLessons)
     fun withSession(mins: Int) = copy(sessionMins = mins)
@@ -807,6 +812,11 @@ object StudyRules {
     const val SESSION_LABEL = "Each session"
     const val SLOTS_LABEL = "When you can study"
     const val PICK_DATE = "Pick a finish date to start"
+    /**
+     * Walk-through 2026-12-20 A3 (g08 2): with times picked, lessons are already suggested into them, so the plan has
+     * started; without a date the card only can't say whether it fits.
+     */
+    const val PICK_DATE_FIT = "Pick a date to see if it fits"
     const val PICK_SLOTS = "Pick when you can study"
     const val PASSED = "The finish date has passed · pick a new one"
 
@@ -837,13 +847,26 @@ object StudyRules {
     fun planInput(course: StudyCourse, lessons: List<StudyLesson>, today: Long): StudyPlanInput {
         val known = lessons.mapNotNull { it.mins }
         val left = lessons.filter { !it.done }
+        val avg = if (known.isEmpty()) null else (known.sum() + known.size / 2) / known.size
         return StudyPlanInput(
             today = today, finishByDay = course.finishByDay, sessionMins = course.sessionMins ?: DEFAULT_SESSION,
             slots = course.slots, leftLessons = left.size, leftKnownMins = left.mapNotNull { it.mins }.sum(),
             leftUnknown = left.count { it.mins == null }, avgKnownMins = if (known.isEmpty()) null else (known.sum() + known.size / 2) / known.size,
             planFromDay = course.planFromDay, planLeft = course.planLeft,
+            leftLessonMins = left.mapNotNull { it.mins ?: avg },
         )
     }
+
+    /**
+     * Walk-through 2026-12-20 A3 (g08 1): "Fits · 2 spare sessions a week" over "Each session 45 min" while Pivot tables
+     * (1 h) runs past its session: how many lessons left are longer than [sessionMins] (0 when they're unknown).
+     */
+    fun runPast(i: StudyPlanInput, sessionMins: Int = i.sessionMins): Int =
+        i.leftLessonMins.orEmpty().count { it > sessionMins }
+
+    /** "3 lessons run past 45 min", "1 lesson runs past 45 min". */
+    fun runPastLine(n: Int, sessionMins: Int): String =
+        "${plural(n, "lesson")} ${if (n == 1) "runs" else "run"} past ${minsLabel(sessionMins)}"
 
     /**
      * Walk-through 2026-11-22 g4b 5: the sessions a week the plan books from the times he picked: what finishing by the
@@ -929,7 +952,7 @@ object StudyRules {
         var how: String? = null
         when {
             i.leftLessons == 0 -> Unit
-            finish == null -> fit = PICK_DATE
+            finish == null -> fit = if (avail > 0) PICK_DATE_FIT else PICK_DATE
             finish <= i.today -> { status = PASSED; behind = true }
             else -> {
                 val sessions = sessionsPerWeek(i, finish)
@@ -940,9 +963,12 @@ object StudyRules {
                 // Walk-through 2026-11-08 A9: "2 sessions a week" at 45 min over "about 1 h a week" didn't add up; the
                 // week's time is the sessions he books (2 × 45 min = 1 h 30), not the bare minutes the lessons need.
                 perWeekSub = "${minsLabel(sessions * i.sessionMins)} a week · ${plural(i.leftLessons, "lesson")} left"
-                fits = avail > 0 && sessions <= avail
+                val roomy = avail > 0 && sessions <= avail
+                val past = runPast(i)
+                fits = roomy && past == 0
                 fit = when {
                     avail == 0 -> PICK_SLOTS
+                    roomy && past > 0 -> runPastLine(past, i.sessionMins)
                     // Walk-through 2026-11-08 A9: "Fits: you need 2 of the 4 sessions a week the 2 times you picked
                     // hold." read as garbled; the line says what the times give, then what he needs.
                     // Week 8, A15 (g4b 4, "Study's five-line plan paragraph"): the card says it in a line; the sum is
@@ -959,8 +985,11 @@ object StudyRules {
                 } else "On track for ${CivilDate.shortLabel(finish)}"
                 obi = when {
                     avail == 0 || fits -> null
+                    // The page's own action ("Use 1 h sessions to fit every lesson") says it when a length holds them.
+                    roomy -> if (SESSION_CHOICES.any { it > i.sessionMins && runPast(i, it) == 0 }) null
+                        else "Some lessons are longer than any session, so they run over."
                     else -> {
-                        val longer = SESSION_CHOICES.firstOrNull { it > i.sessionMins && sessionsPerWeek(i, finish, it) <= avail }
+                        val longer = SESSION_CHOICES.firstOrNull { it > i.sessionMins && runPast(i, it) == 0 && sessionsPerWeek(i, finish, it) <= avail }
                         val later = (1..52).map { i.today + it * 7L }.firstOrNull { it > finish && sessionsPerWeek(i, it) <= avail }
                         when {
                             longer != null -> "With $longer-minute sessions it fits the times you picked."

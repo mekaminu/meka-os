@@ -82,7 +82,9 @@ class StudyWeekTest {
         val done = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(course), ticked, s, mon, dayOf), s, mon, started, dayOf, timeOf).single()
         assertEquals(StudyWeekState.DONE, done.state); assertEquals(StudyWeekRules.DONE, done.button)
         assertNull(done.note); assertTrue(done.lessonIds.isEmpty())
-        assertEquals("Lesson a + 1 more · 1 h", done.lessons)
+        // Walk-through 2026-12-20 A3 (g08 1): a day whose lessons are all ticked says they're done, never a length.
+        assertEquals("Lesson a + 1 more · done", done.lessons)
+        assertTrue(done.spoken.endsWith("Lesson a + 1 more, done, Train morning"), done.spoken)
         assertEquals("Ticked 2 lessons", StudyWeekRules.doneSaid(listOf("a", "b"), mon, mon))
         assertEquals("Ticked “Pivot tables” · done ahead of Thu", StudyWeekRules.doneSaid(listOf("Pivot tables"), mon + 3, mon))
     }
@@ -128,5 +130,18 @@ class StudyWeekTest {
         val (cs, _) = StudyAutoRules.sessions(listOf(eve), lessons, listOf(event("e1", "Study · Data analytics", wed, 19, 0, 60)), wed, dayOf, { false }, { ms -> ((ms.mod(day)) / 60_000L).toInt() })
         val cal = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, cs, wed, dayOf), cs, wed, emptyMap(), dayOf, timeOf)
         assertEquals("Study · Data analytics", cal.single().place)
+    }
+
+    @Test
+    fun aModuleTickedTodayWithNoDayReadsDoneNotAsTwoHoursInItsSession() {
+        // Walk-through 2026-12-20 A3 (g08 1): "Today 07:45 · Welcome and setup + 2 more · 2 h" in a 45 min Train morning.
+        val c = course.copy(sessionMins = 45)
+        val at = mon * day + 10 * 3_600_000L
+        val lessons = listOf(lesson("a", 30, 1, true, at), lesson("b", 45, 2, true, at), lesson("c", 45, 3, true, at), lesson("d", 60, 4))
+        val s = listOf(StudySession(mon, 45, "c1", 7 * 60 + 45, "Train morning"), StudySession(mon + 1, 45, "c1", 7 * 60 + 45, "Train morning"))
+        val rows = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(c), lessons, s, mon, dayOf), s, mon, emptyMap(), dayOf, timeOf)
+        assertEquals(listOf("Lesson a + 2 more · done", "Lesson d · 1 h"), rows.map { it.lessons })
+        assertEquals(StudyWeekState.DONE, rows[0].state)
+        assertFalse(rows.any { it.lessons.endsWith("2 h") })
     }
 }

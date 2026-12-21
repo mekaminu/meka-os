@@ -289,6 +289,7 @@ object StudyWeekRules {
     const val DONE = "Done"
     const val CATCH_UP = "Catch-up"
     const val CATCH_UP_LINE = "Nothing left to put in it"
+    const val DONE_WORD = "done"
     const val DAYS = 7
 
     fun key(courseId: String, day: Long): String = "$courseId:$day"
@@ -339,7 +340,10 @@ object StudyWeekRules {
                 1 -> on.first().title
                 else -> "${on.first().title} + ${on.size - 1} more"
             }
-            val lessonsLine = "$what · ${StudyRules.minsLabel(mins)}"
+            // Walk-through 2026-12-20 A3 (g08 1): "Today 07:45 · Welcome and setup + 2 more · 2 h" in a 45 min Train
+            // morning read as a 2 h plan for the module he'd already finished; a day whose lessons are all ticked says
+            // they're done, not a length its session can't hold.
+            val lessonsLine = if (allDone) "$what · $DONE_WORD" else "$what · ${StudyRules.minsLabel(mins)}"
             val where = s.mapNotNull { it.label }.distinct().joinToString(" · ").ifEmpty { "Study" }
             // Walk-through 2026-12-01 A15 (g4b 5): "Each session 1 h" picked, and the row said only "Welcome and setup ·
             // 30 min" (the next lesson, 45 min, doesn't fit what's left), so it read as if the choice were ignored. A
@@ -347,6 +351,7 @@ object StudyWeekRules {
             val picked = s.all { it.label != null && it.label in StudyAutoRules.SLOT_LABEL.values }
             val place = when {
                 on.isEmpty() -> CATCH_UP_LINE
+                allDone -> where
                 picked && mins < sessionMins -> "$where · ${StudyRules.minsLabel(sessionMins)} session"
                 else -> where
             }
@@ -358,7 +363,7 @@ object StudyWeekRules {
             }
             val spoken = listOfNotNull(
                 CivilDate.longLabel(day).takeIf { day != today } ?: "Today", time, lessonsLine.replace(" · ", ", "), place.takeIf { on.isNotEmpty() },
-                note, if (state == StudyWeekState.DONE) "done" else null,
+                note, // a done day says "done" in its lessons line
             ).joinToString(", ")
             StudyWeekRow(
                 k, day, dayLabel, time, lessonsLine, place, on.filter { !it.done }.map { it.id }, state, button, note,

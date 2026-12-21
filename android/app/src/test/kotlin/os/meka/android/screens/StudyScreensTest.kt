@@ -168,7 +168,10 @@ class StudyScreensTest {
         ScreenShots.assertNoMidWordBreaks(compose, name)
         ScreenShots.assertShows(compose, name, "On track for Wed 18 Nov")
         ScreenShots.assertShows(compose, name, "2 sessions a week")
-        ScreenShots.assertShows(compose, name, "Fits · 2 spare sessions a week")
+        // Walk-through 2026-12-20 A3 (g08 1): Pivot tables (1 h), Lookups (50 min) and A small project (1 h) can't fit
+        // a 45 min session, so the plan never says "Fits · 2 spare sessions a week" over them.
+        ScreenShots.assertShows(compose, name, "3 lessons run past 45 min")
+        compose.onAllNodes(ScreenShots.plainText("Fits ·", substring = true), useUnmergedTree = true).assertCountEquals(0)
         // Walk-through 2026-11-22 g4b 5: "2 sessions a week" over lessons suggested for Thu, Fri and Sat; THIS WEEK (to
         // Sunday) holds no more sessions than the plan's two.
         val week = core.studyView.value.course(id)!!.week

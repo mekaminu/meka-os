@@ -54,13 +54,40 @@ class StudyPageTest {
             input(setOf("train", "sat"), 4) to "Fits · no spare sessions",
             input(setOf("sat"), 4) to "Doesn’t fit · room for 1 of the 4",
             input(emptySet(), 4) to StudyRules.PICK_SLOTS,
-            input(setOf("sat"), 4, finish = null) to StudyRules.PICK_DATE,
+            input(setOf("sat"), 4, finish = null) to StudyRules.PICK_DATE_FIT,
+            input(emptySet(), 4, finish = null) to StudyRules.PICK_DATE,
         ).map { (i, line) -> StudyRules.plan(i).also { assertEquals(line, it.fit) } }
         plans.forEach { assertTrue(it.fit!!.length <= 34 && !it.fit!!.endsWith("."), it.fit) }
         // Obi has a line only when something has to change, and then always one.
-        assertEquals(listOf(false, false, false, true, false, false), plans.map { it.obi != null })
+        assertEquals(listOf(false, false, false, true, false, false, false), plans.map { it.obi != null })
         assertEquals("Add a time, make sessions longer or move the date.", StudyRules.plan(input(setOf("sat"), 400)).obi)
         assertNull(plans[4].how)
         assertFalse(StudyPageGold.WARNING_IS_GOLD)
+    }
+
+    @Test
+    fun aPlanWithLessonsLongerThanItsSessionNeverSaysFits() {
+        // Walk-through 2026-12-20 A3 (g08 1): "Fits · 2 spare sessions a week" over "Each session 45 min" while Pivot
+        // tables (1 h), Lookups (50 min) and A small project (1 h) each run past a 45 min session.
+        val mins = listOf(60, 40, 50, 60, 45)
+        val i = StudyPlanInput(
+            today = mon, finishByDay = mon + 28, sessionMins = 45, slots = setOf("train", "sat"), leftLessons = 5,
+            leftKnownMins = mins.sum(), leftUnknown = 0, avgKnownMins = 50, planFromDay = null, planLeft = null, leftLessonMins = mins,
+        )
+        val p = StudyRules.plan(i)
+        assertEquals("3 lessons run past 45 min", p.fit)
+        assertFalse(p.fits)
+        // The page's "Use 1 h sessions to fit every lesson" says what to do, so Obi doesn't say it again.
+        assertNull(p.obi)
+        assertEquals("1 lesson runs past 45 min", StudyRules.runPastLine(1, 45))
+        // At 1 h every lesson fits its session, and the card says so.
+        val hour = StudyRules.plan(i.withSession(60))
+        assertTrue(hour.fits); assertEquals("Fits · 2 spare sessions a week", hour.fit)
+        // A lesson longer than any session: Obi says it runs over.
+        assertEquals("Some lessons are longer than any session, so they run over.", StudyRules.plan(i.copy(leftLessonMins = listOf(120))).obi)
+        // From a course's own lessons, a lesson that doesn't say counts as the course's average.
+        val course = StudyCourse("c1", "Data analytics", 0L, sessionMins = 45, slots = setOf("sat"))
+        val ls = listOf(StudyLesson("a", "c1", "1 · A", "A", 60, 1, false, null, null), StudyLesson("b", "c1", "1 · A", "B", null, 2, false, null, null))
+        assertEquals(listOf(60, 60), StudyRules.planInput(course, ls, mon).leftLessonMins)
     }
 }

@@ -3701,7 +3701,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         let today: Int64 = 20_000
         let i = StudyPlanInput(
             today: today, finishByDay: KotlinLong(value: today + 42), sessionMins: 45, slots: ["train"],
-            leftLessons: 18, leftKnownMins: 810, leftUnknown: 0, avgKnownMins: KotlinInt(value: 45), planFromDay: nil, planLeft: nil
+            leftLessons: 18, leftKnownMins: 810, leftUnknown: 0, avgKnownMins: KotlinInt(value: 45), planFromDay: nil, planLeft: nil,
+            leftLessonMins: nil
         )
         let finish = choices.finishSheet(i: i)
         XCTAssertEqual(finish.choices.first(where: { $0.lit })?.name, String(today + 42))
