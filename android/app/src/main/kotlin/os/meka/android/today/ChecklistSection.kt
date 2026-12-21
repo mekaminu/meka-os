@@ -160,7 +160,7 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
             onClose = { shopping = false },
         )
     }
-    // Week 8, A15: the items, the offer, the add and the templates sit in one card under the label.
+    // Week 8, A15: the items, the add and the templates sit in one card under the label.
     Column(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG)) {
     Column(Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced))) {
         rows.forEachIndexed { i, item ->
@@ -214,25 +214,8 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
             }
         }
     }
-    AnimatedVisibility(
-        visible = view.offerComplete,
-        enter = if (reduced) fadeIn(MekaMotion.expand(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-        exit = if (reduced) fadeOut(MekaMotion.expand(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(ChecklistRules.COMPLETE_OFFER, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).padding(end = MekaSpace.xs))
-            Text(
-                "Complete", style = MekaType.itemMeta, color = if (TaskSheetGold.SECOND_BUTTON_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
-                modifier = Modifier.goldMark(TaskSheetGold.SECOND_BUTTON_IS_GOLD).sheetButton(TaskSheetGold.SECOND_BUTTON_IS_GOLD)
-                    .clickable(role = Role.Button) { haptics.light(); actions.complete(task.id) }
-                    .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
-            )
-        }
-    }
+    // Walk-through 2026-12-20 A5 (g17 1): "All ticked · complete the task?" is the foot's line over Done
+    // (DetailActions), not a card here with a Complete button of its own, cut by the bar and doing what Done does.
     AddItemField(task, actions)
     ChecklistTemplatesRow(task, view.isEmpty, actions)
     }

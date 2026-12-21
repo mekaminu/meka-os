@@ -261,8 +261,17 @@ struct DetailActionPills: View {
     let palette: MekaPalette
     var doneIsGold = true
 
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+
     var body: some View {
+        // Walk-through 2026-12-20 A5 (g17 1): every item ticked, the foot says so right over Done, its one button.
+        let offer = ChecklistRules.shared.footLine(task: task)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            if let offer {
+                Text(offer).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+            }
             HStack(spacing: MekaSpace.xs) {
                 pill("Done", filled: doneIsGold, outlined: !doneIsGold) { MekaHaptics.light(); model.complete(task.id) } // ⌘↩ lives in the Today menu
                 if task.isRepeating { pill("Skip", filled: false) { MekaHaptics.tick(); model.skip(task.id) } }
@@ -273,6 +282,7 @@ struct DetailActionPills: View {
             Button("Delete") { MekaHaptics.tick(); model.delete(task.id) }
                 .mekaSlimPill(palette.critical, fill: palette.surfaceRaised)
         }
+        .animation(MekaMotion.expand(reduced: reduceMotion), value: offer != nil)
     }
 
     private func pill(_ label: String, filled: Bool, outlined: Bool = false, action: @escaping () -> Void) -> some View {

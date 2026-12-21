@@ -40,6 +40,11 @@ object ChecklistRules {
     const val ADD_DONE = "Done"
     const val TICKED_LABEL = "Ticked"
     const val UNTICK_ALL = "Untick all"
+    /**
+     * Walk-through 2026-12-20 A5 (g17 1): said in the sheet's foot, right over Done, never as a card of its own with a
+     * "Complete" button in the scrolling rows: that card sat under the foot's fade, cut by the bottom bar, and its
+     * button did what Done beside it does. See [footLine].
+     */
     const val COMPLETE_OFFER = "All ticked · complete the task?"
     /** Room between positions when a list is renumbered, so later moves can land between two items. */
     const val GAP = 1024L
@@ -77,6 +82,12 @@ object ChecklistRules {
             canUntickAll = ticked.isNotEmpty(),
         )
     }
+
+    /**
+     * The line the task sheet's foot shows over its Done pill: [COMPLETE_OFFER] while every item is ticked and the task
+     * is still open, else null. Done is its one button (both apps), so the offer is never cut by the bar or said twice.
+     */
+    fun footLine(task: Task): String? = if (view(task).offerComplete) COMPLETE_OFFER else null
 
     fun line(ticked: Int, total: Int): String? = when {
         total == 0 -> null

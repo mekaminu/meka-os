@@ -24,6 +24,8 @@ import os.meka.android.designsystem.lightCardEdge
 /** The whole task sheet, its Done pill and one of its cards (screen tests). */
 internal const val TASK_SHEET_TAG = "task-sheet"
 internal const val TASK_SHEET_DONE_TAG = "task-sheet-done"
+/** The foot's "All ticked · complete the task?" line over Done (walk-through 2026-12-20 A5; UI tests). */
+internal const val TASK_SHEET_OFFER_TAG = "task-sheet-offer"
 internal const val TASK_SHEET_CARD_TAG = "task-sheet-card"
 
 /** A link or a value on the sheet: gold only when [gold], else the strong ink. */

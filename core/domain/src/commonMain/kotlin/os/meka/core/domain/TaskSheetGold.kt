@@ -17,7 +17,7 @@ object TaskSheetGold {
     const val LINK_IS_GOLD = false
     /** A ticked checklist item's circle. */
     const val TICK_IS_GOLD = false
-    /** "All ticked · complete the task?" and a template's Save: outlined in the strong ink; Done is still the lead. */
+    /** A template's Save: outlined in the strong ink; Done is still the lead ("All ticked" is a line over Done, no button). */
     const val SECOND_BUTTON_IS_GOLD = false
 
     /** Whether anything but Done is gold: never. */

@@ -89,29 +89,13 @@ struct StepsList: View {
                     StepRow(step: step, taskID: task.id, index: i, groupIDs: ticked.map(\.id), palette: palette).transition(.opacity)
                 }
             }
-            if view?.offerComplete == true {
-                HStack {
-                    Text(ChecklistRules.shared.COMPLETE_OFFER).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    Spacer()
-                    Button("Complete") { MekaHaptics.light(); model.complete(task.id) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.onAccent : palette.textPrimary)
-                        .padding(.horizontal, MekaSpace.m)
-                        .padding(.vertical, MekaSpace.xs)
-                        .background(Capsule().fill(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? palette.accent : Color.clear))
-                        .overlay(Capsule().strokeBorder(TaskSheetGold.shared.SECOND_BUTTON_IS_GOLD ? Color.clear : palette.textPrimary, lineWidth: 1))
-                }
-                .padding(MekaSpace.xs)
-                .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            // Walk-through 2026-12-20 A5 (g17 1): "All ticked · complete the task?" is the foot's line over Done
+            // (DetailActionPills), not a card here with a Complete button doing what Done does.
             ChecklistAddRow(task: task, palette: palette)
             ChecklistTemplatesBar(task: task, empty: toTick.isEmpty && ticked.isEmpty, palette: palette)
         }
         .sheet(isPresented: $shopping) { ShopModeSheet(source: .checklist(task.id), palette: palette) }
         .animation(MekaMotion.replan(reduced: reduceMotion), value: toTick.map(\.id) + ["|"] + ticked.map(\.id))
-        .animation(MekaMotion.expand(reduced: reduceMotion), value: view?.offerComplete == true)
     }
 }
 

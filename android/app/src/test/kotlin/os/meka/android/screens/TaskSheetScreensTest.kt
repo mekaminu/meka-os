@@ -8,12 +8,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +27,8 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.DetailPane
+import os.meka.android.today.TASK_SHEET_DONE_TAG
+import os.meka.android.today.TASK_SHEET_OFFER_TAG
 import os.meka.android.today.TodayActions
 import os.meka.core.domain.ChecklistItem
 import os.meka.core.domain.ChecklistRules
@@ -37,7 +42,7 @@ import os.meka.core.domain.WhenChoice
 
 /**
  * Found and fixing, week 8, A15: a full task sheet (a time, a reminder, notes, a part-ticked checklist) keeps gold for
- * Done alone, its rows in cards, at rest and with When and Remind me unfolded; every item ticked, Complete is outlined.
+ * Done alone, its rows in cards, at rest and with When and Remind me unfolded; every item ticked, the foot says so over Done.
  * Invented words only.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -95,13 +100,37 @@ class TaskSheetScreensTest {
             compose.waitForIdle()
         }
         ScreenShots.assertTaskSheetGold(compose, name)
-        if (allTicked) ScreenShots.assertShows(compose, name, ChecklistRules.COMPLETE_OFFER)
+        if (allTicked) {
+            ScreenShots.assertShows(compose, name, ChecklistRules.COMPLETE_OFFER)
+            assertOfferOverDone(name)
+        } else {
+            assertTrue("$name: the all-ticked line shows with an item still to tick",
+                compose.onAllNodesWithTag(TASK_SHEET_OFFER_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("task-sheet", name))
         ScreenShots.assertSensible(compose, name)
+    }
+
+    /**
+     * Walk-through 2026-12-20 A5 (g17 1): the all-ticked offer was a card in the scrolling rows, cut by the bottom bar,
+     * with a Complete button doing what Done does. It is now the foot's line, whole on screen, right over Done, and no
+     * other button says Complete.
+     */
+    private fun assertOfferOverDone(name: String) {
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        val offer = compose.onNodeWithTag(TASK_SHEET_OFFER_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val done = compose.onNodeWithTag(TASK_SHEET_DONE_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("$name: the offer $offer isn't whole on the screen $screen",
+            offer.height > 0f && offer.top >= screen.top && offer.bottom <= screen.bottom + 0.5f)
+        assertTrue("$name: the offer (bottom ${offer.bottom}) isn't over Done (top ${done.top})",
+            offer.bottom <= done.top + 0.5f && done.top - offer.bottom < 48f * compose.density.density)
+        assertTrue("$name: a second Complete button beside Done",
+            compose.onAllNodes(hasText("Complete") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun fullDark() = show("fold-dark-many", ThemeChoice.DARK)
     @Test fun fullLight() = show("fold-light-many", ThemeChoice.LIGHT)
     @Test fun unfoldedDark() = show("fold-dark-unfolded", ThemeChoice.DARK, unfold = true)
     @Test fun allTickedDark() = show("fold-dark-all-ticked", ThemeChoice.DARK, allTicked = true)
+    @Test fun allTickedLight() = show("fold-light-all-ticked", ThemeChoice.LIGHT, allTicked = true)
 }

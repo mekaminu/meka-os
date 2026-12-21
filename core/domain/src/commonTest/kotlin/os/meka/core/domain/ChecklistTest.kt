@@ -55,6 +55,20 @@ class ChecklistTest {
         assertFalse(ChecklistRules.view(d.tasks.get(id)!!).offerComplete)
     }
 
+    /** Walk-through 2026-12-20 A5 (g17 1): the all-ticked offer is the foot's line over Done, only while it applies. */
+    @Test
+    fun theAllTickedOfferIsTheFootsLineOverDone() {
+        val id = d.tasks.create(NewTask("Big shop"))
+        assertNull(ChecklistRules.footLine(d.tasks.get(id)!!), "no checklist, no offer")
+        val added = d.tasks.addChecklistItems(id, "eggs, bread")
+        d.tasks.setChecklistItemChecked(added[0], true)
+        assertNull(ChecklistRules.footLine(d.tasks.get(id)!!), "one still to tick")
+        d.tasks.setChecklistItemChecked(added[1], true)
+        assertEquals("All ticked · complete the task?", ChecklistRules.footLine(d.tasks.get(id)!!))
+        d.tasks.complete(id)
+        assertNull(ChecklistRules.footLine(d.tasks.get(id)!!), "a done task isn't offered again")
+    }
+
     @Test
     fun untickAllRemoveAndRestoreAndReorder() {
         val id = d.tasks.create(NewTask("Packing"))

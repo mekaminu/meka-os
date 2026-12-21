@@ -305,7 +305,22 @@ private const val NOTES_SAVE_MS = 800L
 @Composable
 internal fun DetailActions(task: Task, actions: TodayActions, doneIsGold: Boolean = true) {
     val haptics = rememberMekaHaptics()
+    val reduced = Meka.reducedMotion
+    val offer = os.meka.core.domain.ChecklistRules.footLine(task)
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        // Walk-through 2026-12-20 A5 (g17 1): every item ticked, the foot says so right over Done, its one button, so
+        // the offer is never under the bar's fade and never a second Complete. Motion: unfolds on the expand spring
+        // with a fade (catalogue "Checklists"); reduced motion fades only.
+        AnimatedVisibility(
+            visible = offer != null,
+            enter = if (reduced) fadeIn(MekaMotion.expand(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+            exit = if (reduced) fadeOut(MekaMotion.expand(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+        ) {
+            Text(
+                offer ?: os.meka.core.domain.ChecklistRules.COMPLETE_OFFER, style = MekaType.body, color = Meka.colors.textPrimary,
+                modifier = Modifier.fillMaxWidth().testTag(TASK_SHEET_OFFER_TAG),
+            )
+        }
         // The pills wrap rather than running off the edge, so Someday is never cut (walk-through A10).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             DetailPill("Done", filled = doneIsGold, Modifier.testTag(TASK_SHEET_DONE_TAG), outlined = !doneIsGold) { haptics.light(); actions.complete(task.id) }
