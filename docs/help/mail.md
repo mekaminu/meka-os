@@ -13,7 +13,7 @@ tip: Nothing is sent without your tap, and what Navilife moves to Trash can be p
 tip: Autopilot, Mark tidied mail as read and Mark an email read when I open it are rows in Mail saying On or Off; tap one for its On and Off, each saying what it does. Autopilot reads Paused while everything Navilife does on its own is paused.
 tip: Parcels from shipping emails show on Today on their day (with "you're at the office" on an office day), and one due yesterday that no email called delivered shows as "Not arrived?" for a day; ask "any parcels coming?" or "where's my Amazon parcel?" and the morning brief says them too.
 tip: Disconnect can also delete that account's mail data.
-tip: Each account's Label row says what it is for: Personal, Business or Outlook. Business is the work mail Protected time can hold till morning.
+tip: Each account's Label row says what it is for: Personal or Business. Business is the work mail Protected time can hold till morning.
 tip: In Needs you, Draft replies drafts a reply to each email for you to read; Send all then sends the short ones, each from its own account, with Undo.
 tip: A renewal email (a subscription or policy about to renew) shows in Needs you under Renewals from your mail; Add puts it on Lists → Renewals with its day and price, Not needed clears it.
 tip: An order email that says how long you have to send it back puts "Last day to return" on Lists → Renewals, with a heads-up two days before and on the day; tap Sent it back and the refund goes on Waiting for, or Keeping it to take it off the radar.
