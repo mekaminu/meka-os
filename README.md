@@ -189,6 +189,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/errands/inner-dark-many.png](docs/screens/fold/errands/inner-dark-many.png)
 - [fold/facts/cover-dark-empty.png](docs/screens/fold/facts/cover-dark-empty.png)
 - [fold/facts/cover-dark-fact-sheet.png](docs/screens/fold/facts/cover-dark-fact-sheet.png)
+- [fold/facts/cover-dark-facts-by-hand-added.png](docs/screens/fold/facts/cover-dark-facts-by-hand-added.png)
+- [fold/facts/cover-dark-facts-by-hand-kept.png](docs/screens/fold/facts/cover-dark-facts-by-hand-kept.png)
 - [fold/facts/cover-dark-facts-by-hand.png](docs/screens/fold/facts/cover-dark-facts-by-hand.png)
 - [fold/facts/cover-dark-help.png](docs/screens/fold/facts/cover-dark-help.png)
 - [fold/facts/cover-dark-many.png](docs/screens/fold/facts/cover-dark-many.png)
