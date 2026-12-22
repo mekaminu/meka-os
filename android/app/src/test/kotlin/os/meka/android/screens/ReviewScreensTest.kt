@@ -184,6 +184,17 @@ class ReviewScreensTest {
         val now = week(Fill.MANY)
         val last = week(Fill.ONE)
         if (last.weekStart != now.weekStart - 7) fail("$name: last week's shot isn't the week before this week's")
+        // Walk-through 2026-12-20 A6 (g06 11): Review's habits are the ones Habits and Goals keep, ticked as Habits has them.
+        val kept = ShotLife.HABITS.map { it.name }.sorted()
+        for (w in listOf(now, last)) {
+            if (w.habits.map { it.title }.sorted() != kept) fail("$name: Review's habits ${w.habits.map { it.title }} aren't Habits' $kept")
+        }
+        for ((habit, day, mark) in ShotLife.habitMarks()) {
+            val w = if (day >= now.weekStart) now else last
+            if (day < w.weekStart || day < ShotLife.HABITS_MADE) continue
+            val on = w.habits.first { it.title == habit }.days[(day - w.weekStart).toInt()]
+            if (on != (mark == os.meka.core.domain.HabitMark.DONE)) fail("$name: $habit on day $day reads ${if (on) "ticked" else "not ticked"} beside Habits' $mark")
+        }
         val lastDone = last.tiles.first { it.label == "Done" }.value
         val nowDone = now.tiles.first { it.label == "Done" }.value
         val want = os.meka.core.domain.ReviewRules.comparedLine(nowDone, lastDone)
@@ -268,6 +279,8 @@ class ReviewScreensTest {
             }
             Fill.ONE -> {
                 if (!onScreen("Reviewed Sun 18 Oct at 18:42")) fail("$name: a reviewed week doesn't say when")
+                // Week 8, A15: a met habit's line is in ink (Brush teeth and No shop coffee met their four days).
+                v.habits.firstOrNull { it.met }?.let { scrollTo(it.title); assertOneGold("$name-habits", marked = 1) } ?: fail("$name: no met habit to check")
                 if (!onScreen("1 change you kept")) fail("$name: a quiet week's one thing handled isn't counted")
                 // A18 g4b 14: the finish control keeps its words once done, a check and no longer a button.
                 scrollTo(ReviewRules.DONE_REVIEWING_MARK)
@@ -299,7 +312,8 @@ class ReviewScreensTest {
                 val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
                 if (checked == 0) fail("$name: no still-open date checked for gold")
                 // Week 8, A15: a met habit's line and a goal's bar are in ink.
-                v.habits.firstOrNull { it.met }?.let { scrollTo(it.title); assertOneGold("$name-habits", marked = 1) } ?: fail("$name: no met habit to check")
+                // A6 (g06 11): every habit is a daily one and today is Saturday, so none reads met yet (last week's do).
+                v.habits.firstOrNull { it.met }?.let { fail("$name: ${it.title} reads met before its week is out (${it.line})") }
                 v.goals.firstOrNull()?.let { scrollTo(it.title); assertOneGold("$name-goals", marked = 1) } ?: fail("$name: no goal to check")
                 // A18 g4b 14: fasting and Lists each under their own heading; the week ahead headed as on a quiet week.
                 scrollTo(ReviewRules.FASTING_TITLE.uppercase())

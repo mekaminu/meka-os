@@ -154,16 +154,19 @@ class ReviewBalanceReflectScreensTest {
     /** [counted]: a title just counted by hand ("Choir" as Self), so the list under its line no longer offers it (A13). */
     private fun balance(fill: Fill, counted: Pair<String, BalanceArea>? = null): BalanceView = when (fill) {
         Fill.EMPTY -> BalanceRules.view(ws, nowMs, cal, work, emptyList(), emptyList(), emptyMap())
-        // Walk-through 2026-12-13 A8 (g3a 1): One's review lists "Walk 10k steps 5 of 7", so Balance reads the same ticks
-        // (listed under Health with the days ticked, adding no time) rather than none.
+        // Walk-through 2026-12-13 A8 (g3a 1): One's review habits are Balance's too, so both count the same ticks.
+        // Walk-through 2026-12-20 A6 (g05 12): last week read Family against 8 h beside this week's 10 h; a target is
+        // his setting, not the week's, so both weeks read [TARGETS].
         Fill.ONE -> BalanceRules.view(
-            ws - 7, nowMs, cal, work, events(Fill.ONE), ShotReviewWeek.week(Fill.ONE).habits.map { it.title to it.days }, emptyMap(),
+            ws - 7, nowMs, cal, work, events(Fill.ONE), ShotReviewWeek.week(Fill.ONE).habits.map { it.title to it.days }, TARGETS,
         )
         Fill.MANY -> {
+            // A6 (g05 12): the trend's last week said Health met while last week's own shot said short; it is last
+            // week's own figures now ([lastWeekMinutes]).
             val trend = listOf(
                 ws - 21 to mapOf(BalanceArea.WORK to 41 * 60, BalanceArea.FAMILY to 7 * 60, BalanceArea.HEALTH to 4 * 60, BalanceArea.YOURSELF to 90),
                 ws - 14 to mapOf(BalanceArea.WORK to 44 * 60, BalanceArea.FAMILY to 11 * 60, BalanceArea.HEALTH to 2 * 60, BalanceArea.YOURSELF to 3 * 60),
-                ws - 7 to mapOf(BalanceArea.WORK to 39 * 60, BalanceArea.FAMILY to 9 * 60 + 30, BalanceArea.HEALTH to 3 * 60, BalanceArea.YOURSELF to 2 * 60),
+                ws - 7 to lastWeekMinutes(),
                 ws to emptyMap(),
             )
             val mine = counted?.let { (t, a) -> BalanceRules.key(t) to (a to t) }
@@ -171,9 +174,15 @@ class ReviewBalanceReflectScreensTest {
                 listOfNotNull(mine?.let { it.first to it.second.first }).toMap() + mapOf("quiz night" to BalanceArea.YOURSELF),
                 listOfNotNull(mine?.let { it.first to it.second.second }).toMap() + mapOf("quiz night" to "Quiz night"),
             )
-            BalanceRules.view(ws, nowMs, cal, work, events(Fill.MANY), habits, mapOf(BalanceArea.FAMILY to 10 * 60), trendWeeks = trend, chosen = chosen)
+            BalanceRules.view(ws, nowMs, cal, work, events(Fill.MANY), habits, TARGETS, trendWeeks = trend, chosen = chosen)
         }
     }
+
+    /** His targets, the same on every week's shot: Family 10 h (the rest their defaults). */
+    private val TARGETS = mapOf(BalanceArea.FAMILY to 10 * 60)
+
+    /** Last week's minutes per area as its own Balance shot ("one") counts them. */
+    private fun lastWeekMinutes(): Map<BalanceArea, Int> = balance(Fill.ONE).rows.associate { it.area to it.minutes }
 
     private fun goal(id: String, title: String, weekOf: Long? = null) = GoalItem(
         id = id, title = title, target = null, horizon = GoalHorizon.MONTH, progressPct = 0, counted = true,
@@ -414,10 +423,14 @@ class ReviewBalanceReflectScreensTest {
         // Walk-through 2026-12-06 A14 (g3a 4): met is only ever a good week, so no work status or week is.
         if (workRow.lit) fail("$name: work's \"${workRow.status}\" reads as met")
         if (workRow.trend.any { workRow.weekLit(it) }) fail("$name: a work week reads as met in the trend")
-        // Walk-through 2026-12-13 A8 (g3a 1): the review's step habit is in Health as its ticked days, never a time.
-        val health = b.rows.first { it.area == BalanceArea.HEALTH }
-        if (health.items.any { it.startsWith("Walk 10k steps") && !it.contains("ticked") }) fail("$name: a step habit counts time: ${health.items}")
-        if (fill == Fill.ONE && "Walk 10k steps · ticked 5 days" !in health.items) fail("$name: One's five walks aren't in Health: ${health.items}")
+        // Walk-through 2026-12-13 A8 (g3a 1): a habit counted in pages is in its area as its ticked days, never a time.
+        val self = b.rows.first { it.area == BalanceArea.YOURSELF }
+        if (self.items.any { it.startsWith("Read 20 pages") && !it.contains("ticked") }) fail("$name: a page habit counts time: ${self.items}")
+        if (fill == Fill.MANY && "Read 20 pages · ticked 3 days" !in self.items) fail("$name: Many's three reads aren't in Self: ${self.items}")
+        // A6 (g05 12): every week reads the same Family target, and the trend's last week is last week's own figures.
+        if (fill != Fill.EMPTY && b.rows.first { it.area == BalanceArea.FAMILY }.targetMin != TARGETS.getValue(BalanceArea.FAMILY)) {
+            fail("$name: Family's target isn't his ${TARGETS.getValue(BalanceArea.FAMILY) / 60} h")
+        }
         b.rows.forEach { r -> if (r.trend.any { r.weekLit(it) && r.weekOver(it) }) fail("$name: ${r.label} draws a week both met and over") }
         scrollTo("Targets")
         // A11: a part already on screen shoots the same picture as the shot before it, which shows it; no copy is kept.

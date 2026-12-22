@@ -391,14 +391,21 @@ object ShotLife {
      * 3 of 8 are done today.
      */
     suspend fun markHabits(core: os.meka.core.facade.MekaCore, ids: Map<String, String>, today: Long) {
+        for ((name, day, mark) in habitMarks(today)) core.setHabitMark(ids.getValue(name), day, mark)
+    }
+
+    /** The marks [markHabits] sets, as (habit, epoch day, mark), so Review's week can read the same ticks (A6, g06 11). */
+    fun habitMarks(today: Long = DAY): List<Triple<String, Long, os.meka.core.domain.HabitMark>> {
         val done = os.meka.core.domain.HabitMark.DONE
         val missed = os.meka.core.domain.HabitMark.MISSED
-        for (back in 0..6) {
-            core.setHabitMark(ids.getValue("Brush teeth"), today - back, done)
-            core.setHabitMark(ids.getValue("No shop coffee"), today - back, done)
-        }
-        core.setHabitMark(ids.getValue("Drink water"), today, done)
-        core.setHabitMark(ids.getValue("No biscuits"), today - 1, missed)
-        core.setHabitMark(ids.getValue("Read 20 pages"), today - 2, missed)
+        return (0..6).flatMap { back -> listOf(Triple("Brush teeth", today - back, done), Triple("No shop coffee", today - back, done)) } +
+            listOf(
+                Triple("Drink water", today, done),
+                Triple("No biscuits", today - 1, missed),
+                Triple("Read 20 pages", today - 2, missed),
+            )
     }
+
+    /** The day [addHabits]' habits are made: six days before [DAY], so Thu 15 Oct. */
+    const val HABITS_MADE = DAY - 6
 }

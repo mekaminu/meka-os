@@ -95,6 +95,47 @@ object ShotReviewWeek {
     /** This week's done tasks on "many". */
     const val MANY_DONE = 15
 
+    /**
+     * Walk-through 2026-12-20 A6 (g06 11): Review listed "Walk 10k steps", "Stretch for ten minutes" and "Read to the boys
+     * at bedtime" while Habits and Goals keep eight others ([ShotLife.HABITS], "Walk 20 minutes" among them). The review's
+     * habits are those eight, ticked as [ShotLife.habitMarks] has them up to Wed 21 Oct, and on the days after it as
+     * [LATER_TICKS] says (none after "today", Saturday).
+     */
+    val LATER_TICKS: Map<String, Set<Long>> = mapOf(
+        "Brush teeth" to setOf(ws + 3, ws + 4, ws + 5),
+        "No shop coffee" to setOf(ws + 3, ws + 4, ws + 5),
+        "Drink water" to setOf(ws + 3, ws + 4, ws + 5),
+        "Walk 20 minutes" to setOf(ws + 3, ws + 5),
+        "No biscuits" to setOf(ws + 3, ws + 4, ws + 5),
+        "No cake" to setOf(ws + 3, ws + 4),
+        "Floss" to setOf(ws + 4),
+        "Read 20 pages" to setOf(ws + 3, ws + 4, ws + 5),
+    )
+
+    /** Whether [name] is ticked on [day]: Habits' own mark up to Wed 21 Oct, [LATER_TICKS] after it, nothing after today. */
+    fun ticked(name: String, day: Long): Boolean = when {
+        day > today || day < ShotLife.HABITS_MADE -> false
+        day <= ShotLife.DAY -> ShotLife.habitMarks().any { (n, d, m) -> n == name && d == day && m == os.meka.core.domain.HabitMark.DONE }
+        else -> day in LATER_TICKS[name].orEmpty()
+    }
+
+    /** The week from [weekStart]'s habits as WeeklyReview builds them: target against the day made, met first last. */
+    fun habits(weekStart: Long): List<ReviewHabit> {
+        val current = weekStart == ws
+        return ShotLife.HABITS.mapIndexed { i, h ->
+            val days = (0..6).map { ticked(h.name, weekStart + it) }
+            val n = days.count { it }
+            val target = os.meka.core.domain.GoalRules.weekTarget(7, minOf(today, weekStart + 6), ShotLife.HABITS_MADE)
+            ReviewHabit("h$i", h.name, n, target, n >= target, days, ReviewRules.habitLine(n, target, n >= target, current))
+        }.sortedWith(compareBy<ReviewHabit> { it.met }.thenBy { it.title.lowercase() }.thenBy { it.id })
+    }
+
+    private fun habitTile(weekStart: Long): ReviewTile = habits(weekStart).let { hs -> ReviewTile("Habit ticks", hs.sumOf { it.done }, "of ${hs.sumOf { it.target }}") }
+
+    private fun habitsLine(weekStart: Long): String = habits(weekStart).let { hs ->
+        "${hs.count { it.met }} of ${hs.size} habits ${if (weekStart == ws) "met so far" else "met their week"}"
+    }
+
     /** The review week each fill shows, the same on every Review shot. */
     fun week(fill: Fill): WeeklyReviewView = when (fill) {
         Fill.EMPTY -> WeeklyReviewView.EMPTY.copy(
@@ -105,11 +146,11 @@ object ShotReviewWeek {
         Fill.ONE -> WeeklyReviewView.EMPTY.copy(
             weekStart = ws - 7, offset = -1, title = ReviewRules.title(-1, ws - 7), rangeLabel = ReviewRules.rangeLabel(ws - 7),
             isCurrent = false, canGoBack = true, canGoForward = true,
-            tiles = listOf(ReviewTile("Done", LAST_WEEK_DONE, "task"), ReviewTile("Habit ticks", 5, "of 7"), ReviewTile("Lists", 1, "closed")),
+            tiles = listOf(ReviewTile("Done", LAST_WEEK_DONE, "task"), habitTile(ws - 7), ReviewTile("Lists", 1, "closed")),
             comparedLine = ReviewRules.comparedLine(LAST_WEEK_DONE, WEEK_BEFORE_LAST_DONE),
             done = listOf(ReviewDone("d1", "Book the boiler service", "Thu")),
-            habits = listOf(ReviewHabit("h1", "Walk 10k steps", 5, 7, false, listOf(true, true, false, true, true, false, true), ReviewRules.habitLine(5, 7, false, false))),
-            habitsLine = "0 of 1 habit met their week",
+            habits = habits(ws - 7),
+            habitsLine = habitsLine(ws - 7),
             // Walk-through 2026-12-01 A9 (g4c 5): the week's one done task is the boiler, so the goal claims no task done.
             goals = listOf(ReviewGoal("g1", "Run 5k", 40, "40 %")),
             listsLines = listOf("1 decision made"),
@@ -128,17 +169,13 @@ object ShotReviewWeek {
             )
             WeeklyReviewView.EMPTY.copy(
                 weekStart = ws, rangeLabel = ReviewRules.rangeLabel(ws), canGoBack = true,
-                tiles = listOf(ReviewTile("Done", MANY_DONE, "tasks"), ReviewTile("Habit ticks", 14, "of 18"),
+                tiles = listOf(ReviewTile("Done", MANY_DONE, "tasks"), habitTile(ws),
                     ReviewRules.fastsTile(weekFasts)!!, ReviewTile("Lists", 5, "closed")),
                 comparedLine = ReviewRules.comparedLine(MANY_DONE, LAST_WEEK_DONE),
                 done = titles.mapIndexed { i, t -> ReviewDone("d$i", t, days[i % days.size]) },
                 doneMore = 3,
-                habits = listOf(
-                    ReviewHabit("h1", "Stretch for ten minutes", 3, 6, false, listOf(true, false, true, false, true, false, false), ReviewRules.habitLine(3, 6, false, true)),
-                    ReviewHabit("h2", "Read to the boys at bedtime", 5, 5, true, listOf(true, true, true, true, true, false, false), ReviewRules.habitLine(5, 5, true, true)),
-                    ReviewHabit("h3", "Walk 10k steps", 6, 7, false, listOf(true, true, true, true, true, true, false), ReviewRules.habitLine(6, 7, false, true)),
-                ),
-                habitsLine = "1 of 3 habits met so far",
+                habits = habits(ws),
+                habitsLine = habitsLine(ws),
                 goals = listOf(
                     ReviewGoal("g1", "Run 5k without stopping", 60, "60 % · 2 tasks done this week"),
                     ReviewGoal("g2", "Clear the garage", 25, "25 %"),
