@@ -23,7 +23,6 @@ import os.meka.android.today.NEEDS_YOU_DECIDE_WHAT_TAG
 import os.meka.android.today.NeedsYouDecideCardView
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.RequestChoice
-import os.meka.core.domain.CivilDate
 import os.meka.core.domain.LocalCalendar
 import os.meka.core.domain.MessageRequestRules
 import os.meka.core.domain.NeedsYouDecideRules
@@ -50,13 +49,15 @@ class NeedsYouDecideScreensTest {
     val compose = createComposeRule()
 
     private val cal = LocalCalendar.UTC
-    private val day = CivilDate.toEpochDay(2026, 12, 14)
+    // Walk-through 2026-12-20 A6 (g01 17): Wed 21 Oct 2026, the day every other Needs you shot is drawn on (it was
+    // Mon 14 Dec, so the decide shots read December beside their October siblings).
+    private val day = ShotLife.DAY
 
     private fun request(id: String, who: String, text: String, p: RequestProposal) =
         MessageRequestRules.card(RequestMessage(id, ShotLife.sender(who), text, cal.toEpochMs(day, 9 * 60)), 0, p, day, cal)
 
     private val cards = listOf(
-        request("m1", ShotLife.PARTNER, "the Christmas show is that day", RequestProposal(RequestKind.WORK_FROM_HOME, "Work from home", day + 2, null)),
+        request("m1", ShotLife.PARTNER, "the school show is that day", RequestProposal(RequestKind.WORK_FROM_HOME, "Work from home", day + 2, null)),
         request("m2", "Game testing group", "can you check the algorithm today?", RequestProposal(RequestKind.TASK, "Check the algorithm", day, null)),
     ).map(NeedsYouDecideRules::card)
 
@@ -88,16 +89,16 @@ class NeedsYouDecideScreensTest {
     /** On the narrow cover a long "what" may take its second line (the card allows two); on the inner screen it's one. */
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK, wide: Boolean = false) {
         draw(theme)
-        listOf("TO DECIDE · 2", "Work from home · Wed 16 Dec", "Task: Check the algorithm · Today", "${ShotLife.PARTNER} · “the Christmas show",
+        listOf("TO DECIDE · 2", "Work from home · Fri 23 Oct", "Task: Check the algorithm · Today", "${ShotLife.PARTNER} · “the school show",
             "Add", "Change", "No").forEach { if (!onScreen(it)) fail("$name: $it is missing") }
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 2) fail("$name: not two cards")
         ScreenShots.assertEachOneLine(compose, name, listOf("Add", "Change", "No") +
-            (if (wide) listOf("Work from home · Wed 16 Dec", "Task: Check the algorithm · Today") else emptyList()))
+            (if (wide) listOf("Work from home · Fri 23 Oct", "Task: Check the algorithm · Today") else emptyList()))
         // Walk-through 2026-11-15, A15 part 3: the cover read "Task: Check the algorithm · / Today".
-        ScreenShots.assertNoLoneWords(compose, name, listOf("Work from home · Wed 16 Dec"))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("Work from home · Fri 23 Oct"))
         // Walk-through 2026-11-22, A22 (g2-needs-00 9): it then broke "Task: Check / the algorithm · Today" with room
         // left; now each card's line is laid at its dot, so where it wraps it reads "Task: Check the algorithm / Today".
-        val whats = listOf("Work from home · Wed 16 Dec", "Task: Check the algorithm · Today")
+        val whats = listOf("Work from home · Fri 23 Oct", "Task: Check the algorithm · Today")
         fun textOf(n: androidx.compose.ui.semantics.SemanticsNode): String? =
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
                 ?: n.children.firstNotNullOfOrNull { textOf(it) }

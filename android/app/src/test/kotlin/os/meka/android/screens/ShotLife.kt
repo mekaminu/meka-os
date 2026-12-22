@@ -20,6 +20,15 @@ import os.meka.core.sync.fv
  */
 object ShotLife {
     /**
+     * Wed 21 Oct 2026, the day every shot stands on. Walk-through 2026-12-20 A6 (g01 17): Needs you's decide shots stood
+     * on Mon 14 Dec beside siblings on this day, so one page read October and December at once; they read it from here.
+     */
+    const val DAY = 20_747L
+
+    /** 17:15 in London on [DAY], the moment the shots are drawn at. */
+    const val NOW_MS = 1_792_599_300_000L
+
+    /**
      * The boys' first names. Walk-through 2026-11-22 A22 (g2a 13): Alex and Sam were the children off for an INSET day
      * and also the person asking him to work from home, a missed caller and the football email's sender. A child is
      * never a shot's sender: messages from home are from [PARTNER], everyone else is one of [ADULTS].

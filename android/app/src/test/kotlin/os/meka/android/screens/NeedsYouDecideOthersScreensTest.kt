@@ -51,10 +51,13 @@ import kotlin.test.fail
 @Config(sdk = [35], application = ShotApplication::class)
 class NeedsYouDecideOthersScreensTest {
     private companion object {
-        /** Mon 14 Dec 2026, the day the shots are drawn on (the dentist is due today). */
-        const val TODAY = 20_801L
-        /** Fri 18 Dec 2026, the date night four days on. */
-        const val NIGHT = 20_805L
+        /**
+         * Wed 21 Oct 2026, the day the shots are drawn on (the dentist is due today). Walk-through 2026-12-20 A6 (g01 17):
+         * the day every other Needs you shot is drawn on; it was Mon 14 Dec, so these read December beside October.
+         */
+        const val TODAY = ShotLife.DAY
+        /** Fri 23 Oct 2026, the date night two days on. */
+        const val NIGHT = ShotLife.DAY + 2
     }
 
     @get:Rule(order = 0)
@@ -64,14 +67,14 @@ class NeedsYouDecideOthersScreensTest {
     val compose = createComposeRule()
 
     private val cover = SchoolCover(
-        id = "inset-1", title = "Alex and Sam are off Mon 21 Dec", line = "INSET day · in 7 days",
-        question = "You're in the office that day. Who's covering?", detail = "Mon 21 Dec shows as work from home",
-        days = listOf(20_808L), spoken = "Alex and Sam are off Monday 21 December.",
+        id = "inset-1", title = "Alex and Sam are off Mon 2 Nov", line = "INSET day · in 12 days",
+        question = "You're in the office that day. Who's covering?", detail = "Mon 2 Nov shows as work from home",
+        days = listOf(ShotLife.DAY + 12), spoken = "Alex and Sam are off Monday 2 November.",
     )
-    // A7 (walk-through 2026-11-15): Fri 18 Dec is 4 days after the shots' Mon 14 Dec (the dentist's due day), not the
-    // INSET Monday's 7, so its line comes from the rule that counts the days.
+    // A7 (walk-through 2026-11-15): Fri 23 Oct is 2 days after the shots' Wed 21 Oct (the dentist's due day), not the
+    // INSET Monday's 12, so its line comes from the rule that counts the days.
     private val night = DateNightNudge(NIGHT, "${DateNightRules.inDays(NIGHT, TODAY)} · from 19:00", "Date night · ${CivilDate.shortLabel(NIGHT)}",
-        "Book somewhere and arrange cover", "Booked takes this off Needs you.", "Date night in 4 days")
+        "Book somewhere and arrange cover", "Booked takes this off Needs you.", "Date night in 2 days")
     // Walk-through 2026-12-06, A13: the hand-typed "Due Mon 14 Dec" read as a date on the shots' own Mon 14 Dec. The
     // nudge now comes from the rule, last seen six months ago, so it says what the app says on its due day: today.
     private val dentist = AppointmentRules.nudge(
@@ -117,12 +120,12 @@ class NeedsYouDecideOthersScreensTest {
 
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
-        listOf("TO DECIDE · 3", "Alex and Sam are off Mon 21 Dec", "INSET day · in 7 days", "Date night · Fri 18 Dec", "In 4 days", "Dentist",
+        listOf("TO DECIDE · 3", "Alex and Sam are off Mon 2 Nov", "INSET day · in 12 days", "Date night · Fri 23 Oct", "In 2 days", "Dentist",
             "I'll work from home", "Covered", "Booked", "Skip this one", "Booked…", "Went", "Not yet", "Call to book", "Copy email",
         ).forEach { if (!onScreen(it)) fail("$name: $it is missing") }
-        if (onScreen("In 7 days")) fail("$name: two different days both read \"in 7 days\"")
+        if (onScreen("In 12 days")) fail("$name: two different days both read \"in 12 days\"")
         if (!onScreen("Due today · every 6 months")) fail("$name: the dentist due today doesn't say today")
-        if (onScreen("Due Mon 14 Dec")) fail("$name: the dentist names today's date instead of today")
+        if (onScreen("Due Wed 21 Oct")) fail("$name: the dentist names today's date instead of today")
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 3) fail("$name: not three cards")
         ScreenShots.assertEachOneLine(compose, name, listOf("I'll work from home", "Covered", "Skip this one", "Booked…", "Went", "Not yet",
             "Call to book", "Copy email"))
@@ -168,11 +171,11 @@ class NeedsYouDecideOthersScreensTest {
         draw(ThemeChoice.DARK)
         fun shown(text: String) = compose.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         if (shown(book.typeHint) || shown(AppointmentBookRules.QUESTION)) fail("the sheet shows before Booked…")
-        if (shown("Tue 20 Oct")) fail("the old example date, two months before the card's due day, is still on the page")
+        if (shown("Tue 20 Oct")) fail("yesterday's date is offered on the page")
         compose.onNodeWithText("Booked…", useUnmergedTree = true).performClick()
         turns(1_000)
         if (compose.onAllNodesWithTag(APPOINTMENT_BOOK_SHEET_TAG).fetchSemanticsNodes().size != 1) fail("Booked… didn't open its sheet")
-        listOf(AppointmentBookRules.QUESTION, "Today", "Tomorrow", "Sun 20", "08:30", "17:00", "Or a later day", "Pick the day").forEach {
+        listOf(AppointmentBookRules.QUESTION, "Today", "Tomorrow", "Tue 27", "08:30", "17:00", "Or a later day", "Pick the day").forEach {
             if (!shown(it)) fail("the sheet has no $it")
         }
         compose.onNodeWithText("Save", useUnmergedTree = true).performClick()
@@ -181,13 +184,13 @@ class NeedsYouDecideOthersScreensTest {
         compose.onNodeWithText("Tomorrow", useUnmergedTree = true).performClick()
         compose.onNodeWithText("09:30", useUnmergedTree = true).performClick()
         turns(500)
-        if (!shown("Tue 15 Dec · 09:30")) fail("the chosen day and time aren't said above Save")
+        if (!shown("Thu 22 Oct · 09:30")) fail("the chosen day and time aren't said above Save")
         // A15: the chosen Tomorrow and 09:30 in the strong ink and Close too; Save is the sheet's one gold.
         assertOneGold("decide-others-booked-open", atLeastMarked = 2, within = APPOINTMENT_BOOK_SHEET_TAG)
         compose.onNodeWithTag(APPOINTMENT_BOOK_SHEET_TAG).captureRoboImage(ScreenShots.path("needs-you", "decide-others-booked-open"))
         compose.onNodeWithText("Save", useUnmergedTree = true).performClick()
         turns(1_000)
-        if (taps.lastOrNull() != "when:Tue 15 Dec 9:30") fail("Save sent ${taps.lastOrNull()}, not the chosen day and time")
+        if (taps.lastOrNull() != "when:Thu 22 Oct 9:30") fail("Save sent ${taps.lastOrNull()}, not the chosen day and time")
         if (compose.onAllNodesWithTag(APPOINTMENT_BOOK_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()) fail("the sheet stayed open after Save")
     }
 }

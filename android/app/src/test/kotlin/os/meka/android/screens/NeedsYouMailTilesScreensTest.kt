@@ -60,11 +60,13 @@ class NeedsYouMailTilesScreensTest {
     val compose = createComposeRule()
 
     private val cal = LocalCalendar.UTC
-    private val now = cal.toEpochMs(20_000L, 12 * 60)
+    // Walk-through 2026-12-20 A6 (g01 17): Wed 21 Oct 2026, the day every Needs you shot is drawn on (it was a day in 2024).
+    private val day = ShotLife.DAY
+    private val now = cal.toEpochMs(day, 12 * 60)
 
     private fun batch(id: String, minute: Int, kinds: Map<MailTidy, Int>): MailTidyBatch {
         val (summary, detail) = MailAutopilotRules.lines(kinds, "Personal")
-        return MailTidyBatch(id, cal.toEpochMs(20_000L, minute), "Personal", summary, detail, kinds.values.sum(), null, null, null, kinds)
+        return MailTidyBatch(id, cal.toEpochMs(day, minute), "Personal", summary, detail, kinds.values.sum(), null, null, null, kinds)
     }
 
     // Week 5, A9: the day of tidies every mail shot shares, so the promos tile's 8 are the 8 All tidied mail lists.

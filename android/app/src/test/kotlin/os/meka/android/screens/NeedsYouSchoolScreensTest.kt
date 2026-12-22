@@ -100,7 +100,7 @@ class NeedsYouSchoolScreensTest {
         // Before he has opened or closed a box: From the school opens by itself.
         context.getSharedPreferences("needs_you", 0).edit().clear().commit()
         // Slice 2b: its summary card, as the server writes it after reading the whole email.
-        val fair = email("s1", "Oakfield Primary", "Christmas fair this Saturday", hour, school = true, summary = listOf(
+        val fair = email("s1", "Oakfield Primary", "Autumn fair this Saturday", hour, school = true, summary = listOf(
             SchoolSummaryLine(SchoolBodyRules.WHEN, "Sat 24 Oct, 12:00–16:00"),
             SchoolSummaryLine(SchoolBodyRules.WHERE, "the school hall"),
             SchoolSummaryLine(SchoolBodyRules.COST, "£1 per adult"),

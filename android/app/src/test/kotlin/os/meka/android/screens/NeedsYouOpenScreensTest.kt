@@ -74,7 +74,7 @@ class NeedsYouOpenScreensTest {
 
     private val chats = TriageChatRules.chats(listOf(
         card("a1", ShotLife.PARTNER, 7, "All is well; homework and activities are done", TriageLane.FYI),
-        card("a2", ShotLife.PARTNER, 8, "The Christmas show is Wed 16 Dec, maybe work from home"),
+        card("a2", ShotLife.PARTNER, 8, "The school show is Fri 23 Oct, maybe work from home"),
         card("g1", "Jo", 20, "Asks you to put the time in the group", group = "Game testing group"),
         card("g2", "Kim", 21, "Says she isn't in the group and asks you to add her", group = "Game testing group"),
     ))
