@@ -505,9 +505,14 @@ class PlansPlacesScreensTest {
     }
 
     /**
-     * Works by hand, Gifts: a tap on a card's row opens the occasion's sheet; × takes an idea off and the field adds one; To a day… unfolds its
-     * day chips (48 dp) and one makes the task, Undo takes it back; Gift sorted marks it; + Add → A birthday adds one, and
-     * Remove in its sheet takes off one added by mistake (week 6 A12: never one the page started with).
+     * Works by hand, Gifts: a tap on a card's row opens the occasion's sheet; the field adds an idea and × takes one off;
+     * To a day… unfolds its day chips (48 dp) and one makes the task, Undo takes it back; Gift sorted marks it and Not
+     * sorted yet takes it back; + Add → A birthday adds one, and Remove in its sheet takes off one added by mistake
+     * (week 6 A12: never one the page started with).
+     * Walk-through week 9, A6 (g19 5): the one by-hand shot swapped Alex's first idea for a bike helmet, marked him sorted
+     * and added Jordan at once. Now one change a shot: `cover-dark-gifts-by-hand` (the bike helmet added beside his
+     * ideas), the helmet is taken off again with ×, `cover-dark-gifts-by-hand-sorted` (Gift sorted alone), sorted goes
+     * back, `cover-dark-gifts-by-hand-added` (Jordan's birthday alone). Each fails on any other change.
      */
     private fun giftsByHand(core: MekaCore) {
         val name = "gifts-by-hand"
@@ -515,19 +520,48 @@ class PlansPlacesScreensTest {
         assertTouchTargets(name)
         val row = core.giftsView.value.rows.first { it.ideas.isNotEmpty() }
         fun cur() = core.giftsView.value.rows.firstOrNull { it.id == row.id }
-        val idea = row.ideas.firstOrNull() ?: fail("$name: ${row.title} has no ideas")
-        val removeIdea = hasContentDescription("Remove the idea ${idea.text}")
+        val occasionSheet = hasAnyAncestor(hasTestTag(GIFTS_OCCASION_SHEET_TAG))
+        // What the page started with, by occasion, so each shot can be checked to differ by its one change only.
+        data class Seen(val ideas: List<String>, val sorted: Boolean)
+        fun seen() = core.giftsView.value.rows.associate { it.id to Seen(it.ideas.map { i -> i.text }, it.sorted) }
+        val opening = seen()
+        fun assertOnly(what: String, expected: (String, Seen?, Seen) -> Boolean) {
+            val now = seen()
+            val gone = opening.keys - now.keys
+            if (gone.isNotEmpty()) fail("$name, $what: the hand took off ${gone.size} occasion(s) the page started with")
+            val diff = now.filter { (id, s) -> opening[id] != s }
+            if (diff.size != 1) fail("$name, $what: the shot carries ${diff.size} changed occasions, not one")
+            val (id, s) = diff.entries.single()
+            if (!expected(id, opening[id], s)) fail("$name, $what: the change isn't the one the shot is for: ${opening[id]} → $s")
+        }
+        fun openRow(title: String, sign: SemanticsMatcher) {
+            tap(p, name, title, hasText(title) and !occasionSheet)
+            until { shows(sign) }
+            if (!shows(sign)) fail("$name: tapping $title didn't open its sheet")
+        }
+        fun closeSheet() {
+            tap(p, name, "the sheet's Close", hasText("Close") and occasionSheet)
+            until { !shows(hasTestTag(GIFTS_OCCASION_SHEET_TAG)) }
+        }
+        val first = row.ideas.firstOrNull() ?: fail("$name: ${row.title} has no ideas")
         // The page shape (slice 3): the occasion's row on a card opens its sheet.
-        tap(p, name, row.title, hasText(row.title))
-        until { shows(removeIdea) }
-        if (!shows(removeIdea)) fail("$name: tapping ${row.title} didn't open its sheet with its ideas")
+        openRow(row.title, hasContentDescription("Remove the idea ${first.text}"))
         assertTouchTargets(name)
-        tap(p, name, "×", removeIdea)
-        until { cur()?.ideas?.none { it.id == idea.id } == true }
-        if (cur()?.ideas?.any { it.id == idea.id } != false) fail("$name: × left the idea \"${idea.text}\"")
+        // Shot 1: a bike helmet joins his ideas; the ones he had stay.
         type(p, name, GiftRules.IDEA_HINT, "A bike helmet")
         until { cur()?.ideas?.any { it.text == "A bike helmet" } == true }
         if (cur()?.ideas?.none { it.text == "A bike helmet" } != false) fail("$name: Done on the idea field added nothing")
+        closeSheet()
+        assertOnly("the idea's shot") { id, was, s -> id == row.id && was != null && s.sorted == was.sorted && s.ideas == was.ideas + "A bike helmet" }
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-gifts-by-hand")
+        // × takes the helmet off again (an idea added by mistake, never one he had), so the next shot is sorted alone.
+        val helmet = cur()?.ideas?.firstOrNull { it.text == "A bike helmet" } ?: fail("$name: the helmet isn't on ${row.title}")
+        val removeHelmet = hasContentDescription("Remove the idea ${helmet.text}")
+        openRow(row.title, removeHelmet)
+        tap(p, name, "×", removeHelmet)
+        until { cur()?.ideas?.none { it.id == helmet.id } == true }
+        if (cur()?.ideas?.any { it.id == helmet.id } != false) fail("$name: × left the idea \"${helmet.text}\"")
+        if (cur()?.ideas?.map { it.text } != opening[row.id]?.ideas) fail("$name: × changed ideas other than the helmet")
         val date = row.day ?: fail("$name: ${row.title} has no day for To a day…")
         val day = core.dateFeedDays(date).firstOrNull() ?: fail("$name: no day chips up to ${row.title}")
         val chip = hasContentDescription("${day.spoken}: ${row.title}")
@@ -542,17 +576,23 @@ class PlansPlacesScreensTest {
         tap(p, name, "Undo", undo)
         until { !shows(undo) }
         if (shows(undo)) fail("$name: Undo stayed after taking the task back")
+        // Shot 2: Gift sorted, alone.
         tap(p, name, "Gift sorted", hasText("Gift sorted"))
         until { cur()?.sorted == true }
         if (cur()?.sorted != true) fail("$name: Gift sorted didn't mark ${row.title}")
         reach(p, name, hasText("Not sorted yet"), "Not sorted yet after Gift sorted")
-        val occasionSheet = hasAnyAncestor(hasTestTag(GIFTS_OCCASION_SHEET_TAG))
-        tap(p, name, "the sheet's Close", hasText("Close") and occasionSheet)
-        until { !shows(hasTestTag(GIFTS_OCCASION_SHEET_TAG)) }
+        closeSheet()
+        assertOnly("the sorted shot") { id, was, s -> id == row.id && was != null && s.sorted && s.ideas == was.ideas }
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-gifts-by-hand-sorted")
+        // Not sorted yet takes it back, so the last shot is the added birthday alone.
+        openRow(row.title, hasText("Not sorted yet") and occasionSheet)
+        tap(p, name, "Not sorted yet", hasText("Not sorted yet") and occasionSheet)
+        until { cur()?.sorted == false }
+        if (cur()?.sorted != false) fail("$name: Not sorted yet didn't take ${row.title} back")
+        closeSheet()
+        if (seen() != opening) fail("$name: the page isn't back to how it opened before + Add")
         // Week 6 A12: Remove is tried on a birthday the hand added by mistake, not on the one the page started with, and
-        // the hand's last line is a birthday it keeps, so the shot after the hand says "Added …" and gains a row instead
-        // of being the many state minus that birthday.
-        val startedWith = core.giftsView.value.rows.map { it.id }.toSet()
+        // the hand's last line is a birthday it keeps, so the shot after the hand says "Added …" and gains a row.
         fun addByHand(line: String, who: String) {
             val label = GiftsPageRules.ADD_CHOICES.first { it.key == GiftsPageRules.ADD_BIRTHDAY }.label
             tap(p, name, "+ Add", hasContentDescription("Add"))
@@ -570,10 +610,16 @@ class PlansPlacesScreensTest {
         until { core.giftsView.value.rows.none { it.id == mistake.id } }
         if (core.giftsView.value.rows.any { it.id == mistake.id }) fail("$name: Remove left ${mistake.title}")
         until { !shows(hasTestTag(GIFTS_OCCASION_SHEET_TAG)) }
+        // Shot 3: Jordan's birthday added, alone.
         addByHand("Jordan's birthday 12 Nov", "Jordan")
-        val lost = startedWith - core.giftsView.value.rows.map { it.id }.toSet()
+        val now = seen()
+        val lost = opening.keys - now.keys
         if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} occasion(s) the page started with; the shot would read as a swap")
+        val added = core.giftsView.value.rows.filter { it.id !in opening.keys }.map { it.title }
+        if (added.size != 1 || !added.single().contains("Jordan")) fail("$name, the added shot: added $added, not Jordan's birthday alone")
+        if (opening.any { (id, s) -> now[id] != s }) fail("$name, the added shot: an occasion the page started with changed too")
         reach(p, name, hasText("Jordan", substring = true), "the added birthday on the page")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-gifts-by-hand-added")
     }
 
     /**
@@ -810,8 +856,8 @@ class PlansPlacesScreensTest {
     }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun giftsByHand() {
+        // Walk-through A15 then week 9 A6: the hand takes its own three shots, one change each.
         giftsByHand(shoot(Place.GIFTS, "cover-dark-gifts-by-hand", Fill.MANY))
-        ScreenShots.reshootAfterHand(compose, Place.GIFTS.area, "cover-dark-gifts-by-hand") // walk-through A15
     }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun binsByHand() {
