@@ -117,15 +117,19 @@ object EmergencyPageRules {
 
     private fun count(view: EmergencyView, s: EmergencySection): Int = group(view, s.key)?.rows?.size ?: 0
 
-    private fun tile(n: Int, one: String, many: String, none: String): PageTile =
-        if (n == 0) PageTile("None", none, false) else PageTile("$n", if (n == 1) one else many, false)
+    /**
+     * A count, or with nothing to count a tile that reads as one sentence (week 9, A8: "None / accounts yet" and
+     * "None / placed yet" had no subject): "No one / to call yet", "Nothing / placed yet", "No / key accounts yet".
+     */
+    private fun tile(n: Int, one: String, many: String, none: PageTile): PageTile =
+        if (n == 0) none else PageTile("$n", if (n == 1) one else many, false)
 
     fun page(view: EmergencyView): LifePageView {
         if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val tiles = listOf(
-            tile(count(view, EmergencySection.CALL), "to call", "to call", "to call yet"),
-            tile(count(view, EmergencySection.DOCUMENTS), "thing placed", "things placed", "placed yet"),
-            tile(count(view, EmergencySection.ACCOUNTS), "key account", "key accounts", "accounts yet"),
+            tile(count(view, EmergencySection.CALL), "to call", "to call", PageTile("No one", "to call yet", false)),
+            tile(count(view, EmergencySection.DOCUMENTS), "thing placed", "things placed", PageTile("Nothing", "placed yet", false)),
+            tile(count(view, EmergencySection.ACCOUNTS), "key account", "key accounts", LifePageRules.none("key accounts yet")),
         )
         val cards = EmergencySection.entries.map { s ->
             LifePageRules.card(s.key, s.label, allRows(view, s.key), empty = empty(s))

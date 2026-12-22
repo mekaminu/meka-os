@@ -351,7 +351,7 @@ class KeptPlacesScreensTest {
                     // three cards naming "+ Add".
                     ScreenShots.assertShows(compose, name, EmergencyPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
-                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "accounts yet", "Who to call", "Key accounts").forEach { w ->
+                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "key accounts yet", "Who to call", "Key accounts").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank emergency card, beside \"${EmergencyPageRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("Nothing here yet") }
@@ -400,7 +400,7 @@ class KeptPlacesScreensTest {
                     // "+ Add", no stored-only note.
                     ScreenShots.assertShows(compose, name, FactsPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
-                    listOf("Nothing yet", "+ Add puts", "Your facts", "facts yet", "for Obi yet", "Stored in your own Navilife data only").forEach { w ->
+                    listOf("Nothing yet", "+ Add puts", "Your facts", "facts yet", "facts Obi can use", "Stored in your own Navilife data only").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank facts page, beside \"${FactsPageRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("Nothing here yet") }

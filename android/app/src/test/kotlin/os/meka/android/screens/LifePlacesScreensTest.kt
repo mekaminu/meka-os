@@ -273,7 +273,7 @@ class LifePlacesScreensTest {
                     // Favourites card naming "+ Add", no "to start".
                     ScreenShots.assertShows(compose, name, MealsPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
-                    listOf("to start", "once you have a favourite", "Tap + Add", "to add to shopping", "dinners planned", MealsPageRules.WEEK, MealsPageRules.FAVOURITES).forEach { w ->
+                    listOf("to start", "once you have a favourite", "Tap + Add", "to add to shopping", "dinners planned", MealsPageRules.NONE_PLANNED, MealsPageRules.WEEK, MealsPageRules.FAVOURITES).forEach { w ->
                         if (drawn.any { it == w || (w.length > 10 && it.contains(w)) }) fail("$name: \"$w\" on a blank Dinners page, beside \"${MealsPageRules.EMPTY_SUMMARY}\"")
                     }
                     val said = drawn.count { it.contains("No favourite dinners yet") }

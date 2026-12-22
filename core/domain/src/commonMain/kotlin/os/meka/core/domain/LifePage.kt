@@ -144,7 +144,7 @@ object LifePageRules {
     fun rowDay(r: PageRow): PageInk = if (r.lit) PageInk.STRONG else PageInk.QUIET
 
     /** The first words "None" reads with as a sentence ("None to book", "None booked yet"); before a noun it's "No". */
-    private val NONE_READS_WITH = setOf("to", "booked", "done", "on", "up", "kept", "promised", "for", "due", "needed", "yet", "weekly", "coming", "placed", "finished", "waiting", "overdue", "joined")
+    private val NONE_READS_WITH = setOf("to", "booked", "done", "on", "up", "kept", "promised", "for", "due", "needed", "yet", "weekly", "coming", "placed", "finished", "waiting", "overdue", "joined", "planned")
 
     /**
      * A tile with nothing to count that reads as one sentence (walk-through A16): "None to book", but "No favourites",

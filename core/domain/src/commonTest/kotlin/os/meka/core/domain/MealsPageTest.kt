@@ -136,7 +136,15 @@ class MealsPageTest {
     @Test
     fun noLineUnderTheHeaderSaysTheTileAgain() {
         assertNull(MealsPageRules.headerLine(view()))
-        // Nothing planned yet: the tile says "No dinners planned" and each day's row "Tap to pick a dinner".
+        // Nothing planned yet: the tile says "None planned this week" and each day's row "Tap to pick a dinner".
         assertNull(MealsPageRules.headerLine(view(plan = emptyMap())))
+    }
+
+    /** Week 9, A8 (g20 2): "No / dinners planned" read as a yes-or-no answer over its label. */
+    @Test
+    fun noDinnerPlannedReadsAsOneSentence() {
+        val t = MealsPageRules.page(view(plan = emptyMap())).tiles.first()
+        assertEquals("None planned this week", "${t.number} ${t.label}")
+        assertTrue(LifePageRules.readsWhole(t))
     }
 }

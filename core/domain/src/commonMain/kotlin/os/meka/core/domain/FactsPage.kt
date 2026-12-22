@@ -100,8 +100,12 @@ object FactsPageRules {
     fun allRows(view: FactsView, cardKey: String): List<PageRow> =
         view.groups.firstOrNull { it.group == cardKey }?.rows?.map(::pageRow).orEmpty()
 
+    /**
+     * A count, or with nothing to count a tile that reads as one sentence, its noun first (week 9, A8: "None / kept from
+     * AI" and "None / for Obi yet" said none of what): "No / facts kept from AI", "No / facts Obi can use".
+     */
     private fun tile(n: Int, one: String, many: String, none: String): PageTile =
-        if (n == 0) PageTile("None", none, false) else PageTile("$n", if (n == 1) one else many, false)
+        if (n == 0) LifePageRules.none(none) else PageTile("$n", if (n == 1) one else many, false)
 
     fun page(view: FactsView): LifePageView {
         if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
@@ -109,8 +113,8 @@ object FactsPageRules {
         val kept = rows.count { it.keptFromAi }
         val tiles = listOf(
             tile(rows.size, "fact", "facts", "facts yet"),
-            tile(rows.size - kept, "Obi can use", "Obi can use", "for Obi yet"),
-            tile(kept, "kept from AI", "kept from AI", "kept from AI"),
+            tile(rows.size - kept, "Obi can use", "Obi can use", "facts Obi can use"),
+            tile(kept, "kept from AI", "kept from AI", "facts kept from AI"),
         )
         val cards =
             if (view.groups.isEmpty()) listOf(LifePageRules.card(ALL, ALL_TITLE, emptyList(), empty = EMPTY_CARD))

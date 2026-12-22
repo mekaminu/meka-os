@@ -75,7 +75,7 @@ class FactsPageTest {
         assertFalse(FactsPageRules.blank(one))
         assertEquals(one.summary, FactsPageRules.summary(one))
         val tiles = FactsPageRules.page(one).tiles
-        assertEquals(listOf("1", "1", "None"), tiles.map { it.number })
+        assertEquals(listOf("1", "1", "No"), tiles.map { it.number })
         assertTrue(tiles.none { it.number == "—" || it.number == "-" })
     }
 
@@ -174,5 +174,15 @@ class FactsPageTest {
         assertNull(FactsPageRules.headerLine(v))
         // A blank page says its one line in its raised card, not under the header.
         assertNull(FactsPageRules.headerLine(FactsView.EMPTY))
+    }
+
+    /** Week 9, A8 (g20 2): "None / kept from AI" said none of what; an empty tile names its facts. */
+    @Test
+    fun aTileWithNothingToCountNamesItsFacts() {
+        val open = FactsPageRules.page(FactRules.view(some.take(2)))
+        assertEquals(listOf("2 facts", "2 Obi can use", "No facts kept from AI"), open.tiles.map { "${it.number} ${it.label}" })
+        val allKept = FactsPageRules.page(FactRules.view(listOf(fact("Broadband", "Oakfield Fibre", aiOff = true))))
+        assertEquals("No facts Obi can use", allKept.tiles[1].let { "${it.number} ${it.label}" })
+        (open.tiles + allKept.tiles).forEach { t -> assertTrue(LifePageRules.readsWhole(t), "${t.number} / ${t.label}") }
     }
 }

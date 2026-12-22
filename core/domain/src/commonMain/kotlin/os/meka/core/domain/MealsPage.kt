@@ -100,6 +100,12 @@ object MealsPageRules {
         else -> emptyList()
     }
 
+    /**
+     * The first tile with no dinner planned: "None / planned this week" (week 9, A8: "No / dinners planned" read as a
+     * yes-or-no answer over its label).
+     */
+    const val NONE_PLANNED = "planned this week"
+
     /** The page; a blank one (no favourites) has no tiles and no cards: the header's one line and button say it all. */
     fun page(view: MealPlanView): LifePageView {
         if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
@@ -107,7 +113,7 @@ object MealsPageRules {
         val toAdd = view.toAdd.size
         val favs = view.favourites.size
         val tiles = listOf(
-            if (planned > 0) PageTile("$planned of ${MealRules.WEEK_DAYS}", if (planned == 1) "dinner planned" else "dinners planned", false) else LifePageRules.none("dinners planned"),
+            if (planned > 0) PageTile("$planned of ${MealRules.WEEK_DAYS}", if (planned == 1) "dinner planned" else "dinners planned", false) else LifePageRules.none(NONE_PLANNED),
             PageTile(if (toAdd > 0) "$toAdd" else "None", "to add to shopping", toAdd > 0),
             if (favs > 0) PageTile("$favs", if (favs == 1) "favourite" else "favourites", false) else LifePageRules.none("favourites"),
         )

@@ -53,7 +53,7 @@ class EmergencyPageTest {
         assertFalse(EmergencyPageRules.blank(one))
         assertEquals(one.summary, EmergencyPageRules.summary(one))
         val p = EmergencyPageRules.page(one)
-        assertEquals(listOf("1", "None", "None"), p.tiles.map { it.number })
+        assertEquals(listOf("1", "Nothing", "No"), p.tiles.map { it.number })
         assertEquals(3, p.cards.size)
         assertTrue(p.cards.drop(1).all { it.rows.isEmpty() && it.empty!!.contains("+ Add") })
         assertTrue(p.tiles.none { it.number == "—" || it.number == "-" })
@@ -165,5 +165,15 @@ class EmergencyPageTest {
         assertNull(EmergencyPageRules.headerLine(EmergencyRules.view(some)))
         assertEquals(EmergencyRules.SHARED_SUMMARY, EmergencyPageRules.headerLine(EmergencyRules.view(some, viewer = "partner")))
         assertNull(EmergencyPageRules.headerLine(EmergencyView.EMPTY))
+    }
+
+    /** Week 9, A8 (g20 2): "None / accounts yet" and "None / placed yet" had no subject; each empty tile reads whole. */
+    @Test
+    fun aTileWithNothingToCountReadsAsOneSentence() {
+        val p = EmergencyPageRules.page(EmergencyRules.view(listOf(entry(EmergencySection.CALL, "GP", "Dr Patel, 01632 123456"))))
+        assertEquals(listOf("1 to call", "Nothing placed yet", "No key accounts yet"), p.tiles.map { "${it.number} ${it.label}" })
+        val onlyAccounts = EmergencyPageRules.page(EmergencyRules.view(listOf(entry(EmergencySection.ACCOUNTS, "Home insurance"))))
+        assertEquals("No one to call yet", onlyAccounts.tiles.first().let { "${it.number} ${it.label}" })
+        (p.tiles + onlyAccounts.tiles).forEach { t -> assertTrue(LifePageRules.readsWhole(t), "${t.number} / ${t.label}") }
     }
 }
