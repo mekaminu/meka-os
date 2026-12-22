@@ -10,8 +10,8 @@ import SwiftUI
 /// week before. Only Ints, an Int64 and a Bool cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; the chooser and the ⓘ unfold on the expand spring; a
-/// row opens and closes with a cross-fade and slide from the trailing edge; the summary and the line after an action
-/// cross-fade; a chip's fill blends as it is chosen (tick haptic); Booked gives a light haptic. Reduce Motion:
+/// row opens and closes with a cross-fade and slide from the trailing edge; the line after an action
+/// cross-fades; a chip's fill blends as it is chosen (tick haptic); Booked gives a light haptic. Reduce Motion:
 /// cross-fades.
 ///
 /// Found and fixing, week 8, A15 (`DateNightGold`, as the Fold's): + Add is the page's one gold thing and Booked a night's;
@@ -54,12 +54,9 @@ struct DateNightSheet: View {
                             }
                             .transition(.opacity)
                         }
-                    } else {
-                        Text(v.summaryShown).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                     }
+                    // Walk-through 2026-12-20 A9 (g21 7): no summary while on; the third tile says the evening, the
+                    // first tile and Coming up when the next one is (DateNightPageRules.EVENING_ROW).
                     if !choosing, let said = model.dateNightSaid {
                         Text(said).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                             .contentTransition(.opacity)

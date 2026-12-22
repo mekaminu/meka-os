@@ -271,7 +271,10 @@ class KeptPlacesScreensTest {
                 }
                 // Week 8, A15 ([DateNightGold]): + Add is the page's one gold thing.
                 assertGold(name, null, inInk = listOf(hasText("Close")))
-                ScreenShots.assertShows(compose, name, v.summaryShown)
+                // Week 9 A9 (g21 7): no summary under the title; "every other Friday" is said once, by the third tile.
+                if (ScreenShots.texts(compose).any { it.contains(v.summaryShown) }) fail("$name: the summary \"${v.summaryShown}\" is back over the tiles")
+                val everyOther = ScreenShots.texts(compose).count { it.contains("every other ", ignoreCase = true) }
+                if (everyOther != 1) fail("$name: \"every other …\" drawn $everyOther times")
                 // The page shape (slice 11): the three numbers, and Coming up's first row.
                 if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)

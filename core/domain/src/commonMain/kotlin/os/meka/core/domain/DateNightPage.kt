@@ -114,14 +114,23 @@ object DateNightPageRules {
         if (!view.on) PageTile("Not set", "the evening", false)
         else PageTile(LocalClock.formatMinute(view.startMin), weekdayLine(view).replaceFirstChar { it.lowercase() }, false)
 
-    private fun eveningRow(view: DateNightView): PageRow =
-        PageRow(EVENING_KEY, weekdayLine(view), "From ${LocalClock.formatMinute(view.startMin)} · kept clear", CHANGE, false)
+    /**
+     * Walk-through 2026-12-20 A9 (g21 7): "every other Friday · 19:00" was said three times on one page, by the summary
+     * under the title ("Every other Friday from 19:00 · next Fri 23 Oct"), the third tile ("19:00 / every other Friday")
+     * and this row ("Every other Friday · From 19:00 · kept clear"). The tile now says it alone: the apps draw no
+     * summary while date night is on (the first tile and Coming up's first row already say when the next one is), and
+     * this row says what it changes, [EVENING_ROW] over [EVENING_ROW_LINE], not the evening again.
+     */
+    const val EVENING_ROW = "Weekday and time"
+    const val EVENING_ROW_LINE = "Pick again or turn off"
+
+    private fun eveningRow(): PageRow = PageRow(EVENING_KEY, EVENING_ROW, EVENING_ROW_LINE, CHANGE, false)
 
     fun page(view: DateNightView, today: Long): LifePageView {
         if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, addChoices(view))
         val cards = buildList {
             add(LifePageRules.card(COMING_UP, COMING_UP, nightRows(view, today), empty = COMING_EMPTY))
-            if (view.on) add(LifePageRules.settings(EVENING, EVENING, listOf(eveningRow(view))))
+            if (view.on) add(LifePageRules.settings(EVENING, EVENING, listOf(eveningRow())))
         }
         return LifePageView(TITLE, INFO, listOf(nextTile(view, today), bookedTile(view), timeTile(view)), cards, ADD_TITLE, addChoices(view))
     }

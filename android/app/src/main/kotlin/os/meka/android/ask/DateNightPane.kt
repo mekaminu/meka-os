@@ -69,9 +69,9 @@ const val DATE_NIGHT_EVENING_SHEET_TAG = "date-night-evening-sheet"
  * Turn off). A night's row opens its sheet: the gold Mark as booked (or Mark as not booked) and Skip this one / Keep it. The
  * planner and Gym bookings keep each night's evening clear; Needs you asks a week before. Navilife books nothing.
  *
- * Motion: the title travels in from Ask's tile (shared title); the header, summary, tiles and cards appear in turn;
+ * Motion: the title travels in from Ask's tile (shared title); the header, tiles and cards appear in turn;
  * cards move with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring
- * (LifePageParts); the summary and the line after an action cross-fade; a chip's colour blends as it is chosen (tick
+ * (LifePageParts); the line after an action cross-fades; a chip's colour blends as it is chosen (tick
  * haptic); the Starts row and Turn off unfold once it is on (expand spring); Booked gives a light haptic, the rest a
  * tick. Reduced motion: cross-fades.
  *
@@ -123,11 +123,9 @@ fun DateNightPane(core: MekaCore, onClose: () -> Unit) {
                         LifeEmptyCard(DateNightPageRules.EMPTY_LINE, DateNightPageRules.ADD_FIRST) {
                             haptics.tick(); said = null; eveningOpen = true
                         }
-                    } else {
-                        Crossfade(v.summaryShown, animationSpec = MekaMotion.appear(reduced), label = "date-night-summary") { s ->
-                            Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
-                        }
                     }
+                    // Walk-through 2026-12-20 A9 (g21 7): no summary while on; the third tile says the evening, the
+                    // first tile and Coming up when the next one is (DateNightPageRules.EVENING_ROW).
                     val line = if (eveningOpen || rowKey != null) null else said
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "date-night-said") { l ->
                         l?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }

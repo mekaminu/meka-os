@@ -93,10 +93,21 @@ class DateNightPageTest {
         val p = DateNightPageRules.page(view(), today)
         val row = p.cards.first { it.key == DateNightPageRules.EVENING }.rows.single()
         assertEquals(DateNightPageRules.EVENING_KEY, row.key)
-        assertEquals("Every other Friday", row.name)
+        assertEquals(DateNightPageRules.EVENING_ROW, row.name)
+        assertEquals(DateNightPageRules.EVENING_ROW_LINE, row.line)
         assertEquals(DateNightPageRules.CHANGE, row.whenText)
         assertEquals("Every other Friday from 19:00 · change it", p.addChoices.single().hint)
         assertNull(DateNightPageRules.night(view(), row.key))
+    }
+
+    @Test
+    fun theWeekdayAndTimeAreSaidOnceOnThePage() {
+        // Walk-through 2026-12-20 A9 (g21 7): the summary, the third tile and the evening's row each said
+        // "every other Friday · 19:00". The apps draw no summary while on; the tile says it, the row says what it changes.
+        val p = DateNightPageRules.page(view(), today)
+        val words = p.tiles.map { "${it.number} ${it.label}" } + p.cards.flatMap { c -> c.rows.map { "${it.name} ${it.line} ${it.whenText}" } }
+        assertEquals(1, words.count { it.contains("every other Friday", ignoreCase = true) })
+        assertEquals(1, words.count { it.startsWith("19:00") })
     }
 
     @Test
