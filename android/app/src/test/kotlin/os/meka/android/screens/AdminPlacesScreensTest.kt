@@ -56,6 +56,7 @@ import os.meka.core.domain.AppointmentRules
 import os.meka.core.domain.AppointmentsPageRules
 import os.meka.core.domain.BoardFeedRules
 import os.meka.core.domain.KidChoreRules
+import os.meka.core.domain.KidFeeRow
 import os.meka.core.domain.KidSize
 import os.meka.core.domain.KidsGold
 import os.meka.core.domain.KidsPageRules
@@ -555,6 +556,12 @@ class AdminPlacesScreensTest {
      * takes off a fee added by mistake (week 6 A12: never one the page started with); Sam's chores row opens his chores and pocket money: a day dot ticks (drawn 36 dp, round), Paid
      * notes the week and Undo takes it back, Remove and Undo, the chore field adds one, the pocket money field keeps a
      * new amount.
+     * Walk-through week 9, A6 (g19 8): the one shot after the hand carried Alex's shoes, Tennis, Sam's ticked chore, Feed
+     * the cat and £5 going to £6 a week at once, so the £6 read as a change nothing on screen had made. Now one change a
+     * shot, each read off the page's rows: `cover-dark-kids-by-hand` (Alex's shoes alone, then put back),
+     * `cover-dark-kids-by-hand-fee` (Tennis added alone, then removed), `cover-dark-kids-by-hand-chore` (today's tick on
+     * Sam's chore alone, then unticked; Feed the cat is added and removed with no shot) and `cover-dark-kids-by-hand-pocket`
+     * (Sam's pocket money £5 → £6 alone). Each fails if the page carries any other change.
      */
     private fun kidsByHand(core: MekaCore) {
         val name = "kids-by-hand"
@@ -567,6 +574,21 @@ class AdminPlacesScreensTest {
         fun closeSheet() {
             tap(p, name, "the sheet's Close", hasText("Close") and sheet)
             until { !shows(hasTestTag(KIDS_ROW_SHEET_TAG)) }
+        }
+        // What the page's cards show, row by row, so each shot can be checked to differ by its one change only.
+        fun seen() = core.kidsPage().cards.flatMap { it.rows }.associate { it.key to listOf(it.name, it.line, it.whenText) }
+        val opening = seen()
+        fun assertOnly(what: String, ok: (key: String, row: List<String>) -> Boolean) {
+            val now = seen()
+            val gone = opening.keys - now.keys
+            if (gone.isNotEmpty()) fail("$name, $what: the page lost $gone")
+            val diff = now.filter { (k, r) -> opening[k] != r }
+            if (diff.isEmpty()) fail("$name, $what: the page shows no change")
+            diff.forEach { (k, r) -> if (!ok(k, r)) fail("$name, $what: the shot also carries $k: ${opening[k]} → $r") }
+        }
+        fun assertBack(what: String) {
+            until { seen() == opening }
+            if (seen() != opening) fail("$name: the page isn't back to how it opened after $what: ${seen().filter { (k, r) -> opening[k] != r }}")
         }
         // Alex's card.
         tap(p, name, "Alex", hasText("Alex") and !sheet)
@@ -596,11 +618,22 @@ class AdminPlacesScreensTest {
         // Week 6 A12: the field test edits a size Alex already has (his shoes go up to a 1) rather than filling an empty
         // one, so his row on the page still names the sizes it started with; a third size pushed "Tops 6–7" off its end.
         val keptBefore = kid("Alex").sizes.count { it.value != null }
-        type(p, name, "Alex's ${shoes.label.lowercase()} size, for example ${shoes.hint}", "1", replace = true)
+        val shoeField = "Alex's ${shoes.label.lowercase()} size, for example ${shoes.hint}"
+        type(p, name, shoeField, "1", replace = true)
         until { shoesNow() == "1" }
         if (shoesNow() != "1") fail("$name: Done on Alex's ${shoes.label} field kept ${shoesNow()}")
         if (kid("Alex").sizes.count { it.value != null } != keptBefore) fail("$name: editing a size changed how many Alex has kept")
         closeSheet()
+        // Shot 1: Alex's shoes alone.
+        assertOnly("the sizes shot") { k, _ -> k == KidsPageRules.kidKey("Alex") }
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-kids-by-hand")
+        // His shoes go back to 13, so the next shot is the fee alone.
+        tap(p, name, "Alex", hasText("Alex") and !sheet)
+        until { shows(hasContentDescription("Alex's sizes: ${kid("Alex").fitButton}")) }
+        type(p, name, shoeField, "13", replace = true)
+        until { shoesNow() == "13" }
+        closeSheet()
+        assertBack("Alex's shoes went back to 13")
         // A club fee's sheet.
         val fee = kid("Alex").fees.firstOrNull() ?: fail("$name: no fee for Alex")
         fun feeNow() = kid("Alex").fees.firstOrNull { it.id == fee.id }
@@ -631,8 +664,7 @@ class AdminPlacesScreensTest {
         until { fees() > feesBefore }
         if (fees() <= feesBefore) fail("$name: + Add → $label added nothing")
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
-        // Week 6 A12: Remove is tried on a fee the hand added by mistake, not on Football, so the shot after the hand
-        // has Tennis beside Football ("Club fees 3") instead of in its place.
+        // Week 6 A12: Remove is tried on a fee the hand added by mistake, not on Football.
         val feesKept = core.kidsView.value.kids.flatMap { k -> k.fees.map { it.id } }.toSet()
         tap(p, name, "+ Add", hasContentDescription("Add"))
         until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
@@ -642,21 +674,35 @@ class AdminPlacesScreensTest {
         until { kid("Alex").fees.any { it.title.contains("Judo") } }
         val judo = kid("Alex").fees.firstOrNull { it.title.contains("Judo") } ?: fail("$name: + Add → $label added no Judo")
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
-        tap(p, name, judo.title, hasText(judo.title) and !sheet)
-        until { shows(hasContentDescription("Remove ${judo.title}") and sheet) }
-        tap(p, name, "Remove", hasContentDescription("Remove ${judo.title}") and sheet)
-        until { kid("Alex").fees.none { it.id == judo.id } }
-        if (kid("Alex").fees.any { it.id == judo.id }) fail("$name: Remove left ${judo.title}")
-        closeSheet()
+        fun removeFee(f: KidFeeRow) {
+            tap(p, name, f.title, hasText(f.title) and !sheet)
+            until { shows(hasContentDescription("Remove ${f.title}") and sheet) }
+            tap(p, name, "Remove", hasContentDescription("Remove ${f.title}") and sheet)
+            until { kid("Alex").fees.none { it.id == f.id } }
+            if (kid("Alex").fees.any { it.id == f.id }) fail("$name: Remove left ${f.title}")
+            closeSheet()
+        }
+        removeFee(judo)
         val feesLost = feesKept - core.kidsView.value.kids.flatMap { k -> k.fees.map { it.id } }.toSet()
         if (feesLost.isNotEmpty() || feeNow() == null) fail("$name: the hand took off a fee the page started with; the shot would read as a swap")
+        // Shot 2: Tennis added alone (its row, and any line naming it).
+        val tennis = kid("Alex").fees.firstOrNull { it.title.contains("Tennis") } ?: fail("$name: no Tennis on Alex's card")
+        assertOnly("the fee shot") { k, r -> k !in opening && r.any { it.contains("Tennis") } }
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-kids-by-hand-fee")
+        // Tennis comes off again, so the next shot is Sam's chore alone.
+        removeFee(tennis)
+        assertBack("Tennis was removed")
         // Sam's chores and pocket money.
-        val moneyRow = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.firstOrNull { it.name == "Sam" }
-            ?: fail("$name: no chores row for Sam")
-        tap(p, name, "Sam's chores", hasText("Sam") and ScreenShots.laidText(moneyRow.line) and !sheet)
+        fun openSam() {
+            val moneyRow = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.firstOrNull { it.name == "Sam" }
+                ?: fail("$name: no chores row for Sam")
+            tap(p, name, "Sam's chores", hasText("Sam") and ScreenShots.laidText(moneyRow.line) and !sheet)
+        }
+        openSam()
         val chore = kid("Sam").money.chores.firstOrNull() ?: fail("$name: no chore for Sam")
         fun choreNow() = kid("Sam").money.chores.firstOrNull { it.id == chore.id }
-        val today = chore.days.firstOrNull { it.today } ?: fail("$name: no today dot on ${chore.title}")
+        fun todayNow() = choreNow()?.days?.firstOrNull { it.today } ?: fail("$name: no today dot on ${chore.title}")
+        val today = todayNow()
         until { shows(hasContentDescription("${chore.title}, ${today.spoken}")) }
         assertTouchTargets(name)
         // Walk-through 2026-11-08 A13: a chore's day dots are drawn 36 dp on the cover (they were 32), round.
@@ -669,8 +715,8 @@ class AdminPlacesScreensTest {
             if (w < 35.5f || kotlin.math.abs(w - h) > 0.5f) fail("$name: a chore dot is ${w.toInt()} × ${h.toInt()} dp")
         }
         tap(p, name, today.letter, hasContentDescription("${chore.title}, ${today.spoken}"))
-        until { choreNow()?.days?.firstOrNull { it.today }?.done == true }
-        if (choreNow()?.days?.firstOrNull { it.today }?.done != true) fail("$name: today's dot didn't tick ${chore.title}")
+        until { todayNow().done }
+        if (!todayNow().done) fail("$name: today's dot didn't tick ${chore.title}")
         val pay = kid("Sam").money.payLabel ?: fail("$name: nothing to mark paid for Sam")
         val paidBefore = kid("Sam").money.paidLine
         tap(p, name, pay, hasContentDescription("$pay to Sam for this week"))
@@ -685,24 +731,46 @@ class AdminPlacesScreensTest {
         tap(p, name, "Undo", undo and sheet)
         until { choreNow() != null }
         if (choreNow() == null) fail("$name: Undo didn't bring ${chore.title} back")
+        closeSheet()
+        // Shot 3: today's tick alone, on Sam's row. Walk-through 2026-11-15 A10: the row adds up to the "to pay" beside
+        // it ("£5 + £1 for chores" by "£6 to pay"), never "£5 a week" by "£6 to pay".
+        val samMoney = KidsPageRules.moneyKey("Sam")
+        assertOnly("the chore shot") { k, _ -> k == samMoney }
+        fun assertSamAddsUp(what: String) {
+            val m = kid("Sam").money
+            val row = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.first { it.name == "Sam" }
+            if (m.earnedPence > 0 && !row.line.contains("${KidChoreRules.fmt(m.earnedPence)} for chores"))
+                fail("$name, $what: Sam's row says \"${row.line}\" beside \"${row.whenText}\"")
+            until { shows(ScreenShots.laidText(row.line) and !sheet) }
+            if (!shows(ScreenShots.laidText(row.line) and !sheet)) fail("$name, $what: Sam's row doesn't show \"${row.line}\"")
+        }
+        assertSamAddsUp("the chore shot")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-kids-by-hand-chore")
+        // Today's dot unticks; the chore field adds one and Remove takes it off again (one added by mistake), so the last
+        // shot is the pocket money alone.
+        openSam()
+        until { shows(hasContentDescription("${chore.title}, ${todayNow().spoken}")) }
+        tap(p, name, today.letter, hasContentDescription("${chore.title}, ${todayNow().spoken}"))
+        until { !todayNow().done }
+        if (todayNow().done) fail("$name: a second tap on today's dot didn't untick ${chore.title}")
         fun chores() = core.kidsView.value.kids.flatMap { it.money.chores }
         type(p, name, KidChoreRules.CHORE_HINT, "Feed the cat")
         until { chores().any { it.title == "Feed the cat" } }
-        if (chores().none { it.title == "Feed the cat" }) fail("$name: Done on the chore field added nothing")
+        val cat = chores().firstOrNull { it.title == "Feed the cat" } ?: fail("$name: Done on the chore field added nothing")
+        tap(p, name, "Remove", hasContentDescription("Remove ${cat.title}"))
+        until { chores().none { it.id == cat.id } }
+        if (chores().any { it.id == cat.id }) fail("$name: Remove left ${cat.title}")
+        assertBack("today's dot was unticked and Feed the cat removed")
+        // Shot 4: Sam's pocket money £5 → £6 a week, alone.
         val pocket = kid("Sam").money.pocketValue
         type(p, name, KidChoreRules.POCKET_HINT, "£6", replace = true)
         until { kid("Sam").money.pocketValue != pocket }
         if (kid("Sam").money.pocketValue == pocket) fail("$name: the pocket money field kept $pocket")
         closeSheet()
         assertTouchTargets(name)
-        // Walk-through 2026-11-15 A10: Sam's row adds up to the "to pay" beside it ("£6 + £1 for chores" by "£7 to
-        // pay"), never "£6 a week" by "£7 to pay".
-        val m = kid("Sam").money
-        val after = core.kidsPage().cards.first { it.key == KidsPageRules.MONEY }.rows.first { it.name == "Sam" }
-        if (m.earnedPence > 0 && !after.line.contains("${KidChoreRules.fmt(m.earnedPence)} for chores"))
-            fail("$name: Sam's row says \"${after.line}\" beside \"${after.whenText}\"")
-        until { shows(ScreenShots.laidText(after.line) and !sheet) }
-        if (!shows(ScreenShots.laidText(after.line) and !sheet)) fail("$name: Sam's row doesn't show \"${after.line}\"")
+        assertOnly("the pocket money shot") { k, r -> k == samMoney && r.any { it.contains("£6") } }
+        assertSamAddsUp("the pocket money shot")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-kids-by-hand-pocket")
     }
 
     /**
@@ -795,8 +863,8 @@ class AdminPlacesScreensTest {
     }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun kidsByHand() {
+        // Walk-through A15 then week 9 A6: the hand takes its own four shots, one change each.
         kidsByHand(shoot(Place.KIDS, "cover-dark-kids-by-hand", Fill.MANY))
-        ScreenShots.reshootAfterHand(compose, Place.KIDS.area, "cover-dark-kids-by-hand") // walk-through A15
     }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun schoolByHand() {
