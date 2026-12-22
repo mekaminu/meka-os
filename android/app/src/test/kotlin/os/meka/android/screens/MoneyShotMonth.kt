@@ -139,6 +139,13 @@ internal object MoneyShotMonth {
     const val FORECAST_LEFT_PENCE = 211_000L
 
     /**
+     * Where What if I save's slider starts on this month, half the average month (£1,050), and so the amount in Ask Obi's
+     * first Try chip. Found and fixing week 9, A6 (g03 11): the bar's mic shot opened on its own statement and offered
+     * "What if I save £1,100 …" beside the Ask Obi shots' £1,050; every chat shot now opens on this month.
+     */
+    const val SAVE_START_PENCE = 105_000L
+
+    /**
      * Walk-through 2026-12-06 A5 (g2b 1): Obi's money check said "2 ideas" on Plan's shots, "Nothing to look at just now"
      * on the plan-forecast and plan-challenges shots (their own statement, with nothing over usual) and "£300 a year from
      * 1 of 3 ideas" on the plan-layout shots (nine more coffees), all beside Spending's "Groceries over usual". Every Plan

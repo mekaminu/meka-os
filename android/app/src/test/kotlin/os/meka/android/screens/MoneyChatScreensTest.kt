@@ -186,6 +186,14 @@ class MoneyChatScreensTest {
         assertEquals(false, c.getOrNull(AskBarCut), "the Ask Obi bar's \"$shown\" is cut")
     }
 
+    /** The first Try chip's what-if is at the shared month's slider start, as on Plan's save card and every chat shot. */
+    private fun assertTryChipOnShotMonth(shot: String) {
+        val chip = compose.onNodeWithTag("money-chat-try-0", useUnmergedTree = true).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
+        val amount = os.meka.core.domain.MoneyRules.fmt(MoneyShotMonth.SAVE_START_PENCE)
+        assertTrue(chip.replace('\u00A0', ' ').contains("What if I save $amount a month"), "$shot: the Try chip isn't the shared month's $amount: $chip")
+    }
+
     private fun pick(tab: MoneyTab) {
         compose.onNodeWithContentDescription(MoneyTabs.spoken(tab, chosen = false), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         settle()
@@ -206,6 +214,7 @@ class MoneyChatScreensTest {
         assertTrue(shows("money-chat-sheet"), "the chat's sheet didn't open")
         assertTrue(showsText(MoneyChat.HELLO), "Obi's hello isn't in the chat")
         assertTrue(shows("money-chat-try-0"), "no Try questions")
+        assertTryChipOnShotMonth("cover-dark-ask-obi")
         assertFullSizeMic("money-chat-mic")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-ask-obi"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-ask-obi")
@@ -359,7 +368,9 @@ class MoneyChatScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theBarsMicOpensTheChatListening() {
         Shadows.shadowOf(ApplicationProvider.getApplicationContext<ShotApplication>()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-        val core = open()
+        // Found and fixing week 9, A6 (g03 11): this shot opened on the test's own statement, so its Try chip read
+        // "What if I save £1,100 …" beside the other Ask Obi shots' £1,050; it opens on the shared month like them.
+        val core = open(shotMonth = true)
         assertTrue(shows("money-ask-mic"), "no mic on the Ask Obi bar")
         assertFullSizeMic("money-ask-mic")
         tap("money-ask-mic")
@@ -369,6 +380,7 @@ class MoneyChatScreensTest {
         assertTrue(shows("money-chat-mic"), "no mic beside the chat's field")
         assertFullSizeMic("money-chat-mic")
         assertTrue(started(), "the mic neither listened nor said why it couldn't")
+        assertTryChipOnShotMonth("cover-dark-ask-obi-mic")
         assertTrue(compose.onAllNodes(hasContentDescription(MoneyChatSpoken.MIC_SPOKEN), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
             "the mic has no spoken name")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-ask-obi-mic"))

@@ -142,7 +142,7 @@ class MoneySaveScreensTest {
         pick(MoneyTab.PLAN)
         val start = core.moneyView.value.save?.startPence ?: fail("no save base on this month")
         // The slider starts at half his average month (£1,050 on the shared month), as on Plan's other shots.
-        assertEquals(105_000L, start, "the slider doesn't start where Plan's other shots do")
+        assertEquals(MoneyShotMonth.SAVE_START_PENCE, start, "the slider doesn't start where Plan's other shots do")
         scrollTo("money-save-card")
         assertTrue(showsText(MoneyRules.fmt(start * 6)), "six months of ${MoneyRules.fmt(start)} should total ${MoneyRules.fmt(start * 6)}")
         // Found and fixing week 5, A5: the total says it's what's saved, so it isn't read as the forecast's left over by
