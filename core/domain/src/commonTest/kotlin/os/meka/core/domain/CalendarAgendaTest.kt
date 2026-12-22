@@ -28,6 +28,25 @@ class CalendarAgendaTest {
         CalendarAgenda.build(tasks, events, now, cal)
 
     @Test
+    fun noCalendarBehindTheTabShowsOneCardWithTheWayIn() {
+        // Found and fixing week 9, A8 (g07 9): "Nothing in your calendars for the next 30 days" with no way in.
+        val none = build(tasks = listOf(task("milk", at(tue6, 18))))
+        assertTrue(none.noCalendar)
+        assertTrue(CalendarNoneRules.shows(none))
+        assertNull(none.summaryShown, "the card says it; the summary steps aside")
+        assertEquals("Connect a calendar", CalendarNoneRules.CONNECT)
+        assertTrue(CalendarNoneRules.LINE.startsWith(CalendarsPageRules.EMPTY_LINE))
+        // One event, or calendars that are all kept off the tab: no card, the summary as before.
+        val one = build(events = listOf(ev("dentist", at(tue6, 14), at(tue6, 15))))
+        assertTrue(!CalendarNoneRules.shows(one))
+        assertEquals(one.summary, one.summaryShown)
+        val offTab = CalendarAgenda.build(emptyList(), emptyList(), at(tue6, 10), cal, anyCalendar = true)
+        assertTrue(!CalendarNoneRules.shows(offTab))
+        // Still loading: nothing at all.
+        assertTrue(!CalendarNoneRules.shows(CalendarView.EMPTY))
+    }
+
+    @Test
     fun aNarrowHeadingShortensTodaysAndTomorrowsDateOnly() {
         // The quality gate's Agenda shots (2026-10-22): "Thursday 22 October" was cut beside the Work label.
         val v = build(events = listOf(ev("dentist", at(tue6 + 3, 9), at(tue6 + 3, 9, 30))))

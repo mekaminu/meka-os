@@ -45,6 +45,11 @@ struct CalendarWeekScreen: View {
                         .staggeredAppear(0)
                     keyRow(grid)
                         .staggeredAppear(1)
+                    // Found and fixing week 9, A8 (g07 9): no calendar behind the tab, so its card and the way in.
+                    if let v = model.calendar, CalendarNoneRules.shared.shows(view: v) {
+                        NoCalendarCard(palette: palette)
+                            .staggeredAppear(1)
+                    }
                     WeekGridPanel(grid: grid, palette: palette, today: today, onTask: { openTask = WeekTaskRef(id: $0) })
                         .id(grid.startEpochDay * 10 + Int64(count))
                         .transition(.opacity)

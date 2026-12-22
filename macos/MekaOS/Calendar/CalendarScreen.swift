@@ -95,8 +95,14 @@ struct CalendarScreen: View {
                 .staggeredAppear(0)
                 }
                 // Option B match: the Board has no "25 events in the next 30 days" line and no colour key.
-                if !model.calendarShowsBoard {
-                    Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                if !model.calendarShowsBoard, let summary = v.summaryShown {
+                    Text(summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .staggeredAppear(1)
+                }
+                // Found and fixing week 9, A8 (g07 9): no calendar behind the tab, so one card with the way in.
+                if !model.calendarShowsBoard, CalendarNoneRules.shared.shows(view: v) {
+                    NoCalendarCard(palette: palette)
+                        .padding(.top, MekaSpace.xxs)
                         .staggeredAppear(1)
                 }
                 EditLinesView(lines: model.editLines, palette: palette)
@@ -657,6 +663,20 @@ struct CalendarInfoButton: View {
             }
             .padding(MekaSpace.m)
             .frame(width: 340)
+        }
+    }
+}
+
+/// Found and fixing week 9, A8 (g07 9): the Calendar section with no calendar behind it said "Nothing in your calendars
+/// for the next 30 days" with no way in; one card says so and Connect a calendar opens Calendars, as on the Fold.
+struct NoCalendarCard: View {
+    @Environment(CoreModel.self) private var model
+    let palette: MekaPalette
+
+    var body: some View {
+        LifeEmptyCard(line: CalendarNoneRules.shared.LINE, button: CalendarNoneRules.shared.CONNECT, palette: palette) {
+            MekaHaptics.tick()
+            model.showCalendars = true
         }
     }
 }

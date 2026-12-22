@@ -15588,10 +15588,11 @@ class MekaCore(
             // Taps feel instant, slice 6: the agenda is kept until a task, an event, a mark, work or the minute changes.
             val tabEvents = marks.forCalendarTab(allEvents)
             val agendaWork = hoursOf(workState, todayEpochDay())
-            viewMemo.keep("Calendar agenda", listOf(all, tabEvents, marks.hidden, agendaWork, marks.clubChildren, minuteNow(), timeZone())) {
+            val anyCalendar = allEvents.isNotEmpty()
+            viewMemo.keep("Calendar agenda", listOf(all, tabEvents, marks.hidden, agendaWork, marks.clubChildren, minuteNow(), timeZone(), anyCalendar)) {
                 CalendarAgenda.build(
                     all, tabEvents, nowMs(), ZoneCalendar(timeZone), hidden = marks.hidden,
-                    work = agendaWork, children = marks.clubChildren,
+                    work = agendaWork, children = marks.clubChildren, anyCalendar = anyCalendar,
                 )
             }
         }

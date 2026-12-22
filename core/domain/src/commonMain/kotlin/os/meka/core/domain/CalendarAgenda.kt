@@ -114,7 +114,15 @@ data class CalendarView(
     val tones: Map<String, Int> = emptyMap(),
     /** The calendars on screen with their colours, for the key under the summary; empty when there's only one. */
     val legend: List<CalendarTone> = emptyList(),
+    /**
+     * No calendar is behind the tab at all (no event in the mirror, hidden or not): Week and Agenda show
+     * [CalendarNoneRules]' card with Connect a calendar instead of a bare "Nothing in your calendars" page.
+     */
+    val noCalendar: Boolean = false,
 ) {
+    /** The summary line under "Calendar", or null while the no-calendar card says it instead (said once, A9). */
+    val summaryShown: String? get() = summary.takeIf { !noCalendar }
+
     /** The colour of [event]'s calendar ([CalendarTones]): fixtures are [CalendarTones.FIXTURE], others 1–5. */
     fun toneOf(event: CalendarEvent): Int = if (event.isFixture) CalendarTones.FIXTURE else tones[CalendarRules.key(event)] ?: 1
 
@@ -199,6 +207,8 @@ object CalendarAgenda {
         work: WorkHours? = null,
         /** Whom Meka set for each club series ([EventMarks.clubChildren], [ClubChildRules]). */
         children: Map<String, String> = emptyMap(),
+        /** Any calendar in the mirror, including ones kept off the tab ([CalendarView.noCalendar] when false). */
+        anyCalendar: Boolean = events.isNotEmpty(),
     ): CalendarView {
         val today = calendar.epochDayOf(nowMs)
         val lastDay = today + days - 1
@@ -386,7 +396,7 @@ object CalendarAgenda {
 
         val tones = CalendarTones.assign(events)
         val legend = CalendarTones.legend(totalEvents, tones)
-        return CalendarView(CivilDate.longLabel(today), today, weeks, sections, summary, tones, legend)
+        return CalendarView(CivilDate.longLabel(today), today, weeks, sections, summary, tones, legend, noCalendar = !anyCalendar)
     }
 
     /** The day's all-day group, as Today's: "until Fri 9 Oct" is counted from [epochDay], the day it sits under. */

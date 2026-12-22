@@ -107,6 +107,20 @@ object CalendarsPageRules {
     fun emptyCardAdds(connected: Int): Boolean = connected == 0
 }
 
+/**
+ * Found and fixing week 9, A8 (g07 9): with no calendar connected the Calendar tab was "Nothing in your calendars for
+ * the next 30 days" over empty days, with no way in. While [CalendarView.noCalendar], Week and Agenda show one raised
+ * card under the header: [LINE] over [CONNECT] (the Calendars page's own words and button), which opens Calendars'
+ * Connect a calendar; the summary line steps aside so it isn't said twice.
+ */
+object CalendarNoneRules {
+    const val LINE = "${CalendarsPageRules.EMPTY_LINE}. Connect Google or Outlook and its events show here beside your tasks."
+    const val CONNECT = CalendarsPageRules.CONNECT
+
+    /** Whether the card shows on [view] (never while the tab is still loading). */
+    fun shows(view: CalendarView): Boolean = view.noCalendar && view.sections.isNotEmpty()
+}
+
 enum class CalendarAccessAction(val label: String) {
     ALLOW_EDITING("Allow editing"),
     STOP_EDITING("Stop editing"),

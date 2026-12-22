@@ -199,8 +199,17 @@ class CalendarScreensTest {
         val today = core.calendarView.value.sections.first()
         when (fill) {
             // Nothing on: today says so in words, never a bare heading.
-            Fill.EMPTY -> today.emptyLine?.let { ScreenShots.assertShows(compose, name, it) }
-            Fill.ONE -> ScreenShots.assertShows(compose, name, "Swimming lesson")
+            Fill.EMPTY -> {
+                today.emptyLine?.let { ScreenShots.assertShows(compose, name, it) }
+                // Found and fixing week 9, A8 (g07 9): no calendar behind the tab, so one card with the way in, and the
+                // summary doesn't say it a second time.
+                ScreenShots.assertShows(compose, name, os.meka.core.domain.CalendarNoneRules.CONNECT)
+                if (shows(hasText(core.calendarView.value.summary))) fail("$name: the summary repeats the no-calendar card")
+            }
+            Fill.ONE -> {
+                ScreenShots.assertShows(compose, name, "Swimming lesson")
+                if (shows(hasText(os.meka.core.domain.CalendarNoneRules.CONNECT))) fail("$name: a connected calendar still offers Connect")
+            }
             Fill.MANY -> {
                 ScreenShots.assertShows(compose, name, "Swimming lesson")
                 ScreenShots.assertShows(compose, name, "Call with Priya")
@@ -344,6 +353,25 @@ class CalendarScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverEmpty() { shoot("cover-dark-empty", Fill.EMPTY) }
+
+    /**
+     * Found and fixing week 9, A8 (g07 9): with no calendar, Week (the first view) carries the card too, and its
+     * Connect a calendar opens Calendars over the tab; shot with the page up.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun weekEmptyConnects() {
+        val name = "week-cover-dark-empty"
+        shoot(name, Fill.EMPTY, mode = os.meka.core.domain.CalendarMode.WEEK)
+        val connect = hasText(os.meka.core.domain.CalendarNoneRules.CONNECT) and hasClickAction()
+        until { shows(connect) }
+        if (!shows(connect)) fail("$name: no Connect a calendar on the empty Week")
+        ScreenShots.assertShows(compose, name, os.meka.core.domain.CalendarsPageRules.EMPTY_LINE)
+        compose.onAllNodes(connect)[0].performSemanticsAction(SemanticsActions.OnClick)
+        val page = hasText(os.meka.core.domain.CalendarsPageRules.TITLE)
+        until { shows(page) }
+        if (!shows(page)) fail("$name: Connect a calendar didn't open Calendars")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendar", "$name-connect"))
+    }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverOne() { shoot("cover-dark-one", Fill.ONE) }

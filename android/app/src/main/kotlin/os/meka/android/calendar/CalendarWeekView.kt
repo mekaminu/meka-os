@@ -129,6 +129,7 @@ fun CalendarWeekView(
     canMove: (CalendarEvent) -> Boolean = { false },
     onMove: (CalendarEvent, Int, Int) -> Unit = { _, _, _ -> },
     onInfo: () -> Unit = {},
+    onConnect: (() -> Unit)? = null,
 ) {
     val board by core.weekBoard.collectAsState()
     val v by core.calendarView.collectAsState()
@@ -187,6 +188,8 @@ fun CalendarWeekView(
                 val week = remember(board, monday) { core.calendarWeek(board, monday, 7).days }
                 WeekStrip(monday, start, today, week, Modifier.appear(rememberAppearance(1))) { d -> haptics.tick(); anchor = d }
             }
+            // Found and fixing week 9, A8 (g07 9): no calendar behind the tab, so its card and the way in sit above the grid.
+            onConnect?.let { NoCalendarCard(Modifier.appear(rememberAppearance(1)), it) }
             Grid(
                 grid, wide,
                 Modifier.weight(1f).fillMaxWidth().appear(rememberAppearance(2)).let { m ->

@@ -144,6 +144,10 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
     var planning by remember { mutableStateOf(false) }
     // Found and fixing, week 8, A9 (g4a 7): the tab's ⓘ, after the title on Week and Agenda, opens its few lines.
     var infoOpen by remember { mutableStateOf(false) }
+    // Found and fixing week 9, A8 (g07 9): with no calendar behind the tab, Week and Agenda carry one card whose Connect
+    // a calendar opens Calendars here (the tab was a bare "Nothing in your calendars" page with no way in).
+    var connecting by remember { mutableStateOf(false) }
+    val onConnect: (() -> Unit)? = if (os.meka.core.domain.CalendarNoneRules.shows(v)) ({ connecting = true }) else null
     // Item (6) part 2: "plan my week" said to Obi, or Plan now on Sunday's Needs you card, lands here with the pane up.
     val planApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as? os.meka.android.MekaApplication
     val askedToPlan = planApp?.openPlanWeek?.collectAsState()?.value ?: false
@@ -182,10 +186,11 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
                     }
                 },
                 onInfo = { infoOpen = true },
+                onConnect = onConnect,
             )
         } else Agenda(
             core, v, handlers, showAgain, addHeader, mode, setMode, undo, onPlanWeek = draftWeek,
-            onPlanSteps = { plan -> planFrom = plan; planning = true }, onInfo = { infoOpen = true },
+            onPlanSteps = { plan -> planFrom = plan; planning = true }, onInfo = { infoOpen = true }, onConnect = onConnect,
         ) { openEvent = it }
         MekaPane(visible = planning) {
             key(planFrom) {
@@ -222,6 +227,10 @@ fun CalendarRoute(core: MekaCore, initialMode: os.meka.core.domain.CalendarMode 
                     undo.show(core.eventEditLine(id) ?: "Adding it to your calendar") { core.undoEventEdit(id) }
                 },
             )
+        }
+        androidx.activity.compose.BackHandler(enabled = connecting) { connecting = false }
+        androidx.compose.runtime.CompositionLocalProvider(os.meka.android.designsystem.LocalSharedScope provides null) {
+            MekaPane(visible = connecting) { os.meka.android.today.CalendarsPane(core, onClose = { connecting = false }) }
         }
         EventUndoBar(undo, Modifier.align(Alignment.BottomCenter))
         CalendarInfoSheet(infoOpen) { infoOpen = false }
@@ -271,7 +280,7 @@ private fun flatten(v: CalendarView, allDayOpen: Set<String>): List<Entry> = bui
 private fun Agenda(
     core: MekaCore, v: CalendarView, handlers: EventActionHandlers, showAgain: (CalendarEvent) -> Unit, add: AddHeader,
     mode: os.meka.core.domain.CalendarMode, onMode: (os.meka.core.domain.CalendarMode) -> Unit, undo: EventUndo, onPlanWeek: () -> Unit,
-    onPlanSteps: (os.meka.core.domain.WeekPlan?) -> Unit, onInfo: () -> Unit, onEvent: (CalendarEvent) -> Unit,
+    onPlanSteps: (os.meka.core.domain.WeekPlan?) -> Unit, onInfo: () -> Unit, onConnect: (() -> Unit)?, onEvent: (CalendarEvent) -> Unit,
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -346,7 +355,8 @@ private fun Agenda(
                 if (add.canAdd) AddEventButton(onClick = { add.onAdd(lit) })
             }
             // Option B match: the Board has no "25 events in the next 30 days" line and no colour key (the Agenda keeps them).
-            Text(v.summary, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs).appear(rememberAppearance(1)))
+            v.summaryShown?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs).appear(rememberAppearance(1))) }
+            onConnect?.let { NoCalendarCard(Modifier.appear(rememberAppearance(1)), it) }
             EditLines(add.lines, Modifier.padding(top = MekaSpace.xxs).appear(rememberAppearance(1)))
             if (v.legend.isNotEmpty()) CalendarKey(v.legend, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(1)))
             // The switch's 48 dp touch reaches 8 dp above and below its drawn track, so the gaps around it are 8 dp
@@ -370,6 +380,13 @@ private fun Agenda(
     }
     }
 }
+
+/** Found and fixing week 9, A8 (g07 9): the tab with no calendar behind it says so once, with the way in. */
+@Composable
+internal fun NoCalendarCard(modifier: Modifier, onConnect: () -> Unit) =
+    os.meka.android.ask.LifeEmptyCard(os.meka.core.domain.CalendarNoneRules.LINE, os.meka.core.domain.CalendarNoneRules.CONNECT, modifier.testTag(NO_CALENDAR_TAG), onConnect)
+
+internal const val NO_CALENDAR_TAG = "no-calendar"
 
 /** The Agenda's column (its width is checked on the open Fold). */
 internal const val AGENDA_COLUMN_TAG = "agenda-column"
