@@ -170,13 +170,23 @@ internal const val NEEDS_YOU_RIGHT_EMPTY_TAG = "needs-you-right-empty"
  */
 internal val NEEDS_YOU_BOX_TOP = MekaSpace.xxs
 
-/** The open Fold's right column with nothing in it: its one quiet line in a card shaped as the left column's boxes. */
+/** The tag the screen tests find the open Fold's empty left column's card by (week 9, A7). */
+internal const val NEEDS_YOU_LEFT_EMPTY_TAG = "needs-you-left-empty"
+
+/**
+ * The open Fold's right column with nothing in it: its one quiet line in a card shaped as the left column's boxes. The
+ * left column with nothing in it beside mail on the right says [NeedsYouLayoutRules.LEFT_EMPTY] the same way.
+ */
 @Composable
-internal fun NeedsYouRightEmptyCard(modifier: Modifier = Modifier) {
+internal fun NeedsYouRightEmptyCard(
+    modifier: Modifier = Modifier,
+    text: String = NeedsYouLayoutRules.RIGHT_EMPTY,
+    tag: String = NEEDS_YOU_RIGHT_EMPTY_TAG,
+) {
     val shape = RoundedCornerShape(MekaRadius.m)
     Text(
-        NeedsYouLayoutRules.RIGHT_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+        text, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
         modifier = modifier.padding(top = NEEDS_YOU_BOX_TOP).fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surface)
-            .testTag(NEEDS_YOU_RIGHT_EMPTY_TAG).padding(MekaSpace.m),
+            .testTag(tag).padding(MekaSpace.m),
     )
 }

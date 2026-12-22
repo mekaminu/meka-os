@@ -1460,8 +1460,13 @@ internal fun NeedsYouColumn(
         if (filter == NeedsYouFilter.ALL && part != NeedsYouPart.RIGHT) {
         if (cards.isEmpty() && approvals.isEmpty() && requests.isEmpty() && triage.isEmpty() && asks == 0 && schoolNeeds == null) {
             // Walk-through 2026-12-13 A10 (g1a 4, g1b 6): with any box in this column the header and the boxes already say
-            // what waits, so the empty line, its "Still waiting on you" and the habits under it stay off.
-            val clear = NeedsYouGroupRules.clearShown(present.size)
+            // what waits, so the empty line, its "Still waiting on you" and the habits under it stay off. Week 9, A7 (g01 1):
+            // on the open Fold that holds for a box in either column; the left column beside mail says its own card.
+            val clear = NeedsYouGroupRules.clearShown(if (part == NeedsYouPart.LEFT) presentAll.size else present.size)
+            if (part == NeedsYouPart.LEFT && NeedsYouLayoutRules.leftEmptyShows(present.size, presentAll.size)) item(key = "left-empty") {
+                NeedsYouRightEmptyCard(Modifier.animateItem().appear(rememberAppearance(1, play)),
+                    text = NeedsYouLayoutRules.LEFT_EMPTY, tag = NEEDS_YOU_LEFT_EMPTY_TAG)
+            }
             if (clear) item(key = "clear") {
                 // The breathing check ring beside a light line (catalogue "Empty states"; Fold review 2026-10-08,
                 // item 7), on the full page and in the open Fold's column alike (Fold review 2026-10-09 00:10, item 6);

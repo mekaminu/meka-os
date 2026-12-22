@@ -47,6 +47,8 @@ import os.meka.android.today.needsYouChipTag
 import os.meka.core.domain.NeedsYouFilter
 import os.meka.android.today.NEEDS_YOU_HEADER_ACTION_TAG
 import os.meka.android.today.NEEDS_YOU_RIGHT_TAG
+import os.meka.android.today.NEEDS_YOU_LEFT_EMPTY_TAG
+import os.meka.core.domain.NeedsYouLayoutRules
 import os.meka.android.today.NeedsYouGroupStore
 import os.meka.android.today.NeedsYouRoute
 import os.meka.android.today.NEEDS_YOU_MAIL_ROW_TAG
@@ -542,5 +544,20 @@ class NeedsYouMailScreensTest {
     }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
-    fun innerMail() { shoot("inner-dark-mail") }
+    fun innerMail() {
+        shoot("inner-dark-mail")
+        val name = "inner-mail"
+        // Walk-through 2026-12-20 A7 (g01 1): with only mail waiting (the right column) the left column said "Nothing to
+        // decide / Still waiting on you: …" loose beside a gold check, saying the header again; it is a card as the right
+        // column's empty one, as wide as its column, and the empty page's line and its habits stay off.
+        if (compose.onAllNodes(hasText(NeedsYouStackRules.NOTHING_TO_DECIDE)).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: \"${NeedsYouStackRules.NOTHING_TO_DECIDE}\" is loose in the left column beside the mail")
+        if (compose.onAllNodes(hasText(NeedsYouStackRules.STILL_WAITING, substring = true)).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: \"${NeedsYouStackRules.STILL_WAITING} …\" repeats the header")
+        val card = compose.onAllNodes(hasTestTag(NEEDS_YOU_LEFT_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?: fail("$name: the empty left column has no \"${NeedsYouLayoutRules.LEFT_EMPTY}\" card")
+        val right = compose.onNodeWithTag(NEEDS_YOU_RIGHT_TAG).fetchSemanticsNode().boundsInRoot
+        if (card.boundsInRoot.right > right.left + 1f) fail("$name: the left column's card isn't in the left column")
+        if (card.boundsInRoot.width < right.width * 0.8f) fail("$name: the left column's card is ${card.boundsInRoot.width} wide beside a ${right.width} column")
+    }
 }

@@ -122,6 +122,12 @@ class NeedsYouLayoutTest {
         assertTrue(NeedsYouLayoutRules.rightEmptyShows(rightEmpty = true, pageEmpty = false))
         assertFalse(NeedsYouLayoutRules.rightEmptyShows(rightEmpty = true, pageEmpty = true))
         assertFalse(NeedsYouLayoutRules.rightEmptyShows(rightEmpty = false, pageEmpty = false))
+        // Walk-through 2026-12-20 A7 (g01 1): the left column's card only beside a right column that has a box; the empty
+        // page keeps its own empty state (NeedsYouGroupRules.clearShown counts the whole page's boxes).
+        assertTrue(NeedsYouLayoutRules.leftEmptyShows(columnBoxes = 0, pageBoxes = 2))
+        assertFalse(NeedsYouLayoutRules.leftEmptyShows(columnBoxes = 0, pageBoxes = 0))
+        assertFalse(NeedsYouLayoutRules.leftEmptyShows(columnBoxes = 1, pageBoxes = 3))
+        assertFalse(NeedsYouGroupRules.clearShown(2))
         assertEquals(null, NeedsYouGroupRules.cardTitle(MailRenewalRules.TITLE, boxed = true))
         assertEquals(MailRenewalRules.TITLE, NeedsYouGroupRules.cardTitle(MailRenewalRules.TITLE, boxed = false))
     }

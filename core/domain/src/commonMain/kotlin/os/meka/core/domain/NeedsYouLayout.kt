@@ -127,6 +127,18 @@ object NeedsYouLayoutRules {
      */
     fun rightEmptyShows(rightEmpty: Boolean, pageEmpty: Boolean): Boolean = rightEmpty && !pageEmpty
 
+    /** The left column's quiet line when it has nothing while the right column holds mail: decisions and replies land here. */
+    const val LEFT_EMPTY = "Nothing to decide or reply to right now"
+
+    /**
+     * Walk-through 2026-12-20 A7 (g01 1): on the open Fold with only mail waiting (in the right column) the left column
+     * drew the whole page's empty state, "Nothing to decide / Still waiting on you: 6 emails to answer …" loose beside a
+     * gold check, saying again what the header says. The empty state, its "Still waiting on you" and the habits under it
+     * are the empty PAGE's ([pageBoxes] = the groups shown on both columns, NeedsYouGroupRules.clearShown); a column with
+     * no box ([columnBoxes]) beside one that has a box says [LEFT_EMPTY] in a card, as the right column says [RIGHT_EMPTY].
+     */
+    fun leftEmptyShows(columnBoxes: Int, pageBoxes: Int): Boolean = columnBoxes == 0 && pageBoxes > 0
+
     /** The column [section] sits in on the open Fold: To decide and Messages left, FYI and Mail right. */
     fun side(section: NeedsYouSection): NeedsYouPart = when (section) {
         NeedsYouSection.DECIDE, NeedsYouSection.MESSAGES -> NeedsYouPart.LEFT
