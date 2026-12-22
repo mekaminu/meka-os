@@ -55,8 +55,15 @@ object EmergencyPageRules {
      * three "None … yet" tiles and three cards each naming "+ Add"), unlike its sibling pages. Now, like Facts and
      * Errands, it says it once in one raised card with [ADD_FIRST] under it, and no tiles or cards follow
      * until a line is added. The ⓘ still says who sees the card and what is turned away.
+     *
+     * Walk-through 2026-12-20 A8 (g20 10): the line then asked for three things ("Add who to call, where important
+     * things are and key accounts") over one button that adds only the first. Now it asks for that one first, its
+     * example a person to call, and says the other two follow, so the line and [ADD_FIRST] say the same thing.
      */
-    const val EMPTY_LINE = "Nothing here yet. Add who to call, where important things are and key accounts by name, for example GP: Dr Patel, 01632 123456."
+    const val EMPTY_LINE = "Nothing here yet. Start with who to call, for example GP: Dr Patel, 01632 123456. Where important things are and key accounts by name can follow."
+
+    /** The part of [EMPTY_LINE] that asks for something now: the one thing [ADD_FIRST] adds. */
+    const val EMPTY_ASK = "Start with who to call"
 
     /** The blank card's one button under [EMPTY_LINE]; it opens + Add on Someone to call. */
     const val ADD_FIRST = "Add someone to call"

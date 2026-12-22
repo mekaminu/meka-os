@@ -351,8 +351,10 @@ class KeptPlacesScreensTest {
                     // Walk-through 2026-12-01 A17: said once, with one button; no "Empty." summary, no "None" tiles, no
                     // three cards naming "+ Add".
                     ScreenShots.assertShows(compose, name, EmergencyPageRules.ADD_FIRST)
+                    // Week 9, A8 (g20 10): the line asks for the one thing its button adds.
+                    ScreenShots.assertShows(compose, name, EmergencyPageRules.EMPTY_ASK)
                     val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
-                    listOf("Empty.", "Tap + Add", "to call yet", "placed yet", "key accounts yet", "Who to call", "Key accounts").forEach { w ->
+                    listOf("Empty.", "Add who to call, where", "Tap + Add", "to call yet", "placed yet", "key accounts yet", "Who to call", "Key accounts").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank emergency card, beside \"${EmergencyPageRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("Nothing here yet") }

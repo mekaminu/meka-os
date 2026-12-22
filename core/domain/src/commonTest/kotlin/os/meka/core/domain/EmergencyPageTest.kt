@@ -48,6 +48,22 @@ class EmergencyPageTest {
     }
 
     @Test
+    fun aBlankCardAsksForTheOneThingItsButtonAdds() {
+        // Walk-through 2026-12-20 A8 (g20 10): the line asked for three things over one button that adds one.
+        val line = EmergencyPageRules.EMPTY_LINE
+        val ask = line.split(". ").first { it.startsWith(EmergencyPageRules.EMPTY_ASK) }
+        // The sentence that asks names only who to call, with a who-to-call example.
+        assertFalse("where" in ask.lowercase(), ask)
+        assertFalse("account" in ask.lowercase(), ask)
+        assertTrue(EmergencySection.CALL.hint.substringBefore(",") in ask || "GP: Dr Patel" in ask, ask)
+        // The button adds that same part.
+        assertEquals(EmergencySection.CALL.key, EmergencyPageRules.ADD_FIRST_CHOICE)
+        assertTrue("call" in EmergencyPageRules.ADD_FIRST)
+        // The other two are still named, as what follows, not as asks.
+        assertTrue("Where important things are and key accounts by name can follow." in line)
+    }
+
+    @Test
     fun oneLineBringsBackTheNumbersAndEveryPartInWordsNeverADash() {
         val one = EmergencyRules.view(listOf(entry(EmergencySection.CALL, "GP", "Dr Patel, 01632 123456")))
         assertFalse(EmergencyPageRules.blank(one))
