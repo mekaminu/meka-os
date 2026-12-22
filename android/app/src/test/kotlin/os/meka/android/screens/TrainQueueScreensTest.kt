@@ -72,9 +72,19 @@ class TrainQueueScreensTest {
     private companion object {
         const val SETTLE_MS = 3_000L
         const val LONG_TITLE = "What the new timetable means for every stopping service between Bedford and Brighton this winter"
-        val PARA = "Engineers will work through the weekend to replace the signal cables between the two stations, so trains run later."
+        /**
+         * Found and fixing week 9, A6 (g11 1): the article reads as one, four different paragraphs (it was one sentence
+         * printed four times, "(1)" to "(4)").
+         */
+        val PARAS = listOf(
+            "Engineers will work through the weekend to replace the signal cables between the two stations, so trains run later.",
+            "The old cables date from the 1970s and fail most often in wet weather, when water gets into the joints.",
+            "Until the work is finished, the first train of the day leaves twenty minutes later and the last one ten minutes earlier.",
+            "The rail company says the new cables should cut delays on the line by about a third from the spring.",
+        )
+        val PARA = PARAS.first()
         val HTML = "<html><head><title>Why the trains run late</title></head><body><article>" +
-            (1..4).joinToString("") { "<p>$PARA ($it)</p>" } + "</article></body></html>"
+            PARAS.joinToString("") { "<p>$it</p>" } + "</article></body></html>"
     }
 
     private enum class Fill { EMPTY, ONE, KEPT, MANY }
@@ -255,6 +265,12 @@ class TrainQueueScreensTest {
         val done = compose.onAllNodes(hasContentDescription("Done: ${row.title}") and hasClickAction())
         until { compose.onAllNodes(hasText(PARA, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("train-queue", "cover-dark-reader"))
+        // Week 9 A6 (g11 1): each paragraph of the article is in the reader once, none of them a copy of another.
+        PARAS.forEach { para ->
+            val n = compose.onAllNodes(hasText(para), useUnmergedTree = true).fetchSemanticsNodes().size
+            if (n > 1) fail("$name: \"${para.take(30)}…\" is in the reader $n times")
+        }
+        if (PARAS.toSet().size != PARAS.size) fail("$name: the article repeats a paragraph")
         ScreenShots.assertShows(compose, name, "‹ Train queue")
         ScreenShots.assertNoBrokenWords(compose, name)
         assertTouchTargets(name)

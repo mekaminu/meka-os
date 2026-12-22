@@ -330,7 +330,8 @@ class LifePageTest {
         assertEquals("Navilife works out the sessions a week and", studyLaid[1])
         assertEquals("suggests lessons for them, in course order.", studyLaid[2])
         // At every width, a paragraph at a time: the same words, never more lines than shown, never a word left alone.
-        for (text in listOf(study, calendars)) {
+        // Week 9 A5 (g20 8): the Emergency card's help goes through the same ⓘ, laid the same way.
+        for (text in listOf(study, calendars, EmergencyPageRules.INFO, LeavePageRules.INFO, FactsPageRules.INFO)) {
             val paras = text.split(LifePageRules.PARAGRAPH)
             for (w in 24..60) {
                 val got = LifePageRules.laid(text, lines(w)).split(LifePageRules.PARAGRAPH)
