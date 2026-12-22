@@ -3074,7 +3074,7 @@ struct MoneySheet: View {
     }
 
     /// Walk-through week 9 A8: an empty tab's card, its title over its line and, when the way in is on another tab, an
-    /// outlined button (never gold) that picks that tab, as the Fold does.
+    /// slim-pill button (never gold) that picks that tab, as the Fold does.
     private func tabEmpty(_ e: MoneyTabEmpty, _ v: MoneyView) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(e.title).font(MekaType.upNextCardTitle).foregroundStyle(palette.textPrimary)
@@ -3085,11 +3085,9 @@ struct MoneySheet: View {
                     withAnimation(MekaMotion.appear(reduced: reduceMotion)) { tab = go }
                     if let step = MoneyTabs.shared.stepOnPick(tab: go, v: v) { model.moneyStep(step.int32Value) }
                 } label: {
-                    Text(action).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m, style: .continuous).stroke(palette.textTertiary, lineWidth: 1))
+                    Text(action).font(MekaType.itemMeta)
                 }
-                .buttonStyle(.plain)
+                .mekaSlimPill(palette.textPrimary, fill: palette.surface)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
