@@ -152,6 +152,10 @@ class NeedsYouGroupsScreensTest {
         NeedsYouGroup.SCAMS to ShotMailToAnswer.emails.count { it.scam }, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to ShotMailTidied.TOTAL,
     )
 
+    /** The header as the app builds it from these boxes' counts (no school mail, nothing else to add). */
+    private val header = NeedsYouGroupRules.subtitle(counts.getValue(NeedsYouGroup.DECIDE), ShotMessages.replies, fyi.size,
+        counts.getValue(NeedsYouGroup.MAIL), counts.getValue(NeedsYouGroup.RENEWALS), 0, counts.getValue(NeedsYouGroup.SCAMS), 0)
+
     private fun turns(ms: Long = 1_500L) {
         repeat((ms / 100).toInt()) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -175,7 +179,9 @@ class NeedsYouGroupsScreensTest {
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    NeedsYouHeader(NeedsYouGroupRules.subtitle(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer), true,
+                    // Walk-through 2026-12-20 A7 (g01 4): the header counts every box on the page, as NeedsYouRoute's
+                    // does, so the scam and renewals boxes below it are named too ("… · 2 renewals · 1 possible scam").
+                    NeedsYouHeader(header, true,
                         onClear = { open = NeedsYouGroupRules.all(open, shown) }, actionLabel = NeedsYouGroupRules.allLabel(open, shown))
                     NeedsYouChips(NeedsYouLayoutRules.chips(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer), filter, {
                         filter = it; open = NeedsYouGroupRules.pick(open, it)
@@ -285,7 +291,8 @@ class NeedsYouGroupsScreensTest {
         assertRowsPlain(name)
         val ends = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
         if (ends != 2) fail("$name: $ends rounded box feet for the two open groups, not 2")
-        if (!onScreen("1 to decide · 4 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail")) fail("$name: the header's counts aren't shown")
+        if (!onScreen("1 to decide · 4 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail · 2 renewals · 1 possible scam"))
+            fail("$name: the header doesn't count every box on the page (the renewals and the possible scam)")
         if (!onScreen(NeedsYouGroupRules.CLOSE_ALL)) fail("$name: Close all is missing while To decide and Messages are open")
         NeedsYouGroup.entries.filter { it != NeedsYouGroup.SCHOOL }.forEach { if (!onScreen(it.title)) fail("$name: the ${it.title} box is missing") }
         if (fyiRows() != 0) fail("$name: FYI starts open")
@@ -297,7 +304,7 @@ class NeedsYouGroupsScreensTest {
         // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead is laid at its dot, never "1 renewal / due · from your lists".
         if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.today.NEEDS_YOU_GROUP_LEAD_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: the lead line isn't laid at its dot")
-        ScreenShots.assertNoDotEndingALine(compose, name, listOf("1 renewal due · from your lists"))
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf("1 renewal due · from your lists", header))
         ScreenShots.assertNoDotStartingALine(compose, name, listOf("1 renewal due · from your lists"))
         ScreenShots.assertNoLoneWords(compose, name, listOf("1 renewal due · from your lists"))
         if (!onScreen("At work until 17:30 · 37 held for later ›")) fail("$name: the after-work foot line is missing")
