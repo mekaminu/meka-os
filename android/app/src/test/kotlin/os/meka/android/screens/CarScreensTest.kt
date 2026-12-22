@@ -212,7 +212,7 @@ class CarScreensTest {
                 }
                 // The card's one button opens + Add's sheet with all three choices; A date still opens the dates.
                 compose.onNode(hasText(CarPageRules.ADD_FIRST), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
-                compose.waitForIdle()
+                until { compose.onAllNodes(hasTestTag(LIFE_ADD_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty() }
                 if (compose.onAllNodes(hasTestTag(LIFE_ADD_SHEET_TAG)).fetchSemanticsNodes().isEmpty()) fail("$name: ${CarPageRules.ADD_FIRST} opened no sheet")
                 CarPageRules.ADD_CHOICES.forEach { c ->
                     if (compose.onAllNodes(hasText(c.label)).fetchSemanticsNodes().isEmpty()) fail("$name: ${CarPageRules.ADD_FIRST}'s sheet has no ${c.label}")
@@ -220,7 +220,7 @@ class CarScreensTest {
                 val before = datesTapped
                 compose.onAllNodes(hasText(CarPageRules.ADD_CHOICES.first { it.key == CarPageRules.ADD_DATE }.label))[0]
                     .performSemanticsAction(SemanticsActions.OnClick)
-                compose.waitForIdle()
+                until { datesTapped > before }
                 if (datesTapped != before + 1) fail("$name: ${CarPageRules.ADD_FIRST} → A date didn't open the car's dates")
             }
             else -> {
