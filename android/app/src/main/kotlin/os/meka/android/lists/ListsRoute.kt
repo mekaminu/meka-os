@@ -343,15 +343,8 @@ private fun Tabs(current: ListTab, view: ListsView, modifier: Modifier, choose: 
         val slot = maxWidth / tabs.size
         val roomForCounts = slot >= 104.dp
         val shortLabels = slot < 84.dp
-        val counts = tabs.associateWith { t ->
-            when (t) {
-                ListTab.WAITING -> view.promisesBothWays
-                ListTab.SOMEDAY -> view.somedayCount
-                ListTab.DECISIONS -> view.decisions.size
-                ListTab.RENEWALS -> view.renewals.count
-                ListTab.SHOPPING -> view.shopping.count
-            }
-        }
+        // Week 9 A9 (g12 14): no count where a tile above already says the same number ("5 to buy" over "Shopping 5").
+        val counts = tabs.associateWith { t -> ListsPageRules.tabCount(view, t.name.lowercase()) }
         fun label(t: ListTab): String = (if (shortLabels) t.short else t.label).let { val c = counts.getValue(t); if (c > 0 && roomForCounts) "$it $c" else it }
         val labelSize = remember(slot, tabs.map { label(it) }, density) {
             val room = with(density) { (slot - TAB_LABEL_ROOM * 2).toPx() }

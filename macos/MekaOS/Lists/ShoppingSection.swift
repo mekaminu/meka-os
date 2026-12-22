@@ -14,11 +14,9 @@ struct ShoppingSection: View {
         let v = model.lists?.shopping
         let toBuy = v?.toBuy ?? []
         let got = v?.got ?? []
+        // Week 9 A9 (g12 14): no "5 to buy" line over the list: the page's tile says it, and Got has its own label.
+        // The row keeps Shop mode at its end while there's a list to take to the shop.
         HStack {
-            Text(v?.line ?? "Nothing to buy")
-                .font(MekaType.itemMeta)
-                .foregroundStyle(palette.textSecondary)
-                .contentTransition(.opacity)
             Spacer()
             // Shop mode (Checklists in tasks, slice 2): the list big, the display kept awake.
             if ShopModeRules.shared.offer(itemCount: Int32(toBuy.count + got.count)) {
@@ -29,7 +27,7 @@ struct ShoppingSection: View {
             }
         }
         .padding(.leading, MekaSpace.m)
-        .padding(.bottom, MekaSpace.xs)
+        .padding(.bottom, toBuy.isEmpty && got.isEmpty ? 0 : MekaSpace.xs)
         .sheet(isPresented: $shopping) { ShopModeSheet(source: .shopping, palette: palette) }
         // Nil on a blank Lists page: its one line has said it (walk-through 2026-11-22, A15).
         if toBuy.isEmpty && got.isEmpty, let line = model.lists.flatMap({ ListsPageRules.shared.tabEmpty(view: $0, tab: "shopping") }) {

@@ -80,6 +80,21 @@ object ListsPageRules {
         }
     }
 
+    /**
+     * The count beside a tab's label ("waiting", "someday", "decisions", "renewals", "shopping"). Walk-through
+     * 2026-12-20 A9 (g12 14): "5 to buy" was said three times, by the tile, the Shopping tab's "Shopping 5" and the line
+     * over the list. A tab draws no count (0) where a number tile above already says the same number: Shopping always
+     * (its tile counts what's to buy) and Promises while its tile counts promises either way (nothing due or to chase).
+     * Someday, Decisions and Renewals have no tile counting their rows, so they keep theirs.
+     */
+    fun tabCount(view: ListsView, tab: String): Int = when (tab) {
+        "waiting" -> if (view.promisesDue + view.chaseDue > 0) view.promisesBothWays else 0
+        "someday" -> view.somedayCount
+        "decisions" -> view.decisions.size
+        "renewals" -> view.renewals.count
+        else -> 0
+    }
+
     private fun promisesTile(view: ListsView): PageTile {
         val due = view.promisesDue + view.chaseDue
         val both = view.promisesBothWays

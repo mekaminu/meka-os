@@ -60,15 +60,14 @@ internal fun LazyListScope.shopping(v: ShoppingView, emptyLine: String?, core: M
         val haptics = rememberMekaHaptics()
         // Shop mode (Checklists in tasks, slice 2): the list full screen, big rows, the screen kept awake.
         var shopping by remember { mutableStateOf(false) }
-        Row(Modifier.animateItem().fillMaxWidth().padding(start = LIST_CARD_INSET, bottom = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            Text(v.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-            if (ShopModeRules.offer(v.toBuy.size + v.got.size)) {
-                Text(
-                    ShopModeRules.OPEN, style = MekaType.caption, color = listInk(ListsGold.LINK_IS_GOLD),
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { haptics.light(); shopping = true }
-                        .semantics { litGold = ListsGold.LINK_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs),
-                )
-            }
+        // Week 9 A9 (g12 14): no "5 to buy" line over the list: the page's tile says it, and Got has its own label.
+        // The row keeps Shop mode at its end while there's a list to take to the shop.
+        if (ShopModeRules.offer(v.toBuy.size + v.got.size)) Row(Modifier.animateItem().fillMaxWidth().padding(start = LIST_CARD_INSET, bottom = MekaSpace.xs), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                ShopModeRules.OPEN, style = MekaType.caption, color = listInk(ListsGold.LINK_IS_GOLD),
+                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { haptics.light(); shopping = true }
+                    .semantics { litGold = ListsGold.LINK_IS_GOLD }.minTouch().padding(horizontal = MekaSpace.xs),
+            )
         }
         if (shopping) {
             ShopModeScreen(

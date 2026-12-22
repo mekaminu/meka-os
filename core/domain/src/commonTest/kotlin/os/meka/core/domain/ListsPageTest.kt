@@ -46,6 +46,26 @@ class ListsPageTest {
     }
 
     @Test
+    fun aTabCountsOnlyWhatNoTileAboveSays() {
+        // Walk-through 2026-12-20 A9 (g12 14): "5 to buy" on the tile, "Shopping 5" and the line over the list.
+        val shopping = view(shopping = shop("Milk", "Bread", "Eggs", "Tea", "Rice"))
+        assertEquals("5", ListsPageRules.tiles(shopping, today)[2].number)
+        assertEquals(0, ListsPageRules.tabCount(shopping, "shopping"))
+        // Promises either way, nothing due: the tile says "2 promises either way", so the tab says no 2.
+        val calm = view(promised = listOf(promise("p", DueState.NONE)), waits = listOf(waiting("w", DueState.NONE)))
+        assertEquals("2", ListsPageRules.tiles(calm, today)[0].number)
+        assertEquals(0, ListsPageRules.tabCount(calm, "waiting"))
+        // One due: the tile counts what's due, so the tab's count of both ways is a different number and stays.
+        val due = view(promised = listOf(promise("p", DueState.DUE)), waits = listOf(waiting("w", DueState.NONE)))
+        assertEquals("1", ListsPageRules.tiles(due, today)[0].number)
+        assertEquals(2, ListsPageRules.tabCount(due, "waiting"))
+        // Renewals' tile is a time, not a count: the tab keeps its number.
+        val renewals = view(upcoming = listOf(renewal("r", "Home insurance", today + 20)))
+        assertEquals(renewals.renewals.count, ListsPageRules.tabCount(renewals, "renewals"))
+        listOf("waiting", "someday", "decisions", "renewals", "shopping").forEach { assertEquals(0, ListsPageRules.tabCount(ListsView.EMPTY, it)) }
+    }
+
+    @Test
     fun oneListInUseBringsTheNumbersAndTheOtherTabsLinesBack() {
         val v = view(shopping = shop("Milk"))
         assertFalse(ListsPageRules.blank(v))

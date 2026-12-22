@@ -160,7 +160,16 @@ class ListsScreensTest {
                     if (n > 0) fail("$name: the blank page says \"$said\" beside its one line")
                 }
             }
-            tab == ListTab.SHOPPING -> ScreenShots.assertShows(compose, name, "Milk")
+            tab == ListTab.SHOPPING -> {
+                ScreenShots.assertShows(compose, name, "Milk")
+                // Week 9 A9 (g12 14): "5 to buy" was said three times: the tile, "Shopping 5" and the line over the list.
+                // The tile alone says it now.
+                val toBuy = compose.onAllNodes(hasText("to buy", substring = true), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (toBuy != 1) fail("$name: \"to buy\" said $toBuy times, not once by its tile")
+                val shoppingTab = compose.onAllNodes(hasTestTag(LIST_TAB_TAG) and hasContentDescription(ListTab.SHOPPING.label, substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes().single()
+                if (shoppingTab.config.getOrElse(TabCountShown) { false }) fail("$name: the Shopping tab counts what its tile above already counts")
+            }
             tab == ListTab.RENEWALS -> {
                 ScreenShots.assertShows(compose, name, "Car insurance")
                 // Renewals keep their email, slice 2: the approved cards and a lit cancel-by badge. Walk-through week 5,

@@ -180,13 +180,8 @@ struct ListsScreen: View {
 
     private func tabLabel(_ t: ListTab) -> String {
         guard let l = model.lists else { return t.label }
-        let n: Int32 = switch t {
-        case .waiting: l.promisesBothWays
-        case .someday: l.somedayCount
-        case .decisions: Int32(l.decisions.count)
-        case .renewals: l.renewals.count
-        case .shopping: l.shopping.count
-        }
+        // Week 9 A9 (g12 14): no count where a tile above already says the same number ("5 to buy" over "Shopping 5").
+        let n = ListsPageRules.shared.tabCount(view: l, tab: t.key)
         return n > 0 ? "\(t.label) \(n)" : t.label
     }
 
