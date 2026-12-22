@@ -619,6 +619,10 @@ class SettingsScreensTest {
         tap(t, name, "Undo", undo)
         until { value(AboutField.HOME) == home }
         if (value(AboutField.HOME) != home) fail("$name: Undo didn't put Home back (\"${value(AboutField.HOME)}\")")
+        // Walk-through 2026-12-20 A6 (g18 11): Your name's "Saved" goes when Home is saved; one "Saved" on the page.
+        turns(500)
+        val saved = compose.onAllNodesWithText(AboutYouRules.SAVED, useUnmergedTree = true).fetchSemanticsNodes().size
+        if (saved != 1) fail("$name: \"${AboutYouRules.SAVED}\" shows $saved times after Home was put back (one, under Home)")
         // Watch for requests and Handle her requests (walk-through week 5, A17): rows opening On · Off sheets that say
         // what each does by her name; no switch left on the page.
         if (shows(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))) fail("$name: a switch is still open on the page")

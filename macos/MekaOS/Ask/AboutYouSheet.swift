@@ -15,7 +15,8 @@ struct AboutYouSheet: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
-    /// Per field key: what its field holds (nil = what's stored) and what the last save said.
+    /// Per field key: what its field holds (nil = what's stored) and what the last save said. Walk-through 2026-12-20 A6
+    /// (g18 11): `said` holds the last save only, so "Saved" never shows under two fields at once.
     @State private var texts: [String: String] = [:]
     @State private var said: [String: CoreModel.AboutSaid] = [:]
     @State private var childText = ""
@@ -67,12 +68,12 @@ struct AboutYouSheet: View {
                     let typed = texts[key] ?? row.value ?? ""
                     Task {
                         guard let r = await model.setAboutYou(key: key, text: typed) else { return }
-                        said[key] = r
+                        said = [key: r]
                         if !r.refused { texts[key] = nil } // show what's stored again
                     }
                 }
             saidLine(said[key], fallback: row.line) { back in
-                Task { if let r = await model.setAboutYou(key: key, text: back) { said[key] = r; texts[key] = nil } }
+                Task { if let r = await model.setAboutYou(key: key, text: back) { said = [key: r]; texts[key] = nil } }
             }
             // Walk-through week 5, A17: the partner's switches are On · Off menus from the core's sheets, as the Fold's
             // rows and sheets, the lit choice's words under each.
@@ -140,7 +141,7 @@ struct AboutYouSheet: View {
                     Spacer()
                     Button("Remove") {
                         let index = c.index
-                        Task { if let r = await model.removeAboutYouChild(index) { said["children"] = r } }
+                        Task { if let r = await model.removeAboutYouChild(index) { said = ["children": r] } }
                     }
                     .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     .accessibilityLabel("Remove \(c.name)")
@@ -159,12 +160,12 @@ struct AboutYouSheet: View {
                     childText = ""
                     Task {
                         guard let r = await model.addAboutYouChild(typed) else { return }
-                        said["children"] = r
+                        said = ["children": r]
                         if r.refused { childText = typed } // keep the words to fix
                     }
                 }
             saidLine(said["children"], fallback: nil) { back in
-                Task { if let r = await model.addAboutYouChild(back) { said["children"] = r } }
+                Task { if let r = await model.addAboutYouChild(back) { said = ["children": r] } }
             }
         }
     }

@@ -78,7 +78,8 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     val v by core.aboutYouView.collectAsState()
-    // What the last save on each field said ("children" for the add-a-child field).
+    // What the last save said, under its own field only ("children" for the add-a-child field). Walk-through 2026-12-20
+    // A6 (g18 11): one line at a time; a new save takes the earlier field's "Saved" away, so the page never says it twice.
     val said = remember { mutableStateMapOf<String, AboutSaved>() }
     // The sheet open (a line's, or + Add a child's) and what its last save refused.
     var open by remember { mutableStateOf<AboutEditSheet?>(null) }
@@ -87,6 +88,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
     var choiceFor by remember { mutableStateOf<String?>(null) }
 
     fun react(key: String, r: AboutSaved) {
+        said.clear()
         said[key] = r
         if (r.refused) haptics.tick() else haptics.light()
     }
