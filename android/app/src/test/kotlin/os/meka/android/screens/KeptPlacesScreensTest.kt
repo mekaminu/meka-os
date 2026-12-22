@@ -760,6 +760,9 @@ class KeptPlacesScreensTest {
      * sheet's field changes it; the field adds one; Remove takes off a fact the hand added by mistake.
      * Week 6 A12: the hand no longer removes the car's reg, so the shot after it keeps the Car card and only gains
      * Spare key and Bin day instead of swapping the Car card for them.
+     * Walk-through week 9, A6 (g20 12): the one by-hand shot carried three changes (the reg, Bin day and Spare key).
+     * Now one change a shot: `cover-dark-facts-by-hand` (the reg), the reg goes back, `cover-dark-facts-by-hand-added`
+     * (Bin day), Bin day is removed again, `cover-dark-facts-by-hand-kept` (Spare key kept from the AI).
      */
     private fun factsByHand(core: MekaCore) {
         val name = "facts-by-hand"
@@ -772,6 +775,7 @@ class KeptPlacesScreensTest {
             until { !shows(sheet) }
         }
         val startedWith = rows().map { it.id }.toSet()
+        val startValues = rows().associate { it.id to it.value }
         val car = rows().firstOrNull { it.label.startsWith("Car reg") } ?: fail("$name: no car reg")
         fun cur() = rows().firstOrNull { it.id == car.id }
         // The fact's row opens its sheet: Copy, Keep from AI, the field and Remove are all in there.
@@ -793,6 +797,24 @@ class KeptPlacesScreensTest {
         until { cur()?.value == "XY99 ZZZ" }
         if (cur()?.value != "XY99 ZZZ") fail("$name: the sheet's field didn't change ${car.label}")
         closeSheet()
+        // The values the page started with, by fact, so each shot can be checked to differ by its one change only.
+        val opening = startValues
+        fun changed() = rows().filter { r -> opening[r.id] != r.value }.map { it.label }
+        fun assertOnly(what: String, labels: Set<String>) {
+            val gone = startedWith - rows().map { it.id }.toSet()
+            if (gone.isNotEmpty()) fail("$name, $what: the hand took off ${gone.size} fact(s) the page started with")
+            val diff = changed().toSet()
+            if (diff.size != 1 || diff.none { d -> labels.any { d.startsWith(it) } }) fail("$name, $what: the shot carries $diff, not one change")
+        }
+        assertOnly("the reg's shot", setOf(car.label))
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-facts-by-hand")
+        // The reg goes back, so the next shot is Bin day alone.
+        tap(p, name, car.label, hasText(car.label) and !sheet)
+        until { shows(hasContentDescription("Remove ${car.label}")) }
+        change(p, name, FACTS_CHANGE_FIELD_TAG, "XY99 ZZZ", "${FactsPageRules.SAVE} ${car.label}", FactsPageRules.fieldValue(car))
+        until { cur()?.value == car.value }
+        if (cur()?.value != car.value) fail("$name: the reg didn't go back to ${car.value}")
+        closeSheet()
         fun add(choice: AddChoice, line: String, refuseFirst: Boolean) {
             val before = rows().size
             tap(p, name, "+ Add", hasContentDescription("Add"))
@@ -812,28 +834,29 @@ class KeptPlacesScreensTest {
             if (rows().size <= before) fail("$name: + Add → ${choice.label} added nothing")
             until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         }
-        // + Add: a fact, then one kept from the AI (a card number is turned away first).
-        for (choice in FactsPageRules.ADD_CHOICES) {
-            // Lines he'd type, not test strings (walk-through A22: "Test kept / by hand" sat in the shot).
-            val kept = FactsPageRules.keepsFromAi(choice.key)
-            val (label, line) = if (kept) "Spare key" to "Spare key: in the shed, under the blue pot" else "Bin day" to "Bin day: Thursday, black and green take turns"
-            add(choice, line, refuseFirst = choice.key == FactsPageRules.ADD_FACT)
-            if (kept && rows().none { it.label == label && it.keptFromAi }) {
-                fail("$name: + Add → ${choice.label} didn't keep it from the AI")
-            }
-        }
-        // Remove, on a fact the hand added by mistake.
+        // + Add → A fact: Bin day (a card number is turned away first), its own shot, then Remove takes it off again.
         val factChoice = FactsPageRules.ADD_CHOICES.first { it.key == FactsPageRules.ADD_FACT }
-        add(factChoice, "Window cleaner: every other Tuesday", refuseFirst = false)
-        val cleaner = rows().firstOrNull { it.label.startsWith("Window cleaner") } ?: fail("$name: the window cleaner isn't on the page")
-        tap(p, name, cleaner.label, hasText(cleaner.label) and !sheet)
-        until { shows(hasContentDescription("Remove ${cleaner.label}")) }
-        tap(p, name, "Remove", hasContentDescription("Remove ${cleaner.label}"))
-        until { rows().none { it.id == cleaner.id } }
-        if (rows().any { it.id == cleaner.id }) fail("$name: Remove left ${cleaner.label}")
+        add(factChoice, "Bin day: Thursday, black and green take turns", refuseFirst = true)
+        val bin = rows().firstOrNull { it.label.startsWith("Bin day") } ?: fail("$name: Bin day isn't on the page")
+        if (rows().size != startedWith.size + 1) fail("$name, Bin day's shot: ${rows().size - startedWith.size} facts added, not one")
+        if (changed().isNotEmpty() && changed().any { !it.startsWith("Bin day") }) fail("$name, Bin day's shot: also carries ${changed()}")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-facts-by-hand-added")
+        tap(p, name, bin.label, hasText(bin.label) and !sheet)
+        until { shows(hasContentDescription("Remove ${bin.label}")) }
+        tap(p, name, "Remove", hasContentDescription("Remove ${bin.label}"))
+        until { rows().none { it.id == bin.id } }
+        if (rows().any { it.id == bin.id }) fail("$name: Remove left ${bin.label}")
         closeSheet()
-        val lost = startedWith - rows().map { it.id }.toSet()
-        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} fact(s) the page started with; the shot would read as a swap")
+        // + Add → A fact kept from the AI: Spare key, the last shot, the one change on the opening page.
+        val keptChoice = FactsPageRules.ADD_CHOICES.first { FactsPageRules.keepsFromAi(it.key) }
+        add(keptChoice, "Spare key: in the shed, under the blue pot", refuseFirst = false)
+        if (rows().none { it.label == "Spare key" && it.keptFromAi }) fail("$name: + Add → ${keptChoice.label} didn't keep it from the AI")
+        val gone = startedWith - rows().map { it.id }.toSet()
+        if (gone.isNotEmpty()) fail("$name: the hand took off ${gone.size} fact(s) the page started with; the shot would read as a swap")
+        val added = rows().filter { it.id !in startedWith }.map { it.label }
+        if (added != listOf("Spare key")) fail("$name, Spare key's shot: added $added, not Spare key alone")
+        if (changed().any { it != "Spare key" }) fail("$name, Spare key's shot: also carries ${changed()}")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-facts-by-hand-kept")
         assertTouchTargets(name)
     }
 
@@ -1039,8 +1062,8 @@ class KeptPlacesScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun factsHelp() { factsHelpByHand() }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun factsByHand() {
+        // Walk-through A15 then week 9 A6: the hand takes its own three shots, one change each.
         factsByHand(shoot(Place.FACTS, "cover-dark-facts-by-hand", Fill.MANY))
-        ScreenShots.reshootAfterHand(compose, Place.FACTS.area, "cover-dark-facts-by-hand") // walk-through A15
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun dateNightCoverEmpty() { shoot(Place.DATE_NIGHT, "cover-dark-empty", Fill.EMPTY) }
