@@ -34,7 +34,8 @@ class LeavePageTest {
         assertEquals(listOf("days left", "to your next leave", "holidays to book"), p.tiles.map { it.label })
         // The INSET day within eight weeks with nothing booked is the nudge, so the third number is lit.
         assertEquals(listOf(false, false, true), p.tiles.map { it.lit })
-        assertEquals(listOf(LeavePageRules.BOOKED, LeavePageRules.HOLIDAYS, LeavePageRules.TAKEN, LeavePageRules.ALLOWANCE), p.cards.map { it.key })
+        // Spain's Mon 4 Jan counts against the next leave year, so that card is there too (week 9 A6, g22 7).
+        assertEquals(listOf(LeavePageRules.BOOKED, LeavePageRules.NEXT_YEAR, LeavePageRules.HOLIDAYS, LeavePageRules.TAKEN, LeavePageRules.ALLOWANCE), p.cards.map { it.key })
         assertEquals(listOf("A stretch of leave"), p.addChoices.map { it.label })
         assertEquals(LeaveRules.ADD_HINT, LeavePageRules.hint(LeavePageRules.ADD_LEAVE))
     }
@@ -102,8 +103,12 @@ class LeavePageTest {
         assertTrue(spainRow.line.replace("\u00A0", " ").endsWith("8 days this year"), spainRow.line)
         assertEquals("1 day more in the next leave year", LeavePageRules.leave(v, spainRow.key)?.note)
         val next = p.cards.first { it.key == LeavePageRules.NEXT_YEAR }.rows
-        assertEquals(listOf(LeaveRules.TITLE), next.map { it.name })
-        assertEquals(2, days(next.single().line))
+        // Found and fixing week 9, A6 (g22 7): Spain's day in the next leave year is in that card too, soonest first.
+        assertEquals(listOf("Spain", LeaveRules.TITLE), next.map { it.name })
+        assertEquals(listOf(1, 2), next.map { days(it.line) })
+        assertEquals("Mon 4 Jan · 1 day · ${LeavePageRules.REST_THIS_YEAR}", next[0].line.replace("\u00A0", " "))
+        assertEquals(spainRow.key, next[0].key)
+        assertEquals(v.daysBooked + 3, (thisYear + next).sumOf { days(it.line) })
         // Only this year's are summed on the headline; next year's still lead the "next leave" tile when soonest.
         assertTrue(v.summary.startsWith("17 of 25 days booked"), v.summary)
     }

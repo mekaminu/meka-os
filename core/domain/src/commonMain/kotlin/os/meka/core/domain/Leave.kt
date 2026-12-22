@@ -62,6 +62,12 @@ data class LeaveRow(
      * one (the page lists it under "Next leave year", never under this year's Booked).
      */
     val nextYear: Boolean = false,
+    /**
+     * Found and fixing week 9, A6 (g22 7): a stretch across the leave year's end has [nextDays] work days counted in the
+     * next leave year, from [nextFrom] to [endDay]; the page lists that part in Next leave year too. 0 otherwise.
+     */
+    val nextDays: Int = 0,
+    val nextFrom: Long = 0L,
 ) {
     /** [line] as drawn: "12 days" and dates kept whole (quality gate slice 24). */
     val lineShown: String get() = PhraseGlue.kept(line)
@@ -294,7 +300,11 @@ object LeaveRules {
             before > 0 -> "${daysWord(before)} more $SPLIT_LAST"
             else -> null
         }
-        return LeaveRow(it.id, it.title, line, note, listOfNotNull(it.title, line, note).joinToString(". "), it.startDay, it.endDay, nextYear)
+        val nextFrom = if (nextYear) 0L else days.firstOrNull { d -> d > yearEnd } ?: 0L
+        return LeaveRow(
+            it.id, it.title, line, note, listOfNotNull(it.title, line, note).joinToString(". "), it.startDay, it.endDay, nextYear,
+            nextDays = after, nextFrom = nextFrom,
+        )
     }
 
     /** "Tomorrow", "In 5 days", "Next week", "In 3 weeks". */

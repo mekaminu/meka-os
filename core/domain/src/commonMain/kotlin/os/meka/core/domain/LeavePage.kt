@@ -100,6 +100,24 @@ object LeavePageRules {
         return PageRow(leaveKey(r.id), r.title, r.lineShown, whenText, now || r.startDay - today <= SOON_DAYS)
     }
 
+    /**
+     * Found and fixing week 9, A6 (g22 7): the part of a stretch across the leave year's end that the next leave year
+     * counts ("Spain" · "Mon 4 Jan · 1 day · the rest this leave year"), so Next leave year names every day it holds.
+     * Its tap opens the stretch's own sheet.
+     */
+    private fun nextPartRow(r: LeaveRow, today: Long): PageRow {
+        val line = "${SchoolRules.spanLabel(r.nextFrom, r.endDay)} · ${LeaveRules.daysWord(r.nextDays)} · $REST_THIS_YEAR"
+        return PageRow(leaveKey(r.id), r.title, PhraseGlue.kept(line), startsIn(r.nextFrom, today), false)
+    }
+
+    const val REST_THIS_YEAR = "the rest this leave year"
+
+    /** The day a Next leave year row starts from (a stretch's own start, or its part's). */
+    private fun nextStart(r: LeaveRow): Long = if (r.nextYear) r.startDay else r.nextFrom
+
+    private fun nextYearRows(view: LeaveView): List<LeaveRow> =
+        view.booked.filter { it.nextYear || it.nextDays > 0 }.sortedBy(::nextStart)
+
     private fun takenRow(r: LeaveRow): PageRow = PageRow(leaveKey(r.id), r.title, r.lineShown, "", false)
 
     private fun holidayRow(h: LeaveHoliday): PageRow = PageRow(holidayKey(h.id), h.title, h.lineShown, holidayWhen(h), h.nudge)
@@ -112,7 +130,7 @@ object LeavePageRules {
     /** Every row of the card [cardKey] (See all), not only the first five. */
     fun allRows(view: LeaveView, cardKey: String, today: Long): List<PageRow> = when (cardKey) {
         BOOKED -> view.booked.filter { !it.nextYear }.map { bookedRow(it, today) }
-        NEXT_YEAR -> view.booked.filter { it.nextYear }.map { bookedRow(it, today) }
+        NEXT_YEAR -> nextYearRows(view).map { if (it.nextYear) bookedRow(it, today) else nextPartRow(it, today) }
         HOLIDAYS -> view.holidays.map(::holidayRow)
         TAKEN -> view.taken.map(::takenRow)
         ALLOWANCE -> listOf(allowanceRow(view))
@@ -145,7 +163,7 @@ object LeavePageRules {
         val cards = buildList {
             add(LifePageRules.card(BOOKED, BOOKED, allRows(view, BOOKED, today),
                 empty = if (view.booked.any { it.nextYear }) BOOKED_EMPTY_THIS_YEAR else BOOKED_EMPTY))
-            if (view.booked.any { it.nextYear }) add(LifePageRules.card(NEXT_YEAR, NEXT_YEAR, allRows(view, NEXT_YEAR, today)))
+            if (nextYearRows(view).isNotEmpty()) add(LifePageRules.card(NEXT_YEAR, NEXT_YEAR, allRows(view, NEXT_YEAR, today)))
             if (view.holidays.isNotEmpty()) add(LifePageRules.card(HOLIDAYS, HOLIDAYS, allRows(view, HOLIDAYS, today)))
             if (view.taken.isNotEmpty()) add(LifePageRules.card(TAKEN, TAKEN, allRows(view, TAKEN, today)))
             add(LifePageRules.settings(ALLOWANCE, ALLOWANCE, allRows(view, ALLOWANCE, today)))
