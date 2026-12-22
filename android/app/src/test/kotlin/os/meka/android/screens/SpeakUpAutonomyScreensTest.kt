@@ -346,6 +346,9 @@ class SpeakUpAutonomyScreensTest {
             until { !sheetOpen() }
             if (sheetOpen()) fail("$name: choosing $choice didn't close the $label sheet")
         }
+        val urgentWas = runBlocking { core.speakUpView() }.sections.first().status
+        if (urgentWas != SpeakUpChoiceRules.ON_LABEL) fail("$name: Urgent starts \"$urgentWas\", so Off changes nothing")
+        val oftenWas = runBlocking { core.speakUpView() }.sections.first { it.label == SpeakUpRules.OFTEN_LABEL }.status
         choose(SpeakMoment.URGENT.label, SpeakUpChoiceRules.OFF_LABEL)
         until { runBlocking { core.speakUpView() }.sections.first().status == "Off" }
         if (runBlocking { core.speakUpView() }.sections.first().status != "Off") fail("$name: Off left urgent from family on")
@@ -353,6 +356,13 @@ class SpeakUpAutonomyScreensTest {
         if (compose.onAllNodes(hasContentDescription("${SpeakMoment.URGENT.label}, Off. Opens the choices")).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the ${SpeakMoment.URGENT.label} row doesn't say Off after choosing Off")
         }
+
+        // Walk-through week 9, A6 (g14 14): the one by-hand shot carried Urgent off and How often changed. The first shot
+        // is Urgent off alone; Urgent then goes back on, so How often's shot shows that one change only.
+        ScreenShots.reshootAfterHand(compose, "speak-up", "cover-dark-by-hand")
+        choose(SpeakMoment.URGENT.label, SpeakUpChoiceRules.ON_LABEL)
+        until { runBlocking { core.speakUpView() }.sections.first().status == SpeakUpChoiceRules.ON_LABEL }
+        if (runBlocking { core.speakUpView() }.sections.first().status != SpeakUpChoiceRules.ON_LABEL) fail("$name: On didn't bring urgent from family back")
 
         choose(SpeakUpRules.OFTEN_LABEL, SpeakOften.LESS.label)
         until { onScreen("Said today: 0 of 3") }
@@ -365,8 +375,10 @@ class SpeakUpAutonomyScreensTest {
         tap("${SpeakUpRules.UNMUTE_ACTION}: ${SpeakUpRules.MUTE_LABEL}")
         until { onScreen("Not muted") }
         if (!onScreen("Not muted")) fail("$name: Speak again now left it muted")
-        // Walk-through 2026-11-15 A12: the by-hand shot was the opening (Empty's) screen; now it shows Urgent turned off.
-        ScreenShots.reshootAfterHand(compose, "speak-up", "cover-dark-by-hand")
+        // Mute went on and off again, so the page differs from the opening by How often alone.
+        if (runBlocking { core.speakUpView() }.sections.first().status != SpeakUpChoiceRules.ON_LABEL) fail("$name: How often's shot carries Urgent off too")
+        if (oftenWas == runBlocking { core.speakUpView() }.sections.first { it.label == SpeakUpRules.OFTEN_LABEL }.status) fail("$name: How often reads as it started")
+        ScreenShots.reshootAfterHand(compose, "speak-up", "cover-dark-by-hand-often")
     }
 
     // ---- What Navilife may do ----

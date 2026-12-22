@@ -298,7 +298,10 @@ class NotificationsScreensTest {
         if (onScreen(HELP_WORDS)) fail("$name: the ⓘ left the help open")
     }
 
-    /** Works by hand: quiet hours on; Until 15 minutes later; the midday digest off; Morning brief moved to Digest. */
+    /**
+     * Works by hand: quiet hours on; Until 15 minutes later; the midday digest off; Morning brief moved to Digest.
+     * Walk-through week 9, A6 (g14 14): one change a shot, `cover-dark-by-hand` (quiet hours) and `cover-dark-by-hand-digest`.
+     */
     private fun byHand(core: MekaCore) {
         val name = "notifications-by-hand"
         fun tap(desc: String) {
@@ -347,6 +350,25 @@ class NotificationsScreensTest {
         midday(on = false)
         until { sheetClosed() && !core.notificationSettings.value.hasDigest(NotificationSettings.MIDDAY) && onScreen("No digests") }
         if (core.notificationSettings.value.hasDigest(NotificationSettings.MIDDAY)) fail("$name: the midday digest didn't go off")
+        // Walk-through week 9, A6 (g14 14): the one by-hand shot carried two changes (quiet hours and a kind in Digest).
+        // The first shot is quiet hours set alone (the midday digest went on and off again); then quiet hours go back
+        // off, so the Digest shot shows that one change only.
+        if (core.notificationSettings.value.tierFor(NoticeSource.ADJUSTABLE.first()) == NoticeTier.DIGEST)
+            fail("$name: the first kind is already in Digest before its row was tapped")
+        ScreenShots.reshootAfterHand(compose, "notifications", "cover-dark-by-hand")
+        val set = core.notificationSettings.value.quiet
+        tap(NotifyQuietChoiceRules.quietRow(set.enabled, set.summary).spoken)
+        until { !sheetClosed() }
+        if (sheetClosed()) fail("$name: quiet hours' row didn't open its sheet the second time")
+        tap(NotifyQuietChoiceRules.quietSheet(set.enabled, core.notificationSettings.value.digestsOn).choices.first { it.name == CallChoiceRules.OFF }.spoken)
+        until { !core.notificationSettings.value.quiet.enabled }
+        if (!sheetClosed()) {
+            val close = compose.onAllNodes(hasText("Close") and hasClickAction() and inSheet)
+            if (close.fetchSemanticsNodes().isNotEmpty()) close[0].performSemanticsAction(SemanticsActions.OnClick)
+        }
+        until { sheetClosed() }
+        if (core.notificationSettings.value.quiet.enabled) fail("$name: Off left quiet hours on")
+        if (!sheetClosed()) fail("$name: quiet hours' sheet stayed open after Off")
 
         // The first kind listed: its row opens the sheet, Digest saves it and closes the sheet (A17: no open chips).
         val first = NoticeSource.ADJUSTABLE.first()
@@ -363,6 +385,8 @@ class NotificationsScreensTest {
         if (compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()) fail("$name: the sheet stayed open after a choice")
         // Walk-through week 8, A6 (g8b 2): both digests are off here, so a Digest kind says it stays in the app.
         if (!onScreen(NotifyRules.DIGEST_OFF)) fail("$name: ${first.label}'s row doesn't say ${NotifyRules.DIGEST_OFF} with both digests off")
+        if (core.notificationSettings.value.quiet.enabled) fail("$name: the Digest shot carries quiet hours too")
+        ScreenShots.reshootAfterHand(compose, "notifications", "cover-dark-by-hand-digest")
 
         // This phone: Digests only from its sheet, then back to Everything.
         val governor = ApplicationProvider.getApplicationContext<ShotApplication>().governor
@@ -377,8 +401,7 @@ class NotificationsScreensTest {
         tap(NotifyRules.deviceSheet(DeviceAlerts.DIGESTS, "This phone").choices.first { it.name == DeviceAlerts.ALL.name }.spoken)
         until { governor.device.value == DeviceAlerts.ALL && compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isEmpty() }
         if (governor.device.value != DeviceAlerts.ALL) fail("$name: Everything didn't come back")
-        // Walk-through 2026-11-08 A20: the shot shows what the hand set (quiet hours on till 07:15, the first kind in Digest).
-        ScreenShots.reshootAfterHand(compose, "notifications", "cover-dark-by-hand")
+        // Week 9 A6: This phone went to Digests only and back, so the page is the Digest shot's again (no third shot).
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
