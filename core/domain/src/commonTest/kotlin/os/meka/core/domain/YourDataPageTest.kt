@@ -27,6 +27,17 @@ class YourDataPageTest {
     }
 
     @Test
+    fun withNothingKeptTheVaultLeavesTheExportOutAndYourDataDrawsNoDimmedButton() {
+        assertFalse(YourDataPageRules.showsExport(onVault = true, summary = summary(0)))
+        assertTrue(YourDataPageRules.showsExport(onVault = true, summary = summary(2)))
+        assertTrue(YourDataPageRules.showsExport(onVault = true, summary = null))
+        assertTrue(YourDataPageRules.showsExport(onVault = false, summary = summary(0)))
+        assertFalse(YourDataPageRules.showsButton(summary(0)))
+        assertTrue(YourDataPageRules.showsButton(summary(1)))
+        assertTrue(YourDataPageRules.showsButton(null))
+    }
+
+    @Test
     fun exportIsGoldUntilItIsSavedAndNeverOnTheVault() {
         assertTrue(YourDataPageRules.exportIsGold(onVault = false, total = 3, saved = false))
         assertFalse(YourDataPageRules.exportIsGold(onVault = false, total = 3, saved = true))

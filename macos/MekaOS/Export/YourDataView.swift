@@ -19,66 +19,12 @@ struct YourDataSection: View {
     private var warning: Color { rules.WARNING_IS_GOLD ? palette.accent : palette.calendar3 }
 
     var body: some View {
+        // Walk-through 2026-12-20 A8 (g22 9): on the Vault with nothing kept the export steps aside; "No documents yet."
+        // and + Add are the page. The summary is still read, so a document added above brings it back.
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            if rules.showsLabel(onVault: onVault) {
-                Text("EXPORT EVERYTHING")
-                    .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
-                    .staggeredAppear(firstIndex)
+            if rules.showsExport(onVault: onVault, summary: model.exportSummary) {
+                section
             }
-            // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15:
-            // what it saves and where to keep it are behind the title's ⓘ.
-            VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                if let lead = rules.lead(summary: model.exportSummary) {
-                    Text(lead)
-                        .font(MekaType.body).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Group {
-                    if let s = model.exportSummary {
-                        if DataExport.shared.showsCount(summary: s) {
-                            VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
-                                if !s.partsLine.isEmpty {
-                                    Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .transition(.opacity)
-                        }
-                    } else {
-                        SkeletonRows(count: 1, rowHeight: 28, palette: palette).transition(.opacity)
-                    }
-                }
-
-                if let outcome = model.exportOutcome {
-                    HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                        if model.exportSaved {
-                            Image(systemName: "checkmark").foregroundStyle(rules.SAVED_IS_GOLD ? palette.accent : palette.textPrimary)
-                                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
-                        }
-                        Text(outcome).font(MekaType.itemMeta)
-                            .foregroundStyle(model.exportSaved ? palette.textPrimary : warning)
-                    }
-                    .transition(.opacity)
-                }
-                if model.exporting {
-                    SkeletonRows(count: 1, rowHeight: 8, palette: palette).transition(.opacity)
-                }
-                HStack {
-                    // Gold while it is the one thing to do; plain on the Vault, with nothing to save and once it is saved.
-                    if rules.exportIsGold(onVault: onVault, total: model.exportSummary?.total ?? 1, saved: model.exportSaved) {
-                        exportButton.buttonStyle(.borderedProminent).tint(palette.accent)
-                    } else {
-                        exportButton
-                    }
-                    Spacer()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MekaSpace.m)
-            .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
-            .lightCardEdge(palette)
-            .staggeredAppear(firstIndex + 1)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exporting)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.exportSummary?.total)
@@ -87,11 +33,76 @@ struct YourDataSection: View {
         .task(id: model.documents?.summary) { await model.loadExportSummary() }
     }
 
+    @ViewBuilder private var section: some View {
+        if rules.showsLabel(onVault: onVault) {
+            Text("EXPORT EVERYTHING")
+                .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
+                .staggeredAppear(firstIndex)
+        }
+        // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15:
+        // what it saves and where to keep it are behind the title's ⓘ.
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            if let lead = rules.lead(summary: model.exportSummary) {
+                Text(lead)
+                    .font(MekaType.body).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Group {
+                if let s = model.exportSummary {
+                    if DataExport.shared.showsCount(summary: s) {
+                        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                            Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            if !s.partsLine.isEmpty {
+                                Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .transition(.opacity)
+                    }
+                } else {
+                    SkeletonRows(count: 1, rowHeight: 28, palette: palette).transition(.opacity)
+                }
+            }
+
+            if let outcome = model.exportOutcome {
+                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
+                    if model.exportSaved {
+                        Image(systemName: "checkmark").foregroundStyle(rules.SAVED_IS_GOLD ? palette.accent : palette.textPrimary)
+                            .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                    }
+                    Text(outcome).font(MekaType.itemMeta)
+                        .foregroundStyle(model.exportSaved ? palette.textPrimary : warning)
+                }
+                .transition(.opacity)
+            }
+            if model.exporting {
+                SkeletonRows(count: 1, rowHeight: 8, palette: palette).transition(.opacity)
+            }
+            // Walk-through 2026-12-20 A8 (g22 9): with nothing to export there is no dimmed button; the line says so alone.
+            if rules.showsButton(summary: model.exportSummary) {
+                HStack {
+                    // Gold while it is the one thing to do; plain on the Vault and once it is saved.
+                    if rules.exportIsGold(onVault: onVault, total: model.exportSummary?.total ?? 1, saved: model.exportSaved) {
+                        exportButton.buttonStyle(.borderedProminent).tint(palette.accent)
+                    } else {
+                        exportButton
+                    }
+                    Spacer()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MekaSpace.m)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
+        .staggeredAppear(firstIndex + 1)
+    }
+
     private var exportButton: some View {
         Button(model.exportSaved ? "Export Again…" : "Export Everything…") {
             Task { await model.exportEverything(reduced: reduceMotion) }
         }
-        .disabled(model.exporting || model.exportSummary?.total == 0)
+        .disabled(model.exporting)
     }
 }
 

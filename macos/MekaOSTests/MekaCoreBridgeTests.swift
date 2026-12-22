@@ -5900,6 +5900,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(YourDataPageRules.shared.info(device: DataExport.shared.MAC, deviceLine: "").hasSuffix(VaultPage.shared.EXPORT_FILE))
         XCTAssertTrue(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: false))
         XCTAssertFalse(YourDataPageRules.shared.exportIsGold(onVault: false, total: 2, saved: true))
+        // Walk-through 2026-12-20 A8 (g22 9): an empty Vault leaves the export out; Your data draws no dimmed button.
+        XCTAssertFalse(YourDataPageRules.shared.showsExport(onVault: true, summary: ExportSummary(total: 0, totalLine: "Nothing to export yet", partsLine: "")))
+        XCTAssertTrue(YourDataPageRules.shared.showsExport(onVault: false, summary: nil))
+        XCTAssertFalse(YourDataPageRules.shared.showsButton(summary: ExportSummary(total: 0, totalLine: "Nothing to export yet", partsLine: "")))
         // Found and fixing, week 8, A15: Tomorrow keeps gold to + Add, whose line is read as the Day list's.
         XCTAssertFalse(TomorrowPageRules.shared.CLOSE_IS_GOLD)
         XCTAssertTrue(TomorrowPageRules.shared.canAdd(text: TomorrowPageRules.shared.addSheet.hint))

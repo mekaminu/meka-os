@@ -33,6 +33,16 @@ object YourDataPageRules {
     /** EXPORT EVERYTHING over the card: only on the Vault, under the documents; on Your data the button says it. */
     fun showsLabel(onVault: Boolean): Boolean = onVault
 
+    /**
+     * Whether the export shows at all (walk-through 2026-12-20 A8, g22 9): on the Vault with nothing kept anywhere it
+     * steps aside, label and card, so the empty Vault is its "No documents yet." and + Add, not a sentence over a dimmed
+     * button; on Your data it always shows (it is the page). While the count is still loading ([summary] null) it shows.
+     */
+    fun showsExport(onVault: Boolean, summary: ExportSummary?): Boolean = !(onVault && summary?.total == 0)
+
+    /** Whether Export everything's button is drawn: never dimmed with nothing to export; the card's line says so alone. */
+    fun showsButton(summary: ExportSummary?): Boolean = summary?.total != 0
+
     /** The one line over the button with nothing kept ([DataExport.EMPTY_LINE]), else none: the count says it. */
     fun lead(summary: ExportSummary?): String? = if (summary?.total == 0) DataExport.EMPTY_LINE else null
 

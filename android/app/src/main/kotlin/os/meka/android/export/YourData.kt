@@ -168,40 +168,44 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
             )
         }
 
-        if (YourDataPageRules.showsLabel(onVault)) {
-            Spacer(Modifier.height(MekaSpace.m))
-            Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
-        }
-        // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15: what it
-        // saves and where to keep it are behind the title's ⓘ.
-        val card = RoundedCornerShape(MekaRadius.m)
-        Column(
-            Modifier.fillMaxWidth().appear(rememberAppearance(1)).clip(card).lightCardEdge(card).background(Meka.colors.surface)
-                .testTag(EXPORT_CARD_TAG).padding(MekaSpace.m),
-            verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
-        ) {
-            YourDataPageRules.lead(summary)?.let {
-                Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textSecondary)
+        // Walk-through 2026-12-20 A8 (g22 9): on the Vault with nothing kept the export steps aside; "No documents yet."
+        // and + Add are the page.
+        if (YourDataPageRules.showsExport(onVault, summary)) {
+            if (YourDataPageRules.showsLabel(onVault)) {
+                Spacer(Modifier.height(MekaSpace.m))
+                Text("EXPORT EVERYTHING", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.appear(rememberAppearance(1)))
             }
-            val s = summary
-            val gold = YourDataPageRules.exportIsGold(onVault, s?.total ?: 1, saved = phase is ExportPhase.Saved)
-            if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
-            else if (DataExport.showsCount(s)) Column {
-                Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
-                if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-            }
-            Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalAlignment = Alignment.CenterHorizontally) {
-                SavedCheck(phase as? ExportPhase.Saved)
-                Crossfade(phase, animationSpec = MekaMotion.appear(reduced), label = "export-phase") { p ->
-                    when (p) {
-                        ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
-                        is ExportPhase.Failed -> Column {
-                            Text(p.message, style = MekaType.itemMeta, color = exportWarning(), modifier = Modifier.padding(bottom = MekaSpace.xs))
-                            ExportButton(YourDataPageRules.TRY_AGAIN, gold) { export() }
+            // Found and fixing week 8, A13 (g13b 1): the count and the button are one card, not loose on the page; A15: what it
+            // saves and where to keep it are behind the title's ⓘ.
+            val card = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.fillMaxWidth().appear(rememberAppearance(1)).clip(card).lightCardEdge(card).background(Meka.colors.surface)
+                    .testTag(EXPORT_CARD_TAG).padding(MekaSpace.m),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+            ) {
+                YourDataPageRules.lead(summary)?.let {
+                    Text(LoneWordGlue.kept(it), style = MekaType.body, color = Meka.colors.textSecondary)
+                }
+                val s = summary
+                val gold = YourDataPageRules.exportIsGold(onVault, s?.total ?: 1, saved = phase is ExportPhase.Saved)
+                if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
+                else if (DataExport.showsCount(s)) Column {
+                    Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+                }
+                Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalAlignment = Alignment.CenterHorizontally) {
+                    SavedCheck(phase as? ExportPhase.Saved)
+                    Crossfade(phase, animationSpec = MekaMotion.appear(reduced), label = "export-phase") { p ->
+                        when (p) {
+                            ExportPhase.Preparing -> SkeletonRows(count = 1, rowHeight = 52.dp)
+                            is ExportPhase.Failed -> Column {
+                                Text(p.message, style = MekaType.itemMeta, color = exportWarning(), modifier = Modifier.padding(bottom = MekaSpace.xs))
+                                ExportButton(YourDataPageRules.TRY_AGAIN, gold) { export() }
+                            }
+                            is ExportPhase.Saved -> ExportButton(YourDataPageRules.AGAIN, gold = false) { export() }
+                            // Walk-through 2026-12-20 A8 (g22 9): with nothing to export there is no button, the line says so alone.
+                            ExportPhase.Idle -> { if (YourDataPageRules.showsButton(summary)) ExportButton(DataExport.EXPORT_BUTTON, gold) { export() } }
                         }
-                        is ExportPhase.Saved -> ExportButton(YourDataPageRules.AGAIN, gold = false) { export() }
-                        // Quality gate slice 42: with nothing to export the button is dimmed and says so, never a dead tap.
-                        ExportPhase.Idle -> ExportButton(DataExport.EXPORT_BUTTON, gold, enabled = summary?.total != 0) { export() }
                     }
                 }
             }

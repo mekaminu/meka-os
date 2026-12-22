@@ -26,7 +26,6 @@ import androidx.compose.ui.text.AnnotatedString
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -137,8 +136,10 @@ class VaultScreensTest {
         // The export's count comes from the core's own thread (a LaunchedEffect), so wait for it in real time too.
         val summary = runBlocking { core.exportSummary() }
         // Walk-through 2026-12-13 A12 (g13b 1): with nothing kept one line says so, not a count under what exports.
-        val lead = YourDataPageRules.lead(summary)?.let { LoneWordGlue.kept(it) }
-        val waitFor = lead ?: summary.totalLine
+        val exportShows = YourDataPageRules.showsExport(onVault = place == Place.VAULT, summary = summary)
+        val lead = YourDataPageRules.lead(summary)?.takeIf { exportShows }?.let { LoneWordGlue.kept(it) }
+        // Walk-through 2026-12-20 A8 (g22 9): an empty Vault has no export to wait for; its own line is the page.
+        val waitFor = if (!exportShows) LoneWordGlue.kept(DocumentRules.EMPTY_LINE) else lead ?: summary.totalLine
         var n = 0
         while (compose.onAllNodes(hasText(waitFor), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() && n++ < 80) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -163,9 +164,16 @@ class VaultScreensTest {
         if (DataExport.showsCount(summary)) ScreenShots.assertShows(compose, name, summary.totalLine)
         else if (shown.any { DateGlue.plain(it) == summary.totalLine || "1 item" == DateGlue.plain(it) }) fail("$name: nothing to export said twice")
         // Week 8, A13: what it saves, the count and the button are one card.
-        ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
-            listOfNotNull(lead, summary.totalLine.takeIf { DataExport.showsCount(summary) }, DataExport.EXPORT_BUTTON))
-        if (summary.total == 0) compose.onNodeWithText(DataExport.EXPORT_BUTTON).assertIsNotEnabled()
+        // Walk-through 2026-12-20 A8 (g22 9): never a dimmed button; with nothing kept the Vault leaves the export out.
+        if (exportShows) ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
+            listOfNotNull(lead, summary.totalLine.takeIf { DataExport.showsCount(summary) },
+                DataExport.EXPORT_BUTTON.takeIf { YourDataPageRules.showsButton(summary) }))
+        val drawn = shown.map { DateGlue.plain(it) }
+        if (summary.total == 0) {
+            if (DataExport.EXPORT_BUTTON in drawn) fail("$name: Export everything drawn with nothing to export")
+            if (!exportShows && (drawn.any { "EXPORT EVERYTHING" in it } || drawn.any { DataExport.EMPTY_LINE.take(20) in it }))
+                fail("$name: the empty Vault still shows the export")
+        }
         if (place == Place.VAULT) {
             val v = core.documentsView.value
             ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.pageLine))
@@ -207,7 +215,9 @@ class VaultScreensTest {
         fun lit(v: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, v), useUnmergedTree = true)
             .fetchSemanticsNodes().size
         if (lit(true) != gold) fail("$name: ${lit(true)} gold things on Your data, not $gold")
-        if (lit(true) + lit(false) < 2) fail("$name: Close and the export aren't both checked for gold")
+        val button = compose.onAllNodes(hasText(DataExport.EXPORT_BUTTON) or hasText(YourDataPageRules.AGAIN), useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty()
+        if (lit(true) + lit(false) < (if (button) 2 else 1)) fail("$name: Close and the export aren't both checked for gold")
     }
 
     /** Export everything by hand: the file is written where he picked, its line says so, and nothing on the page is gold after. */
