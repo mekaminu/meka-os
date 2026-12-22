@@ -673,10 +673,24 @@ struct NoCalendarCard: View {
     @Environment(CoreModel.self) private var model
     let palette: MekaPalette
 
+    /// The nightly Mac check 2026-12-22 (ci run 51173572741): LifeEmptyCard's line is fixed to its full height, and
+    /// here it sits in the window's own (unscrolled) column, so the window's minimum size was measured with the line at
+    /// its narrowest, one word a line: showing the Calendar made the window grow past the screen's top and the
+    /// sidebar's rows could no longer be clicked. The same card, its line allowed three lines and never fixed, keeps
+    /// the window's size as it was.
     var body: some View {
-        LifeEmptyCard(line: CalendarNoneRules.shared.LINE, button: CalendarNoneRules.shared.CONNECT, palette: palette) {
-            MekaHaptics.tick()
-            model.showCalendars = true
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(CalendarNoneRules.shared.LINE).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                .lineLimit(3)
+            Button(CalendarNoneRules.shared.CONNECT) {
+                MekaHaptics.tick()
+                model.showCalendars = true
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(palette.accent)
         }
+        .padding(MekaSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
     }
 }
