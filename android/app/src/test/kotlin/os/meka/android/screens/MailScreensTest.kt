@@ -304,7 +304,14 @@ class MailScreensTest {
         if (kotlin.math.abs(close.center.y - refresh.center.y) > 2f) fail("$name: Refresh isn't level with Close")
         ScreenShots.assertPills(compose, name, listOf(MAIL_REFRESH))
         if (v == null) {
-            ScreenShots.assertShows(compose, name, MailAccountRules.OFFLINE)
+            // Week 9, A7 (g02 5): offline is one card, its line and a Try again inside it, not a loose red sentence.
+            ScreenShots.assertShows(compose, name, MailAccountRules.OFFLINE_CARD)
+            if (ScreenShots.anyOnScreen(compose, listOf(MailAccountRules.OFFLINE))) fail("$name: the loose offline sentence is back")
+            val line = compose.onAllNodes(ScreenShots.plainText(MailAccountRules.OFFLINE_CARD), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+            val tryAgain = compose.onAllNodes(hasText(MailAccountRules.TRY_AGAIN) and hasClickAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+                ?: fail("$name: no Try again on the offline page")
+            if (tryAgain.top < line.bottom) fail("$name: Try again isn't under the offline line")
+            if (tryAgain.top - line.bottom > 40f * compose.density.density) fail("$name: Try again isn't in the offline line's card")
             return core
         }
         val lines = lines(v)

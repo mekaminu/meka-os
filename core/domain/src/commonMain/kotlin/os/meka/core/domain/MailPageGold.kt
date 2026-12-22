@@ -18,6 +18,9 @@ object MailPageGold {
     const val UNDO_IS_GOLD = false
     const val REFRESH_IS_GOLD = false
 
+    /** Week 9, A7 (g02 5): the offline card's Try again, the page's one gold while the accounts can't be read. */
+    const val TRY_AGAIN_IS_GOLD = true
+
     /** Life audit's Review / Hide: the strong ink on its pill. */
     const val REVIEW_IS_GOLD = false
 

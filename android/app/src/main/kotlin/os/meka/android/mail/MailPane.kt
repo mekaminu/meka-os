@@ -324,7 +324,8 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         val current = view
         when {
             current == null -> SkeletonRows(count = 2, rowHeight = 72.dp)
-            current.isFailure -> Text(MailAccountRules.OFFLINE, style = MekaType.itemMeta, color = Meka.colors.critical)
+            // Week 9, A7 (g02 5): not a loose red sentence: one card with its line and Try again, the page's one gold.
+            current.isFailure -> OfflineMailCard(Modifier.appear(rememberAppearance(0))) { haptics.tick(); reload++ }
             else -> {
                 val v = current.getOrThrow()
                 // Found and fixing week 5, A13: with nothing connected, the line and its two buttons are one card.
@@ -822,6 +823,29 @@ private fun EmptyMailCard(line: String, v: MailAccountsView, modifier: Modifier,
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { onConnect(c) } }
+    }
+}
+
+/**
+ * Week 9, A7 (g02 5): the accounts couldn't be read. One raised card like the empty one: what happened, then Try again
+ * (filled gold, the page's one gold while offline), which reads the accounts again as Refresh does.
+ */
+@Composable
+private fun OfflineMailCard(modifier: Modifier, onTryAgain: () -> Unit) {
+    val card = RoundedCornerShape(MekaRadius.m)
+    val pill = RoundedCornerShape(MekaRadius.pill)
+    val gold = MailPageGold.TRY_AGAIN_IS_GOLD
+    Column(
+        modifier.fillMaxWidth().clip(card).background(Meka.colors.surfaceRaised).lightCardEdge(card).padding(MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+    ) {
+        Text(LoneWordGlue.kept(MailAccountRules.OFFLINE_CARD), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+        Text(
+            MailAccountRules.TRY_AGAIN, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
+            modifier = Modifier.fillMaxWidth().clip(pill).background(if (gold) Meka.colors.accent else Meka.colors.surface)
+                .clickable(role = Role.Button) { onTryAgain() }.semantics { litGold = gold }
+                .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+        )
     }
 }
 

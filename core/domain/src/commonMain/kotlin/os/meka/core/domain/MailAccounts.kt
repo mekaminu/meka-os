@@ -131,6 +131,13 @@ object MailAccountRules {
      */
     const val EMPTY = "No mail connected yet"
     const val OFFLINE = "Couldn't reach your server. Your accounts are still connected; try again."
+    /**
+     * Week 9, A7 (g02 5): when the page can't read the accounts at all it was a loose red sentence with nothing to tap.
+     * It is one card: this line, and [TRY_AGAIN] under it as the page's one gold (the line names no button, the button
+     * says what it does). [OFFLINE] stays the line for a single tap that failed (a label, a switch).
+     */
+    const val OFFLINE_CARD = "Couldn't reach your server · your accounts are still connected"
+    const val TRY_AGAIN = "Try again"
     /** The label chips, always in this order (both apps). */
     val LABELS: List<MailLabel> = MailLabel.entries.toList()
 

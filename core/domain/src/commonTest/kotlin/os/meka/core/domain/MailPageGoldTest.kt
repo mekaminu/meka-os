@@ -59,4 +59,14 @@ class MailPageGoldTest {
         assertEquals(-1, MailPageGold.leadRow(v))
         assertEquals(0, MailPageGold.goldCount(v))
     }
+
+    /** Week 9, A7 (g02 5): offline, the page is one card whose Try again is its one gold; the line names no button. */
+    @Test
+    fun offlineIsOneCardWithTryAgainItsOneGold() {
+        assertTrue(MailPageGold.TRY_AGAIN_IS_GOLD)
+        assertFalse(MailPageGold.anyGoldBesideLead())
+        assertEquals("Try again", MailAccountRules.TRY_AGAIN)
+        assertFalse(MailAccountRules.OFFLINE_CARD.contains("try again", ignoreCase = true))
+        assertTrue(MailAccountRules.OFFLINE_CARD.contains("still connected"))
+    }
 }

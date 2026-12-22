@@ -160,7 +160,9 @@ struct MailSheet: View {
                 }
                 .padding(.top, MekaSpace.xs) }
             } else if model.mailOffline {
-                Text(MailAccountRules.shared.OFFLINE).font(MekaType.itemMeta).foregroundStyle(palette.critical)
+                // Week 9, A7 (g02 5): one card with its line and Try again, not a loose red sentence.
+                OfflineMailPanelView(palette: palette) { Task { await model.loadMail() } }
+                    .staggeredAppear(2)
             } else {
                 SkeletonRows(count: 2, rowHeight: 56, palette: palette)
             }
@@ -269,6 +271,32 @@ private struct EmptyMailPanelView: View {
                     MailConnectButton(connect: c, gold: c.gold, palette: palette) { onConnect(c.provider, c.note) }
                 }
             }
+        }
+        .padding(MekaSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
+    }
+}
+
+/// Week 9, A7 (g02 5): the accounts couldn't be read: the line and Try again (the sheet's one gold) in one raised card.
+private struct OfflineMailPanelView: View {
+    let palette: MekaPalette
+    let onTryAgain: () -> Void
+
+    var body: some View {
+        let gold = MailPageGold.shared.TRY_AGAIN_IS_GOLD
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(LoneWordGlue.shared.kept(line: MailAccountRules.shared.OFFLINE_CARD)).font(MekaType.itemMeta)
+                .foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(MailAccountRules.shared.TRY_AGAIN, action: onTryAgain)
+                .buttonStyle(MekaPressStyle())
+                .font(MekaType.itemMeta)
+                .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(gold ? palette.accent : palette.surface, in: Capsule())
+                .overlay(Capsule().stroke(palette.textPrimary, lineWidth: gold ? 0 : 1))
         }
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
