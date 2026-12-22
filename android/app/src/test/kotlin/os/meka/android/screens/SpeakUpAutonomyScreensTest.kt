@@ -44,6 +44,14 @@ import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.MailAutopilotPanelRules
 import os.meka.core.domain.MailFindAutoRules
+import os.meka.core.domain.GovernorResult
+import os.meka.core.domain.GovernorState
+import os.meka.core.domain.Notice
+import os.meka.core.domain.NoticePrecision
+import os.meka.core.domain.NoticeSource
+import os.meka.core.domain.NoticeTarget
+import os.meka.core.domain.NoticeTier
+import os.meka.core.domain.SpeakPlace
 import os.meka.core.domain.SpeakMoment
 import os.meka.core.domain.SpeakOften
 import os.meka.core.domain.SpeakUpChoiceRules
@@ -85,6 +93,8 @@ class SpeakUpAutonomyScreensTest {
         const val SETTLE_MS = 3_000L
         /** Words only Speaking up's how-to says ([SpeakUpRules.INTRO]). */
         const val SPEAK_HELP_WORDS = "lights the orb"
+        /** The two invented alerts Obi has said aloud on the full ("many") page. */
+        val SAID_TODAY = listOf("trainlive:shot-1" to "your 16:12 is cancelled", "trainlive:shot-2" to "your 16:42 is 10 minutes late")
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -192,10 +202,24 @@ class SpeakUpAutonomyScreensTest {
                 core.speakUpAction(SpeakMoment.REPLY.label)
                 core.speakUpAction(SpeakMoment.PRESSURE.label)
                 core.speakUpAction(SpeakUpRules.OFTEN_LABEL)
+                // Walk-through week 9, A6 (g14 13): the full page read "Said today: 0 of 3", as if Obi never spoke. Obi
+                // has said two things today (two invented train alerts, in his earbuds) before the mute.
+                SAID_TODAY.forEach { (key, title) ->
+                    val notice = Notice(
+                        key = key, source = NoticeSource.TRAINS, tier = NoticeTier.HEADS_UP, title = title, text = "",
+                        atMs = now, target = NoticeTarget.TODAY, speak = SpeakMoment.TRAIN, spoken = "$title.",
+                    )
+                    val said = core.speakUp(GovernorResult(listOf(notice), null, GovernorState(), null, NoticePrecision.SOFT),
+                        listOf(key), SpeakPlace.PRIVATE, onCall = false, talking = false)
+                    if (said == null) fail("many: Obi didn't say \"$title\"")
+                }
                 core.speakUpAction(SpeakUpRules.MUTE_LABEL)
             }
         }
     }
+
+    /** The full page's lines said today: two of How often's up to 3. */
+    private val manySaid = "Said today: ${SAID_TODAY.size} of ${SpeakOften.LESS.perDay}"
 
     private fun speak(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val core = setUp(theme) { fillSpeak(it, fill) }
@@ -258,7 +282,8 @@ class SpeakUpAutonomyScreensTest {
                 if (reply.status != "On") fail("$name: the reply moment isn't on")
                 val often = v.sections.first { it.label == SpeakUpRules.OFTEN_LABEL }
                 if (often.status != SpeakOften.LESS.label) fail("$name: How often reads \"${often.status}\"")
-                if (!onScreen("Said today: 0 of 3")) fail("$name: \"Said today: 0 of 3\" isn't on screen")
+                if (!onScreen(manySaid)) fail("$name: \"$manySaid\" isn't on screen")
+                if (onScreen("Said today: 0 of")) fail("$name: the full page says nothing was said today")
             }
         }
         shootWhatDiffers(name, fill, theme)
@@ -268,14 +293,14 @@ class SpeakUpAutonomyScreensTest {
     /**
      * Walk-through 2026-11-15 A12 ("speak-up empty = one = many = by-hand"): the cover shows Urgent and the first few
      * moments only, so One's mute and Many's reply moment, How often and mute sat below the shot. One swipes down to its
-     * mute's gold button ("Speak again now", under "Muted till 19:15"), Many to How often's "Said today: 0 of 3", each shot as `<name>-below`; when none of what
+     * mute's gold button ("Speak again now", under "Muted till 19:15"), Many to How often's "Said today: 2 of 3", each shot as `<name>-below`; when none of what
      * differs was on the opening screen, the top (a copy of Empty's) is dropped in Dark (Light has no Empty to copy).
      */
     private fun shootWhatDiffers(name: String, fill: Fill, theme: ThemeChoice) {
         val (last, differs) = when (fill) {
             Fill.EMPTY -> return
             Fill.ONE -> SpeakUpRules.UNMUTE_ACTION to listOf("Muted till 19:15", SpeakUpRules.UNMUTE_ACTION)
-            Fill.MANY -> "Said today: 0 of 3" to listOf("Said today: 0 of 3", "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
+            Fill.MANY -> manySaid to listOf(manySaid, "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
         }
         val topIsCopy = theme == ThemeChoice.DARK && !ScreenShots.anyOnScreen(compose, differs)
         // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn;
