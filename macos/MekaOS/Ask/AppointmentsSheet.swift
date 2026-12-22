@@ -180,8 +180,8 @@ struct AppointmentsSheet: View {
         .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
     }
 
-    /// Under the header: the view's count, or on a blank page (walk-through 2026-11-22 A15) its one line and button in
-    /// one raised card, which opens + Add on A common one.
+    /// Under the header on a blank page only (walk-through 2026-11-22 A15): its one line and button in one raised card,
+    /// which opens + Add on A common one.
     @ViewBuilder
     private func summaryLine(_ v: AppointmentView) -> some View {
         let rules = AppointmentsPageRules.shared
@@ -193,12 +193,8 @@ struct AppointmentsSheet: View {
                 }
                 .transition(.opacity)
             }
-        } else {
-            Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
         }
+        // Walk-through 2026-12-20 A9 (g21 15): otherwise the tiles count (showsSummary); no summary line repeats them.
     }
 
     @ViewBuilder

@@ -78,8 +78,27 @@ object AppointmentsPageRules {
     /** Under the header: the view's count ("5 appointments · 1 due"), or [EMPTY_SUMMARY] on a blank page. */
     fun summary(view: AppointmentView): String = if (blank(view)) EMPTY_SUMMARY else view.summary
 
+    /**
+     * Walk-through 2026-12-20 A9 (g21 15): the count under the title ("5 appointments · 1 due · 1 needs a date") said
+     * again what the three tiles under it say ("2 to book", the next visit, "2 kept up with"). The apps draw it only on
+     * a blank page, where it is the one card with its button; once there are tiles they say it alone. Ask and Obi still
+     * read the view's own count.
+     */
+    fun showsSummary(view: AppointmentView): Boolean = blank(view)
+
     /** What [ADD_FIRST] opens + Add on: A common one while there's one to offer, else Something you keep up with. */
     fun firstChoice(view: AppointmentView): String = if (view.suggestions.isNotEmpty()) ADD_COMMON else ADD_KEPT
+
+    /**
+     * Walk-through 2026-12-20 A9 (g21 15): an overdue row said only "Overdue", not how long; it now says by how much, as
+     * the Renewals board does: "Overdue 1 day", "Overdue 5 days", "Overdue 4 wks", "Overdue 3 mths".
+     */
+    fun overdueFor(days: Long): String = "$OVERDUE " + when {
+        days <= 1L -> "1 day"
+        days < 14 -> "$days days"
+        days < 63 -> "${days / 7} wks"
+        else -> "${days / 30} mths"
+    }
 
     /** A booked visit this near (days) is lit. */
     const val SOON_DAYS = 7
@@ -89,13 +108,13 @@ object AppointmentsPageRules {
     private fun toBook(r: AppointmentRow): Boolean =
         r.state == AppointmentState.OVERDUE || r.state == AppointmentState.DUE || r.state == AppointmentState.UNKNOWN
 
-    /** On a row's right: "Overdue", "Today", "Mon 2 Nov", "Not yet", "Add a date"; the booked day and time; "Apr 2027". */
+    /** On a row's right: "Overdue 4 wks", "Today", "Mon 2 Nov", "Not yet", "Add a date"; the booked day and time; "Apr 2027". */
     fun whenText(r: AppointmentRow, today: Long): String = when (r.state) {
         AppointmentState.UNKNOWN -> ADD_A_DATE
         AppointmentState.OVERDUE, AppointmentState.DUE -> when {
             r.laterDay != null -> NOT_YET
             r.dueDay == null -> ""
-            r.dueDay < today -> OVERDUE
+            r.dueDay < today -> overdueFor(today - r.dueDay)
             else -> cap(AppointmentRules.dayWord(r.dueDay, today))
         }
         AppointmentState.BOOKED -> r.status.substringAfter(" · ", "").ifEmpty { r.bookedDay?.let { cap(AppointmentRules.dayWord(it, today)) }.orEmpty() }

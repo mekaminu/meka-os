@@ -188,7 +188,14 @@ class AdminPlacesScreensTest {
                 // Slice 16's findings: "last went 1 / Mar 2025" and "was due Mon / 12 Oct" never split.
                 ScreenShots.assertDatesWhole(compose, name)
                 if (fill == Fill.EMPTY && v.summary != AppointmentRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing in")
-                if (fill != Fill.EMPTY) ScreenShots.assertShows(compose, name, v.summary)
+                // Walk-through 2026-12-20 A9 (g21 15): with tiles drawn they count; the summary no longer repeats them.
+                if (fill != Fill.EMPTY && ScreenShots.texts(compose).any { DateGlue.plain(it) == v.summary }) {
+                    fail("$name: \"${v.summary}\" under the title repeats the tiles")
+                }
+                // An overdue row says by how much (g21 15): never a bare "Overdue".
+                core.appointmentsPage(v).cards.flatMap { it.rows }.firstOrNull { it.whenText == AppointmentsPageRules.OVERDUE }?.let {
+                    fail("$name: ${it.name} says a bare \"${AppointmentsPageRules.OVERDUE}\"")
+                }
                 // The walk-through 2026-11-08 A8: never "all in hand" over a lit row (due, or asking when he last went).
                 if (v.summary.endsWith("all in hand") && v.rows.any { it.lit }) fail("$name: \"${v.summary}\" over a row that needs him")
                 if (fill == Fill.MANY && v.rows.size != 5) fail("$name: ${v.rows.size} rows for five")

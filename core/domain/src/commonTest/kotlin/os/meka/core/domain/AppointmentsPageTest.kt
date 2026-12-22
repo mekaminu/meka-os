@@ -70,7 +70,8 @@ class AppointmentsPageTest {
         val p = AppointmentsPageRules.page(view(), today)
         val toBook = p.cards.first { it.key == AppointmentsPageRules.TO_BOOK }.rows
         assertEquals(listOf("Haircut", "Dentist", "Physio"), toBook.map { it.name })
-        assertEquals(listOf(AppointmentsPageRules.OVERDUE, "Today", AppointmentsPageRules.ADD_A_DATE), toBook.map { it.whenText })
+        // The haircut was due 13 Oct: how long overdue is said (walk-through 2026-12-20 A9, g21 15).
+        assertEquals(listOf("Overdue 4 wks", "Today", AppointmentsPageRules.ADD_A_DATE), toBook.map { it.whenText })
         assertTrue(toBook.all { it.lit })
         assertEquals("appt:a2", toBook[0].key)
         // Only how often on the page (one line on the cover screen); the last visit is in the sheet.
@@ -124,6 +125,8 @@ class AppointmentsPageTest {
         assertTrue(DateGlue.plain(AppointmentsPageRules.page(one, today).info).contains("Haircut every 6 weeks, last 26 Sep"))
         assertEquals(3, AppointmentsPageRules.page(one, today).tiles.size)
         assertEquals(one.summary, AppointmentsPageRules.summary(one))
+        assertTrue(AppointmentsPageRules.showsSummary(v))
+        assertFalse(AppointmentsPageRules.showsSummary(one))
         assertEquals(AppointmentsPageRules.TO_BOOK, AppointmentsPageRules.page(one, today).cards.first().key)
     }
 
@@ -154,5 +157,19 @@ class AppointmentsPageTest {
         // The typed line updates the one on the list (the same thing by name).
         val parsed = AppointmentRules.parse(AppointmentsPageRules.lastWentLine("Physio", "12 Apr"), today, 12 * 60)
         assertEquals(d(4, 12), parsed?.lastDay)
+    }
+
+    @Test
+    fun theTilesAloneCountAndAnOverdueRowSaysByHowMuch() {
+        // Walk-through 2026-12-20 A9 (g21 15): "5 appointments · 2 due · 1 needs a date" under the title repeated the
+        // tiles; it shows only on a blank page now. And "Overdue" said no length.
+        val v = view()
+        assertFalse(AppointmentsPageRules.showsSummary(v))
+        assertEquals(3, AppointmentsPageRules.page(v, today).tiles.size)
+        assertEquals("Overdue 1 day", AppointmentsPageRules.overdueFor(1))
+        assertEquals("Overdue 5 days", AppointmentsPageRules.overdueFor(5))
+        assertEquals("Overdue 2 wks", AppointmentsPageRules.overdueFor(14))
+        assertEquals("Overdue 8 wks", AppointmentsPageRules.overdueFor(62))
+        assertEquals("Overdue 3 mths", AppointmentsPageRules.overdueFor(95))
     }
 }

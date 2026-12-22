@@ -117,11 +117,9 @@ fun AppointmentsPane(core: MekaCore, onClose: () -> Unit) {
                         LifeEmptyCard(AppointmentsPageRules.summary(v), AppointmentsPageRules.ADD_FIRST) {
                             haptics.tick(); addChosen = AppointmentsPageRules.firstChoice(v); said = null; addOpen = true
                         }
-                    } else {
-                        Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "appt-summary") { s ->
-                            Text(s, style = MekaType.caption, color = Meka.colors.textSecondary)
-                        }
                     }
+                    // Walk-through 2026-12-20 A9 (g21 15): otherwise the tiles count (AppointmentsPageRules.showsSummary);
+                    // no summary line repeats them.
                     // What the last add, Went or booking said, while no sheet is open.
                     val line = if (addOpen || rowKey != null) null else said
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "appt-line") { l ->
