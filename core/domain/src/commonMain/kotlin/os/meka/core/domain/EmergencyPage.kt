@@ -146,8 +146,9 @@ object EmergencyPageRules {
             tile(count(view, EmergencySection.DOCUMENTS), "thing placed", "things placed", PageTile("Nothing", "placed yet", false)),
             tile(count(view, EmergencySection.ACCOUNTS), "key account", "key accounts", LifePageRules.none("key accounts yet")),
         )
+        // Week 9, A9 (g20 4): each part's tile counts its card's lines, so the cards carry no pill saying it again.
         val cards = EmergencySection.entries.map { s ->
-            LifePageRules.card(s.key, s.label, allRows(view, s.key), empty = empty(s))
+            LifePageRules.card(s.key, s.label, allRows(view, s.key), empty = empty(s), tileCounts = true)
         }
         return LifePageView(TITLE, INFO, tiles, cards, ADD_TITLE, ADD_CHOICES)
     }

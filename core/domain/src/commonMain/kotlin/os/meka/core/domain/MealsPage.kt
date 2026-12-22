@@ -119,9 +119,10 @@ object MealsPageRules {
         )
         val cards = buildList {
             // The pill counts dinners, not the seven days there always are (g12 3); none with nothing planned.
-            add(LifePageRules.card(WEEK, WEEK, weekRows(view), empty = WEEK_EMPTY, count = planned))
+            // Week 9, A9 (g20 4): "3 of 7 / dinners planned" and "6 / favourites" count these cards; no pill says it again.
+            add(LifePageRules.card(WEEK, WEEK, weekRows(view), empty = WEEK_EMPTY, count = planned, tileCounts = true))
             if (planned > 0) add(LifePageRules.card(SHOPPING, SHOPPING, allRows(view, SHOPPING)))
-            add(LifePageRules.card(FAVOURITES, FAVOURITES, allRows(view, FAVOURITES), empty = FAVOURITES_EMPTY))
+            add(LifePageRules.card(FAVOURITES, FAVOURITES, allRows(view, FAVOURITES), empty = FAVOURITES_EMPTY, tileCounts = true))
         }
         return LifePageView(TITLE, INFO, tiles, cards, ADD_TITLE, ADD_CHOICES)
     }

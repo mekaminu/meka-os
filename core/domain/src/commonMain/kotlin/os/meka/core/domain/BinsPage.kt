@@ -157,8 +157,9 @@ object BinsPageRules {
             TITLE, info(view),
             listOf(nextTile, countTile, oneOffTile),
             listOf(
-                LifePageRules.card(YOURS, YOURS, yours, empty = YOURS_EMPTY),
-                LifePageRules.card(ONE_OFFS, ONE_OFFS, oneOffs, empty = ONE_OFFS_EMPTY),
+                // Week 9, A9 (g21 14): "3 / bins on your list" and "2 / one-offs to come" count these cards; no pill again.
+                LifePageRules.card(YOURS, YOURS, yours, empty = YOURS_EMPTY, tileCounts = true),
+                LifePageRules.card(ONE_OFFS, ONE_OFFS, oneOffs, empty = ONE_OFFS_EMPTY, tileCounts = true),
                 LifePageRules.settings(SETTINGS, SETTINGS, settings),
             ),
             ADD_TITLE, addChoices(view),

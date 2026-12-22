@@ -36,6 +36,8 @@ class MealsPageTest {
         val week = MealsPageRules.page(v).cards.first()
         assertEquals(2, week.count)
         assertNull(week.more)
+        // Week 9, A9: the "2 of 7 / dinners planned" tile counts the week; no "2" pill beside This week.
+        assertFalse(week.showsCount)
         val r = week.rows
         assertEquals(listOf("Chilli", "Roast chicken", "5 days not planned"), r.map { it.name })
         assertEquals(listOf("3 ingredients", "3 ingredients", MealsPageRules.PICK_DAYS), r.map { it.line })
@@ -130,6 +132,8 @@ class MealsPageTest {
         assertEquals(6, favs.count)
         assertEquals(5, favs.rows.size)
         assertEquals(LifePageRules.SEE_ALL, favs.more)
+        // Week 9, A9 (g20 4): "6 / favourites" over the card says the count; no "6" pill beside Favourites too.
+        assertFalse(favs.showsCount)
     }
 
     /** Found and fixing, week 7, A15: "2 of 7 dinners planned" over the tile "2 of 7 / dinners planned". */

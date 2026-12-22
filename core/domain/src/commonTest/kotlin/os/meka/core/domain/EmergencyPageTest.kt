@@ -113,6 +113,9 @@ class EmergencyPageTest {
         assertEquals(5, card.rows.size)
         assertEquals(7, card.count)
         assertEquals(LifePageRules.SEE_ALL, card.more)
+        // Week 9, A9 (g20 4): the "7 / things placed" tile counts this card, so no "7" pill beside its title too.
+        assertEquals(PageTile("7", "things placed", false), EmergencyPageRules.page(v).tiles[1])
+        assertTrue(EmergencyPageRules.page(v).cards.none { it.showsCount })
         assertEquals(7, EmergencyPageRules.allRows(v, "documents").size)
         assertTrue(EmergencyPageRules.allRows(v, "nope").isEmpty())
     }

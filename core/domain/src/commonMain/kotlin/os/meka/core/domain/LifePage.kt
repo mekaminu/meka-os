@@ -42,6 +42,11 @@ data class PageCard(
     val more: String?,
     /** What an empty card says ("No dates yet · + Add puts the MOT, tax, insurance and service here"). */
     val empty: String? = null,
+    /**
+     * A number tile over the page already counts exactly this card's rows ("2 / to call" over Who to call, "3 / bins on
+     * your list" over Your bins), so the card's pill would say it a second time (found and fixing, week 9, A9).
+     */
+    val tileCounts: Boolean = false,
 ) {
     val rowCount: Int get() = rows.size
     fun rowAt(index: Int): PageRow = rows[index]
@@ -49,9 +54,9 @@ data class PageCard(
     /**
      * Whether the count pill shows: never a "0" beside a card with nothing in it (walk-through 2026-11-15, A9), nor a "1"
      * beside the one row it counts (walk-through 2026-11-22, A22: "Your bins 1", "Parked 1", "Booked 1"). A lone count
-     * still shows when its row isn't on the card.
+     * still shows when its row isn't on the card. Never when a tile over the page counts the same rows ([tileCounts]).
      */
-    val showsCount: Boolean get() = count > 1 || (count == 1 && rows.isEmpty())
+    val showsCount: Boolean get() = !tileCounts && (count > 1 || (count == 1 && rows.isEmpty()))
 }
 
 /** One choice in + Add's sheet ("A date", "Where I parked"): the app maps [key] to what it already does. */
@@ -159,8 +164,8 @@ object LifePageRules {
      * A card of [rows]: the first [MAX_ROWS] shown, the count of all of them, and [more] (else See all once there are
      * more than fit).
      */
-    fun card(key: String, title: String, rows: List<PageRow>, more: String? = null, empty: String? = null, count: Int = rows.size): PageCard =
-        PageCard(key, title, count, rows.take(MAX_ROWS), more ?: if (rows.size > MAX_ROWS) SEE_ALL else null, empty)
+    fun card(key: String, title: String, rows: List<PageRow>, more: String? = null, empty: String? = null, count: Int = rows.size, tileCounts: Boolean = false): PageCard =
+        PageCard(key, title, count, rows.take(MAX_ROWS), more ?: if (rows.size > MAX_ROWS) SEE_ALL else null, empty, tileCounts)
 
     /**
      * A card of settings rather than things (Leave's Allowance, Bins' Settings, Date night's Evening, Errands' Near me):
