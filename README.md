@@ -221,6 +221,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/fasting/inner-light-many-below.png](docs/screens/fold/fasting/inner-light-many-below.png)
 - [fold/fasting/inner-light-many.png](docs/screens/fold/fasting/inner-light-many.png)
 - [fold/gifts/cover-dark-empty.png](docs/screens/fold/gifts/cover-dark-empty.png)
+- [fold/gifts/cover-dark-gifts-by-hand-added.png](docs/screens/fold/gifts/cover-dark-gifts-by-hand-added.png)
+- [fold/gifts/cover-dark-gifts-by-hand-sorted.png](docs/screens/fold/gifts/cover-dark-gifts-by-hand-sorted.png)
 - [fold/gifts/cover-dark-gifts-by-hand.png](docs/screens/fold/gifts/cover-dark-gifts-by-hand.png)
 - [fold/gifts/cover-dark-many.png](docs/screens/fold/gifts/cover-dark-many.png)
 - [fold/gifts/cover-dark-one.png](docs/screens/fold/gifts/cover-dark-one.png)
