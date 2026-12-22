@@ -290,7 +290,8 @@ class KeptPlacesScreensTest {
             }
             Place.LEAVE -> {
                 val v = core.leaveView.value
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 9 A9 (g22 2): the header's line is the days booked alone; a blank page's is its raised card's.
+                ScreenShots.assertShows(compose, name, LeavePageRules.headerLine(v) ?: v.summary)
                 // The page shape (slice 9): the three numbers, and Booked's first row (or its empty line).
                 val page = core.leavePage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
