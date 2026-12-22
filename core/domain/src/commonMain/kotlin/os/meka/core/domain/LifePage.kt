@@ -275,12 +275,23 @@ object CarPageRules {
      * puts the MOT…", "Not parked / right now" over "Not parked. When you leave the car…"), with See all on a Fuel card
      * holding nothing and a Bluetooth row for a car with no dates. Now this line is said once, in one raised card with
      * [ADD_FIRST] under it, and no tiles or cards follow until a date is added, the car is parked or a timer runs; fuel
-     * prices already found near him keep their card. The ⓘ still says what the page does, and + Add still offers all three.
+     * prices already found near him keep their card. The ⓘ still says what the page does.
+     *
+     * Found and fixing, week 9, A8 (g21 5): the blank page had two adds, an outlined + Add (where I parked, a timer, a
+     * date) beside the card's "Add the car's dates", where every other blank page has its card's one button. Now + Add
+     * steps aside on a blank page as everywhere else ([LifePageRules.addShown]) and the card's button is [ADD_FIRST],
+     * which opens the same Add to Car sheet with all three choices; the line names all three.
      */
-    const val EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; Navilife reminds you a month and a week before each is due."
+    const val EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; Navilife reminds you a month and a week before each is due. Where you parked and parking timers go here too."
 
-    /** The blank page's one button under [EMPTY_LINE]; it opens the car's dates, as + Add → A date does. */
-    const val ADD_FIRST = "Add the car's dates"
+    /** The Mac's blank line: where he parked stays on the phone, so only a parking timer is added beside the dates. */
+    const val MAC_EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; Navilife reminds you a month and a week before each is due. A parking timer goes here too."
+
+    /** The blank page's one button under [EMPTY_LINE]: it opens + Add's own sheet ([ADD_TITLE]) with its choices. */
+    const val ADD_FIRST = ADD_TITLE
+
+    /** Whether the header's + Add steps aside for the empty card's button: on a blank page, as on every Life page. */
+    fun emptyCardAdds(blank: Boolean): Boolean = blank
 
     /**
      * Whether the page is blank: one car with no registration, no dates and nothing run out, not parked and no parking

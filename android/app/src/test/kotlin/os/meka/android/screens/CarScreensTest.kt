@@ -168,7 +168,8 @@ class CarScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("car", name))
         ScreenShots.assertSensible(compose, name)
-        ScreenShots.assertOneGoldAdd(compose, name, addKept = true)
+        // Week 9 A8 (g21 5): a blank Car page has one add, its card's, as every Life page; + Add steps aside.
+        ScreenShots.assertOneGoldAdd(compose, name)
         // Walk-through 2026-12-01 A16: Car many had about nine gold things to tap; + Add is now its one gold action, and
         // All dates, Find my car, See all, Allow and Stop timer are in the page's ink.
         if (fill != Fill.EMPTY) {
@@ -206,10 +207,21 @@ class CarScreensTest {
                 if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
                     fail("$name: the blank Car line isn't in its one raised card")
                 }
-                val before = datesTapped
+                if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                    fail("$name: + Add drawn beside the blank card's ${CarPageRules.ADD_FIRST}, two adds")
+                }
+                // The card's one button opens + Add's sheet with all three choices; A date still opens the dates.
                 compose.onNode(hasText(CarPageRules.ADD_FIRST), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
                 compose.waitForIdle()
-                if (datesTapped != before + 1) fail("$name: ${CarPageRules.ADD_FIRST} didn't open the car's dates")
+                if (compose.onAllNodes(hasTestTag(LIFE_ADD_SHEET_TAG)).fetchSemanticsNodes().isEmpty()) fail("$name: ${CarPageRules.ADD_FIRST} opened no sheet")
+                CarPageRules.ADD_CHOICES.forEach { c ->
+                    if (compose.onAllNodes(hasText(c.label)).fetchSemanticsNodes().isEmpty()) fail("$name: ${CarPageRules.ADD_FIRST}'s sheet has no ${c.label}")
+                }
+                val before = datesTapped
+                compose.onAllNodes(hasText(CarPageRules.ADD_CHOICES.first { it.key == CarPageRules.ADD_DATE }.label))[0]
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitForIdle()
+                if (datesTapped != before + 1) fail("$name: ${CarPageRules.ADD_FIRST} → A date didn't open the car's dates")
             }
             else -> {
                 val spots = ParkingStore.spots(context)

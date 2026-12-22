@@ -311,8 +311,8 @@ fun CarPane(
             LifePageHeader(
                 page.title, page.info, infoOpen,
                 titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.CAR)).appear(rememberAppearance(0)),
-                // Car's empty card only opens the dates; + Add also parks and starts a timer, so it stays, outlined.
-                quietAdd = CarPageRules.blank(cars, rows, timers),
+                // Week 9 A8 (g21 5): a blank page's one add is its card's, which opens this same sheet.
+                emptyCardAdds = CarPageRules.emptyCardAdds(CarPageRules.blank(cars, rows, timers)),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = {
                     haptics.tick(); addChosen = null; addOpen = true
@@ -323,10 +323,11 @@ fun CarPane(
         }
         if (CarPageRules.blank(cars, rows, timers)) {
             // Walk-through 2026-11-22 A15: no dates, not parked and no timer says it once, in one raised card with its
-            // one button, which opens the car's dates as + Add → A date does.
+            // one button, which opens + Add's sheet: Where I parked, A parking timer or A date (week 9 A8).
             item(key = "empty") {
                 LifeEmptyCard(CarPageRules.EMPTY_LINE, CarPageRules.ADD_FIRST, Modifier.appear(rememberAppearance(1))) {
-                    haptics.tick(); onDates()
+                    haptics.tick(); addChosen = null; addOpen = true
+                    if (timerRefused) { timerSaid = null; timerRefused = false }
                 }
             }
         }

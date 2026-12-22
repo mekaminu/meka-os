@@ -41,7 +41,7 @@ struct CarSheet: View {
         let forCar = chosen ?? cars.first?.carId ?? CarRules.shared.ENTITY_ID
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             if let view = model.carPage() {
-                LifePageHeader(title: view.title, info: view.info, palette: palette, infoOpen: $infoOpen, quietAdd: view.tileCount == 0) {
+                LifePageHeader(title: view.title, info: view.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: page.emptyCardAdds(blank: view.tileCount == 0)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil }
                 }
                 .staggeredAppear(0)
@@ -96,9 +96,12 @@ struct CarSheet: View {
                 if view.tileCount > 0 {
                     LifeNumberTiles(page: view, palette: palette).staggeredAppear(1)
                 } else if !adding {
-                    // Walk-through 2026-11-22 A15: no dates and no timer says it once, in one raised card whose button
-                    // opens every car's dates in Lists → Renewals, as + Add → A date does.
-                    LifeEmptyCard(line: page.EMPTY_LINE, button: page.ADD_FIRST, palette: palette, onTap: openDates)
+                    // Walk-through 2026-11-22 A15: no dates and no timer says it once, in one raised card. Week 9 A8
+                    // (g21 5): its button is the page's one add (+ Add steps aside) and opens + Add's choices, a timer
+                    // or a date.
+                    LifeEmptyCard(line: page.MAC_EMPTY_LINE, button: page.ADD_FIRST, palette: palette) {
+                        withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; addChoice = nil }
+                    }
                         .staggeredAppear(1)
                         .transition(.opacity)
                 }
