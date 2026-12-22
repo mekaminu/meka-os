@@ -194,7 +194,7 @@ fun BinsPane(core: MekaCore, onClose: () -> Unit) {
                 else { addOpen = false; openCouncilPicker() }
             }
             addChosen?.let { choice ->
-                Field(BinsPageRules.hint(choice), value = addText, onValue = { addText = it }, description = BinRules.ADD_DESCRIPTION, keep = true) { text ->
+                Field(BinsPageRules.hint(choice, v), value = addText, onValue = { addText = it }, description = BinRules.ADD_DESCRIPTION, keep = true) { text ->
                     scope.launch {
                         val r = runCatching { core.addBin(text) }.getOrNull()
                         if (r?.refused == false) { haptics.light(); said = r; addText = ""; addOpen = false }

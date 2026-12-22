@@ -737,6 +737,13 @@ class PlansPlacesScreensTest {
 
         // + Add → A bin: a line it can't read is turned away, and stays in the field.
         openSheet("+ Add", hasContentDescription("Add"), LIFE_ADD_SHEET_TAG)
+        // Week 9 A6 (g21 16): "A one-off" gives the ⓘ's own Christmas collection, never a black bin on a day it isn't collected.
+        val ex = core.binsView.value.example ?: fail("$name: none of the four bins is collected in Christmas week")
+        if (ex.move !in words) fail("$name: the ⓘ doesn't give \"${ex.move}\"")
+        if (!shown(ScreenShots.plainText(ex.move, substring = true) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG)))) {
+            fail("$name: + Add's \"A one-off\" doesn't give the ⓘ's example \"${ex.move}\"")
+        }
+        if (shown(ScreenShots.plainText("Black bin Sat 2 Jan", substring = true))) fail("$name: + Add moves a black bin it doesn't collect that week")
         tap(p, name, "A bin", hasText("A bin"))
         type(p, name, BinRules.ADD_DESCRIPTION, "the bins")
         val refusal = ScreenShots.plainText(BinRules.NOT_READ) and hasAnyAncestor(hasTestTag(LIFE_ADD_SHEET_TAG))

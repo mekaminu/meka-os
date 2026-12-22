@@ -141,7 +141,45 @@ class BinsPageTest {
         assertNotNull(BinsPageRules.oneOff(v, "move:m1"))
         assertNull(BinsPageRules.bin(v, "bin:gone"))
         assertNull(BinsPageRules.binId("move:m1"))
-        assertEquals("No black bin 29 Dec", BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF))
+        // A black bin every Tuesday goes out on Tue 29 Dec: the field skips that one.
+        assertEquals("No black bin Tue 29 Dec", BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF, v))
+        assertEquals("No black bin 29 Dec", BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF, BinsView.EMPTY))
+        assertEquals(BinRules.ADD_HINT, BinsPageRules.hint(BinsPageRules.ADD_BIN, v))
+    }
+
+    /**
+     * Walk-through 2026-12-20 A6 (g21 16): the ⓘ's Christmas example was his own collection ("Food caddy Sat 2 Jan instead
+     * of Tue 29 Dec") while + Add's "A one-off" and its field gave "Black bin Sat 2 Jan instead of 29 Dec" and "No black
+     * bin 29 Dec", a day his black bin isn't collected. All three now give the one example.
+     */
+    @Test
+    fun theChristmasExampleIsSaidOneWayAcrossTheInfoAndAdd() {
+        val v = view(mon, bin("Black bin", 2, 2, d(10, 13)), bin("Food caddy", 2, 1, d(10, 13)), bin("Recycling", 2, 2, d(10, 20)))
+        val ex = assertNotNull(v.example)
+        assertEquals("Food caddy Sat 2 Jan instead of Tue 29 Dec", ex.move)
+        assertEquals("No food caddy Tue 29 Dec", ex.skip)
+        assertTrue(ex.move in BinsPageRules.info(v))
+        val oneOff = BinsPageRules.page(v, mon).addChoices.single { it.key == BinsPageRules.ADD_ONE_OFF }
+        assertEquals("e.g. Food caddy Sat 2 Jan instead of Tue 29 Dec, or No food caddy Tue 29 Dec", oneOff.hint)
+        assertEquals("No food caddy Tue 29 Dec", BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF, v))
+        val all = (BinsPageRules.info(v) + oneOff.hint + BinsPageRules.hint(BinsPageRules.ADD_ONE_OFF, v)).lowercase()
+        assertFalse("black bin sat 2 jan" in all || "black bin 29 dec" in all, all)
+        // What the example teaches is read: the move and the skip both land on the food caddy's 29 Dec.
+        val bins = listOf(bin("Black bin", 2, 2, d(10, 13)), bin("Food caddy", 2, 1, d(10, 13)), bin("Recycling", 2, 2, d(10, 20)))
+        listOf(ex.move to d(1, 2, 2027), ex.skip to null).forEach { (line, to) ->
+            val read = BinRules.readMove(line, mon, bins, none) as? BinRules.MoveRead.Move ?: error("$line wasn't read as a one-off")
+            assertEquals(listOf("Food caddy"), read.bins.map { it.name })
+            assertEquals(listOf(d(12, 29)), read.fromDays)
+            assertEquals(to, read.toDay)
+        }
+        // A one-off it can't read offers the same two lines.
+        assertEquals("Navilife couldn't read that one-off. Try \"${ex.move}\" or \"${ex.skip}\".",
+            (BinRules.readMove("Food caddy Sat instead of", mon, bins, none) as BinRules.MoveRead.Refused).line)
+        // With nothing collected that week, + Add's choices stay the plain ones.
+        val quiet = view(mon, bin("Garden waste", 3, 4, d(12, 9)))
+        assertNull(quiet.example)
+        assertEquals(BinsPageRules.ADD_CHOICES, BinsPageRules.page(quiet, mon).addChoices)
+        assertEquals(BinRules.MOVE_NOT_READ, (BinRules.readMove("Garden waste Sat instead of", mon, listOf(bin("Garden waste", 3, 4, d(12, 9))), none) as BinRules.MoveRead.Refused).line)
     }
 
     /** Found and fixing, week 7, A15: "Next: Garden waste · Fri 23 Oct" said the first tile again word for word. */

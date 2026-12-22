@@ -99,6 +99,12 @@ data class BinsView(
     val councilLine: String? = null,
     /** The ⓘ's words on Christmas weeks and the council's calendar (or that it is in use); week 8, A15: once the council sheet's foot. */
     val helpLine: String = BinRules.COUNCIL,
+    /**
+     * Walk-through 2026-12-20 A6 (g21 16): his own Christmas-week collection as a one-off ("Food caddy Sat 2 Jan instead
+     * of Tue 29 Dec"), or null when none of his bins is collected that week. The ⓘ, + Add's "A one-off" and its field
+     * all give this one example, so the page never names a day a bin isn't collected beside his own.
+     */
+    val example: BinRules.ChristmasMove? = null,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
 
@@ -290,13 +296,13 @@ object BinRules {
             val left = SchoolRules.findSpan(s.substring(0, at), today)
             val right = SchoolRules.findSpan(s.substring(at + "instead of".length), today)
             if (left !is SpanFound.Days || right !is SpanFound.Days || left.startDay != left.endDay || right.startDay != right.endDay) {
-                return MoveRead.Refused(MOVE_NOT_READ)
+                return MoveRead.Refused(moveNotRead(bins, today, holidays))
             }
             toDay = left.startDay; fromDay = right.startDay
             nameText = left.rest + " " + right.rest
         } else {
             val found = SchoolRules.findSpan(s, today)
-            if (found !is SpanFound.Days || found.startDay != found.endDay) return MoveRead.Refused(MOVE_NOT_READ)
+            if (found !is SpanFound.Days || found.startDay != found.endDay) return MoveRead.Refused(moveNotRead(bins, today, holidays))
             toDay = null; fromDay = found.startDay; nameText = found.rest
         }
         if (toDay != null && (toDay == fromDay || kotlin.math.abs(toDay - fromDay) > MOVE_MAX_DAYS)) {
@@ -461,32 +467,47 @@ object BinRules {
         val firstDay = bins.mapNotNull { next(it, today, holidays) }.minOrNull()
         val summary = firstDay?.let { "Next: ${names(onDay(bins, it, holidays))} · ${dayWord(it, today)}" } ?: NO_DATES_LINE
         val council = BinCouncilRules.inUseLine(bins)
+        val example = christmasMove(bins, today, holidays)
         return BinsView(rows, summary, oneOffRows(bins.map { b -> b.copy(moves = b.moves.filter { !it.council }) }, today),
-            remindMinute, choices, remindLine(remindMinute), council, if (council != null) COUNCIL_IN_USE else councilLine(bins, today, holidays))
+            remindMinute, choices, remindLine(remindMinute), council, if (council != null) COUNCIL_IN_USE else councilLine(example), example)
     }
 
     /** Christmas week for the example: 24 Dec to 1 Jan. */
     private fun christmasWeek(day: Long): Boolean = CivilDate.fromEpochDay(day).let { (it.month == 12 && it.day >= 24) || (it.month == 1 && it.day == 1) }
 
+    /** His own Christmas-week collection ([christmasMove]): the bin, the day it's collected and the Saturday after. */
+    data class ChristmasMove(val bin: String, val fromDay: Long, val toDay: Long) {
+        /** "Food caddy Sat 2 Jan instead of Tue 29 Dec": the one-off he could type to move it. */
+        val move: String get() = "$bin ${CivilDate.shortLabel(toDay)} instead of ${CivilDate.shortLabel(fromDay)}"
+        /** "No food caddy Tue 29 Dec": the one-off he could type to skip it. */
+        val skip: String get() = "No ${bin.lowercase()} ${CivilDate.shortLabel(fromDay)}"
+    }
+
     /**
-     * His own next Christmas-week collection as a one-off he could type: "Black bin Sat 2 Jan instead of Tue 29 Dec"
-     * (the first bin collected between 24 Dec and 1 Jan in the coming year, moved to the Saturday after), so the
-     * example names a day that bin really is collected; null when none of his bins is.
+     * His own next Christmas-week collection (the first bin collected between 24 Dec and 1 Jan in the coming year, moved to
+     * the Saturday after), so an example names a day that bin really is collected; null when none of his bins is.
      */
-    fun christmasExample(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String? {
+    fun christmasMove(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): ChristmasMove? {
         val hit = bins.flatMap { b ->
             collections(b.copy(moves = emptyList()), today, today + 366, holidays).filter { christmasWeek(it) }.map { it to b }
         }.minByOrNull { it.first } ?: return null
         val day = hit.first
         val toSat = (6 - CivilDate.isoDayOfWeek(day)).let { if (it <= 0) it + 7 else it }
-        return "${hit.second.name} ${CivilDate.shortLabel(day + toSat)} instead of ${CivilDate.shortLabel(day)}"
+        return ChristmasMove(hit.second.name, day, day + toSat)
     }
 
+    /** [christmasMove] as the one-off he could type: "Black bin Sat 2 Jan instead of Tue 29 Dec". */
+    fun christmasExample(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String? = christmasMove(bins, today, holidays)?.move
+
     /** The ⓘ's words on one-offs and the council's calendar while every bin is typed: [COUNCIL], with his own Christmas collection as the example when there is one. */
-    fun councilLine(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String =
-        christmasExample(bins, today, holidays)?.let {
-            "For a Christmas week, add a one-off, like “$it”. $COUNCIL_HOW"
-        } ?: COUNCIL
+    fun councilLine(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String = councilLine(christmasMove(bins, today, holidays))
+
+    private fun councilLine(example: ChristmasMove?): String =
+        example?.let { "For a Christmas week, add a one-off, like “${it.move}”. $COUNCIL_HOW" } ?: COUNCIL
+
+    /** A one-off that can't be read: the two ways to type one, with his own collection when there is one (A6, g21 16). */
+    fun moveNotRead(bins: List<BinItem>, today: Long, holidays: HolidayCalendar): String =
+        christmasMove(bins, today, holidays)?.let { "Navilife couldn't read that one-off. Try \"${it.move}\" or \"${it.skip}\"." } ?: MOVE_NOT_READ
 
     /** A reminder minute he may pick: a quarter hour from 16:00 (Today's line) to 22:00. */
     fun validRemind(minute: Int): Boolean = minute in EVE_FROM_MIN..22 * 60 && minute % 15 == 0

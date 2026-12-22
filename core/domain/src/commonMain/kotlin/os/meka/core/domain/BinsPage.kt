@@ -85,11 +85,21 @@ object BinsPageRules {
         AddChoice(ADD_COUNCIL, "The council's dates", "Pick the bin calendar (.ics) you downloaded from your council's bin-day page"),
     )
 
+    /**
+     * Walk-through 2026-12-20 A6 (g21 16): + Add's choices with "A one-off" giving his own Christmas collection
+     * ([BinsView.example]), the same one the ⓘ gives, instead of a black bin on a day it isn't collected.
+     */
+    fun addChoices(view: BinsView): List<AddChoice> {
+        val ex = view.example ?: return ADD_CHOICES
+        return ADD_CHOICES.map { if (it.key == ADD_ONE_OFF) it.copy(hint = "e.g. ${ex.move}, or ${ex.skip}") else it }
+    }
+
     /** Whether a choice takes a typed line (the council's dates open the file picker instead). */
     fun takesText(choice: String): Boolean = choice != ADD_COUNCIL
 
-    /** The field's hint for each choice. */
-    fun hint(choice: String): String = if (choice == ADD_ONE_OFF) "No black bin 29 Dec" else BinRules.ADD_HINT
+    /** The field's hint for each choice; a one-off's skips his own Christmas collection when there is one (A6, g21 16). */
+    fun hint(choice: String, view: BinsView): String =
+        if (choice == ADD_ONE_OFF) view.example?.skip ?: "No black bin 29 Dec" else BinRules.ADD_HINT
 
     const val KEY_REMIND = "set:remind"
     const val KEY_COUNCIL = "set:council"
@@ -116,7 +126,7 @@ object BinsPageRules {
     private fun soon(day: Long?, today: Long): Boolean = day != null && day - today in 0..1
 
     fun page(view: BinsView, today: Long): LifePageView {
-        if (blank(view)) return LifePageView(TITLE, info(view), emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
+        if (blank(view)) return LifePageView(TITLE, info(view), emptyList(), emptyList(), ADD_TITLE, addChoices(view))
         val dated = view.rows.filter { it.nextDay != null }
         val firstDay = dated.minOfOrNull { it.nextDay!! }
         val nextTile = if (firstDay != null) {
@@ -151,7 +161,7 @@ object BinsPageRules {
                 LifePageRules.card(ONE_OFFS, ONE_OFFS, oneOffs, empty = ONE_OFFS_EMPTY),
                 LifePageRules.settings(SETTINGS, SETTINGS, settings),
             ),
-            ADD_TITLE, ADD_CHOICES,
+            ADD_TITLE, addChoices(view),
         )
     }
 

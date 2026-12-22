@@ -231,7 +231,7 @@ struct BinsSheet: View {
                 }
             }
             if let choice = addChoice {
-                TextField(rules.hint(choice: choice), text: $text)
+                TextField(rules.hint(choice: choice, view: model.bins ?? BinsView.companion.EMPTY), text: $text)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(BinRules.shared.ADD_DESCRIPTION)
                     .onSubmit { submit() }
