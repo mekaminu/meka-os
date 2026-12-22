@@ -248,7 +248,17 @@ class TalkActivityScreensTest {
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkCover() = talk("cover-dark")
-    @Test @Config(qualifiers = ScreenShots.COVER) fun talkCoverChanged() = talk("cover-dark-changed", listenOnOpen = true, talkOver = false)
+    /**
+     * Walk-through week 9, A6 (g17 2): this shot was "cover-dark-changed", both switches flipped at once and no Undo, so it
+     * read as a hand's change that couldn't be taken back. It is a saved choice, not a tap: one switch (When I open), named
+     * for what it shows, and no "just now" line or Undo, which only a tap on the page earns (the by-hand shot's Talk over).
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER) fun talkCoverListensOnOpen() {
+        talk("cover-dark-listens-on-open", listenOnOpen = true)
+        if (compose.onAllNodesWithTag(TALK_CHANGED_TAG).fetchSemanticsNodes().isNotEmpty()) fail("Talk: a saved choice shows a \"just now\" line")
+        val rows = listOf(TalkOnOpenRules.section(true), BargeInRules.section(true)).mapNotNull { TalkChoiceRules.row(it) }
+        rows.forEach { r -> if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("Talk: no row saying \"${r.spoken}\"") }
+    }
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkCoverLight() = talk("cover-light", theme = ThemeChoice.LIGHT)
     @Test @Config(qualifiers = ScreenShots.INNER) fun talkInner() = talk("inner-dark")
     @Test @Config(qualifiers = ScreenShots.COVER) fun talkByHand() { talk("cover-dark-by-hand"); talkOverByHand() }

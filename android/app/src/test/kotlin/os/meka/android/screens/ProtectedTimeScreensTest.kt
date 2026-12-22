@@ -291,7 +291,9 @@ class ProtectedTimeScreensTest {
 
     /**
      * Works by hand: 19:30 moves the evening (the summary follows); Open tonight, just this once lifts tonight and says
-     * what changed; Protect tonight again puts it back.
+     * what changed; Protect tonight again puts it back. Walk-through week 9, A6 (g18 2): the one by-hand shot carried two
+     * changes at once (19:30 and tonight opened); each change now has its own shot, the evening put back before tonight
+     * is opened, so every shot differs from the page it came from by one tap.
      */
     private fun byHand(core: MekaCore) {
         val name = "protected-by-hand"
@@ -301,6 +303,8 @@ class ProtectedTimeScreensTest {
             n[0].performSemanticsAction(SemanticsActions.OnClick)
         }
         fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
+        val start = core.protectedView.value.fromMin
+        if (start == 19 * 60 + 30) fail("$name: the fixture's evening already starts at 19:30, so the tap changes nothing")
 
         // A17: Evenings from opens its sheet; 19:30 saves and closes it.
         tap(ProtectedChoiceRules.eveningsRow(core.protectedView.value).spoken)
@@ -325,6 +329,19 @@ class ProtectedTimeScreensTest {
         until { core.protectedView.value.holdMail && !sheetOpen() }
         if (!core.protectedView.value.holdMail) fail("$name: Waits till morning didn't come back")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.summary(os.meka.core.domain.ProtectedSetting(true, 19 * 60 + 30, false))))
+        if (core.protectedView.value.openToday) fail("$name: tonight is open before Open tonight was tapped")
+        // Week 9 A6 (g18 2): the first shot is the evening moved to 19:30 alone (the mail row went there and back).
+        turns()
+        compose.waitForIdle()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("protected", name))
+
+        // The evening back where it was, so tonight's shot shows that one change only.
+        tap(ProtectedChoiceRules.eveningsRow(core.protectedView.value).spoken)
+        until { sheetOpen() }
+        tap(ProtectedChoiceRules.eveningsSheet(core.protectedView.value).choices.first { it.name == start.toString() }.spoken)
+        val back = LoneWordGlue.kept(ProtectedRules.summary(os.meka.core.domain.ProtectedSetting(true, start, false)))
+        until { core.protectedView.value.fromMin == start && !sheetOpen() && onScreen(back) }
+        if (core.protectedView.value.fromMin != start) fail("$name: the evening didn't go back to its first time")
 
         val lift = compose.onAllNodes(hasText("Open tonight, just this once") and hasClickAction())
         if (lift.fetchSemanticsNodes().isEmpty()) fail("$name: no Open tonight, just this once")
@@ -338,10 +355,11 @@ class ProtectedTimeScreensTest {
         if (!header.endsWith(", except tonight")) fail("$name: the header still says \"$header\" with tonight opened")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(header))
         assertGold(name, "Protect tonight again")
-        // Week 5 A11: the by-hand shot shows what the taps did (19:30, tonight opened), not the one state again.
+        // Week 5 A11: a by-hand shot shows what the tap did, not the one state again; week 9 A6: one tap a shot.
+        if (core.protectedView.value.fromMin != start) fail("$name: tonight's shot carries a moved evening too")
         turns()
         compose.waitForIdle()
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("protected", name))
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("protected", "$name-tonight"))
 
         val undo = compose.onAllNodes(hasText("Protect tonight again") and hasClickAction())
         if (undo.fetchSemanticsNodes().isEmpty()) fail("$name: no Undo once tonight is lifted")
