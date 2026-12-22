@@ -39,6 +39,7 @@ import os.meka.core.domain.AutonomyChoiceRules
 import os.meka.core.domain.CallChoiceRules
 import os.meka.core.domain.AutonomyRules
 import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DirectAddRules
 import os.meka.core.domain.DonePillSpec
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
@@ -51,6 +52,7 @@ import os.meka.core.domain.NoticePrecision
 import os.meka.core.domain.NoticeSource
 import os.meka.core.domain.NoticeTarget
 import os.meka.core.domain.NoticeTier
+import os.meka.core.domain.SchoolAutoRules
 import os.meka.core.domain.SpeakPlace
 import os.meka.core.domain.SpeakMoment
 import os.meka.core.domain.SpeakOften
@@ -410,7 +412,14 @@ class SpeakUpAutonomyScreensTest {
 
     private suspend fun fillAutonomy(core: MekaCore, fill: Fill) {
         when (fill) {
-            Fill.EMPTY -> Unit
+            // Found and fixing, week 9, A6 (g17 16): "empty" read "Navilife does 3 things on its own" (a fresh install's
+            // three defaults, which One and Many already show). Empty is now the page with nothing on its own: Add what
+            // you ask for back to Ask first, Inbox autopilot and the school's dates turned off, each through its row's action.
+            Fill.EMPTY -> {
+                core.resetTrust(DirectAddRules.ENTITY_ID)
+                core.resetTrust(AutonomyRules.MAIL_AUTOPILOT)
+                core.resetTrust(SchoolAutoRules.ENTITY_ID)
+            }
             Fill.ONE -> core.answerTrustOffer(TrustKind.ADD_TASK.key, yes = true)
             Fill.MANY -> {
                 core.answerTrustOffer(TrustKind.ADD_TASK.key, yes = true)
@@ -452,7 +461,9 @@ class SpeakUpAutonomyScreensTest {
         when (fill) {
             Fill.EMPTY -> {
                 if (v.paused) fail("$name: paused with nothing set")
-                if (lit != 3) fail("$name: $lit lit rows on a fresh install (Add what you ask for, Inbox autopilot and the school's dates)")
+                if (lit != 0) fail("$name: $lit lit rows on the page with everything sent back to asking")
+                if (v.summary != AutonomyRules.NONE_LINE) fail("$name: the summary reads \"${v.summary}\" with nothing on its own")
+                ScreenShots.assertShows(compose, name, LoneWordGlue.kept(AutonomyRules.MAIL_OFF_LINE))
             }
             Fill.ONE -> {
                 if (!v.summary.startsWith("Navilife does 4 things")) fail("$name: the summary reads \"${v.summary}\"")
