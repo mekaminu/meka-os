@@ -162,6 +162,13 @@ class NeedsYouSchoolScreensTest {
             compose.onAllNodes(ScreenShots.plainText("1 from the school", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the header doesn't lead with the school's email")
         }
+        // Week 9, A7 (g01 7): with nothing to decide the chip read "Decide 1" over no To decide box; it is a bare
+        // "Decide" now, the school's email counted by the header and its own box.
+        if (compose.onAllNodes(ScreenShots.plainText("Decide 1"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: the Decide chip counts the school's email though nothing is to decide")
+        }
+        if (compose.onAllNodes(ScreenShots.plainText("Decide"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Decide chip")
+        if (heads().any { spoken(it).startsWith(NeedsYouGroup.DECIDE.title) }) fail("$name: this shot is meant to have nothing to decide")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

@@ -1046,7 +1046,7 @@ internal fun NeedsYouColumn(
                             fyiChats.forEach { moves.onTriageChat(it, ChatFinishTap.DONE) }
                         })
                     }
-                    NeedsYouChips(NeedsYouLayoutRules.chips(decideCount + schoolCount, replyCount, fyiChats.size,
+                    NeedsYouChips(NeedsYouLayoutRules.chips(os.meka.core.domain.SchoolNeedsRules.decideChip(decideCount, schoolCount), replyCount, fyiChats.size,
                         os.meka.core.domain.MailScamListRules.mailChip(mailCount, scamCount)), filter, {
                         filter = it
                         if (boxed) openGroups = NeedsYouGroupRules.pick(openGroups, it)

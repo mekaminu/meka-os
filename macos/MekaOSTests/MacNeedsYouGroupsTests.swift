@@ -23,8 +23,8 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertEqual(NeedsYouOpenGroups.decode(NeedsYouOpenGroups.encode([])), [])
     }
 
-    /// School emails first, slice 1b: From the school leads the boxes with its count, and the subtitle and Decide chip
-    /// count it.
+    /// School emails first, slice 1b: From the school leads the boxes with its count and the subtitle counts it; the
+    /// Decide chip counts only To decide (week 9, A7), with a school email alone it is a bare "Decide".
     @MainActor
     func testTheSchoolsEmailsComeFirst() {
         let f = facts(decide: 1, mail: true, school: 2)
@@ -36,7 +36,8 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertEqual(NeedsYouGroup.school.symbol, "graduationcap")
         let counts = NeedsYouHeaderCounts(decide: 1, chats: [], mail: 3, school: 2)
         XCTAssertEqual(counts.subtitle, "2 from the school · 1 to decide · 3 mail")
-        XCTAssertEqual(counts.chips[1].label, "Decide 3")
+        XCTAssertEqual(counts.chips[1].label, "Decide 1")
+        XCTAssertEqual(NeedsYouHeaderCounts(decide: 0, chats: [], mail: 0, school: 1).chips[1].label, "Decide")
     }
 
     @MainActor

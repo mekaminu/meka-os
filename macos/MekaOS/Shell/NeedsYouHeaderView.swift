@@ -10,7 +10,8 @@ struct NeedsYouHeaderCounts {
     let reply: Int
     let fyi: Int
     let mail: Int
-    /// School emails first, slice 1b: the school's emails, leading the subtitle and counted on the Decide chip.
+    /// School emails first, slice 1b: the school's emails, leading the subtitle; shown under the Decide chip but not
+    /// counted on it (week 9, A7: the chip counts only To decide, as the header does).
     let school: Int
     /// The renewals found in mail and the possible scams to check (walk-through 2026-12-01, A6: the header and the
     /// Mail chip left the scam out while the foot said it still waited on him), counted as the Fold counts them.
@@ -39,7 +40,7 @@ struct NeedsYouHeaderCounts {
 
     /// All · Decide 2 · Reply 4 · FYI 4 · Mail 14 (Mail counts the possible scams to check too).
     var chips: [NeedsYouChip] {
-        NeedsYouLayoutRules.shared.chips(decide: Int32(decide + school), reply: Int32(reply), fyi: Int32(fyi),
+        NeedsYouLayoutRules.shared.chips(decide: SchoolNeedsRules.shared.decideChip(decide: Int32(decide), school: Int32(school)), reply: Int32(reply), fyi: Int32(fyi),
                                          mail: MailScamListRules.shared.mailChip(toAnswer: Int32(mail), scams: Int32(scams)))
     }
 

@@ -18,6 +18,15 @@ object SchoolNeedsRules {
     const val NOTICE_TAIL = "in Needs you"
 
     /**
+     * The Decide chip's number: the To decide cards only, the same figure as the header's "1 to decide" (found and
+     * fixing week 9, A7, g01 7: with a school email and nothing to decide the chip said "Decide 1" over no To decide
+     * card, beside a header that said "1 from the school"). From the school still shows under the chip, and the header
+     * counts it on its own, as the Mail chip leaves the possible scams to the header ([MailScamListRules.mailChip]).
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun decideChip(decide: Int, school: Int): Int = decide
+
+    /**
      * Mail's card split in two: the school's rows (newest first, as the card had them) and everything else. Either is
      * null when it holds nothing. The rest keeps the card's own lines (snoozed, drafted, held); its count drops the
      * school's emails so the two boxes add up to the card's figure.

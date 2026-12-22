@@ -108,4 +108,14 @@ class SchoolNeedsTest {
         assertEquals("3 from the school", SchoolNeedsRules.withSchool(NeedsYouLayoutRules.ALL_CLEAR, 3))
         assertEquals("2 to decide", SchoolNeedsRules.withSchool("2 to decide", 0))
     }
+
+    @Test fun theDecideChipCountsOnlyWhatIsToDecide() {
+        // Week 9, A7 (g01 7): a school email alone made the chip read "Decide 1" over no To decide card.
+        val alone = NeedsYouLayoutRules.chips(SchoolNeedsRules.decideChip(0, 1), 0, 0, 0)
+        assertEquals("Decide", alone[1].label)
+        val both = NeedsYouLayoutRules.chips(SchoolNeedsRules.decideChip(2, 1), 0, 0, 0)
+        assertEquals("Decide 2", both[1].label)
+        // The header still counts each on its own.
+        assertEquals("1 from the school · 2 to decide", NeedsYouGroupRules.subtitle(2, 0, 0, 0, 0, 1))
+    }
 }
