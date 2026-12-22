@@ -27,6 +27,15 @@ object ReadingPageRules {
     /** Walk-through 2026-12-06 A9: with Up next empty too, On the go doesn't point at a list that says "Nothing up next". */
     const val GO_NONE = "Nothing on the go"
 
+    /**
+     * Walk-through 2026-12-20 A9 (g19 12): the line under the title ("1 on the go · 3 up next · finished 2 this year")
+     * said again what the three tiles under it say. The apps draw it only while no list has a row (nothing yet, or only
+     * things finished long ago), where it is the page's one sentence; once a list has a row the tiles count alone.
+     * The month line ("Finished 1 in December") still shows: no tile says it. Ask and Obi still read the summary.
+     */
+    fun showsSummary(view: ReadingView): Boolean =
+        view.onTheGo.isEmpty() && view.upNext.isEmpty() && view.finished.isEmpty() && view.putDown.isEmpty()
+
     /** On the go's empty line: the pointer to Up next only while Up next has something to start. */
     fun goEmpty(view: ReadingView): String = if (view.upNext.isNotEmpty()) GO_EMPTY else GO_NONE
     const val NEXT_EMPTY = "Nothing up next. Tap + Add and pick “A book, podcast or course”."
@@ -104,8 +113,9 @@ object ReadingPageRules {
             TITLE, INFO,
             listOf(goTile, nextTile, thirdTile),
             listOf(
-                LifePageRules.card(GO, GO, allRows(view, GO), empty = goEmpty(view)),
-                LifePageRules.card(NEXT, NEXT, allRows(view, NEXT), empty = NEXT_EMPTY),
+                // Week 9, A9 (g19 12): "3 / up next" and "1 / on the go" count these cards; no pill says it again.
+                LifePageRules.card(GO, GO, allRows(view, GO), empty = goEmpty(view), tileCounts = true),
+                LifePageRules.card(NEXT, NEXT, allRows(view, NEXT), empty = NEXT_EMPTY, tileCounts = true),
                 LifePageRules.card(DONE, DONE, allRows(view, DONE), empty = DONE_EMPTY),
                 // No goal: its row only offers to set one, so the card counts nothing (A9: "Reading goal 1" over "No goal").
                 LifePageRules.card(GOAL, GOAL, listOf(goalRow), count = if (g != null) 1 else 0),

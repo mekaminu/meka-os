@@ -60,7 +60,9 @@ class ReadingPageTest {
         assertEquals(1, ReadingPageRules.page(view(g)).cardAt(3).count)
         // Walk-through 2026-11-22 A22: one goal shown is its own count, so no "1" pill beside it.
         assertFalse(ReadingPageRules.page(view(g)).cardAt(3).showsCount)
-        assertTrue(p.cardAt(0).showsCount)
+        // Walk-through 2026-12-20 A9 (g19 12): "2 / on the go" over the card counts it; no pill says it again.
+        assertFalse(p.cardAt(0).showsCount)
+        assertFalse(p.cardAt(1).showsCount)
     }
 
     @Test
@@ -108,5 +110,16 @@ class ReadingPageTest {
         assertEquals(ReadingState.READING.key, ReadingPageRules.item(started, key)?.state)
         assertNull(ReadingPageRules.item(v.copy(upNext = emptyList()), key))
         assertNull(ReadingPageRules.item(v, ReadingPageRules.KEY_GOAL))
+    }
+
+    @Test
+    fun theTilesAloneCountOnceAListHasARow() {
+        // Walk-through 2026-12-20 A9 (g19 12): "2 on the go · 1 up next" under the title repeated the tiles; it shows only
+        // while no list has a row, where it is the page's one sentence.
+        assertFalse(ReadingPageRules.showsSummary(view()))
+        assertTrue(ReadingPageRules.showsSummary(ReadingView.EMPTY))
+        val longAgo = ReadingView(emptyList(), emptyList(), emptyList(), emptyList(), "Finished 3 this year", null)
+        assertTrue(ReadingPageRules.showsSummary(longAgo))
+        assertFalse(ReadingPageRules.showsSummary(view(upNext = emptyList()).copy(onTheGo = emptyList(), finished = emptyList(), putDown = listOf(down))))
     }
 }

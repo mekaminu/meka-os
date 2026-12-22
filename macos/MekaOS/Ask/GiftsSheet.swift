@@ -84,12 +84,15 @@ struct GiftsSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                     .staggeredAppear(1)
-                } else {
-                    Text(said?.line ?? model.gifts?.summary ?? GiftRules.shared.EMPTY_LINE)
+                } else if let line = said?.line {
+                    // Walk-through 2026-12-20 A9 (g19 12): the first tile says what's next (showsSummary); the line here
+                    // is only what the last add said.
+                    Text(line)
                         .font(MekaType.caption).foregroundStyle(said?.refused == true ? palette.accent : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
+                        .transition(.opacity)
                         .staggeredAppear(1)
                 }
                 if page.tileCount > 0 {

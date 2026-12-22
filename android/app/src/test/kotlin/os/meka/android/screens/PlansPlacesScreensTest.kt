@@ -250,7 +250,10 @@ class PlansPlacesScreensTest {
             Place.GIFTS -> {
                 val v = core.giftsView.value
                 ScreenShots.assertReadable(compose, name, v.rows.flatMap { listOf(it.title, it.line) }, mustShow = false)
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 9 A9 (g19 12): a blank page says its line in its raised card; with occasions, the first tile says
+                // what's next and no line under the title says it again.
+                if (GiftsPageRules.showsSummary(v)) ScreenShots.assertShows(compose, name, v.summary)
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the first tile said again under the title")
                 if (fill == Fill.EMPTY && v.summary != GiftRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nothing entered")
                 if (fill == Fill.MANY && v.rows.size != 5) fail("$name: ${v.rows.size} rows for five occasions")
                 // Slice 19: who it is comes before "birthday", never the party's words jumbled into a name.
@@ -334,7 +337,10 @@ class PlansPlacesScreensTest {
                 val v = core.readingView.value
                 val rows = v.onTheGo + v.upNext
                 ScreenShots.assertReadable(compose, name, rows.flatMap { listOf(it.title, it.meta) }, mustShow = false)
-                ScreenShots.assertShows(compose, name, v.summary)
+                // Week 9 A9 (g19 12): the summary is the page's one sentence only while no list has a row; after that the
+                // tiles count alone.
+                if (ReadingPageRules.showsSummary(v)) ScreenShots.assertShows(compose, name, v.summary)
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles said again under the title")
                 if (fill == Fill.EMPTY && v.summary != ReadingRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing in")
                 if (fill == Fill.MANY && rows.size != 4) fail("$name: ${rows.size} rows for four things")
                 // Slice 19: next up is the first added. Walk-through 2026-11-15 A16: the month line never repeats the

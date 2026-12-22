@@ -128,9 +128,13 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
             }
             item(key = "summary") {
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "reading-summary") { s ->
-                        Text(s, style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    // Walk-through 2026-12-20 A9 (g19 12): once a list has a row the tiles count alone
+                    // (ReadingPageRules.showsSummary); the summary is the page's one sentence only before that.
+                    Crossfade(v.summary.takeIf { ReadingPageRules.showsSummary(v) }, animationSpec = MekaMotion.appear(reduced), label = "reading-summary") { s ->
+                        s?.let {
+                            Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                     }
                     Crossfade(v.month, animationSpec = MekaMotion.appear(reduced), label = "reading-month") { m ->
                         m?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }

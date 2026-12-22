@@ -117,10 +117,14 @@ fun GiftsPane(core: MekaCore, onClose: () -> Unit) {
                         haptics.tick(); addChosen = GiftsPageRules.ADD_BIRTHDAY; said = null; addOpen = true
                     }
                 } else {
-                    val line = said?.takeIf { !it.refused }?.line ?: v.summary
+                    // Walk-through 2026-12-20 A9 (g19 12): the first tile says what's next (GiftsPageRules.showsSummary);
+                    // the line here is only what the last add said.
+                    val line = said?.takeIf { !it.refused }?.line
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "gifts-summary") { s ->
-                        Text(s, style = MekaType.caption, color = Meka.colors.textSecondary,
-                            modifier = Modifier.appear(rememberAppearance(1)).semantics { liveRegion = LiveRegionMode.Polite })
+                        s?.let {
+                            Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
+                                modifier = Modifier.appear(rememberAppearance(1)).semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                     }
                 }
             }

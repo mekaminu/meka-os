@@ -70,10 +70,14 @@ struct ReadingSheet: View {
                 .staggeredAppear(0)
                 if adding { addForm(page) }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                    // Walk-through 2026-12-20 A9 (g19 12): once a list has a row the tiles count alone (showsSummary).
+                    if ReadingPageRules.shared.showsSummary(view: v) {
+                        Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
+                            .transition(.opacity)
+                    }
                     if let month = v.month {
                         Text(month).font(MekaType.caption).foregroundStyle(palette.accent).transition(.opacity)
                     }

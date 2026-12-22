@@ -31,6 +31,14 @@ object GiftsPageRules {
 
     /** Whether the three numbers show: not on a blank page. */
     fun showsTiles(view: GiftsView): Boolean = !blank(view)
+
+    /**
+     * Walk-through 2026-12-20 A9 (g19 12): the line under the title ("Next: Alex's birthday · In 5 days") said again what
+     * the first tile under it says (the day over the occasion). The apps draw the view's summary only on a blank page,
+     * in its one card; once there are tiles, the line under the title shows only what the last add said. Ask and Obi
+     * still read the view's own summary.
+     */
+    fun showsSummary(view: GiftsView): Boolean = blank(view)
     /** Coming up holds the occasions this many days ahead. */
     const val COMING_DAYS = 60L
     /** What a sorted row says on the right in Coming up. */

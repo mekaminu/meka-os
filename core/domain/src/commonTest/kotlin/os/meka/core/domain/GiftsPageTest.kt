@@ -174,4 +174,15 @@ class GiftsPageTest {
         assertTrue(coming.rows[0].line.startsWith("Too late for 3 days' delivery"))
         assertTrue(coming.rows[0].lit)
     }
+
+    @Test
+    fun theFirstTileAloneSaysWhatsNext() {
+        // Walk-through 2026-12-20 A9 (g19 12): "Next: Theo's birthday · Sat 17 Oct" under the title said the first tile
+        // again; the apps draw the summary only on a blank page now.
+        val v = view(occ("a", "Theo", 10, 17))
+        assertTrue(v.summary.startsWith("Next: "))
+        assertTrue(!GiftsPageRules.showsSummary(v))
+        assertTrue(GiftsPageRules.showsSummary(GiftsView.EMPTY))
+        assertEquals(3, GiftsPageRules.page(v, today).tiles.size)
+    }
 }
