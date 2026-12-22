@@ -72,16 +72,9 @@ class NeedsYouLookScreensTest {
         return TriageCard(id, lane, People.key(ShotLife.sender(who)), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
     }
 
-    private val chats = TriageChatRules.chats(listOf(
-        card("a1", ShotLife.PARTNER, 7, "All is well, homework and activities done"),
-        card("a2", ShotLife.PARTNER, 8, "Asks if you can work from home on the show day", TriageLane.NEEDS_REPLY),
-        card("g1", "Jo", 20, "Asks you to post the time in the group", TriageLane.NEEDS_REPLY, group = "Game testing group"),
-        card("g2", "Kim", 21, "Says she isn't in the group and asks you to add her", TriageLane.NEEDS_REPLY, group = "Game testing group"),
-        card("h1", "Morgan", 23, "Did you see my missed call and voice note?", TriageLane.NEEDS_REPLY),
-        card("n1", "Robin", 31, "Will call you back in about five minutes"),
-        card("n2", "Robin", 32, "Jokes the boys have eaten his money"),
-        card("f1", "Casey", 40, "Thanked you, regards to the footballers"),
-    ))
+    // Walk-through 2026-12-20 A6 (g01 8): the groups shot's day of chats (ShotMessages), not an evening of its own
+    // ("Morgan · 19:23" here beside "Lee · 14:40" there): Lee's lunch leads, the game testing group asks twice.
+    private val chats = ShotMessages.chats
 
     private fun turns(ms: Long = 2_000L) {
         repeat((ms / 100).toInt()) {
@@ -128,7 +121,8 @@ class NeedsYouLookScreensTest {
     private fun shoot(name: String, theme: ThemeChoice = ThemeChoice.DARK) {
         draw(theme)
         val messages = NeedsYouLayoutRules.messages(chats)
-        // The header's "to reply" is the badges' sum: Morgan 1 + Game testing 2 + Priya 1 (A7: it said 3).
+        // The header's "to reply" is the badges' sum: Lee 1 + Game testing 2 + his wife 1 (A7: it said 3).
+        if (ShotMessages.replies != 4) fail("$name: the shared day's chats wait on ${ShotMessages.replies} replies, not 4")
         if (!onScreen("4 to reply · 2 FYI")) fail("$name: the header's counts aren't shown")
         if (onScreen("to decide")) fail("$name: the header counts decisions the page doesn't show")
         if (!onScreen("Clear FYI")) fail("$name: Clear FYI is missing")
@@ -136,8 +130,9 @@ class NeedsYouLookScreensTest {
         if (onScreen("Decide 2") || onScreen("Mail 12")) fail("$name: a chip counts what the page doesn't show")
         // A11: the last chip showed as an "M" at the cover's edge; every chip is whole now.
         ScreenShots.assertNotSliced(compose, name, listOf("All", "Decide", "Reply 4", "FYI 2", "Mail"))
-        // The open row (Morgan) says its message once, in full under it, not also as the row's preview.
-        val samLine = "Did you see my missed call and voice note?"
+        // The open row (Lee, the newest, as the groups shot leads) says its message once, in full under it, not also as
+        // the row's preview.
+        val samLine = ShotMessages.NEWEST_REPLY
         val samTimes = ScreenShots.texts(compose).count { it.contains(samLine) }
         if (samTimes != 1) fail("$name: the open row's message shows $samTimes times")
         messages.forEach { c -> if (!onScreen(c.title)) fail("$name: ${c.title}'s row is missing") }
@@ -189,8 +184,8 @@ class NeedsYouLookScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun aTapOpensARowAndASecondClosesIt() {
         draw(ThemeChoice.DARK)
-        // The newest chat needing a reply leads (Morgan), open; its message shows inside it.
-        if (!onScreen("Did you see my missed call")) fail("the first row isn't open")
+        // The newest chat needing a reply leads (Lee), open; its message shows inside it.
+        if (!onScreen(ShotMessages.NEWEST_REPLY)) fail("the first row isn't open")
         compose.onAllNodesWithTag(NEEDS_YOU_ROW_TAG)[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
         if (compose.onAllNodesWithTag("open-body").fetchSemanticsNodes().isNotEmpty()) fail("a second tap didn't close the row")

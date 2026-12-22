@@ -62,10 +62,7 @@ import os.meka.core.domain.AfterWorkSummary
 import os.meka.core.domain.NeedsYouMailRules
 import os.meka.core.domain.NeedsYouMailTile
 import os.meka.core.domain.CaptureApp
-import os.meka.core.domain.People
-import os.meka.core.domain.TriageCard
 import os.meka.core.domain.TriageChatRules
-import os.meka.core.domain.TriageLane
 import os.meka.core.domain.CaptureKind
 import os.meka.core.domain.CapturedItem
 import os.meka.core.domain.DecisionCard
@@ -104,22 +101,12 @@ class NeedsYouGroupsScreensTest {
         "Morgan" to "Shared the parking details",
     ).mapIndexed { i, (who, what) -> NeedsYouFyiRow("f$i", ShotLife.sender(who), what, "$who: $what. No reply needed.") }
 
-    // Week 4, A7: Messages opens onto its three chats (it showed open with nothing under it); one to reply each, as the header says.
-    // Walk-through 2026-11-22 A9: the shot is at work until 17:30, so its chats came in during the day (they read 18:01 and
-    // 19:02 under "At work until 17:30 · 37 held for later"), and each says its own thing, not one shared preview.
-    // Walk-through 2026-12-13 A8 (g1a 5): the rows are the app's own (TriageChatRules.chats, NeedsYouLayoutRules.row), so
-    // they read newest-first with the app's initials ("P", not a hand-typed "PR") as the Look shot's separate cards do.
-    private fun card(id: String, who: String, hhmm: String, gist: String, group: String? = null): TriageCard {
-        val from = if (group != null) "$who in $group · $hhmm" else "$who · $hhmm"
-        val (h, m) = hhmm.split(":").map { it.toLong() }
-        return TriageCard(id, TriageLane.NEEDS_REPLY, People.key(ShotLife.sender(group ?: who)), from, gist, null, CaptureApp.WHATSAPP,
-            group != null, (h * 60 + m) * 60_000L, "spoken", group)
-    }
-    private val chats = TriageChatRules.chats(listOf(
-        card("m0", ShotLife.PARTNER, "12:10", "Can you send the times for Saturday?"),
-        card("m1", "Jo", "13:25", "Who's bringing the controllers on Friday?", group = "Game testing group"),
-        card("m2", "Lee", "14:40", "Are we still on for lunch tomorrow?"),
-    ))
+    // Week 4, A7: Messages opens onto its three chats (it showed open with nothing under it).
+    // Walk-through 2026-11-22 A9: the shot is at work until 17:30, so its chats came in during the day, each its own thing.
+    // Walk-through 2026-12-13 A8 (g1a 5): the rows are the app's own (TriageChatRules.chats, NeedsYouLayoutRules.row).
+    // Walk-through 2026-12-20 A6 (g01 8): the same day of chats as the Look shot (ShotMessages), so both read Lee at 14:40
+    // and the game testing group's "2 to reply", 4 to reply in all, not a day of their own each.
+    private val chats = ShotMessages.toReply
     private val messages = NeedsYouLayoutRules.messages(chats).map { NeedsYouLayoutRules.row(it) }
 
     // Slice 2: the lists card as To decide's one row, the after-work card as its foot line.
@@ -160,7 +147,7 @@ class NeedsYouGroupsScreensTest {
         NeedsYouGroup.TIDIED to NeedsYouGroupRules.tidiedPeek(tidiedTiles),
     )
     private val counts = mapOf(
-        NeedsYouGroup.DECIDE to 1, NeedsYouGroup.MESSAGES to 3, NeedsYouGroup.FYI to fyi.size, NeedsYouGroup.CHATS to 1,
+        NeedsYouGroup.DECIDE to 1, NeedsYouGroup.MESSAGES to chats.size, NeedsYouGroup.FYI to fyi.size, NeedsYouGroup.CHATS to 1,
         NeedsYouGroup.MAIL to ShotMailToAnswer.toAnswer,
         NeedsYouGroup.SCAMS to ShotMailToAnswer.emails.count { it.scam }, NeedsYouGroup.RENEWALS to 2, NeedsYouGroup.TIDIED to ShotMailTidied.TOTAL,
     )
@@ -188,9 +175,9 @@ class NeedsYouGroupsScreensTest {
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    NeedsYouHeader(NeedsYouGroupRules.subtitle(1, 3, fyi.size, ShotMailToAnswer.toAnswer), true,
+                    NeedsYouHeader(NeedsYouGroupRules.subtitle(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer), true,
                         onClear = { open = NeedsYouGroupRules.all(open, shown) }, actionLabel = NeedsYouGroupRules.allLabel(open, shown))
-                    NeedsYouChips(NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer), filter, {
+                    NeedsYouChips(NeedsYouLayoutRules.chips(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer), filter, {
                         filter = it; open = NeedsYouGroupRules.pick(open, it)
                     })
                     // Walk-through 2026-11-22 A17 (g2a 8): an open group is one box as in the app (NeedsYouRoute), its
@@ -298,12 +285,12 @@ class NeedsYouGroupsScreensTest {
         assertRowsPlain(name)
         val ends = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
         if (ends != 2) fail("$name: $ends rounded box feet for the two open groups, not 2")
-        if (!onScreen("1 to decide · 3 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail")) fail("$name: the header's counts aren't shown")
+        if (!onScreen("1 to decide · 4 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail")) fail("$name: the header's counts aren't shown")
         if (!onScreen(NeedsYouGroupRules.CLOSE_ALL)) fail("$name: Close all is missing while To decide and Messages are open")
         NeedsYouGroup.entries.filter { it != NeedsYouGroup.SCHOOL }.forEach { if (!onScreen(it.title)) fail("$name: the ${it.title} box is missing") }
         if (fyiRows() != 0) fail("$name: FYI starts open")
         val rows = compose.onAllNodesWithTag(NEEDS_YOU_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
-        if (rows != counts.getValue(NeedsYouGroup.MESSAGES)) fail("$name: Messages is open with $rows rows under it, not 3")
+        if (rows != counts.getValue(NeedsYouGroup.MESSAGES)) fail("$name: Messages is open with $rows rows under it, not ${chats.size}")
         if (!onScreen(peeks.getValue(NeedsYouGroup.TIDIED))) fail("$name: a closed box doesn't peek")
         if (onScreen("emails need you")) fail("$name: Mail to answer's peek says its count again")
         if (!onScreen("1 renewal due · from your lists")) fail("$name: From your lists isn't one row inside To decide")
@@ -321,10 +308,13 @@ class NeedsYouGroupsScreensTest {
         // Walk-through 2026-12-13 A8 (g1a 5): newest first and the app's initials, as the Look shot's cards.
         if (messages.map { it.time } != messages.map { it.time }.sortedDescending()) fail("$name: Messages isn't newest-first: ${messages.map { it.time }}")
         messages.forEach { if (it.initials != NeedsYouLayoutRules.initials(it.name)) fail("$name: ${it.name} reads ${it.initials}, not the app's ${NeedsYouLayoutRules.initials(it.name)}") }
-        if (messages.any { it.badge != "1 to reply" }) fail("$name: a chat's badge isn't 1 to reply: ${messages.map { it.badge }}")
+        // Walk-through 2026-12-20 A6 (g01 8): the badges are the Look shot's, the group's two asks one "2 to reply".
+        val badges = ShotMessages.toReply.associate { it.title to NeedsYouLayoutRules.badge(it).first }
+        messages.forEach { if (it.badge != badges[it.name]) fail("$name: ${it.name}'s badge reads ${it.badge}, not ${badges[it.name]}") }
+        if (messages.firstOrNull()?.time != "14:40") fail("$name: Messages doesn't lead with Lee's 14:40, as the Look shot: ${messages.map { it.time }}")
         if (fyi.map { it.what }.toSet().size != fyi.size) fail("$name: two FYI rows say the same thing")
         // The chips (each marked), Go through and the foot.
-        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer).size + 2)
+        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer).size + 2)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name"))
         compose.onAllNodes(hasText("Go through"))[0].performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag(NEEDS_YOU_FOOT_TAG).performSemanticsAction(SemanticsActions.OnClick)
@@ -345,7 +335,7 @@ class NeedsYouGroupsScreensTest {
         if (onScreen("Nothing here needs a reply")) fail("$name: FYI's lead says what FYI means again")
         if (!onScreen(NeedsYouGroupRules.FYI_LEAD)) fail("$name: FYI's lead is missing")
         // FYI opened under To decide: its Clear all is outlined in the strong ink, Go through keeps the gold.
-        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, 3, fyi.size, ShotMailToAnswer.toAnswer).size + 3)
+        assertOneGold(name, "Go through", NeedsYouLayoutRules.chips(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer).size + 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "groups-$name-fyi-open"))
         if (compose.onAllNodesWithTag(NEEDS_YOU_PAGER_TAG).fetchSemanticsNodes().isEmpty()) fail("$name: no pager under FYI")
         // Walk-through 2026-11-15 A20: the pager's ‹ › take the tap on a whole 48 × 48, not only their 32 dp circles.
