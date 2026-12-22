@@ -21,6 +21,21 @@ class ParkingTimerTest {
 
     private fun ends(text: String, now: Long = at(14, 5)) = ParkingTimerRules.parse(text, now, cal)?.endsAtMs
 
+    /** Walk-through 2026-12-20 A6 (g21 9): the field's example is two hours on, never a time already gone. */
+    @Test
+    fun theExampleIsAlwaysStillToCome() {
+        assertEquals("Paid until 19:30, or 2 h", ParkingTimerRules.hint(17 * 60 + 15))
+        assertEquals("Paid until 16:00, or 2 h", ParkingTimerRules.hint(14 * 60))
+        assertEquals("Paid until 01:00, or 2 h", ParkingTimerRules.hint(23 * 60))
+        assertEquals("Paid until 00:00, or 2 h", ParkingTimerRules.hint(21 * 60 + 45))
+        for (minute in 0 until 1440 step 7) {
+            val now = at(minute / 60, minute % 60)
+            val typed = ParkingTimerRules.hint(minute).removePrefix("Paid ").substringBefore(",")
+            val end = ParkingTimerRules.parse(typed, now, cal)?.endsAtMs ?: error("$typed doesn't read at $minute")
+            assertTrue(end - now in 120 * min..150 * min, "$typed at minute $minute ends ${(end - now) / min} min on")
+        }
+    }
+
     @Test
     fun lengthsAndTimesRead() {
         val now = at(14, 5)

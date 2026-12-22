@@ -70,7 +70,7 @@ struct CarSheet: View {
                                     }
                                 }
                             }
-                            TextField(rules.HINT, text: $text)
+                            TextField(model.parkingTimerHint() ?? rules.HINT, text: $text)
                                 .textFieldStyle(.roundedBorder)
                                 .onSubmit {
                                     let typed = text

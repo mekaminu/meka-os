@@ -3649,6 +3649,11 @@ final class CoreModel {
         return core.mealsPage(view: meals ?? MealPlanView.companion.EMPTY)
     }
 
+    /// Walk-through 2026-12-20 A6 (g21 9): the parking timer field's example two hours on from now, never a time gone.
+    func parkingTimerHint() -> String? {
+        core?.parkingTimerHint()
+    }
+
     func carPage() -> LifePageView? {
         guard let core, let cars else { return nil }
         return core.carPageForMac(cars: cars, timers: parkingTimers ?? TimersView.companion.EMPTY)

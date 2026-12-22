@@ -5359,6 +5359,17 @@ class MekaCore(
     }
 
     /**
+     * Walk-through 2026-12-20 A6 (g21 9): the parking timer field's example for the time it is now, two hours on
+     * ("Paid until 19:30, or 2 h" at 17:15), never a time already gone ([os.meka.core.domain.ParkingTimerRules.hint]).
+     */
+    fun parkingTimerHint(): String {
+        val now = nowMs()
+        val cal = ZoneCalendar(timeZone)
+        val minute = ((now - cal.toEpochMs(cal.epochDayOf(now), 0)) / 60_000L).toInt()
+        return os.meka.core.domain.ParkingTimerRules.hint(minute)
+    }
+
+    /**
      * The Mac's Car page in the page shape (every page under Ask in one shape, 2026-11-12): the next date, the dates on
      * the radar and the parking timer, one Dates card, + Add's timer and date ([os.meka.core.domain.CarPageRules.macPage]).
      */

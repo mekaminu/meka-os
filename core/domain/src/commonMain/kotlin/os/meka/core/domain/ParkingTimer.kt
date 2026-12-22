@@ -68,7 +68,21 @@ object ParkingTimerRules {
     private const val MIN_MS = 60_000L
 
     const val HEADING = "PARKING TIMER"
+    /** The field's example when no clock is to hand; the panes show [hint] for the time it is now. */
     const val HINT = "Paid until 15:30, or 2 h"
+
+    /**
+     * Walk-through 2026-12-20 A6 (g21 9): the field's example read "Paid until 15:30" at 17:15, a time already gone. The
+     * example's end time is now two hours on from [minuteOfDay], up to the next half hour ("Paid until 19:30, or 2 h"
+     * at 17:15), so it is always a time still to come, and one the field reads as that day's (after midnight, the next).
+     */
+    fun hint(minuteOfDay: Int): String {
+        val m = ((minuteOfDay % 1440) + 1440) % 1440 + 120
+        val end = ((m + 29) / 30 * 30) % 1440
+        return "Paid until ${pad(end / 60)}:${pad(end % 60)}, or 2 h"
+    }
+
+    private fun pad(n: Int): String = if (n < 10) "0$n" else "$n"
     const val SET = "Start"
     /**
      * The timer's own button (quality gate, Car's re-shot 2026-10-23: a button reading "Ended" beside "2 h left" read as

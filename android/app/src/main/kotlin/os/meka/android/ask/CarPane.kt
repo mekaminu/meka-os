@@ -441,7 +441,7 @@ fun CarPane(
                     }
                 }
             }
-            Field(ParkingTimerRules.HINT, value = timerText, onValue = { timerText = it }, keep = true) { text ->
+            Field(remember(now) { runCatching { core.parkingTimerHint() }.getOrDefault(ParkingTimerRules.HINT) }, value = timerText, onValue = { timerText = it }, keep = true) { text ->
                 scope.launch {
                     val line = core.setParkingTimer(forCar, text)
                     timerSaid = line ?: ParkingTimerRules.NOT_READ

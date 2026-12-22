@@ -519,7 +519,11 @@ class CarScreensTest {
         // + Add → A parking timer: a line it can't read is turned away, and stays in the field.
         openSheet("+ Add", hasContentDescription("Add"), LIFE_ADD_SHEET_TAG)
         tap("A parking timer", hasText(CarPageRules.ADD_CHOICES.first { it.key == CarPageRules.ADD_TIMER }.label))
-        val field = hasContentDescription(ParkingTimerRules.HINT) and hasSetTextAction()
+        // Walk-through 2026-12-20 A6 (g21 9): at 17:15 the field's example is a time still to come, not "until 15:30".
+        val hint = ParkingTimerRules.hint(17 * 60 + 15)
+        if (hint != "Paid until 19:30, or 2 h") fail("$name: the timer's example at 17:15 reads \"$hint\"")
+        if (shown(hasContentDescription(ParkingTimerRules.HINT))) fail("$name: the timer's example is a time already gone today")
+        val field = hasContentDescription(hint) and hasSetTextAction()
         until { shown(field) }
         reach(name, field, "the timer's field")[0].performTextInput("soon")
         until { false }
