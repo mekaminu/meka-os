@@ -521,15 +521,16 @@ private struct MailAccountRowView: View {
     @State private var allSenders = false
 
     /// One sender: its name, "example.com · 8 emails · last Mon 12 Oct", Unsubscribe (or Open page), and the state once asked.
-    /// Walk-through week 5, A17: "Label" with a menu of Personal · Business · Outlook, each saying what it does.
+    /// Walk-through week 5, A17: "Label" with a menu of Personal · Business, each saying what it does (week 9, A7: Outlook is
+    /// where mail comes from, so an Outlook account reads Personal and Personal keeps its Outlook label).
     private var labelRow: some View {
         let label = row.label
         let shown = MailLabelChoiceRules.shared.row(label: label)
         let sheet = MailLabelChoiceRules.shared.sheet(label: label)
         return HStack(spacing: MekaSpace.xs) {
             Text(shown.title).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-            Picker(sheet.title, selection: Binding(get: { label.name }, set: { name in
-                if let picked = MailLabelChoiceRules.shared.named(label: label, name: name) { onLabel(picked) }
+            Picker(sheet.title, selection: Binding(get: { MailLabelChoiceRules.shared.purpose(label: label).name }, set: { name in
+                if let picked = MailLabelChoiceRules.shared.named(label: label, provider: row.provider, name: name) { onLabel(picked) }
             })) {
                 ForEach(sheet.choices, id: \.name) { c in Text("\(c.label) · \(c.line)").tag(c.name) }
             }

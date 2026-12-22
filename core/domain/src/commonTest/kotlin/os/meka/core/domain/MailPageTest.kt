@@ -22,7 +22,9 @@ class MailPageTest {
     @Test
     fun itNamesWhatIsOnThePage() {
         empty.connects.forEach { assertTrue(it.label.removePrefix("Connect ") in MailPageRules.ACCOUNTS_HELP, it.label) }
-        MailLabel.entries.forEach { assertTrue(it.label in MailPageRules.ACCOUNTS_HELP, it.label) }
+        MailLabelChoiceRules.PURPOSES.forEach { assertTrue(it.label in MailPageRules.ACCOUNTS_HELP, it.label) }
+        // Week 9, A7 (g02 9): Outlook is named only as a mail service to connect, never as what an account is for.
+        assertTrue("Business or Outlook" !in MailPageRules.ACCOUNTS_HELP && "Personal, Business or Outlook" !in MailPageRules.ACCOUNTS_HELP)
     }
 
     @Test

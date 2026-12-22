@@ -9,7 +9,7 @@ package os.meka.core.domain
 object MailPageRules {
     /** Connecting, and what an account's Label is for. */
     const val ACCOUNTS_HELP = "Connect Gmail or Outlook once for each account you use. An account's Label says what it is for: " +
-        "Personal, Business or Outlook."
+        "Personal, or Business, the work mail Protected time can hold till morning."
 
     /**
      * The ⓘ's words: what Navilife does with mail and never does, the accounts, then, once Autopilot runs (so Chase waits

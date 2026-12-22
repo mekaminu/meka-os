@@ -2703,10 +2703,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(row.title, "Label")
         XCTAssertEqual(row.value, "Personal")
         let sheet = MailLabelChoiceRules.shared.sheet(label: .personal)
-        XCTAssertEqual(sheet.choices.map { $0.label }, ["Personal", "Business", "Outlook"])
+        XCTAssertEqual(sheet.choices.map { $0.label }, ["Personal", "Business"])
         XCTAssertEqual(sheet.choices.filter { $0.lit }.map { $0.name }, ["PERSONAL"])
         XCTAssertEqual(MailLabelChoiceRules.shared.named(label: .personal, name: "BUSINESS"), .business)
         XCTAssertNil(MailLabelChoiceRules.shared.named(label: .personal, name: "PERSONAL"))
+        // Week 9, A7 (g02 9): an Outlook account reads Personal, and Personal keeps its Outlook label.
+        XCTAssertEqual(MailLabelChoiceRules.shared.row(label: .outlook).value, "Personal")
+        XCTAssertEqual(MailLabelChoiceRules.shared.purpose(label: .outlook), .personal)
+        XCTAssertEqual(MailLabelChoiceRules.shared.named(label: .business, provider: MailProviders.shared.OUTLOOK, name: "PERSONAL"), .outlook)
     }
 
     func testShutdownCardChoicesReachSwift() {

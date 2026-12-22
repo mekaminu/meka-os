@@ -551,7 +551,7 @@ private fun MailAccountCard(
             }
             if (choosingLabel) NotifyChoiceSheetView(
                 MailLabelChoiceRules.sheet(row.label),
-                onChoose = { name -> MailLabelChoiceRules.named(row.label, name)?.let(onLabel) },
+                onChoose = { name -> MailLabelChoiceRules.named(row.label, row.provider, name)?.let(onLabel) },
                 onClose = { choosingLabel = false },
             )
             SmallPill(MailAccountRules.DISCONNECT, Meka.colors.textSecondary, "${MailAccountRules.DISCONNECT} ${row.email}", compact = true,
