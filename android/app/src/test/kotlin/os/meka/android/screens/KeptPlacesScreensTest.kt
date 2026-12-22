@@ -317,6 +317,11 @@ class KeptPlacesScreensTest {
                     }
                 }
                 if (fill == Fill.EMPTY && v.summary != LeaveRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nothing booked")
+                // Week 9 A9 (g22 2): the header says the days booked; the days left (or over) are the first tile's alone.
+                LeavePageRules.headerLine(v)?.let { h ->
+                    ScreenShots.assertShows(compose, name, h)
+                    if (page.tiles.isNotEmpty()) ScreenShots.assertNotDrawn(compose, name, v.summary, "the days left said over the tile again")
+                }
                 if (fill == Fill.MANY && v.booked.size + v.taken.size != 5) fail("$name: ${v.booked.size + v.taken.size} rows for five stretches")
                 if (fill == Fill.MANY && v.holidays.isEmpty()) fail("$name: no school holidays after typing two")
                 // A19: the Christmas holidays leave out Christmas Day, Boxing Day's substitute and New Year's Day.

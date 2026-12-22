@@ -40,8 +40,17 @@ object LeavePageRules {
     /** Whether the page is blank: no stretch to come or taken, and no school holiday to book work days for. */
     fun blank(view: LeaveView): Boolean = view.booked.isEmpty() && view.taken.isEmpty() && view.holidays.isEmpty()
 
-    /** The line under the header, or null when the page's cards already say it (nothing booked, beside school holidays). */
-    fun headerLine(view: LeaveView): String? = view.summary.takeUnless { blank(view) || it == EMPTY_LINE || it.isBlank() }
+    /**
+     * The line under the header, or null when the page's cards already say it (nothing booked, beside school holidays).
+     * Found and fixing week 9, A9 (g22 2): it read "17 of 25 days booked · 8 days left" right over the "8 / days left"
+     * tile (and "· 2 over your 15" over the "2 over / your 15" one), so it now says only what the tiles don't: how many
+     * days are booked, "17 of 25 days booked", or "17 days booked" once over.
+     */
+    fun headerLine(view: LeaveView): String? {
+        if (blank(view) || view.summary == EMPTY_LINE || view.summary.isBlank()) return null
+        return if (view.daysLeft >= 0) "${view.daysBooked} of ${view.allowance} days booked"
+        else "${LeaveRules.daysWord(view.daysBooked)} booked"
+    }
     const val DAYS_A_YEAR = "Days a year"
     const val YEAR_STARTS = "Leave year starts"
 

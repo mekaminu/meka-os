@@ -157,6 +157,10 @@ class LeavePageTest {
         assertEquals("${-v.daysLeft} over", t.number)
         assertEquals("your 10 days", t.label)
         assertTrue(t.lit)
+        // Week 9 A9 (g22 2): the header under it no longer says "· 7 over your 10" again.
+        assertEquals("${v.daysBooked} days booked", LeavePageRules.headerLine(v))
+        val under = LeavePageRules.headerLine(view())!!
+        assertFalse("left" in under || "over" in under, under)
     }
 
     @Test
@@ -176,7 +180,8 @@ class LeavePageTest {
         assertEquals(3, h.tiles.size)
         assertTrue(h.tiles.all(LifePageRules::readsWhole))
         assertEquals(LeavePageRules.BOOKED_EMPTY, h.cards.first().empty)
-        assertEquals(view().summary, LeavePageRules.headerLine(view()))
+        // Week 9 A9 (g22 2): the header says the days booked, never the days left or over the first tile says.
+        assertEquals(view().summary.substringBefore(" · "), LeavePageRules.headerLine(view()))
         val a = p.cards.last().rows.single()
         assertEquals("25 days a year", a.name)
         assertEquals("The leave year starts 1 Jan", a.line)
