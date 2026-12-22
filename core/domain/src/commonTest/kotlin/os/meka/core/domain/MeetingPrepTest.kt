@@ -6,6 +6,8 @@ import os.meka.core.sync.FieldValue
 import os.meka.core.sync.Hlc
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -155,6 +157,18 @@ class MeetingPrepTest {
         assertEquals(MeetingPrepLead.TEN, MeetingPrepLead.ofMinutes(7))
         assertEquals(MeetingPrepLead.THIRTY, MeetingPrepLead.ofMinutes(90))
         assertEquals("Off · no prep on Today and no heads-up before meetings", MeetingPrepRules.settingLine(MeetingPrepLead.OFF))
+    }
+
+    /** Found and fixing week 9, A7 (g02 8): the line after a choice never repeats its row ("Meeting prep · 30 min"). */
+    @Test
+    fun whatAChoiceDidNeverRepeatsItsRow() {
+        MeetingPrepLead.entries.forEach { l ->
+            val did = MeetingPrepRules.switchedLine(l)
+            val row = MailChoiceRules.prepRow(l)
+            assertFalse(did.contains(row.title, ignoreCase = true), "$l: \"$did\" repeats the row's title")
+            assertFalse(did.contains(row.value, ignoreCase = true), "$l: \"$did\" repeats the row's choice")
+        }
+        assertNotEquals(MeetingPrepRules.switchedLine(MeetingPrepLead.OFF), MeetingPrepRules.switchedLine(MeetingPrepLead.THIRTY))
     }
 
     @Test

@@ -99,9 +99,16 @@ object MeetingPrepRules {
         else "${lead.label} before a meeting with other people · on Today and as a heads-up: who's coming, when you last met, " +
             "your last emails and what's open"
 
-    /** What Mail says after a change. */
+    /**
+     * What Mail says after a change, inside Meeting prep's card under its row. Found and fixing week 9, A7 (g02 8): it
+     * read "Meeting prep 30 min before each meeting with other people" under the row "Meeting prep · 30 min ›", the same
+     * words twice; it now says what the choice does and never repeats the row's title or its choice.
+     */
     fun switchedLine(lead: MeetingPrepLead): String =
-        if (lead == MeetingPrepLead.OFF) "Meeting prep off" else "Meeting prep ${lead.label} before each meeting with other people"
+        if (lead == MeetingPrepLead.OFF) SWITCHED_OFF else SWITCHED_ON
+
+    const val SWITCHED_ON = "Saved · who's coming, when you last met, your last emails and what's open, on Today and as a heads-up"
+    const val SWITCHED_OFF = "Saved · nothing on Today and no heads-up before meetings"
 
     /** A timed event with other people on it (not a fixture, not all-day). */
     fun isMeeting(e: CalendarEvent): Boolean =

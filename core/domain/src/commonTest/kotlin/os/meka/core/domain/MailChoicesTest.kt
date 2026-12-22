@@ -54,7 +54,7 @@ class MailChoicesTest {
     @Test
     fun whatAChoiceDidSitsInItsOwnCard() {
         val r = MailChoiceRules
-        val did = "Meeting prep 30 min before each meeting with other people"
+        val did = MeetingPrepRules.switchedLine(MeetingPrepLead.THIRTY)
         assertEquals(did, r.saidUnder(r.PREP, did, r.PREP))
         assertNull(r.saidUnder(r.MOMENT, did, r.PREP))
         assertNull(r.saidAtFoot(did, r.PREP))

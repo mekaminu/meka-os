@@ -3,6 +3,7 @@ package os.meka.core.facade
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import os.meka.core.domain.MeetingPrepLead
+import os.meka.core.domain.MeetingPrepRules
 import os.meka.core.sync.InMemoryReplicaStore
 import os.meka.core.sync.InMemoryServerOpStore
 import os.meka.core.sync.SyncService
@@ -28,11 +29,11 @@ class MeetingPrepFacadeTest {
         val mac = core("mac")
         assertTrue(fold.syncNow()); assertTrue(mac.syncNow())
         assertEquals(MeetingPrepLead.FIFTEEN, mac.meetingPrepLeadSetting())
-        assertEquals("Meeting prep 30 min before each meeting with other people", fold.setMeetingPrepLead(MeetingPrepLead.THIRTY))
+        assertEquals(MeetingPrepRules.SWITCHED_ON, fold.setMeetingPrepLead(MeetingPrepLead.THIRTY))
         assertTrue(fold.syncNow()); assertTrue(mac.syncNow())
         assertEquals("30", mac.meetingPrepLeadKey())
-        assertEquals("Meeting prep 30 min before each meeting with other people", mac.setMeetingPrepLeadKey("45"))
-        assertEquals("Meeting prep off", mac.setMeetingPrepLeadKey("off"))
+        assertEquals(MeetingPrepRules.SWITCHED_ON, mac.setMeetingPrepLeadKey("45"))
+        assertEquals(MeetingPrepRules.SWITCHED_OFF, mac.setMeetingPrepLeadKey("off"))
         assertTrue(mac.syncNow()); assertTrue(fold.syncNow())
         assertEquals(MeetingPrepLead.OFF, fold.meetingPrepLeadSetting())
     }
