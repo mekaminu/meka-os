@@ -5670,6 +5670,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyHeader.shared.chipsInHead(sp: nil))
     }
 
+    /// Walk-through week 9 A8: an empty tab is a card with a way to Accounts, and the line under the title only when locked.
+    func testMoneyEmptyTabCardOnTheMac() {
+        XCTAssertNil(MoneyTabs.shared.emptyCard(tab: MoneyTab.spending, v: MoneyView.companion.LOCKED))
+        XCTAssertEqual(MoneyTabs.shared.GO_TO_ACCOUNTS, "Go to Accounts")
+        let card = MoneyTabEmpty(title: "No plan yet", line: MoneyTabs.shared.EMPTY_PLAN, action: nil, goTo: nil)
+        XCTAssertNil(card.goTo)
+    }
+
     /// Money's mockup check item 7: Accounts' total card says across how many and what to do before anything counts.
     func testMoneyTotalCardOnTheMac() {
         XCTAssertEqual(MoneyTotal.shared.head(accounts: 6, trading: 1), "Across 6 accounts and trading")

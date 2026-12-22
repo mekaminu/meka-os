@@ -46,10 +46,11 @@ class MoneyHeaderTest {
     }
 
     @Test
-    fun theLineUnderTheTitleOnlyShowsWhenLockedOrEmpty() {
+    fun theLineUnderTheTitleOnlyShowsWhenLocked() {
         assertTrue(MoneyHeader.showsSummary(MoneyView.LOCKED))
         val empty = MoneyView(false, MoneyRules.EMPTY_SUMMARY, MoneyRules.EMPTY, null, emptyList(), earlier = false, later = false)
-        assertTrue(MoneyHeader.showsSummary(empty))
+        // Week 9 A8: nothing imported is said by the tab's empty card, so the tabs aren't pushed down.
+        assertFalse(MoneyHeader.showsSummary(empty))
         val full = MoneyView(false, "2 accounts · 23 transactions", null, null, emptyList(), earlier = false, later = false)
         assertFalse(MoneyHeader.showsSummary(full))
     }

@@ -1,7 +1,9 @@
 package os.meka.android.ask
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -31,6 +34,8 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.core.domain.MoneyMonthReviewView
+import os.meka.core.domain.MoneyTab
+import os.meka.core.domain.MoneyTabEmpty
 import os.meka.core.domain.MoneyTabs
 
 /**
@@ -52,6 +57,28 @@ internal fun MoneyCard(modifier: Modifier = Modifier, tag: String? = null, conte
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         content = content,
     )
+}
+
+/**
+ * Walk-through week 9 A8 (g03 12, g04 10): an empty tab's card, its title over its line and, when the way in is on
+ * another tab, an outlined [MoneyTabEmpty.action] button (never gold: the tab's one gold stays the mic) that picks that
+ * tab. Words are the core's ([MoneyTabs.emptyCard]). Motion: the card appears with the tab (the caller's stagger); the
+ * button presses like every control.
+ */
+@Composable
+internal fun MoneyTabEmptyCard(e: MoneyTabEmpty, modifier: Modifier = Modifier, onGo: (MoneyTab) -> Unit) {
+    MoneyCard(modifier, tag = "money-tab-empty") {
+        Text(e.title, style = MekaType.upNextCardTitle, color = Meka.colors.textPrimary)
+        Text(moneyShown(e.line), style = MekaType.caption, color = Meka.colors.textSecondary)
+        val go = e.goTo
+        if (e.action != null && go != null) {
+            Text(e.action!!, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.padding(top = MekaSpace.xxs).clip(RoundedCornerShape(MekaRadius.m))
+                    .border(BorderStroke(1.dp, Meka.colors.textTertiary), RoundedCornerShape(MekaRadius.m))
+                    .clickable(role = Role.Button) { onGo(go) }.minTouch()
+                    .padding(horizontal = MekaSpace.m).testTag("money-tab-empty-go"))
+        }
+    }
 }
 
 /**

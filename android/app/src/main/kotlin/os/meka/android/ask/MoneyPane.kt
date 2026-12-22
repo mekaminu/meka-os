@@ -611,7 +611,7 @@ fun MoneyPane(
         }
         if (MoneyHeader.showsSummary(v)) item(key = "summary") {
             Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "money-summary") { s ->
-                Text(s, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(1)))
+                Text(s, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.testTag("money-summary").appear(rememberAppearance(1)))
             }
         }
         // Speed (4c): while the fresh view is built, the last one shows with "bringing it up to date…" under the title.
@@ -643,10 +643,13 @@ fun MoneyPane(
             }
             MoneyAskBar(Modifier.animateItem().appear(rememberAppearance(2)), micGold = SpendingGold.MIC_IS_GOLD, onMic = { openChat(true) }) { openChat(false) }
         }
-        MoneyTabs.empty(tab, v)?.let { e ->
+        // Walk-through week 9 A8: an empty tab is one card (title, line, and Go to Accounts where that's the way in).
+        MoneyTabs.emptyCard(tab, v)?.let { e ->
             item(key = "tab-empty-${tab.name}") {
-                Text(e, style = MekaType.body, color = Meka.colors.textSecondary,
-                    modifier = Modifier.animateItem().padding(top = MekaSpace.m).appear(rememberAppearance(3)))
+                MoneyTabEmptyCard(e, Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(3))) { t ->
+                    haptics.tick(); tab = t
+                    MoneyTabs.stepOnPick(t, v)?.let { step -> scope.launch { runCatching { core.moneyStep(step) } } }
+                }
             }
         }
         // Bank sync: FROM YOUR BANKS (Accounts).
@@ -1154,7 +1157,7 @@ fun MoneyPane(
         }
         // Accounts' rest (mockup): Side hustle and tax, Shared with his partner, and Import, export and delete as one card
         // of rows, each opening its sheet; what sat open on the page lives in those sheets now.
-        v.empty?.takeIf { has(MoneySection.MORE) }?.let { e -> item(key = "empty") { Text(moneyShown(e), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.animateItem().padding(top = MekaSpace.m)) } }
+        // Nothing imported: Accounts' empty card (at the top of the tab) says it and how, once; Import is the row below.
         if (has(MoneySection.MORE)) {
             item(key = "more-head") {
                 MoneyLabel(MoneyMore.HEAD,

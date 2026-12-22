@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -170,10 +171,37 @@ class MoneyTabsTest {
         val nothing = MoneyView(false, MoneyRules.EMPTY_SUMMARY, MoneyRules.EMPTY, null, emptyList(), earlier = false, later = false)
         assertEquals(MoneyTabs.EMPTY_SPENDING, MoneyTabs.empty(MoneyTab.SPENDING, nothing))
         assertEquals(MoneyTabs.EMPTY_BILLS, MoneyTabs.empty(MoneyTab.BILLS, nothing))
-        assertNull(MoneyTabs.empty(MoneyTab.ACCOUNTS, nothing))
+        assertEquals(MoneyRules.EMPTY, MoneyTabs.empty(MoneyTab.ACCOUNTS, nothing))
+        assertNull(MoneyTabs.empty(MoneyTab.ACCOUNTS, v))
         assertTrue(MoneySection.MORE in MoneyTabs.sections(MoneyTab.ACCOUNTS, nothing))
         // This-month sections never show without a month.
         assertTrue(MoneyTabs.sections(MoneyTab.BILLS, open(m = null)).isEmpty())
+    }
+
+    @Test
+    fun anEmptyTabIsOneCardWithAWayToAccountsWhereImportIs() {
+        // Walk-through week 9 A8 (g03 12, g04 10): a title over its line, never a bare sentence.
+        val nothing = MoneyView(false, MoneyRules.EMPTY_SUMMARY, MoneyRules.EMPTY, null, emptyList(), earlier = false, later = false)
+        val spending = MoneyTabs.emptyCard(MoneyTab.SPENDING, nothing)!!
+        assertEquals(MoneyRules.EMPTY_SUMMARY, spending.title)
+        assertEquals(MoneyTabs.GO_TO_ACCOUNTS, spending.action)
+        assertEquals(MoneyTab.ACCOUNTS, spending.goTo)
+        for (t in listOf(MoneyTab.BILLS, MoneyTab.PLAN)) {
+            val c = MoneyTabs.emptyCard(t, nothing)!!
+            assertEquals(MoneyTab.ACCOUNTS, c.goTo, t.name)
+            assertTrue(c.title != c.line && !c.line.contains(c.title), t.name)
+        }
+        // Accounts says nothing's in once, in its card, with Import as the row under it (no button to itself).
+        val accounts = MoneyTabs.emptyCard(MoneyTab.ACCOUNTS, nothing)!!
+        assertEquals(MoneyRules.EMPTY_SUMMARY, accounts.title)
+        assertNull(accounts.action)
+        // Something in but nothing for Plan yet: no button sends him to Accounts for nothing.
+        val plan = MoneyTabs.emptyCard(MoneyTab.PLAN, open(m = null))!!
+        assertNull(plan.action)
+        assertNull(plan.goTo)
+        assertNull(MoneyTabs.emptyCard(MoneyTab.TRADING, open())?.action)
+        // The tabs sit straight under the title: the line under it is only for a locked Money.
+        assertFalse(MoneyHeader.showsSummary(nothing))
     }
 
     @Test

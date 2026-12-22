@@ -10,6 +10,9 @@ enum class MoneyTab(val label: String) {
     SPENDING("Spending"), BILLS("Bills"), PLAN("Plan"), TRADING("Trading"), ACCOUNTS("Accounts"),
 }
 
+/** An empty tab's card: [title] over [line], and a button [action] that opens tab [goTo] (both null when there's none). */
+data class MoneyTabEmpty(val title: String, val line: String, val action: String?, val goTo: MoneyTab?)
+
 /** One part of the Money screen, in the order the screen draws them. */
 enum class MoneySection {
     // Spending: the month, its review, payments worth a look, categories, the payments without one, and the payments.
@@ -47,10 +50,18 @@ object MoneyTabs {
     /** Money always opens on Spending (this month, newest payments first). */
     val FIRST: MoneyTab = MoneyTab.SPENDING
 
-    const val EMPTY_SPENDING = "Connect your banks or import a statement under Accounts, and your month shows here."
-    const val EMPTY_BILLS = "No bills found yet · they show once a payment repeats each month, or a card's due date is in (Accounts)."
-    const val EMPTY_PLAN = "Your plan shows once a month of payments is in: the forecast from an average month, goals and challenges."
-    const val EMPTY_TRADING = "Trading shows here once you add your Hyperliquid public address (the 0x… one, never a key)."
+    // Walk-through week 9 A8 (g03 12, g04 10): an empty tab is one card, a title over its line and, where the way in is
+    // on another tab, a Go to Accounts button; never a bare sentence (the title's "Nothing imported yet" line went into
+    // the card, so the tabs no longer sit lower on an empty Money).
+    const val EMPTY_SPENDING = "Connect your banks or import a statement, and your month shows here."
+    const val EMPTY_BILLS = "They show once a payment repeats each month, or a card's due date is in."
+    const val EMPTY_PLAN = "It shows once a month of payments is in: the forecast from an average month, goals and challenges."
+    const val EMPTY_TRADING = "Add your Hyperliquid public address (the 0x… one, never a key) and it shows here."
+    const val EMPTY_SPENDING_TITLE = "No month to show yet"
+    const val EMPTY_BILLS_TITLE = "No bills found yet"
+    const val EMPTY_PLAN_TITLE = "No plan yet"
+    const val EMPTY_TRADING_TITLE = "No address yet"
+    const val GO_TO_ACCOUNTS = "Go to Accounts"
 
     /** Which tab a section lives on. */
     fun tabOf(s: MoneySection): MoneyTab = when (s) {
@@ -108,17 +119,29 @@ object MoneyTabs {
     /** Whether [tab] shows section [s] of [v] (the screens ask this for each block). */
     fun shows(tab: MoneyTab, s: MoneySection, v: MoneyView): Boolean = tabOf(s) == tab && !v.locked && !v.skeleton && present(s, v)
 
-    /** The line a tab shows when it has nothing of its own; null when it has something (Accounts always has Import). */
-    fun empty(tab: MoneyTab, v: MoneyView): String? {
-        if (v.locked || v.skeleton || sections(tab, v).isNotEmpty()) return null
+    /** The line of the card a tab shows when it has nothing of its own ([emptyCard]); null when it has something. */
+    fun empty(tab: MoneyTab, v: MoneyView): String? = emptyCard(tab, v)?.line
+
+    /**
+     * The card a tab shows when it has nothing of its own, or null. Nothing imported: every tab says so in the title it
+     * can (Spending and Accounts "Nothing imported yet"), and Spending, Bills and Plan offer [GO_TO_ACCOUNTS], where the
+     * banks and Import are. Accounts' card has no button: Import is the row under it.
+     */
+    fun emptyCard(tab: MoneyTab, v: MoneyView): MoneyTabEmpty? {
+        if (v.locked || v.skeleton) return null
+        val nothingIn = v.empty != null
+        if (tab == MoneyTab.ACCOUNTS) return v.empty?.let { MoneyTabEmpty(MoneyRules.EMPTY_SUMMARY, it, null, null) }
+        if (sections(tab, v).isNotEmpty()) return null
+        val go = if (nothingIn) MoneyTab.ACCOUNTS else null
         return when (tab) {
-            MoneyTab.SPENDING -> EMPTY_SPENDING
-            MoneyTab.BILLS -> EMPTY_BILLS
-            MoneyTab.PLAN -> EMPTY_PLAN
-            MoneyTab.TRADING -> EMPTY_TRADING
+            MoneyTab.SPENDING -> MoneyTabEmpty(if (nothingIn) MoneyRules.EMPTY_SUMMARY else EMPTY_SPENDING_TITLE, EMPTY_SPENDING, GO_TO_ACCOUNTS, MoneyTab.ACCOUNTS)
+            MoneyTab.BILLS -> MoneyTabEmpty(EMPTY_BILLS_TITLE, EMPTY_BILLS, go?.let { GO_TO_ACCOUNTS }, go)
+            MoneyTab.PLAN -> MoneyTabEmpty(EMPTY_PLAN_TITLE, EMPTY_PLAN, go?.let { GO_TO_ACCOUNTS }, go)
+            MoneyTab.TRADING -> MoneyTabEmpty(EMPTY_TRADING_TITLE, EMPTY_TRADING, null, null)
             MoneyTab.ACCOUNTS -> null
         }
     }
+
 
     /**
      * Bills and Plan are about this month (payday, cards, the forecast), and only Spending pages through months: picking

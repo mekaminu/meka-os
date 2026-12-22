@@ -293,9 +293,9 @@ struct MoneySheet: View {
     /// The chosen tab's parts that sit in column [col]: the left or right column, or (FULL) what spans both under them.
     private func parts(_ v: MoneyView, _ col: MoneyColumn) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            if let e = MoneyTabs.shared.empty(tab: tab, v: v), on("tab-empty-\(tab.name)", col) {
-                Text(e).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true).transition(.opacity)
+            // Walk-through week 9 A8: an empty tab is one card (title, line, and Go to Accounts where that's the way in).
+            if let e = MoneyTabs.shared.emptyCard(tab: tab, v: v), on("tab-empty-\(tab.name)", col) {
+                tabEmpty(e, v).transition(.opacity)
             }
             if let b = v.bank, has(.bank, v), on("bank", col) { bank(b).staggeredAppear(2) }
             if let t = v.trading, has(.trading, v) { trading(t, col).staggeredAppear(2) }
@@ -3073,15 +3073,37 @@ struct MoneySheet: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: r.summary)
     }
 
+    /// Walk-through week 9 A8: an empty tab's card, its title over its line and, when the way in is on another tab, an
+    /// outlined button (never gold) that picks that tab, as the Fold does.
+    private func tabEmpty(_ e: MoneyTabEmpty, _ v: MoneyView) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(e.title).font(MekaType.upNextCardTitle).foregroundStyle(palette.textPrimary)
+            Text(e.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+            if let action = e.action, let go = e.goTo {
+                Button {
+                    MekaHaptics.tick()
+                    withAnimation(MekaMotion.appear(reduced: reduceMotion)) { tab = go }
+                    if let step = MoneyTabs.shared.stepOnPick(tab: go, v: v) { model.moneyStep(step.int32Value) }
+                } label: {
+                    Text(action).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                        .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m, style: .continuous).stroke(palette.textTertiary, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MekaSpace.m)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.l, style: .continuous))
+    }
+
     /// Money review, Accounts: Import a statement is one row; its field and button live in a popover.
     /// Accounts' rest: the MORE card — each row is its title over its line and ›, opening a popover with what used to
     /// sit open on the page.
     private func more(_ v: MoneyView) -> some View {
         let rows = MoneyMore.shared.rows(v: v)
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            if let e = v.empty {
-                Text(e).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
-            }
+            // Nothing imported: Accounts' empty card (at the top of the tab) says it and how, once; Import is the row below.
             MoneyLabel(MoneyMore.shared.HEAD, palette: palette).padding(.top, MekaSpace.xs)
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 ForEach(rows, id: \.title) { r in moreRow(r, v) }

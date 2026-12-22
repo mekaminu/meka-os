@@ -26,8 +26,11 @@ object MoneyHeader {
 
     fun spoken(pill: String): String = pill + SPOKEN_TAIL
 
-    /** Whether the line under the title shows: locked, or nothing imported yet (it says how to start). */
-    fun showsSummary(v: MoneyView): Boolean = v.locked || v.empty != null
+    /**
+     * Whether the line under the title shows: only when locked. Nothing imported yet is said by the chosen tab's empty
+     * card instead ([MoneyTabs.emptyCard]; walk-through week 9 A8: the line pushed the tabs down).
+     */
+    fun showsSummary(v: MoneyView): Boolean = v.locked
 
     /** Whether Spending's view chips take the place of WHERE IT WENT's label (only when needs and wants can be told apart). */
     fun chipsInHead(sp: MoneySpendingView?): Boolean = sp?.needs != null

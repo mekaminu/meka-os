@@ -165,7 +165,7 @@ class MoneyScreensTest {
         if (tagged("money-check-lead") && !tagged("money-lead-why")) fail("$name: the lead idea's why isn't laid at its dot")
         // Money's top as the mockup: the line under the title only when nothing is in yet ("2 accounts · …" is gone), and
         // the chosen tab's pill really is the chosen one in the shot.
-        val summaryShown = compose.onAllNodes(ScreenShots.plainText(v.summary)).fetchSemanticsNodes().isNotEmpty()
+        val summaryShown = compose.onAllNodesWithTag("money-summary", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         if (summaryShown != os.meka.core.domain.MoneyHeader.showsSummary(v)) fail("$name: the line under the title shows=$summaryShown")
         if (compose.onAllNodesWithContentDescription(MoneyTabs.spoken(tab, chosen = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: the ${tab.label} pill isn't the chosen one")
@@ -243,7 +243,12 @@ class MoneyScreensTest {
         }
         if (tab != MoneyTab.SPENDING) {
             if (compose.onAllNodesWithText("WHERE IT WENT").fetchSemanticsNodes().isNotEmpty()) fail("$name: Spending's categories show on ${tab.label}")
-            MoneyTabs.empty(tab, v)?.let { ScreenShots.assertShows(compose, name, it) }
+            MoneyTabs.emptyCard(tab, v)?.let { e ->
+                ScreenShots.assertShows(compose, name, e.title)
+                ScreenShots.assertShows(compose, name, e.line)
+                // Week 9 A8: the empty tab is a card, never a bare sentence under the tabs.
+                if (compose.onAllNodesWithTag("money-tab-empty", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the empty ${tab.label} isn't a card")
+            }
             return
         }
         // Close and the mic at least; with a month in, the arrows, a tile and the ring's line too.
@@ -253,6 +258,10 @@ class MoneyScreensTest {
             Fill.EMPTY -> {
                 ScreenShots.assertShows(compose, name, MoneyRules.EMPTY_SUMMARY.substringBefore(" ·"))
                 ScreenShots.assertShows(compose, name, MoneyTabs.EMPTY_SPENDING)
+                // Week 9 A8: one card, its Go to Accounts button, and the title not said again over the tabs.
+                if (compose.onAllNodesWithTag("money-tab-empty-go", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no Go to Accounts")
+                val titleSaid = compose.onAllNodes(ScreenShots.plainText(MoneyRules.EMPTY_SUMMARY)).fetchSemanticsNodes().size
+                if (titleSaid != 1) fail("$name: \"${MoneyRules.EMPTY_SUMMARY}\" shows $titleSaid times")
                 // Slice 12: the how-to is said once (under Import a statement), never under the title as well.
                 val said = compose.onAllNodes(ScreenShots.plainText(MoneyRules.EMPTY)).fetchSemanticsNodes().size
                 if (said > 1) fail("$name: the empty line is said $said times")
