@@ -281,6 +281,8 @@ class ReviewScreensTest {
                 if (!onScreen("Reviewed Sun 18 Oct at 18:42")) fail("$name: a reviewed week doesn't say when")
                 // Week 8, A15: a met habit's line is in ink (Brush teeth and No shop coffee met their four days).
                 v.habits.firstOrNull { it.met }?.let { scrollTo(it.title); assertOneGold("$name-habits", marked = 1) } ?: fail("$name: no met habit to check")
+                // A6 (g06 11): last week lists Habits' eight habits, so North star sits further down the page.
+                scrollTo("1 change you kept")
                 if (!onScreen("1 change you kept")) fail("$name: a quiet week's one thing handled isn't counted")
                 // A18 g4b 14: the finish control keeps its words once done, a check and no longer a button.
                 scrollTo(ReviewRules.DONE_REVIEWING_MARK)

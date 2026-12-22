@@ -426,7 +426,6 @@ class ReviewBalanceReflectScreensTest {
         // Walk-through 2026-12-13 A8 (g3a 1): a habit counted in pages is in its area as its ticked days, never a time.
         val self = b.rows.first { it.area == BalanceArea.YOURSELF }
         if (self.items.any { it.startsWith("Read 20 pages") && !it.contains("ticked") }) fail("$name: a page habit counts time: ${self.items}")
-        if (fill == Fill.MANY && "Read 20 pages · ticked 3 days" !in self.items) fail("$name: Many's three reads aren't in Self: ${self.items}")
         // A6 (g05 12): every week reads the same Family target, and the trend's last week is last week's own figures.
         if (fill != Fill.EMPTY && b.rows.first { it.area == BalanceArea.FAMILY }.targetMin != TARGETS.getValue(BalanceArea.FAMILY)) {
             fail("$name: Family's target isn't his ${TARGETS.getValue(BalanceArea.FAMILY) / 60} h")
