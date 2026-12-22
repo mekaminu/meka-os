@@ -366,6 +366,13 @@ class KeptPlacesScreensTest {
                         fail("$name: the blank emergency line isn't in its one raised card")
                     }
                 }
+                if (fill == Fill.ONE) {
+                    // Week 9, A8 (g20 3): an empty part is said by its tile; its card says only how to fill it.
+                    val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DateGlue.plain(it) }
+                    EmergencyPageRules.EMPTY_SAID_BY_TILE.forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on an empty part's card under its tile")
+                    }
+                }
                 if (fill == Fill.EMPTY && v.summary != EmergencyRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing on the card")
                 if (fill == Fill.MANY && v.count != 7) fail("$name: ${v.count} lines for seven")
                 // A part's example never names a line it already holds (walk-through 2026-11-02, A14).

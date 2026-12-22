@@ -192,4 +192,22 @@ class EmergencyPageTest {
         assertEquals("No one to call yet", onlyAccounts.tiles.first().let { "${it.number} ${it.label}" })
         (p.tiles + onlyAccounts.tiles).forEach { t -> assertTrue(LifePageRules.readsWhole(t), "${t.number} / ${t.label}") }
     }
+
+    /** Week 9, A8 (g20 3): with only a GP, an empty part is said by its tile; its card says only how to fill it. */
+    @Test
+    fun anEmptyPartIsSaidByItsTileAndItsCardSaysHowToFillIt() {
+        val p = EmergencyPageRules.page(EmergencyRules.view(listOf(entry(EmergencySection.CALL, "GP", "Dr Patel, 01632 123456"))))
+        val empties = p.cards.filter { it.rows.isEmpty() }
+        assertEquals(listOf("documents", "accounts"), empties.map { it.key })
+        empties.forEach { c ->
+            val line = c.empty!!
+            EmergencyPageRules.EMPTY_SAID_BY_TILE.forEach { w -> assertFalse(w in line, "\"$line\" says \"$w\" under its tile") }
+            assertFalse(line.lowercase().startsWith("no"), line)
+            assertTrue(line.startsWith("Tap + Add and pick “"), line)
+            // The part's own example, so the card adds something the tile doesn't.
+            assertTrue(EmergencySection.of(c.key)!!.hint in line, line)
+        }
+        // The tiles still say the two parts are empty, once each.
+        assertEquals(listOf("Nothing placed yet", "No key accounts yet"), p.tiles.drop(1).map { "${it.number} ${it.label}" })
+    }
 }

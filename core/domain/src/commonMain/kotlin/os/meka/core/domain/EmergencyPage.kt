@@ -87,11 +87,19 @@ object EmergencyPageRules {
     fun headerLine(view: EmergencyView): String? =
         if (view.summary == EmergencyRules.SHARED_SUMMARY) view.summary else LifePageRules.headerLine(summary(view), showsTiles(view), blank(view))
 
+    /**
+     * An empty part's card line on a card that has lines. Walk-through 2026-12-20 A8 (g20 3): with only a GP, each empty
+     * part was said three ways: its tile ("Nothing / placed yet"), its card's title and the card's "Nothing yet. Tap +
+     * Add…". The tile already says the part is empty, so the card says only how to fill it, with the part's example.
+     */
     internal fun empty(section: EmergencySection): String = when (section) {
-        EmergencySection.CALL -> "No one yet. Tap + Add and pick “Someone to call”."
-        EmergencySection.DOCUMENTS -> "Nothing yet. Tap + Add and pick “Where something is”."
-        EmergencySection.ACCOUNTS -> "None yet. Tap + Add and pick “A key account”, by name only."
+        EmergencySection.CALL -> "Tap + Add and pick “Someone to call”, e.g. ${EmergencySection.CALL.hint}."
+        EmergencySection.DOCUMENTS -> "Tap + Add and pick “Where something is”, e.g. ${EmergencySection.DOCUMENTS.hint}."
+        EmergencySection.ACCOUNTS -> "Tap + Add and pick “A key account”, by name only, e.g. ${EmergencySection.ACCOUNTS.hint}."
     }
+
+    /** The openers an empty part's card line no longer starts with: its tile says them ([empty]). */
+    val EMPTY_SAID_BY_TILE = listOf("No one yet", "Nothing yet", "None yet")
 
     /**
      * Under Who to call, details longer than this lead with the phone number, so the number is what the cover screen
