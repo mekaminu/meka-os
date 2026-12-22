@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class LeaveGoldTest {
     @Test
     fun addLeadsThePageAndBookAHolidaysSheet() {
-        assertTrue(LeaveGold.ADD_IS_GOLD && LeaveGold.BOOK_IS_GOLD)
+        assertTrue(LeaveGold.ADD_IS_GOLD && LeaveGold.BOOK_IS_GOLD && LeaveGold.SHEET_ADD_IS_GOLD)
         val rest = listOf(
             LeaveGold.CLOSE_IS_GOLD, LeaveGold.CHOICE_IS_GOLD, LeaveGold.STEPPER_IS_GOLD,
             LeaveGold.REMOVE_IS_GOLD, LeaveGold.WARNING_IS_GOLD,

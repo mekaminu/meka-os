@@ -49,6 +49,7 @@ import os.meka.android.ask.FACTS_ROW_SHEET_TAG
 import os.meka.android.ask.FactsPane
 import os.meka.android.ask.LEAVE_LIST_TAG
 import os.meka.android.ask.LEAVE_ROW_SHEET_TAG
+import os.meka.android.ask.LEAVE_SHEET_ADD_TAG
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
 import os.meka.android.ask.LeavePane
 import os.meka.android.designsystem.Meka
@@ -949,8 +950,18 @@ class KeptPlacesScreensTest {
         until { shows(hasText(LeaveRules.NOT_READ) and addSheet) }
         if (!shows(hasText(LeaveRules.NOT_READ) and addSheet)) fail("$name: leave with no date wasn't turned away")
         if (!shows(hasText(typed) and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        // Week 9, A8 (g22 1): the refused sheet has an Add to tap the fixed words in with, its one gold thing.
+        val add = hasTestTag(LEAVE_SHEET_ADD_TAG) and addSheet
+        if (!shows(add)) fail("$name: the refused sheet has no Add to try the fixed words")
         snap("cover-dark-add-refused")
-        assertGold("$name, + Add's sheet", null, inInk = listOf(hasText("Close") and addSheet))
+        assertGold("$name, + Add's sheet", add, inInk = listOf(hasText("Close") and addSheet))
+        val count = v().booked.size + v().taken.size
+        compose.onAllNodes(hasText(typed) and hasSetTextAction())[0].performTextInput(" Mon 16 Nov")
+        turns(500)
+        tap(p, name, LeavePageRules.ADD_BUTTON, add)
+        until { v().booked.size + v().taken.size > count }
+        if (v().booked.size + v().taken.size <= count) fail("$name: the sheet's Add booked nothing once the words were fixed")
+        until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun leaveHelp() { leaveHelpByHand() }

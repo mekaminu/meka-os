@@ -6,7 +6,7 @@ package os.meka.core.domain
  * a stretch's note, days over the allowance and a refused line were gold too. The page keeps gold for **+ Add** (or, while
  * nothing is booked, its empty card's one button).
  *
- * Of the sheets only a school holiday's has something that leads: **Book n days**, while any are open. Days over the
+ * Of the sheets a school holiday's leads with **Book n days**, while any are open, and + Add's with its **Add** (week 9, A8). Days over the
  * allowance, a holiday to book soon and a line that can't be read are the calendar's amber; the rest is in ink. Both apps
  * draw from here.
  */
@@ -15,6 +15,8 @@ object LeaveGold {
     /** A school holiday's sheet: Book n days. */
     const val BOOK_IS_GOLD = true
     const val CLOSE_IS_GOLD = false
+    /** + Add's sheet: its Add under the field (week 9, A8), the sheet's lead as Book is a holiday's. */
+    const val SHEET_ADD_IS_GOLD = true
     /** + Add's one choice. */
     const val CHOICE_IS_GOLD = false
     /** Allowance's sheet: − and +. */

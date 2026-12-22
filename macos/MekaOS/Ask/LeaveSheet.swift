@@ -240,6 +240,16 @@ struct LeaveSheet: View {
                 Text(said.line).font(MekaType.caption).foregroundStyle(warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // Week 9, A8 (g22 1): an Add to try the fixed words, the form's one gold thing, live while something is typed.
+            let canAdd = LeavePageRules.shared.canAdd(typed: text)
+            Button(LeavePageRules.shared.ADD_BUTTON) { submit() }
+                .buttonStyle(MekaPressStyle())
+                .font(MekaType.itemMeta)
+                .foregroundStyle(gold.SHEET_ADD_IS_GOLD ? palette.onAccent : palette.background)
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .background(ink(gold.SHEET_ADD_IS_GOLD).opacity(canAdd ? 1 : 0.4), in: Capsule())
+                .disabled(!canAdd)
+                .accessibilityLabel("Add this leave")
         }
         .transition(.opacity)
     }

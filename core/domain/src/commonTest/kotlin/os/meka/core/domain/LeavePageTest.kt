@@ -226,4 +226,34 @@ class LeavePageTest {
             kotlin.test.assertTrue(v.length <= widest, "$v is wider than the steppers' shared width")
         }
     }
+
+    /**
+     * Found and fixing week 9, A8 (g22 5): with no holiday left to book the third tile read "No / holidays / to book".
+     * It reads as one sentence: "All / holidays covered" while some are listed, "None / to book" with none at all.
+     */
+    @Test
+    fun noHolidayToBookReadsAsOneSentence() {
+        val booked = view(items = listOf(octLeave, item("l5", "INSET", d(11, 2), d(11, 2))), school = listOf(inset))
+        assertTrue(booked.holidays.isNotEmpty() && booked.holidays.none { it.bookLabel != null })
+        val covered = LeavePageRules.page(booked, sat).tiles[2]
+        assertEquals(LeavePageRules.ALL_COVERED_NUMBER to LeavePageRules.ALL_COVERED, covered.number to covered.label)
+        assertFalse(covered.lit)
+        val none = LeavePageRules.page(view(school = emptyList()), sat).tiles[2]
+        assertEquals("None" to LeavePageRules.NONE_TO_BOOK, none.number to none.label)
+        assertTrue(LifePageRules.readsWhole(none))
+        // No page's third tile is ever the old "No / holidays to book".
+        listOf(view(), booked, view(school = emptyList())).forEach { v ->
+            val t = LeavePageRules.page(v, sat).tiles[2]
+            assertFalse(t.number == "No" && t.label == "holidays to book", "${t.number} / ${t.label}")
+        }
+    }
+
+    /** Week 9, A8 (g22 1): + Add's sheet has an Add to tap after a refusal, live only while something is typed. */
+    @Test
+    fun theAddSheetHasAnAddForTheFixedWords() {
+        assertEquals("Add", LeavePageRules.ADD_BUTTON)
+        assertTrue(LeavePageRules.canAdd("Spain 18 Dec – 4 Jan"))
+        assertFalse(LeavePageRules.canAdd("   "))
+        assertFalse(LeavePageRules.canAdd(""))
+    }
 }

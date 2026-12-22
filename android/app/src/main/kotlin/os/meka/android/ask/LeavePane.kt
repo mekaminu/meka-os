@@ -159,7 +159,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
         LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, closeIsGold = LeaveGold.CLOSE_IS_GOLD, onClose = { addOpen = false }) {
             AddChoiceRows(page.addChoices, addChosen, chosenIsGold = LeaveGold.CHOICE_IS_GOLD) { c -> haptics.tick(); said = null; addChosen = c.key }
             addChosen?.let { choice ->
-                Field(LeavePageRules.hint(choice), value = addText, onValue = { addText = it }, description = LeaveRules.ADD_DESCRIPTION, keep = true) { typed ->
+                val submit: (String) -> Unit = { typed ->
                     scope.launch {
                         val r = runCatching { core.addLeave(typed) }.getOrNull()
                         said = r?.line ?: LeaveRules.NOT_READ
@@ -167,7 +167,22 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                         if (refused) haptics.tick() else { haptics.light(); addText = ""; addOpen = false }
                     }
                 }
+                Field(LeavePageRules.hint(choice), value = addText, onValue = { addText = it }, description = LeaveRules.ADD_DESCRIPTION, keep = true, onDone = submit)
                 if (refused) said?.let { Text(it, style = MekaType.caption, color = saidColor) }
+                // Week 9, A8 (g22 1): an Add to tap the fixed words in with, the sheet's one gold thing, live while typed.
+                val canAdd = LeavePageRules.canAdd(addText)
+                Text(
+                    LeavePageRules.ADD_BUTTON, style = MekaType.itemMeta,
+                    color = if (LeaveGold.SHEET_ADD_IS_GOLD) Meka.colors.onAccent else Meka.colors.background,
+                    modifier = Modifier.padding(top = MekaSpace.xxs).clip(RoundedCornerShape(MekaRadius.pill))
+                        .clickable(enabled = canAdd, role = Role.Button) { submit(addText) }
+                        .semantics { contentDescription = LEAVE_SHEET_ADD_LABEL; litGold = LeaveGold.SHEET_ADD_IS_GOLD }
+                        .testTag(LEAVE_SHEET_ADD_TAG)
+                        .minTouch()
+                        .clip(RoundedCornerShape(MekaRadius.pill))
+                        .background(leaveInk(LeaveGold.SHEET_ADD_IS_GOLD).copy(alpha = if (canAdd) 1f else 0.4f))
+                        .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                )
             }
         }
         // See all: every row of one card, a tap opens its sheet.
@@ -249,6 +264,10 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
         }
     }
 }
+
+/** + Add's sheet's Add (the screen tests find it by this). */
+const val LEAVE_SHEET_ADD_TAG = "leave-sheet-add"
+const val LEAVE_SHEET_ADD_LABEL = "Add this leave"
 
 /** Gold for the one thing that leads, else the strong ink. */
 @Composable

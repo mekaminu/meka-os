@@ -50,6 +50,17 @@ object LeavePageRules {
         AddChoice(ADD_LEAVE, "A stretch of leave", "A day or a stretch, e.g. 27–30 Oct"),
     )
 
+    /**
+     * Found and fixing week 9, A8 (g22 1): after a refusal + Add's sheet showed the field, the amber line and Close, with
+     * nothing to tap to try the fixed words again (only the keyboard's Done, which is down by then). The sheet now has
+     * [ADD_BUTTON] under the field on both apps, its one gold thing ([LeaveGold.SHEET_ADD_IS_GOLD]), live while the field
+     * holds words.
+     */
+    const val ADD_BUTTON = "Add"
+
+    /** Whether the sheet's Add can be tapped: something typed. */
+    fun canAdd(typed: String): Boolean = typed.isNotBlank()
+
     /** The field's hint (the old page's, so TalkBack names it the same). */
     fun hint(@Suppress("UNUSED_PARAMETER") choice: String): String = LeaveRules.ADD_HINT
 
@@ -148,10 +159,22 @@ object LeavePageRules {
         return PageTile(LifePageRules.until(next.startDay, today), "to $name", next.startDay - today <= SOON_DAYS)
     }
 
+    /**
+     * Found and fixing week 9, A8 (g22 5): with no holiday left to book the tile read "No / holidays / to book", a
+     * yes-or-no answer over a label that wrapped. Now it reads as one sentence: "All / holidays covered" while the
+     * School holidays card lists some (each booked, covered or from home), else "None / to book".
+     */
     private fun holidaysTile(v: LeaveView): PageTile {
         val open = v.holidays.count { it.bookLabel != null }
-        return if (open > 0) PageTile("$open", if (open == 1) "holiday to book" else "holidays to book", v.holidays.any { it.nudge }) else LifePageRules.none("holidays to book")
+        return when {
+            open > 0 -> PageTile("$open", if (open == 1) "holiday to book" else "holidays to book", v.holidays.any { it.nudge })
+            v.holidays.isNotEmpty() -> PageTile(ALL_COVERED_NUMBER, ALL_COVERED, false)
+            else -> LifePageRules.none(NONE_TO_BOOK)
+        }
     }
+    const val ALL_COVERED_NUMBER = "All"
+    const val ALL_COVERED = "holidays covered"
+    const val NONE_TO_BOOK = "to book"
 
     /** The page; a blank one has no tiles and keeps only Allowance (its raised card says the rest). */
     fun page(view: LeaveView, today: Long): LifePageView {

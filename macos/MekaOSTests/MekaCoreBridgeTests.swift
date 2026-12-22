@@ -3476,6 +3476,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         // The same for Annual leave: + Add leads the page, Book a school holiday.
         XCTAssertTrue(LeavePageRules.shared.INFO.contains("no work band"))
         XCTAssertTrue(LeaveGold.shared.ADD_IS_GOLD && LeaveGold.shared.BOOK_IS_GOLD)
+        // Week 9, A8: + Add's sheet has its own Add, live once something is typed; no holiday to book reads as a sentence.
+        XCTAssertTrue(LeaveGold.shared.SHEET_ADD_IS_GOLD)
+        XCTAssertEqual(LeavePageRules.shared.ADD_BUTTON, "Add")
+        XCTAssertTrue(LeavePageRules.shared.canAdd(typed: "Mon 16 Nov"))
+        XCTAssertFalse(LeavePageRules.shared.canAdd(typed: " "))
+        XCTAssertEqual(LeavePageRules.shared.ALL_COVERED, "holidays covered")
         XCTAssertFalse(LeaveGold.shared.CLOSE_IS_GOLD || LeaveGold.shared.STEPPER_IS_GOLD || LeaveGold.shared.WARNING_IS_GOLD)
         XCTAssertFalse(MealsGold.shared.CLOSE_IS_GOLD || MealsGold.shared.CHOICE_IS_GOLD || MealsGold.shared.UNDO_IS_GOLD || MealsGold.shared.WARNING_IS_GOLD)
         XCTAssertNil(MealPlanView.companion.EMPTY.shoppingLabel)
