@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -85,6 +88,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.designsystem.sharedTitleInPane
@@ -719,6 +723,11 @@ internal fun PersonCard(
 const val FAMILY_INFO_TAG = "family-info"
 const val ALWAYS_INFO_TAG = "always-info"
 
+/** The tags (plus the person's name) the screen tests find a Family or Always notify row's name, Pick another and Remove by. */
+const val PERSON_NAME_TAG = "work-person-"
+const val PERSON_PICK_TAG = "work-person-pick-"
+const val PERSON_REMOVE_TAG = "work-person-remove-"
+
 private enum class ListKind(val title: String, val hint: String, val spoken: String, val infoTag: String) {
     FAMILY(WorkPeopleRules.FAMILY_TITLE, WorkPeopleRules.FAMILY_INFO, WorkPeopleRules.FAMILY_SPOKEN, FAMILY_INFO_TAG),
     ALWAYS(WorkPeopleRules.ALWAYS_TITLE, WorkPeopleRules.ALWAYS_INFO, WorkPeopleRules.ALWAYS_SPOKEN, ALWAYS_INFO_TAG);
@@ -734,19 +743,28 @@ private fun PeopleSection(kind: ListKind, lists: PeopleLists, set: (PeopleLists)
     var info by rememberSaveable { mutableStateOf(false) }
     if (info) WorkInfoSheet(kind.title, listOf(kind.hint)) { info = false }
     WorkSectionHead(kind.title.uppercase(), kind.spoken, kind.infoTag, Modifier.appear(rememberAppearance(index))) { info = true }
+    // Found and fixing week 9, A10 (g13 11): every row is at least 48 dp with its name 14 dp from the top (a one-line
+    // row's name centred); Remove sits level with the name and its and Pick another's 48 dp taps bleed into the row's
+    // padding (WorkPeopleRules.TAPS_BLEED), so a row with no number is its three lines and the same padding, not ~85 dp
+    // with Remove floating and a band under Pick another.
+    val pad = WorkPeopleRules.NAME_PAD_DP.dp
+    val removeDrop = with(LocalDensity.current) { ((MekaType.itemMeta.lineHeight.toPx() - MekaType.caption.lineHeight.toPx()) / 2).coerceAtLeast(0f).toDp() }
     kind.names(lists).sortedBy { it.lowercase() }.forEach { name ->
-        Row(Modifier.fillMaxWidth().appear(rememberAppearance(index)), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
+        Row(Modifier.fillMaxWidth().heightIn(min = WorkPeopleRules.ROW_DP.dp).appear(rememberAppearance(index)), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(vertical = pad)) {
+                Text(name, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.testTag(PERSON_NAME_TAG + kind.name + "-" + name))
                 if (!lists.hasNumber(name)) {
                     // Call assistant polish 7: a contact with no number can't be recognised when they call.
                     Text(ContactNumbers.NO_NUMBER, style = MekaType.caption, color = Meka.colors.critical)
                     Text(os.meka.core.domain.WorkPageGold.PICK_ANOTHER, style = MekaType.caption, color = Meka.colors.textPrimary,
-                        modifier = Modifier.inkAction().clickable(role = Role.Button) { onAdd() }.minTouch())
+                        modifier = Modifier.minTouchInPlace().inkAction().clickable(role = Role.Button) { onAdd() }
+                            .wrapContentHeight().testTag(PERSON_PICK_TAG + kind.name + "-" + name))
                 }
             }
             Text(os.meka.core.domain.WorkPageGold.REMOVE, style = MekaType.caption, color = Meka.colors.textPrimary,
-                modifier = Modifier.inkAction().clickable(role = Role.Button) { set(kind.remove(lists, name)) }.minTouch().padding(horizontal = MekaSpace.xs))
+                modifier = Modifier.padding(top = pad + removeDrop).minTouchInPlace().inkAction()
+                    .clickable(role = Role.Button) { set(kind.remove(lists, name)) }
+                    .wrapContentHeight().padding(horizontal = MekaSpace.xs).testTag(PERSON_REMOVE_TAG + kind.name + "-" + name))
         }
     }
     // Walk-through week 5, A17: a card row, not a bare link.

@@ -847,4 +847,25 @@ object WorkPeopleRules {
     const val ALWAYS_TITLE = "Always notify"
     const val ALWAYS_INFO = "Messages and missed calls from these people alert you straight away, and their calls ring."
     const val ALWAYS_SPOKEN = "About Always notify"
+
+    /**
+     * Walk-through 2026-12-20 A10 (g13 11): on the Fold a person's row in Family or Always notify was as tall as its
+     * Remove's 48 dp tap with the name centred, but a person with no number stood its name, the red line and a 48 dp
+     * Pick another in a column with Remove centred against all three: a ~85 dp row with ~16 dp of band under Pick
+     * another, the rows of two sizes and Remove floating between lines. Now every row is at least [ROW_DP] tall with
+     * its name [NAME_PAD_DP] from the row's top (a one-line row's name centred, as before), Remove sits level with the
+     * name, and Remove's and Pick another's 48 dp taps bleed into the row's padding instead of standing in it, so a row
+     * with no number is only its three lines and the same padding, and every gap from one row's last line to the next
+     * name is [ROW_GAP_DP]. The Mac has no Family or Always notify lists.
+     */
+    const val ROW_DP = 48
+
+    /** The padding over a row's name and under its last line: (48 − the name's 20 dp line) / 2. */
+    const val NAME_PAD_DP = 14
+
+    /** From one row's last line to the next row's name: the padding under one and over the next. */
+    const val ROW_GAP_DP = NAME_PAD_DP * 2
+
+    /** Remove and Pick another keep their words' height in the row; their 48 dp taps bleed over and under. */
+    const val TAPS_BLEED = true
 }

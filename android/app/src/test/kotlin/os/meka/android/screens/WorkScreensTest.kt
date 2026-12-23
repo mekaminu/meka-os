@@ -35,6 +35,9 @@ import os.meka.android.work.SPAM_INFO_TAG
 import os.meka.android.work.WATCH_INFO_TAG
 import os.meka.android.work.FAMILY_INFO_TAG
 import os.meka.android.work.ALWAYS_INFO_TAG
+import os.meka.android.work.PERSON_NAME_TAG
+import os.meka.android.work.PERSON_PICK_TAG
+import os.meka.android.work.PERSON_REMOVE_TAG
 import os.meka.core.domain.WorkPeopleRules
 import os.meka.android.work.WORK_INFO_SHEET_TAG
 import os.meka.android.work.WORK_INFO_CLOSE_TAG
@@ -287,6 +290,7 @@ class WorkScreensTest {
                 fail("$name: \"${line.take(40)}…\" is still on the page, not behind its ⓘ")
             }
         }
+        assertPeopleRhythm(name, lists)
         // Walk-through week 5, A17: WhatsApp calls' switch is a card row saying On/Off.
         val waOn = ApplicationProvider.getApplicationContext<ShotApplication>().whatsAppCalls.settings.value.on
         if (compose.onAllNodes(hasContentDescription(CallChoiceRules.whatsAppRow(waOn).spoken)).fetchSemanticsNodes().isEmpty()) {
@@ -422,6 +426,36 @@ class WorkScreensTest {
         ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
         // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
         ScreenShots.assertSteppersEndOnTheEdge(compose, "$name-hours", "work", if (w.atWork) "Stop work now" else "Start work now")
+    }
+
+    /**
+     * Walk-through 2026-12-20 A10 (g13 11): Family's and Always notify's rows share one rhythm. Each Remove sits level
+     * with its person's name (not centred against a no-number row's three lines), and from one row's last line (the
+     * name, or Pick another's words) to the next name is [WorkPeopleRules.ROW_GAP_DP], with no band from a 48 dp tap.
+     */
+    private fun assertPeopleRhythm(name: String, lists: PeopleLists) {
+        val d = compose.density.density
+        val captionLine = with(compose.density) { os.meka.android.designsystem.MekaType.caption.lineHeight.toPx() }
+        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        for ((kind, people) in listOf("FAMILY" to lists.family, "ALWAYS" to lists.alwaysNotify)) {
+            var lastLine: Float? = null
+            for (person in people.sortedBy { it.lowercase() }) {
+                val nameBox = bounds(PERSON_NAME_TAG + "$kind-$person") ?: fail("$name: no $kind row for $person")
+                val remove = bounds(PERSON_REMOVE_TAG + "$kind-$person") ?: fail("$name: no Remove for $person")
+                if (remove.height / d < 47.5f) fail("$name: $person's Remove is ${remove.height / d} dp to tap, not 48")
+                val off = kotlin.math.abs(remove.center.y - nameBox.center.y) / d
+                if (off > 1.5f) fail("$name: $person's Remove sits ${"%.1f".format(off)} dp off the name's line")
+                lastLine?.let { above ->
+                    val gap = (nameBox.top - above) / d
+                    if (kotlin.math.abs(gap - WorkPeopleRules.ROW_GAP_DP) > 1.5f) {
+                        fail("$name: ${"%.1f".format(gap)} dp over $person's name, not ${WorkPeopleRules.ROW_GAP_DP} dp")
+                    }
+                }
+                val pick = bounds(PERSON_PICK_TAG + "$kind-$person")
+                if (lists.hasNumber(person) != (pick == null)) fail("$name: $person's Pick another is ${if (pick == null) "missing" else "shown with a number"}")
+                lastLine = if (pick != null) pick.center.y + captionLine / 2 else nameBox.bottom
+            }
+        }
     }
 
     /** Works by hand: Stop work now stops work (Back to my hours appears); Saturday's chip adds Saturday to the hours. */

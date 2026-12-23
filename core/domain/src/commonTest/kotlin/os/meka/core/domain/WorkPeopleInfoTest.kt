@@ -20,4 +20,12 @@ class WorkPeopleInfoTest {
         assertTrue("straight away" in WorkPeopleRules.ALWAYS_INFO)
         assertTrue(WorkPeopleRules.FAMILY_SPOKEN != WorkPeopleRules.ALWAYS_SPOKEN)
     }
+
+    /** Walk-through 2026-12-20 A10 (g13 11): every person's row has one rhythm, its taps bleeding, not standing. */
+    @Test fun peopleRowsShareOneRhythm() {
+        assertTrue(WorkPeopleRules.TAPS_BLEED)
+        // A one-line row is the 48 dp tap tall with its 20 dp name centred.
+        assertEquals(WorkPeopleRules.ROW_DP, WorkPeopleRules.NAME_PAD_DP * 2 + 20)
+        assertEquals(WorkPeopleRules.NAME_PAD_DP * 2, WorkPeopleRules.ROW_GAP_DP)
+    }
 }
