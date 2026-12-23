@@ -2278,21 +2278,36 @@ struct MoneySheet: View {
                     }
                 }
                 if askingDelete {
-                    Text(MoneyOwnCategories.shared.deleteAsk(name: r.name, payees: r.payees)).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        .padding(.top, MekaSpace.xs)
-                    HStack(spacing: MekaSpace.m) {
-                        Button(MoneyOwnCategories.shared.DELETE_YES) {
-                            askingDelete = false
-                            ownSheet = nil
-                            Task { said = await model.deleteMoneyCategory(id: id) }
+                    // Found and fixing week 9, A11 (g03 7): the question and its two answers are one raised card, the
+                    // answers on the popover's surface inside it, not a loose sentence and pills under the Merge chips.
+                    VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        Text(MoneyOwnCategories.shared.deleteAsk(name: r.name, payees: r.payees)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: MekaSpace.m) {
+                            Button(MoneyOwnCategories.shared.DELETE_YES) {
+                                askingDelete = false
+                                ownSheet = nil
+                                Task { said = await model.deleteMoneyCategory(id: id) }
+                            }
+                            .mekaSlimPill(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical, fill: palette.surface)
+                            Button(MoneyOwnCategories.shared.KEEP) { askingDelete = false }
+                                .mekaSlimPill(palette.textSecondary, fill: palette.surface)
+                                .keyboardShortcut(.cancelAction)
                         }
-                        .mekaSlimPill(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical, fill: palette.surfaceRaised)
-                        Button(MoneyOwnCategories.shared.KEEP) { askingDelete = false }
-                            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                     }
+                    .padding(MekaSpace.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.l, style: .continuous))
+                    .accessibilityIdentifier("money-own-delete-card")
+                    .padding(.top, MekaSpace.xs)
                     .transition(.opacity)
                 } else {
-                    Button(MoneyOwnCategories.shared.DELETE) { MekaHaptics.tick(); askingDelete = true }
+                    Button(MoneyOwnCategories.shared.DELETE) {
+                        MekaHaptics.tick()
+                        askingDelete = true
+                        // The last write's line goes while Delete asks (week 9, A11, g03 7).
+                        if MoneyOwnCategories.shared.ASK_CLEARS_SAID { said = nil }
+                    }
                         .mekaSlimPill(MoneyMoreGold.shared.DELETE_IS_GOLD ? palette.accent : palette.critical, fill: palette.surfaceRaised)
                         .padding(.top, MekaSpace.xs)
                 }
@@ -2303,7 +2318,8 @@ struct MoneySheet: View {
                 if let s = said { ownSaidBar(s) }
                 // Week 8, A15: Save is the popover's one gold thing, while the category has a name.
                 let ready = MoneyMoreGold.shared.saveIsGold(name: newCategoryName)
-                HStack {
+                // Week 9, A11 (g03 7): while Delete asks, Cancel · Save step aside; Keep it is the way back.
+                if !askingDelete || MoneyOwnCategories.shared.FOOT_WHILE_ASKING { HStack {
                     Button(MoneyOwnCategories.shared.CANCEL) { ownSheet = nil; askingDelete = false }
                         .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .keyboardShortcut(.cancelAction)
@@ -2323,6 +2339,7 @@ struct MoneySheet: View {
                         .disabled(!ready)
                         .padding(.top, MekaSpace.xs)
                 }
+                .transition(.opacity) }
             }
             .padding(MekaSpace.m)
             .frame(width: 380)

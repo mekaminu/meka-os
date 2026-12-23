@@ -41,6 +41,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.MoneyPane
+import os.meka.android.ask.OWN_DELETE_CARD_TAG
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
@@ -310,11 +311,11 @@ class MoneyPaymentSheetScreensTest {
     }
 
     /** Week 8, A15: Save is the Edit category sheet's one gold thing; at least [inInk] other things on it say they're not. */
-    private fun assertOwnSheetGold(name: String, inInk: Int) {
+    private fun assertOwnSheetGold(name: String, inInk: Int, gold: List<String> = listOf("money-own-save")) {
         fun marked(gold: Boolean) = compose.onAllNodes(
             SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold).and(hasAnyAncestor(hasTestTag("money-own-sheet"))), useUnmergedTree = true,
         ).fetchSemanticsNodes()
-        assertEquals(listOf("money-own-save"), marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on the sheet")
+        assertEquals(gold, marked(true).map { it.config.getOrNull(SemanticsProperties.TestTag) ?: "unnamed" }, "$name: gold on the sheet")
         assertTrue(marked(false).size >= inInk, "$name: only ${marked(false).size} things beside Save checked for gold, not $inInk")
     }
 
@@ -365,7 +366,16 @@ class MoneyPaymentSheetScreensTest {
         assertOwnSheetGold("hidden from the ring", inInk = 4)
         tap("money-own-delete")
         assertTrue(shows("money-own-delete-yes"), "Delete didn't ask first")
-        assertOwnSheetGold("cover-dark-own-category-delete", inInk = 4)
+        // Found and fixing week 9, A11 (g03 7): the question and its Delete · Keep it are one card; Cancel · Save step
+        // aside while it asks and Hide's old line with Undo goes, so two buttons show, not four and a stale toast.
+        assertTrue(shows(OWN_DELETE_CARD_TAG), "Delete's question isn't in a card")
+        val card = compose.onNodeWithTag(OWN_DELETE_CARD_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        for (t in listOf("money-own-delete-yes", "money-own-keep")) {
+            val b = compose.onNodeWithTag(t, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue(b.top >= card.top && b.bottom <= card.bottom + 1f, "$t sits outside Delete's card: $b in $card")
+        }
+        for (t in listOf("money-own-cancel", "money-own-save", "money-own-undo")) if (shows(t)) fail("$t still shows while Delete asks")
+        assertOwnSheetGold("cover-dark-own-category-delete", inInk = 3, gold = emptyList())
         compose.mainClock.autoAdvance = true
         compose.onNodeWithTag("money-own-delete-yes", useUnmergedTree = true).performScrollTo()
         compose.waitForIdle()

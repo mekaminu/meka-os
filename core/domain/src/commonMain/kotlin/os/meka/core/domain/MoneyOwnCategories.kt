@@ -75,6 +75,21 @@ object MoneyOwnCategories {
     const val DELETE = "Delete category"
     const val DELETE_YES = "Delete"
     const val KEEP = "Keep it"
+
+    /**
+     * Found and fixing, week 9, A11 (g03 7: "Delete Treats: four buttons and a stale toast"): Delete category's question
+     * stood loose under the Merge chips with Delete and Keep it, while Cancel · Save stayed at the foot and the last
+     * write's line ("Treats is hidden from the ring · Undo") still showed above them. Now the question and its two
+     * answers are one raised card ([DELETE_ASK_IN_CARD]), the answers on the page's surface inside it; while it asks,
+     * Cancel · Save step aside ([FOOT_WHILE_ASKING]: Keep it is the way back) and the old line goes ([ASK_CLEARS_SAID]).
+     */
+    const val DELETE_ASK_IN_CARD = true
+    const val FOOT_WHILE_ASKING = false
+    const val ASK_CLEARS_SAID = true
+
+    /** The buttons the sheet offers at its foot and under Merge: Delete category, Cancel, Save; while asking, Delete and Keep it only. */
+    fun sheetButtons(asking: Boolean): List<String> =
+        if (asking) listOf(DELETE_YES, KEEP) else listOf(DELETE, CANCEL, SAVE)
     const val DONE = "Done"
     const val GONE = "That category has gone"
     // Found and fixing week 6, A3: on the cover the Edit category sheet keeps its colour and icon folded into one row

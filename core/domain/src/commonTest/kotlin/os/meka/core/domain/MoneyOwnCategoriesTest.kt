@@ -297,4 +297,15 @@ class MoneyOwnCategoriesTest {
         assertTrue(spoken.endsWith(". Change"), spoken)
         assertTrue(MoneyOwnCategories.lookSpoken(99, MoneyIcon.CUP).contains(MoneyOwnCategories.TONES.first().name))
     }
+
+    /** Week 9, A11 (g03 7): Delete's question is one card with its two answers; Cancel · Save step aside and the old line goes. */
+    @Test
+    fun deleteAsksInOneCardWithTwoButtons() {
+        assertTrue(MoneyOwnCategories.DELETE_ASK_IN_CARD)
+        assertFalse(MoneyOwnCategories.FOOT_WHILE_ASKING)
+        assertTrue(MoneyOwnCategories.ASK_CLEARS_SAID)
+        assertEquals(listOf("Delete", "Keep it"), MoneyOwnCategories.sheetButtons(asking = true))
+        assertEquals(listOf("Delete category", "Cancel", "Save"), MoneyOwnCategories.sheetButtons(asking = false))
+        assertEquals("Delete Treats? Its 2 payees go to Other.", MoneyOwnCategories.deleteAsk("Treats", 2))
+    }
 }

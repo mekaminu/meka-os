@@ -1282,6 +1282,7 @@ fun MoneyPane(
         onUndo = { u -> scope.launch { runCatching { core.undoMoneyCategory(u) }; haptics.light(); said = null } },
         onClose = { ownSheetId = null },
         onCap = { text -> ownRow?.let { o -> haptics.tick(); scope.launch { runCatching { core.capMoneyCategory(o.id, text) }.getOrNull()?.let(say) } } },
+        onAsk = { said = null },
     )
     MoneyDetailSheet(cardRow, title = { it.name }, tag = "money-card-sheet", done = MoneyCards.DONE, onClose = { cardSheetId = null },
         doneGold = MoneyBillsGold.DONE_IS_GOLD) { c ->

@@ -6,7 +6,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -126,7 +128,7 @@ internal fun OwnCategoriesCard(rows: List<MoneyOwnRow>, modifier: Modifier = Mod
 internal fun OwnCategorySheet(
     row: MoneyOwnRow?, own: List<MoneyOwnCategory>, said: MoneySaved?,
     onSave: (String, Int, MoneyIcon) -> Unit, onHide: (Boolean) -> Unit, onMerge: (String) -> Unit, onDelete: () -> Unit,
-    onUndo: (String) -> Unit, onClose: () -> Unit, onCap: (String) -> Unit = {},
+    onUndo: (String) -> Unit, onClose: () -> Unit, onCap: (String) -> Unit = {}, onAsk: () -> Unit = {},
 ) {
     val reduced = Meka.reducedMotion
     val shown = remember { arrayOfNulls<MoneyOwnRow>(1) }
@@ -246,13 +248,24 @@ internal fun OwnCategorySheet(
                         transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
                     ) { ask ->
                         if (!ask) TouchPill(MoneyOwnCategories.DELETE, Meka.colors.surfaceRaised, deleteInk(),
-                            Modifier.padding(top = MekaSpace.xs).semantics { litGold = MoneyMoreGold.DELETE_IS_GOLD }.testTag("money-own-delete")) { asking = true }
-                        else Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                            Modifier.padding(top = MekaSpace.xs).semantics { litGold = MoneyMoreGold.DELETE_IS_GOLD }.testTag("money-own-delete")) {
+                                asking = true
+                                if (MoneyOwnCategories.ASK_CLEARS_SAID) onAsk()
+                            }
+                        // Found and fixing week 9, A11 (g03 7): the question and its two answers are one raised card, the
+                        // answers on the sheet's surface inside it, not a loose sentence and pills under the Merge chips.
+                        else Column(
+                            Modifier.padding(top = MekaSpace.xs).fillMaxWidth()
+                                .background(Meka.colors.surfaceRaised, RoundedCornerShape(MekaRadius.l))
+                                .padding(MekaSpace.m).testTag(OWN_DELETE_CARD_TAG),
+                            verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                        ) {
                             Text(MoneyOwnCategories.deleteAsk(r.name, r.payees), style = MekaType.body, color = Meka.colors.textPrimary)
                             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                                TouchPill(MoneyOwnCategories.DELETE_YES, Meka.colors.surfaceRaised, deleteInk(),
+                                TouchPill(MoneyOwnCategories.DELETE_YES, Meka.colors.surface, deleteInk(),
                                     Modifier.semantics { litGold = MoneyMoreGold.DELETE_IS_GOLD }.testTag("money-own-delete-yes")) { asking = false; onDelete() }
-                                TouchPill(MoneyOwnCategories.KEEP, Meka.colors.surfaceRaised, Meka.colors.textSecondary) { asking = false }
+                                TouchPill(MoneyOwnCategories.KEEP, Meka.colors.surface, Meka.colors.textSecondary,
+                                    Modifier.testTag("money-own-keep")) { asking = false }
                             }
                         }
                     }
@@ -266,6 +279,13 @@ internal fun OwnCategorySheet(
                 // Hide, the cap, Merge and Delete act as they are tapped.
                 // Week 8, A15: Save is the sheet's one gold thing, while the category has a name.
                 val ready = MoneyMoreGold.saveIsGold(draft.name.value)
+                // Found and fixing week 9, A11 (g03 7): while Delete asks, Cancel · Save step aside (Keep it is the way
+                // back), so the sheet offers two buttons, not four; reduced motion fades them.
+                AnimatedVisibility(
+                    visible = !asking || MoneyOwnCategories.FOOT_WHILE_ASKING,
+                    enter = if (reduced) fadeIn(MekaMotion.expand(true)) else fadeIn(MekaMotion.expand(false)) + expandVertically(MekaMotion.expand(false)),
+                    exit = if (reduced) fadeOut(MekaMotion.expand(true)) else fadeOut(MekaMotion.expand(false)) + shrinkVertically(MekaMotion.expand(false)),
+                ) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m)
                         .testTag("money-own-foot"),
@@ -290,10 +310,14 @@ internal fun OwnCategorySheet(
                         Text(MoneyOwnCategories.SAVE, style = MekaType.metaStrong, color = if (ready) Meka.colors.onAccent else Meka.colors.textTertiary)
                     }
                 }
+                }
             }
         }
     }
 }
+
+/** Delete category's question card (week 9, A11, g03 7). */
+internal const val OWN_DELETE_CARD_TAG = "money-own-delete-card"
 
 /** Delete category (week 8, A15, [MoneyMoreGold]): the critical red, as every Delete on Money. */
 @Composable

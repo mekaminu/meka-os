@@ -5384,6 +5384,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rows.first?.payees, 1)
         XCTAssertEqual(own.mergeTargets(own: [treats], id: "k1").first?.label, "Groceries")
         XCTAssertEqual(own.deleteAsk(name: "Treats", payees: 2), "Delete Treats? Its 2 payees go to Other.")
+        // Week 9, A11 (g03 7): the question is one card with Delete · Keep it; Cancel · Save step aside, the old line goes.
+        XCTAssertTrue(own.DELETE_ASK_IN_CARD)
+        XCTAssertFalse(own.FOOT_WHILE_ASKING)
+        XCTAssertTrue(own.ASK_CLEARS_SAID)
+        XCTAssertEqual(own.sheetButtons(asking: true), ["Delete", "Keep it"])
         XCTAssertEqual(own.HEAD, "YOUR CATEGORIES")
         XCTAssertEqual(MoneySection.ownCategories.name, "OWN_CATEGORIES")
     }
