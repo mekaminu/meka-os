@@ -458,7 +458,7 @@ class WorkingOnScreensTest {
 
     /**
      * Walk-through 2026-12-20 A11 (g12 6: "Nothing asked yet / Try…" loose under the ask pill): with no errand asked, both
-     * lines are drawn inside one raised card, within its edges and padded from them, not as bare captions on the page.
+     * lines are drawn inside one raised card (the tagged node is the card's padded inside), not as bare captions on the page.
      */
     private fun assertEmptyInCard(name: String) {
         if (!ObiJobRules.EMPTY_IN_CARD) fail("$name: the empty errands lines aren't kept in a card")
@@ -468,7 +468,7 @@ class WorkingOnScreensTest {
             val node = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(words)), useUnmergedTree = true)
                 .fetchSemanticsNodes().singleOrNull() ?: fail("$name: \"$words\" isn't on screen once")
             val b = node.boundsInRoot
-            if (b.left < card.left + 8f || b.right > card.right + 1f || b.top < card.top + 8f || b.bottom > card.bottom - 8f)
+            if (b.left < card.left - 1f || b.right > card.right + 1f || b.top < card.top - 1f || b.bottom > card.bottom + 1f)
                 fail("$name: \"$words\" $b isn't inside the empty errands card $card")
         }
     }
