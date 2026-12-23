@@ -92,7 +92,7 @@ struct ReflectionSection: View {
             if !r.journal.isEmpty || removed != nil {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) { journal }
                     .padding(.horizontal, CGFloat(ReviewRules.shared.SECTION_CARD_PAD_DP))
-                    .padding(.vertical, MekaSpace.s)
+                    .padding(.vertical, MekaSpace.xs)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.l))
                     .lightCardEdge(palette, radius: MekaRadius.l)

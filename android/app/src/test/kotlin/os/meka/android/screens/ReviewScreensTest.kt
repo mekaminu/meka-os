@@ -152,8 +152,10 @@ class ReviewScreensTest {
      */
     private fun assertSectionsInCards(name: String, v: WeeklyReviewView) {
         if (!ReviewRules.SECTIONS_IN_CARDS) fail("$name: Review's sections aren't kept in cards")
-        val insides = compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_INSIDE_TAG), useUnmergedTree = true)
-            .fetchSemanticsNodes().map { it.boundsInRoot }
+        // The card and its padded inside are one layout node, so take whichever tag the tree kept, and the node's bounds.
+        val inner = compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_INSIDE_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val outer = compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val insides = (inner + outer).distinct()
         val rows = v.done.map { it.title } + v.stillOpen.map { it.title } + v.aheadLines + v.northStar.map { it.label } +
             listOfNotNull(v.northStarPendingLine)
         for (w in rows) {
@@ -165,11 +167,10 @@ class ReviewScreensTest {
                 .forEach { n ->
                     val b = n.boundsInRoot
                     if (insides.none { c -> b.left >= c.left - 1f && b.right <= c.right + 1f && b.top >= c.top - 1f && b.bottom <= c.bottom + 1f })
-                        fail("$name: \"$w\" $b isn't inside a section card")
+                        fail("$name: \"$w\" $b isn't inside a section card (cards: $insides)")
                 }
         }
-        compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
-            .map { it.boundsInRoot }.sortedBy { it.top }.zipWithNext()
+        inner.ifEmpty { outer }.sortedBy { it.top }.zipWithNext()
             .forEach { (a, b) -> if (b.top < a.bottom + compose.density.density) fail("$name: section cards $a and $b touch") }
     }
 
