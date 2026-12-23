@@ -124,6 +124,13 @@ object MoneyCards {
     const val OFFER_MORE = "Another card:"
     const val MARK = "It's a card"
     const val PAID = "Paid"
+    /**
+     * Week 9 A10 (g03 5): Paid sits at the end of the card's due line (the line it answers), its 48 dp tap bleeding over
+     * and under the line, rather than as a 48 dp row of one word with a band under it above the fields.
+     */
+    const val PAID_ON_DUE_LINE = true
+    /** The most the gap between the card's lines and its first field may be (dp): the sheet column's one spacing. */
+    const val LINES_TO_FIELDS_DP = 8
     const val NOT_CARD = "Not a card"
     const val CHARGE_SWITCH = "Charge card (paid in full)"
     const val BAD_AMOUNT = "Type an amount, e.g. £640 or £25.50."

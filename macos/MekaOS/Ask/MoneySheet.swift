@@ -770,7 +770,20 @@ struct MoneySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(c.kindLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(c.dueLine).font(MekaType.body).foregroundStyle(palette.billsWarning(c.dueLit, quiet: palette.textPrimary)).contentTransition(.opacity)
+                // Week 9 A10 (g03 5): Paid sits at the end of the due line it answers, not on a row of its own.
+                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.s) {
+                    Text(c.dueLine).font(MekaType.body).foregroundStyle(palette.billsWarning(c.dueLit, quiet: palette.textPrimary)).contentTransition(.opacity)
+                    Spacer(minLength: 0)
+                    if c.canPay && MoneyCards.shared.PAID_ON_DUE_LINE {
+                        Button(MoneyCards.shared.PAID) {
+                            let id = c.id
+                            Task { said = await model.moneyCardPaid(accountId: id) }
+                        }
+                        .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
+                        // The lines read as one element; Paid is offered as its action (below) rather than lost in it.
+                        .accessibilityHidden(true)
+                    }
+                }
                 if let p = c.paidLine { Text(p).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                 if let s = c.statementLine { Text(s).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                 if let u = c.useLine { Text(u).font(MekaType.caption).foregroundStyle(palette.billsWarning(c.useLit)) }
@@ -779,12 +792,13 @@ struct MoneySheet: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(c.spoken)
-            if c.canPay {
-                Button(MoneyCards.shared.PAID) {
-                    let id = c.id
-                    Task { said = await model.moneyCardPaid(accountId: id) }
+            .accessibilityActions {
+                if c.canPay && MoneyCards.shared.PAID_ON_DUE_LINE {
+                    Button("Mark \(c.name)'s payment paid") {
+                        let id = c.id
+                        Task { said = await model.moneyCardPaid(accountId: id) }
+                    }
                 }
-                .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.spendInk(MoneyBillsGold.shared.LINK_IS_GOLD))
             }
             ForEach(c.fields, id: \.key) { f in cardField(cardId: c.id, f) }
             HStack(spacing: MekaSpace.xs) {

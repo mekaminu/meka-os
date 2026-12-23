@@ -248,6 +248,7 @@ class MoneyBillsTidyScreensTest {
         ScreenShots.assertBillsGold(compose, "Bills with a card due soon", inInk = 2)
         tap("money-card-$id")
         assertTrue(shows("money-card-paid"), "the card's sheet has no Paid")
+        assertPaidOnTheDueLine("cover-dark-card-sheet-due")
         ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet-due", "money-card-sheet", inInk = 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet-due"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet-due")
@@ -263,5 +264,21 @@ class MoneyBillsTidyScreensTest {
         scrollTo("money-account-${current.id}")
         tap("money-account-${current.id}")
         assertTrue(shows("money-account-card"), "the account's sheet has no It's a card switch")
+    }
+
+    /** Week 9 A10 (g03 5): Paid sits level with the due line, and the first field follows the card's lines at one gap. */
+    private fun assertPaidOnTheDueLine(name: String) {
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val due = bounds("money-card-due")
+        val paid = bounds("money-card-paid")
+        val lines = bounds("money-card-lines")
+        val field = bounds("money-card-first-field")
+        val paidMid = (paid.top + paid.bottom) / 2
+        if (paidMid < due.top || paidMid > due.bottom) fail("$name: Paid isn't level with the due line (Paid ${paid.top}–${paid.bottom}, due ${due.top}–${due.bottom})")
+        if (paid.left < due.right - 1f) fail("$name: Paid overlaps the due line")
+        val gapDp = with(compose.density) { (field.top - lines.bottom).toDp().value }
+        if (gapDp > MoneyCards.LINES_TO_FIELDS_DP + 2f) fail("$name: a ${gapDp.toInt()} dp band sits between the card's lines and its fields")
     }
 }

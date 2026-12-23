@@ -3,6 +3,10 @@ package os.meka.android.ask
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +92,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.RemovePill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
@@ -2456,10 +2461,20 @@ private fun CardDetails(
     val useColor by animateColorAsState(billsWarning(c.useLit), MekaMotion.appear(reduced), label = "money-card-use-${c.id}")
     val promoColor by animateColorAsState(billsWarning(c.promoLit), MekaMotion.appear(reduced), label = "money-card-promo-${c.id}")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Column(Modifier.semantics(mergeDescendants = true) { contentDescription = c.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+        Column(Modifier.semantics(mergeDescendants = true) { contentDescription = c.spoken }.testTag("money-card-lines"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(moneyShown(c.kindLine), style = MekaType.caption, color = Meka.colors.textTertiary)
-            Crossfade(c.dueLine, animationSpec = MekaMotion.appear(reduced), label = "money-card-due-line-${c.id}") { l ->
-                Text(moneyShown(l), style = MekaType.body, color = dueColor, modifier = Modifier.semantics { litGold = c.dueLit && MoneyBillsGold.WARNING_IS_GOLD })
+            // Week 9 A10 (g03 5): Paid sits at the end of the due line it answers, its 48 dp tap bleeding over and under
+            // the line, so the sheet no longer has a 48 dp row of one word with a band under it before the fields.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.s)) {
+                Crossfade(c.dueLine, animationSpec = MekaMotion.appear(reduced), label = "money-card-due-line-${c.id}", modifier = Modifier.weight(1f)) { l ->
+                    Text(moneyShown(l), style = MekaType.body, color = dueColor, modifier = Modifier.semantics { litGold = c.dueLit && MoneyBillsGold.WARNING_IS_GOLD }.testTag("money-card-due"))
+                }
+                if (c.canPay && MoneyCards.PAID_ON_DUE_LINE) {
+                    Text(MoneyCards.PAID, style = MekaType.itemMeta, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
+                        modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
+                            .semantics { contentDescription = "Mark ${c.name}'s payment paid"; litGold = MoneyBillsGold.LINK_IS_GOLD }
+                            .wrapContentHeight().padding(horizontal = MekaSpace.xs).testTag("money-card-paid"))
+                }
             }
             c.paidLine?.let { p -> Text(moneyShown(p), style = MekaType.caption, color = Meka.colors.textSecondary) }
             c.statementLine?.let { l ->
@@ -2475,19 +2490,20 @@ private fun CardDetails(
             c.promoLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = promoColor, modifier = Modifier.semantics { litGold = c.promoLit && MoneyBillsGold.WARNING_IS_GOLD }) }
             c.feesLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = billsWarning(true), modifier = Modifier.semantics { litGold = MoneyBillsGold.WARNING_IS_GOLD }) }
         }
-        if (c.canPay) {
-            Text(MoneyCards.PAID, style = MekaType.itemMeta, color = spendInk(MoneyBillsGold.LINK_IS_GOLD),
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onPaid)
-                    .semantics { contentDescription = "Mark ${c.name}'s payment paid"; litGold = MoneyBillsGold.LINK_IS_GOLD }.minTouch().testTag("money-card-paid"))
+        // Week 9 A10 (g03 5): the said line takes a place in the column only while there is something said, so an empty
+        // slot never adds a second gap between the card's lines and its fields.
+        AnimatedVisibility(visible = said != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
+            SheetSaid(said)
         }
-        SheetSaid(said)
-        c.fields.forEach { f ->
+        c.fields.forEachIndexed { i, f ->
             // Walk-through 2026-12-13 A7: the core keeps what a field shows to its one line at the cover's width
             // ("0% ends, e.g. 1 Feb 2027", "Statement balance · £640"), so a placeholder never wraps inside its pill.
             val hint = f.shown
-            Field(moneyShown(hint), description = hint, value = texts[f.key] ?: "", onValue = { t -> texts = texts + (f.key to t) }) { t ->
-                texts = texts - f.key
-                onField(f.key, t)
+            Box(if (i == 0) Modifier.testTag("money-card-first-field") else Modifier) {
+                Field(moneyShown(hint), description = hint, value = texts[f.key] ?: "", onValue = { t -> texts = texts + (f.key to t) }) { t ->
+                    texts = texts - f.key
+                    onField(f.key, t)
+                }
             }
         }
         // Walk-through A32: Charge card and Not a card are pills (lit while it's a charge card), each drawn inside a whole

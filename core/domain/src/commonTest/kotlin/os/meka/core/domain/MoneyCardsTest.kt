@@ -209,4 +209,12 @@ class MoneyCardsTest {
         assertEquals("Due on the 19th", saved[MoneyCards.DUE])
         assertEquals("APR, e.g. 24.9%", saved[MoneyCards.APR])
     }
+
+    @Test
+    fun paidSitsOnTheDueLineSoNoBandOpensOverTheFields() {
+        // Week 9 A10 (g03 5): Paid is the due line's own link, not a row of one word with a band under it.
+        assertTrue(MoneyCards.PAID_ON_DUE_LINE)
+        assertEquals("Paid", MoneyCards.PAID)
+        assertEquals(8, MoneyCards.LINES_TO_FIELDS_DP)
+    }
 }

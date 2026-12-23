@@ -1806,6 +1806,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(foot.storyHeight(contentPx: 900, roomPx: 500, follows: true), 500)
     }
 
+    func testCardPaidSitsOnTheDueLineReachesSwift() {
+        let cards = MoneyCards.shared
+        XCTAssertTrue(cards.PAID_ON_DUE_LINE)
+        XCTAssertEqual(cards.PAID, "Paid")
+        XCTAssertEqual(cards.LINES_TO_FIELDS_DP, 8)
+    }
+
     func testMacSpreadCountsReachSwift() {
         let spread = DayListSpreadRules.shared
         XCTAssertEqual(spread.MAC_COUNTS.map(\.int32Value), [3, 5, 7])
