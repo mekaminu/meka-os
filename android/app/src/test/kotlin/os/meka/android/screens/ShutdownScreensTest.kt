@@ -336,7 +336,9 @@ class ShutdownScreensTest {
      */
     private fun assertNoBandUnderLeft(name: String, title: String) {
         if (!ShutdownRules.MOVE_TAP_BLEEDS) fail("$name: Move › takes a 48 dp row again")
-        val t = textNodes(title).firstOrNull()?.boundsInRoot ?: fail("$name: \"$title\" isn't on screen")
+        // The title is laid glued (no-break spaces), so it's found by its plain words.
+        val t = compose.onAllNodes(ScreenShots.plainText(title, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull()?.boundsInRoot ?: fail("$name: \"$title\" isn't on screen")
         val label = textNodes("LEFT FROM TODAY").firstOrNull()?.boundsInRoot ?: fail("$name: no Left from today label")
         val card = compose.onAllNodes(hasTestTag(SHUTDOWN_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.boundsInRoot }.firstOrNull { it.top <= t.top && it.bottom >= t.bottom }
