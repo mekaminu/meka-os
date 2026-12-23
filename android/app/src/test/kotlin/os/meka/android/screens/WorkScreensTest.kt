@@ -436,7 +436,9 @@ class WorkScreensTest {
     private fun assertPeopleRhythm(name: String, lists: PeopleLists) {
         val d = compose.density.density
         val captionLine = with(compose.density) { os.meka.android.designsystem.MekaType.caption.lineHeight.toPx() }
-        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        // Unclipped: the lists sit below the fold, where boundsInRoot is clipped to nothing.
+        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
         for ((kind, people) in listOf("FAMILY" to lists.family, "ALWAYS" to lists.alwaysNotify)) {
             var lastLine: Float? = null
             for (person in people.sortedBy { it.lowercase() }) {
