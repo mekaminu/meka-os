@@ -33,6 +33,21 @@ object TomorrowPageRules {
 
     const val MAX_LENGTH = QuickCapture.MAX_TITLE
 
+    /**
+     * Found and fixing, week 9, A10 (g10 7): the ⓘ's help card sat one 8 dp page gap over the date's label row, so it
+     * read as stuck to "THU 24 DEC" (about 6 dp of air once the label's line was drawn). Open, it now sits [HELP_GAP_DP]
+     * over the label row, the page's group rhythm; folded away, the title keeps its usual 8 dp to the label.
+     */
+    const val HELP_GAP_DP = 16
+    /** The page's own spacing between its parts (the Fold's list, the Mac's stack). */
+    const val PAGE_GAP_DP = 8
+
+    /** What the open help card keeps under itself so it sits [HELP_GAP_DP] over the date; it folds away with the card. */
+    const val HELP_EXTRA_DP = HELP_GAP_DP - PAGE_GAP_DP
+
+    /** The same room where it can't fold with the card (the Mac's stack): nothing while the help is folded away. */
+    fun helpExtraDp(infoOpen: Boolean): Int = if (infoOpen) HELP_EXTRA_DP else 0
+
     /** Add stays dark until the line leaves a task once its time, length and area are read out ("30m" alone isn't one). */
     fun canAdd(text: String): Boolean = DayListRules.parse(text) != null
 

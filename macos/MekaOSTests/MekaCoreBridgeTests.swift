@@ -1813,6 +1813,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(cards.LINES_TO_FIELDS_DP, 8)
     }
 
+    func testTomorrowHelpGapReachesSwift() {
+        let rules = TomorrowPageRules.shared
+        XCTAssertEqual(rules.HELP_GAP_DP, 16)
+        XCTAssertEqual(rules.helpExtraDp(infoOpen: true), 8)
+        XCTAssertEqual(rules.helpExtraDp(infoOpen: false), 0)
+    }
+
     func testMacSpreadCountsReachSwift() {
         let spread = DayListSpreadRules.shared
         XCTAssertEqual(spread.MAC_COUNTS.map(\.int32Value), [3, 5, 7])

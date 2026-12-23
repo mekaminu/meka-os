@@ -132,6 +132,8 @@ internal fun LifePageHeader(
     emptyCardAdds: Boolean = false,
     /** False where the title sits beside something (a course's ring): the page draws [LifePageInfo] itself, at its full width. */
     infoHere: Boolean = true,
+    /** Room the open help card keeps under itself (Tomorrow's, week 9 A10); it folds away with the card. */
+    infoBelow: androidx.compose.ui.unit.Dp = 0.dp,
     onInfo: () -> Unit, onAdd: (() -> Unit)?,
 ) {
     val reduced = Meka.reducedMotion
@@ -217,9 +219,12 @@ internal fun LifePageHeader(
                 ) { LifeAddButton(quiet = quietAdd, onClick = onAdd) }
             }
         }
-        if (infoHere) LifePageInfo(info, infoOpen)
+        if (infoHere) LifePageInfo(info, infoOpen, if (infoBelow > 0.dp) Modifier.padding(bottom = infoBelow) else Modifier)
     }
 }
+
+/** The tag the screen tests find an open ⓘ's help card by (week 9, A10). */
+internal const val LIFE_INFO_CARD_TAG = "life-info-card"
 
 /** What a page's ⓘ unfolds: its help on a raised card, on the expand spring (a fade in reduced motion). */
 @Composable
@@ -233,7 +238,7 @@ internal fun LifePageInfo(info: String, infoOpen: Boolean, modifier: Modifier = 
         // Found and fixing week 9, A5 (g08 4): the words are laid for the width they are drawn at, a paragraph at a time,
         // so a small word's hold never breaks a line early (Study's "… the sessions a week / and suggests").
         BoxWithConstraints(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+            modifier.fillMaxWidth().testTag(LIFE_INFO_CARD_TAG).clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         ) {
             val measurer = rememberTextMeasurer()

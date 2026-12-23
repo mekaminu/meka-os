@@ -37,4 +37,11 @@ class TomorrowPageTest {
         assertTrue("click its name" in mac && "tap " !in mac && "Swipe" !in mac)
         assertEquals(2, fold.split(LifePageRules.PARAGRAPH).size)
     }
+
+    /** Week 9 A10 (g10 7): the open help card sits on the 16 dp group rhythm over the date, folded it adds nothing. */
+    @Test fun theOpenHelpSitsAGroupGapOverTheDate() {
+        assertEquals(16, TomorrowPageRules.PAGE_GAP_DP + TomorrowPageRules.HELP_EXTRA_DP)
+        assertEquals(TomorrowPageRules.HELP_GAP_DP, TomorrowPageRules.PAGE_GAP_DP + TomorrowPageRules.helpExtraDp(infoOpen = true))
+        assertEquals(0, TomorrowPageRules.helpExtraDp(infoOpen = false))
+    }
 }

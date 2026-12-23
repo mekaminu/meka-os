@@ -91,6 +91,8 @@ struct TomorrowSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             LifePageHeader(title: TomorrowPageRules.shared.TITLE, info: TomorrowPageRules.shared.info(mac: true),
                            palette: palette, infoOpen: $infoOpen) { adding = true }
+                // Week 9 A10 (g10 7): open, the help card sits 16 pt over the date's label row, not stuck to it.
+                .padding(.bottom, CGFloat(TomorrowPageRules.shared.helpExtraDp(infoOpen: infoOpen)))
                 .staggeredAppear(0)
             if let v = model.shutdown {
                 let p = v.tomorrow

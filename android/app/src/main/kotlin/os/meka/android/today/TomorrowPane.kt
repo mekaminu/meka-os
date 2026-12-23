@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -166,6 +167,8 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                 LifePageHeader(
                     TomorrowPageRules.TITLE, TomorrowPageRules.info(mac = false), infoOpen,
                     titleModifier = Modifier.appear(rememberAppearance(0)),
+                    // Week 9 A10 (g10 7): open, the help card sits 16 dp over the date's label row, not stuck to it.
+                    infoBelow = TomorrowPageRules.HELP_EXTRA_DP.dp,
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.light(); adding = true },
                 )
@@ -232,6 +235,9 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
     }
 }
 
+/** The tag the screen tests find the date's label row by, under the help card (week 9, A10). */
+internal const val TOMORROW_DATE_ROW_TAG = "tomorrow-date-row"
+
 /** The tag the screen tests find the Tomorrow sheet's row cards by (week 8, A13). */
 internal const val TOMORROW_ROW_CARD_TAG = "tomorrow-row-card"
 
@@ -257,7 +263,7 @@ private fun TomorrowSheetHeader(v: ShutdownView, modifier: Modifier) {
     // Walk-through 2026-12-20 A9 (g10 8): the first thing is one of the rows below, so the card doesn't say it again.
     val facts = ShutdownRules.shutdownFacts(p)
     Column(modifier.fillMaxWidth().padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().testTag(TOMORROW_DATE_ROW_TAG), verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(h.label, Modifier.weight(1f))
             // The counts roll over to their new value as tasks move.
             AnimatedContent(

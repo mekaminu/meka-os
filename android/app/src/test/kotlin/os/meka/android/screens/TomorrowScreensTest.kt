@@ -428,6 +428,7 @@ class TomorrowScreensTest {
         assertTrue(helpOpen(), "$name: the ⓘ doesn't unfold the help")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-help"))
         ScreenShots.assertNoBrokenWords(compose, name)
+        assertHelpGap(name)
         compose.onAllNodes(info, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !helpOpen() }
         assertTrue(!helpOpen(), "$name: the help stayed open")
@@ -461,6 +462,16 @@ class TomorrowScreensTest {
         compose.onAllNodes(hasText("Undo") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.shutdownView.value.tomorrow.rows.isEmpty() && shows(TomorrowPageRules.EMPTY) }
         assertTrue(core.shutdownView.value.tomorrow.rows.isEmpty(), "$name: Undo left the added task on tomorrow")
+    }
+
+    /** Week 9 A10 (g10 7): the open help card sits 16 dp over the date's label row, not stuck to it. */
+    private fun assertHelpGap(name: String) {
+        val card = compose.onNodeWithTag(os.meka.android.ask.LIFE_INFO_CARD_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val date = compose.onNodeWithTag(os.meka.android.today.TOMORROW_DATE_ROW_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (date.top - card.bottom).toDp().value }
+        val want = TomorrowPageRules.HELP_GAP_DP.toFloat()
+        if (gapDp < want - 2f) fail("$name: the help card sits only ${gapDp.toInt()} dp over the date")
+        if (gapDp > want + 2f) fail("$name: a ${gapDp.toInt()} dp band sits between the help card and the date")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun tomorrowAddByHand() = addByHand("cover-dark")
