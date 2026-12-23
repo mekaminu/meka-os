@@ -30,6 +30,25 @@ object NotificationsPageRules {
      */
     const val CARD_PAD_DP = 16
 
+    /**
+     * Found and fixing, week 9, A11 (g14 3: "blocked said three ways, red sentence loose"): while nothing can reach this
+     * device, a red sentence stood loose under the title, repeating the Alerts row's "Not allowed yet" and the Allow
+     * button below it. Why nothing arrives is now the Alerts card's own line, between its row and Allow, in the card's
+     * secondary ink: the row says what (Not allowed yet / Off), the line says why, the button is the fix.
+     */
+    const val OFF_IN_CARD = true
+    const val OFF_IS_RED = false
+
+    /**
+     * The Alerts card's line while nothing can reach this device, else null: blocked by the system first (Allow /
+     * Turn on is the fix), else this device set to Off in its own row. It says only what the row and button don't.
+     */
+    fun offCardLine(allowed: Boolean, deviceOff: Boolean, mac: Boolean): String? = when {
+        !allowed -> if (mac) "System Settings blocks them, so nothing reaches this Mac." else "Android's settings block them, so nothing reaches this phone."
+        deviceOff -> if (mac) "Navilife posts nothing on this Mac." else "Navilife posts nothing on this phone."
+        else -> null
+    }
+
     /** What a digest is; its sheet says only when it comes. */
     const val DIGEST_IS = "A digest is one quiet round-up of what's due: renewals, things to chase, decisions to review and overdue tasks."
     const val SAFETY = "Nothing here sends anything for you."

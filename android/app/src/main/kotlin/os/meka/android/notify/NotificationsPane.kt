@@ -138,16 +138,9 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
             }
         }
 
-        // Found and fixing week 5 (A8): say plainly when nothing can reach this phone, as Health does.
-        val offLine = NotifyRules.phoneOffLine(allowed, device == DeviceAlerts.OFF)
-        AnimatedVisibility(
-            offLine != null,
-            enter = if (Meka.reducedMotion) fadeIn() else expandVertically() + fadeIn(),
-            exit = if (Meka.reducedMotion) fadeOut() else shrinkVertically() + fadeOut(),
-        ) {
-            Text(LoneWordGlue.kept(offLine.orEmpty()), style = MekaType.itemMeta, color = Meka.colors.critical,
-                modifier = Modifier.testTag("notify-off-line").padding(top = MekaSpace.xs))
-        }
+        // Found and fixing week 5 (A8): say plainly when nothing can reach this phone, as Health does. Week 9, A11 (g14 3):
+        // it is the Alerts card's own line between its row and Allow, in the card's ink, not a loose red sentence up here.
+        val offLine = NotificationsPageRules.offCardLine(allowed, device == DeviceAlerts.OFF, mac = false)
 
         Spacer(Modifier.height(MekaSpace.m))
         Label("This phone", 1)
@@ -167,6 +160,11 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         // Week 8, A15: what to do about this phone's alerts, and what a test came to, sit in the Alerts card; Allow is the
         // page's one gold thing, Send a test is in ink.
         val under: @Composable () -> Unit = {
+            offLine?.let {
+                Text(LoneWordGlue.kept(it), style = MekaType.itemMeta,
+                    color = if (NotificationsPageRules.OFF_IS_RED) Meka.colors.critical else Meka.colors.textSecondary,
+                    modifier = Modifier.testTag(NOTIFY_OFF_LINE_TAG))
+            }
             if (canAllow) CardPill("Allow notifications", NotificationsPageRules.ALLOW_IS_GOLD) {
                 if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else runCatching {
@@ -199,10 +197,10 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         }
         // Week 9, A10 (g14 4): ending on a pill, the card keeps its side padding under it (the pill's 48 dp tap already
         // holds 8 dp of its room); what a test came to ends on a line, which keeps the lines' own 4 dp.
-        val linesLast = canTest && testView != null
+        val linesLast = (canTest && testView != null) || (!canAllow && !canTest && offLine != null)
         NotifyChoiceRowView(
             NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1)),
-            under = under.takeIf { canAllow || canTest },
+            under = under.takeIf { canAllow || canTest || offLine != null },
             underBottom = if (linesLast) MekaSpace.xxs else PILL_LAST_BOTTOM,
         ) { sheetFor = DEVICE_SHEET }
 
@@ -274,6 +272,9 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
 }
 
 private const val DEVICE_TITLE = "This phone"
+
+/** Why nothing reaches this phone, inside the Alerts card (week 9, A11, g14 3), for the screen tests. */
+const val NOTIFY_OFF_LINE_TAG = "notify-off-line"
 
 /** The Alerts card's padding under a last pill: [NotificationsPageRules.CARD_PAD_DP] less the card's 8 dp and the pill's own 8 dp of tap. */
 private val PILL_LAST_BOTTOM = (NotificationsPageRules.CARD_PAD_DP.dp - MekaSpace.xs - (MekaSpace.touch - os.meka.core.domain.DonePillSpec.HEIGHT_DP.dp) / 2)

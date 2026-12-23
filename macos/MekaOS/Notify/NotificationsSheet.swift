@@ -50,6 +50,30 @@ struct NotificationsSheet: View {
         .font(MekaType.itemMeta)
     }
 
+    /// Why nothing reaches this Mac, and Turn on while macOS blocks Navilife (the page's one gold thing), in one card.
+    private func offCard(_ line: String) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta)
+                .foregroundStyle(page.OFF_IS_RED ? palette.critical : palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !model.notificationsAllowed {
+                Button("Turn on") { model.turnOnNotifications() }
+                    .buttonStyle(MekaPressStyle())
+                    .font(MekaType.itemMeta)
+                    .foregroundStyle(page.ALLOW_IS_GOLD ? palette.onAccent : palette.textPrimary)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                    .background(page.ALLOW_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
+                    .accessibilityLabel("Turn on notifications")
+            }
+        }
+        .padding(CGFloat(page.CARD_PAD_DP))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("notify-off-card")
+    }
+
     private var canTest: Bool {
         NotifyRules.shared.canSendTest(allowed: model.notificationsAllowed, deviceOff: model.macAlerts == .off)
     }
@@ -69,25 +93,6 @@ struct NotificationsSheet: View {
             .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             .staggeredAppear(0)
 
-            // Notifications never seen, the Mac's half: say plainly when nothing can reach this Mac.
-            if let off = MacNotifyRules.shared.offLine(allowed: model.notificationsAllowed, macOff: model.macAlerts == .off) {
-                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                    Text(off).font(MekaType.itemMeta).foregroundStyle(palette.critical)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    if !model.notificationsAllowed {
-                        Button("Turn on") { model.turnOnNotifications() }
-                            .buttonStyle(MekaPressStyle())
-                            .font(MekaType.itemMeta)
-                            .foregroundStyle(page.ALLOW_IS_GOLD ? palette.onAccent : palette.textPrimary)
-                            .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                            .background(page.ALLOW_IS_GOLD ? palette.accent : palette.surfaceRaised, in: Capsule())
-                            .accessibilityLabel("Turn on notifications")
-                    }
-                }
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-
             section("THIS MAC", 1)
             Picker("This Mac", selection: Binding(get: { model.macAlerts }, set: { model.setMacAlerts($0) })) {
                 ForEach(Self.devices, id: \.self) { d in Text(NotifyRules.shared.deviceLabel(d: d)).tag(d) }
@@ -96,6 +101,13 @@ struct NotificationsSheet: View {
             // sheet, not a row of three segments.
             .pickerStyle(.menu).fixedSize()
             .staggeredAppear(1)
+            // Notifications never seen, the Mac's half: say plainly when nothing can reach this Mac. Week 9, A11 (g14 3;
+            // `NotificationsPageRules.OFF_IN_CARD`, as the Fold's): why is one raised card under This Mac's menu, its
+            // line in the card's ink over Turn on, not a loose red sentence under the title.
+            if let off = page.offCardLine(allowed: model.notificationsAllowed, deviceOff: model.macAlerts == .off, mac: true) {
+                offCard(off)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            }
             // Walk-through week 6, A13: Send a test only when a test can arrive (not while macOS blocks Navilife, where
             // Turn on is the one action, nor with this Mac set to Off).
             if canTest {

@@ -1063,6 +1063,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(info.contains(page.DIGEST_IS))
         XCTAssertTrue(page.ALLOW_IS_GOLD)
         XCTAssertFalse(page.TEST_IS_GOLD)
+        // Week 9, A11 (g14 3): why nothing reaches this Mac is one card's line, in ink, over Turn on.
+        XCTAssertTrue(page.OFF_IN_CARD)
+        XCTAssertFalse(page.OFF_IS_RED)
+        XCTAssertEqual(page.offCardLine(allowed: false, deviceOff: false, mac: true), "System Settings blocks them, so nothing reaches this Mac.")
+        XCTAssertNil(page.offCardLine(allowed: true, deviceOff: false, mac: true))
     }
 
     /// Week 8, A15: Obi's voice keeps its help behind the ⓘ and one gold thing; the Mac's Live card says what goes to Google.

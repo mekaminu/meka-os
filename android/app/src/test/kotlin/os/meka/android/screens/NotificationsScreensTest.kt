@@ -213,8 +213,14 @@ class NotificationsScreensTest {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val canPost = os.meka.android.work.WorkAlerts.canPost(ctx)
         if (canPost != allowed) fail("$name: notifications allowed is $canPost, the shot meant $allowed")
-        NotifyRules.phoneOffLine(canPost, false)?.let {
+        NotificationsPageRules.offCardLine(canPost, false, mac = false)?.let {
             if (!onScreen(it)) fail("$name: notifications are off for Navilife (Health says nothing can reach you) but the page doesn't say so")
+            // Week 9, A11 (g14 3): said once, as the Alerts card's line between its row and Allow, not loose in red.
+            ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(it))
+            assertOffLineAboveAllow(name)
+        }
+        listOf(NotifyRules.phoneOffLine(false, false), NotifyRules.phoneOffLine(true, true)).forEach {
+            if (it != null && onScreen(it)) fail("$name: the old loose sentence \"$it\" is still on the page")
         }
         // Walk-through week 6, A13 (g5b 1): blocked, Allow is the one gold action and This phone doesn't read as if
         // everything arrives; allowed, Send a test is there and Allow isn't.
@@ -266,6 +272,15 @@ class NotificationsScreensTest {
             }
         }
         return core
+    }
+
+    /** Week 9, A11 (g14 3): the Alerts card reads row, why, fix: the off line sits above Allow notifications. */
+    private fun assertOffLineAboveAllow(name: String) {
+        val line = compose.onAllNodesWithTag(os.meka.android.notify.NOTIFY_OFF_LINE_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no off line in the Alerts card")
+        val allow = compose.onAllNodes(androidx.compose.ui.test.hasText("Allow notifications"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: return
+        if (line.boundsInRoot.bottom > allow.boundsInRoot.top + 0.5f) fail("$name: why nothing arrives sits under Allow notifications, not above it")
     }
 
     private fun canPostNow(): Boolean =

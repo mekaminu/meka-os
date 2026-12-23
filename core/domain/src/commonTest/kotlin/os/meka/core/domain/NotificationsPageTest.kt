@@ -3,6 +3,7 @@ package os.meka.core.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Found and fixing, week 8, A15: Notifications says its rule once, behind the ⓘ, and keeps gold to Allow. */
@@ -55,5 +56,25 @@ class NotificationsPageTest {
             listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).map { NotifyQuietChoiceRules.digestTitle(it) }
         titles.forEach { assertFalse(label.equals(it, ignoreCase = true), it) }
         assertEquals(16, NotificationsPageRules.CARD_PAD_DP)
+    }
+
+    /** Week 9, A11 (g14 3): why nothing arrives is the Alerts card's one line, not a loose red sentence saying the row again. */
+    @Test
+    fun whyNothingArrivesIsTheAlertsCardsLine() {
+        assertTrue(NotificationsPageRules.OFF_IN_CARD)
+        assertFalse(NotificationsPageRules.OFF_IS_RED)
+        assertEquals("Android's settings block them, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, false, mac = false))
+        assertEquals("Android's settings block them, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, true, mac = false))
+        assertEquals("System Settings blocks them, so nothing reaches this Mac.", NotificationsPageRules.offCardLine(false, false, mac = true))
+        assertEquals("Navilife posts nothing on this phone.", NotificationsPageRules.offCardLine(true, true, mac = false))
+        assertEquals("Navilife posts nothing on this Mac.", NotificationsPageRules.offCardLine(true, true, mac = true))
+        assertNull(NotificationsPageRules.offCardLine(true, false, mac = false))
+        // It doesn't repeat what the row or the button already say.
+        listOf(false to false, true to true).forEach { (allowed, off) ->
+            val line = NotificationsPageRules.offCardLine(allowed, off, mac = false)!!
+            assertFalse(NotifyRules.NOT_ALLOWED in line, line)
+            assertFalse("Allow" in line, line)
+            assertFalse("Off" in line, line)
+        }
     }
 }
