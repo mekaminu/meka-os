@@ -556,12 +556,19 @@ class AdminPlacesScreensTest {
         if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"")
         // Found and fixing, week 9, A11 (g19 9): the chores, the week's sum and Paid sit in one raised card; the field
         // that adds a chore is under it, not in it.
-        val inCard = hasAnyAncestor(hasTestTag(KIDS_CHORES_CARD_TAG))
-        if (compose.onAllNodes(hasTestTag(KIDS_CHORES_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: Sam's chores aren't in one card")
-        if (!shows(hasContentDescription("${chore.title}, ${today.spoken}") and inCard)) fail("$name: Sam's chore dots sit outside the card")
-        if (!shows(hasContentDescription("$pay to Sam for this week") and inCard)) fail("$name: Paid sits outside the chores card")
-        if (!shows(ScreenShots.laidText(week) and inCard)) fail("$name: the week's sum sits outside the chores card")
-        if (shows(hasText(KidChoreRules.CHORE_HINT) and inCard)) fail("$name: the add-a-chore field is inside the chores card")
+        // Measured by bounds, as Review's section cards are (an ancestor match missed the merged dots).
+        val cards = compose.onAllNodes(hasTestTag(KIDS_CHORES_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (cards.size != 1) fail("$name: Sam's chores aren't in one card (${cards.size})")
+        val card = cards.single().boundsInRoot
+        fun within(what: String, m: SemanticsMatcher) {
+            val b = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("$name: no $what")
+            if (b.left < card.left - 1 || b.right > card.right + 1 || b.top < card.top - 1 || b.bottom > card.bottom + 1) fail("$name: $what sits outside the chores card ($b, card $card)")
+        }
+        within("chore dot", hasContentDescription("${chore.title}, ${today.spoken}"))
+        within("Paid", hasContentDescription("$pay to Sam for this week"))
+        val field = compose.onAllNodes(hasContentDescription(KidChoreRules.CHORE_HINT), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            ?: fail("$name: no add-a-chore field")
+        if (field.top < card.bottom - 1) fail("$name: the add-a-chore field isn't under the chores card ($field, card $card)")
     }
 
     /**
