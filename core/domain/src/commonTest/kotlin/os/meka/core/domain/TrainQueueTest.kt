@@ -211,4 +211,18 @@ class TrainQueueTest {
         assertFalse(QueueRules.INFO.contains("("))
         assertTrue(ScreenSenseRules.problems(listOf(QueueRules.INFO)).isEmpty())
     }
+
+    @Test
+    fun anEmptyQueueSaysHowToSaveOnceByItsRow() {
+        // Walk-through 2026-12-20 A9 (g11 2): the summary said the add row's how-to again, under the title whose ⓘ says it.
+        val done = QueueItem("d", "https://example.com/a", "A", QueueKind.ARTICLE, "example.com", 0L, doneAtMs = 1_000L)
+        val caughtUp = QueueRules.view(listOf(done), 2_000L).summary
+        assertEquals(QueueRules.CAUGHT_UP_SUMMARY, caughtUp)
+        for (line in listOf(QueueRules.EMPTY_SUMMARY, caughtUp)) {
+            assertFalse("Share" in line || "link" in line || QueueRules.ACTION in line, line)
+        }
+        assertEquals(QueueRules.EMPTY_SUMMARY, QueueRules.view(emptyList(), 2_000L).summary)
+        // The share way in is still said once on the page, behind the ⓘ.
+        assertTrue("Share a link from any app and choose ${QueueRules.ACTION}" in QueueRules.INFO)
+    }
 }

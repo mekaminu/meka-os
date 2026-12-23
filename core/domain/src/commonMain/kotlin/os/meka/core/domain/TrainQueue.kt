@@ -95,7 +95,14 @@ object QueueRules {
     const val DONE_SHOWN = 5
     private const val DAY_MS = 86_400_000L
 
-    const val EMPTY_SUMMARY = "Nothing saved yet. Share a link to Navilife and choose For the train."
+    /**
+     * Walk-through 2026-12-20 A9 (g11 2): the empty page said how to save a link three times, here ("Share a link to
+     * Navilife and choose For the train"), on the + Add a link row just under it and behind the ⓘ. The line now says only
+     * what is true of the queue; the row is the way in, and sharing from any app is said behind the ⓘ and in the sheet.
+     */
+    const val EMPTY_SUMMARY = "Nothing saved yet"
+    /** With nothing waiting but something done lately: the same rule, no how-to under it. */
+    const val CAUGHT_UP_SUMMARY = "All caught up"
     /** Quality gate slice 50: one short line that fits the cover screen's field; [HINT_SPOKEN] is the fuller how-to. */
     const val HINT = "Paste a link for the train"
     const val HINT_SPOKEN = "Paste a web link to save it for the train. Sharing from any app works too: choose For the train."
@@ -126,7 +133,7 @@ object QueueRules {
      * Walk-through 2026-12-06 A15: this sat open in grey under the rows on every Train queue page, with no ⓘ, and its
      * "(up to 30)" read as 30 words. It is said here, behind the title's ⓘ, and nowhere else, and names what the 30 are.
      */
-    const val INFO = "Links and podcasts for the commute, saved on both apps. On Wi-Fi the Fold keeps the words of up to ${ReaderRules.MAX_SAVED} waiting articles to read on the train without a signal, and lets each go once it's done; podcasts open in your podcast app, which keeps its downloads."
+    const val INFO = "Links and podcasts for the commute, saved on both apps. On Wi-Fi the Fold keeps the words of up to ${ReaderRules.MAX_SAVED} waiting articles to read on the train without a signal, and lets each go once it's done; podcasts open in your podcast app, which keeps its downloads. Share a link from any app and choose For the train to save it here."
     /**
      * Below this width a row's Done (or Back) and Remove sit under its title and line, not beside them (quality gate
      * slice 51: on the cover screen they squeezed the podcast's line back to "opens in your …" and left titles' last
@@ -240,7 +247,7 @@ object QueueRules {
         val articles = waiting.count { it.kind == QueueKind.ARTICLE }
         val podcasts = waiting.count { it.kind == QueueKind.PODCAST }
         val summary = countLine(articles, podcasts)?.let { "$it for the train" }
-            ?: if (done.isNotEmpty()) "All caught up. Share a link to Navilife to save the next one." else EMPTY_SUMMARY
+            ?: if (done.isNotEmpty()) CAUGHT_UP_SUMMARY else EMPTY_SUMMARY
         return QueueView(waiting.map(::row), done.map(::row), summary, articles, podcasts)
     }
 
