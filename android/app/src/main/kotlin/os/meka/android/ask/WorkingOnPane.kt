@@ -154,10 +154,9 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
                 Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("errand-said"))
             }
             if (v.jobs.isEmpty()) {
-                // Walk-through 2026-11-22, A22 (g2-needs-01 13): "Nothing asked yet · try “find someone / to service the
-                // boiler”" broke with room left; it breaks at its dot instead.
-                os.meka.android.designsystem.DotListText(ObiJobRules.EMPTY, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    glue = LoneWordGlue::kept, modifier = Modifier.appear(rememberAppearance(2)).testTag("errand-empty"))
+                // Walk-through 2026-12-20 A11 (g12 6): the empty list is one raised card, "Nothing asked yet" over its
+                // try line (ObiJobRules.EMPTY_IN_CARD), not two loose captions under the ask pill.
+                LifeEmptyNote(ObiJobRules.EMPTY_LINE, ObiJobRules.EMPTY_HOW, Modifier.appear(rememberAppearance(2)), tag = ERRAND_EMPTY_TAG)
             }
             v.jobs.forEachIndexed { i, j ->
                 JobCard(
@@ -573,3 +572,6 @@ private fun ErrandSwitch(s: WorkingOnSwitch, onToggle: () -> Unit) {
         LeadPill(s.action, gold = false, spoken = "${s.action}: ${s.errand.title}", onClick = onToggle)
     }
 }
+
+/** The tag of Working on's empty errands card ("Nothing asked yet" over its try line). */
+const val ERRAND_EMPTY_TAG = "errand-empty"

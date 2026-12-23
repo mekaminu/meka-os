@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
@@ -324,7 +325,7 @@ class WorkingOnScreensTest {
         compose.waitForIdle()
         // Walk-through 2026-11-08 A20: a by-hand walk whose opening is another test's shot takes none of its own.
         if (shot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", name))
-        val lines = listOf(v.summary, ObiJobRules.EMPTY, ObiJobRules.DRAFT_FOOT) +
+        val lines = listOf(v.summary, ObiJobRules.EMPTY_LINE, ObiJobRules.EMPTY_HOW, ObiJobRules.DRAFT_FOOT) +
             v.cards.flatMap { listOfNotNull(it.did, it.need) } + v.jobs.flatMap { listOfNotNull(it.title, it.status, it.did, it.need) } +
             v.listed.map { it.line } + v.calls.flatMap { listOfNotNull(it.status, it.resultOnCard, it.lengthOnCard, it.triedAgainLine) } +
             (if (v.calls.any { it.canPlay }) listOf(os.meka.core.domain.CallRecordingRules.BOOKING_FOOT) else emptyList())
@@ -443,17 +444,33 @@ class WorkingOnScreensTest {
                 // wrap no line ends or starts on "·" ("Home insurance renews Thu 5 Nov / keep it, or look around first?").
                 if (compose.onAllNodes(hasTestTag("working-on-need"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                     fail("$name: the needs aren't laid at their dots")
-                if (compose.onAllNodes(hasTestTag("errand-empty"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-                    fail("$name: the empty errands line isn't laid at its dot")
+                assertEmptyInCard(name)
                 // A22: what each standing card did is laid at its dots too ("… Sun 25 Oct / in 4 days", never "in / 4 days").
                 if (compose.onAllNodes(hasTestTag("working-on-did"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                     fail("$name: what each card did isn't laid at its dots")
-                val lines = v.cards.mapNotNull { it.need } + v.cards.map { it.did } + ObiJobRules.EMPTY
+                val lines = v.cards.mapNotNull { it.need } + v.cards.map { it.did }
                 ScreenShots.assertNoDotEndingALine(compose, name, lines)
                 ScreenShots.assertNoDotStartingALine(compose, name, lines)
             }
         }
         return core
+    }
+
+    /**
+     * Walk-through 2026-12-20 A11 (g12 6: "Nothing asked yet / Try…" loose under the ask pill): with no errand asked, both
+     * lines are drawn inside one raised card, within its edges and padded from them, not as bare captions on the page.
+     */
+    private fun assertEmptyInCard(name: String) {
+        if (!ObiJobRules.EMPTY_IN_CARD) fail("$name: the empty errands lines aren't kept in a card")
+        val card = compose.onAllNodes(hasTestTag(os.meka.android.ask.ERRAND_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .singleOrNull()?.boundsInRoot ?: fail("$name: no empty errands card")
+        for (words in listOf(ObiJobRules.EMPTY_LINE, ObiJobRules.EMPTY_HOW)) {
+            val node = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(words)), useUnmergedTree = true)
+                .fetchSemanticsNodes().singleOrNull() ?: fail("$name: \"$words\" isn't on screen once")
+            val b = node.boundsInRoot
+            if (b.left < card.left + 8f || b.right > card.right + 1f || b.top < card.top + 8f || b.bottom > card.bottom - 8f)
+                fail("$name: \"$words\" $b isn't inside the empty errands card $card")
+        }
     }
 
     /**

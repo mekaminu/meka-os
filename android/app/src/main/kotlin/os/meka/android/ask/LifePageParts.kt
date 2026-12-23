@@ -492,11 +492,11 @@ internal fun LifeEmptyCard(line: String, button: String, modifier: Modifier = Mo
  * in one raised card with no button (walk-through 2026-12-01 A18: Voice notes said it in sentences on the bare page).
  */
 @Composable
-internal fun LifeEmptyNote(line: String, how: String, modifier: Modifier = Modifier) {
+internal fun LifeEmptyNote(line: String, how: String, modifier: Modifier = Modifier, tag: String = LIFE_EMPTY_TAG) {
     val shape = RoundedCornerShape(MekaRadius.m)
     Column(
         modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(shape).lightCardEdge(shape)
-            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m).testTag(LIFE_EMPTY_TAG),
+            .background(Meka.colors.surfaceRaised).padding(MekaSpace.m).testTag(tag),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         Text(os.meka.core.domain.LoneWordGlue.kept(line), style = MekaType.body, color = Meka.colors.textPrimary)

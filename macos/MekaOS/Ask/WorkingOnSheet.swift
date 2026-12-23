@@ -130,10 +130,9 @@ struct WorkingOnSheet: View {
                 .transition(.opacity)
         }
         if v.jobs.isEmpty {
-            // Walk-through 2026-11-22, A22: the empty line breaks at its dot where it wraps.
-            DotListText(text: ObiJobRules.shared.EMPTY, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
-                .foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Walk-through 2026-12-20 A11 (g12 6): the empty list is one raised card, "Nothing asked yet" over its try line
+            // (ObiJobRules.EMPTY_IN_CARD), not loose captions under the ask pill.
+            LifeEmptyNote(line: ObiJobRules.shared.EMPTY_LINE, how: ObiJobRules.shared.EMPTY_HOW, palette: palette)
         }
         ForEach(Array(v.jobs.enumerated()), id: \.element.id) { i, j in
             jobCard(j).staggeredAppear(i + 1)

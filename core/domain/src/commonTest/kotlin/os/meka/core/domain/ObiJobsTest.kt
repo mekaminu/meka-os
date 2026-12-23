@@ -235,4 +235,13 @@ class ObiJobsTest {
         // After a search step, not a draft: Answer leads.
         assertFalse(ObiJobRules.row(asking.copy(need = ObiJobRules.DRAFT_NEED, steps = drafted.reversed()), 0L, LocalCalendar.UTC).copyLeads)
     }
+
+    @Test
+    fun theEmptyErrandsListIsOneCardSayingTheSameAsTheOneLine() {
+        // Walk-through 2026-12-20 A11 (g12 6): "Nothing asked yet / Try…" is a raised card, not loose lines on the page.
+        assertTrue(ObiJobRules.EMPTY_IN_CARD)
+        assertEquals("Nothing asked yet", ObiJobRules.EMPTY_LINE)
+        assertTrue(ObiJobRules.EMPTY.startsWith(ObiJobRules.EMPTY_LINE + " · "))
+        assertEquals(ObiJobRules.EMPTY.substringAfter(" · ").replaceFirstChar { it.uppercase() }, ObiJobRules.EMPTY_HOW)
+    }
 }

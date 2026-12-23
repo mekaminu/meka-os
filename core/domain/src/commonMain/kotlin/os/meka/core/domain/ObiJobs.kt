@@ -203,6 +203,15 @@ object ObiJobRules {
      */
     const val INTRO = "He works on it step by step and comes back when he needs you."
     const val EMPTY = "Nothing asked yet · try “find someone to service the boiler”"
+    /**
+     * Walk-through 2026-12-20 A11 (g12 6: "Nothing asked yet / Try…" loose on the page under the ask pill): with no errand
+     * asked, the list's empty state is one raised card, [EMPTY_LINE] in the body ink over [EMPTY_HOW] in the meta ink, the
+     * same card as a blank Life page that is added to from elsewhere, never a bare caption between the pill and the next
+     * section. [EMPTY] stays the one-line form (read aloud, and laid at its dot where it is one line).
+     */
+    const val EMPTY_IN_CARD = true
+    const val EMPTY_LINE = "Nothing asked yet"
+    const val EMPTY_HOW = "Try “find someone to service the boiler”"
     const val TOO_MANY = "Obi is already on $MAX_OPEN errands · stop one or wait for one to finish"
     const val BLANK = "Say what you'd like Obi to look into"
     const val CAP_NEED = "I've taken all the steps I may on this and stopped · tell me to carry on, or stop it here"

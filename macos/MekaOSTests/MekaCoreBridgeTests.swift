@@ -1813,6 +1813,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(cards.LINES_TO_FIELDS_DP, 8)
     }
 
+    func testErrandsEmptyCardReachesSwift() {
+        XCTAssertTrue(ObiJobRules.shared.EMPTY_IN_CARD)
+        XCTAssertEqual(ObiJobRules.shared.EMPTY_LINE, "Nothing asked yet")
+        XCTAssertTrue(ObiJobRules.shared.EMPTY_HOW.hasPrefix("Try "))
+    }
+
     func testQueueSaidLineInAddCardReachesSwift() {
         XCTAssertTrue(QueueRules.shared.SAID_IN_ADD_CARD)
         XCTAssertEqual(QueueRules.shared.SAID_GAP_DP, 4)
