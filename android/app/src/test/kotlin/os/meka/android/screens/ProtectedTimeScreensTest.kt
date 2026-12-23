@@ -234,12 +234,15 @@ class ProtectedTimeScreensTest {
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.OFF_LINE))
             }
             Fill.ONE -> {
-                if (v.todayLine != "Protected from 19:00 tonight") fail("$name: today's line reads \"${v.todayLine}\"")
+                if (v.todayLine != ProtectedRules.TONIGHT_LINE) fail("$name: today's line reads \"${v.todayLine}\"")
                 // Week 5 A8: the button is a verb, not a status reading as the opposite of today's line.
                 ScreenShots.assertShows(compose, name, "Open tonight, just this once")
                 if (onScreen("Not protected tonight")) fail("$name: \"Not protected tonight\" sits under \"${v.todayLine}\"")
                 ScreenShots.assertShows(compose, name, ProtectedMailRules.ON)
                 ScreenShots.assertShows(compose, name, "19:00")
+                // Week 9 A9 (g18 4): "19:00" is said once, by the Evenings from row, not by the header and today's card too.
+                val times = ScreenShots.texts(compose).count { it.contains("19:00") }
+                if (times != 1) fail("$name: \"19:00\" is said $times times")
             }
             Fill.MANY -> {
                 if (!v.openToday) fail("$name: tonight isn't lifted ($v)")
@@ -311,9 +314,9 @@ class ProtectedTimeScreensTest {
         until { sheetOpen() }
         if (!sheetOpen()) fail("$name: Evenings from didn't open its sheet")
         tap(ProtectedChoiceRules.eveningsSheet(core.protectedView.value).choices.first { it.label == "19:30" }.spoken)
-        val moved = LoneWordGlue.kept(ProtectedRules.summary(os.meka.core.domain.ProtectedSetting(true, 19 * 60 + 30, false)))
         // The sheet first: while its window is up there are two roots, and reading the screen's words needs one.
-        until { core.protectedView.value.fromMin == 19 * 60 + 30 && !sheetOpen() && onScreen(moved) }
+        // Week 9 A9: the Evenings from row says the new time (the header no longer names it).
+        until { core.protectedView.value.fromMin == 19 * 60 + 30 && !sheetOpen() && onScreen("19:30") }
         if (core.protectedView.value.fromMin != 19 * 60 + 30) fail("$name: 19:30 left the evening at ${core.protectedView.value.fromMin}")
         if (sheetOpen()) fail("$name: the sheet stayed open after a choice")
 
@@ -328,7 +331,7 @@ class ProtectedTimeScreensTest {
         tap(ProtectedChoiceRules.mailSheet(core.protectedView.value).choices.first { it.name == ProtectedChoiceRules.HOLD }.spoken)
         until { core.protectedView.value.holdMail && !sheetOpen() }
         if (!core.protectedView.value.holdMail) fail("$name: Waits till morning didn't come back")
-        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.summary(os.meka.core.domain.ProtectedSetting(true, 19 * 60 + 30, false))))
+        ScreenShots.assertShows(compose, name, "19:30")
         if (core.protectedView.value.openToday) fail("$name: tonight is open before Open tonight was tapped")
         // Week 9 A6 (g18 2): the first shot is the evening moved to 19:30 alone (the mail row went there and back).
         turns()
@@ -339,8 +342,7 @@ class ProtectedTimeScreensTest {
         tap(ProtectedChoiceRules.eveningsRow(core.protectedView.value).spoken)
         until { sheetOpen() }
         tap(ProtectedChoiceRules.eveningsSheet(core.protectedView.value).choices.first { it.name == start.toString() }.spoken)
-        val back = LoneWordGlue.kept(ProtectedRules.summary(os.meka.core.domain.ProtectedSetting(true, start, false)))
-        until { core.protectedView.value.fromMin == start && !sheetOpen() && onScreen(back) }
+        until { core.protectedView.value.fromMin == start && !sheetOpen() && onScreen(ProtectedRules.fromChip(start)) }
         if (core.protectedView.value.fromMin != start) fail("$name: the evening didn't go back to its first time")
 
         val lift = compose.onAllNodes(hasText("Open tonight, just this once") and hasClickAction())

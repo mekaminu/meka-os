@@ -180,13 +180,22 @@ object ProtectedRules {
     }
 
     /**
-     * The pane's header (week 9 A2): [summary], except while [today] is opened just this once, when it says so instead
-     * of "nothing is planned into them" over "Tonight is open, just this once": "Evenings from 19:00, weekends and bank
-     * holidays · nothing is planned into them, except tonight" (or "… except today"); today's line says the rest.
+     * The pane's header while something is protected (week 9 A9, g18 4): the rule alone. The Evenings from and Weekends
+     * rows under it already say what is protected and from when, and today's card says tonight, so the header no longer
+     * names "19:00" a third time.
+     */
+    const val PAGE_ON_LINE = "Nothing is planned into protected time"
+
+    /**
+     * The pane's header (week 9 A2, A9): [PAGE_ON_LINE] while something is protected ([OFF_LINE] when not), except while
+     * [today] is opened just this once, when it says so instead of promising nothing is planned over "Tonight is open,
+     * just this once": "Nothing is planned into protected time, except tonight" (or "… except today"); today's line says
+     * the rest. Elsewhere (Ask's answer, the Ask hub) [summary] still names the times, as nothing beside it does.
      */
     fun header(s: ProtectedSetting?, today: Long, schedule: WorkSchedule, holidays: HolidayCalendar): String {
-        val plain = summary(s)
-        if (s == null || s.openDay != today) return plain
+        if (s == null || !s.on) return OFF_LINE
+        val plain = PAGE_ON_LINE
+        if (s.openDay != today) return plain
         val lift = lifted(s, today, schedule, holidays) ?: return plain
         return "$plain, except ${if (lift == Lifted.DAY) "today" else "tonight"}"
     }
@@ -213,13 +222,21 @@ object ProtectedRules {
         return "Protected time: nothing is planned after ${LocalClock.formatMinute(from)}."
     }
 
-    /** The pane's line about today: "Today is protected · tasks wait for Mon 12 Oct" or "Protected from 19:00 tonight". */
+    /**
+     * The pane's line about today: "Today is protected · tasks wait for Mon 12 Oct", "Protected tonight", or, when a
+     * shift ends after the evening's time, "Protected from 20:00 tonight". Week 9 A9 (g18 4): the Evenings from row right
+     * under it already says "19:00", so the line names a time only when tonight's differs from the row's.
+     */
     fun todayLine(s: ProtectedSetting?, today: Long, schedule: WorkSchedule, holidays: HolidayCalendar): String? {
         if (s != null && s.openDay == today) lifted(s, today, schedule, holidays)?.let { return it.line }
         if (wholeDay(s, today, schedule, holidays)) return "Today is protected · tasks wait for ${openLabel(s, today, schedule, holidays)}"
         val from = eveningFrom(s, today, schedule, holidays) ?: return null
+        if (s != null && from == s.fromMin) return TONIGHT_LINE
         return "Protected from ${LocalClock.formatMinute(from)} tonight"
     }
+
+    /** Today's card on an ordinary evening (week 9 A9): the time is the Evenings from row's. */
+    const val TONIGHT_LINE = "Protected tonight"
 
     /**
      * Slice 4: what lifting [day] means, worked out as if it weren't lifted. Week 5 A8 (2026-11-22): the pane's button

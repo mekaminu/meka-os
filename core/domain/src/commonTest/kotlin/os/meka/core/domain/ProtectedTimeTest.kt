@@ -79,14 +79,35 @@ class ProtectedTimeTest {
         assertEquals(19 * 60, ProtectedRules.eveningFrom(evenings, sat, nineToFive, none))
     }
 
+    /**
+     * Walk-through week 9, A9 (g18 4): the page said "19:00" three times: the header ("Evenings from 19:00, …"), today's
+     * card ("Protected from 19:00 tonight") and the Evenings from row. Only the row says it now.
+     */
+    @Test
+    fun thePageSaysTheEveningsTimeOnce() {
+        val none = HolidayCalendar.NONE
+        val v = ProtectedRules.view(both, fri, nineToFive, none)
+        val time = "19:00"
+        assertEquals(time, ProtectedChoiceRules.eveningsRow(v).value)
+        val said = listOfNotNull(v.summary, v.todayLine, ProtectedChoiceRules.weekendsRow(v).value, ProtectedChoiceRules.mailRow(v).value)
+        assertTrue(said.none { it.contains(time) }, "19:00 said again in $said")
+        assertEquals(ProtectedRules.PAGE_ON_LINE, v.summary)
+        assertEquals(ProtectedRules.TONIGHT_LINE, v.todayLine)
+        // Off still says what off means, and Ask's answer still names the times (nothing beside it does).
+        assertEquals(ProtectedRules.OFF_LINE, ProtectedRules.view(null, fri, nineToFive, none).summary)
+        assertTrue(ProtectedRules.askLines(both, fri, nineToFive, none)[0].contains(time))
+    }
+
     @Test
     fun theEveningStartsAtItsTimeOrWhenALateShiftEndsAndANightShiftHasNone() {
         val none = HolidayCalendar.NONE
         assertEquals(19 * 60, ProtectedRules.eveningFrom(both, fri, nineToFive, none))
-        assertEquals("Protected from 19:00 tonight", ProtectedRules.todayLine(both, fri, nineToFive, none))
+        assertEquals("Protected tonight", ProtectedRules.todayLine(both, fri, nineToFive, none))
         assertEquals("Protected time: nothing is planned after 19:00.", ProtectedRules.planNote(both, fri, nineToFive, none))
         val late = nineToFive.withDayHours(5, DayHours(12 * 60, 20 * 60))
         assertEquals(20 * 60, ProtectedRules.eveningFrom(both, fri, late, none))
+        // Week 9 A9: a time only when tonight's differs from the Evenings from row's.
+        assertEquals("Protected from 20:00 tonight", ProtectedRules.todayLine(both, fri, late, none))
         val night = nineToFive.withDayHours(5, DayHours(22 * 60, 6 * 60))
         assertNull(ProtectedRules.eveningFrom(both, fri, night, none))
         assertTrue(ProtectedRules.slots(both, fri, night, none, cal).isEmpty())

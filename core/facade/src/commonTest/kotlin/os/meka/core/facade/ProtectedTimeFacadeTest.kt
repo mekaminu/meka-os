@@ -57,7 +57,7 @@ class ProtectedTimeFacadeTest {
         // Monday 18:00 in London: whatever fits goes before the protected evening; the rest won't fit today.
         now += 2 * 86_400_000L + 8 * 3_600_000L
         mac.tick()
-        assertEquals("Protected from 19:00 tonight", mac.protectedView.value.todayLine)
+        assertEquals("Protected tonight", mac.protectedView.value.todayLine)
         mac.addTask("Call the bank")
         mac.addTask("Book the MOT")
         val mon = mac.planDay()
