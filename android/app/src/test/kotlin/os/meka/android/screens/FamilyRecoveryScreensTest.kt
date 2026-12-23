@@ -47,6 +47,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import os.meka.android.ask.LitGoldKey
 import os.meka.android.ask.RECOVERY_CARD_TAG
+import os.meka.android.ask.RECOVERY_FIELDS_CARD_TAG
 import os.meka.android.ask.RecoveryKeyPane
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
@@ -458,6 +459,9 @@ class FamilyRecoveryScreensTest {
         tapPill("Save")
         untilShows(name, LoneWordGlue.kept(RecoveryKeyRules.NOT_MATCHING))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("recovery", name))
+        // Week 9, A11 (g18 18): the word fields and why they don't match are one card.
+        ScreenShots.assertInCard(compose, name, RECOVERY_FIELDS_CARD_TAG,
+            RecoveryKeyPageRules.fieldCardLines(texts(Regex("^Word \\d{1,2}$")), LoneWordGlue.kept(RecoveryKeyRules.NOT_MATCHING)))
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         if (server.verifier != null) fail("$name: a key was saved from words that don't match")
         assertRecoveryGold(name, "Save")
@@ -510,6 +514,12 @@ class FamilyRecoveryScreensTest {
         val asked = shown.associate { it.substringBefore(' ').toInt() to it.substringAfter(' ') }
         val labels = texts(Regex("^Word \\d{1,2}$"))
         if (labels.size != RecoveryKeyRules.CONFIRM_WORDS) fail("$area: asks for ${labels.size} words, not ${RecoveryKeyRules.CONFIRM_WORDS}")
+        // Week 9, A11 (g18 18): the three labels and their fields sit in one card, not loose on the page.
+        ScreenShots.assertInCard(compose, area, RECOVERY_FIELDS_CARD_TAG, RecoveryKeyPageRules.fieldCardLines(labels, null))
+        labels.forEach { label ->
+            if (compose.onAllNodes(hasContentDescription(label) and hasSetTextAction() and hasAnyAncestor(hasTestTag(RECOVERY_FIELDS_CARD_TAG)), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()) fail("$area: the field for $label isn't inside the card")
+        }
         labels.forEach { label ->
             val n = label.removePrefix("Word ").toInt()
             compose.onAllNodes(hasContentDescription(label) and hasSetTextAction())[0].performTextInput(asked.getValue(n))

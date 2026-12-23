@@ -4871,6 +4871,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(page.lineWarns(view: offline, saved: false))
         XCTAssertFalse(page.saveIsGold(answers: ["act", "", "zoo"], busy: false))
         XCTAssertTrue(page.saveIsGold(answers: ["act", "art", "zoo"], busy: false))
+        // Week 9, A11 (g18 18): the word fields and a "don't match" line are one card on the 8/16 rhythm.
+        XCTAssertTrue(page.FIELDS_IN_CARD)
+        XCTAssertEqual(page.FIELD_CARD_PAD_DP, 16)
+        XCTAssertEqual(page.FIELD_CARD_GAP_DP, 8)
+        XCTAssertEqual(page.fieldCardLines(labels: ["Word 3"], problem: "No match"), ["Word 3", "No match"])
     }
 
     func testWatchLinkReachesSwift() {

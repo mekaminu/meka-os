@@ -51,6 +51,17 @@ class RecoveryKeyPageTest {
     }
 
     @Test
+    fun theWordFieldsAndWhyTheyDontMatchSitInOneCard() {
+        // Week 9, A11 (g18 18): the three word fields are one card on the 8/16 rhythm.
+        assertTrue(page.FIELDS_IN_CARD)
+        assertEquals(16, page.FIELD_CARD_PAD_DP)
+        assertEquals(8, page.FIELD_CARD_GAP_DP)
+        val labels = listOf("Word 3", "Word 11", "Word 20")
+        assertEquals(labels, page.fieldCardLines(labels, null))
+        assertEquals(labels + RecoveryKeyRules.NOT_MATCHING, page.fieldCardLines(labels, RecoveryKeyRules.NOT_MATCHING))
+    }
+
+    @Test
     fun theWordsAreOnlyGoneOnceTheKeyIsSaved() {
         // Week 9, A2: the check step offers "Show the words again", so the ⓘ never says they can't be shown, full stop.
         assertEquals("Show the words again", page.BACK_TO_WORDS)

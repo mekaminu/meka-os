@@ -33,6 +33,19 @@ object RecoveryKeyPageRules {
         "and your data comes back. Keep the paper at home, away from both. Navilife never keeps the words, so once you've saved " +
         "the key it can't show them to you again. A key works once, and making another stops the old one."
 
+    /**
+     * Found and fixing, week 9, A11 (walk-through 2026-12-20, g18 18): the check step's three word labels and their
+     * fields are one raised card, each field on the page's surface inside it, and a "don't match" line is the card's
+     * last line, not labels and boxes loose on the page. Save and Show the words again stay under the card.
+     */
+    const val FIELDS_IN_CARD = true
+    /** The fields card's inside, on the 8/16 rhythm: 16 dp round, 8 dp between a label's group and the next. */
+    const val FIELD_CARD_PAD_DP = 16
+    const val FIELD_CARD_GAP_DP = 8
+
+    /** What the fields card holds: each word's label, then the problem (if any) as its last line. */
+    fun fieldCardLines(labels: List<String>, problem: String?): List<String> = labels + listOfNotNull(problem)
+
     /** Make is gold while there's no key that works and it can be pressed; never over "Saved". */
     fun makeIsGold(view: RecoveryKeyView, saved: Boolean): Boolean = view.lit && view.canMake && !saved
 

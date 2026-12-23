@@ -138,6 +138,20 @@ struct RecoveryKeySheet: View {
         if let d = draft {
             let labels = d.confirmLabels
             Text(RecoveryKeyRules.shared.CONFIRM).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            fieldsCard(labels)
+            HStack(spacing: MekaSpace.xs) {
+                let ready = page.saveIsGold(answers: answers, busy: model.recoveryBusy)
+                pill(model.recoveryBusy ? "Saving…" : "Save", enabled: ready, gold: ready, action: save)
+                    .keyboardShortcut(.defaultAction)
+                pill(page.BACK_TO_WORDS, enabled: !model.recoveryBusy, gold: page.BACK_IS_GOLD) { MekaHaptics.tick(); confirming = false }
+            }
+        }
+    }
+
+    /// Week 9, A11 (g18 18; `RecoveryKeyPageRules.FIELDS_IN_CARD`, as the Fold's): the labels and fields are one raised
+    /// card on the 8/16 rhythm, and why the words don't match is its last line, over the buttons.
+    private func fieldsCard(_ labels: [String]) -> some View {
+        VStack(alignment: .leading, spacing: CGFloat(page.FIELD_CARD_GAP_DP)) {
             ForEach(Array(labels.enumerated()), id: \.offset) { i, label in
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(label).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -150,13 +164,12 @@ struct RecoveryKeySheet: View {
                 .staggeredAppear(i + 1)
             }
             problemLine
-            HStack(spacing: MekaSpace.xs) {
-                let ready = page.saveIsGold(answers: answers, busy: model.recoveryBusy)
-                pill(model.recoveryBusy ? "Saving…" : "Save", enabled: ready, gold: ready, action: save)
-                    .keyboardShortcut(.defaultAction)
-                pill(page.BACK_TO_WORDS, enabled: !model.recoveryBusy, gold: page.BACK_IS_GOLD) { MekaHaptics.tick(); confirming = false }
-            }
         }
+        .padding(CGFloat(page.FIELD_CARD_PAD_DP))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .lightCardEdge(palette)
+        .accessibilityIdentifier("recovery-fields-card")
     }
 
     /// Filled gold where `RecoveryKeyPageRules` says so, else a quiet pill in ink.

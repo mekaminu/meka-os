@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -178,6 +179,8 @@ private fun recoveryWarning(): Color = if (RecoveryKeyPageRules.WARNING_IS_GOLD)
 
 /** Settings → Recovery key's status card, for the screen tests. */
 const val RECOVERY_CARD_TAG = "recovery-card"
+/** The check step's card of three word fields (week 9 A11, g18 18), for the screen tests. */
+const val RECOVERY_FIELDS_CARD_TAG = "recovery-fields-card"
 
 @Composable
 private fun StatusSection(view: RecoveryKeyView?, saved: Boolean, busy: Boolean, onMake: () -> Unit) {
@@ -244,6 +247,14 @@ private fun ConfirmSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Text(RecoveryKeyRules.CONFIRM, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        // Week 9, A11 (g18 18; RecoveryKeyPageRules.FIELDS_IN_CARD): the labels and fields are one raised card, each field
+        // on the page's surface inside it, and why the words don't match is its last line, over the buttons.
+        val cardShape = RoundedCornerShape(MekaRadius.m)
+        Column(
+            Modifier.fillMaxWidth().clip(cardShape).lightCardEdge(cardShape).background(Meka.colors.surfaceRaised)
+                .testTag(RECOVERY_FIELDS_CARD_TAG).padding(RecoveryKeyPageRules.FIELD_CARD_PAD_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(RecoveryKeyPageRules.FIELD_CARD_GAP_DP.dp),
+        ) {
         draft.confirmLabels.forEachIndexed { i, label ->
             Column(Modifier.appear(rememberAppearance(i + 1))) {
                 Text(label, style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -259,7 +270,7 @@ private fun ConfirmSection(
                         autoCorrectEnabled = false, imeAction = if (i == answers.lastIndex) ImeAction.Done else ImeAction.Next,
                     ),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onSave() }),
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surface)
                         .semantics { contentDescription = label },
                     // The room round the words is inside the field, so a tap anywhere on its box types there (it was the
                     // 19 dp line of type).
@@ -267,8 +278,9 @@ private fun ConfirmSection(
                 )
             }
         }
-        // Over the buttons, so the keyboard doesn't hide why Save said no.
+        // The card's last line, over the buttons, so the keyboard doesn't hide why Save said no.
         ProblemLine(problem)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             val ready = RecoveryKeyPageRules.saveIsGold(answers, busy)
             Pill(if (busy) "Saving…" else "Save", enabled = ready, gold = ready, onClick = onSave)
