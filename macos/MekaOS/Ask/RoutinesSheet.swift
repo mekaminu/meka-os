@@ -319,9 +319,11 @@ struct RoutinesSheet: View {
             ForEach(Array(d.steps.enumerated()), id: \.offset) { i, st in
                 stepRow(id, st).staggeredAppear(i + 2)
             }
-            label(RoutineRules.shared.LAST_TIME).padding(.top, MekaSpace.m).accessibilityAddTraits(.isHeader)
-            Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if d.showsLastTime { // walk-through 2026-12-20 A9: never run, the LAST RUN tile's "Not yet" says it once
+                label(RoutineRules.shared.LAST_TIME).padding(.top, MekaSpace.m).accessibilityAddTraits(.isHeader)
+                Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(Array(d.lastSteps.enumerated()), id: \.offset) { _, l in
                 HStack(spacing: MekaSpace.xs) {
                     Text(LoneWordGlue.shared.kept(line: l.title)).font(MekaType.caption).foregroundStyle(palette.textSecondary)

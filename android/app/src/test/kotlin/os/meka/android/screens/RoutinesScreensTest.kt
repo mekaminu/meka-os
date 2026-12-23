@@ -247,7 +247,7 @@ class RoutinesScreensTest {
         until { count("routine-step") == 4 }
         if (count("routine-step") != 4) fail("$name: the page doesn't show Sunday reset's 4 steps")
         val d = core.routinesView.value.detail(sunday()!!.id)!!
-        val lines = listOf(d.name, d.whenLine, d.history) + d.steps.map { it.title }
+        val lines = listOf(d.name, d.whenLine) + listOfNotNull(d.history.takeIf { it.isNotEmpty() }) + d.steps.map { it.title }
         tap(d.steps[0].spoken)
         until { core.routinesView.value.detail(d.id)?.steps?.first()?.badge == "Asks you" }
         if (core.routinesView.value.detail(d.id)?.steps?.first()?.badge != "Asks you") fail("$name: the label didn't move on")

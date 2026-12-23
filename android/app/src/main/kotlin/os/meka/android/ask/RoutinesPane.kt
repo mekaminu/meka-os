@@ -394,10 +394,12 @@ private fun RoutinePage(
         Text(RoutineRules.STEPS_LABEL.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(2)))
         d.steps.forEachIndexed { i, st -> StepRow(st, Modifier.appear(rememberAppearance(i + 3))) { onLabel(st) } }
-        Text(RoutineRules.LAST_TIME.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-            modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(d.steps.size + 4)))
-        Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,
-            modifier = Modifier.appear(rememberAppearance(d.steps.size + 4)).testTag("routine-history"))
+        if (d.showsLastTime) { // walk-through 2026-12-20 A9: never run, the LAST RUN tile's "Not yet" says it once
+            Text(RoutineRules.LAST_TIME.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(d.steps.size + 4)))
+            Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,
+                modifier = Modifier.appear(rememberAppearance(d.steps.size + 4)).testTag("routine-history"))
+        }
         d.lastSteps.forEach { LastStepRow(it, Modifier.appear(rememberAppearance(d.steps.size + 4))) }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.m), horizontalArrangement = Arrangement.End) {
             TouchPill(RoutineRules.REMOVE, Meka.colors.surfaceRaised, Meka.colors.textSecondary, spoken = "${RoutineRules.REMOVE} ${d.name}", onClick = onRemove)

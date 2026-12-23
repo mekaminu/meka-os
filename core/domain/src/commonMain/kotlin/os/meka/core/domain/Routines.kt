@@ -236,7 +236,10 @@ data class RoutineDetail(
     /** The LAST RUN tile: "Not yet", "First run" (while its first run goes), "Today 19:02", "Yesterday", "Sun 1 Nov". */
     val lastRun: String,
     val steps: List<RoutineStepRow>,
-    /** LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 1 done, 1 shown, 1 skipped"). */
+    /**
+     * LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 1 done, 1 shown, 1 skipped"); empty while it
+     * has never run, when the LAST RUN tile's "Not yet" already says so ([showsLastTime]).
+     */
     val history: String,
     val on: Boolean,
     /** Slice 3: LAST TIME's steps, each with what it came to. */
@@ -245,7 +248,13 @@ data class RoutineDetail(
     val running: RoutineRunCard? = null,
     /** Slice 3: "Run now", or null while it runs or has no steps. */
     val runNow: String? = null,
-)
+) {
+    /**
+     * Whether the page draws LAST TIME (its label and line). Walk-through 2026-12-20 A9 (g15 5): a routine that has
+     * never run said "LAST RUN · Not yet" over "It hasn't run yet…"; the tile alone says it now.
+     */
+    val showsLastTime: Boolean get() = history.isNotEmpty()
+}
 
 /** What adding or changing a routine said, and whether nothing was written. */
 data class RoutineSaid(val line: String, val refused: Boolean, val id: String? = null)
@@ -579,7 +588,8 @@ object RoutineRules {
     const val STEPS_LABEL = "Steps"
     const val LAST_TIME = "Last time"
     const val NOT_YET = "Not yet"
-    const val NO_HISTORY = "It hasn't run yet. What it did will show here after each run."
+    /** LAST TIME while it has never run: nothing, as the LAST RUN tile says "Not yet" (walk-through 2026-12-20 A9). */
+    const val NO_HISTORY = ""
     /** LAST TIME on a first run still going (walk-through 2026-11-15 A8: never "It hasn't run yet" beside Running now). */
     const val FIRST_RUN_HISTORY = "Its first run is going now. What it did will show here when it finishes."
     const val BACK = "Routines"

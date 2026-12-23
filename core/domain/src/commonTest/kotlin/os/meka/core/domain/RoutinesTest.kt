@@ -174,6 +174,9 @@ class RoutinesTest {
         assertEquals("Sun 8 Nov", d.next)
         assertEquals("4", d.stepCount)
         assertEquals(RoutineRules.NOT_YET, d.lastRun)
+        // Walk-through 2026-12-20 A9 (g15 5): never run, the tile's "Not yet" says it once; no LAST TIME under the steps.
+        assertEquals("", d.history)
+        assertFalse(d.showsLastTime)
         assertEquals(listOf("Just show", "Asks you", "Obi does it", "Just show"), d.steps.map { it.badge })
         assertEquals(listOf("Money", "Week board", "Inbox autopilot", "Home"), d.steps.map { it.place })
         // Outside the inbox a tap moves Just show ↔ Asks you; Obi does it is offered only for the inbox.
@@ -220,6 +223,7 @@ class RoutinesTest {
         assertEquals(RoutineRules.FIRST_RUN_TILE, r.view().detail(id)!!.lastRun)
         // Walk-through 2026-11-15 A8: LAST TIME doesn't say "It hasn't run yet" while its first run is going.
         assertEquals(RoutineRules.FIRST_RUN_HISTORY, r.view().detail(id)!!.history)
+        assertTrue(r.view().detail(id)!!.showsLastTime)
         assertNull(r.view().detail(id)!!.runNow)
         assertEquals("Running now · step 1 of 4", r.view().rows.single().next)
         assertTrue(r.carryOn(id))
