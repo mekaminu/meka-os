@@ -7417,15 +7417,16 @@ class MekaCore(
     /**
      * Full news hub, slice 3: follows what he typed under News → Topics → Follow ("Arsenal, Lamine Yamal": commas
      * separate); stories naming one, whatever their topic, lead News in a Following lane and reach the ticker and the
-     * brief on both apps. Synced. The line to show: "Following Arsenal and Lamine Yamal", or why nothing was added
-     * (walk-through week 6, A17: not what following does again; the Follow card above says that).
+     * brief on both apps. Synced. The line to show: why nothing was added, or null once something was (walk-through
+     * week 6, A17: not what following does again, the Follow card above says that; week 9, A9 (g13 6): not "Following
+     * Arsenal" under the Following · Arsenal row that has just appeared, which says it already).
      */
-    suspend fun newsFollow(typed: String): String = onCore {
+    suspend fun newsFollow(typed: String): String? = onCore {
         val phrases = os.meka.core.domain.NewsRules.parseFollows(typed)
         if (phrases.isEmpty()) return@onCore "Type a word or name to follow, at least two letters"
         val added = news.setFollows(phrases, true)
         when {
-            added.isNotEmpty() -> "Following " + humanJoin(added)
+            added.isNotEmpty() -> null
             news.follows().size >= os.meka.core.domain.NewsRules.MAX_FOLLOWS -> "You follow ${os.meka.core.domain.NewsRules.MAX_FOLLOWS} already · stop following one first"
             else -> "Already following " + humanJoin(phrases)
         }

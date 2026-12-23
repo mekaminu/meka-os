@@ -139,7 +139,8 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
     // Full news hub, slice 1: "Marked 12 read" with Undo for a few seconds after Mark all read.
     var markedLine by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(markedLine) { if (markedLine != null) { delay(6_000); markedLine = null } }
-    // Full news hub, slice 3: what Follow just did ("Following Arsenal …", "Stopped following …"), and its Undo.
+    // Full news hub, slice 3: what Follow just did ("Stopped following …" with Undo, or why nothing was followed; a
+    // follow that lands says nothing, week 9 A9: the Following row naming it is the answer).
     var followNote by remember { mutableStateOf<String?>(null) }
     var unfollowed by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(followNote) { if (followNote != null) { delay(6_000); followNote = null; unfollowed = null } }

@@ -493,8 +493,8 @@ class NewsScreensTest {
 
     /**
      * Walk-through week 5, A17: Follow has no open box or chip row on the page. "+ Follow a name or word" opens the Follow
-     * sheet (Follow dark until a name is typed); following one puts a "Following" · "Arsenal" row there, which opens the
-     * list; choosing a name stops following it and the page offers Undo.
+     * sheet (Follow dark until a name is typed); following one puts a "Following" · "Arsenal" row there (and no line
+     * saying it again), which opens the list; choosing a name stops following it and the page offers Undo.
      */
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun followAndStopByHand() {
@@ -526,6 +526,8 @@ class NewsScreensTest {
 
         val row = NewsChoiceRules.followingRow(core.newsPlace.value.follows) ?: fail("$name: no Following row in the rules")
         until { compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        // Week 9, A9 (g13 6): the row is the answer; no "Following Arsenal" line under it saying it again.
+        ScreenShots.assertNotDrawn(compose, name, "Following Arsenal", "the Following · Arsenal row says it")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
         tap(name, "Following", hasContentDescription(row.spoken))
         fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()

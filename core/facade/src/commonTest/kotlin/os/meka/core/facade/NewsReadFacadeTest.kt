@@ -13,6 +13,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Full news hub, slice 1, through the facade: a story read on the Fold is read on the Mac; Mark all read and Undo; Save for the train. */
@@ -120,7 +121,8 @@ class NewsReadFacadeTest {
         fold.syncNow(); mac.syncNow()
         assertEquals(listOf("ai-0"), mac.newsPlace.value.items.map { it.id })
 
-        assertEquals("Following Oakfield Rovers and bitcoin", fold.newsFollow("Oakfield Rovers, bitcoin"))
+        // Week 9, A9 (g13 6): a follow that lands says nothing; the Following row naming them is the answer.
+        assertNull(fold.newsFollow("Oakfield Rovers, bitcoin"))
         assertEquals("Already following BITCOIN", fold.newsFollow("BITCOIN"))
         assertEquals("Type a word or name to follow, at least two letters", fold.newsFollow(" , x"))
         fold.syncNow(); mac.syncNow()

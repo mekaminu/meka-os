@@ -2808,7 +2808,8 @@ final class CoreModel {
     /// Only the source's name String crosses.
     func setNewsSource(_ name: String, on: Bool) { MekaHaptics.tick(); run { _ = try await $0.setNewsSource(name: name, on: on) } }
     /// Full news hub, slice 3: follows what he typed ("Arsenal, Lamine Yamal"); stories naming one lead News, the ticker
-    /// and the brief on both apps. Only the typed String crosses; the line to show comes back.
+    /// and the brief on both apps. Only the typed String crosses; the line to show comes back, nil once something was
+    /// followed (week 9, A9: the Following row naming it says so).
     /// Full news hub, slice 5: asks the server which feeds aren't coming through (at most every 10 minutes);
     /// `newsPlace` follows on its own.
     func refreshNewsSources() async {
