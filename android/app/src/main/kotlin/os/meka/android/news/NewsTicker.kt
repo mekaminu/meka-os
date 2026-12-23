@@ -134,15 +134,21 @@ fun NewsTickerStrip(
     stillInset: Dp = 0.dp,
     /** Whether the lettered tiles, ▸ and ‹ › are gold; the bedside keeps them in ink (week 8, A15: [os.meka.core.domain.BedsideGold]). */
     gold: Boolean = true,
+    /**
+     * Whether cards that stand still (they don't fill the strip) share its whole width between its insets instead of
+     * keeping their own width (walk-through 2026-12-20 A10, g11 4: the bedside's two stories filled two thirds of it;
+     * [os.meka.core.domain.BedsideTickerRules.FILLS_WHEN_STILL]). Whether it loops is still judged by their own width.
+     */
+    fillWhenStill: Boolean = false,
 ) {
     val list = remember(ticker) { cards(ticker) }
     if (list.isEmpty() || mode == TickerMode.OFF) return
     val open: (TickerCard) -> Unit = { c -> when (c) { is TickerCard.Match -> openMatch(c.m.event); is TickerCard.Story -> openStory(c.item.id) } }
-    if (Meka.reducedMotion) StillTicker(core, list, modifier, open, stillInset, gold) else DriftingTicker(core, list, mode, modifier, open, speedDpPerS, stillInset, gold)
+    if (Meka.reducedMotion) StillTicker(core, list, modifier, open, stillInset, gold) else DriftingTicker(core, list, mode, modifier, open, speedDpPerS, stillInset, gold, fillWhenStill)
 }
 
 @Composable
-private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerMode, modifier: Modifier, open: (TickerCard) -> Unit, speedDpPerS: Float, stillInset: Dp, gold: Boolean) {
+private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerMode, modifier: Modifier, open: (TickerCard) -> Unit, speedDpPerS: Float, stillInset: Dp, gold: Boolean, fillWhenStill: Boolean = false) {
     val density = LocalDensity.current.density
     val haptics = rememberMekaHaptics()
     val scroll = rememberScrollState()
@@ -159,6 +165,9 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
         // a headline never shows twice and no card bleeds off an end (walk-through 2026-10-30, A10: the bedside clock).
         val fits = TickerRules.loops(loopPx / density, viewportPx / density)
         val moving = TickerRules.moving(mode, reducedMotion = false, onScreen = true, held = held || dragged, loopsDone = drift.loops, hasItems = fits)
+        // Standing still with fillWhenStill, the cards at their own width stay laid out (unseen, unheard and under the
+        // shared row) only so the strip keeps measuring whether they would loop; the shared row is what shows.
+        val shared = fillWhenStill && !fits && loopPx > 0
         LaunchedEffect(loopPx, fits) {
             if (fits) scroll.scrollTo(loopPx + (drift.offsetDp * density).roundToInt()) else scroll.scrollTo(0)
         }
@@ -183,6 +192,7 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
         Row(
             Modifier.fillMaxWidth().height(STRIP_HEIGHT)
                 .then(if (fits) Modifier.fadedEdges() else Modifier)
+                .then(if (shared) Modifier.graphicsLayer { alpha = 0f } else Modifier)
                 .pointerInput(Unit) {
                     // Watch the finger without taking it, so taps and drags still reach the cards and the scroll.
                     awaitEachGesture {
@@ -205,8 +215,17 @@ private fun DriftingTicker(core: MekaCore, list: List<TickerCard>, mode: TickerM
                     horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    list.forEach { c -> Card(core, c, Modifier, open, hidden = fits && copy != 1, gold = gold) }
+                    list.forEach { c -> Card(core, c, Modifier, open, hidden = shared || (fits && copy != 1), gold = gold) }
                 }
+            }
+        }
+        if (shared) {
+            Row(
+                Modifier.fillMaxWidth().height(STRIP_HEIGHT).padding(horizontal = stillInset),
+                horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                list.forEach { c -> Card(core, c, Modifier.weight(1f), open, hidden = false, gold = gold, fill = true) }
             }
         }
         // Calm mode, rested: ▸ sets it drifting again.
@@ -259,7 +278,7 @@ private fun StillTicker(core: MekaCore, list: List<TickerCard>, modifier: Modifi
 
 /** One card: a story's picture, title (regular weight: news is context) and "Sport · 2 h ago"; or the match line. */
 @Composable
-private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (TickerCard) -> Unit, hidden: Boolean, gold: Boolean) {
+private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (TickerCard) -> Unit, hidden: Boolean, gold: Boolean, fill: Boolean = false) {
     // The copies either side of the middle set are for the seamless loop only: screen readers hear one set.
     val sem = if (hidden) Modifier.clearAndSetSemantics { }
     else Modifier.semantics(mergeDescendants = true) {
@@ -267,7 +286,8 @@ private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (Ticke
         if (!gold) litGold = false
     }
     Row(
-        modifier.then(sem).height(STRIP_HEIGHT - 8.dp).widthIn(max = 300.dp)
+        // [fill]: the card takes the width it is given (a share of a still strip), its words the room past the picture.
+        modifier.then(sem).height(STRIP_HEIGHT - 8.dp).then(if (fill) Modifier else Modifier.widthIn(max = 300.dp))
             .clip(RoundedCornerShape(MekaRadius.m))
             .lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .background(Meka.colors.surface)
@@ -286,7 +306,7 @@ private fun Card(core: MekaCore, c: TickerCard, modifier: Modifier, open: (Ticke
             }
             is TickerCard.Story -> {
                 NewsThumb(core, c.item, Modifier.size(width = 56.dp, height = 42.dp), gold = gold)
-                Column(Modifier.padding(start = MekaSpace.xs).width(200.dp)) {
+                Column(Modifier.padding(start = MekaSpace.xs).then(if (fill) Modifier.weight(1f) else Modifier.width(200.dp))) {
                     Text(c.item.title, style = MekaType.caption, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (c.item.topic == "barca") {

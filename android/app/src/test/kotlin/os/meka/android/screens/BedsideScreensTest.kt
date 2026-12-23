@@ -299,6 +299,7 @@ class BedsideScreensTest {
         assertInCard(name, listOf(v.heading.uppercase()) + v.lines.map { LoneWordGlue.kept(it) }, opens = v.opens != null)
         // ‹ Back and the alarm, and by day the strip's two stories (none when empty or in quiet hours).
         assertGold(name, link = v.opens != null && !v.dim, inInk = if (scene == Scene.EMPTY || v.dim) 2 else 4)
+        if (scene != Scene.EMPTY && !v.dim) assertNewsUnderCard(name)
         // The watch face beside the time on the inner screen's clock half.
         if (compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: no watch face beside the time")
@@ -342,6 +343,25 @@ class BedsideScreensTest {
         if (gold.size != (if (link) 1 else 0)) fail("$name: ${gold.size} gold things, not ${if (link) 1 else 0}")
         if (link && gold.single().config.getOrNull(SemanticsProperties.TestTag) != BEDSIDE_LINK_TAG) fail("$name: the gold thing isn't the card's link")
         if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things checked for gold, not $inInk")
+    }
+
+    /**
+     * Walk-through 2026-12-20 A10 (g11 4, 11): the news strip sits straight under the card, not past an empty band, and
+     * its stories (too few to drift) share the strip's width out to the page's gutter instead of filling two thirds.
+     */
+    private fun assertNewsUnderCard(name: String) {
+        val density = compose.density.density
+        val card = compose.onAllNodes(hasTestTag(BEDSIDE_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val stories = compose.onAllNodes(SemanticsMatcher("a news card") { n ->
+            n.config.getOrNull(SemanticsActions.OnClick)?.label.let { it == "Open story" || it == "Open the match" }
+        }).fetchSemanticsNodes().map { it.boundsInRoot }
+        if (stories.isEmpty()) fail("$name: no news cards under the clock")
+        val gap = (stories.minOf { it.top } - card.bottom) / density
+        if (gap > 48f) fail("$name: ${gap.toInt()} dp of empty band between the card and the news strip")
+        if (gap < 0f) fail("$name: the news strip overlaps the card")
+        val screen = compose.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        val right = (screen.right - stories.maxOf { it.right }) / density
+        if (stories.size <= 2 && right > 20f) fail("$name: the stories stop ${right.toInt()} dp short of the page's right edge")
     }
 
     private fun assertInCard(name: String, words: List<String>, opens: Boolean) {

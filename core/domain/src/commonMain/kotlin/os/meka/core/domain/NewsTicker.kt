@@ -159,8 +159,19 @@ object TickerRules {
 object BedsideTickerRules {
     /** Half Today's speed. */
     const val SPEED_DP_PER_S = TickerRules.SPEED_DP_PER_S / 2
-    /** The strip's opacity under the clock in Dark (the clock's own lines stay as they are). */
-    const val ALPHA = 0.6f
+    /**
+     * The strip's opacity under the clock in Dark (the clock's own lines stay as they are). Walk-through 2026-12-20 A10
+     * (g11 4): 0.6 read as faint by day; the strip is gone in quiet hours anyway ([shown]), so it only needs to sit a
+     * step behind the clock's card.
+     */
+    const val ALPHA = 0.8f
+
+    /**
+     * Walk-through 2026-12-20 A10 (g11 4, 11): stories that stand still (too few to drift in a loop) share the strip's
+     * whole width between the page's gutters instead of filling two thirds of it, and the strip sits straight under the
+     * clock's card with the page's spacing, not at the foot of the half with an empty band between them.
+     */
+    const val FILLS_WHEN_STILL = true
 
     /**
      * The strip's opacity for the theme (walk-through 2026-11-08, A18): dimmed to [ALPHA] in Dark, where the clock

@@ -113,7 +113,7 @@ import os.meka.core.facade.MekaCore
  * the brief or the shutdown. In quiet hours the colours quieten and the screen dims right down; the screen stays on
  * only while charging. Opening the Fold flat goes back to the app where it was.
  *
- * Under the section, Today's news strip drifts slower and dimmer (news ticker, slice 4; [BedsideTickerRules]): it keeps
+ * Straight under the section's card (walk-through 2026-12-20 A10: no empty band between them), Today's news strip drifts slower and dimmer (news ticker, slice 4; [BedsideTickerRules]): it keeps
  * drifting on the charger and is calm on battery, follows Appearance → News ticker, and fades away in quiet hours; a
  * story springs the News pane up on it (the match opens News itself).
  *
@@ -241,21 +241,27 @@ private fun BedsideClockContent(core: MekaCore, fold: FoldState, onBack: () -> U
             val ringSize = FoldModeRules.bedsideRingDp(upper.value, with(density) { widthPx.toDp() }.value)?.dp
             ClockHalf(v, today.watchFace.takeIf { today.timeline.dateLabel.isNotEmpty() }, ringSize, onOpenDay = { dayOpen = true }, modifier = Modifier.fillMaxWidth().height(upper).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))
             Box(Modifier.height(gap))
-            DayHalf(
-                v, Modifier.fillMaxWidth().weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                needsYou = needsYouStack.cards.size,
-                wakeListening = wakeListening,
-                onHello = { if (speakingUp) talkApp?.speakUp?.stop() else startHello() },
-                speaking = speakingUp,
-                onOrbPlaced = { orbAt = it },
-            ) {
-                open = it
+            // Walk-through 2026-12-20 A10 (g11 11): the news strip sits straight under the card (the day half's own 24 dp
+            // foot between them), not at the foot of the half with an empty band over it; what's left is the page's foot.
+            // The strip is measured first, so the day half's card still gets only the height left (WholeLines).
+            Column(Modifier.fillMaxWidth().weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                DayHalf(
+                    v, Modifier.fillMaxWidth().weight(1f, fill = !BedsideTickerRules.FILLS_WHEN_STILL)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    needsYou = needsYouStack.cards.size,
+                    wakeListening = wakeListening,
+                    onHello = { if (speakingUp) talkApp?.speakUp?.stop() else startHello() },
+                    speaking = speakingUp,
+                    onOrbPlaced = { orbAt = it },
+                ) {
+                    open = it
+                }
+                BedsideNews(
+                    core, ticker, todayMode, v.dim, charging,
+                    Modifier.fillMaxWidth().padding(bottom = MekaSpace.l)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                ) { id -> newsOpen = id }
             }
-            BedsideNews(
-                core, ticker, todayMode, v.dim, charging,
-                Modifier.fillMaxWidth().padding(bottom = MekaSpace.l)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
-            ) { id -> newsOpen = id }
         }
         // ‹ Back, quiet in the clock's corner (in quiet hours the clock's faint ink).
         val backInk by animateColorAsState(
@@ -317,6 +323,7 @@ private fun BedsideNews(
             core, ticker, BedsideTickerRules.mode(todayMode, charging), Modifier.alpha(BedsideTickerRules.alpha(Meka.theme.isDark)),
             openStory = { openNews(it) }, openMatch = { openNews("") },
             speedDpPerS = BedsideTickerRules.SPEED_DP_PER_S, stillInset = MekaSpace.gutter, gold = BedsideGold.NEWS_IS_GOLD,
+            fillWhenStill = BedsideTickerRules.FILLS_WHEN_STILL,
         )
     }
 }

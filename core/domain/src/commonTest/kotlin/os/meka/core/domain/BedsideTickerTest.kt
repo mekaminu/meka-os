@@ -62,6 +62,9 @@ class BedsideTickerTest {
     fun itDriftsAtHalfTodaysSpeedAndIsDimmer() {
         assertEquals(TickerRules.SPEED_DP_PER_S / 2, BedsideTickerRules.SPEED_DP_PER_S)
         assertTrue(BedsideTickerRules.ALPHA < 1f && BedsideTickerRules.ALPHA > 0.3f)
+        // Walk-through 2026-12-20 A10 (g11 4): a step behind the card by day, not faint (it is gone in quiet hours).
+        assertTrue(BedsideTickerRules.ALPHA >= 0.75f)
+        assertFalse(BedsideTickerRules.shown(TickerMode.MOVING, quiet = true, ticker = NewsTicker(null, listOf(item("a", "uk")))))
         // Dimmer only in Dark (A18): Light keeps the strip whole so its headlines and meta stay readable.
         assertEquals(BedsideTickerRules.ALPHA, BedsideTickerRules.alpha(dark = true))
         assertEquals(1f, BedsideTickerRules.alpha(dark = false))
@@ -75,5 +78,11 @@ class BedsideTickerTest {
         assertEquals(2, wrapped.loops)
         // No speed, no movement.
         assertEquals(TickerDrift.START, TickerRules.stepAt(TickerDrift.START, 100, 1000f, 0f))
+    }
+
+    @Test
+    fun stillStoriesShareTheWholeStrip() {
+        // Walk-through 2026-12-20 A10 (g11 4): two stories that don't loop fill the strip between the gutters.
+        assertTrue(BedsideTickerRules.FILLS_WHEN_STILL)
     }
 }
