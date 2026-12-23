@@ -99,68 +99,59 @@ struct ReviewScreen: View {
                 WinsSection(wins: wins, weekStart: v.weekStart, palette: palette).staggeredAppear(4)
             }
 
-            section("Done", 4)
-            if v.done.isEmpty {
-                note(v.isCurrent ? "Nothing ticked off yet this week." : "Nothing was ticked off that week.", 4)
+            // Walk-through 2026-12-20 A11 (g06 5, g05 9): each section below is its label over one raised card holding
+            // all its rows (ReviewRules.SECTIONS_IN_CARDS), not rows loose on the page.
+            cardSection(ReviewRules.shared.DONE_TITLE, 4) {
+                if v.done.isEmpty {
+                    note(v.isCurrent ? "Nothing ticked off yet this week." : "Nothing was ticked off that week.")
+                }
+                ForEach(v.done, id: \.id) { d in line(d.title, d.dayLabel) }
+                if v.doneMore > 0 { note("and \(v.doneMore) more") }
             }
-            ForEach(v.done, id: \.id) { d in line(d.title, d.dayLabel, 4) }
-            if v.doneMore > 0 { note("and \(v.doneMore) more", 4) }
 
             if !v.habits.isEmpty {
-                section("Habits", 5, v.habitsLine)
-                ForEach(v.habits, id: \.id) { h in HabitWeekRow(habit: h, palette: palette).staggeredAppear(5) }
+                cardSection(ReviewRules.shared.HABITS_TITLE, 5, v.habitsLine) {
+                    ForEach(v.habits, id: \.id) { h in HabitWeekRow(habit: h, palette: palette) }
+                }
             }
 
             if !v.goals.isEmpty {
-                section("Goals", 6)
-                ForEach(v.goals, id: \.id) { g in GoalWeekRow(goal: g, palette: palette).staggeredAppear(6) }
+                cardSection(ReviewRules.shared.GOALS_TITLE, 6) {
+                    ForEach(v.goals, id: \.id) { g in GoalWeekRow(goal: g, palette: palette) }
+                }
             }
 
             // Fasting, then what closed in Lists, each under its own heading (A18 g4b 14).
             if let fasting = v.fastingLine {
-                section(ReviewRules.shared.FASTING_TITLE, 7)
-                moreLine(fasting)
+                cardSection(ReviewRules.shared.FASTING_TITLE, 7) { moreLine(fasting) }
             }
             if !v.listsLines.isEmpty {
-                section(ReviewRules.shared.LISTS_TITLE, 7)
-                ForEach(v.listsLines, id: \.self) { l in moreLine(l) }
+                cardSection(ReviewRules.shared.LISTS_TITLE, 7) {
+                    ForEach(v.listsLines, id: \.self) { l in moreLine(l) }
+                }
             }
 
             if !v.stillOpen.isEmpty {
-                section("Still open", 8)
-                ForEach(v.stillOpen, id: \.id) { o in line(o.title, o.detail, 8, lit: true) }
-                if v.stillOpenMore > 0 { note("and \(v.stillOpenMore) more", 8) }
+                cardSection(ReviewRules.shared.STILL_OPEN_TITLE, 8) {
+                    ForEach(v.stillOpen, id: \.id) { o in line(o.title, o.detail, lit: true) }
+                    if v.stillOpenMore > 0 { note("and \(v.stillOpenMore) more") }
+                }
             }
 
             if let ahead = v.aheadTitle {
-                section(ahead, 9)
-                ForEach(v.aheadLines, id: \.self) { l in
-                    Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xxs).staggeredAppear(9)
+                cardSection(ahead, 9) {
+                    ForEach(v.aheadLines, id: \.self) { l in moreLine(l) }
                 }
             }
 
-            section("North star", 10)
-            ForEach(v.northStar, id: \.key) { m in
-                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    HStack {
-                        Text(m.label).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        Spacer()
-                        Group {
-                            if let n = m.value.flatMap({ Int($0) }) { CountUpText(n) } // e.g. Interruptions
-                            else if let value = m.value { Text(value) } // not counted yet: its line says when, no dash
-                        }
-                        .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    }
-                    Text(LoneWordGlue.shared.kept(line: m.line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+            cardSection(ReviewRules.shared.NORTH_STAR_TITLE, 10) {
+                ForEach(v.northStar, id: \.key) { m in northStarRow(m) }
+                // The rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13), not six empty lines.
+                if let pending = v.northStarPendingLine {
+                    Text(LoneWordGlue.shared.kept(line: pending)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, MekaSpace.xxs)
                 }
-                .padding(.vertical, MekaSpace.xxs)
-                .accessibilityElement(children: .combine)
-                .staggeredAppear(10)
-            }
-            // The rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13), not six empty lines.
-            if let pending = v.northStarPendingLine {
-                Text(LoneWordGlue.shared.kept(line: pending)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .padding(.vertical, MekaSpace.xxs).staggeredAppear(10)
             }
 
             VStack(spacing: MekaSpace.xs) {
@@ -194,24 +185,52 @@ struct ReviewScreen: View {
         .padding(.vertical, MekaSpace.xl)
     }
 
-    private func section(_ label: String, _ index: Int, _ sub: String? = nil) -> some View {
+    /// A section: its label over one raised card with all its rows (walk-through 2026-12-20 A11); [sub] opens the card.
+    private func cardSection<Rows: View>(_ label: String, _ index: Int, _ sub: String? = nil, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             SectionLabel(label, palette)
-            if let sub { Text(LoneWordGlue.shared.kept(line: sub)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.bottom, MekaSpace.xs) }
+            VStack(alignment: .leading, spacing: 0) {
+                if let sub {
+                    Text(LoneWordGlue.shared.kept(line: sub)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                        .padding(.bottom, MekaSpace.xs)
+                }
+                rows()
+            }
+            .padding(CGFloat(ReviewRules.shared.SECTION_CARD_PAD_DP))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+            .lightCardEdge(palette, radius: MekaRadius.l)
         }
         .padding(.top, MekaSpace.l)
         .staggeredAppear(index)
     }
 
+    private func northStarRow(_ m: NorthStarMetric) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+            HStack {
+                Text(m.label).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                Spacer()
+                Group {
+                    if let n = m.value.flatMap({ Int($0) }) { CountUpText(n) } // e.g. Interruptions
+                    else if let value = m.value { Text(value) } // not counted yet: its line says when, no dash
+                }
+                .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+            }
+            Text(LoneWordGlue.shared.kept(line: m.line)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+        }
+        .padding(.vertical, MekaSpace.xxs)
+        .accessibilityElement(children: .combine)
+    }
+
     private func moreLine(_ text: String) -> some View {
-        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xxs).staggeredAppear(7)
+        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xxs)
     }
 
-    private func note(_ text: String, _ index: Int) -> some View {
-        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).padding(.vertical, MekaSpace.xxs).staggeredAppear(index)
+    private func note(_ text: String) -> some View {
+        Text(LoneWordGlue.shared.kept(line: text)).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).padding(.vertical, MekaSpace.xxs)
     }
 
-    private func line(_ title: String, _ detail: String, _ index: Int, lit: Bool = false) -> some View {
+    private func line(_ title: String, _ detail: String, lit: Bool = false) -> some View {
         HStack {
             Text(title).font(MekaType.body).foregroundStyle(palette.textPrimary)
             Spacer()
@@ -221,7 +240,6 @@ struct ReviewScreen: View {
         }
         .padding(.vertical, MekaSpace.xxs)
         .accessibilityElement(children: .combine)
-        .staggeredAppear(index)
     }
 }
 

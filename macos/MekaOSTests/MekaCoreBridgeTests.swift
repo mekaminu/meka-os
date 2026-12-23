@@ -1827,6 +1827,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(RoutinesPageRules.shared.LAST_CARD_PAD_DP, 16)
     }
 
+    func testReviewSectionCardsReachSwift() {
+        // Walk-through 2026-12-20 A11 (g06 5, g05 9): Review's sections and its reflections each sit in one card.
+        XCTAssertTrue(ReviewRules.shared.SECTIONS_IN_CARDS)
+        XCTAssertTrue(ReviewRules.shared.JOURNAL_IN_CARD)
+        XCTAssertEqual(ReviewRules.shared.SECTION_CARD_PAD_DP, 16)
+        XCTAssertEqual(ReviewRules.shared.NORTH_STAR_TITLE, "North star")
+    }
+
     func testQueueSaidLineInAddCardReachesSwift() {
         XCTAssertTrue(QueueRules.shared.SAID_IN_ADD_CARD)
         XCTAssertEqual(QueueRules.shared.SAID_GAP_DP, 4)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -274,24 +274,25 @@ internal fun Week(
         // Wins (work wins log): the week's, a field, and this quarter's.
         winsItems(wins, said, 4, addWin, removeWin, toggleQuarter)
 
+        // Walk-through 2026-12-20 A11 (g06 5, g05 9): each section below is its label over one raised card holding all
+        // its rows (ReviewRules.SECTIONS_IN_CARDS), not rows loose on the page.
         // Done
-        item(key = "h-done") { Section("Done", 4) }
-        if (v.done.isEmpty()) item(key = "done-empty") {
-            Note(if (v.isCurrent) "Nothing ticked off yet this week." else "Nothing was ticked off that week.", 4)
+        item(key = "h-done") {
+            CardSection(ReviewRules.DONE_TITLE, 4) {
+                if (v.done.isEmpty()) Note(if (v.isCurrent) "Nothing ticked off yet this week." else "Nothing was ticked off that week.")
+                v.done.forEach { d -> Line(d.title, d.dayLabel) }
+                if (v.doneMore > 0) Note("and ${v.doneMore} more")
+            }
         }
-        items(v.done, key = { "d-" + it.id }) { d -> Line(d.title, d.dayLabel, 4) }
-        if (v.doneMore > 0) item(key = "done-more") { Note("and ${v.doneMore} more", 4) }
 
         // Habits
-        if (v.habits.isNotEmpty()) {
-            item(key = "h-habits") { Section("Habits", 5, v.habitsLine) }
-            items(v.habits, key = { "h-" + it.id }) { h -> HabitLine(h, Modifier.appear(rememberAppearance(5))) }
+        if (v.habits.isNotEmpty()) item(key = "h-habits") {
+            CardSection(ReviewRules.HABITS_TITLE, 5, v.habitsLine) { v.habits.forEach { h -> HabitLine(h, Modifier) } }
         }
 
         // Goals
-        if (v.goals.isNotEmpty()) {
-            item(key = "h-goals") { Section("Goals", 6) }
-            items(v.goals, key = { "g-" + it.id }) { g -> GoalLine(g, Modifier.appear(rememberAppearance(6))) }
+        if (v.goals.isNotEmpty()) item(key = "h-goals") {
+            CardSection(ReviewRules.GOALS_TITLE, 6) { v.goals.forEach { g -> GoalLine(g, Modifier) } }
         }
 
         // Fasting, then what closed in Lists, each under its own heading (A18 g4b 14: no "1 decision made" under Fasting).
@@ -299,41 +300,30 @@ internal fun Week(
             Triple("h-fasting", ReviewRules.FASTING_TITLE, listOfNotNull(v.fastingLine)),
             Triple("h-lists", ReviewRules.LISTS_TITLE, v.listsLines),
         ).filter { it.third.isNotEmpty() }.forEach { (key, title, lines) ->
-            item(key = key) {
-                Column(Modifier.appear(rememberAppearance(7))) {
-                    SectionLabel(title, Modifier.padding(top = MekaSpace.l))
-                    lines.forEach { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs)) }
-                }
-            }
+            item(key = key) { CardSection(title, 7) { lines.forEach { MetaLine(it) } } }
         }
 
         // Still open
-        if (v.stillOpen.isNotEmpty()) {
-            item(key = "h-open") { Section("Still open", 8) }
-            items(v.stillOpen, key = { "o-" + it.id }) { o -> Line(o.title, o.detail, 8, lit = true) }
-            if (v.stillOpenMore > 0) item(key = "open-more") { Note("and ${v.stillOpenMore} more", 8) }
+        if (v.stillOpen.isNotEmpty()) item(key = "h-open") {
+            CardSection(ReviewRules.STILL_OPEN_TITLE, 8) {
+                v.stillOpen.forEach { o -> Line(o.title, o.detail, lit = true) }
+                if (v.stillOpenMore > 0) Note("and ${v.stillOpenMore} more")
+            }
         }
 
         // Ahead
         v.aheadTitle?.let { title ->
-            item(key = "h-ahead") {
-                Column(Modifier.appear(rememberAppearance(9))) {
-                    SectionLabel(title, Modifier.padding(top = MekaSpace.l))
-                    v.aheadLines.forEach { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs)) }
-                }
-            }
+            item(key = "h-ahead") { CardSection(title, 9) { v.aheadLines.forEach { MetaLine(it) } } }
         }
 
-        // North star (ADR-013)
-        item(key = "h-north") { Section("North star", 10) }
-        items(v.northStar, key = { "n-" + it.key }) { m -> NorthStarLine(m, Modifier.appear(rememberAppearance(10))) }
-        // The rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13), not six empty lines.
-        v.northStarPendingLine?.let { line ->
-            item(key = "n-pending") {
-                Text(
-                    LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.padding(vertical = MekaSpace.xxs).appear(rememberAppearance(10)),
-                )
+        // North star (ADR-013); the rows never counted yet, said once (walk-through 2026-11-22, A18 g4b 13).
+        item(key = "h-north") {
+            CardSection(ReviewRules.NORTH_STAR_TITLE, 10) {
+                v.northStar.forEach { m -> NorthStarLine(m, Modifier) }
+                v.northStarPendingLine?.let { line ->
+                    Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.padding(vertical = MekaSpace.xxs))
+                }
             }
         }
 
@@ -389,23 +379,41 @@ private fun Tile(t: ReviewTile, modifier: Modifier) {
     }
 }
 
+/** Review's section cards (walk-through 2026-12-20 A11) and their padded insides, for the screen tests. */
+const val REVIEW_SECTION_CARD_TAG = "review-section-card"
+const val REVIEW_SECTION_INSIDE_TAG = "review-section-inside"
+
+/** A section: its label over one raised card with all its rows ([ReviewRules.SECTIONS_IN_CARDS]); [line] opens the card. */
 @Composable
-private fun Section(label: String, index: Int, line: String? = null) {
-    Column(Modifier.padding(top = MekaSpace.l).appear(rememberAppearance(index))) {
+private fun CardSection(label: String, index: Int, line: String? = null, rows: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.l)
+    Column(Modifier.fillMaxWidth().padding(top = MekaSpace.l).appear(rememberAppearance(index))) {
         SectionLabel(label)
-        line?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xs)) }
+        Column(
+            Modifier.padding(top = MekaSpace.xxs).fillMaxWidth().testTag(REVIEW_SECTION_CARD_TAG).clip(shape)
+                .background(Meka.colors.surfaceRaised).lightCardEdge(shape)
+                .padding(ReviewRules.SECTION_CARD_PAD_DP.dp).testTag(REVIEW_SECTION_INSIDE_TAG),
+        ) {
+            line?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xs)) }
+            rows()
+        }
     }
 }
 
 @Composable
-private fun Note(text: String, index: Int) {
-    Text(LoneWordGlue.kept(text), style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.padding(vertical = MekaSpace.xxs).appear(rememberAppearance(index)))
+private fun Note(text: String) {
+    Text(LoneWordGlue.kept(text), style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.padding(vertical = MekaSpace.xxs))
 }
 
 @Composable
-private fun Line(title: String, detail: String, index: Int, lit: Boolean = false) {
+private fun MetaLine(text: String) {
+    Text(LoneWordGlue.kept(text), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(vertical = MekaSpace.xxs))
+}
+
+@Composable
+private fun Line(title: String, detail: String, lit: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).appear(rememberAppearance(index)).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))

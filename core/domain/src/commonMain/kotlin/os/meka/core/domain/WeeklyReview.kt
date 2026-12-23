@@ -156,6 +156,34 @@ object ReviewRules {
     /** The finish control once the week is reviewed: the same words with the check, no longer a button. */
     const val DONE_REVIEWING_MARK = "✓ Done reviewing"
 
+    const val DONE_TITLE = "Done"
+    const val HABITS_TITLE = "Habits"
+    const val GOALS_TITLE = "Goals"
+    const val STILL_OPEN_TITLE = "Still open"
+    const val NORTH_STAR_TITLE = "North star"
+
+    /**
+     * Walk-through 2026-12-20 A11 (g06 5, g05 9: Review's rows sat loose on the page, Still open, Ahead, North star and
+     * the reflections among them, while its tiles, reflection and wins are cards): each section under the wins is its
+     * label over one raised card holding all its rows (and its "and N more"), and "Your reflections" with its weeks is
+     * one raised card too. The card is padded [SECTION_CARD_PAD_DP] all round.
+     */
+    const val SECTIONS_IN_CARDS = true
+    const val JOURNAL_IN_CARD = true
+    const val SECTION_CARD_PAD_DP = 16
+
+    /** The sections drawn as cards on [v], in page order: Done and North star always, the rest when they've rows. */
+    fun cardSections(v: WeeklyReviewView): List<String> = buildList {
+        add(DONE_TITLE)
+        if (v.habits.isNotEmpty()) add(HABITS_TITLE)
+        if (v.goals.isNotEmpty()) add(GOALS_TITLE)
+        if (v.fastingLine != null) add(FASTING_TITLE)
+        if (v.listsLines.isNotEmpty()) add(LISTS_TITLE)
+        if (v.stillOpen.isNotEmpty()) add(STILL_OPEN_TITLE)
+        v.aheadTitle?.let { add(it) }
+        add(NORTH_STAR_TITLE)
+    }
+
     /**
      * Walk-through 2026-12-01 A9 (g4b 2): a still-open row whose day has gone read "Planned Thu 22 Oct" as if it were
      * still to come. A day already gone says what it was ("Was planned Thu 22 Oct", "Was due Fri 23 Oct"); today's says

@@ -46,6 +46,8 @@ import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.goals.fold
 import os.meka.android.goals.unfold
 import os.meka.android.today.SectionLabel
+import os.meka.core.domain.ReviewRules
+import androidx.compose.ui.unit.dp
 import os.meka.core.domain.LoneWordGlue
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
@@ -298,6 +300,9 @@ private fun TextAction(label: String, onClick: () -> Unit) {
     )
 }
 
+/** The reflections' card (walk-through 2026-12-20 A11), for the screen tests. */
+const val REVIEW_JOURNAL_CARD_TAG = "review-journal-card"
+
 /** "Your reflections · 4 weeks", unfolding earlier weeks (newest first) in place, each with Remove (and Undo). */
 @Composable
 private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modifier, act: ReflectionActions) {
@@ -305,7 +310,14 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
     val reduced = Meka.reducedMotion
     // Open, the › turns to point up (^), as the other folding cards' chevrons do; closed it points right.
     val turn by animateFloatAsState(if (open) -90f else 0f, if (reduced) MekaMotion.appear<Float>(true) else MekaMotion.expand<Float>(false), label = "journal-chevron")
-    Column(modifier.fillMaxWidth().padding(top = MekaSpace.xs)) {
+    // Walk-through 2026-12-20 A11 (g05 9): "Your reflections" and its weeks are one raised card (ReviewRules.JOURNAL_IN_CARD),
+    // not a loose row under the reflection; the tag is the card.
+    val card = RoundedCornerShape(MekaRadius.l)
+    Column(
+        modifier.fillMaxWidth().padding(top = MekaSpace.m).testTag(REVIEW_JOURNAL_CARD_TAG).clip(card)
+            .background(Meka.colors.surfaceRaised).lightCardEdge(card)
+            .padding(horizontal = ReviewRules.SECTION_CARD_PAD_DP.dp, vertical = MekaSpace.xs),
+    ) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
                 .clickable(role = Role.Button, onClickLabel = if (open) "Hide your reflections" else "Show your reflections") { act.tick(); open = !open }
@@ -318,7 +330,7 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
         removed?.let { e ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Removed ${e.label}", style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                UndoPill(spoken = "Undo: Removed ${e.label}", ink = if ("Undo" in ReviewPageGold.INK) Meka.colors.textPrimary else Meka.colors.accent) { act.undoRemove(e) }
+                UndoPill(spoken = "Undo: Removed ${e.label}", fill = Meka.colors.surface, ink = if ("Undo" in ReviewPageGold.INK) Meka.colors.textPrimary else Meka.colors.accent) { act.undoRemove(e) }
             }
         }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {
@@ -330,7 +342,7 @@ private fun Journal(r: ReflectionView, removed: ReflectionEntry?, modifier: Modi
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(e.label, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-                            RemovePill("Remove ${e.label}'s reflection", compact = true) { act.remove(e) }
+                            RemovePill("Remove ${e.label}'s reflection", compact = true, fill = Meka.colors.surface) { act.remove(e) }
                         }
                         // A19: each question keeps a gap above it, so its label sits with its own answer.
                         Column(

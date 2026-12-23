@@ -482,6 +482,13 @@ class ReviewBalanceReflectScreensTest {
                 scrollTo(r.journalTitle)
                 shoot("$name-journal")
                 assertLines("$name-journal", fill)
+                // Walk-through 2026-12-20 A11 (g05 9): "Your reflections" sits inside its own raised card.
+                val card = compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_JOURNAL_CARD_TAG), useUnmergedTree = true)
+                    .fetchSemanticsNodes().singleOrNull()?.boundsInRoot ?: fail("$name: no reflections card")
+                val title = compose.onAllNodes(plainText(r.journalTitle), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                    ?: fail("$name: \"${r.journalTitle}\" isn't on screen")
+                if (title.left < card.left + 8f || title.right > card.right || title.top < card.top || title.bottom > card.bottom)
+                    fail("$name: \"${r.journalTitle}\" $title isn't inside its card $card")
             }
         }
     }

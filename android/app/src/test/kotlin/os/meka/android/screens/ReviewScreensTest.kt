@@ -146,6 +146,33 @@ class ReviewScreensTest {
         turns()
     }
 
+    /**
+     * Walk-through 2026-12-20 A11 (g06 5, g05 9: Review's rows sat loose on the page): every row on screen of Done, Still
+     * open, Ahead and North star sits inside a section card's padded inside, and no two section cards touch.
+     */
+    private fun assertSectionsInCards(name: String, v: WeeklyReviewView) {
+        if (!ReviewRules.SECTIONS_IN_CARDS) fail("$name: Review's sections aren't kept in cards")
+        val insides = compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_INSIDE_TAG), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.boundsInRoot }
+        val rows = v.done.map { it.title } + v.stillOpen.map { it.title } + v.aheadLines + v.northStar.map { it.label } +
+            listOfNotNull(v.northStarPendingLine)
+        for (w in rows) {
+            val plain = SemanticsMatcher("is \"$w\"") { n ->
+                n.config.getOrNull(SemanticsProperties.Text)?.any { DateGlue.plain(it.text) == DateGlue.plain(w) } == true
+            }
+            compose.onAllNodes(plain, useUnmergedTree = true).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.height > 0f && it.boundsInRoot.bottom > 0f }
+                .forEach { n ->
+                    val b = n.boundsInRoot
+                    if (insides.none { c -> b.left >= c.left - 1f && b.right <= c.right + 1f && b.top >= c.top - 1f && b.bottom <= c.bottom + 1f })
+                        fail("$name: \"$w\" $b isn't inside a section card")
+                }
+        }
+        compose.onAllNodes(hasTestTag(os.meka.android.review.REVIEW_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.sortedBy { it.top }.zipWithNext()
+            .forEach { (a, b) -> if (b.top < a.bottom + compose.density.density) fail("$name: section cards $a and $b touch") }
+    }
+
     /** Every button drawn answers a 48 dp touch (‹ › were 44 dp, a win's Remove ~32 dp). */
     private fun assertTouchTargets(name: String) {
         val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher("is a button") { it.config.getOrNull(SemanticsProperties.Role) == Role.Button })
@@ -243,6 +270,7 @@ class ReviewScreensTest {
         assertOneGold(name)
         assertWeeksAgree(name)
         assertTouchTargets(name)
+        assertSectionsInCards(name, v)
     }
 
     private fun pane(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {

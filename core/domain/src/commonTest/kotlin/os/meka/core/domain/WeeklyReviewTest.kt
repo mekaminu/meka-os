@@ -247,6 +247,19 @@ class WeeklyReviewTest {
     }
 
     @Test
+    fun eachSectionUnderTheWinsIsOneCard() {
+        // Walk-through 2026-12-20 A11 (g06 5, g05 9): Review's rows sat loose on the page; each section is now a card.
+        assertTrue(ReviewRules.SECTIONS_IN_CARDS)
+        assertTrue(ReviewRules.JOURNAL_IN_CARD)
+        assertEquals(16, ReviewRules.SECTION_CARD_PAD_DP)
+        // A quiet past week: Done and North star only (both say their empty line inside their card).
+        assertEquals(listOf("Done", "North star"), ReviewRules.cardSections(view(offset = -2)))
+        ta.create(NewTask("Send invoice", dueAtMs = at(monday + 1, 17)))
+        val v = view()
+        assertEquals(listOf("Done", "Still open", "Ahead · next week", "North star"), ReviewRules.cardSections(v))
+    }
+
+    @Test
     fun northStarMetricsSayWhenTheyStartCounting() {
         val v = view()
         // Nothing could post yet: no six empty rows, one line saying so (walk-through 2026-11-22, A18 g4b 13).

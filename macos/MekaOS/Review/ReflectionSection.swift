@@ -87,7 +87,17 @@ struct ReflectionSection: View {
             .padding(MekaSpace.m)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: MekaRadius.l))
             .lightCardEdge(palette, radius: MekaRadius.l)
-            if !r.journal.isEmpty || removed != nil { journal }
+            // Walk-through 2026-12-20 A11 (g05 9): "Your reflections" and its weeks are one raised card
+            // (ReviewRules.JOURNAL_IN_CARD), not a loose row under the reflection.
+            if !r.journal.isEmpty || removed != nil {
+                VStack(alignment: .leading, spacing: MekaSpace.xs) { journal }
+                    .padding(.horizontal, CGFloat(ReviewRules.shared.SECTION_CARD_PAD_DP))
+                    .padding(.vertical, MekaSpace.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.l))
+                    .lightCardEdge(palette, radius: MekaRadius.l)
+                    .padding(.top, MekaSpace.xs)
+            }
         }
         .padding(.top, MekaSpace.l)
         .animation(MekaMotion.expand(reduced: reduceMotion), value: formShown)
@@ -280,7 +290,7 @@ struct ReflectionSection: View {
                     model.removeReflection(gone.week, removed: false)
                     removed = nil
                 }
-                .mekaSlimPill(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
+                .mekaSlimPill(ReviewPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surface)
             }
         }
         if journalOpen {
@@ -294,7 +304,7 @@ struct ReflectionSection: View {
                                 removed = (e.weekStart, e.label)
                                 model.removeReflection(e.weekStart, removed: true)
                             }
-                            .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
+                            .mekaSlimPill(palette.textSecondary, fill: palette.surface)
                             .accessibilityLabel("Remove \(e.label)'s reflection")
                         }
                         VStack(alignment: .leading, spacing: MekaSpace.m) {
