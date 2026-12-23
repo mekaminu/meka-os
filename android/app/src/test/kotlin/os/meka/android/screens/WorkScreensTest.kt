@@ -247,6 +247,9 @@ class WorkScreensTest {
         if (compose.onAllNodes(hasContentDescription("Commute to work:", substring = true)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: the commute still has a chip row")
         }
+        // Walk-through 2026-12-20 A9 (g13 5): "Just one day" is said once, by its row, with no caption over it.
+        val oneDay = compose.onAllNodes(hasText(os.meka.core.domain.CommuteRules.ONE_DAY_TITLE), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (oneDay > 1) fail("$name: \"${os.meka.core.domain.CommuteRules.ONE_DAY_TITLE}\" said $oneDay times (a caption over its row)")
         // Walk-through week 5, A17: the call assistant's pill and Screen unknown callers' switch are card rows saying On/Off.
         for (r in listOf(CallChoiceRules.assistantRow(w.callAssistant), CallChoiceRules.unknownRow(w.screenUnknownAlways))) {
             if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no call assistant \"${r.title}\" row saying ${r.value}")

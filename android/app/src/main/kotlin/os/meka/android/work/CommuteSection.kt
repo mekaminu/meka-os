@@ -8,7 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
-import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
@@ -99,7 +99,9 @@ private fun OneDay(days: List<CommuteDayRow>, onSetDay: (Long, Int, Int) -> Unit
     // Keeps the last day's rows on screen while they fold away.
     var shown by remember { mutableStateOf<CommuteDayRow?>(null) }
     if (row != null) shown = row
-    ChipRowLabel(CommuteRules.ONE_DAY_TITLE)
+    // Walk-through 2026-12-20 A9 (g13 5): the row says "Just one day" itself, so no caption over it says it again;
+    // the 8 dp of air the caption gave stays, so the row still reads as the next part.
+    Spacer(Modifier.height(MekaSpace.xs))
     NotifyChoiceRowView(CommuteChoiceRules.dayRow(days, picked), Modifier.testTag(COMMUTE_DAY_TAG)) { sheet = CommuteSheet.DAY }
     AnimatedVisibility(
         row != null,
@@ -133,14 +135,4 @@ private fun OneDay(days: List<CommuteDayRow>, onSetDay: (Long, Int, Int) -> Unit
         }
         else -> {}
     }
-}
-
-/**
- * A chip row's label ("To work", "Home"): 8 dp of air above it, so it reads as the next row's heading rather than
- * hugging the chips before it (quality gate slice 37's cover-screen finding); the chips sit 4 dp under it.
- */
-@Composable
-private fun ChipRowLabel(text: String) {
-    // A31: a small grey word, so Light uses the secondary ink (tertiary is 3.9:1 on Light's page).
-    Text(text, style = MekaType.caption, color = LightInk.small(Meka.colors, Meka.theme.isDark), modifier = Modifier.padding(top = MekaSpace.xs))
 }
