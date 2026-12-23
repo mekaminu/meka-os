@@ -105,7 +105,10 @@ data class LeaveView(
     val yearLine: String,
     val allowance: Int,
     val yearStartMonth: Int,
-    /** "25 days a year · the leave year starts 1 Jan". */
+    /**
+     * "25 days a year · the leave year starts 1 Jan". Walk-through 2026-12-20 A9 (g22 4): the
+     * Allowance sheet doesn't draw it under its steppers, which already say both values.
+     */
     val allowanceLine: String,
     /** Stretches still to come or under way, soonest first. */
     val booked: List<LeaveRow>,

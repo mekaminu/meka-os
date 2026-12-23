@@ -678,6 +678,8 @@ class KeptPlacesScreensTest {
         tap(p, name, LeavePageRules.ALLOWANCE, hasText("${LeaveRules.daysWord(days)} a year") and !sheet)
         until { shows(hasContentDescription("${LeavePageRules.DAYS_A_YEAR}: more")) }
         assertTouchTargets(name)
+        // Walk-through 2026-12-20 A9 (g22 4): the steppers say the days and the start once; no sentence repeats them.
+        if (shows(hasText(v().allowanceLine) and sheet)) fail("$name: Allowance's sheet repeats its steppers as \"${v().allowanceLine}\"")
         // A19: both steppers' − (and +) sit at the same x, whatever their values' widths.
         listOf("fewer", "more").forEach { side ->
             val xs = listOf(LeavePageRules.DAYS_A_YEAR, LeavePageRules.YEAR_STARTS).map { label ->

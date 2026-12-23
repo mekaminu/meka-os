@@ -195,7 +195,7 @@ struct LeaveSheet: View {
                 } more: {
                     model.setLeaveAllowance(days: allowance, yearStartMonth: rules.monthAfter(month: month))
                 }
-                Text(v.allowanceLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                // Walk-through 2026-12-20 A9 (g22 4): no sentence under the steppers; they already say both values.
             } else {
                 Text(rules.GONE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }

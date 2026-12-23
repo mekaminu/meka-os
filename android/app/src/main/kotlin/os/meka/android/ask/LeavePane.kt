@@ -257,7 +257,7 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                         less = { settings { it.allowance to LeavePageRules.monthBefore(it.yearStartMonth) } },
                         more = { settings { it.allowance to LeavePageRules.monthAfter(it.yearStartMonth) } },
                     )
-                    Text(v.allowanceLine, style = MekaType.caption, color = Meka.colors.textTertiary)
+                    // Walk-through 2026-12-20 A9 (g22 4): no sentence under the steppers; they already say both values.
                 }
                 openKey != null -> Text(LeavePageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             }
