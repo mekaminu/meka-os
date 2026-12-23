@@ -115,4 +115,17 @@ class ChecklistTest {
         d.tasks.setRepeat(routine, Recurrence.Daily())
         assertEquals("Routine steps", ChecklistRules.view(d.tasks.get(routine)!!).label)
     }
+
+    /** Walk-through 2026-12-20 A9 (g17 9): the sheet said "1/3" under the title over its Checklist's "1 of 3 ticked". */
+    @Test
+    fun theSheetSaysTheCountOnceRowsKeepTheirShortTag() {
+        val id = d.tasks.create(NewTask("Weekly shop"))
+        assertNull(ChecklistRules.countTag(d.tasks.get(id)!!))
+        val added = d.tasks.addChecklistItems(id, "eggs, milk, bread")
+        d.tasks.setChecklistItemChecked(added[0], true)
+        val task = d.tasks.get(id)!!
+        assertEquals("1/3", ChecklistRules.countTag(task))
+        assertNull(ChecklistRules.countTag(task, inSheet = true))
+        assertEquals("1 of 3 ticked", ChecklistRules.view(task).line)
+    }
 }

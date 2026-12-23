@@ -89,6 +89,16 @@ object ChecklistRules {
      */
     fun footLine(task: Task): String? = if (view(task).offerComplete) COMPLETE_OFFER else null
 
+    /**
+     * A task row's short count, "1/3", beside its time and length (Today, the Calendar's agenda); null without a
+     * checklist. Walk-through 2026-12-20 A9 (g17 9): the task sheet's line under the title leaves it out ([inSheet]),
+     * because the sheet's Checklist already says "1 of 3 ticked" ([line]).
+     */
+    fun countTag(task: Task, inSheet: Boolean = false): String? {
+        if (inSheet || task.checklist.isEmpty()) return null
+        return "${task.checklist.count { it.checked }}/${task.checklist.size}"
+    }
+
     fun line(ticked: Int, total: Int): String? = when {
         total == 0 -> null
         ticked == 0 -> if (total == 1) "1 item" else "$total items"

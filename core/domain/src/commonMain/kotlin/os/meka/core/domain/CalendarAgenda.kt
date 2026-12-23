@@ -456,7 +456,7 @@ object CalendarAgenda {
 
     private fun taskDetail(t: Task, epochDay: Long): String? = buildList {
         t.estimateMinutes?.let { add("$it min") }
-        t.checklist.takeIf { it.isNotEmpty() }?.let { cl -> add("${cl.count { it.checked }}/${cl.size}") }
+        ChecklistRules.countTag(t)?.let { add(it) }
         t.repeatMeta(epochDay)?.let { add("↻ $it") }
     }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

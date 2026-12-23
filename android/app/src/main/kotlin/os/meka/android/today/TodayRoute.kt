@@ -2158,7 +2158,7 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
     TaskTitleField(task.id, task.title, onSave = { id, t -> actions.rename(id, t) },
         // On the closed Fold the title arrives from the row that was tapped (a no-op outside a pane).
         modifier = Modifier.fillMaxWidth().padding(vertical = MekaSpace.m).sharedTitleInPane(SharedMotion.taskKey(task.id)))
-    meta(task, actions.whenOf(task))?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
+    meta(task, actions.whenOf(task), inSheet = true)?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
 
     // The rows fade out above the action pills instead of being sliced under them (walk-through A10, the Tomorrow
     // sheet's edit); the foot's padding lets the last row scroll clear of the fade.
@@ -2200,13 +2200,14 @@ internal fun providerLabel(p: String) = os.meka.core.domain.CalendarAccountRules
 
 /**
  * The line under the title. Its time is When's own minute, on the core's clock (walk-through 2026-11-02 A4: the
- * phone's zone drew "06:40" under the title while When said 07:40).
+ * phone's zone drew "06:40" under the title while When said 07:40). In the sheet ([inSheet]) it leaves out the
+ * checklist's "1/3": the Checklist under it says "1 of 3 ticked" (walk-through 2026-12-20 A9).
  */
-private fun meta(t: Task, whenView: TaskWhenView): String? {
+private fun meta(t: Task, whenView: TaskWhenView, inSheet: Boolean = false): String? {
     val parts = buildList {
         if (t.scheduledAtMs != null) whenView.minute?.let { add(TaskWhenRules.timeLabel(it)) }
         t.estimateMinutes?.let { add("$it min") }
-        t.checklist.takeIf { it.isNotEmpty() }?.let { cl -> add("${cl.count { it.checked }}/${cl.size}") }
+        os.meka.core.domain.ChecklistRules.countTag(t, inSheet)?.let { add(it) }
         t.repeatMeta(LocalDate.now().toEpochDay())?.let { add("↻ $it") }
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
