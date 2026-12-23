@@ -114,6 +114,16 @@ object QueueRules {
      */
     val addRow: GoalAddRow = GoalAddRow("+ Add a link", "Paste an article or podcast link to save it for the train")
 
+    /**
+     * Walk-through 2026-12-20 A11 (g11 7: "Saved for the train: Strike dates" loose on the page under the add row): what a
+     * save said ("Saved for the train: …", "Already in your train queue", "That has no link in it…") is the add card's own
+     * last line, inside the same raised card as + Add a link, [SAID_GAP_DP] under the row's words, never a bare caption
+     * between the card and WAITING. The card's tap stays on the row alone.
+     */
+    const val SAID_IN_ADD_CARD = true
+    /** The said line sits one small step under the row's words, and the card's own bottom padding closes under it. */
+    const val SAID_GAP_DP = 4
+
     /** The sheet the row opens: the link (pasted words with a link in them work too), what happens to it, Close · Save. */
     val addSheet: GoalAddSheet = GoalAddSheet(
         title = "Add a link",

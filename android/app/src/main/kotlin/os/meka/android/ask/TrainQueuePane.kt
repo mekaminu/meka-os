@@ -155,10 +155,25 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
         item(key = "field") {
             // Walk-through week 5, A17 (the train-queue shots): no open "Paste a link" box on the page in every state; one
             // "+ Add a link" card row opens the link's sheet. Its line (saved, already there) cross-fades under the row.
-            Column(Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(2)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                GoalAddRowView(QueueRules.addRow, Modifier.testTag(QUEUE_ADD_ROW_TAG).semantics { litGold = QueueGold.ADD_ROW_IS_GOLD }, gold = QueueGold.ADD_ROW_IS_GOLD) { adding = true }
-                Crossfade(said?.line, animationSpec = MekaMotion.appear(reduced), label = "queue-line") { l ->
-                    l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = saidColor) }
+            // Walk-through 2026-12-20 A11 (g11 7): what a save said is the add card's own last line, inside the same raised
+            // card as the row (QueueRules.SAID_IN_ADD_CARD), not a loose caption between the card and WAITING. The row
+            // keeps the tap; with a line under it, its words close [SAID_GAP_DP] over the line and the card pads under it.
+            val shape = RoundedCornerShape(MekaRadius.m)
+            val saidLine = said?.line
+            Column(
+                Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(2)).fillMaxWidth().clip(shape)
+                    .lightCardEdge(shape).background(Meka.colors.surfaceRaised).testTag(QUEUE_ADD_CARD_TAG),
+            ) {
+                GoalAddRowView(
+                    QueueRules.addRow, Modifier.testTag(QUEUE_ADD_ROW_TAG).semantics { litGold = QueueGold.ADD_ROW_IS_GOLD },
+                    gold = QueueGold.ADD_ROW_IS_GOLD, inCard = true,
+                    bottomPad = if (saidLine != null && QueueRules.SAID_IN_ADD_CARD) QueueRules.SAID_GAP_DP.dp else MekaSpace.m,
+                ) { adding = true }
+                AnimatedVisibility(saidLine != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
+                    Crossfade(saidLine, animationSpec = MekaMotion.appear(reduced), label = "queue-line") { l ->
+                        Text(LoneWordGlue.kept(l.orEmpty()), style = MekaType.caption, color = saidColor,
+                            modifier = Modifier.fillMaxWidth().padding(start = MekaSpace.l, end = MekaSpace.l, bottom = MekaSpace.m).testTag(QUEUE_SAID_TAG))
+                    }
                 }
             }
         }
@@ -364,3 +379,9 @@ private fun QueueReader(core: MekaCore, id: String, onBack: () -> Unit) {
         }
     }
 }
+
+/** The tag the screen tests find the Train queue's add card by: + Add a link and, after a save, its said line. */
+const val QUEUE_ADD_CARD_TAG = "queue-add-card"
+
+/** The tag of the add card's said line ("Saved for the train: …"). */
+const val QUEUE_SAID_TAG = "queue-said"

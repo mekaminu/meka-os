@@ -1813,6 +1813,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(cards.LINES_TO_FIELDS_DP, 8)
     }
 
+    func testQueueSaidLineInAddCardReachesSwift() {
+        XCTAssertTrue(QueueRules.shared.SAID_IN_ADD_CARD)
+        XCTAssertEqual(QueueRules.shared.SAID_GAP_DP, 4)
+    }
+
     func testTomorrowHelpGapReachesSwift() {
         let rules = TomorrowPageRules.shared
         XCTAssertEqual(rules.HELP_GAP_DP, 16)

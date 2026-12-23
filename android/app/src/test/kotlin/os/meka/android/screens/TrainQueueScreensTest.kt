@@ -30,7 +30,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.QUEUE_ADD_CARD_TAG
 import os.meka.android.ask.QUEUE_ADD_ROW_TAG
+import os.meka.android.ask.QUEUE_SAID_TAG
 import os.meka.android.ask.TrainQueuePane
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.designsystem.Meka
@@ -290,6 +292,27 @@ class TrainQueueScreensTest {
      * Works by hand: paste a link and press Done on the keyboard: it is saved at the top; Done on a row moves it to
      * Done lately, Back brings it back, Remove takes it off the queue.
      */
+    /**
+     * Walk-through 2026-12-20 A11 (g11 7: "Saved for the train: Strike dates" loose under the add row): the said line is
+     * drawn inside the add card, under + Add a link's words and within the card's edges, not a bare caption on the page.
+     */
+    private fun assertSaidInAddCard(name: String, expected: String) {
+        until { compose.onAllNodes(hasTestTag(QUEUE_SAID_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        turns(1_000)
+        val said = compose.onAllNodes(hasTestTag(QUEUE_SAID_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?: fail("$name: no said line after Save")
+        val text = said.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+        if (text != LoneWordGlue.kept(expected)) fail("$name: the said line reads \"$text\", not \"$expected\"")
+        val card = compose.onAllNodes(hasTestTag(QUEUE_ADD_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val row = compose.onAllNodes(hasTestTag(QUEUE_ADD_ROW_TAG), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val line = said.boundsInRoot
+        if (!QueueRules.SAID_IN_ADD_CARD) fail("$name: the said line isn't kept in the add card")
+        if (line.top < row.bottom - 1f) fail("$name: the said line (top ${line.top}) isn't under the row (bottom ${row.bottom})")
+        if (line.left < card.left || line.right > card.right + 1f || line.bottom > card.bottom + 1f || line.top < card.top) {
+            fail("$name: the said line $line sits outside the add card $card")
+        }
+    }
+
     private fun byHand(core: MekaCore) {
         val name = "train-queue-by-hand"
         now += 60_000 // a minute after the saved article, so the pasted link is the newest
@@ -339,6 +362,7 @@ class TrainQueueScreensTest {
         until { core.queueView.value.waiting.size == 2 }
         val top = core.queueView.value.waiting.firstOrNull() ?: fail("$name: the pasted link wasn't saved")
         if (!top.url.contains("strike-2")) fail("$name: the pasted link isn't at the top (${top.url})")
+        assertSaidInAddCard(name, "Saved for the train: ${top.title}")
         // Walk-through week 6, A12: the by-hand shot is the queue the hand just added to: the saved link waits beside
         // the article it started with, and the header counts both (not the link filed under Done lately, "1 article").
         val saved = core.queueView.value

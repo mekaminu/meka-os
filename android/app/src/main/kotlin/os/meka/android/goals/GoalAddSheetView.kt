@@ -53,6 +53,7 @@ import os.meka.android.ask.litGold
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -80,17 +81,18 @@ const val GOAL_ADD_SHEET_TAG = "goal-add-sheet"
 /**
  * Goals' "+ New habit" / "+ New goal" card row (walk-through week 5, A17: no open input boxes on a page): the label in
  * the accent with what it adds under it, one tall target opening its sheet. On the page it draws the cards' edge in
- * Light (walk-through 2026-12-13, A11); [inCard], a row inside an open card, keeps none of its own.
+ * Light (walk-through 2026-12-13, A11); [inCard], a row inside an open card, keeps none of its own. [bottomPad] is the
+ * row's padding under its words: smaller when the card it sits in carries a line under it (the Train queue's said line).
  */
 @Composable
-internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enabled: Boolean = true, gold: Boolean = true, inCard: Boolean = false, onOpen: () -> Unit) {
+internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enabled: Boolean = true, gold: Boolean = true, inCard: Boolean = false, bottomPad: Dp = MekaSpace.m, onOpen: () -> Unit) {
     val haptics = rememberMekaHaptics()
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .then(if (inCard) Modifier else Modifier.lightCardEdge(RoundedCornerShape(MekaRadius.m)))
             .clickable(enabled = enabled, role = Role.Button) { haptics.light(); onOpen() }
             .semantics { contentDescription = GoalAddRules.rowSpoken(row) }
-            .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
+            .minTouch().padding(start = MekaSpace.l, end = MekaSpace.l, top = MekaSpace.m, bottom = bottomPad),
     ) {
         // A row that can't open yet (Watch with no server) is dimmed, not lit gold.
         // Walk-through 2026-12-06 A15: on a page whose one gold is another button the label reads in the strong ink.

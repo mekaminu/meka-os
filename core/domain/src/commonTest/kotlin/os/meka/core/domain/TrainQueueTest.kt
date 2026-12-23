@@ -56,6 +56,13 @@ class TrainQueueTest {
     }
 
     @Test
+    fun whatASaveSaysIsTheAddCardsOwnLine() {
+        // Walk-through 2026-12-20 A11 (g11 7): "Saved for the train: …" sits inside the add card, a small step under the row.
+        assertTrue(QueueRules.SAID_IN_ADD_CARD)
+        assertEquals(4, QueueRules.SAID_GAP_DP)
+    }
+
+    @Test
     fun aLinkIsKeptOnceAndDoneOrRemovedOnBothApps() {
         assertEquals(QueueAdded(QueueRules.NO_LINK, true), qFold.add("just words", null))
         val a = qFold.add("Rail fares to rise https://www.bbc.co.uk/news/uk-123", null)

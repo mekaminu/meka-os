@@ -35,15 +35,25 @@ struct TrainQueueSheet: View {
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
                 .staggeredAppear(1)
             // Walk-through week 5, A17: no open link box on the page; "+ Add a link" is a row opening the link's sheet.
-            GoalAddRowButton(row: QueueRules.shared.addRow, palette: palette, gold: QueueGold.shared.ADD_ROW_IS_GOLD) { adding = true }
-                .staggeredAppear(2)
-            if let said {
-                Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)
-                    .foregroundStyle(!said.refused ? palette.textSecondary : QueueGold.shared.REFUSED_IS_GOLD ? palette.accent : palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
+            // Walk-through 2026-12-20 A11 (g11 7): what a save said is the add card's own last line, inside the same raised
+            // card as the row (QueueRules.SAID_IN_ADD_CARD), not a loose caption between the card and Waiting.
+            VStack(alignment: .leading, spacing: 0) {
+                GoalAddRowButton(row: QueueRules.shared.addRow, palette: palette, gold: QueueGold.shared.ADD_ROW_IS_GOLD, inCard: true,
+                                 bottomPadding: said != nil && QueueRules.shared.SAID_IN_ADD_CARD ? CGFloat(QueueRules.shared.SAID_GAP_DP) : MekaSpace.m) { adding = true }
+                if let said {
+                    Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)
+                        .foregroundStyle(!said.refused ? palette.textSecondary : QueueGold.shared.REFUSED_IS_GOLD ? palette.accent : palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, MekaSpace.l).padding(.bottom, MekaSpace.m)
+                        .contentTransition(.opacity)
+                        .transition(.opacity)
+                }
             }
+            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .overlay { Color.clear.lightCardEdge(palette) }
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
+            .staggeredAppear(2)
             ScrollView {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     if !v.waiting.isEmpty { label("Waiting") }

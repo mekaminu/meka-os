@@ -958,6 +958,8 @@ struct GoalAddRowButton: View {
     var gold: Bool = true
     /// On the page the row draws the cards' edge in Light (walk-through 2026-12-13, A11); inside an open card, none.
     var inCard: Bool = false
+    /// The padding under the row's words: smaller when its card carries a line under it (the Train queue's said line).
+    var bottomPadding: CGFloat = MekaSpace.m
     let open: () -> Void
 
     var body: some View {
@@ -969,7 +971,7 @@ struct GoalAddRowButton: View {
                 Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.m)
+            .padding(.horizontal, MekaSpace.l).padding(.top, MekaSpace.m).padding(.bottom, bottomPadding)
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
             .overlay { if !inCard { Color.clear.lightCardEdge(palette) } }
             .contentShape(Rectangle())
