@@ -329,6 +329,28 @@ class ShutdownScreensTest {
         if (seen == 0) fail("$name: none of Shut down's sections were on screen to check")
     }
 
+    /**
+     * Found and fixing week 9, A10 (g10 13): one task left from today stood in a 48 dp row for its Move ›, leaving about
+     * 42 dp of band under its one-line title. The card now ends [ShutdownRules.LEFT_FOOT_GAP_DP] under the title, about
+     * the gap from the card's label down to it.
+     */
+    private fun assertNoBandUnderLeft(name: String, title: String) {
+        if (!ShutdownRules.MOVE_TAP_BLEEDS) fail("$name: Move › takes a 48 dp row again")
+        val t = textNodes(title).firstOrNull()?.boundsInRoot ?: fail("$name: \"$title\" isn't on screen")
+        val label = textNodes("LEFT FROM TODAY").firstOrNull()?.boundsInRoot ?: fail("$name: no Left from today label")
+        val card = compose.onAllNodes(hasTestTag(SHUTDOWN_SECTION_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.firstOrNull { it.top <= t.top && it.bottom >= t.bottom }
+            ?: fail("$name: \"$title\" isn't in a card")
+        val under = dp(card.bottom - t.bottom)
+        val over = dp(t.top - label.bottom)
+        if (under > ShutdownRules.LEFT_FOOT_GAP_DP + 4)
+            fail("$name: ${under.toInt()} dp of band under \"$title\" to its card's edge (want about ${ShutdownRules.LEFT_FOOT_GAP_DP})")
+        if (under - over > 8f) fail("$name: ${under.toInt()} dp under \"$title\" but ${over.toInt()} dp over it")
+        val move = compose.onAllNodes(hasTestTag(SHUTDOWN_MOVE_TAG)).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no Move › on the row")
+        if (dp(move.size.height.toFloat()) < 47.5f) fail("$name: Move › takes ${dp(move.size.height.toFloat()).toInt()} dp to tap, not 48")
+    }
+
     /** Found and fixing week 8, A13: each of [words] sits inside the card tagged [card], never loose on the page. */
     private fun assertInside(name: String, card: String, words: List<String>) {
         val cards = compose.onAllNodes(hasTestTag(card), useUnmergedTree = true).fetchSemanticsNodes()
@@ -408,6 +430,7 @@ class ShutdownScreensTest {
                 if (v.left.map { it.task.title } != listOf("Fix the gate latch")) fail("$name: left is ${v.left.map { it.task.title }}")
                 ScreenShots.assertShows(compose, name, "Book the MOT")
                 ScreenShots.assertShows(compose, name, "Fix the gate latch")
+                assertNoBandUnderLeft(name, "Fix the gate latch")
             }
             Fill.MANY -> {
                 if (v.done.size != 7 || v.doneMore != "See all 7") fail("$name: ${v.done.size} done with \"${v.doneMore}\" (seven done)")

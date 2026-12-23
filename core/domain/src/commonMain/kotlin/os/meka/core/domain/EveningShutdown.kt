@@ -195,6 +195,19 @@ object ShutdownRules {
     /** Close, See all, Undo, Resume, Use 06:30, Allow on time and the set wake time: the page's ink, never gold (A15). */
     const val LINK_IS_GOLD = false
 
+    /**
+     * Walk-through 2026-12-20 A10 (g10 13): on the Fold, a task left from today stood in a 48 dp row for its Move ›,
+     * so under a one-line title sat the rest of that row, the row's 8 dp foot and the card's 16 dp: about 42 dp of band
+     * under the one row (~100 px on the cover), twice the gap over it. Move › now keeps only its words' height in the
+     * row, level with the title, and its whole 48 dp tap bleeds over and under it, so the title's last line sits about
+     * [LEFT_FOOT_GAP_DP] from the card's edge, near the gap from the card's label to the first title. The Mac's Move
+     * menu has no 48 pt row and is unchanged.
+     */
+    const val MOVE_TAP_BLEEDS = true
+
+    /** The Fold's gap under a one-line left task's title to the Left from today card's edge (the row's foot and the card's). */
+    const val LEFT_FOOT_GAP_DP = 24
+
     /** Whether the control labelled [label] is drawn in gold in any way (fill, outline or words): only Shut down. */
     fun goldInk(label: String, doneToday: Boolean): Boolean = gold(label, doneToday)
 

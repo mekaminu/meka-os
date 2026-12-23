@@ -325,12 +325,18 @@ private fun LeftRow(
             item.line?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = if (item.overdue) Meka.colors.critical else Meka.colors.textSecondary) }
         }
         Spacer(Modifier.width(MekaSpace.xs))
+        // Found and fixing week 9, A10 (g10 13): Move › stood in a 48 dp row, leaving a ~42 dp band under a one-line
+        // title. It keeps its words' height, level with the title (the same 8 dp over it), and its 48 dp tap bleeds
+        // over and under it (ShutdownRules.MOVE_TAP_BLEEDS), so the card ends just under its last task.
+        val bleeds = ShutdownRules.MOVE_TAP_BLEEDS
         Row(
-            Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+            Modifier.then(if (bleeds) Modifier.padding(top = MekaSpace.xs).minTouchInPlace() else Modifier)
+                .clip(RoundedCornerShape(MekaRadius.pill))
                 .clickable(role = Role.Button) { choosing = true }
                 .semantics(mergeDescendants = true) { contentDescription = ShutdownMoveChoiceRules.spoken(item) }
-                .minTouch().padding(horizontal = MekaSpace.xs)
-                .testTag(SHUTDOWN_MOVE_TAG),
+                .testTag(SHUTDOWN_MOVE_TAG)
+                .then(if (bleeds) Modifier.wrapContentHeight() else Modifier.minTouch())
+                .padding(horizontal = MekaSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
