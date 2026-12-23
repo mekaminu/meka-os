@@ -92,6 +92,30 @@ object MealsPageRules {
     private fun shopRow(view: MealPlanView): PageRow =
         PageRow(KEY_SHOP, view.shoppingLabel ?: NOTHING_TO_ADD, view.shoppingLine, "", view.shoppingLabel != null)
 
+    /** How many ingredients Shopping's sheet names before "and n more". */
+    const val SHEET_NAMES = 12
+
+    /**
+     * Week 9, A9 (g20 6): Shopping's sheet no longer repeats its row. The row already says "Add 9 ingredients to
+     * shopping" over "3 are already on the list"; the sheet keeps the button and names what it adds ("Mince, beans,
+     * rice"), or, with nothing to add, what is already on the list ("On the list: mince, beans, rice"). After an add,
+     * the add's own line ([shoppedLine]) takes its place. Only a week whose dinners have no ingredients falls back to the
+     * row's hint.
+     */
+    fun shopSheetLine(view: MealPlanView, shoppedLine: String?): String = shoppedLine ?: when {
+        view.toAdd.isNotEmpty() -> names(view.toAdd).replaceFirstChar { it.uppercaseChar() }
+        view.onList.isNotEmpty() -> "$ON_LIST ${names(view.onList).replaceFirstChar { it.lowercaseChar() }}"
+        else -> view.shoppingLine
+    }
+
+    const val ON_LIST = "On the list:"
+
+    private fun names(list: List<String>): String {
+        val shown = list.take(SHEET_NAMES).joinToString(", ")
+        val more = list.size - SHEET_NAMES
+        return if (more > 0) "$shown and $more more" else shown
+    }
+
     /** Every row of the card [cardKey] (See all), not only the first five. */
     fun allRows(view: MealPlanView, cardKey: String): List<PageRow> = when (cardKey) {
         WEEK -> if (view.favourites.isEmpty()) emptyList() else view.week.mapIndexed { i, r -> dayRow(r, i == 0) }

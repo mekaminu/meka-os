@@ -187,7 +187,8 @@ struct MealsSheet: View {
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(ink(gold.SHOP_IS_GOLD), in: Capsule())
                 }
-                let line = model.mealsShoppedLine ?? v.shoppingLine
+                // Week 9, A9 (g20 6): the ingredients by name (or the add's line), not the row's line again.
+                let line = rules.shopSheetLine(view: v, shoppedLine: model.mealsShoppedLine)
                 Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)

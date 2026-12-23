@@ -87,6 +87,25 @@ class MealsPageTest {
     }
 
     @Test
+    fun shoppingsSheetNamesTheIngredientsInsteadOfRepeatingItsRow() {
+        // Week 9, A9 (g20 6): the row says the count and what's on the list; the sheet names what the button adds.
+        val v = view(toBuy = setOf(ShoppingRules.key("rice")))
+        val row = MealsPageRules.page(v).cards.first { it.key == MealsPageRules.SHOPPING }.rows.single()
+        val sheet = MealsPageRules.shopSheetLine(v, null)
+        assertEquals("Mince, kidney beans, chicken, potatoes", sheet)
+        assertTrue(sheet != row.line && sheet != row.name)
+        // Nothing to add: the sheet says which ones are on the list, not "All 5 … are on the shopping list" again.
+        val done = view(toBuy = listOf("mince", "kidney beans", "rice", "chicken", "potatoes").map(ShoppingRules::key).toSet())
+        assertEquals("On the list: mince, kidney beans, rice, chicken, potatoes", MealsPageRules.shopSheetLine(done, null))
+        // After an add, the add's own line.
+        assertEquals("Added 4 to shopping", MealsPageRules.shopSheetLine(v, "Added 4 to shopping"))
+        // A long week names twelve, then how many more.
+        val many = Meal("m3", "Big", (1..15).map { "thing $it" }, ShoppingRules.OWNER, 3L)
+        val long = MealRules.view(listOf(many), mapOf(sat to "m3"), sat, emptySet())
+        assertTrue(MealsPageRules.shopSheetLine(long, null).endsWith("thing 12 and 3 more"))
+    }
+
+    @Test
     fun anEmptyPageSaysItOnceWithNoTilesOrCards() {
         // Walk-through 2026-11-22 A15: the blank page said it four ways (its summary, three "None" tiles, This week's
         // and Favourites' lines naming "+ Add"); now only the header's one line and its button.

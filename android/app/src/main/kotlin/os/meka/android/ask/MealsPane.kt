@@ -230,7 +230,8 @@ fun MealsPane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
                 isShop -> ShoppingSheet(
-                    v.shoppingLabel, shopped?.line ?: v.shoppingLine,
+                    // Week 9, A9 (g20 6): the sheet names the ingredients; the row's own line isn't said again.
+                    v.shoppingLabel, MealsPageRules.shopSheetLine(v, shopped?.line),
                     canUndo = shopped?.let { it.added.isNotEmpty() || it.revived.isNotEmpty() } == true,
                     onAdd = {
                         haptics.light()
@@ -291,7 +292,7 @@ private fun mealsInk(gold: Boolean): Color = if (gold) Meka.colors.accent else M
 @Composable
 private fun mealsWarning(): Color = if (MealsGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
 
-/** Shopping's sheet: the gold "Add n ingredients to shopping" (when there's anything to add), its line and Undo. */
+/** Shopping's sheet: the gold "Add n ingredients to shopping" (when there's anything to add), the ingredients by name (or the add's line) and Undo. */
 @Composable
 private fun ShoppingSheet(label: String?, line: String, canUndo: Boolean, onAdd: () -> Unit, onUndo: () -> Unit) {
     val reduced = Meka.reducedMotion

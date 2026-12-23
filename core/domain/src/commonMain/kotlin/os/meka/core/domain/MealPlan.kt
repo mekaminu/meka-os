@@ -74,6 +74,8 @@ data class MealPlanView(
     val shoppingLabel: String?,
     /** Under the button: "3 are already on the list", "All 6 ingredients are on the shopping list", or a hint. */
     val shoppingLine: String,
+    /** The week's ingredients already to buy on the shopping list, by name (Shopping's sheet names them, week 9 A9). */
+    val onList: List<String> = emptyList(),
 ) {
     val plannedCount: Int get() = week.count { it.mealId != null }
 
@@ -269,7 +271,8 @@ object MealRules {
             already == 1 -> "1 is already on the list"
             else -> "$already are already on the list"
         }
-        return MealPlanView(week, favourites, summary, toAdd, label, line)
+        val onList = wanted.filter { ShoppingRules.key(it) in toBuyKeys }
+        return MealPlanView(week, favourites, summary, toAdd, label, line, onList)
     }
 
     /** "Added 9 to shopping", "Added 9 to shopping · 3 were already on it". */

@@ -533,6 +533,11 @@ class LifePlacesScreensTest {
         val before = core.listsView.value.shopping.toBuy.size
         tap(p, name, "Shopping", hasText(label) and !sheet)
         until { shows(hasText(label) and sheet) }
+        // Week 9, A9 (g20 6): the sheet names the ingredients and doesn't say the row's line again.
+        val rowLine = core.mealsView.value.shoppingLine
+        if (shows(hasText(rowLine) and sheet)) fail("$name: Shopping's sheet says \"$rowLine\" again, as its row does")
+        val firstIngredient = core.mealsView.value.toAdd.first()
+        if (!shows(hasText(firstIngredient, substring = true, ignoreCase = true) and sheet)) fail("$name: Shopping's sheet doesn't name $firstIngredient")
         tap(p, name, label, hasText(label) and sheet)
         until { core.listsView.value.shopping.toBuy.size > before }
         if (core.listsView.value.shopping.toBuy.size <= before) fail("$name: \"$label\" added nothing to shopping")
