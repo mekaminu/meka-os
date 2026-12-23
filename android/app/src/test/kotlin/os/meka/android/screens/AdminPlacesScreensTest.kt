@@ -556,7 +556,7 @@ class AdminPlacesScreensTest {
         if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"")
         // Found and fixing, week 9, A11 (g19 9): the chores, the week's sum and Paid sit in one raised card; the field
         // that adds a chore is under it, not in it.
-        // Measured by bounds, as Review's section cards are (an ancestor match missed the merged dots).
+        // Measured by bounds, as Review's section cards are.
         val cards = compose.onAllNodes(hasTestTag(KIDS_CHORES_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         if (cards.size != 1) fail("$name: Sam's chores aren't in one card (${cards.size})")
         val card = cards.single().boundsInRoot
@@ -564,7 +564,9 @@ class AdminPlacesScreensTest {
             val b = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("$name: no $what")
             if (b.left < card.left - 1 || b.right > card.right + 1 || b.top < card.top - 1 || b.bottom > card.bottom + 1) fail("$name: $what sits outside the chores card ($b, card $card)")
         }
-        within("chore dot", hasContentDescription("${chore.title}, ${today.spoken}"))
+        // The ticked dot is said anew ("…, done"), so it is read again from the core.
+        val ticked = core.kidsView.value.kids.first { it.name == "Sam" }.money.chores.first().days.first { it.today }
+        within("chore dot", hasContentDescription("${chore.title}, ${ticked.spoken}"))
         within("Paid", hasContentDescription("$pay to Sam for this week"))
         val field = compose.onAllNodes(hasContentDescription(KidChoreRules.CHORE_HINT), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             ?: fail("$name: no add-a-chore field")
