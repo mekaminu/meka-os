@@ -47,20 +47,24 @@ class OneVoiceTest {
     }
 
     @Test
-    fun theObisVoiceTagFollowsHisPick() {
-        // Week 9 A2 (g15 1): "Obi's voice" stayed on Charon with Orus chosen.
+    fun obisVoiceIsSaidOnceByThePagesTitle() {
+        // Week 9 A2 (g15 1) made the "Obi's voice" tag follow his pick; week 9 A9 (g15 1): the page said it three times
+        // (its title, the heading "Obi's voice · Google" and the lit row's tag). Only the title says it now: the heading
+        // names where the voices come from and the chosen row is its lit dot.
+        assertEquals("Obi's voice", VoicePickerRules.TITLE)
+        assertEquals("Google", OneVoiceRules.GROUP)
+        for (chosen in listOf(null, MekaVoiceRules.DEVICE)) for (voice in listOf("Orus", "Charon")) {
+            val v = OneVoiceRules.view(voice, chosen = chosen, state = SpeechRules.ON, usageLine = null, mac = false)
+            assertTrue(v.choices.none { it.detail.contains("Obi") || (it.group ?: "").contains("Obi") }, "$voice/$chosen: ${v.choices}")
+        }
         val orus = OneVoiceRules.view("Orus", chosen = null, state = SpeechRules.ON, usageLine = null, mac = false)
-        assertEquals(listOf("Orus"), orus.choices.filter { it.detail.endsWith("· Obi's voice") }.map { it.id })
-        assertEquals("Firm · Obi's voice", orus.choices.single { it.id == "Orus" }.detail)
+        assertEquals(listOf("Orus"), orus.choices.filter { it.selected }.map { it.id })
+        assertEquals("Firm", orus.choices.single { it.id == "Orus" }.detail)
         assertEquals("Informative", orus.choices.single { it.id == "Charon" }.detail)
-        val charon = OneVoiceRules.view("Charon", chosen = null, state = SpeechRules.ON, usageLine = null, mac = false)
-        assertEquals("Informative · Obi's voice", charon.choices.single { it.id == "Charon" }.detail)
-        // The phone's own voice chosen: no Google row claims to be Obi's.
-        val device = OneVoiceRules.view("Orus", chosen = MekaVoiceRules.DEVICE, state = SpeechRules.ON, usageLine = null, mac = false)
-        assertTrue(device.choices.none { it.detail.contains("Obi's voice") })
         // Live's own rows follow the same rule.
         val live = LiveTalkRules.view(on = true, voice = "Orus", meterKnown = true, configured = true, level = "ok", spentPence = 0, capPence = 500)
-        assertEquals(listOf("Orus"), live.voices.filter { it.detail.contains("Obi's voice") }.map { it.name })
+        assertTrue(live.voices.none { it.detail.contains("Obi") })
+        assertEquals(listOf("Orus"), live.voices.filter { it.selected }.map { it.name })
     }
 
     @Test

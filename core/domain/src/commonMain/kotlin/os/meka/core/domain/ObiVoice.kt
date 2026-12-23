@@ -47,7 +47,11 @@ object OneVoiceRules {
         if (chosen == MekaVoiceRules.DEVICE) MekaVoiceRules.DEVICE else LiveTalkRules.voice(voice)
 
     const val INTRO = VoicePickerRules.INTRO
-    const val GROUP = "Obi's voice · Google"
+    /**
+     * The heading over Obi's voices: where they come from, as "On this phone" names the other group. Week 9 A9 (g15 1):
+     * it read "Obi's voice · Google" under the page's own title "Obi's voice".
+     */
+    const val GROUP = "Google"
 
     /**
      * Settings → Voice as one choice (slice 2): Obi's voices (Live's list, Obi's first) with [voice] lit, then the
@@ -67,7 +71,7 @@ object OneVoiceRules {
         val reachable = connected && state == SpeechRules.ON
         val rows = LiveTalkRules.VOICES.map {
             val on = !device && it.name == lit
-            VoiceChoice(it.name, it.name, LiveTalkRules.detail(it, on), selected = on, sample = reachable, group = GROUP)
+            VoiceChoice(it.name, it.name, LiveTalkRules.detail(it), selected = on, sample = reachable, group = GROUP)
         } + VoiceChoice(
             MekaVoiceRules.DEVICE, VoicePickerRules.deviceLabel(mac), VoicePickerRules.DEVICE_DETAIL, selected = device,
             group = if (mac) "On this Mac" else "On this phone",

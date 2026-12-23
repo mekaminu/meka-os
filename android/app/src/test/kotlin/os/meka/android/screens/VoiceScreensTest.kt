@@ -284,14 +284,16 @@ class VoiceScreensTest {
                 if (v.choices.any { it.sample && it.id != os.meka.core.domain.MekaVoiceRules.DEVICE }) fail("$name: a server voice offers a sample while not connected")
             }
             Fill.ONE -> {
-                if (!onScreen("Informative · Obi's voice")) fail("$name: Obi's own voice isn't marked")
+                // Week 9 A9 (g15 1): the chosen row is its lit dot; "Obi's voice" is the title's alone.
+                if (onScreen("· Obi's voice")) fail("$name: a voice row says \"Obi's voice\" again under the page's title")
                 if (v.choices.single { it.selected }.id != "Charon") fail("$name: Charon isn't lit as Obi's voice")
                 if (!onScreen(ServerSpeedRules.EMPTY)) fail("$name: the server's speed doesn't say it has nothing yet")
             }
             Fill.MANY -> {
                 if (!onScreen(os.meka.core.domain.OneVoiceRules.GROUP.uppercase())) fail("$name: Obi's voices have no heading")
-                // Week 9 A2 (g15 1): the tag follows the pick, never left on Charon with Orus chosen.
-                if (!onScreen("Firm · Obi's voice") || onScreen("Informative · Obi's voice")) fail("$name: \"Obi's voice\" isn't on the voice he picked")
+                // Week 9 A9 (g15 1): the page says "Obi's voice" once, by its title: not in the heading, not on a row.
+                if (onScreen("OBI'S VOICE · ") || onScreen("· Obi's voice")) fail("$name: \"Obi's voice\" is said again under the page's title")
+                if (v.choices.single { it.selected }.id != "Orus") fail("$name: Orus isn't lit as the voice he picked")
                 if (onScreen(LiveTalkRules.VOICE_TITLE.uppercase())) fail("$name: Live still shows a voice list of its own")
                 if (!onScreen("+2 more")) fail("$name: the phone's voices past six aren't folded")
                 if (!onScreen("Speed · 1.1× faster")) fail("$name: the speed line doesn't read the setting")
