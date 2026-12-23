@@ -347,7 +347,9 @@ object ShutdownRules {
      * Walk-through 2026-12-01 A17 (g3b 11): Shut down's tomorrow card lists tomorrow's rows under its facts, so "Starts at
      * 07:00 · Gym before work" sat right above the row "07:00 Gym before work". Shut down's facts leave the first thing out
      * when it is one of the rows the card lists; the rest (work, the train, weather, school, bills, study) are as [facts].
-     * The Tomorrow sheet keeps it: there the rows are a separate list of things to tick or move.
+     * Walk-through 2026-12-20 A9 (g10 8): the Tomorrow sheet kept it, so "Starts at 07:00 · Gym before work" sat above the
+     * sheet's own "07:00 Gym before work" row; the sheet uses these facts too. A row carries its own clash mark, so
+     * nothing about a first thing inside work hours is lost.
      */
     fun shutdownFacts(p: TomorrowPreview): List<TomorrowFact> {
         val all = facts(p)

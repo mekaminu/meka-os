@@ -283,8 +283,8 @@ class TomorrowScreensTest {
             .fetchSemanticsNodes()
         // Week 6, A20 (g3b 12): each fact is laid at its dots, so it is compared as plain words.
         val factTexts = facts.map { n -> DotBreak.plain(n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "") }
-        assertEquals(ShutdownRules.facts(core.shutdownView.value.tomorrow).map { it.text }, factTexts, "$name: the card's facts")
-        assertTrue(factTexts.size >= 3 && factTexts.none { it.contains("tomorrow", ignoreCase = true) }, "$name: $factTexts")
+        assertEquals(ShutdownRules.shutdownFacts(core.shutdownView.value.tomorrow).map { it.text }, factTexts, "$name: the card's facts")
+        assertTrue(factTexts.size >= 2 && factTexts.none { it.contains("tomorrow", ignoreCase = true) }, "$name: $factTexts")
         val factCard = compose.onNodeWithTag("tomorrow-facts", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         facts.forEach { assertTrue(it.boundsInRoot.top >= factCard.top && it.boundsInRoot.bottom <= factCard.bottom + 0.5f, "$name: a fact sits outside the card") }
         val counts = compose.onAllNodes(hasText(LoneWordGlue.kept("1 event · 2 tasks")), useUnmergedTree = true).fetchSemanticsNodes()
@@ -294,10 +294,14 @@ class TomorrowScreensTest {
             "$name: the counts aren't on the date's row")
         assertTrue(counts[0].boundsInRoot.bottom <= factCard.top, "$name: the counts sit inside the card")
         // Walk-through 2026-11-15 A16: under the "Tomorrow" title the header says the day, the first time and the counts
-        // once each: "THU 22 OCT", "Starts at 07:00 · Gym before work", "1 event · 2 tasks" (no "first at 07:00" again).
+        // once each: "THU 22 OCT", the first thing, "1 event · 2 tasks" (no "first at 07:00" again).
         assertTrue(shows("THU 22 OCT") && !shows("TOMORROW · THU 22 OCT"), "$name: the date is said with Tomorrow again")
-        assertTrue(showsLine("Starts at 07:00 · Gym before work") && !shows("Tomorrow starts at"),
-            "$name: the first line says Tomorrow again")
+        // Walk-through 2026-12-20 A9 (g10 8): the gym is said once, by its own 07:00 row; the facts card no longer leads
+        // with "Starts at 07:00 · Gym before work" above it.
+        assertTrue(!shows("Starts at 07:00") && !shows("Tomorrow starts at"), "$name: the card says the first thing above its row")
+        val gyms = compose.onAllNodes(hasText(ShotLife.GYM, substring = true) or ScreenShots.plainText(ShotLife.GYM, substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().filter { n -> n.config.getOrNull(SemanticsProperties.Text)?.isNotEmpty() == true }
+        assertEquals(1, gyms.size, "$name: the gym is said ${gyms.size} times")
         assertTrue(shows(LoneWordGlue.kept("1 event · 2 tasks")) && !shows("first at 07:00"), "$name: the counts say the first time again")
         // Week 8, A13: every event and task is a card, as wide as the facts card, its words starting level with the facts'.
         ScreenShots.assertInCard(compose, name, TOMORROW_ROW_CARD_TAG, titles)

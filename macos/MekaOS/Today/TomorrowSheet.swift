@@ -111,7 +111,8 @@ struct TomorrowSheet: View {
                             }
                         }
                         .staggeredAppear(1)
-                        TomorrowFactsCard(facts: ShutdownRules.shared.facts(p: p), palette: palette)
+                        // Walk-through 2026-12-20 A9 (g10 8): the first thing is one of the rows below, so the card doesn't say it again.
+                        TomorrowFactsCard(facts: ShutdownRules.shared.shutdownFacts(p: p), palette: palette)
                             .padding(.bottom, MekaSpace.xs)
                             .staggeredAppear(1)
                         if let said = model.tomorrowSaid {

@@ -246,7 +246,7 @@ private fun Modifier.tomorrowRowCard(): Modifier {
 /**
  * Walk-through 2026-11-22 A15: the sheet's header under its "Tomorrow" title. The date and the counts share one label row
  * ("THU 22 OCT" · "1 event · 2 tasks"), and the rest of the day is one card of facts in one style
- * ([ShutdownRules.facts]): the first thing, work, the first train, weather, school, bills, study; lit ones in amber.
+ * ([ShutdownRules.shutdownFacts]): the first thing (when it isn't one of the rows below), work, the first train, weather, school, bills, study; lit ones in amber.
  * It was four sentence lines in four sizes and greys with no card, and said "Due tomorrow" under the title.
  */
 @Composable
@@ -254,7 +254,8 @@ private fun TomorrowSheetHeader(v: ShutdownView, modifier: Modifier) {
     val p = v.tomorrow
     val reduced = Meka.reducedMotion
     val h = ShutdownRules.heading(p, titled = true)
-    val facts = ShutdownRules.facts(p)
+    // Walk-through 2026-12-20 A9 (g10 8): the first thing is one of the rows below, so the card doesn't say it again.
+    val facts = ShutdownRules.shutdownFacts(p)
     Column(modifier.fillMaxWidth().padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(h.label, Modifier.weight(1f))
