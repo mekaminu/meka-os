@@ -321,17 +321,29 @@ struct RoutinesSheet: View {
             }
             if d.showsLastTime { // walk-through 2026-12-20 A9: never run, the LAST RUN tile's "Not yet" says it once
                 label(RoutineRules.shared.LAST_TIME).padding(.top, MekaSpace.m).accessibilityAddTraits(.isHeader)
-                Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(d.lastSteps.enumerated()), id: \.offset) { _, l in
-                HStack(spacing: MekaSpace.xs) {
-                    Text(LoneWordGlue.shared.kept(line: l.title)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    Spacer(minLength: 0)
-                    Text(l.outcomeLabel).font(MekaType.caption)
-                        .foregroundStyle(l.quiet ? palette.textTertiary : palette.textPrimary)
+            // Walk-through 2026-12-20 A11 (g15 4): LAST TIME's line and what each step came to are one raised card
+            // (RoutinesPageRules.LAST_TIME_IN_CARD), not loose lines on the sheet.
+            if RoutinesPageRules.shared.lastCardShows(d: d) {
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                    if d.showsLastTime {
+                        Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(Array(d.lastSteps.enumerated()), id: \.offset) { _, l in
+                        HStack(spacing: MekaSpace.xs) {
+                            Text(LoneWordGlue.shared.kept(line: l.title)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            Spacer(minLength: 0)
+                            Text(l.outcomeLabel).font(MekaType.caption)
+                                .foregroundStyle(l.quiet ? palette.textTertiary : palette.textPrimary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
-                .accessibilityElement(children: .combine)
+                .padding(CGFloat(RoutinesPageRules.shared.LAST_CARD_PAD_DP))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .overlay(lightEdge(MekaRadius.m).allowsHitTesting(false))
             }
             HStack {
                 Spacer()
@@ -425,7 +437,7 @@ struct RoutinesSheet: View {
         return HStack(alignment: .center, spacing: MekaSpace.xs) {
             Text(st.number).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .frame(width: 28, height: 28)
-                .background(palette.surfaceRaised, in: Circle())
+                .background(palette.surface, in: Circle())
             VStack(alignment: .leading, spacing: 0) {
                 Text(LoneWordGlue.shared.kept(line: st.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(st.place).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -436,7 +448,7 @@ struct RoutinesSheet: View {
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.caption).foregroundStyle(ink)
                     .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                    .background(palette.surfaceRaised, in: Capsule())
+                    .background(palette.surface, in: Capsule())
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: st.badge)
                     .accessibilityLabel(st.spoken)
@@ -444,6 +456,10 @@ struct RoutinesSheet: View {
                 Text(st.badge).font(MekaType.caption).foregroundStyle(ink).accessibilityLabel(st.spoken)
             }
         }
+        // Walk-through 2026-12-20 A11 (g15 4): each step is its own raised card, as New routine's draft steps.
+        .padding(.horizontal, CGFloat(RoutinesPageRules.shared.STEP_CARD_PAD_DP)).padding(.vertical, MekaSpace.xs)
+        .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+        .overlay(lightEdge(MekaRadius.m).allowsHitTesting(false))
     }
 
     /// The day tile's one width (walk-through 2026-11-08 A12): every tile this wide, so the routines' and the starters'

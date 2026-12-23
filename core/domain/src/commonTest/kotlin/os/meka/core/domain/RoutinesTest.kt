@@ -202,6 +202,25 @@ class RoutinesTest {
         assertEquals("Tonight", r.view().detail(study)!!.next)
     }
 
+    @Test
+    fun aRoutinesPageKeepsItsStepsAndLastTimeInCards() {
+        // Walk-through 2026-12-20 A11 (g15 4): the page's steps are cards, as New routine's, and LAST TIME is one card.
+        assertTrue(RoutinesPageRules.STEPS_IN_CARDS)
+        assertTrue(RoutinesPageRules.LAST_TIME_IN_CARD)
+        assertEquals(16, RoutinesPageRules.STEP_CARD_PAD_DP)
+        assertEquals(16, RoutinesPageRules.LAST_CARD_PAD_DP)
+        val r = routines(fold)
+        val id = r.addStarter("sunday-reset")!!.id!!
+        // Never run: no LAST TIME card (the tile's "Not yet" says it); a run going: its card holds "First run…".
+        assertFalse(RoutinesPageRules.lastCardShows(r.view().detail(id)!!))
+        assertTrue(r.runNow(id))
+        assertTrue(RoutinesPageRules.lastCardShows(r.view().detail(id)!!))
+        repeat(4) { r.carryOn(id) }
+        val done = r.view().detail(id)!!
+        assertTrue(done.lastSteps.isNotEmpty())
+        assertTrue(RoutinesPageRules.lastCardShows(done))
+    }
+
     // ---- Slice 3: running a routine by hand ----
 
     @Test

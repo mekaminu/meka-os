@@ -16,6 +16,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasText
+import os.meka.core.domain.RoutinesPageRules
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -218,6 +220,40 @@ class RoutinesScreensTest {
     }
 
     /** By hand: Add a starter, pause it with its switch and switch it back on, then Remove it from its page. */
+    /**
+     * Walk-through 2026-12-20 A11 (g15 4: the page's steps loose beside New routine's cards): every step is its own card,
+     * its number ring a card's padding in from the card's edge (it sat on the page's edge), the cards apart.
+     */
+    private fun assertStepsInCards(name: String) {
+        if (!RoutinesPageRules.STEPS_IN_CARDS) fail("$name: the steps aren't kept in cards")
+        val cards = compose.onAllNodes(hasTestTag("routine-step"), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val rings = compose.onAllNodes(hasTestTag(os.meka.android.ask.ROUTINE_STEP_RING_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        if (cards.isEmpty() || cards.size != rings.size) fail("$name: ${cards.size} step cards, ${rings.size} rings")
+        val pad = RoutinesPageRules.STEP_CARD_PAD_DP * compose.density.density
+        cards.zip(rings).forEachIndexed { i, (card, ring) ->
+            val inset = ring.left - card.left
+            if (inset < pad - compose.density.density || inset > pad + compose.density.density) {
+                fail("$name: step ${i + 1}'s ring sits ${(inset / compose.density.density).toInt()} dp in from its card, not ${RoutinesPageRules.STEP_CARD_PAD_DP}")
+            }
+            if (ring.top < card.top || ring.bottom > card.bottom + 1f) fail("$name: step ${i + 1}'s ring $ring isn't inside its card $card")
+        }
+        cards.zipWithNext().forEach { (a, b) -> if (b.top < a.bottom + compose.density.density) fail("$name: step cards $a and $b touch") }
+    }
+
+    /** A11 (g15 4): LAST TIME's line and every step's outcome sit inside its one card's padded inside. */
+    private fun assertLastTimeInCard(name: String, words: List<String>) {
+        if (!RoutinesPageRules.LAST_TIME_IN_CARD) fail("$name: LAST TIME isn't kept in a card")
+        val inside = compose.onAllNodes(hasTestTag(os.meka.android.ask.ROUTINE_LAST_INSIDE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .singleOrNull()?.boundsInRoot ?: fail("$name: no LAST TIME card")
+        for (w in words) {
+            val node = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(w), substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes().lastOrNull() ?: fail("$name: \"$w\" isn't on screen")
+            val b = node.boundsInRoot
+            if (b.left < inside.left - 1f || b.right > inside.right + 1f || b.top < inside.top - 1f || b.bottom > inside.bottom + 1f)
+                fail("$name: \"$w\" $b isn't inside LAST TIME's card $inside")
+        }
+    }
+
     private fun byHand(core: MekaCore) {
         val name = "routines-by-hand"
         fun tap(description: String) {
@@ -268,6 +304,8 @@ class RoutinesScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, "$name-page", lines)
         assertTouchTargets("$name-page")
         assertOneGold("$name-page", atLeastMarked = 4)
+        assertStepsInCards("$name-page")
+        if (count(os.meka.android.ask.ROUTINE_LAST_CARD_TAG) != 0) fail("$name-page: a LAST TIME card on a routine that never ran")
         // Week 8, A15: the page's help stands behind its ⓘ, which unfolds it and folds it away again.
         val pageHelp = listOf("to change it between", "starts it straight away", "never sends a message")
         pageHelp.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: help stands open: $it") }
@@ -328,6 +366,8 @@ class RoutinesScreensTest {
         if (!onScreen(RoutineOutcome.LEFT.label)) fail("$name: Last time doesn't list the steps")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-last-time"))
         assertOneGold("$name-last-time", atLeastMarked = 4)
+        assertStepsInCards("$name-last-time")
+        assertLastTimeInCard("$name-last-time", listOf("2 done, 1 left to autopilot, 1 skipped") + page()!!.lastSteps.map { it.title })
         tap("Back to ${RoutineRules.BACK}")
         until { count("routine-page") == 0 && count("routine-row") == 1 }
         if (count("routine-page") != 0) fail("$name: ‹ Routines left the page open")

@@ -397,15 +397,33 @@ private fun RoutinePage(
         if (d.showsLastTime) { // walk-through 2026-12-20 A9: never run, the LAST RUN tile's "Not yet" says it once
             Text(RoutineRules.LAST_TIME.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
                 modifier = Modifier.padding(top = MekaSpace.m).semantics { heading() }.appear(rememberAppearance(d.steps.size + 4)))
-            Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,
-                modifier = Modifier.appear(rememberAppearance(d.steps.size + 4)).testTag("routine-history"))
         }
-        d.lastSteps.forEach { LastStepRow(it, Modifier.appear(rememberAppearance(d.steps.size + 4))) }
+        // Walk-through 2026-12-20 A11 (g15 4): LAST TIME's line and what each step came to are one raised card, not
+        // loose lines on the page (RoutinesPageRules.LAST_TIME_IN_CARD); the tag is the card's padded inside.
+        if (RoutinesPageRules.lastCardShows(d)) {
+            Column(
+                Modifier.fillMaxWidth().appear(rememberAppearance(d.steps.size + 4)).testTag(ROUTINE_LAST_CARD_TAG)
+                    .clip(RoundedCornerShape(MekaRadius.m)).lightEdge(MekaRadius.m).background(Meka.colors.surfaceRaised)
+                    .padding(RoutinesPageRules.LAST_CARD_PAD_DP.dp).testTag(ROUTINE_LAST_INSIDE_TAG),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+            ) {
+                if (d.showsLastTime) {
+                    Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,
+                        modifier = Modifier.testTag("routine-history"))
+                }
+                d.lastSteps.forEach { LastStepRow(it, Modifier) }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.m), horizontalArrangement = Arrangement.End) {
             TouchPill(RoutineRules.REMOVE, Meka.colors.surfaceRaised, Meka.colors.textSecondary, spoken = "${RoutineRules.REMOVE} ${d.name}", onClick = onRemove)
         }
     }
 }
+
+/** LAST TIME's card (walk-through 2026-12-20 A11), its padded inside, and a step's number ring, for the screen tests. */
+const val ROUTINE_LAST_CARD_TAG = "routine-last-card"
+const val ROUTINE_LAST_INSIDE_TAG = "routine-last-inside"
+const val ROUTINE_STEP_RING_TAG = "routine-step-ring"
 
 /** A tile on a routine's page: "NEXT" over "Sun 8 Nov". */
 @Composable
@@ -430,12 +448,16 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
         },
         MekaMotion.appear(Meka.reducedMotion), label = "routine-step-label",
     )
+    // Walk-through 2026-12-20 A11 (g15 4): each step is its own raised card, as New routine's (RoutinesPageRules.STEPS_IN_CARDS),
+    // its ring and label pill on the page's surface inside it; the tag is the whole card.
     Row(
-        modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs).testTag("routine-step"),
+        modifier.fillMaxWidth().testTag("routine-step").clip(RoundedCornerShape(MekaRadius.m)).lightEdge(MekaRadius.m)
+            .background(Meka.colors.surfaceRaised)
+            .padding(horizontal = RoutinesPageRules.STEP_CARD_PAD_DP.dp, vertical = MekaSpace.xs),
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(28.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(Meka.colors.surface).testTag(ROUTINE_STEP_RING_TAG), contentAlignment = Alignment.Center) {
             Text(st.number, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         Column(Modifier.weight(1f)) {
@@ -443,7 +465,7 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
             Text(st.place, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         if (st.nextBadge != null) {
-            TouchPill(st.badge, Meka.colors.surfaceRaised, ink, spoken = st.spoken, onClick = onLabel,
+            TouchPill(st.badge, Meka.colors.surface, ink, spoken = st.spoken, onClick = onLabel,
                 modifier = Modifier.semantics { litGold = st.mode == os.meka.core.domain.RoutineStepMode.ASK && RoutinesGold.ASKS_YOU_IS_GOLD })
         } else {
             Text(st.badge, style = MekaType.caption, color = ink, modifier = Modifier.semantics {

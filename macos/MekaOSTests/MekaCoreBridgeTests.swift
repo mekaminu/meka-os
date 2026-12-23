@@ -1819,6 +1819,14 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(ObiJobRules.shared.EMPTY_HOW.hasPrefix("Try "))
     }
 
+    func testRoutinePageCardsReachSwift() {
+        // Walk-through 2026-12-20 A11 (g15 4): a routine's steps are cards and LAST TIME is one card.
+        XCTAssertTrue(RoutinesPageRules.shared.STEPS_IN_CARDS)
+        XCTAssertTrue(RoutinesPageRules.shared.LAST_TIME_IN_CARD)
+        XCTAssertEqual(RoutinesPageRules.shared.STEP_CARD_PAD_DP, 16)
+        XCTAssertEqual(RoutinesPageRules.shared.LAST_CARD_PAD_DP, 16)
+    }
+
     func testQueueSaidLineInAddCardReachesSwift() {
         XCTAssertTrue(QueueRules.shared.SAID_IN_ADD_CARD)
         XCTAssertEqual(QueueRules.shared.SAID_GAP_DP, 4)

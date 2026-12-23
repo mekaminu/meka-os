@@ -36,6 +36,22 @@ object RoutinesPageRules {
         ).joinToString(LifePageRules.PARAGRAPH)
     }
 
+    /**
+     * Walk-through 2026-12-20 A11 (g15 4: the routine page's steps and LAST TIME rows sat loose on the page while New
+     * routine draws its steps as cards): each step on a routine's own page is its own raised card, as New routine's are
+     * (number ring and label pill on the page's surface inside it), and LAST TIME's line and what each step came to sit
+     * together in one raised card under the LAST TIME label.
+     */
+    const val STEPS_IN_CARDS = true
+    const val LAST_TIME_IN_CARD = true
+
+    /** The step card's side padding (dp), New routine's; LAST TIME's card is padded [LAST_CARD_PAD_DP] all round. */
+    const val STEP_CARD_PAD_DP = 16
+    const val LAST_CARD_PAD_DP = 16
+
+    /** LAST TIME's card shows once there's a line to say or a step to list ([RoutineDetail.showsLastTime]). */
+    fun lastCardShows(d: RoutineDetail): Boolean = d.showsLastTime || d.lastSteps.isNotEmpty()
+
     /** + Add steps back to its outline while a run waits on him, when Carry on is the page's one gold ([RoutinesGold]). */
     fun quietAdd(runsGoing: Int): Boolean = !RoutinesGold.leadIsNew(runsGoing)
 }
