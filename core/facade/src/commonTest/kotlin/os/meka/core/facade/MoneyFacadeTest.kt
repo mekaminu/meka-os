@@ -966,7 +966,7 @@ class MoneyFacadeTest {
         val r = fold.moneyView.value.review!!
         assertEquals("SEPTEMBER IN REVIEW", r.head)
         assertTrue(r.lastMonth)
-        assertEquals("In September you spent £133.60 and £2,500 came in, so about £2,366.40 was left over.", r.sentences.first())
+        assertEquals("In September you spent £133.60 and £2,500 came in, so £2,366.40 was left over.", r.sentences.first())
         // On its own or folded into a digest with the day's other heads-ups.
         val res = mac.governNotifications(null, os.meka.core.domain.DeviceAlerts.ALL)
         val n = (res.post.map { "${it.title} · ${it.text}" } + res.digest?.lines.orEmpty()).single { it.contains("money review") }

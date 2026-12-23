@@ -127,7 +127,9 @@ class MoneyLayoutScreensTest {
         ScreenShots.assertSquareTarget(compose, "MoneyLayoutScreensTest", "money-review-info")
         tap("money-review-info")
         assertTrue(shows("money-info-sheet"), "ⓘ should open the review's sheet")
-        assertTrue(showsText("In September you spent"))
+        // Found and fixing week 9, A9 (g05 7): the sheet says what the card doesn't, never its tiles again.
+        assertTrue(showsText(rv.info.first()), "the sheet should open on ${rv.info.first()}")
+        assertTrue(!showsText("In September you spent"), "the tiles aren't said again behind ⓘ")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-review-info-cover.png")
         tap("money-info-sheet-done")
         assertTrue(!shows("money-info-sheet"))

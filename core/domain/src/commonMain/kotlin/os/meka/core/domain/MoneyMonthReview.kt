@@ -41,12 +41,18 @@ data class MoneyMonthReviewView(
     val tiles: List<MoneyTile> = emptyList(),
     /** At most [MoneyMonthReview.MAX_LINES] short lines under the tiles: against the average, and what moved (or where most went). */
     val lines: List<String> = emptyList(),
+    /**
+     * Found and fixing week 9, A9 (g05 7): the sentences the card doesn't already say. The tiles are sentence 1 and the
+     * short lines say the average, what went most over and (with room) where most went, so the ⓘ keeps only the rest:
+     * what went under, the next biggest categories, a new place, the biggest payment, the quiet days, the side hustle.
+     */
+    val more: List<String> = emptyList(),
 ) {
     /** The ⓘ sheet's title: "September in review". */
     val infoTitle: String get() = head.lowercase().replaceFirstChar { it.uppercase() }
 
-    /** The ⓘ sheet: every sentence, then where the numbers came from (the card shows only the tiles and [lines]). */
-    val info: List<String> get() = sentences + foot
+    /** The ⓘ sheet: what the card doesn't say ([more]), then where the numbers came from. */
+    val info: List<String> get() = more + foot
 }
 
 object MoneyMonthReview {
@@ -120,7 +126,8 @@ object MoneyMonthReview {
         val left = income - spent
         out += when {
             income <= 0 -> "In $mo you spent ${fmt(spent)}."
-            left >= SAME_PENCE -> "In $mo you spent ${fmt(spent)} and ${fmt(income)} came in, so about ${fmt(left)} was left over."
+            // A9 (g05 7): an exact sum, so never "about £1,040.43".
+            left >= SAME_PENCE -> "In $mo you spent ${fmt(spent)} and ${fmt(income)} came in, so ${fmt(left)} was left over."
             -left >= SAME_PENCE -> "In $mo you spent ${fmt(spent)} and ${fmt(income)} came in, so ${fmt(-left)} more went out than came in."
             else -> "In $mo you spent ${fmt(spent)} and ${fmt(income)} came in, about as much as went out."
         }
@@ -131,6 +138,10 @@ object MoneyMonthReview {
             MoneyTile(TILE_LEFT, MoneyRules.signedPlain(left), lit = firstLit),
         )
         val short = mutableListOf<String>()
+        // The ⓘ's sentences, beside [out]: whatever the tiles and short lines don't already say.
+        val more = mutableListOf<String>()
+        var topSentence: String? = null
+        var restSentence: String? = null
 
         // 2. Against the 6 months before it that his statements cover.
         val byMonth = lines.groupBy { MoneyRules.monthOf(it.day) }
@@ -167,6 +178,13 @@ object MoneyMonthReview {
                 1 -> "$first, then ${rest[0]}."
                 else -> "$first, then ${rest[0]} and ${rest[1]}."
             }
+            topSentence = out.last()
+            restSentence = when (rest.size) {
+                0 -> null
+                1 -> "After ${top[0].key.label}, ${rest[0]}."
+                else -> "After ${top[0].key.label}, ${rest[0]} and ${rest[1]}."
+            }
+            more += topSentence
         }
 
         // 4. What moved against its usual.
@@ -184,6 +202,8 @@ object MoneyMonthReview {
                 upText != null -> out += "$upText."
                 down != null -> out += "${down.first.label} was ${fmt(-down.second)} under its usual."
             }
+            // What went over is a short line on the card; only what went under is the ⓘ's.
+            down?.let { more += "${it.first.label} was ${fmt(-it.second)} under its usual." }
         }
 
         // 5. A new place: paid this month, not in the 6 months before (only when his statements reach back that far).
@@ -193,12 +213,13 @@ object MoneyMonthReview {
             val fresh = mine.filter { it.category.spend && it.pence < 0 && it.merchantKey !in seen }
                 .groupBy { it.merchantKey }.mapValues { (_, l) -> -l.sumOf { it.pence } }
                 .filterValues { it >= NEW_PENCE }.maxByOrNull { it.value }
-            fresh?.let { out += "New this month: ${fmt(it.value)} at ${MoneyCategoryRules.merchantLabel(it.key)}." }
+            fresh?.let { out += "New this month: ${fmt(it.value)} at ${MoneyCategoryRules.merchantLabel(it.key)}."; more += out.last() }
         }
 
         // 6. The biggest single payment.
         mine.filter { it.category.spend && it.pence < 0 }.minByOrNull { it.pence }?.let {
             out += "The biggest single payment was ${fmt(-it.pence)} to ${MoneyCategoryRules.merchantLabel(it.merchantKey)} on ${CivilDate.shortLabel(it.day)}."
+            more += out.last()
         }
 
         // 7. Days with no everyday spending, over the days his statements cover.
@@ -208,21 +229,29 @@ object MoneyMonthReview {
             val busy = mine.filter { it.category.spend && it.pence < 0 && it.category !in NOT_EVERYDAY }.map { it.day }.toSet()
             val days = (to - from + 1).toInt()
             val quiet = (from..to).count { it !in busy }
-            if (quiet > 0) out += if (quiet == 1) "One day with no everyday spending." else "$quiet days of $days with no everyday spending."
+            if (quiet > 0) {
+                out += if (quiet == 1) "One day with no everyday spending." else "$quiet days of $days with no everyday spending."
+                more += out.last()
+            }
         }
 
         // 8. The side hustle's month (only once something is marked, and only when it had lines this month).
-        sideHustle(business, month)?.let { out += it }
+        sideHustle(business, month)?.let { out += it; more += it }
 
         val covered = if (from <= start && lastData >= end - END_SLACK_DAYS) "all of $mo" else "${CivilDate.shortLabel(from)} – ${CivilDate.shortLabel(to)}"
         val head = "${mo.uppercase()} IN REVIEW"
         // Where most went, when nothing moved enough to say (or there's no average yet).
         if (short.size < MAX_LINES && top.isNotEmpty()) short += "Most on ${top[0].key.label} · ${fmt(top[0].value)}"
+        // When the card says where most went, the ⓘ names only the next ones.
+        if (short.take(MAX_LINES).any { it.startsWith("Most on ") }) {
+            val i = topSentence?.let { more.indexOf(it) } ?: -1
+            if (i >= 0) restSentence?.let { more[i] = it } ?: more.removeAt(i)
+        }
         return MoneyMonthReviewView(
             month = month, head = head, lastMonth = false, sentences = out, firstLit = firstLit,
             foot = "${source.from}, $covered. ${source.worked} $FOOT",
             spoken = "$mo in review. " + out.joinToString(" "),
-            tiles = tiles, lines = short.take(MAX_LINES),
+            tiles = tiles, lines = short.take(MAX_LINES), more = more,
         )
     }
 
