@@ -2,7 +2,9 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DayListFootTest {
     private fun s(top: Int, bottom: Int, after: Int) = DayListFoot.Span(top, bottom, after)
@@ -53,5 +55,22 @@ class DayListFootTest {
         assertEquals("↓ 3 more", DayListFoot.moreLine(3))
         assertEquals("1 more task below", DayListFoot.moreSpoken(1))
         assertEquals("2 more tasks below", DayListFoot.moreSpoken(2))
+    }
+
+    // Week 9 A10 (g07 15): a short day leaves no band between its hint and the add bar.
+    @Test fun aShortListBringsTheAddBarUpUnderIt() {
+        assertTrue(DayListFoot.barFollowsList(DayListPlace.ALONE))
+        assertTrue(DayListFoot.barFollowsList(DayListPlace.FOLDED_BOARD))
+        assertEquals(900, DayListFoot.listHeight(contentPx = 900, roomPx = 1700, follows = true))
+    }
+
+    @Test fun aLongListFillsThePageAndTheBarDocks() {
+        assertEquals(1700, DayListFoot.listHeight(contentPx = 2600, roomPx = 1700, follows = true))
+        assertEquals(0, DayListFoot.listHeight(contentPx = 50, roomPx = -10, follows = true))
+    }
+
+    @Test fun theSpreadsColumnsKeepTheirBarsLevel() {
+        assertFalse(DayListFoot.barFollowsList(DayListPlace.SPREAD))
+        assertEquals(1700, DayListFoot.listHeight(contentPx = 300, roomPx = 1700, follows = false))
     }
 }

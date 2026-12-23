@@ -36,11 +36,14 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.DayListPane
+import os.meka.android.today.DAY_LIST_ADD_BAR_TAG
+import os.meka.android.designsystem.MekaSpace
 import os.meka.android.today.DAY_LIST_UNDO_TAG
 import os.meka.android.today.DAY_TASK_SHEET_TAG
 import os.meka.core.domain.BoardArea
 import os.meka.core.domain.BoardAreaRules
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.DayListFoot
 import os.meka.core.domain.DayListRow
 import os.meka.core.domain.DayListRules
 import os.meka.core.domain.TaskEstimateRules
@@ -126,6 +129,18 @@ class DayListScreensTest {
         ScreenShots.assertReadable(compose, name, titles = ROW_TITLES, mustShow = false)
     }
 
+    /**
+     * Found and fixing week 9, A10 (g07 15): a short day left a ~200 px empty band between the hint and the add bar docked
+     * at the foot. The bar now follows the list: its top is [DayListFoot.BAR_GAP_DP] under the hint's last line.
+     */
+    private fun assertNoBandOverAddBar(name: String) {
+        val hint = compose.onNodeWithTag("day-list-hint", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithTag(DAY_LIST_ADD_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (bar.top - hint.bottom).toDp().value }
+        assertTrue(gapDp >= 0f, "$name: the add bar overlaps the hint ($gapDp dp)")
+        assertTrue(gapDp <= DayListFoot.BAR_GAP_DP + 2f, "$name: a ${gapDp.toInt()} dp band sits between the hint and the add bar")
+    }
+
     private val ROW_TITLES = listOf("Complete feedbacks", "Call the school about Friday", "Book the MOT", ShotLife.WINDOW_CLEANER)
 
     private fun run(theme: ThemeChoice, name: String) {
@@ -142,6 +157,7 @@ class DayListScreensTest {
         assertTrue(!shows("19:10"), "$name: a task sits on top of the swimming lesson (18:30–19:15)")
         assertTrue(shows("Say them"), "$name: Say them is missing")
         assertTouchTargets(name)
+        assertNoBandOverAddBar(name)
         // Walk-through 2026-12-01 A3 (g4a 3): "Complet / e feed…" and "Call the / schoo…" on the cover: no title breaks
         // inside a word, and each reads whole (a short one) or at least its first words (a long one).
         assertWordsWhole(name)
@@ -258,6 +274,9 @@ class DayListScreensTest {
         val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
         assertTrue(bar.height > 0f, "the Undo bar isn't shown after the move")
         assertTrue(bar.bottom <= field.top + 1f, "the Undo bar covers the New task field (${bar.bottom} over ${field.top})")
+        // Week 9 A10: the add bar follows the short list, and the Undo bar still rises just above it (not at the page's foot).
+        val lift = with(compose.density) { (field.top - bar.bottom).toDp().value }
+        assertTrue(lift <= MekaSpace.xxl.value, "the Undo bar floats $lift dp above the New task field")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "fold-dark-moved"))
     }
 

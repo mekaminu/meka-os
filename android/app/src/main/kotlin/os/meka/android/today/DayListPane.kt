@@ -99,6 +99,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.testTag
@@ -234,7 +238,17 @@ fun DayListPane(
         }
     }
 
-    Box(Modifier.fillMaxSize().imePadding()) {
+    // Week 9 A10 (g07 15): on its own and on the folded board the add bar follows a short list (no band between the
+    // hint and the bar) and docks at the foot once the rows fill the page; the spread's columns keep theirs level.
+    val place = when {
+        across != null -> os.meka.core.domain.DayListPlace.SPREAD
+        inBoard != null -> os.meka.core.domain.DayListPlace.FOLDED_BOARD
+        else -> os.meka.core.domain.DayListPlace.ALONE
+    }
+    val barFollows = os.meka.core.domain.DayListFoot.barFollowsList(place)
+    var pagePx by remember { mutableStateOf(0) }
+    var barTopPx by remember { mutableStateOf(-1) }
+    Box(Modifier.fillMaxSize().imePadding().onSizeChanged { pagePx = it.height }) {
         Column(Modifier.fillMaxSize()) {
             // Week 7 A6 (g4a 3): on the open Fold the last row ("Book the MOT") sat sliced under the add bar with no cue;
             // while rows run on below the list's foot, they fade into the page there, so a cut row reads as "more below".
@@ -273,14 +287,16 @@ fun DayListPane(
                 val heldBottom = item?.let { info.beforeContentPadding + it.offset + it.size + dragDy.roundToInt() }
                 os.meka.core.domain.DayListFoot.held(foot, heldBottom, crossing)
             } ?: foot.takeIf { dragId == null }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f, fill = !barFollows).fillMaxWidth()
+                .then(if (barFollows) Modifier.animateContentSize(MekaMotion.replan(reduced)) else Modifier)) {
             LazyColumn(
-                Modifier.fillMaxSize().drawWithContent {
+                Modifier.fillMaxWidth().then(if (barFollows) Modifier else Modifier.fillMaxHeight()).testTag(DAY_LIST_LIST_TAG).drawWithContent {
                     val at = footNow?.clipAt
                     if (at == null) drawContent() else clipRect(bottom = at.toFloat()) { this@drawWithContent.drawContent() }
                 },
                 state = listState,
-                contentPadding = PaddingValues(horizontal = sidePadding, vertical = MekaSpace.l),
+                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = MekaSpace.l,
+                    bottom = if (barFollows) (os.meka.core.domain.DayListFoot.BAR_GAP_DP.dp - MekaSpace.xs) else MekaSpace.l),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
                 if (closeLabel != null) item(key = "close") {
@@ -370,11 +386,6 @@ fun DayListPane(
                     }
                 }
                 // A18: the hint names a ≡ only when a row has one, and an empty day has none.
-                val place = when {
-                    across != null -> os.meka.core.domain.DayListPlace.SPREAD
-                    inBoard != null -> os.meka.core.domain.DayListPlace.FOLDED_BOARD
-                    else -> os.meka.core.domain.DayListPlace.ALONE
-                }
                 val hint = os.meka.core.domain.DayListHints.hint(v, place)
                 if (hint != null) item(key = "hint") {
                     // Walk-through 2026-11-22, A22: the folded board's "… another day · hold its ≡ / to reorder" breaks at
@@ -407,7 +418,9 @@ fun DayListPane(
 
             // The add bar stays open at the foot, over the keyboard: Enter adds and clears for the next.
             Column(
-                Modifier.fillMaxWidth().onSizeChanged { addBarPx = it.height }.background(Meka.colors.background)
+                Modifier.fillMaxWidth().onSizeChanged { addBarPx = it.height }
+                    .onPlaced { barTopPx = it.positionInParent().y.roundToInt() }
+                    .testTag(DAY_LIST_ADD_BAR_TAG).background(Meka.colors.background)
                     .padding(horizontal = sidePadding, vertical = MekaSpace.xs),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
@@ -475,7 +488,9 @@ fun DayListPane(
                 }
             }
         }
-        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { addBarPx.toDp() }).testTag(DAY_LIST_UNDO_TAG))
+        // The Undo bar rises just above the add bar wherever it sits (it follows a short list).
+        val underBarPx = if (barTopPx >= 0 && pagePx > barTopPx) pagePx - barTopPx else addBarPx
+        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { underBarPx.toDp() }).testTag(DAY_LIST_UNDO_TAG))
 
         // A task's sheet springs up over the dimmed list; in a column of the open Fold's spread it springs up over the
         // whole spread instead (the spread draws it), so the sheet and Edit's detail aren't squeezed into one narrow day.
@@ -692,6 +707,9 @@ const val DAY_LIST_FADE_DP = 28
 
 /** The "↓ 1 more" line under a Day list that ends on a whole row (week 8 A7): its tag and the room its line takes. */
 const val DAY_LIST_MORE_TAG = "day-list-more"
+/** The Day list's rows and its add bar, for the check that a short list leaves no band over the bar (week 9 A10). */
+const val DAY_LIST_LIST_TAG = "day-list-list"
+const val DAY_LIST_ADD_BAR_TAG = "day-list-add-bar"
 const val DAY_LIST_CUE_DP = 16
 
 /** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */

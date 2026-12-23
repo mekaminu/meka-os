@@ -48,4 +48,26 @@ object DayListFoot {
 
     /** Read aloud in place of the arrow. */
     fun moreSpoken(rows: Int): String = if (rows == 1) "1 more task below" else "$rows more tasks below"
+
+    /**
+     * Found and fixing week 9, A10 (g07 15): with a short day, the Day list on its own (and on the folded Week board) left
+     * a ~200 px empty band between the last row's hint and the add bar docked at the page's foot. Where the list stands
+     * alone in its page the add bar now follows the list: it sits [BAR_GAP_DP] under the hint, and docks at the foot (over
+     * the keyboard) only once the rows fill the page. In the open Fold's spread every column's add bar stays level at the
+     * foot (walk-through A11), so there the bar stays docked.
+     */
+    fun barFollowsList(place: DayListPlace): Boolean = place != DayListPlace.SPREAD
+
+    /**
+     * The gap between the list's last line (the hint) and an add bar that follows it: the bar's own 8 dp top padding and
+     * 8 dp of the list's foot (it was 24 dp of list padding over a band of ~200 px).
+     */
+    const val BAR_GAP_DP = 16
+
+    /**
+     * Where the add bar sits: the list's height is its content's ([contentPx]) up to the room left over ([roomPx], the
+     * page less the bar), so a short list leaves no band and a long one fills the page and scrolls. Docked: always the room.
+     */
+    fun listHeight(contentPx: Int, roomPx: Int, follows: Boolean): Int =
+        if (!follows) roomPx.coerceAtLeast(0) else contentPx.coerceIn(0, roomPx.coerceAtLeast(0))
 }

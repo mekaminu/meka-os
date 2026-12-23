@@ -24,6 +24,8 @@ struct DayListSheet: View {
     @State private var editingID: String?
     @FocusState private var fieldFocused: Bool
     @State private var dropOver: String?
+    /// The rows' own height, so a short day's sheet ends just under its hint (week 9 A10, g07 15: no band over the add field).
+    @State private var listContentHeight: CGFloat = 0
 
     var body: some View {
         let v = model.dayList(timesOn: timesOn)
@@ -119,9 +121,14 @@ struct DayListSheet: View {
                 }
                 .animation(MekaMotion.replan(reduced: reduceMotion), value: v.rows.map(\.id))
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = $0 }
                 .staggeredAppear(2)
             }
-            .frame(minHeight: 200, maxHeight: 420)
+            // Week 9 A10 (g07 15): the list is as tall as its rows, up to 420 pt, so the add field follows a short day
+            // rather than sitting under an empty band; a long day fills the 420 pt and scrolls.
+            .frame(height: listHeight)
+            .frame(minHeight: listHeight == nil ? 200 : 0, maxHeight: Self.listRoom)
+            .animation(MekaMotion.replan(reduced: reduceMotion), value: listHeight)
             if let said = model.dayListSaid {
                 Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .id(said)
@@ -141,6 +148,14 @@ struct DayListSheet: View {
             if model.eventUndo != nil { EventUndoBar(palette: palette) }
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.dayListSaid)
+    }
+
+    private static let listRoom: CGFloat = 420
+
+    private var listHeight: CGFloat? {
+        guard listContentHeight > 0 else { return nil }
+        let h = DayListFoot.shared.listHeight(contentPx: Int32(listContentHeight.rounded(.up)), roomPx: Int32(Self.listRoom), follows: DayListFoot.shared.barFollowsList(place: .alone))
+        return CGFloat(h)
     }
 
     private var addField: some View {

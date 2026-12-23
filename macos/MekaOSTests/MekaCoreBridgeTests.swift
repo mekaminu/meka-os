@@ -1787,6 +1787,16 @@ final class MekaCoreBridgeTests: XCTestCase {
     }
 
     /// The Week board as Day lists, slice 5: the Mac's 3 · 5 · 7 days switch (5 by default) reaches Swift.
+    /// Week 9 A10 (g07 15): a short day's add field follows its list; a long one fills the room and scrolls.
+    func testDayListBarFollowsAShortListReachesSwift() {
+        let foot = DayListFoot.shared
+        XCTAssertTrue(foot.barFollowsList(place: .alone))
+        XCTAssertFalse(foot.barFollowsList(place: .spread))
+        XCTAssertEqual(foot.listHeight(contentPx: 180, roomPx: 420, follows: true), 180)
+        XCTAssertEqual(foot.listHeight(contentPx: 900, roomPx: 420, follows: true), 420)
+        XCTAssertEqual(foot.BAR_GAP_DP, 16)
+    }
+
     func testMacSpreadCountsReachSwift() {
         let spread = DayListSpreadRules.shared
         XCTAssertEqual(spread.MAC_COUNTS.map(\.int32Value), [3, 5, 7])
