@@ -28,6 +28,9 @@ internal const val TASK_SHEET_DONE_TAG = "task-sheet-done"
 internal const val TASK_SHEET_OFFER_TAG = "task-sheet-offer"
 internal const val TASK_SHEET_CARD_TAG = "task-sheet-card"
 
+/** The line under the task sheet's title (walk-through 2026-12-20 A9: it never repeats When's time). */
+internal const val TASK_SHEET_META_TAG = "task-sheet-meta"
+
 /** A link or a value on the sheet: gold only when [gold], else the strong ink. */
 @Composable
 internal fun sheetInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary

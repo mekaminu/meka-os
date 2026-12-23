@@ -225,4 +225,24 @@ class TaskWhenTest {
         world.clock.nowMs += day
         assertTrue(view(id).offersTomorrow)
     }
+
+    /** Walk-through 2026-12-20 A9 (g10 16): the sheet's line under the title said "07:00" over When's "Tomorrow · 07:00". */
+    @Test
+    fun theSheetsTitleLineLeavesTheTimeAndRepeatToTheirRows() {
+        at(6 * 60)
+        val id = fold.tasks.create(NewTask("Gym before work", scheduledAtMs = today() * day + 7 * 3_600_000L, estimateMinutes = 45))
+        fold.tasks.setRepeat(id, Recurrence.Daily())
+        val task = fold.tasks.get(id)!!
+        val v = view(id)
+        val repeat = assertNotNullLabel(task.repeatLabel)
+        assertEquals("07:00 · 45 min · ↻ $repeat", TaskMetaRules.line(task, v.minute, today()))
+        assertEquals("45 min", TaskMetaRules.line(task, v.minute, today(), inSheet = true))
+        assertTrue(v.label.contains("07:00"), v.label)
+        assertNull(TaskMetaRules.openSince(task, today()))
+        val plain = fold.tasks.get(fold.tasks.create(NewTask("Call the bank", scheduledAtMs = today() * day + 9 * 3_600_000L)))!!
+        assertEquals("09:00", TaskMetaRules.line(plain, view(plain.id).minute, today()))
+        assertNull(TaskMetaRules.line(plain, view(plain.id).minute, today(), inSheet = true))
+    }
+
+    private fun assertNotNullLabel(s: String?): String { assertTrue(s != null, "no repeat label"); return s!! }
 }

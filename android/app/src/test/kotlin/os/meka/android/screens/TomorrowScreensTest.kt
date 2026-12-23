@@ -50,6 +50,7 @@ import os.meka.android.ask.LIFE_ADD_GOLD_TAG
 import os.meka.android.ask.LitGoldKey
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.today.TASK_SHEET_META_TAG
 import os.meka.android.today.TOMORROW_MOVE_TAG
 import os.meka.android.today.TOMORROW_ROW_CARD_TAG
 import os.meka.android.today.TomorrowPane
@@ -378,8 +379,12 @@ class TomorrowScreensTest {
         // Walk-through 2026-11-02 A4: the line under the title is When's own time on the core's clock (it drew 06:40,
         // the phone's zone, while When said 07:40; the gym is at 07:00 since A22), and on the cover screen the Repeat row stands whole above the pills.
         assertTrue(!shows("06:00"), "$name: a time under the title disagrees with When")
-        assertTrue(compose.onAllNodes(hasText("07:00"), useUnmergedTree = true).fetchSemanticsNodes().size >= 2,
-            "$name: the title's line doesn't say When's 07:00")
+        assertTrue(compose.onAllNodes(hasContentDescription("07:00", substring = true) and hasContentDescription("When", substring = true),
+            useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "$name: When doesn't say the gym's 07:00")
+        // Walk-through 2026-12-20 A9 (g10 16): the line under the title no longer says the time again; When says it.
+        val titleLine = compose.onAllNodes(hasTestTag(TASK_SHEET_META_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+        assertTrue(titleLine.none { it.contains("07:00") || it.contains("↻") }, "$name: the title's line repeats When or Repeat ($titleLine)")
         val repeat = compose.onAllNodes(hasText("Repeat"), useUnmergedTree = true).fetchSemanticsNodes()
         val done = compose.onAllNodes(hasText("Done") and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(repeat.isNotEmpty() && done.isNotEmpty(), "$name: no Repeat row or Done pill on the detail")

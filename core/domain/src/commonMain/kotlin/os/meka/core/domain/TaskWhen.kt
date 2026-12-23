@@ -126,3 +126,28 @@ object TaskWhenRules {
     /** The undo bar after Delete in the detail. */
     fun deletedLine(title: String): String = "Deleted “${title.take(40).trim()}${if (title.length > 40) "…" else ""}”"
 }
+
+/**
+ * The short line under a task's title: "07:00 · 45 min · 1/3 · ↻ Every weekday" on a row (Today, the Calendar's
+ * agenda). Walk-through 2026-12-20 A9 (g10 16, g17 9): in the task sheet ([inSheet]) each thing is said once, by its
+ * own row: the time by When, the checklist's count by the Checklist ("1 of 3 ticked"), the repeat by Repeat. The
+ * sheet's line keeps only what no row says: the length, and how long an earlier day's occurrence has been open
+ * ("Open since Mon 5 Oct"). Null when there is nothing to say.
+ */
+object TaskMetaRules {
+    /** [minute] is When's own minute (the core's clock), drawn only when the task is planned at a time. */
+    fun line(task: Task, minute: Int?, todayEpochDay: Long, inSheet: Boolean = false): String? = buildList {
+        if (!inSheet && task.scheduledAtMs != null) minute?.let { add(TaskWhenRules.timeLabel(it)) }
+        task.estimateMinutes?.let { add("$it min") }
+        ChecklistRules.countTag(task, inSheet)?.let { add(it) }
+        if (!inSheet) task.repeatMeta(todayEpochDay)?.let { add("↻ $it") }
+        else openSince(task, todayEpochDay)?.let { add(it) }
+    }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+
+    /** "Open since Mon 5 Oct" for a repeating task whose earlier day's occurrence is still open; else null. */
+    fun openSince(task: Task, todayEpochDay: Long): String? {
+        if (task.repeatLabel == null) return null
+        val day = task.showsFromDay ?: return null
+        return if (day < todayEpochDay) "Open since ${CivilDate.shortLabel(day)}" else null
+    }
+}
