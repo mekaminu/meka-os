@@ -40,6 +40,13 @@ object YourDataPageRules {
      */
     fun showsExport(onVault: Boolean, summary: ExportSummary?): Boolean = !(onVault && summary?.total == 0)
 
+    /**
+     * Whether the export's count shows (walk-through 2026-12-20 A9, g22 9): never with nothing kept, and not on the Vault
+     * when the export holds only its documents, which the page's line ("6 documents · …") has already counted.
+     */
+    fun showsCount(onVault: Boolean, summary: ExportSummary): Boolean =
+        DataExport.showsCount(summary) && !(onVault && DataExport.onlyDocuments(summary))
+
     /** Whether Export everything's button is drawn: never dimmed with nothing to export; the card's line says so alone. */
     fun showsButton(summary: ExportSummary?): Boolean = summary?.total != 0
 

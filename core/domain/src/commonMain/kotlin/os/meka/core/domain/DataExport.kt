@@ -61,6 +61,13 @@ object DataExport {
     /** Whether the count ("312 items") shows: never with nothing kept, which [YourDataPageRules.lead] says by itself. */
     fun showsCount(summary: ExportSummary): Boolean = summary.total > 0
 
+    /** Whether everything the export holds is the Vault's documents ("6 documents"), which the Vault's own line already counts. */
+    fun onlyDocuments(summary: ExportSummary): Boolean {
+        val (one, many) = LABELS.getValue(EntityTypes.VAULT_DOC)
+        return summary.total > 0 && summary.partsLine.isEmpty() &&
+            summary.totalLine == (if (summary.total == 1) "1 $one" else "${summary.total} $many")
+    }
+
     /** What is exported, in file order. Never-renamed wire names (ADR-008). */
     val TYPES: List<String> = EntityTypes.ALL - EntityTypes.HEADLINE
 
@@ -162,6 +169,8 @@ object DataExport {
         }
         val other = counts.filterKeys { it !in SUMMARY_ORDER }.values.sum()
         val all = if (other > 0) parts + "$other ${if (other == 1) "setting" else "settings"}" else parts
+        // Walk-through 2026-12-20 A9 (g16 9, g22 9): with one kind kept, "6 documents" is the count, not "6 items" over it.
+        if (all.size == 1) return ExportSummary(total = total, totalLine = all.single(), partsLine = "")
         return ExportSummary(
             total = total,
             totalLine = when (total) { 0 -> "Nothing to export yet"; 1 -> "1 item"; else -> "$total items" },

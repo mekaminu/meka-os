@@ -49,7 +49,7 @@ struct YourDataSection: View {
             }
             Group {
                 if let s = model.exportSummary {
-                    if DataExport.shared.showsCount(summary: s) {
+                    if rules.showsCount(onVault: onVault, summary: s) {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                             if !s.partsLine.isEmpty {

@@ -5906,6 +5906,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(YourDataPageRules.shared.showsExport(onVault: true, summary: ExportSummary(total: 0, totalLine: "Nothing to export yet", partsLine: "")))
         XCTAssertTrue(YourDataPageRules.shared.showsExport(onVault: false, summary: nil))
         XCTAssertFalse(YourDataPageRules.shared.showsButton(summary: ExportSummary(total: 0, totalLine: "Nothing to export yet", partsLine: "")))
+        // Walk-through 2026-12-20 A9 (g22 9): only documents kept are counted by the Vault's own line, not again by its export.
+        let docsOnly = ExportSummary(total: 6, totalLine: "6 documents", partsLine: "")
+        XCTAssertFalse(YourDataPageRules.shared.showsCount(onVault: true, summary: docsOnly))
+        XCTAssertTrue(YourDataPageRules.shared.showsCount(onVault: false, summary: docsOnly))
         // Found and fixing, week 8, A15: Tomorrow keeps gold to + Add, whose line is read as the Day list's.
         XCTAssertFalse(TomorrowPageRules.shared.CLOSE_IS_GOLD)
         XCTAssertTrue(TomorrowPageRules.shared.canAdd(text: TomorrowPageRules.shared.addSheet.hint))

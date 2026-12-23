@@ -55,7 +55,39 @@ class DataExportTest {
         a.replica.commitLocal(EntityTypes.CONTEXT_MODE, "quiet", mapOf("quietHours" to FieldValue.Text("on;1320;420")))
         val data = export()
         assertEquals(listOf(EntityTypes.CONTEXT_MODE), data.entities.map { it.type })
-        assertEquals("1 setting", DataExport.summary(data).partsLine)
+        // Walk-through 2026-12-20 A9: one kind kept is its own count, with no parts line repeating it.
+        assertEquals("1 setting", DataExport.summary(data).totalLine)
+        assertEquals("", DataExport.summary(data).partsLine)
+    }
+
+    @Test
+    fun oneKindKeptIsCountedOnceByName() {
+        // Walk-through 2026-12-20 A9 (g16 9, g22 9): "6 documents", not "6 items" over "6 documents".
+        val docs = ExportData("h", "android", 0, (1..6).map { ExportedEntity(EntityTypes.VAULT_DOC, "d$it", emptyMap(), emptyMap(), 0) })
+        val s = DataExport.summary(docs)
+        assertEquals("6 documents", s.totalLine)
+        assertEquals("", s.partsLine)
+        assertTrue(DataExport.onlyDocuments(s))
+        // Your data counts them once; the Vault, whose own line already says "6 documents · …", leaves the count out.
+        assertTrue(YourDataPageRules.showsCount(onVault = false, summary = s))
+        assertFalse(YourDataPageRules.showsCount(onVault = true, summary = s))
+        val one = DataExport.summary(ExportData("h", "android", 0, docs.entities.take(1)))
+        assertEquals("1 document", one.totalLine)
+        assertTrue(DataExport.onlyDocuments(one))
+
+        // Two kinds keep the total over the parts, and the Vault shows that count: it holds more than its documents.
+        val mixed = ExportData("h", "android", 0, docs.entities + ExportedEntity(EntityTypes.TASK, "t1", emptyMap(), emptyMap(), 0))
+        val m = DataExport.summary(mixed)
+        assertEquals("7 items", m.totalLine)
+        assertEquals("1 task · 6 documents", m.partsLine)
+        assertFalse(DataExport.onlyDocuments(m))
+        assertTrue(YourDataPageRules.showsCount(onVault = true, summary = m))
+        // A single kind that isn't documents still shows on the Vault.
+        val tasks = DataExport.summary(ExportData("h", "android", 0, listOf(ExportedEntity(EntityTypes.TASK, "t1", emptyMap(), emptyMap(), 0))))
+        assertEquals("1 task", tasks.totalLine)
+        assertTrue(YourDataPageRules.showsCount(onVault = true, summary = tasks))
+        // Nothing kept shows no count anywhere.
+        assertFalse(YourDataPageRules.showsCount(onVault = false, summary = DataExport.summary(ExportData("h", "android", 0, emptyList()))))
     }
 
     @Test

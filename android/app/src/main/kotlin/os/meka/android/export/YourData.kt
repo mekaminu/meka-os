@@ -189,7 +189,7 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                 val s = summary
                 val gold = YourDataPageRules.exportIsGold(onVault, s?.total ?: 1, saved = phase is ExportPhase.Saved)
                 if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
-                else if (DataExport.showsCount(s)) Column {
+                else if (YourDataPageRules.showsCount(onVault, s)) Column {
                     Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
                     if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 }

@@ -161,12 +161,13 @@ class VaultScreensTest {
         if ("documents" !in DataExport.intro(DataExport.PHONE)) fail("$name: the export's line doesn't name documents")
         val shown = ScreenShots.texts(compose)
         if (shown.any { "when the Vault lands" in DateGlue.plain(it) }) fail("$name: the export still waits on the Vault")
-        if (DataExport.showsCount(summary)) ScreenShots.assertShows(compose, name, summary.totalLine)
+        val countShows = YourDataPageRules.showsCount(onVault = place == Place.VAULT, summary = summary)
+        if (countShows) ScreenShots.assertShows(compose, name, summary.totalLine)
         else if (shown.any { DateGlue.plain(it) == summary.totalLine || "1 item" == DateGlue.plain(it) }) fail("$name: nothing to export said twice")
         // Week 8, A13: what it saves, the count and the button are one card.
         // Walk-through 2026-12-20 A8 (g22 9): never a dimmed button; with nothing kept the Vault leaves the export out.
         if (exportShows) ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
-            listOfNotNull(lead, summary.totalLine.takeIf { DataExport.showsCount(summary) },
+            listOfNotNull(lead, summary.totalLine.takeIf { countShows },
                 DataExport.EXPORT_BUTTON.takeIf { YourDataPageRules.showsButton(summary) }))
         val drawn = shown.map { DateGlue.plain(it) }
         if (summary.total == 0) {
@@ -355,8 +356,14 @@ class VaultScreensTest {
         // "1 item" it read when the page opened.
         val after = runBlocking { core.exportSummary() }
         if (after.total != 2) fail("$name: the export holds ${after.total} items with two documents kept")
-        until { compose.onAllNodes(hasText(after.totalLine), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        ScreenShots.assertShows(compose, name, after.totalLine)
+        // Walk-through 2026-12-20 A9 (g22 9): with only documents kept, the page's own line counts both ("2 documents · …")
+        // and the export's card no longer says "2 documents" again under it.
+        if (YourDataPageRules.showsCount(onVault = true, summary = after)) fail("$name: the Vault's export counts its documents again")
+        val twoLine = LoneWordGlue.kept(core.documentsView.value.pageLine)
+        if (!core.documentsView.value.pageLine.startsWith("2 documents")) fail("$name: the Vault's line reads \"${core.documentsView.value.pageLine}\" with two kept")
+        until { compose.onAllNodes(hasText(twoLine), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        ScreenShots.assertShows(compose, name, twoLine)
+        if (ScreenShots.texts(compose).any { DateGlue.plain(it) == after.totalLine }) fail("$name: \"${after.totalLine}\" said twice on the Vault")
         val rowNode = compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction())
         if (rowNode.fetchSemanticsNodes().isEmpty()) fail("$name: the Railcard row doesn't answer a tap")
         rowNode[0].performSemanticsAction(SemanticsActions.OnClick)
