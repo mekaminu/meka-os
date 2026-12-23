@@ -39,6 +39,8 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.GOAL_ADD_SHEET_TAG
+import os.meka.android.news.NEWS_DETAIL_NAV_TAG
+import os.meka.android.news.NEWS_DETAIL_STORY_TAG
 import os.meka.android.news.NEWS_DETAIL_TAG
 import os.meka.android.news.NEWS_FOLLOWING_ROW_TAG
 import os.meka.android.news.NEWS_FOLLOW_ROW_TAG
@@ -50,6 +52,7 @@ import os.meka.android.news.PICTURE_TAG
 import os.meka.android.news.TILE_TAG
 import os.meka.core.domain.EntityTypes
 import os.meka.core.domain.HeadlineFields
+import os.meka.core.domain.NewsDetailFoot
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.NewsChoiceRules
@@ -644,5 +647,16 @@ class NewsScreensTest {
         val shown = ScreenShots.texts(compose)
         if (shown.any { "Read full story" in it || "Read the full story" in it }) fail("$name: a story with no link points at Read full story")
         assertStoryGold(name, hasLink = false)
+        assertNoBandOverNav(name)
+    }
+
+    /** Week 9 A10 (g13 15): Previous · Next follow a short story at one gap, not docked under an empty band. */
+    private fun assertNoBandOverNav(name: String) {
+        turns(1_000)
+        val story = compose.onNodeWithTag(NEWS_DETAIL_STORY_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val nav = compose.onNodeWithTag(NEWS_DETAIL_NAV_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (nav.top - story.bottom).toDp().value }
+        if (gapDp < -1f) fail("$name: Previous · Next overlap the story ($gapDp dp)")
+        if (gapDp > NewsDetailFoot.NAV_GAP_DP + 2f) fail("$name: a ${gapDp.toInt()} dp band sits between the story and Previous · Next")
     }
 }

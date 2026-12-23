@@ -86,6 +86,7 @@ import os.meka.core.domain.CalendarEvent
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.NewsChoiceRules
 import os.meka.core.domain.NewsDetail
+import os.meka.core.domain.NewsDetailFoot
 import os.meka.core.domain.NewsGold
 import os.meka.core.domain.NewsItem
 import os.meka.core.domain.NewsLane
@@ -512,10 +513,15 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 }
             },
             contentKey = { it.item.id },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            // Week 9 A10 (g13 15): the story is only as tall as itself, so Previous · Next follow a headline-only story
+            // instead of sitting under an empty band; a long story still fills the room and scrolls above them.
+            modifier = Modifier.weight(1f, fill = !NewsDetailFoot.NAV_FOLLOWS_STORY).fillMaxWidth(),
             label = "news-detail",
         ) { s ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = MekaSpace.m)) {
+            Column(
+                (if (NewsDetailFoot.NAV_FOLLOWS_STORY) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                    .verticalScroll(rememberScrollState()).padding(top = MekaSpace.m).testTag(NEWS_DETAIL_STORY_TAG),
+            ) {
                 // The story's picture leads when it has one (16:9, cropped), cross-fading in over the source's tile.
                 if (s.item.imageKey != null) {
                     NewsThumb(
@@ -570,7 +576,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.m), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(top = NewsDetailFoot.NAV_GAP_DP.dp).testTag(NEWS_DETAIL_NAV_TAG), horizontalArrangement = Arrangement.SpaceBetween) {
             NavButton("‹ Previous", d.previousId) { go(it) }
             NavButton("Next ›", d.nextId) { go(it) }
         }
@@ -604,3 +610,7 @@ const val NEWS_FOLLOW_ROW_TAG = "news-follow-row"
 /** The tags of a story's card on the list and of an opened story's page. */
 const val NEWS_STORY_TAG = "news-story"
 const val NEWS_DETAIL_TAG = "news-detail-page"
+
+/** The tags of an opened story's scrolling body and of its Previous · Next row (week 9 A10's band check). */
+const val NEWS_DETAIL_STORY_TAG = "news-detail-story"
+const val NEWS_DETAIL_NAV_TAG = "news-detail-nav"

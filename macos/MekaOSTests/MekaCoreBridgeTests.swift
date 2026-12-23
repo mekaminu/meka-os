@@ -1797,6 +1797,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(foot.BAR_GAP_DP, 16)
     }
 
+    /// Week 9 A10 (g13 15): a headline-only story's Previous · Next follow it; a long story fills the room and scrolls.
+    func testNewsNavFollowsAShortStoryReachesSwift() {
+        let foot = NewsDetailFoot.shared
+        XCTAssertTrue(foot.NAV_FOLLOWS_STORY)
+        XCTAssertEqual(foot.NAV_GAP_DP, 16)
+        XCTAssertEqual(foot.storyHeight(contentPx: 200, roomPx: 500, follows: true), 200)
+        XCTAssertEqual(foot.storyHeight(contentPx: 900, roomPx: 500, follows: true), 500)
+    }
+
     func testMacSpreadCountsReachSwift() {
         let spread = DayListSpreadRules.shared
         XCTAssertEqual(spread.MAC_COUNTS.map(\.int32Value), [3, 5, 7])

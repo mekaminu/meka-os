@@ -292,6 +292,52 @@ struct NewsSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// An opened story's body: picture, title, source line, summary (or why there's none), Read full story and Save for the train.
+    @ViewBuilder
+    private func storyBody(_ d: NewsDetail) -> some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            if d.item.imageKey != nil {
+                NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle, gold: NewsGold.shared.TILE_IS_GOLD)
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, MekaSpace.xs)
+            }
+            Text(d.item.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(LoneWordGlue.shared.kept(line: d.item.meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+            // Quality gate slice 43: without a link it never says to read the full story (there's no button).
+            Text(d.item.summary ?? LoneWordGlue.shared.kept(line: NewsRules.shared.noSummary(source: d.item.source, hasLink: d.item.url != nil)))
+                .font(MekaType.body)
+                .foregroundStyle(d.item.summary != nil ? palette.textPrimary : palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, MekaSpace.xs)
+            if let url = Self.safeURL(d.item.url) {
+                Button("Read full story") { openURL(url) }
+                    .buttonStyle(.borderedProminent).tint(palette.accent)
+                    .padding(.top, MekaSpace.m)
+                    .help("Opens \(d.item.source) in your browser")
+                // Save for the train (full news hub, slice 1): the link into the train queue, on both apps.
+                Group {
+                    if let t = trainLine, t.refused {
+                        Text(t.line).font(MekaType.itemMeta).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
+                    } else if d.item.queued {
+                        Text("✓ In your train queue" + (trainLine == nil ? " · Ask → Daily → Train queue" : ""))
+                            .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    } else {
+                        Button("Save for the train") {
+                            let id = d.item.id
+                            Task { trainLine = await model.newsForTrain(id) }
+                        }
+                        .help("Puts this story's link in your train queue, on both apps")
+                    }
+                }
+                .transition(.opacity)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: d.item.queued)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder
     private func detail(_ d: NewsDetail) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -301,48 +347,11 @@ struct NewsSheet: View {
                 Spacer()
                 Text(d.position).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    if d.item.imageKey != nil {
-                        NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle, gold: NewsGold.shared.TILE_IS_GOLD)
-                            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, MekaSpace.xs)
-                    }
-                    Text(d.item.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(LoneWordGlue.shared.kept(line: d.item.meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    // Quality gate slice 43: without a link it never says to read the full story (there's no button).
-                    Text(d.item.summary ?? LoneWordGlue.shared.kept(line: NewsRules.shared.noSummary(source: d.item.source, hasLink: d.item.url != nil)))
-                        .font(MekaType.body)
-                        .foregroundStyle(d.item.summary != nil ? palette.textPrimary : palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, MekaSpace.xs)
-                    if let url = Self.safeURL(d.item.url) {
-                        Button("Read full story") { openURL(url) }
-                            .buttonStyle(.borderedProminent).tint(palette.accent)
-                            .padding(.top, MekaSpace.m)
-                            .help("Opens \(d.item.source) in your browser")
-                        // Save for the train (full news hub, slice 1): the link into the train queue, on both apps.
-                        Group {
-                            if let t = trainLine, t.refused {
-                                Text(t.line).font(MekaType.itemMeta).foregroundStyle(ink(NewsGold.shared.NOTE_IS_GOLD))
-                            } else if d.item.queued {
-                                Text("✓ In your train queue" + (trainLine == nil ? " · Ask → Daily → Train queue" : ""))
-                                    .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                            } else {
-                                Button("Save for the train") {
-                                    let id = d.item.id
-                                    Task { trainLine = await model.newsForTrain(id) }
-                                }
-                                .help("Puts this story's link in your train queue, on both apps")
-                            }
-                        }
-                        .transition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: d.item.queued)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // Week 9 A10 (g13 15): the story is only as tall as itself, so Previous · Next follow a headline-only story
+            // instead of sitting under an empty band; a long story still fills the sheet and scrolls above them.
+            ViewThatFits(in: .vertical) {
+                storyBody(d)
+                ScrollView { storyBody(d) }
             }
             .task(id: d.item.id) { trainLine = nil; model.newsOpened(d.item.id) }
             HStack {
@@ -352,6 +361,7 @@ struct NewsSheet: View {
                 Button("Next ›") { if let n = d.nextId { open(n, forward: true) } }
                     .disabled(d.nextId == nil).keyboardShortcut(.rightArrow, modifiers: [])
             }
+            .padding(.top, CGFloat(NewsDetailFoot.shared.NAV_GAP_DP) - MekaSpace.xs) // rhythm: ok (with the stack's 8 pt spacing, the rule's 16 pt gap)
         }
     }
 
