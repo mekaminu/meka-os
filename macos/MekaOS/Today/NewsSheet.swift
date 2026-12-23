@@ -262,7 +262,7 @@ struct NewsSheet: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.s)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                     .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
                     .accessibilityIdentifier("news-quiet-card")
                     .padding(.top, MekaSpace.l)

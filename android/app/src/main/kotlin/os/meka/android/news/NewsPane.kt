@@ -333,7 +333,7 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
                             .fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
                             .lightCardEdge(RoundedCornerShape(MekaRadius.m))
                             .testTag(NEWS_QUIET_CARD_TAG)
-                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.s),
+                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
                     ) {
                         place.quiet.forEach { line ->
