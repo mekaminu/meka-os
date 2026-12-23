@@ -86,7 +86,8 @@ class FastingInkTest {
         val tile = c.surface.copy(alpha = BedsideTickerRules.alpha(dark = false)).compositeOver(c.background)
         val meta = c.textTertiary.copy(alpha = BedsideTickerRules.alpha(dark = false)).compositeOver(tile)
         assertTrue(contrast(meta, tile) >= 3.0, "the bedside meta is ${contrast(meta, tile)}:1")
-        val was = c.textTertiary.copy(alpha = BedsideTickerRules.ALPHA).compositeOver(c.surface.copy(alpha = BedsideTickerRules.ALPHA).compositeOver(c.background))
+        // A18's reason: the 0.6 the strip once had in both themes left the meta under 3:1 on the pale page.
+        val was = c.textTertiary.copy(alpha = 0.6f).compositeOver(c.surface.copy(alpha = 0.6f).compositeOver(c.background))
         assertTrue(contrast(was, tile) < 3.0)
     }
 }
