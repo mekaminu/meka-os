@@ -307,6 +307,8 @@ class ReviewScreensTest {
                 if (!onScreen("Done reviewing")) fail("$name: no Done reviewing")
             }
             Fill.ONE -> {
+                // A11 (2026-12-20): with the sections in cards the page is taller, so on the open Fold the line sits further down.
+                scrollTo("Reviewed Sun 18 Oct at 18:42")
                 if (!onScreen("Reviewed Sun 18 Oct at 18:42")) fail("$name: a reviewed week doesn't say when")
                 // Week 8, A15: a met habit's line is in ink (Brush teeth and No shop coffee met their four days).
                 v.habits.firstOrNull { it.met }?.let { scrollTo(it.title); assertOneGold("$name-habits", marked = 1) } ?: fail("$name: no met habit to check")
