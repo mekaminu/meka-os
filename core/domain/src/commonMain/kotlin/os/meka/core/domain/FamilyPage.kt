@@ -32,6 +32,13 @@ object FamilyPageRules {
     const val GONE = "This link isn't on the list any more."
     const val NOT_SHARED = FamilyRules.NOT_SHARED
 
+    /**
+     * Found and fixing, week 9, A11 (g16 3): why the server couldn't be read ("Connect this device to your server first.")
+     * is the Shared with card's own last line, under "Not shared yet" or the last links read, never a loose line between
+     * + Add and the cards.
+     */
+    const val PROBLEM_IN_CARD = true
+
     private const val ROW = "link:"
     private const val LEAD = "lead:"
 
@@ -91,6 +98,9 @@ object FamilyPageRules {
         }
     }
 
+    /** The Shared with card's last line: why the server couldn't be read, or null while it was ([PROBLEM_IN_CARD]). */
+    fun problemLine(v: FamilyView?): String? = v?.problem?.takeIf { PROBLEM_IN_CARD }
+
     /** The line under School emails while school events are off altogether (it says why every switch is dimmed); else null. */
     fun schoolNote(lead: SchoolLeadView?): String? = lead?.line?.takeIf { it == SchoolLeadRules.OFF_LINE }
 
@@ -123,7 +133,7 @@ object FamilyPageRules {
     fun page(v: FamilyView?, lead: SchoolLeadView?): LifePageView {
         val links = v?.rows.orEmpty().map { PageRow(rowKey(it.id), it.title, it.line, "", false) }
         val cards = buildList {
-            add(LifePageRules.card(LINKS_KEY, LINKS_TITLE, links, empty = linksEmpty(v)))
+            add(LifePageRules.card(LINKS_KEY, LINKS_TITLE, links, empty = linksEmpty(v)).copy(foot = problemLine(v)))
             if (lead != null) add(LifePageRules.settings(SCHOOL_KEY, lead.title, lead.rows.map(::leadRow)))
         }
         return LifePageView(TITLE, INFO, tiles(v, lead), cards, ADD_TITLE, addChoices(v))

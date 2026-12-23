@@ -119,16 +119,7 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.tick(); addOpen = true },
             )
-            // Why the server couldn't be read (the rows are the last ones read): grey, not gold, as nothing here fixes it.
-            val problem = v?.problem
-            AnimatedVisibility(
-                problem != null,
-                enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
-                exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
-            ) {
-                Text(LoneWordGlue.kept(problem.orEmpty()), style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.testTag(FAMILY_PROBLEM_TAG))
-            }
+            // Why the server couldn't be read is the Shared with card's own last line (week 9 A11, `FamilyPageRules.problemLine`).
             AnimatedVisibility(
                 made != null,
                 enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
@@ -249,7 +240,6 @@ fun familyCardTag(key: String): String = "family-card:$key"
 const val FAMILY_ROW_SHEET_TAG = "family-row-sheet"
 const val FAMILY_ALL_SHEET_TAG = "family-all-sheet"
 const val FAMILY_TURN_OFF_TAG = "family-turn-off"
-const val FAMILY_PROBLEM_TAG = "family-problem"
 
 /** Family → School emails' switch rows (walk-through week 5, A17), by key, for the screen tests. */
 fun schoolLeadRowTag(key: String): String = "school-lead:$key"

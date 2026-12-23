@@ -46,12 +46,7 @@ struct FamilySheet: View {
                 }
                 .staggeredAppear(0)
                 if adding { chooser(page).transition(.opacity) }
-                if let problem = model.family?.problem {
-                    // Grey, not gold: nothing on this page fixes it.
-                    Text(LoneWordGlue.shared.kept(line: problem)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .transition(.opacity)
-                }
+                // Why the server couldn't be read is the Shared with card's own last line (week 9 A11, `problemLine`).
                 if let made { madeCard(made).transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top))) }
                 if model.family == nil {
                     SkeletonRows(count: 2, palette: palette)

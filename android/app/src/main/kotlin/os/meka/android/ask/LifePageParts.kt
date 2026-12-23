@@ -398,8 +398,22 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
                 }
             }
         }
+        // Why the card may be out of date (week 9 A11: Family's "Connect this device…" sat loose on the page): the card's
+        // own last line, grey, as nothing in it fixes it; it unfolds on the expand spring (reduced motion: a fade).
+        val reducedFoot = Meka.reducedMotion
+        AnimatedVisibility(
+            card.foot != null,
+            enter = if (reducedFoot) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+            exit = if (reducedFoot) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+        ) {
+            Text(os.meka.core.domain.LoneWordGlue.kept(card.foot.orEmpty()), style = MekaType.caption, color = Meka.colors.textSecondary,
+                modifier = Modifier.padding(vertical = MekaSpace.xs).testTag(LIFE_CARD_FOOT_TAG))
+        }
     }
 }
+
+/** A card's foot line ([PageCard.foot]), for the screen tests. */
+const val LIFE_CARD_FOOT_TAG = "life-card-foot"
 
 /**
  * A sheet over the page ([open]): the scrim fades and the sheet rises on the expand spring (reduced motion: a

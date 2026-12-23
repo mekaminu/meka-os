@@ -121,4 +121,17 @@ class FamilyPageTest {
         val nobody = FamilyRules.view(emptyList(), now, cal, partner = null)
         assertEquals("Add your partner in About you first; their link is made here.", FamilyPageRules.addNote(nobody))
     }
+
+    @Test
+    fun whyTheServerCouldntBeReadSitsInsideSharedWith() {
+        // Found and fixing, week 9, A11 (g16 3): the problem is the Shared with card's own last line, not loose on the page.
+        val off = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.NOT_CONNECTED, partner = "Jordan")
+        val card = FamilyPageRules.page(off, lead).cards.single { it.key == FamilyPageRules.LINKS_KEY }
+        assertEquals(FamilyRules.NOT_CONNECTED, card.foot)
+        assertEquals(FamilyPageRules.NOT_SHARED, card.empty)
+        // Read fine: no foot on any card.
+        val fine = FamilyRules.view(emptyList(), now, cal, partner = "Jordan")
+        assertTrue(FamilyPageRules.page(fine, lead).cards.all { it.foot == null })
+        assertNull(FamilyPageRules.problemLine(null))
+    }
 }

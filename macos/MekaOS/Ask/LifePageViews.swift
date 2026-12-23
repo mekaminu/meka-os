@@ -187,6 +187,15 @@ struct LifePageCardView: View {
                 .accessibilityElement(children: .combine)
                 .transition(.opacity)
             }
+            // Why the card may be out of date (week 9 A11: Family's "Connect this device…" sat loose on the page): the
+            // card's own last line, grey, as nothing in it fixes it.
+            if let foot = card.foot {
+                Text(LoneWordGlue.shared.kept(line: foot)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, MekaSpace.xs)
+                    .accessibilityIdentifier("life-card-foot")
+                    .transition(.opacity)
+            }
         }
         .padding(.horizontal, MekaSpace.m).padding(.bottom, MekaSpace.xxs)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))

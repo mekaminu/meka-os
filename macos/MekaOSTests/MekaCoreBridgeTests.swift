@@ -3182,6 +3182,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(page.cardCount, 2)
         XCTAssertEqual(page.addChoiceCount, 0)
         XCTAssertEqual(FamilyPageRules.shared.addNote(v: nil), "Checking…")
+        // Found and fixing, week 9, A11 (g16 3): why the server couldn't be read is Shared with's own foot line, none while reading.
+        XCTAssertTrue(FamilyPageRules.shared.PROBLEM_IN_CARD)
+        XCTAssertNil(page.cardAt(index: 0).foot)
+        XCTAssertNil(FamilyPageRules.shared.problemLine(v: nil))
         XCTAssertEqual(FamilyPageRules.shared.leadOf(rowKey: FamilyPageRules.shared.leadKey(key: "leadEarly")), "leadEarly")
     }
 

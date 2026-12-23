@@ -38,6 +38,7 @@ import os.meka.android.ask.LIFE_ADD_GOLD_TAG
 import os.meka.android.ask.LIFE_ADD_QUIET_TAG
 import os.meka.android.ask.LIFE_TILE_TAG
 import os.meka.android.ask.familyCardTag
+import os.meka.android.ask.LIFE_CARD_FOOT_TAG
 import os.meka.core.domain.FamilyPageRules
 import os.meka.core.domain.LifePageRules
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
@@ -247,6 +248,16 @@ class FamilyRecoveryScreensTest {
             !connected -> {
                 if (v.problem != FamilyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
                 if (wantGold) fail("$name: not connected, but + Add can make a link")
+                // Found and fixing, week 9, A11 (g16 3): the problem is the Shared with card's own last line, never loose.
+                val inCard = compose.onAllNodes(
+                    hasTestTag(LIFE_CARD_FOOT_TAG) and hasAnyAncestor(hasTestTag(familyCardTag(FamilyPageRules.LINKS_KEY))),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+                if (inCard.none { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == LoneWordGlue.kept(FamilyRules.NOT_CONNECTED) } }) {
+                    fail("$name: not connected, but the line saying so isn't inside Shared with")
+                }
+                val anywhere = compose.onAllNodes(hasText(LoneWordGlue.kept(FamilyRules.NOT_CONNECTED)), useUnmergedTree = true).fetchSemanticsNodes()
+                if (anywhere.size != inCard.size) fail("$name: \"${FamilyRules.NOT_CONNECTED}\" also sits outside Shared with")
                 ScreenShots.assertShows(compose, name, FamilyPageRules.NOT_SHARED)
                 if (compose.onAllNodes(hasText("+ Add makes", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                     fail("$name: not connected, but Shared with still says + Add makes a link")

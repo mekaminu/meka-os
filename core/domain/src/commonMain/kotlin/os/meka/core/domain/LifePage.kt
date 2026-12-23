@@ -47,6 +47,12 @@ data class PageCard(
      * your list" over Your bins), so the card's pill would say it a second time (found and fixing, week 9, A9).
      */
     val tileCounts: Boolean = false,
+    /**
+     * A grey line inside the card, under its rows or its empty line, that says why the card may be out of date (found and
+     * fixing, week 9, A11: Family's "Connect this device to your server first." sat loose between + Add and the cards); null
+     * with nothing to say.
+     */
+    val foot: String? = null,
 ) {
     val rowCount: Int get() = rows.size
     fun rowAt(index: Int): PageRow = rows[index]
