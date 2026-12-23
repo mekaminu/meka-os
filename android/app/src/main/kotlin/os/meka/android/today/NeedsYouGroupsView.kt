@@ -290,7 +290,14 @@ internal fun NeedsYouGroupFoot(line: String, onClick: () -> Unit, modifier: Modi
  * ‹ › (tick haptic; dimmed at either end).
  */
 @Composable
-internal fun NeedsYouPager(page: NeedsYouPage, onPage: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun NeedsYouPager(
+    page: NeedsYouPage, onPage: (Int) -> Unit, modifier: Modifier = Modifier,
+    /**
+     * Walk-through 2026-12-20 A10 (g02 13): the arrows keep only their drawn 32 dp in the layout and their 48 dp tap
+     * bleeds over and under it (Mail to answer's box, NeedsYouGroupRules.MAIL_PAGER_TAP_BLEEDS), so no band sits under them.
+     */
+    bleed: Boolean = false,
+) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
     Row(
@@ -307,16 +314,18 @@ internal fun NeedsYouPager(page: NeedsYouPage, onPage: (Int) -> Unit, modifier: 
             }
         }
         Spacer(Modifier.width(MekaSpace.xs))
-        PagerArrow("‹", "Previous page", page.hasPrev) { haptics.tick(); onPage(page.page - 1) }
-        PagerArrow("›", "Next page", page.hasNext) { haptics.tick(); onPage(page.page + 1) }
+        PagerArrow("‹", "Previous page", page.hasPrev, bleed) { haptics.tick(); onPage(page.page - 1) }
+        PagerArrow("›", "Next page", page.hasNext, bleed) { haptics.tick(); onPage(page.page + 1) }
     }
 }
 
 @Composable
-private fun PagerArrow(glyph: String, label: String, on: Boolean, onClick: () -> Unit) {
+private fun PagerArrow(glyph: String, label: String, on: Boolean, bleed: Boolean = false, onClick: () -> Unit) {
+    // A bleeding arrow is 48 dp wide (the two taps stay side by side) and 32 dp tall in the layout, its tap 48 × 48.
+    val size = if (bleed) Modifier.width(MekaSpace.touch).minTouchInPlace() else Modifier
     Box(
-        Modifier.clip(CircleShape).clickable(enabled = on, role = Role.Button, onClickLabel = label) { onClick() }
-            .semantics { contentDescription = label }.minTouchSquare(),
+        size.clip(CircleShape).clickable(enabled = on, role = Role.Button, onClickLabel = label) { onClick() }
+            .semantics { contentDescription = label }.then(if (bleed) Modifier else Modifier.minTouchSquare()),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {

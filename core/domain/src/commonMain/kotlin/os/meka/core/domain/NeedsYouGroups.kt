@@ -282,6 +282,19 @@ object NeedsYouGroupRules {
     /** The Fold's even gap over and under To decide's foot line: to the strip or card above it, to the box's edge below. */
     const val FOOT_GAP_DP = 24
 
+    /**
+     * Walk-through 2026-12-20 A10 (g02 13): on the Fold, Mail to answer's pager ("1–5 of 6", the dots, ‹ ›) stood in a
+     * 48 dp row for its 32 dp arrows, so under the arrows sat the row's spare 8 dp, the list's 8 dp gap and the box's
+     * 16 dp foot: about 32 dp of band under the circles and 40 dp under the words, the widest gap in the box. The
+     * arrows now keep only their drawn 32 dp in the layout, their whole 48 dp tap bleeding into the gaps round them, and
+     * the row's spare 8 dp moves over it, so the circles sit [MAIL_PAGER_GAP_DP] from the last email over them and from
+     * the box's edge under them. The Mac's pager was already tight (28 pt arrows in the box's padding) and is unchanged.
+     */
+    const val MAIL_PAGER_TAP_BLEEDS = true
+
+    /** The Fold's even gap over and under Mail to answer's pager arrows: to the last email above, to the box's edge below. */
+    const val MAIL_PAGER_GAP_DP = 24
+
     /** "2 to chase · from your lists": the one row inside To decide that takes the big lists card's place. */
     fun listsLead(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} · from your lists"
 

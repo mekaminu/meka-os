@@ -127,7 +127,10 @@ class NeedsYouMailBoxScreensTest {
                                 )
                             }
                         }
-                        if (pg.pages > 1) NeedsYouPager(pg, { page = it }, Modifier.padding(top = MekaSpace.xxs, start = MAIL_PAGER_START))
+                        // As MailNeedsSection lays it: the arrows' taps bleed and the row's spare 8 dp sits over the pager.
+                        val bleed = NeedsYouGroupRules.MAIL_PAGER_TAP_BLEEDS
+                        if (pg.pages > 1) NeedsYouPager(pg, { page = it },
+                            Modifier.padding(top = if (bleed) MekaSpace.xxs + MekaSpace.xs else MekaSpace.xxs, start = MAIL_PAGER_START), bleed = bleed)
                     }
                     NeedsYouGroupBoxEnd()
                 }
@@ -161,6 +164,28 @@ class NeedsYouMailBoxScreensTest {
         val label = compose.onAllNodes(hasText("1–5 of ${ShotMailToAnswer.toAnswer}"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
         val sender = compose.onAllNodes(hasText(NeedsYouGroupRules.mailRow(every[0]).from), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
         if (kotlin.math.abs(label.left - sender.left) / d > 1f) fail("$name: the page line starts ${(label.left - sender.left) / d} dp off the senders' text line")
+    }
+
+    /**
+     * Walk-through 2026-12-20 A10 (g02 13): no band under the pager. Its 32 dp arrows stood in a 48 dp row, so about
+     * 32 dp sat under the circles (40 dp under "1–5 of 6") to the box's edge; their taps now bleed, so the circles sit
+     * NeedsYouGroupRules.MAIL_PAGER_GAP_DP from the last email's subject above and from the box's edge below.
+     */
+    private fun pagerGaps(name: String) {
+        val d = compose.onNodeWithTag("screen").fetchSemanticsNode().layoutInfo.density.density
+        // The arrow's node is its 48 dp tap; the drawn 32 dp circle sits 8 dp inside it.
+        val arrow = compose.onAllNodes(hasContentDescription("Next page"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        val inset = 8f * d
+        val circleTop = arrow.top + inset
+        val circleBottom = arrow.bottom - inset
+        val lastSubject = compose.onAllNodes(hasText(every[NeedsYouGroupRules.PAGE_SIZE - 1].subject), useUnmergedTree = true)
+            .fetchSemanticsNodes().minBy { it.boundsInRoot.height }.boundsInRoot
+        val edge = bounds(NEEDS_YOU_BOX_END_TAG).bottom
+        val over = (circleTop - lastSubject.bottom) / d
+        val under = (edge - circleBottom) / d
+        val want = NeedsYouGroupRules.MAIL_PAGER_GAP_DP
+        if (kotlin.math.abs(under - want) > 3 || kotlin.math.abs(over - under) > 6)
+            fail("$name: the pager sits in a band: ${over.toInt()} dp over its arrows, ${under.toInt()} dp under them, not about $want each")
     }
 
     /**
@@ -206,6 +231,7 @@ class NeedsYouMailBoxScreensTest {
         if (onScreen("Reply")) fail("$name: a row's answers show before it is tapped")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name"))
         oneCard(name)
+        pagerGaps(name)
         // Walk-through 2026-12-01 A21: Start, Not today and the pager's ‹ › take a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, "mail-box-$name", everyTap = true)
         val row = compose.onNodeWithTag("$NEEDS_YOU_MAIL_ROW_TAG-m0", useUnmergedTree = true).fetchSemanticsNode()

@@ -261,7 +261,11 @@ internal fun MailNeedsSection(
                 }
                 // Walk-through 2026-12-06 A13 (g1b 4): "1–5 of 7" starts on the rows' text line (16 dp in, as the lead's words and
                 // each sender), not 12 dp left of it; the pager's own 4 dp start makes up the rest.
-                if (boxed && pg.pages > 1) NeedsYouPager(pg, onPage, Modifier.padding(top = MekaSpace.xxs, start = MAIL_PAGER_START))
+                // Walk-through 2026-12-20 A10 (g02 13): the arrows' 48 dp taps bleed (no 8 dp spare under the circles) and
+                // that 8 dp moves over the pager, so the circles sit 24 dp from the last email and 24 dp from the box's edge.
+                val bleed = os.meka.core.domain.NeedsYouGroupRules.MAIL_PAGER_TAP_BLEEDS
+                if (boxed && pg.pages > 1) NeedsYouPager(pg, onPage,
+                    Modifier.padding(top = if (bleed) MekaSpace.xxs + MekaSpace.xs else MekaSpace.xxs, start = MAIL_PAGER_START), bleed = bleed)
                 if (boxed) draftBar()
                 if (!boxed) card.moreLine?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.textTertiary) }
                 card.snoozedLine?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.textTertiary) }
