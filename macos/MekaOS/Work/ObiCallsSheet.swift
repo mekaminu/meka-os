@@ -69,7 +69,9 @@ struct ObiCallsSheet: View {
             label(CallsSettingsRules.shared.KNOWS_TITLE).staggeredAppear(3)
             card {
                 ForEach(v.knows, id: \.key) { c in knows(c) }
-                caption(CallsSettingsRules.shared.NEVER)
+                // Week 9, A11 (g14 8; `CallsSettingsRules.KNOWS_FOOT`, as the Fold's): Never shared, then the AI promise, the
+                // card's own last lines, not a loose centred caption at the sheet's foot.
+                ForEach(CallsSettingsRules.shared.KNOWS_FOOT, id: \.self) { line in caption(line) }
             }
             .staggeredAppear(3)
 
@@ -86,10 +88,6 @@ struct ObiCallsSheet: View {
             }
             .staggeredAppear(5)
 
-            Text(CallsSettingsRules.shared.FOOTER).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, MekaSpace.l)
-                .staggeredAppear(6)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: v.toggles.map(\.on))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: v.knows.map(\.on))

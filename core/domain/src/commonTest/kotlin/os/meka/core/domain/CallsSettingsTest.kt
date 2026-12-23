@@ -111,4 +111,13 @@ class CallsSettingsTest {
         mac.sync(); fold.sync()
         assertEquals(emptySet(), onFold.state(clock).callKnows)
     }
+
+    /** Week 9, A11 (g14 8): the AI promise is What callers may know's card's last line, under Never shared, not a loose centred caption. */
+    @Test
+    fun theAiPromiseIsTheKnowsCardsLastLine() {
+        assertTrue(CallsSettingsRules.FOOTER_IN_KNOWS_CARD)
+        assertFalse(CallsSettingsRules.FOOTER_CENTRED)
+        assertEquals(listOf(CallsSettingsRules.NEVER, CallsSettingsRules.FOOTER), CallsSettingsRules.KNOWS_FOOT)
+        assertTrue(CallsSettingsRules.FOOTER.endsWith("."), "a sentence like the line above it")
+    }
 }

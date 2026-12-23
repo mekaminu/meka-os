@@ -241,4 +241,11 @@ class SpeakUpTest {
         assertTrue("never out of the phone's speaker" in v.intro)
         assertTrue("Never in quiet hours" in v.intro)
     }
+
+    /** Week 9, A11 (g14 7): where what Obi said is kept is the Mute card's last line, not a loose line under the cards. */
+    @Test
+    fun theActivityLineIsTheMuteCardsLastLine() {
+        assertTrue(SpeakUpRules.FOOTER_IN_MUTE_CARD)
+        assertEquals("Everything Obi says on his own is in Activity.", SpeakUpRules.FOOTER)
+    }
 }

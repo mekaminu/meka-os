@@ -95,6 +95,15 @@ object SpeakUpRules {
     const val OFTEN_LABEL = "How often"
     const val MUTE_LABEL = "Mute"
     const val MUTE_ACTION = "Mute for 2 hours"
+
+    /** Where what he said can be read again ([SpeakUpView.footer]). */
+    const val FOOTER = "Everything Obi says on his own is in Activity."
+
+    /**
+     * Found and fixing, week 9, A11 (g14 7: "loose last line"): [FOOTER] stood alone under the Mute card. It is now the
+     * Mute card's own last line, under its button, in the card's tertiary ink, so nothing on the page sits outside a card.
+     */
+    const val FOOTER_IN_MUTE_CARD = true
     const val UNMUTE_ACTION = "Speak again now"
     /** The Mute card's line while muted: what holds until the time in its status. */
     const val MUTED_LINE = "Nothing is said out loud on any of your devices until then; notifications still arrive."
@@ -257,7 +266,7 @@ object SpeakUpRules {
             if (muted) "Muted till ${LocalClock.formatMinute(cal.minuteOfDay(s.mutedUntilMs!!))}" else "Not muted", muted,
             listOf(if (muted) MUTED_LINE else NOT_MUTED_LINE),
             if (muted) UNMUTE_ACTION else MUTE_ACTION)
-        return SpeakUpView(TITLE, INTRO, moments + often + mute, "Everything Obi says on his own is in Activity.")
+        return SpeakUpView(TITLE, INTRO, moments + often + mute, FOOTER)
     }
 
     /** Activity's line for a moment said: "Said: Meka, your 07:42 is cancelled. …". */

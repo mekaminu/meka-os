@@ -46,14 +46,18 @@ struct SpeakUpSheet: View {
                                 ForEach(s.steps, id: \.self) { step in SettingLine(text: step, palette: palette) }
                             }
                         } else {
-                            muteCard(s)
+                            // Week 9, A11 (g14 7; `SpeakUpRules.FOOTER_IN_MUTE_CARD`, as the Fold's): the Activity line is
+                            // the Mute card's last line, not loose under the cards.
+                            muteCard(s, foot: SpeakUpRules.shared.FOOTER_IN_MUTE_CARD ? v.footer : nil)
                         }
                     }
                     .padding(.top, choices.heading(s: s) == nil ? 0 : MekaSpace.m)
                     .staggeredAppear(i + 1)
                 }
-                Text(LoneWordGlue.shared.kept(line: v.footer)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .padding(.top, MekaSpace.m)
+                if !SpeakUpRules.shared.FOOTER_IN_MUTE_CARD {
+                    Text(LoneWordGlue.shared.kept(line: v.footer)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                        .padding(.top, MekaSpace.m)
+                }
             }
             HStack {
                 Spacer()
@@ -71,7 +75,7 @@ struct SpeakUpSheet: View {
 
     /// Walk-through week 6, A18 (as the Fold's): Mute's state, what it means and its one button sit in one raised card
     /// like the settings above it, not as bare text under its heading. The pill is the page's one gold (week 8, A15).
-    private func muteCard(_ s: TalkSetupSection) -> some View {
+    private func muteCard(_ s: TalkSetupSection, foot: String?) -> some View {
         let label = s.label
         let gold = SpeakUpGold.shared.MUTE_IS_GOLD
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -91,6 +95,11 @@ struct SpeakUpSheet: View {
                     .background(gold ? palette.accent : palette.surface, in: Capsule())
                     .padding(.top, MekaSpace.xxs)
                     .accessibilityLabel("\(action): \(label)")
+            }
+            if let foot {
+                Text(LoneWordGlue.shared.kept(line: foot)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, MekaSpace.xxs)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

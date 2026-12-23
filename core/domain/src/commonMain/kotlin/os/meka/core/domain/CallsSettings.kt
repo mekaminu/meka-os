@@ -33,7 +33,18 @@ object CallsSettingsRules {
     const val RECORDINGS_NOTE = "Callers' voice messages, and live calls with both voices from Obi's first word (his booking calls too), are kept encrypted on Navilife's server, then deleted. Obi tells callers the call is recorded. A booking call's words and recording are kept 7 days."
     /** What the title's ⓘ opens (week 8, A15): the page's line and the recordings note, no longer open on the page. */
     const val HELP = "How Obi talks to callers and makes bookings. " + RECORDINGS_NOTE
-    const val FOOTER = "Obi always says he's an AI assistant when asked"
+    const val FOOTER = "Obi always says he's an AI assistant when asked."
+
+    /**
+     * Found and fixing, week 9, A11 (g14 8: "loose last line"): [FOOTER] stood alone, centred, under the last card. It is
+     * about what callers hear, so it is What callers may know's card's own last line, under [NEVER], in the card's
+     * tertiary ink and left-aligned like the card's other lines, not a loose caption at the foot of the page.
+     */
+    const val FOOTER_IN_KNOWS_CARD = true
+    const val FOOTER_CENTRED = false
+
+    /** What callers may know's card's lines under its switches, in order: never shared, then the AI promise. */
+    val KNOWS_FOOT: List<String> = listOf(NEVER, FOOTER)
 
     /** Said when Call now is tapped with Booking calls switched off. */
     const val BOOKING_OFF = "Booking calls are off · turn them on in Work mode → Obi on calls"

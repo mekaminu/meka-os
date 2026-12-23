@@ -4138,6 +4138,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(ObiCallsGold.shared.switchIsGold(kind: .booking, on: true))
         XCTAssertFalse(ObiCallsGold.shared.anyGoldBesideLead())
         XCTAssertTrue(CallsSettingsRules.shared.HELP.contains("Obi tells callers the call is recorded"))
+        // Week 9, A11 (g14 8, 7): the AI promise is What callers may know's last line; Speaking up's Activity line is Mute's.
+        XCTAssertEqual(CallsSettingsRules.shared.KNOWS_FOOT, [CallsSettingsRules.shared.NEVER, CallsSettingsRules.shared.FOOTER])
+        XCTAssertTrue(CallsSettingsRules.shared.FOOTER_IN_KNOWS_CARD)
+        XCTAssertTrue(SpeakUpRules.shared.FOOTER_IN_MUTE_CARD)
     }
 
     func testMailChoicesReachSwift() {

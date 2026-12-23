@@ -59,6 +59,7 @@ import os.meka.core.domain.SpeakOften
 import os.meka.core.domain.SpeakUpChoiceRules
 import os.meka.core.domain.SpeakUpRules
 import os.meka.android.ask.SPEAK_MUTE_CARD_TAG
+import os.meka.android.ask.SPEAK_MUTE_FOOT_TAG
 import os.meka.android.ask.speakRowTag
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import androidx.compose.ui.test.hasAnyAncestor
@@ -237,6 +238,16 @@ class SpeakUpAutonomyScreensTest {
         val lines = listOf(v.footer) + v.sections.flatMap { it.steps + it.status }
         checks(name, "speak-up", SpeakUpRules.TITLE, lines)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.footer))
+        // Found and fixing, week 9, A11 (g14 7): the Activity line is the Mute card's last line, drawn once, under its button.
+        val footInCard = compose.onAllNodes(
+            hasTestTag(SPEAK_MUTE_FOOT_TAG) and hasAnyAncestor(hasTestTag(SPEAK_MUTE_CARD_TAG)), useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        if (footInCard.size != 1) fail("$name: the Activity line isn't inside the Mute card")
+        val footAnywhere = compose.onAllNodes(hasText(LoneWordGlue.kept(v.footer)), useUnmergedTree = true).fetchSemanticsNodes()
+        if (footAnywhere.size != 1) fail("$name: the Activity line is drawn ${footAnywhere.size} times")
+        val muteButton = compose.onAllNodes(hasText(v.sections.last().action!!), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no Mute button")
+        if (footInCard.single().boundsInRoot.top < muteButton.boundsInRoot.bottom - 1f) fail("$name: the Activity line isn't under Mute's button")
         // Week 8, A15: the how-to is behind the title's ⓘ, with no open intro or How it works; slim pills close under the words.
         if (onScreen(SPEAK_HELP_WORDS)) fail("$name: the how-to shows before the ⓘ is tapped")
         if (onScreen(MailAutopilotPanelRules.HOW_IT_WORKS)) fail("$name: How it works is still on the page")

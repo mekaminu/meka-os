@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -65,6 +66,9 @@ import os.meka.core.domain.ObiCallsGold
 import os.meka.core.facade.MekaCore
 
 const val OBI_CALLS_TAG = "obi-calls"
+
+/** The AI promise, What callers may know's card's last line (week 9, A11), for the screen tests. */
+const val OBI_CALLS_FOOT_TAG = "obi-calls-foot"
 const val OBI_CALLS_ENTRY_TAG = "obi-calls-entry"
 
 /**
@@ -99,7 +103,8 @@ internal fun ObiCallsEntry(line: String, modifier: Modifier = Modifier, onOpen: 
  * chip rows): the cap and the recordings are each one card row ("Monthly cap" · "£20") opening Notifications' choice
  * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]). Found and fixing, week 8, A15: Live
  * conversation's switch, while on, is the page's one gold thing ([ObiCallsGold]); the page's line and the recordings
- * note sit behind the title's ⓘ ([LifePageHeader]).
+ * note sit behind the title's ⓘ ([LifePageHeader]). Week 9, A11: the AI promise is What callers may know's card's last
+ * line ([CallsSettingsRules.KNOWS_FOOT]), not a loose caption at the page's foot.
  * Motion: sections stagger in 40 ms apart; the spend bar grows from the left to its share; switches slide with a tick
  * haptic; the ⓘ's words unfold on the expand spring; a choice row's sheet rises over a fading scrim (a choice ticks, saves and closes it); lines cross-fade.
  * Reduced motion: cross-fades, the bar drawn at once.
@@ -154,7 +159,11 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
             Section(CallsSettingsRules.KNOWS_TITLE, 3)
             Card(Modifier.appear(rememberAppearance(3))) {
                 v.knows.forEach { c -> KnowsRow(c) { scope.launch { core.toggleCallKnows(c.key) } } }
-                Text(LoneWordGlue.kept(CallsSettingsRules.NEVER), style = MekaType.caption, color = Meka.colors.textTertiary)
+                // Week 9, A11 (g14 8): Never shared, then the AI promise, the card's own last lines (not a loose centred caption).
+                CallsSettingsRules.KNOWS_FOOT.forEach { l ->
+                    Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = if (l == CallsSettingsRules.FOOTER) Modifier.testTag(OBI_CALLS_FOOT_TAG) else Modifier)
+                }
             }
 
             Section(CallsSettingsRules.LIMITS_TITLE, 4)
@@ -176,9 +185,7 @@ fun ObiCallsPane(core: MekaCore, onClose: () -> Unit) {
                 }, onClose = { keepOpen = false })
             }
 
-            Text(CallsSettingsRules.FOOTER, style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.fillMaxWidth().padding(top = MekaSpace.l, bottom = MekaSpace.xl).appear(rememberAppearance(6)),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(MekaSpace.xl))
             }
         }
     }

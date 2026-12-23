@@ -106,13 +106,17 @@ fun SpeakUpPane(core: MekaCore, onClose: () -> Unit) {
         )
         val v = view ?: return@Column
         v.sections.forEachIndexed { i, s ->
-            SpeakSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label }) {
+            // Week 9, A11 (g14 7): where what he said is kept is the Mute card's last line, not loose under the cards.
+            val foot = if (SpeakUpRules.FOOTER_IN_MUTE_CARD && !SpeakUpChoiceRules.isChoice(s)) v.footer else null
+            SpeakSection(s, Modifier.appear(rememberAppearance(i + 1)), onOpen = { haptics.tick(); sheet = s.label }, foot = foot) {
                 haptics.tick()
                 scope.launch { view = runCatching { core.speakUpAction(s.label) }.getOrNull() ?: view }
             }
         }
-        Text(LoneWordGlue.kept(v.footer), style = MekaType.caption, color = Meka.colors.textTertiary,
-            modifier = Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(v.sections.size + 1)))
+        if (!SpeakUpRules.FOOTER_IN_MUTE_CARD || v.sections.all { SpeakUpChoiceRules.isChoice(it) }) {
+            Text(LoneWordGlue.kept(v.footer), style = MekaType.caption, color = Meka.colors.textTertiary,
+                modifier = Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(v.sections.size + 1)))
+        }
     }
 }
 
@@ -123,11 +127,14 @@ private fun speakInk(gold: Boolean): Color = if (gold) Meka.colors.accent else M
 /** Settings → Speaking up's Mute card (walk-through week 6, A18), for the screen tests. */
 const val SPEAK_MUTE_CARD_TAG = "speak-mute-card"
 
+/** The page's Activity line inside the Mute card (week 9, A11), for the screen tests. */
+const val SPEAK_MUTE_FOOT_TAG = "speak-mute-foot"
+
 /** Settings → Speaking up's choice rows (walk-through week 5, A17), by section label, for the screen tests. */
 fun speakRowTag(label: String): String = "speak-row-" + label.filter { it.isLetter() }.lowercase()
 
 @Composable
-internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, onAction: () -> Unit) {
+internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> Unit, foot: String? = null, onAction: () -> Unit) {
     // Week 8, A13: a choice's lines are in its card, so the cards sit the page's own step apart; Mute keeps its gap.
     Column(
         modifier.fillMaxWidth().padding(top = if (SpeakUpChoiceRules.isChoice(s)) 0.dp else MekaSpace.m),
@@ -166,6 +173,11 @@ internal fun SpeakSection(s: TalkSetupSection, modifier: Modifier, onOpen: () ->
                         if (SpeakUpGold.MUTE_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
                         Modifier.semantics { litGold = SpeakUpGold.MUTE_IS_GOLD }, spoken = "$label: ${s.label}", onClick = onAction,
                     )
+                }
+                // Week 9, A11 (g14 7): the page's last line, inside the card under its button.
+                foot?.let { f ->
+                    Text(LoneWordGlue.kept(f), style = MekaType.caption, color = Meka.colors.textTertiary,
+                        modifier = Modifier.padding(top = MekaSpace.xxs).testTag(SPEAK_MUTE_FOOT_TAG))
                 }
             }
         }

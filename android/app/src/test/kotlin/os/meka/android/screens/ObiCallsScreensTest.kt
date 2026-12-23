@@ -35,6 +35,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.work.ObiCallsPane
+import os.meka.android.work.OBI_CALLS_FOOT_TAG
 import os.meka.core.domain.CallsChip
 import os.meka.core.domain.CallsChoiceRules
 import os.meka.core.domain.CallsSettingsRules
@@ -116,7 +117,8 @@ class ObiCallsScreensTest {
         capSaidOnce(name, 20)
         ScreenShots.assertShows(compose, name, CallsSettingsRules.SLOTS_TITLE)
         ScreenShots.assertShows(compose, name, "Businesses only")
-        ScreenShots.assertShows(compose, name, CallsSettingsRules.FOOTER)
+        ScreenShots.assertShows(compose, name, LoneWordGlue.kept(CallsSettingsRules.FOOTER))
+        aiPromiseInKnowsCard(name)
         val lines = listOf(CallsSettingsRules.CAP_NOTE, CallsSettingsRules.NEVER, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, LiveCallRules.SUB)
         ScreenShots.assertNoLoneWords(compose, name, lines.map { LoneWordGlue.kept(it) })
         noChoiceChips(name)
@@ -187,16 +189,33 @@ class ObiCallsScreensTest {
         if (n != 1) fail("$name: the cap £$gbp is drawn $n times; the Monthly cap row says it once")
     }
 
+    /**
+     * Found and fixing, week 9, A11 (g14 8): the AI promise is What callers may know's card's last line, under Never shared and
+     * lined up with it, drawn once, never a loose centred caption at the page's foot.
+     */
+    private fun aiPromiseInKnowsCard(name: String) {
+        val promise = LoneWordGlue.kept(CallsSettingsRules.FOOTER)
+        val all = compose.onAllNodes(hasText(promise), useUnmergedTree = true).fetchSemanticsNodes()
+        if (all.size != 1) fail("$name: the AI promise is drawn ${all.size} times")
+        val foot = compose.onAllNodesWithTag(OBI_CALLS_FOOT_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        if (foot.size != 1) fail("$name: the AI promise isn't What callers may know's last line")
+        val never = compose.onAllNodes(hasText(LoneWordGlue.kept(CallsSettingsRules.NEVER)), useUnmergedTree = true).fetchSemanticsNodes().single()
+        val f = foot.single().boundsInRoot
+        val n = never.boundsInRoot
+        if (f.top < n.bottom) fail("$name: the AI promise isn't under Never shared")
+        if (kotlin.math.abs(f.left - n.left) > 1f) fail("$name: the AI promise (left ${f.left}) isn't lined up with Never shared (${n.left})")
+    }
+
     private fun sheetOpen() = compose.onAllNodesWithTag(NOTIFY_CHOICE_SHEET_TAG).fetchSemanticsNodes().isNotEmpty()
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() {
         page("cover-dark")
         // The shots showed the page's top only: the limits, the recordings' row and the footer are looked at too.
-        ScreenShots.shootBelow(compose, "obi-calls", "cover-dark", CallsSettingsRules.FOOTER, settle = { turns(1_000) })
+        ScreenShots.shootBelow(compose, "obi-calls", "cover-dark", LoneWordGlue.kept(CallsSettingsRules.FOOTER), settle = { turns(1_000) })
     }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverLight() {
         page("cover-light", ThemeChoice.LIGHT)
-        ScreenShots.shootBelow(compose, "obi-calls", "cover-light", CallsSettingsRules.FOOTER, settle = { turns(1_000) })
+        ScreenShots.shootBelow(compose, "obi-calls", "cover-light", LoneWordGlue.kept(CallsSettingsRules.FOOTER), settle = { turns(1_000) })
     }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerDark() { page("inner-dark") }
 
