@@ -2442,6 +2442,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(chores.readChore(typed: "Tidy room £1").first?.title, "Tidy room")
         XCTAssertEqual(chores.readChore(typed: "Tidy room £1").first?.rewardPence?.int64Value, 100)
         XCTAssertEqual(chores.readPocket(typed: "lots").second as? String, chores.BAD_POCKET)
+        // Found and fixing, week 9, A11 (g19 9): the chores sheet's chores, sum and Paid sit in one card, never an empty one.
+        XCTAssertTrue(chores.ALONE_IN_CARD)
+        XCTAssertFalse(chores.cardShown(money: KidMoney.companion.NONE))
         XCTAssertFalse(KidMoney.companion.NONE.shown)
         // Week 8, A15: the help is all behind the ⓘ; on a child's card only what waits for him is gold.
         XCTAssertTrue(KidsPageRules.shared.INFO.contains("Lists → Renewals"))

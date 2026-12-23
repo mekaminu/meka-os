@@ -70,6 +70,17 @@ data class KidMoney(
 /** Non-AI, pure. */
 object KidChoreRules {
     const val HEAD = "CHORES AND POCKET MONEY"
+    /**
+     * Found and fixing, week 9, A11 (g19 9): a child's chores and pocket money opened alone in its sheet drew each chore,
+     * its dots, the week's sum and Paid bare on the sheet. They are one raised card under the pocket money field (its
+     * dots and Remove on the sheet's surface inside it), with the field that adds a chore under the card. On the
+     * child's own card they stay as they are, already inside that card.
+     */
+    const val ALONE_IN_CARD = true
+
+    /** Whether the sheet's chores card has anything in it: a chore, the week's sum, what was paid, or Paid. */
+    fun cardShown(money: KidMoney): Boolean =
+        money.chores.isNotEmpty() || money.weekLine != null || money.paidLine != null || money.payLabel != null
     const val CHORE_HINT = "Add a chore… (Tidy room £1, or just Feed the cat)"
     const val POCKET_HINT = "Pocket money a week… (£5)"
     const val POCKET_LABEL = "Pocket money"

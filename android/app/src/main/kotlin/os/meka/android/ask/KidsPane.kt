@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -216,7 +217,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
             val kid = KidsPageRules.kid(v, openKey)
             val fee = KidsPageRules.fee(v, openKey)
             val week = KidsPageRules.weekItem(v, openKey)
-            val moneyOf: @Composable (KidCard) -> Unit = { k ->
+            val moneyOf: @Composable (KidCard, Boolean) -> Unit = { k, alone ->
                 val payGold = KidsGold.payIsGold(k, moneySheet = KidsPageRules.isMoney(openKey))
                 val say: (KidSaved) -> Unit = { r -> if (r.refused) haptics.tick() else haptics.light(); moneySaid[k.name] = r }
                 KidMoneyView(
@@ -252,10 +253,11 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                             if (ok) moneySaid.remove(k.name) else moneySaid[k.name] = KidSaved(KidChoreRules.NOTHING_TO_UNDO, refused = true)
                         }
                     },
+                    alone = alone,
                 )
             }
             when {
-                kid != null && KidsPageRules.isMoney(openKey) -> moneyOf(kid)
+                kid != null && KidsPageRules.isMoney(openKey) -> moneyOf(kid, true)
                 kid != null -> KidCardView(
                     kid = kid,
                     texts = texts,
@@ -316,7 +318,7 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                             if (ok) feeSaid.remove(kid.name) else feeSaid[kid.name] = KidSaved(KidsRules.FEE_NOTHING_TO_UNDO, refused = true)
                         }
                     },
-                ) { moneyOf(kid) }
+                ) { moneyOf(kid, false) }
                 fee != null || feeLine?.first == openKey -> {
                     fee?.let { (k, f) ->
                         Text(k.name, style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -511,6 +513,7 @@ private fun KidMoneyView(
     onPaid: () -> Unit,
     said: KidSaved?,
     onUndo: (String) -> Unit,
+    alone: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
     Text(KidChoreRules.HEAD, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
@@ -518,24 +521,26 @@ private fun KidMoneyView(
         Text(KidChoreRules.POCKET_LABEL, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.width(112.dp))
         Field(KidChoreRules.POCKET_HINT, modifier = Modifier.weight(1f), value = pocketText, onValue = onPocketText) { typed -> onPocket(typed) }
     }
-    money.chores.forEach { chore -> KidChoreRowView(chore, onTick = { day -> onTick(chore.id, day) }, onRemove = { onRemove(chore.id) }) }
-    Field(KidChoreRules.CHORE_HINT, modifier = Modifier.fillMaxWidth(), value = choreText, onValue = onChoreText) { typed -> onAddChore(typed) }
-    money.weekLine?.let { w ->
-        Crossfade(w, animationSpec = MekaMotion.appear(reduced), label = "kid-money-week-$name") { l ->
-            DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary)
-        }
-    }
-    if (money.paidLine != null || money.payLabel != null) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            Crossfade(money.paidLine.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "kid-money-paid-$name", modifier = Modifier.weight(1f)) { l ->
-                Text(l, style = MekaType.caption, color = if (money.lit) kidsWarning() else Meka.colors.textTertiary)
-            }
-            money.payLabel?.let { label ->
-                SmallPill(label, if (payIsGold) Meka.colors.onAccent else kidsInk(false), "$label to $name for this week",
-                    Modifier.semantics { litGold = payIsGold }, compact = true,
-                    fill = if (payIsGold) Meka.colors.accent else Meka.colors.surfaceRaised, onClick = onPaid)
+    // Found and fixing, week 9, A11 (g19 9): opened [alone] in its sheet, the chores, the week's sum and Paid are one
+    // raised card (dots and Remove on the sheet's surface inside it), the add-a-chore field under it
+    // (`KidChoreRules.ALONE_IN_CARD`); on the child's own card they stay in that card as before.
+    if (alone && KidChoreRules.ALONE_IN_CARD) {
+        if (KidChoreRules.cardShown(money)) {
+            val shape = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised)
+                    .testTag(KIDS_CHORES_CARD_TAG).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+            ) {
+                money.chores.forEach { chore -> KidChoreRowView(chore, onRaised = true, onTick = { day -> onTick(chore.id, day) }, onRemove = { onRemove(chore.id) }) }
+                KidMoneyWeek(name, money, payIsGold, onPaid, onRaised = true)
             }
         }
+        Field(KidChoreRules.CHORE_HINT, modifier = Modifier.fillMaxWidth(), value = choreText, onValue = onChoreText) { typed -> onAddChore(typed) }
+    } else {
+        money.chores.forEach { chore -> KidChoreRowView(chore, onTick = { day -> onTick(chore.id, day) }, onRemove = { onRemove(chore.id) }) }
+        Field(KidChoreRules.CHORE_HINT, modifier = Modifier.fillMaxWidth(), value = choreText, onValue = onChoreText) { typed -> onAddChore(typed) }
+        KidMoneyWeek(name, money, payIsGold, onPaid, onRaised = false)
     }
     val saidColor by animateColorAsState(
         if (said?.refused == true) kidsWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "kid-money-said-$name",
@@ -552,9 +557,32 @@ private fun KidMoneyView(
     }
 }
 
+/** The week's sum and Paid; [onRaised] puts an ink Paid on the surface, inside the sheet's raised chores card. */
+@Composable
+private fun KidMoneyWeek(name: String, money: KidMoney, payIsGold: Boolean, onPaid: () -> Unit, onRaised: Boolean) {
+    val reduced = Meka.reducedMotion
+    money.weekLine?.let { w ->
+        Crossfade(w, animationSpec = MekaMotion.appear(reduced), label = "kid-money-week-$name") { l ->
+            DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
+    }
+    if (money.paidLine != null || money.payLabel != null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            Crossfade(money.paidLine.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "kid-money-paid-$name", modifier = Modifier.weight(1f)) { l ->
+                Text(l, style = MekaType.caption, color = if (money.lit) kidsWarning() else Meka.colors.textTertiary)
+            }
+            money.payLabel?.let { label ->
+                SmallPill(label, if (payIsGold) Meka.colors.onAccent else kidsInk(false), "$label to $name for this week",
+                    Modifier.semantics { litGold = payIsGold }, compact = true,
+                    fill = if (payIsGold) Meka.colors.accent else if (onRaised) Meka.colors.surface else Meka.colors.surfaceRaised, onClick = onPaid)
+            }
+        }
+    }
+}
+
 /** Slice 5: one chore — title and line ("£1 each · 3 this week"), Remove, and a dot per day of this week to tick. */
 @Composable
-private fun KidChoreRowView(chore: KidChoreRow, onTick: (Long) -> Unit, onRemove: () -> Unit) {
+private fun KidChoreRowView(chore: KidChoreRow, onRaised: Boolean = false, onTick: (Long) -> Unit, onRemove: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = chore.spoken },
@@ -564,19 +592,19 @@ private fun KidChoreRowView(chore: KidChoreRow, onTick: (Long) -> Unit, onRemove
                     Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
-            RemovePill("Remove ${chore.title}", compact = true, onClick = onRemove)
+            RemovePill("Remove ${chore.title}", compact = true, fill = if (onRaised) Meka.colors.surface else Meka.colors.surfaceRaised, onClick = onRemove)
         }
         Row(Modifier.fillMaxWidth()) {
-            chore.days.forEach { d -> KidChoreDot(chore.title, d, Modifier.weight(1f)) { onTick(d.day) } }
+            chore.days.forEach { d -> KidChoreDot(chore.title, d, Modifier.weight(1f), onRaised) { onTick(d.day) } }
         }
     }
 }
 
 /** One day's dot: filled in the strong ink when ticked, ringed today, dimmed (and not tappable) for days still to come. */
 @Composable
-private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onTick: () -> Unit) {
+private fun KidChoreDot(title: String, d: KidChoreDay, modifier: Modifier, onRaised: Boolean = false, onTick: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (d.done) kidsInk(KidsGold.DOT_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "kid-dot-${d.day}")
+    val fill by animateColorAsState(if (d.done) kidsInk(KidsGold.DOT_IS_GOLD) else if (onRaised) Meka.colors.surface else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "kid-dot-${d.day}")
     val ink by animateColorAsState(
         when { d.done -> if (KidsGold.DOT_IS_GOLD) Meka.colors.onAccent else Meka.colors.surface; d.canTick -> Meka.colors.textSecondary; else -> Meka.colors.textTertiary },
         MekaMotion.appear(reduced), label = "kid-dot-ink-${d.day}",
@@ -641,3 +669,6 @@ private fun KidsEmptyCard(line: String, onAboutYou: () -> Unit) {
 }
 
 internal const val KIDS_EMPTY_TAG = "kids-empty"
+
+/** Week 9 A11: the chores sheet's one card (its chores, the week's sum and Paid). */
+const val KIDS_CHORES_CARD_TAG = "kids-chores-card"

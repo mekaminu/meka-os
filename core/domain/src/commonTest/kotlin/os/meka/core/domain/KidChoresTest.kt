@@ -82,6 +82,16 @@ class KidChoresTest {
     }
 
     @Test
+    fun theSheetsChoresSitInOneCardOnlyWhenThereIsSomethingInIt() {
+        // Found and fixing, week 9, A11 (g19 9): the sheet's chores, sum and Paid are one card, never an empty one.
+        assertTrue(KidChoreRules.ALONE_IN_CARD)
+        assertFalse(KidChoreRules.cardShown(KidMoney.NONE))
+        val pocketOnly = KidChoreRules.money(emptyList(), emptySet(), KidRecord("c-alex", emptyMap(), null, pocketPence = 500), thu)
+        assertEquals(pocketOnly.payLabel != null || pocketOnly.weekLine != null, KidChoreRules.cardShown(pocketOnly))
+        assertTrue(KidChoreRules.cardShown(KidChoreRules.money(listOf(cat), emptySet(), null, thu)))
+    }
+
+    @Test
     fun sundayWithMoneyOwedLightsTheTileAfterFeesAndSizeChecks() {
         val owed = KidChoreRules.money(listOf(tidy), setOf(KidChoreRules.tickId(tidy.id, mon)), KidRecord("c-alex", emptyMap(), null, pocketPence = 500), sun)
         val v = KidsRules.view(listOf(alex), emptyMap(), sun, cal, money = mapOf("c-alex" to owed))

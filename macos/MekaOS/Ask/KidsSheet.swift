@@ -438,39 +438,31 @@ struct KidsSheet: View {
                     }
                 }
         }
-        ForEach(m.chores, id: \.id) { chore in
-            choreRow(name: name, chore: chore)
-        }
-        TextField(KidChoreRules.shared.CHORE_HINT, text: Binding(get: { choreTexts[name] ?? "" }, set: { choreTexts[name] = $0 }))
-            .textFieldStyle(.roundedBorder)
-            .onSubmit {
-                let typed = choreTexts[name] ?? ""
-                Task {
-                    guard let r = await model.addKidChore(child: name, text: typed) else { return }
-                    moneySaid[name] = r
-                    if !r.refused { choreTexts[name] = nil }
-                }
-            }
-        if let week = m.weekLine {
-            Text(week).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: week)
-        }
-        if m.paidLine != nil || m.payLabel != nil {
-            HStack(spacing: MekaSpace.xs) {
-                Text(m.paidLine ?? "").font(MekaType.caption)
-                    .foregroundStyle(m.lit ? warning : palette.textTertiary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: m.paidLine)
-                Spacer()
-                if let label = m.payLabel {
-                    Button(label) {
-                        Task { if let r = await model.kidPocketMoneyPaid(child: name) { moneySaid[name] = r } }
+        // Found and fixing, week 9, A11 (g19 9): opened alone in its sheet, the chores, the week's sum and Paid are one
+        // raised card (dots and Remove on the sheet's surface inside it), the add-a-chore field under it
+        // (`KidChoreRules.ALONE_IN_CARD`); on the child's own card they stay in that card as before.
+        if alone && KidChoreRules.shared.ALONE_IN_CARD {
+            if KidChoreRules.shared.cardShown(money: m) {
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                    ForEach(m.chores, id: \.id) { chore in
+                        choreRow(name: name, chore: chore, onRaised: true)
                     }
-                    .mekaSlimPill(gold.payIsGold(kid: kid, moneySheet: alone) ? palette.onAccent : palette.textPrimary, fill: gold.payIsGold(kid: kid, moneySheet: alone) ? palette.accent : palette.surfaceRaised)
-                    .accessibilityLabel("\(label) to \(name) for this week")
+                    moneyWeek(kid, alone: alone, onRaised: true)
                 }
+                .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .lightCardEdge(palette)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("kids-chores-card")
             }
+            choreField(name)
+        } else {
+            ForEach(m.chores, id: \.id) { chore in
+                choreRow(name: name, chore: chore)
+            }
+            choreField(name)
+            moneyWeek(kid, alone: alone, onRaised: false)
         }
         if let line = moneySaid[name] {
             HStack(spacing: MekaSpace.xs) {
@@ -492,6 +484,48 @@ struct KidsSheet: View {
         }
     }
 
+    /// The field that adds a chore.
+    private func choreField(_ name: String) -> some View {
+        TextField(KidChoreRules.shared.CHORE_HINT, text: Binding(get: { choreTexts[name] ?? "" }, set: { choreTexts[name] = $0 }))
+            .textFieldStyle(.roundedBorder)
+            .onSubmit {
+                let typed = choreTexts[name] ?? ""
+                Task {
+                    guard let r = await model.addKidChore(child: name, text: typed) else { return }
+                    moneySaid[name] = r
+                    if !r.refused { choreTexts[name] = nil }
+                }
+            }
+    }
+
+    /// The week's sum and Paid; [onRaised] puts an ink Paid on the surface, inside the sheet's raised chores card.
+    @ViewBuilder
+    private func moneyWeek(_ kid: KidCard, alone: Bool, onRaised: Bool) -> some View {
+        let name = kid.name
+        let m = kid.money
+        if let week = m.weekLine {
+            Text(week).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                .contentTransition(.opacity)
+                .animation(MekaMotion.appear(reduced: reduceMotion), value: week)
+        }
+        if m.paidLine != nil || m.payLabel != nil {
+            HStack(spacing: MekaSpace.xs) {
+                Text(m.paidLine ?? "").font(MekaType.caption)
+                    .foregroundStyle(m.lit ? warning : palette.textTertiary)
+                    .contentTransition(.opacity)
+                    .animation(MekaMotion.appear(reduced: reduceMotion), value: m.paidLine)
+                Spacer()
+                if let label = m.payLabel {
+                    Button(label) {
+                        Task { if let r = await model.kidPocketMoneyPaid(child: name) { moneySaid[name] = r } }
+                    }
+                    .mekaSlimPill(gold.payIsGold(kid: kid, moneySheet: alone) ? palette.onAccent : palette.textPrimary, fill: gold.payIsGold(kid: kid, moneySheet: alone) ? palette.accent : (onRaised ? palette.surface : palette.surfaceRaised))
+                    .accessibilityLabel("\(label) to \(name) for this week")
+                }
+            }
+        }
+    }
+
     /// A day dot's letter: on the dot's fill when ticked, dimmed for days still to come.
     private func dotLetter(_ d: KidChoreDay) -> Color {
         if d.done { return gold.DOT_IS_GOLD ? palette.onAccent : palette.surface }
@@ -499,7 +533,7 @@ struct KidsSheet: View {
     }
 
     /// One chore: title and line, Remove, and seven day dots (filled in the strong ink when ticked, ringed today, dimmed days to come).
-    private func choreRow(name: String, chore: KidChoreRow) -> some View {
+    private func choreRow(name: String, chore: KidChoreRow, onRaised: Bool = false) -> some View {
         let id = chore.id
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
@@ -515,7 +549,7 @@ struct KidsSheet: View {
                 Button("Remove") {
                     Task { if let r = await model.removeKidChore(id: id) { moneySaid[name] = r } }
                 }
-                .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
+                .mekaSlimPill(palette.textSecondary, fill: onRaised ? palette.surface : palette.surfaceRaised)
             }
             HStack(spacing: MekaSpace.xs) {
                 ForEach(chore.days, id: \.day) { d in
@@ -526,7 +560,7 @@ struct KidsSheet: View {
                         Text(d.letter).font(MekaType.caption)
                             .foregroundStyle(dotLetter(d))
                             .frame(width: 26, height: 26)
-                            .background(Circle().fill(d.done ? ink(gold.DOT_IS_GOLD) : palette.surfaceRaised))
+                            .background(Circle().fill(d.done ? ink(gold.DOT_IS_GOLD) : (onRaised ? palette.surface : palette.surfaceRaised)))
                             .overlay(Circle().stroke(d.today ? ink(gold.DOT_IS_GOLD) : Color.clear, lineWidth: 1))
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: d.done)
                     }

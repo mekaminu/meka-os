@@ -41,6 +41,7 @@ import os.meka.android.ask.AppointmentsPane
 import os.meka.android.ask.KIDS_LIST_TAG
 import os.meka.android.ask.KIDS_SIZE_FIELD_TAG
 import os.meka.android.ask.KIDS_ROW_SHEET_TAG
+import os.meka.android.ask.KIDS_CHORES_CARD_TAG
 import os.meka.android.ask.KidsPane
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
 import os.meka.android.ask.SCHOOL_COUNCIL_SHEET_TAG
@@ -553,6 +554,14 @@ class AdminPlacesScreensTest {
         ScreenShots.assertNumbersWhole(compose, "$name, Sam's chores")
         val week = core.kidsView.value.kids.first { it.name == "Sam" }.money.weekLine ?: fail("$name: no week line for Sam")
         if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"")
+        // Found and fixing, week 9, A11 (g19 9): the chores, the week's sum and Paid sit in one raised card; the field
+        // that adds a chore is under it, not in it.
+        val inCard = hasAnyAncestor(hasTestTag(KIDS_CHORES_CARD_TAG))
+        if (compose.onAllNodes(hasTestTag(KIDS_CHORES_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: Sam's chores aren't in one card")
+        if (!shows(hasContentDescription("${chore.title}, ${today.spoken}") and inCard)) fail("$name: Sam's chore dots sit outside the card")
+        if (!shows(hasContentDescription("$pay to Sam for this week") and inCard)) fail("$name: Paid sits outside the chores card")
+        if (!shows(ScreenShots.laidText(week) and inCard)) fail("$name: the week's sum sits outside the chores card")
+        if (shows(hasText(KidChoreRules.CHORE_HINT) and inCard)) fail("$name: the add-a-chore field is inside the chores card")
     }
 
     /**
