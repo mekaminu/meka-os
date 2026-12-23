@@ -24,8 +24,9 @@ class WorkPeopleInfoTest {
     /** Walk-through 2026-12-20 A10 (g13 11): every person's row has one rhythm, its taps bleeding, not standing. */
     @Test fun peopleRowsShareOneRhythm() {
         assertTrue(WorkPeopleRules.TAPS_BLEED)
-        // A one-line row is the 48 dp tap tall with its 20 dp name centred.
-        assertEquals(WorkPeopleRules.ROW_DP, WorkPeopleRules.NAME_PAD_DP * 2 + 20)
-        assertEquals(WorkPeopleRules.NAME_PAD_DP * 2, WorkPeopleRules.ROW_GAP_DP)
+        assertTrue(WorkPeopleRules.ROWS_FLUSH)
+        // A one-line row is the 48 dp tap tall, its name line (the 20 dp of an itemMeta line) centred in the padding.
+        assertEquals(20, WorkPeopleRules.NAME_LINE_DP)
+        assertEquals(WorkPeopleRules.ROW_DP, WorkPeopleRules.NAME_PAD_DP * 2 + WorkPeopleRules.NAME_LINE_DP)
     }
 }

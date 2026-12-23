@@ -36,6 +36,8 @@ import os.meka.android.work.WATCH_INFO_TAG
 import os.meka.android.work.FAMILY_INFO_TAG
 import os.meka.android.work.ALWAYS_INFO_TAG
 import os.meka.android.work.PERSON_NAME_TAG
+import os.meka.android.work.PERSON_ROW_TAG
+import os.meka.android.work.PERSON_LINE_TAG
 import os.meka.android.work.PERSON_PICK_TAG
 import os.meka.android.work.PERSON_REMOVE_TAG
 import os.meka.core.domain.WorkPeopleRules
@@ -429,33 +431,40 @@ class WorkScreensTest {
     }
 
     /**
-     * Walk-through 2026-12-20 A10 (g13 11): Family's and Always notify's rows share one rhythm. Each Remove sits level
-     * with its person's name (not centred against a no-number row's three lines), and from one row's last line (the
-     * name, or Pick another's words) to the next name is [WorkPeopleRules.ROW_GAP_DP], with no band from a 48 dp tap.
+     * Walk-through 2026-12-20 A10 (g13 11): Family's and Always notify's rows share one rhythm. The rows touch (no page
+     * spacing between them); a one-line row is [WorkPeopleRules.ROW_DP] tall with its name line
+     * [WorkPeopleRules.NAME_PAD_DP] from its top; each Remove (a whole 48 dp tap) sits level with its name; and a
+     * no-number row is only its two extra lines taller, with no band from Pick another's 48 dp tap.
      */
     private fun assertPeopleRhythm(name: String, lists: PeopleLists) {
         val d = compose.density.density
-        val captionLine = with(compose.density) { os.meka.android.designsystem.MekaType.caption.lineHeight.toPx() }
+        val captionLine = with(compose.density) { os.meka.android.designsystem.MekaType.caption.lineHeight.toPx() } / d
         // Unclipped: the lists sit below the fold, where boundsInRoot is clipped to nothing.
         fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
             ?.let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        fun near(a: Float, b: Float) = kotlin.math.abs(a - b) <= 1.5f
         for ((kind, people) in listOf("FAMILY" to lists.family, "ALWAYS" to lists.alwaysNotify)) {
-            var lastLine: Float? = null
+            var above: androidx.compose.ui.geometry.Rect? = null
             for (person in people.sortedBy { it.lowercase() }) {
-                val nameBox = bounds(PERSON_NAME_TAG + "$kind-$person") ?: fail("$name: no $kind row for $person")
-                val remove = bounds(PERSON_REMOVE_TAG + "$kind-$person") ?: fail("$name: no Remove for $person")
+                val key = "$kind-$person"
+                val row = bounds(PERSON_ROW_TAG + key) ?: fail("$name: no $kind row for $person")
+                val line = bounds(PERSON_LINE_TAG + key) ?: fail("$name: no name line for $person")
+                val nameBox = bounds(PERSON_NAME_TAG + key) ?: fail("$name: no name for $person")
+                val remove = bounds(PERSON_REMOVE_TAG + key) ?: fail("$name: no Remove for $person")
                 if (remove.height / d < 47.5f) fail("$name: $person's Remove is ${remove.height / d} dp to tap, not 48")
                 val off = kotlin.math.abs(remove.center.y - nameBox.center.y) / d
                 if (off > 1.5f) fail("$name: $person's Remove sits ${"%.1f".format(off)} dp off the name's line")
-                lastLine?.let { above ->
-                    val gap = (nameBox.top - above) / d
-                    if (kotlin.math.abs(gap - WorkPeopleRules.ROW_GAP_DP) > 1.5f) {
-                        fail("$name: ${"%.1f".format(gap)} dp over $person's name, not ${WorkPeopleRules.ROW_GAP_DP} dp")
-                    }
+                if (!near((line.top - row.top) / d, WorkPeopleRules.NAME_PAD_DP.toFloat())) {
+                    fail("$name: $person's name line is ${"%.1f".format((line.top - row.top) / d)} dp from the row's top, not ${WorkPeopleRules.NAME_PAD_DP}")
                 }
-                val pick = bounds(PERSON_PICK_TAG + "$kind-$person")
+                above?.let { if (!near((row.top - it.bottom) / d, 0f)) fail("$name: ${"%.1f".format((row.top - it.bottom) / d)} dp between rows over $person, not 0") }
+                val pick = bounds(PERSON_PICK_TAG + key)
                 if (lists.hasNumber(person) != (pick == null)) fail("$name: $person's Pick another is ${if (pick == null) "missing" else "shown with a number"}")
-                lastLine = if (pick != null) pick.center.y + captionLine / 2 else nameBox.bottom
+                val h = row.height / d
+                if (pick == null && !near(h, WorkPeopleRules.ROW_DP.toFloat())) fail("$name: $person's row is ${"%.1f".format(h)} dp, not ${WorkPeopleRules.ROW_DP}")
+                // A no-number row: its two caption lines added, give or take a line's rounding, never a 48 dp tap's band.
+                if (pick != null && h > WorkPeopleRules.ROW_DP + 2 * captionLine + 4f) fail("$name: $person's no-number row is ${"%.1f".format(h)} dp, a band under Pick another")
+                above = row
             }
         }
     }

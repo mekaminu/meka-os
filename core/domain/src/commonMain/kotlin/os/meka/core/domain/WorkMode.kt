@@ -849,22 +849,25 @@ object WorkPeopleRules {
     const val ALWAYS_SPOKEN = "About Always notify"
 
     /**
-     * Walk-through 2026-12-20 A10 (g13 11): on the Fold a person's row in Family or Always notify was as tall as its
-     * Remove's 48 dp tap with the name centred, but a person with no number stood its name, the red line and a 48 dp
-     * Pick another in a column with Remove centred against all three: a ~85 dp row with ~16 dp of band under Pick
-     * another, the rows of two sizes and Remove floating between lines. Now every row is at least [ROW_DP] tall with
-     * its name [NAME_PAD_DP] from the row's top (a one-line row's name centred, as before), Remove sits level with the
-     * name, and Remove's and Pick another's 48 dp taps bleed into the row's padding instead of standing in it, so a row
-     * with no number is only its three lines and the same padding, and every gap from one row's last line to the next
-     * name is [ROW_GAP_DP]. The Mac has no Family or Always notify lists.
+     * Walk-through 2026-12-20 A10 (g13 11): on the Fold the rows of Family and Always notify were children of Work
+     * mode's page column, so its 8 dp spacing stood between every row on top of each Remove's 48 dp tap, and a person
+     * with no number stood its name, the red line and a 48 dp Pick another in a column with Remove centred against all
+     * three: a ~85 dp row with a band under Pick another and Remove floating between lines. Now each list is one
+     * column with no spacing of its own ([ROWS_FLUSH]); a row is its name line (at least [NAME_LINE_DP], Remove level
+     * with the name) and any no-number lines, with [NAME_PAD_DP] over and under, so a one-line row is [ROW_DP]; and
+     * Remove's and Pick another's 48 dp taps bleed into that padding instead of standing in the row. The Mac has no
+     * Family or Always notify lists.
      */
     const val ROW_DP = 48
 
-    /** The padding over a row's name and under its last line: (48 − the name's 20 dp line) / 2. */
+    /** The padding over a row's name line and under its last line. */
     const val NAME_PAD_DP = 14
 
-    /** From one row's last line to the next row's name: the padding under one and over the next. */
-    const val ROW_GAP_DP = NAME_PAD_DP * 2
+    /** A row's name line, the name and Remove level on it: what's left of the 48 dp row inside its padding. */
+    const val NAME_LINE_DP = ROW_DP - 2 * NAME_PAD_DP
+
+    /** The rows touch: no page spacing between them, only each row's own padding. */
+    const val ROWS_FLUSH = true
 
     /** Remove and Pick another keep their words' height in the row; their 48 dp taps bleed over and under. */
     const val TAPS_BLEED = true
