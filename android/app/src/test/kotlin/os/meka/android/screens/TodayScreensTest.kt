@@ -308,7 +308,7 @@ class TodayScreensTest {
      * the shot shows it.
      */
     private fun shootEnd(name: String, fill: Fill, lastTitle: String) {
-        show(fill)
+        val core = show(fill)
         compose.onNodeWithTag(TODAY_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         // Slice 2c: on the open Fold the right list (Schedule, Also today, News) scrolls on its own; both go to their end.
         compose.onAllNodesWithTag(TODAY_RIGHT_LIST_TAG).fetchSemanticsNodes().forEach { _ ->
@@ -367,7 +367,7 @@ class TodayScreensTest {
         // The last of Today's tasks is still in the list, reached by scrolling to it.
         scrollUntilShown(lastTitle, -400f)
         ScreenShots.assertShows(compose, name, lastTitle)
-        assertAnytimeCard(name, fill)
+        assertAnytimeCard(name, core.today.value.let { d -> d.timeline.anytime.filter { it.id != d.upNext?.id }.map { it.title } })
     }
 
     /**
@@ -375,16 +375,21 @@ class TodayScreensTest {
      * sat loose on the page beside the Schedule's card. Each is now a row of one raised card (the Schedule's segments,
      * [os.meka.core.domain.TodayBesideRules.anytimeInCard]); the folded cover keeps the mockup's open list.
      */
-    private fun assertAnytimeCard(name: String, fill: Fill) {
+    private fun assertAnytimeCard(name: String, anytime: List<String>) {
         val inner = name.startsWith("inner")
         fun words(n: androidx.compose.ui.semantics.SemanticsNode) = (n.config.getOrNull(SemanticsProperties.Text).orEmpty() +
             n.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }).joinToString(" ") { it.text }
         fun carded(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrNull(os.meka.android.today.ScheduleSegmentKey) == true
-        val open = titles(fill)
-        val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
-            .filter { it.layoutInfo.isPlaced && open.any { t -> words(it).contains(t) } }
-        if (rows.isEmpty()) fail("$name: no Anytime task row to check")
+        // Each open task's title placed on screen, and the task row it sits in (the title is a grandchild of the row).
+        val rowNodes = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
+        val rows = anytime.flatMap { t ->
+            compose.onAllNodes(hasText(t, substring = true), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
+                .mapNotNull { title -> rowNodes.firstOrNull { it.boundsInRoot.contains(title.boundsInRoot.center) } }
+        }.distinctBy { it.id }
+        // The fasting day's one task is Up next's, so it has no Anytime row; the full day has several.
+        if (rows.isEmpty() && anytime.isNotEmpty()) fail("$name: no Anytime task row to check")
         rows.forEach { if (carded(it) != inner) fail("$name: the task \"${words(it)}\" is ${if (inner) "loose beside the Schedule's card" else "in a card on the cover"}") }
+        if (rows.isEmpty()) return
         val add = compose.onAllNodes(hasText(EveningCardRules.ADD_LINE), useUnmergedTree = true).fetchSemanticsNodes()
         if (add.isEmpty()) fail("$name: no \"${EveningCardRules.ADD_LINE}\" line")
         add.forEach { if (carded(it) != inner) fail("$name: \"${EveningCardRules.ADD_LINE}\" is ${if (inner) "a loose line under the tasks" else "in a card on the cover"}") }
