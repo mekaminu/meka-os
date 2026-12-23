@@ -438,21 +438,25 @@ class MailScreensTest {
             if (cards.isNotEmpty()) fail("$name: a still-to-connect card with nothing to put in it")
             return
         }
-        val card = cards.singleOrNull()?.boundsInRoot ?: fail("$name: ${cards.size} still-to-connect cards")
+        val card = cards.singleOrNull()?.let(::unclipped) ?: fail("$name: ${cards.size} still-to-connect cards")
         val inset = 16 * compose.density.density - 1f
         val inside = { b: androidx.compose.ui.geometry.Rect ->
             b.left >= card.left + inset && b.top >= card.top + inset && b.right <= card.right - inset && b.bottom <= card.bottom - inset
         }
         v.toConnect?.let {
-            val line = compose.onNode(hasTestTag("mail-to-connect"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val line = compose.onNode(hasTestTag("mail-to-connect"), useUnmergedTree = true).fetchSemanticsNode().let(::unclipped)
             if (!inside(line)) fail("$name: \"$it\" ($line) isn't inside its card ($card)")
         }
         v.connects.forEach { c ->
             val nodes = compose.onAllNodes(hasText(c.label), useUnmergedTree = true).fetchSemanticsNodes()
             if (nodes.size != 1) fail("$name: \"${c.label}\" is drawn ${nodes.size} times")
-            if (!inside(nodes[0].boundsInRoot)) fail("$name: \"${c.label}\" (${nodes[0].boundsInRoot}) isn't inside the card ($card)")
+            if (!inside(unclipped(nodes[0]))) fail("$name: \"${c.label}\" (${unclipped(nodes[0])}) isn't inside the card ($card)")
         }
     }
+
+    /** A node's place on the page, not clipped by the scroll's viewport (the card sits below the fold on the cover). */
+    private fun unclipped(n: androidx.compose.ui.semantics.SemanticsNode): androidx.compose.ui.geometry.Rect =
+        androidx.compose.ui.geometry.Rect(n.positionInRoot, androidx.compose.ui.geometry.Size(n.size.width.toFloat(), n.size.height.toFloat()))
 
     /**
      * Found and fixing week 9, A5 (g02 4): a tidy's what-moved line read "… archived · 2 / junk emails → Trash" with Undo
