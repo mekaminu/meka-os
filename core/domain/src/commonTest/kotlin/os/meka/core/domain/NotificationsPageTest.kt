@@ -45,4 +45,15 @@ class NotificationsPageTest {
         assertFalse(NotificationsPageRules.CLOSE_IS_GOLD)
         assertFalse(NotificationsPageRules.TEST_IS_GOLD)
     }
+
+    /** Week 9, A10 (g14 4): quiet hours share the digests' section; its label names both and is no row's own title. */
+    @Test
+    fun quietHoursAndTheDigestsShareOneLabelledSection() {
+        val label = NotificationsPageRules.TIMING_LABEL
+        assertTrue("quiet hours" in label.lowercase() && "digests" in label.lowercase(), label)
+        val titles = listOf(NotifyQuietChoiceRules.QUIET_TITLE) +
+            listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).map { NotifyQuietChoiceRules.digestTitle(it) }
+        titles.forEach { assertFalse(label.equals(it, ignoreCase = true), it) }
+        assertEquals(16, NotificationsPageRules.CARD_PAD_DP)
+    }
 }

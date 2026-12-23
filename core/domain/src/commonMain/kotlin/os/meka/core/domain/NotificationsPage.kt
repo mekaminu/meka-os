@@ -17,6 +17,19 @@ object NotificationsPageRules {
     const val CLOSE_IS_GOLD = false
     const val TEST_IS_GOLD = false
 
+    /**
+     * Found and fixing, week 9, A10 (g14 4): quiet hours' card stood alone between the Alerts card and DIGESTS, an
+     * unlabelled 32 dp band on each side of it. Quiet hours and the two digests (all synced, all about when things come)
+     * now share one section under this label, so every gap on the page sits under a label or between rows of a group.
+     */
+    const val TIMING_LABEL = "Digests and quiet hours"
+
+    /**
+     * The Alerts card's room under its last pill, in dp: its side padding, so the pill sits evenly in the card (week 9,
+     * A10, g14 4: the card kept its lines' extra 4 dp under the pill's own 8 dp of tap, 20 dp under and 16 at the side).
+     */
+    const val CARD_PAD_DP = 16
+
     /** What a digest is; its sheet says only when it comes. */
     const val DIGEST_IS = "A digest is one quiet round-up of what's due: renewals, things to chase, decisions to review and overdue tasks."
     const val SAFETY = "Nothing here sends anything for you."

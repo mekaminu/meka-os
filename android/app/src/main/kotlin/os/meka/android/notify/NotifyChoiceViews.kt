@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -80,7 +81,9 @@ const val NOTIFY_CHOICE_SHEET_TAG = "notify-choice-sheet"
 @Composable
 internal fun NotifyChoiceRowView(
     row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, stacked: Boolean = false,
-    under: (@Composable () -> Unit)? = null, onOpen: () -> Unit,
+    under: (@Composable () -> Unit)? = null,
+    /** Room under [under]'s last line inside the card (week 9, A10: the Alerts card ends on a pill with its own tap room). */
+    underBottom: Dp = MekaSpace.xxs, onOpen: () -> Unit,
 ) {
     // Walk-through 2026-11-22, A22 (g5a 12): in Light a page-level choice row (Autonomy's Pause everything, Notifications'
     // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
@@ -98,7 +101,7 @@ internal fun NotifyChoiceRowView(
         Column(card.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG)) {
             NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked)
             Column(
-                Modifier.fillMaxWidth().padding(bottom = MekaSpace.xxs).semantics(mergeDescendants = true) {}.testTag(NOTIFY_CHOICE_UNDER_TAG),
+                Modifier.fillMaxWidth().padding(bottom = underBottom).semantics(mergeDescendants = true) {}.testTag(NOTIFY_CHOICE_UNDER_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) { under() }
         }

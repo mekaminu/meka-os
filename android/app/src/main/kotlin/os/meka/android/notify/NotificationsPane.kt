@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -196,18 +197,21 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
                 }
             }
         }
+        // Week 9, A10 (g14 4): ending on a pill, the card keeps its side padding under it (the pill's 48 dp tap already
+        // holds 8 dp of its room); what a test came to ends on a line, which keeps the lines' own 4 dp.
+        val linesLast = canTest && testView != null
         NotifyChoiceRowView(
             NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1)),
             under = under.takeIf { canAllow || canTest },
+            underBottom = if (linesLast) MekaSpace.xxs else PILL_LAST_BOTTOM,
         ) { sheetFor = DEVICE_SHEET }
 
         Spacer(Modifier.height(MekaSpace.m))
+        // Week 9, A10 (g14 4): quiet hours share the digests' section, so no unlabelled band sits on either side of them.
+        Label(NotificationsPageRules.TIMING_LABEL, 2)
         // Walk-through week 5, A17: the switch is a card row ("Quiet hours" · "22:00–07:00" ›) opening On · Off.
         // Week 6, A17 (g5b 5): no heading repeating the row's title, and From / Until live in the row's sheet.
         NotifyChoiceRowView(NotifyQuietChoiceRules.quietRow(quiet.enabled, quiet.summary), Modifier.appear(rememberAppearance(2))) { sheetFor = QUIET_SHEET }
-
-        Spacer(Modifier.height(MekaSpace.m))
-        Label("Digests", 3)
         listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).forEach { minute ->
             // Walk-through week 5, A17: each digest's switch is a card row ("Midday · 12:30" · "On" ›) opening On · Off.
             NotifyChoiceRowView(NotifyQuietChoiceRules.digestRow(minute, settings.hasDigest(minute)), Modifier.appear(rememberAppearance(3))) {
@@ -270,6 +274,10 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
 }
 
 private const val DEVICE_TITLE = "This phone"
+
+/** The Alerts card's padding under a last pill: [NotificationsPageRules.CARD_PAD_DP] less the card's 8 dp and the pill's own 8 dp of tap. */
+private val PILL_LAST_BOTTOM = (NotificationsPageRules.CARD_PAD_DP.dp - MekaSpace.xs - (MekaSpace.touch - os.meka.core.domain.DonePillSpec.HEIGHT_DP.dp) / 2)
+    .coerceAtLeast(0.dp)
 private const val DEVICE_SHEET = "device"
 private const val QUIET_SHEET = "quiet"
 private const val DIGEST_SHEET = "digest-"

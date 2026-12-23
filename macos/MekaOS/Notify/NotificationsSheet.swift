@@ -116,6 +116,9 @@ struct NotificationsSheet: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
 
+            // Week 9, A10 (g14 4): quiet hours share the digests' section, as on the Fold, so no unlabelled band sits on
+            // either side of them.
+            section(page.TIMING_LABEL.uppercased(), 2)
             // Walk-through week 5, A17: quiet hours' switch is a menu saying what's in force, as the Fold's row and sheet.
             // Week 6, A17: no QUIET HOURS heading over a row whose title says it. The Mac keeps From and Until under the
             // menu (a menu can't hold steppers); the Fold has them in the row's sheet.
@@ -125,7 +128,6 @@ struct NotificationsSheet: View {
                     model.setQuietHours(enabled: on, start: quietStart, end: quietEnd)
                 }
             }
-            .padding(.top, MekaSpace.m)
             .staggeredAppear(2)
             if quietOn {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -135,7 +137,6 @@ struct NotificationsSheet: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
 
-            section("DIGESTS", 3)
             ForEach(Self.digests) { d in
                 // Walk-through week 5, A17: each digest's switch is an On · Off menu, as the Fold's row and sheet.
                 let on = model.notifySettings.map { NotifyRules.shared.hasDigest(settings: $0, minute: d.minute) } ?? true

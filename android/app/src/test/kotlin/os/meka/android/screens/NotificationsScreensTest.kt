@@ -204,7 +204,8 @@ class NotificationsScreensTest {
         // Walk-through week 6, A17 (g5b 5): the quiet hours are said once, by their row: not under the title (only while
         // they hold, "Quiet until …"), not by a heading over the row, not by open From / Until steppers under it.
         if (!p.quietNow && onScreen(p.quietLine)) fail("$name: \"${p.quietLine}\" under the title repeats the quiet hours' row")
-        if (onScreen("QUIET HOURS")) fail("$name: a QUIET HOURS heading repeats the row's title")
+        if (ScreenShots.texts(compose).any { it.trim() == "QUIET HOURS" }) fail("$name: a QUIET HOURS heading repeats the row's title")
+        assertNoDeadBand(name, canPostNow(), s)
         if (compose.onAllNodes(hasContentDescription("Until 15 minutes later")).fetchSemanticsNodes().isNotEmpty())
             fail("$name: quiet hours' From / Until are open on the page; they belong in the row's sheet")
         if (onScreen(NotifyRules.quietNote(s.digestsOn))) fail("$name: what quiet hours hold back is said under the row as well as in the sheet")
@@ -265,6 +266,34 @@ class NotificationsScreensTest {
             }
         }
         return core
+    }
+
+    private fun canPostNow(): Boolean =
+        os.meka.android.work.WorkAlerts.canPost(ApplicationProvider.getApplicationContext<android.content.Context>())
+
+    /**
+     * Week 9, A10 (g14 4): no unlabelled band between the Alerts card and quiet hours' card (the section label sits in
+     * it), and a pill ending the Alerts card has the card's side padding under it, not 20 dp.
+     */
+    private fun assertNoDeadBand(name: String, allowed: Boolean, s: NotificationSettings) {
+        val d = compose.density.density
+        val alerts = NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = allowed)
+        val quiet = NotifyQuietChoiceRules.quietRow(s.quiet.enabled, s.quiet.summary)
+        val card = compose.onAllNodes(hasContentDescription(alerts.spoken) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no Alerts card")
+        val quietCard = compose.onAllNodes(hasContentDescription(quiet.spoken) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no quiet hours card")
+        val label = compose.onAllNodes(hasText(NotificationsPageRules.TIMING_LABEL.uppercase()), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no \"${NotificationsPageRules.TIMING_LABEL.uppercase()}\" label over quiet hours")
+        if (label.boundsInRoot.top < card.boundsInRoot.bottom || label.boundsInRoot.bottom > quietCard.boundsInRoot.top)
+            fail("$name: the section label isn't in the gap between the Alerts card and quiet hours' card")
+        val pills = compose.onAllNodes(hasTestTag("touch-pill") and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_UNDER_TAG)), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        val last = pills.maxByOrNull { it.boundsInRoot.bottom } ?: return
+        if (os.meka.android.notify.NotifyTester.run.value != null) return // what a test came to ends the card on a line
+        val under = (card.boundsInRoot.bottom - last.boundsInRoot.bottom) / d
+        if (kotlin.math.abs(under - NotificationsPageRules.CARD_PAD_DP) > 1.5f)
+            fail("$name: ${"%.1f".format(under)} dp under the Alerts card's last pill, not its ${NotificationsPageRules.CARD_PAD_DP} dp side padding")
     }
 
     /** Week 8, A15: Allow notifications is the one gold thing while the system blocks Navilife, else nothing; Close and Send a test are in ink. */
