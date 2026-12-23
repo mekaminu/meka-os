@@ -331,7 +331,6 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
         val label = row.fixLabel
         val pillShown = showFix && label != null
         Column(Modifier.weight(1f)) {
@@ -339,24 +338,27 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
             // part broke inside itself ("Off / switch it / on in Work mode", "… / not updating / since …"). The pill
             // sits on the title's line instead and the line and detail take the row's whole width under it; its 48 dp
             // target bleeds into the row's padding, so the title's line keeps its height.
-            if (pillShown && label != null) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                    HealthFixPill(label, onFix)
+            // Walk-through 2026-12-20, A10 (g14 11): the dot was centred on the whole row, so a row with a pill (and its
+            // extra lines) dropped its dot ~35 px below the title while its siblings' sat on theirs. The dot is on the
+            // title's line in every row now, and the line and detail are indented past it.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                Box(Modifier.size(HEALTH_DOT).clip(CircleShape).background(dot).testTag("health-dot-${row.key}"))
+                Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary,
+                    modifier = Modifier.weight(1f).testTag("health-title-${row.key}"))
+                if (pillShown && label != null) HealthFixPill(label, onFix)
+            }
+            Column(Modifier.padding(start = HEALTH_DOT + MekaSpace.xs)) {
+                Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "health-line") { l ->
+                    // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
+                    os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary,
+                        modifier = Modifier.testTag("health-line-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
                 }
-            } else {
-                Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary)
-            }
-            Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "health-line") { l ->
-                // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
-                os.meka.android.designsystem.DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary,
-                    modifier = Modifier.testTag("health-line-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
-            }
-            val detail = row.detail
-            if (detail != null) {
-                Crossfade(detail, animationSpec = MekaMotion.appear(reduced), label = "health-detail") { d ->
-                    os.meka.android.designsystem.DotListText(d, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.testTag("health-detail-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
+                val detail = row.detail
+                if (detail != null) {
+                    Crossfade(detail, animationSpec = MekaMotion.appear(reduced), label = "health-detail") { d ->
+                        os.meka.android.designsystem.DotListText(d, style = MekaType.caption, color = Meka.colors.textTertiary,
+                            modifier = Modifier.testTag("health-detail-${row.key}"), glue = os.meka.core.domain.LoneWordGlue::kept)
+                    }
                 }
             }
         }
@@ -365,6 +367,9 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
         }
     }
 }
+
+/** A Health row's status dot, on its title's line (walk-through 2026-12-20, A10). */
+private val HEALTH_DOT = 10.dp
 
 /** A Health row's Reconnect / Fix pill: drawn its own size, inside a whole 48 dp tall target (walk-through A32). */
 @Composable

@@ -133,23 +133,32 @@ private struct HealthRowView: View {
         }
     }
 
+    private static let dotSize: CGFloat = 9
+
     var body: some View {
         HStack(spacing: MekaSpace.xs) {
-            Circle().fill(dot).frame(width: 9, height: 9)
-                .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: spoken)
+            // Walk-through 2026-12-20, A10 (g14 11): the dot was centred on the whole row, so a row with a pill or more
+            // lines dropped its dot below its title. It sits on the title's line now; the lines are indented past it.
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
-                DotListText(text: row.line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
-                    .foregroundStyle(palette.textSecondary)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
-                if let detail = row.detail {
-                    DotListText(text: detail, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
-                        .foregroundStyle(palette.textTertiary)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: detail)
+                HStack(spacing: MekaSpace.xs) {
+                    Circle().fill(dot).frame(width: Self.dotSize, height: Self.dotSize)
+                        .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: spoken)
+                    Text(row.title).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
                 }
+                VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                    // Walk-through 2026-11-22, A22: the line breaks at a dot, never inside a part ("Off / switch it on in Work mode").
+                    DotListText(text: row.line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(palette.textSecondary)
+                        .contentTransition(.opacity)
+                        .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)
+                    if let detail = row.detail {
+                        DotListText(text: detail, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                            .foregroundStyle(palette.textTertiary)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: detail)
+                    }
+                }
+                .padding(.leading, Self.dotSize + MekaSpace.xs)
             }
             Spacer()
             if HealthSheet.fixHere(row), let label = row.fixLabel {

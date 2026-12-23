@@ -406,6 +406,18 @@ class WatchHealthScreensTest {
             if (compose.onAllNodes(hasTestTag("health-line-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                 fail("$name: ${r.title}'s line isn't laid at its dots")
         }
+        // Walk-through 2026-12-20, A10 (g14 11): a row with a pill dropped its dot ~35 px below its title. Every dot on
+        // screen sits on its own title's first line, and every dot is in the same column.
+        val dotXs = v.rows.mapNotNull { r ->
+            val d = compose.onAllNodes(hasTestTag("health-dot-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            val t = compose.onAllNodes(hasTestTag("health-title-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            if (d == null || t == null) return@mapNotNull null
+            val below = dp(d.center.y - t.top)
+            if (below < 0f || below > 28f) fail("$name: ${r.title}'s dot sits ${below} dp below its title's top, off its first line")
+            d.center.x
+        }
+        if (dotXs.isEmpty()) fail("$name: no Health dot on screen")
+        if (dotXs.any { kotlin.math.abs(it - dotXs.first()) > 1f }) fail("$name: the Health dots aren't in one column: ${dotXs.map { dp(it) }}")
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         // Walk-through A32: a row's Reconnect / Fix pill and every tappable line are whole 48 dp tall targets.
         // Walk-through 2026-12-01 A21: every tap on Health, worded or not, is a whole 48 dp target.
