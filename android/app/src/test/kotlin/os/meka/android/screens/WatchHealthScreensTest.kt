@@ -411,7 +411,8 @@ class WatchHealthScreensTest {
         val dotXs = v.rows.mapNotNull { r ->
             val d = compose.onAllNodes(hasTestTag("health-dot-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             val t = compose.onAllNodes(hasTestTag("health-title-${r.key}"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-            if (d == null || t == null) return@mapNotNull null
+            // A row the list composed but hasn't placed (below the fold) has empty bounds; only placed rows count.
+            if (d == null || t == null || d.width == 0f || t.width == 0f) return@mapNotNull null
             val below = dp(d.center.y - t.top)
             if (below < 0f || below > 28f) fail("$name: ${r.title}'s dot sits ${below} dp below its title's top, off its first line")
             d.center.x
