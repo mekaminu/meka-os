@@ -37,6 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import os.meka.android.ask.CAR_BLUETOOTH_PICKS_TAG
 import os.meka.android.ask.CAR_BLUETOOTH_SHEET_TAG
 import os.meka.android.ask.CAR_FUEL_SHEET_TAG
 import os.meka.android.ask.CAR_LIST_TAG
@@ -523,6 +524,7 @@ class CarScreensTest {
         openSheet("the car's Bluetooth row", ScreenShots.plainText("Golf Audio", substring = true), CAR_BLUETOOTH_SHEET_TAG)
         snap("cover-dark-bluetooth-sheet")
         assertNoCarHelp("$name, the Bluetooth sheet")
+        assertPicksInCard("$name, the Bluetooth sheet")
         if (!shown(ScreenShots.plainText(CarBluetoothRules.TAP_ON))) fail("$name: the Bluetooth sheet doesn't say what happens when the car switches off")
         assertGold("$name, the Bluetooth sheet", hasText(CarBluetoothRules.ALLOW), inInk = listOf(closeIt(CAR_BLUETOOTH_SHEET_TAG)))
         ScreenShots.assertWholeTargets(compose, "$name, the Bluetooth sheet", everyTap = true)
@@ -574,4 +576,25 @@ class CarScreensTest {
     }
     @Test @Config(qualifiers = ScreenShots.INNER) fun carInnerEmpty() { shoot("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun carInnerMany() { shoot("inner-dark-many", Fill.MANY) }
+
+    /**
+     * Found and fixing, week 9, A11 (g21 3): the Bluetooth sheet's choices are one raised card, the linked device
+     * ticked and None last inside it, never a lone "None" under the device line.
+     */
+    private fun assertPicksInCard(name: String) {
+        if (!CarBluetoothRules.PICKS_IN_CARD) fail("$name: the Bluetooth choices aren't kept in a card")
+        val card = compose.onAllNodes(hasTestTag(CAR_BLUETOOTH_PICKS_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .singleOrNull()?.boundsInRoot ?: fail("$name: no card of Bluetooth choices")
+        val inside = { label: String ->
+            val nodes = compose.onAllNodes(hasText(label) and hasAnyAncestor(hasTestTag(CAR_BLUETOOTH_SHEET_TAG)), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            if (nodes.none { n ->
+                    val b = n.boundsInRoot
+                    b.left >= card.left - 1f && b.right <= card.right + 1f && b.top >= card.top - 1f && b.bottom <= card.bottom + 1f
+                }) fail("$name: \"$label\" isn't inside the card of choices $card")
+            nodes.size
+        }
+        if (inside(CarBluetoothRules.NONE) != 1) fail("$name: \"${CarBluetoothRules.NONE}\" shows more than once")
+        inside("Golf Audio")
+    }
 }

@@ -9780,3 +9780,12 @@ Speaking up's footer, "Everything Obi says on his own is in Activity.", stood al
 
 ### Found and fixing, week 9 · A11 slice 16 (2026-12-23): Delete category asks in one card (g03 7)
 The category sheet's "Delete Treats? Its 2 payees go to Other." stood loose under the Merge chips with Delete and Keep it, while Cancel · Save stayed at the foot and the last write's line ("Treats is hidden from the ring · Undo") still showed: four buttons and a stale toast. Now the question and its two answers are one raised card (answers on the sheet's surface inside it); while it asks, Cancel · Save step aside (Keep it is the way back; expand/shrink, reduced motion fades) and the old line is cleared. Core `MoneyOwnCategories.DELETE_ASK_IN_CARD`/`FOOT_WHILE_ASKING`/`ASK_CLEARS_SAID`/`sheetButtons`; Fold `OwnCategorySheet(onAsk =)`, `OWN_DELETE_CARD_TAG`, `money-own-keep`; Mac `money-own-delete-card`, foot hidden while asking, Keep it takes Escape. Tests: `MoneyOwnCategoriesTest.deleteAsksInOneCardWithTwoButtons`, `MoneyPaymentSheetScreensTest.hisCategoriesAreManagedFromAccounts` (answers inside the card, no Cancel/Save/Undo while asking, no gold), `MekaCoreBridgeTests.testHisCategoriesManagedOnTheMac`. Mac checked nightly.
+
+### Found and fixing, week 9 · A11 slice 17 (2026-12-23, g21 3)
+The Car's Bluetooth sheet drew a lone "None" caption under "Bluetooth · Golf Audio" when the phone listed no paired
+devices (Robolectric, or Bluetooth off). Now `CarBluetoothRules.picks(choices, link)` gives one card of pick rows: the
+linked device first while the phone can't list it (ticked), every paired device (the linked one ticked, another car's
+says so), and None last, ticked when nothing is linked; no card with nothing to pick between (the no-devices or
+Bluetooth-off line says why). Fold `BluetoothRow` draws them in one raised card (`CAR_BLUETOOTH_PICKS_TAG`), each a
+`CarPick` row. The Mac has no car Bluetooth. Tests: `CarBluetoothTest.thePickCardHoldsTheDevicesAndNoneNeverALoneNone`,
+`CarScreensTest.assertPicksInCard` (None once and the linked device inside the card).

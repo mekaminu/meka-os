@@ -103,4 +103,26 @@ class CarBluetoothTest {
         assertEquals("Save spot", CarBluetoothRules.failedNote("the Golf").action)
         assertEquals(CarBluetoothRules.ALWAYS_ON, CarBluetoothRules.modeLine(true))
     }
+
+    @Test
+    fun thePickCardHoldsTheDevicesAndNoneNeverALoneNone() {
+        assertTrue(CarBluetoothRules.PICKS_IN_CARD)
+        val view = cars("Golf", "Yaris")
+        // Nothing paired, nothing linked: no card (the no-devices line says why).
+        assertEquals(emptyList(), CarBluetoothRules.picks(emptyList(), null))
+        // Linked but the phone lists nothing (Bluetooth off): the linked device stays ticked above None, never None alone.
+        val link = CarBluetoothRules.link(emptyMap(), "car", golf).getValue("car")
+        val off = CarBluetoothRules.picks(emptyList(), link)
+        assertEquals(listOf("MY VW 1234" to true, CarBluetoothRules.NONE to false), off.map { it.name to it.chosen })
+        assertTrue(off.last().none)
+        // Devices listed and none linked: None is the ticked row, last.
+        val choices = CarBluetoothRules.choices(listOf(buds, golf, family), emptyMap(), "car", view)
+        val open = CarBluetoothRules.picks(choices, null)
+        assertEquals(listOf("MY VW 1234", "Toyota Touch", "Galaxy Buds", CarBluetoothRules.NONE), open.map { it.name })
+        assertEquals(listOf(CarBluetoothRules.NONE), open.filter { it.chosen }.map { it.name })
+        // Linked and listed: the device appears once, ticked.
+        val linked = CarBluetoothRules.picks(CarBluetoothRules.choices(listOf(golf, buds), mapOf("car" to link), "car", view), link)
+        assertEquals(1, linked.count { it.name == "MY VW 1234" })
+        assertEquals(listOf("MY VW 1234"), linked.filter { it.chosen }.map { it.name })
+    }
 }

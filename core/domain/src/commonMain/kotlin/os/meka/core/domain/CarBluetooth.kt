@@ -29,6 +29,14 @@ data class PairedDevice(val address: String, val name: String)
 /** A paired device as the pick list shows it: [linkedTo] names the other car already using it, if any. */
 data class DeviceChoice(val address: String, val name: String, val chosen: Boolean, val linkedTo: String?)
 
+/**
+ * One row of a car's Bluetooth sheet's pick card: a paired device, the linked device while the phone can't list it
+ * (Bluetooth off), or None ([none]: no device, save the spot by hand). [chosen] is the ticked one.
+ */
+data class BluetoothPick(val address: String?, val name: String, val chosen: Boolean, val linkedTo: String?) {
+    val none: Boolean get() = address == null
+}
+
 /** What a disconnect means: [parkedCar] is the car just parked (null: not a linked car, or not a drive). */
 data class DisconnectOutcome(val links: Map<String, CarLink>, val parkedCar: String?)
 
@@ -144,6 +152,24 @@ object CarBluetoothRules {
     fun looksLikeCar(name: String): Boolean {
         val n = " ${name.lowercase()} "
         return CAR_WORDS.any { w -> Regex("[^a-z]${Regex.escape(w)}[^a-z]").containsMatchIn(n) }
+    }
+
+    /**
+     * Found and fixing, week 9, A11 (g21 3): the Bluetooth sheet drew a lone "None" caption under the device line when
+     * the phone listed no devices. The devices and None are one raised card of pick rows instead: each device, the
+     * linked one ticked (still listed while the phone can't see it), and None last, ticked when nothing is linked.
+     * No card when there is nothing to pick between (no devices and nothing linked: the sheet's no-devices line says why).
+     */
+    const val PICKS_IN_CARD = true
+
+    /** The pick card's rows, in order; empty when there is no card. */
+    fun picks(choices: List<DeviceChoice>, link: CarLink?): List<BluetoothPick> {
+        val devices = choices.map { BluetoothPick(it.address, it.name, it.chosen, it.linkedTo) }
+        val missing = link?.takeIf { l -> choices.none { sameAddress(it.address, l.address) } }
+            ?.let { BluetoothPick(it.address, it.name, chosen = true, linkedTo = null) }
+        val rows = listOfNotNull(missing) + devices
+        if (rows.isEmpty()) return emptyList()
+        return rows + BluetoothPick(null, NONE, chosen = link == null, linkedTo = null)
     }
 
     /** One car's row: "Bluetooth · Golf Audio" or [NOT_LINKED]. */

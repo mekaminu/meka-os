@@ -583,13 +583,15 @@ fun CarPane(
 }
 
 /**
- * One car's Bluetooth, in its sheet: the linked device ("Bluetooth · MY VW 1234") or not linked, then the phone's paired
- * devices (car-looking ones first, the linked one ticked; one used by the other car says so) and None.
+ * One car's Bluetooth, in its sheet: the linked device ("Bluetooth · MY VW 1234") or not linked, then one raised card
+ * of picks (week 9, A11, g21 3; `CarBluetoothRules.picks`): the phone's paired devices (car-looking ones first, the
+ * linked one ticked, still listed while Bluetooth is off; one used by the other car says so) and None last, never a
+ * lone "None" under the line.
  */
 @Composable
 private fun BluetoothRow(link: CarLink?, choices: List<DeviceChoice>, bluetoothOn: Boolean, onPick: (DeviceChoice?) -> Unit) {
     val reduced = Meka.reducedMotion
-    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Crossfade(CarBluetoothRules.rowLine(link), animationSpec = MekaMotion.appear(reduced), label = "bt-line") { l ->
             Text(LifePageRules.shown(l), style = MekaType.body, color = Meka.colors.textPrimary)
         }
@@ -597,10 +599,19 @@ private fun BluetoothRow(link: CarLink?, choices: List<DeviceChoice>, bluetoothO
             choices.isEmpty() && !bluetoothOn -> Text(CarBluetoothRules.BLUETOOTH_OFF, style = MekaType.caption, color = carWarning())
             choices.isEmpty() -> Text(LifePageRules.shown(CarBluetoothRules.NO_DEVICES), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        choices.forEach { d -> CarPick(d.name, d.chosen, note = d.linkedTo) { onPick(d) } }
-        if (link != null) {
-            Text(CarBluetoothRules.NONE, style = MekaType.caption, color = Meka.colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onPick(null) }.minTouch().padding(end = MekaSpace.m))
+        val picks = CarBluetoothRules.picks(choices, link)
+        if (picks.isNotEmpty() && CarBluetoothRules.PICKS_IN_CARD) {
+            val shape = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.fillMaxWidth().clip(shape).lightCardEdge(shape).background(Meka.colors.surfaceRaised)
+                    .testTag(CAR_BLUETOOTH_PICKS_TAG).padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+            ) {
+                picks.forEach { p ->
+                    CarPick(p.name, p.chosen, note = p.linkedTo) {
+                        if (p.none) onPick(null) else onPick(DeviceChoice(p.address!!, p.name, p.chosen, p.linkedTo))
+                    }
+                }
+            }
         }
     }
 }
@@ -637,6 +648,8 @@ internal const val CAR_PARKED_SHEET_TAG = "car-parked-sheet"
 internal const val CAR_FUEL_SHEET_TAG = "car-fuel-sheet"
 internal const val CAR_FORECOURT_SHEET_TAG = "car-forecourt-sheet"
 internal const val CAR_BLUETOOTH_SHEET_TAG = "car-bluetooth-sheet"
+/** The Bluetooth sheet's one card of picks: the devices and None (week 9, A11). */
+internal const val CAR_BLUETOOTH_PICKS_TAG = "car-bluetooth-picks"
 private const val FUEL_DIRECTIONS = "Directions"
 
 /** Directions to a forecourt in his maps app (only ever on his tap). */
