@@ -19,7 +19,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -126,7 +125,7 @@ class TaskSheetScreensTest {
         val above = compose.onAllNodes(hasAnyAncestor(hasTestTag(TASK_SHEET_TAG)), useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.boundsInRoot }
             .filter { it.height > 0f && it.bottom <= done.top + 0.5f }
-            .maxOfOrNull { it.bottom } ?: fail("$name: nothing above Done")
+            .maxOfOrNull { it.bottom } ?: throw AssertionError("$name: nothing above Done")
         val gapDp = (done.top - above) / compose.density.density
         assertTrue("$name: a ${gapDp.toInt()} dp band over Done (rows end at $above, Done at ${done.top})", gapDp <= 72f)
     }
