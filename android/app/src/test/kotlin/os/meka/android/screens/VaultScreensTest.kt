@@ -163,7 +163,9 @@ class VaultScreensTest {
         if (shown.any { "when the Vault lands" in DateGlue.plain(it) }) fail("$name: the export still waits on the Vault")
         val countShows = YourDataPageRules.showsCount(onVault = place == Place.VAULT, summary = summary)
         if (countShows) ScreenShots.assertShows(compose, name, summary.totalLine)
-        else if (shown.any { DateGlue.plain(it) == summary.totalLine || "1 item" == DateGlue.plain(it) }) fail("$name: nothing to export said twice")
+        else if (summary.total == 0) { if (shown.any { DateGlue.plain(it) == summary.totalLine || "1 item" == DateGlue.plain(it) }) fail("$name: nothing to export said twice") }
+        // Walk-through 2026-12-20 A9 (g22 9): only documents kept: the page's line ("1 document") says it, the export never again.
+        else if (shown.count { DateGlue.plain(it) == summary.totalLine } > 1) fail("$name: \"${summary.totalLine}\" said twice")
         // Week 8, A13: what it saves, the count and the button are one card.
         // Walk-through 2026-12-20 A8 (g22 9): never a dimmed button; with nothing kept the Vault leaves the export out.
         if (exportShows) ScreenShots.assertInCard(compose, name, EXPORT_CARD_TAG,
@@ -363,7 +365,7 @@ class VaultScreensTest {
         if (!core.documentsView.value.pageLine.startsWith("2 documents")) fail("$name: the Vault's line reads \"${core.documentsView.value.pageLine}\" with two kept")
         until { compose.onAllNodes(hasText(twoLine), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, twoLine)
-        if (ScreenShots.texts(compose).any { DateGlue.plain(it) == after.totalLine }) fail("$name: \"${after.totalLine}\" said twice on the Vault")
+        if (ScreenShots.texts(compose).count { DateGlue.plain(it) == after.totalLine } > 1) fail("$name: \"${after.totalLine}\" said twice on the Vault")
         val rowNode = compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction())
         if (rowNode.fetchSemanticsNodes().isEmpty()) fail("$name: the Railcard row doesn't answer a tap")
         rowNode[0].performSemanticsAction(SemanticsActions.OnClick)
