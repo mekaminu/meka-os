@@ -1019,18 +1019,27 @@ private fun PlanCard(
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             SectionLabel(StudyRules.PLAN)
-            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                NotifyChoiceRowView(StudyPlanChoiceRules.finishRow(input), Modifier.testTag("study-end")) { onOpen(PlanSheet.FINISH) }
-                NotifyChoiceRowView(StudyPlanChoiceRules.sessionRow(input), Modifier.testTag("study-len")) { onOpen(PlanSheet.SESSION) }
-                NotifyChoiceRowView(StudyPlanChoiceRules.slotsRow(input), Modifier.testTag("study-slot")) { onOpen(PlanSheet.SLOTS) }
+            Column(Modifier.testTag("study-plan-rows"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                // Week 9, A10 (g08 8): the rows are raised inside the card, so in Dark they read as rows, not as words
+                // indented 16 dp from YOUR PLAN and the line under them on the card's own ink.
+                NotifyChoiceRowView(StudyPlanChoiceRules.finishRow(input), Modifier.testTag("study-end"), raised = true) { onOpen(PlanSheet.FINISH) }
+                NotifyChoiceRowView(StudyPlanChoiceRules.sessionRow(input), Modifier.testTag("study-len"), raised = true) { onOpen(PlanSheet.SESSION) }
+                NotifyChoiceRowView(StudyPlanChoiceRules.slotsRow(input), Modifier.testTag("study-slot"), raised = true) { onOpen(PlanSheet.SLOTS) }
             }
-            Crossfade(plan.perWeek to plan.perWeekSub, animationSpec = MekaMotion.appear(reduced), label = "study-per-week") { (big, sub) ->
+            // Week 9, A10 (g08 8): with no finish date there is no "n sessions a week", and the empty line took a place in
+            // the card's 16 dp rhythm, so "Pick a finish date to start" sat under a 32 dp band; now it takes none until shown.
+            // While it folds away the line holds its last words (a plain holder, no state written while composing).
+            val held = remember { arrayOf(plan.perWeek to plan.perWeekSub) }
+            if (plan.perWeek != null) held[0] = plan.perWeek to plan.perWeekSub
+            AnimatedVisibility(plan.perWeek != null, enter = unfold(), exit = fold()) {
+            Crossfade(held[0], animationSpec = MekaMotion.appear(reduced), label = "study-per-week") { (big, sub) ->
                 // Walk-through 2026-11-22 A12: beside "2 sessions a week" on the closed Fold the side line had ~100 dp, so its
                 // held "5 lessons left" broke mid-word ("5 lesso / ns left"); in a flow row it goes under, whole, when it doesn't fit.
                 if (big != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(big, style = MekaType.nowTitle, color = studyInk(StudyPageGold.PER_WEEK_IS_GOLD), modifier = Modifier.align(Alignment.Bottom).testTag("study-per-week").goldMark(StudyPageGold.PER_WEEK_IS_GOLD))
                     sub?.let { Text(studyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.align(Alignment.Bottom).padding(bottom = MekaSpace.xxs).testTag("study-per-week-sub")) }
                 }
+            }
             }
             Crossfade(plan.fit, animationSpec = MekaMotion.appear(reduced), label = "study-fit") { fit ->
                 fit?.let { Text(studyShown(it), style = MekaType.caption, color = if (plan.fits) Meka.colors.success else if (plan.perWeek == null) Meka.colors.textTertiary else studyInk(StudyPageGold.PER_WEEK_IS_GOLD), modifier = Modifier.testTag("study-fit")) }

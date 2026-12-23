@@ -127,6 +127,7 @@ class StudyScreensTest {
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, "Data analytics certificate")
         ScreenShots.assertShows(compose, name, "3 of 8 lessons · about 4½ h left")
+        assertNoBandOverFit(name)
         // Slice 2a: YOUR PLAN sits between the header and the lessons, so the modules are further down.
         scrollTo(hasTestTag("study-module-${core.studyView.value.course(id)!!.modules[1].key}"))
         ScreenShots.assertShows(compose, name, "2 · Core skills")
@@ -134,6 +135,18 @@ class StudyScreensTest {
         assertOneGold(name)
         // Walk-through 2026-11-08 A13: each module's fold mark is drawn whole, never a bare "⌄".
         kotlin.test.assertTrue(ScreenShots.assertDrawnMarks(compose, name) > 0, "$name: no drawn fold marks")
+    }
+
+    /**
+     * Week 9 A10 (g08 8): with no finish date, "Pick a finish date to start" follows When you can study at the card's
+     * one 16 dp gap; the absent "n sessions a week" line takes no place (it left a 32 dp band).
+     */
+    private fun assertNoBandOverFit(name: String) {
+        val slot = compose.onNodeWithTag("study-plan-rows", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val fit = compose.onNodeWithTag("study-fit", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (fit.top - slot.bottom).toDp().value }
+        if (gapDp < -1f) kotlin.test.fail("$name: the plan's line overlaps When you can study ($gapDp dp)")
+        if (gapDp > 16f + 2f) kotlin.test.fail("$name: a ${gapDp.toInt()} dp band sits over \"Pick a finish date to start\"")
     }
 
     /** Scrolls the course to [m] with the clock running, then pauses it again for the next-frame checks. */
