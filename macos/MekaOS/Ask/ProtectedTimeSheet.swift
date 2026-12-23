@@ -15,6 +15,8 @@ import SwiftUI
 /// Quality gate slice 49: the sheet's lines keep their last words and dots together (LoneWordGlue), like the Fold's.
 /// Found and fixing, week 8, A15 (`ProtectedPageRules`, as the Fold's): the two open paragraphs are behind the title's ⓘ,
 /// today's line and its button are one card, and only "Protect tonight again" is gold, while he has opened it.
+/// Found and fixing, week 9, A10 (g18 5, as the Fold's, `ProtectedPageRules.GROUP_GAP_DP` / `ROW_GAP_DP`): the summary,
+/// today's card and the choices sit 16 pt apart, with or without today's card; the choices 8 pt apart.
 struct ProtectedTimeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -22,6 +24,8 @@ struct ProtectedTimeSheet: View {
     let palette: MekaPalette
     @State private var infoOpen = false
     private var page: ProtectedPageRules { ProtectedPageRules.shared }
+    /// Week 9, A10: the gap between the sheet's groups (the stack itself spaces the choices 8 pt apart).
+    private var groupGap: CGFloat { CGFloat(ProtectedPageRules.shared.GROUP_GAP_DP) }
 
     var body: some View {
         let v = model.protectedTime ?? ProtectedView.companion.EMPTY
@@ -42,7 +46,7 @@ struct ProtectedTimeSheet: View {
                     model.setProtectedTime(evenings: pick.on, fromMin: pick.fromMin, weekends: v.weekends)
                 }
             }
-            .padding(.top, MekaSpace.xs)
+            .padding(.top, groupGap - MekaSpace.xs)
             .staggeredAppear(2)
             menu(choices.weekendsSheet(v: v)) { name in
                 if let w = choices.weekendNamed(name: name) {
@@ -101,6 +105,8 @@ struct ProtectedTimeSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
         .lightCardEdge(palette)
+        // Week 9, A10: the stack's 8 pt plus this makes the group gap over today's card, as under it.
+        .padding(.top, groupGap - MekaSpace.xs)
         .transition(.opacity)
     }
 

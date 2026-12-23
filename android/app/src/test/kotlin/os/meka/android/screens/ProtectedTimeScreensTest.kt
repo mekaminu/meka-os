@@ -157,6 +157,30 @@ class ProtectedTimeScreensTest {
      */
     private fun onScreen(text: String): Boolean = ScreenShots.texts(compose).any { it.contains(text) }
 
+    /**
+     * Week 9, A10 (g18 5: 8 dp over today's card, 24 dp under it): the summary, today's card (when shown) and the choice
+     * rows sit [ProtectedPageRules.GROUP_GAP_DP] apart, the rows [ProtectedPageRules.ROW_GAP_DP] apart.
+     */
+    private fun assertEvenGaps(name: String, v: os.meka.core.domain.ProtectedView, spoken: List<String>) {
+        val d = compose.density.density
+        val summary = compose.onAllNodes(ScreenShots.plainText(LoneWordGlue.kept(v.summary)), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no summary line")
+        val today = compose.onAllNodesWithTag(PROTECTED_TODAY_TAG).fetchSemanticsNodes().firstOrNull()
+        if ((today != null) != (v.todayLine != null)) fail("$name: today's card is ${if (today == null) "missing" else "shown with no line"}")
+        val rows = spoken.map { s ->
+            compose.onAllNodes(hasContentDescription(s) and hasClickAction()).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                ?: fail("$name: no row \"$s\"")
+        }
+        val tops = listOfNotNull(summary.boundsInRoot, today?.boundsInRoot) + rows.first()
+        fun check(what: String, gap: Float, want: Int) {
+            if (kotlin.math.abs(gap / d - want) > 1.5f) fail("$name: ${"%.1f".format(gap / d)} dp $what, not $want dp")
+        }
+        tops.zipWithNext().forEachIndexed { i, (a, b) ->
+            check(if (i == 0) "under the summary" else "under today's card", b.top - a.bottom, ProtectedPageRules.GROUP_GAP_DP)
+        }
+        rows.zipWithNext().forEach { (a, b) -> check("between choice rows", b.top - a.bottom, ProtectedPageRules.ROW_GAP_DP) }
+    }
+
     /** Every button drawn answers a 48 dp touch (the chips were ~32 dp). */
     private fun assertTouchTargets(name: String) {
         val small = compose.onAllNodes(hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -221,6 +245,7 @@ class ProtectedTimeScreensTest {
         }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value })
         assertTouchTargets(name)
+        assertEvenGaps(name, v, rows.map { it.spoken })
         // Week 8, A15: no help open on the page; today's line and its button are one card, the held mail's line is in
         // Work mail's card; one gold thing at most.
         listOf(HELP_WORDS, MAIL_HELP_WORDS).forEach { if (helpShown(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }

@@ -36,4 +36,12 @@ class ProtectedPageTest {
         assertTrue(ProtectedPageRules.actionIsGold(lifted))
         assertFalse(ProtectedPageRules.CLOSE_IS_GOLD)
     }
+
+    @Test
+    fun groupsSitFurtherApartThanTheRowsInsideOne() {
+        // Week 9, A10 (g18 5): one rhythm, groups twice the rows' gap, so 20 px over today's card vs 55 under it can't return.
+        assertEquals(16, ProtectedPageRules.GROUP_GAP_DP)
+        assertEquals(8, ProtectedPageRules.ROW_GAP_DP)
+        assertTrue(ProtectedPageRules.GROUP_GAP_DP > ProtectedPageRules.ROW_GAP_DP)
+    }
 }
