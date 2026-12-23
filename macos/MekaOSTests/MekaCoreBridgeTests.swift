@@ -5765,6 +5765,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Study beside its mockup (2026-10-30): the dashed "+ Add lessons" row and when the field opens; the Mac is wide,
         // so its finish dates keep their weekday.
         XCTAssertEqual(StudyBesideRules.shared.ADD_ROW, "+ Add lessons · paste the course outline")
+        // Week 9 A11 (g08 11): what the course said under LESSONS is one raised card on the 8/16 rhythm.
+        XCTAssertTrue(StudyBesideRules.shared.SAID_IN_CARD)
+        XCTAssertEqual(StudyBesideRules.shared.SAID_PAD_V_DP, 8)
+        XCTAssertEqual(StudyBesideRules.shared.SAID_PAD_H_DP, 16)
         XCTAssertTrue(StudyBesideRules.shared.fieldOpen(lessons: 0, tapped: false, typed: "", scanning: false))
         XCTAssertFalse(StudyBesideRules.shared.fieldOpen(lessons: 8, tapped: false, typed: "", scanning: false))
         XCTAssertTrue(StudyBesideRules.shared.fieldOpen(lessons: 8, tapped: true, typed: "", scanning: false))

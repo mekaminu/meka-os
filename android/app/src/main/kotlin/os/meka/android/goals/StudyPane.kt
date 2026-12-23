@@ -571,7 +571,14 @@ internal fun StudyPane(
             Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 AnimatedVisibility(said != null && !fieldOpen, enter = unfold(), exit = fold()) {
                     Crossfade(said?.line.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "study-said-top") { line ->
-                        Text(studyShown(line), style = MekaType.caption, color = saidColor, modifier = Modifier.testTag("study-said"))
+                        // Week 9 A11 (g08 11): one raised card, not a loose caption under LESSONS (`StudyBesideRules.SAID_IN_CARD`).
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+                                .lightCardEdge(RoundedCornerShape(MekaRadius.m)).testTag(STUDY_SAID_CARD_TAG)
+                                .padding(horizontal = StudyBesideRules.SAID_PAD_H_DP.dp, vertical = StudyBesideRules.SAID_PAD_V_DP.dp),
+                        ) {
+                            Text(studyShown(line), style = MekaType.caption, color = saidColor, modifier = Modifier.testTag("study-said"))
+                        }
                     }
                 }
                 AnimatedVisibility(
@@ -1548,3 +1555,6 @@ private fun studyWarning(): Color = if (StudyPageGold.WARNING_IS_GOLD) Meka.colo
 
 /** Marks a node checked for gold, so the screen tests can count the page's golds. */
 private fun Modifier.goldMark(gold: Boolean): Modifier = this.semantics { litGold = gold }
+
+/** Week 9 A11 (g08 11): the raised card holding what the course last said under LESSONS. */
+const val STUDY_SAID_CARD_TAG = "study-said-card"

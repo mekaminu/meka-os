@@ -44,4 +44,12 @@ class StudyBesideTest {
         assertTrue(StudyBesideRules.fieldOpen(lessons = 8, tapped = false, typed = " ", scanning = true))
         assertFalse(StudyBesideRules.fieldOpen(lessons = 8, tapped = false, typed = "  ", scanning = false))
     }
+
+    @Test
+    fun whatTheCourseLastSaidSitsInACardOnThe8And16Rhythm() {
+        // Week 9 A11 (g08 11): "Planned “Pivot tables” for tomorrow" was a loose line under LESSONS.
+        assertTrue(StudyBesideRules.SAID_IN_CARD)
+        assertEquals(8, StudyBesideRules.SAID_PAD_V_DP)
+        assertEquals(16, StudyBesideRules.SAID_PAD_H_DP)
+    }
 }

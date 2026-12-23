@@ -49,6 +49,8 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.goals.LessonSurface
 import os.meka.android.goals.LessonSurfaceKey
 import os.meka.android.goals.StudyPane
+import os.meka.android.goals.STUDY_SAID_CARD_TAG
+import androidx.compose.ui.unit.dp
 import os.meka.android.shell.ShellDestination
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -351,6 +353,22 @@ class StudyScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", "cover-dark-add-lessons"))
     }
 
+    /** Week 9 A11 (g08 11): what the course said under LESSONS sits inside its raised card, never loose on the page. */
+    private fun assertSaidInCard(name: String, line: String) {
+        compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag(STUDY_SAID_CARD_TAG))
+        compose.waitForIdle()
+        val text = compose.onNodeWithTag("study-said", useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].joinToString("") { it.text }
+        assertEquals(os.meka.core.domain.LoneWordGlue.measured(line), text, "$name: the card says something else")
+        val card = compose.onNodeWithTag(STUDY_SAID_CARD_TAG).fetchSemanticsNode().boundsInRoot
+        val said = compose.onNodeWithTag("study-said", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val inset = with(compose.density) { 8.dp.toPx() } - 1f
+        assertTrue(
+            said.left >= card.left + inset && said.top >= card.top + inset && said.right <= card.right - inset && said.bottom <= card.bottom - inset,
+            "$name: the said line ($said) isn't inside its card ($card) with 8 dp round it",
+        )
+    }
+
     private fun tapSpoken(desc: String) {
         val n = compose.onAllNodes(hasContentDescription(desc) and hasClickAction())
         assertTrue(n.fetchSemanticsNodes().isNotEmpty(), "no \"$desc\" to tap")
@@ -501,6 +519,7 @@ class StudyScreensTest {
         until { !sheetOpen() }
         compose.waitUntil(5_000L) { core.studyView.value.course(id)!!.modules[1].lessons.first().plannedDay == StudyFixture.TODAY + 1 }
         assertEquals("Tomorrow", core.studyView.value.course(id)!!.modules[1].lessons.first().planned)
+        assertSaidInCard("cover-dark-lesson-planned", "Planned \u201C${pivot.title}\u201D for tomorrow")
         compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-${pivot.id}"))
         compose.waitForIdle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("study", "cover-dark-lesson-planned"))

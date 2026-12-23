@@ -385,10 +385,16 @@ struct StudySheet: View {
         SectionLabel("Lessons", palette).padding(.top, MekaSpace.l).staggeredAppear(1)
         // Study beside its mockup: the course's lines stay under LESSONS; the outline field waits behind the dashed
         // "+ Add lessons" row at the foot of the list (StudyBesideRules.fieldOpen).
+        // Week 9 A11 (g08 11): one raised card, not a loose caption under LESSONS (`StudyBesideRules.SAID_IN_CARD`).
         if let said, !fieldOpen(c) {
             Text(said.line).font(MekaType.caption)
                 .foregroundStyle(said.refused ? warning : palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, CGFloat(StudyBesideRules.shared.SAID_PAD_H_DP))
+                .padding(.vertical, CGFloat(StudyBesideRules.shared.SAID_PAD_V_DP))
+                .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                .accessibilityIdentifier("study-said-card")
                 .transition(.opacity)
         }
         if let removed {

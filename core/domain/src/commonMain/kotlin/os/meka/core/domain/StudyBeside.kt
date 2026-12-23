@@ -21,6 +21,16 @@ object StudyBesideRules {
     /** Inside YOUR PLAN and THIS WEEK, in dp. */
     const val CARD_PAD_DP = 16
 
+    /**
+     * Found and fixing, week 9, A11 (g08 11): what the course last said under LESSONS ("Planned “Pivot tables” for
+     * tomorrow", "Added 4 lessons", a refusal) sat as a loose caption between the label and the first module; it is
+     * one raised card, its line inside on the 8/16 rhythm ([SAID_PAD_V_DP] over and under, [SAID_PAD_H_DP] beside),
+     * as the other lines that tell you what just happened.
+     */
+    const val SAID_IN_CARD = true
+    const val SAID_PAD_V_DP = 8
+    const val SAID_PAD_H_DP = 16
+
     /** The dashed row at the foot of LESSONS. */
     const val ADD_ROW = "+ Add lessons · paste the course outline"
     const val ADD_ROW_DESCRIPTION = "Add lessons: opens the field to paste the course outline"
