@@ -50,12 +50,12 @@ class FamilyPageTest {
         // A reminder riding on a task that's off says why it can't be chosen.
         assertTrue(card.rows[1].line.startsWith("Needs the task on the day"))
         assertEquals(SchoolLeadRules.DAY_TASK, FamilyPageRules.leadOf(first.key))
-        // The reminder riding on the task that's off is off too.
-        assertEquals("2 of 4", FamilyPageRules.tiles(oneWaiting(), off).last().number)
+        // Week 9 A9: the rows say On or Off, so no tile counts the switches.
+        assertTrue(FamilyPageRules.tiles(oneWaiting(), off).none { "school" in it.label })
         assertNull(FamilyPageRules.schoolNote(off))
         val allOff = SchoolLeadRules.view(SchoolLead(), autoOn = false)
         assertNotNull(FamilyPageRules.schoolNote(allOff))
-        assertEquals("Off", FamilyPageRules.tiles(oneWaiting(), allOff).last().number)
+        assertEquals(listOf("waiting"), FamilyPageRules.tiles(oneWaiting(), allOff).map { it.label })
     }
 
     @Test
@@ -80,7 +80,7 @@ class FamilyPageTest {
     @Test
     fun theTilesCountOnlyWhatThereIs() {
         // Week 8 A12: one link waiting is "1 waiting", never "None joined" beside it.
-        assertEquals(listOf("waiting", "school steps on"), FamilyPageRules.tiles(oneWaiting(), lead).map { it.label })
+        assertEquals(listOf("waiting"), FamilyPageRules.tiles(oneWaiting(), lead).map { it.label })
         val off = FamilyRules.view(listOf(member("a", "riley", FamilyState.OFF, at(sat, 9))), now, cal, partner = "Riley")
         assertTrue(FamilyPageRules.tiles(off, lead).isEmpty())
     }

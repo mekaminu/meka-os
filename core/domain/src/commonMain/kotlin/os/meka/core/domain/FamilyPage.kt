@@ -10,7 +10,8 @@ package os.meka.core.domain
  * - one gold **+ Add** whose sheet offers "A link for <partner>" (About you's partner) when one can be made, and
  *   otherwise one line saying why not (no partner yet, their link is already on, or this device isn't connected), so
  *   the page never shows a button that can't work;
- * - tiles once there is a link on: how many joined, how many wait to be opened, how many school steps are on ([tiles]);
+ * - tiles once there is a link on: how many joined and how many wait to be opened ([tiles]); the School emails card's own
+ *   rows say each switch's On or Off, so no tile counts them (week 9 A9);
  * - **Shared with**: one row per link (on first, then up to three turned off), each opening a sheet with Turn off;
  * - **School emails**: one card of the four switches ("Task on the day · On"), each opening its On · Off sheet.
  *
@@ -96,21 +97,17 @@ object FamilyPageRules {
     /**
      * The page's numbers (found and fixing, week 8, A12: "None joined / None waiting" over a card already saying it isn't
      * shared read as broken). With no link on there are none, as Shared with says so itself; otherwise only what there is
-     * to count ("1 waiting", never "None joined" beside it), then the school steps.
+     * to count ("1 waiting", never "None joined" beside it). Week 9 A9 (g16 14): no "4 of 4 / school steps on" tile, as
+     * the School emails card right below says each of its switches' On or Off (and why they're dimmed when off).
      */
+    @Suppress("UNUSED_PARAMETER")
     fun tiles(v: FamilyView?, lead: SchoolLeadView?): List<PageTile> {
         val rows = v?.rows.orEmpty()
         val joined = rows.count { it.state == FamilyState.JOINED }
         val waiting = rows.count { it.state == FamilyState.WAITING }
-        if (joined + waiting == 0) return emptyList()
-        val school = lead?.rows.orEmpty()
-        val autoOn = lead != null && schoolNote(lead) == null
-        val schoolTile = if (!autoOn) PageTile("Off", "for school emails", false)
-        else PageTile("${school.count { it.on }} of ${school.size}", "school steps on", false)
         return listOfNotNull(
             if (joined == 0) null else PageTile("$joined", "joined", false),
             if (waiting == 0) null else PageTile("$waiting", "waiting", true),
-            schoolTile,
         )
     }
 

@@ -65,8 +65,8 @@ import os.meka.core.facade.MekaCore
  *
  * Walk-through 2026-12-01 A18: drawn in the shared Life page shape ([FamilyPageRules]): the title with its ⓘ (what is
  * shared, that nothing else leaves Navilife, what School emails does), one gold + Add whose sheet offers "A link for
- * <partner>" or says in one line why it can't (so no button on the page that can't work), three tiles (joined, waiting,
- * school steps on), **Shared with** (a link's row opens a sheet with Turn off) and **School emails** as one card of rows,
+ * <partner>" or says in one line why it can't (so no button on the page that can't work), tiles (joined, waiting;
+ * week 9 A9: no school steps tile, the School emails rows say On or Off), **Shared with** (a link's row opens a sheet with Turn off) and **School emails** as one card of rows,
  * each opening its On · Off sheet ([SchoolLeadChoiceRules]). The sharing paragraph, the summary over the rows and the
  * School emails line and "what changed" line are gone from the page.
  *

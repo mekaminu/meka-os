@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// Walk-through 2026-12-01 A18: in the shared Life page shape (`FamilyPageRules`): the title with its ⓘ (what is shared,
 /// that nothing else leaves Navilife, what School emails does), one gold + Add whose chooser offers "A link for
-/// <partner>" or says in one line why it can't, three tiles, Shared with (a link's row opens in place with ‹ Family back
+/// <partner>" or says in one line why it can't, its tiles (joined, waiting), Shared with (a link's row opens in place with ‹ Family back
 /// and Turn off) and School emails as one card whose rows open in place with their On · Off menu. No sharing paragraph,
 /// summary or "what changed" line on the page. Only Strings cross to the core.
 ///
