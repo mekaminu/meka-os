@@ -120,4 +120,22 @@ object AppearanceChoiceRules {
 
     /** The Motion check's result shown on the card itself, outside the folded details: only a fix to tap. */
     fun motionFixOnCard(check: MotionCheck): String? = check.result.takeIf { check.fix != null }
+
+    /**
+     * Found and fixing week 9, A11 (g18 8): Appearance sits in a Settings box, which is already a card, yet each of its
+     * choices (Theme, Motion, Done tasks, News ticker) was drawn as a raised card inside it, with the line saying what it
+     * does loose under it and titles in three sizes. Its choices are now the box's own rows: flat, parted by the box's
+     * faint line, the title in the rows' weight and the line inside the row it explains; About this phone is one more
+     * such row.
+     */
+    const val ROWS_FLAT = true
+
+    /**
+     * Found and fixing week 9, A11 (g18 7): About this phone's Motion check was a bare two-column table (label left, value
+     * on the far edge) between the result and the build. It now reads as one line at its dots, each fact named,
+     * "Navilife Motion: Expressive, the default · Phone's animation scale: 1× · Power saving: Off", under the result.
+     * A value's own dot becomes a comma so the line only breaks between facts.
+     */
+    fun motionCheckFacts(check: MotionCheck): String =
+        check.rows.joinToString(" · ") { "${it.label}: ${it.value.replace(" · ", ", ")}" }
 }

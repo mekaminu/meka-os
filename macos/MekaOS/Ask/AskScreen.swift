@@ -702,14 +702,12 @@ private struct MotionCheckView: View {
         )
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text("Motion check").font(MekaType.caption).foregroundStyle(palette.textSecondary)
-            ForEach(check.rows, id: \.label) { row in
-                HStack {
-                    Text(row.label).foregroundStyle(palette.textTertiary)
-                    Spacer()
-                    Text(row.value).foregroundStyle(palette.textSecondary)
-                }
-                .font(MekaType.caption)
-            }
+            // Found and fixing week 9, A11 (g18 7): the facts read as one line at its dots, each named, not a bare
+            // two-column table with the values on the far edge.
+            DotListText(text: AppearanceChoiceRules.shared.motionCheckFacts(check: check),
+                        style: .caption, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                .foregroundStyle(palette.textTertiary)
+                .accessibilityIdentifier("appearance-motion-facts")
             HStack {
                 if let fix = check.fix {
                     Button(check.result) {

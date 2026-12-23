@@ -80,4 +80,17 @@ class AppearanceChoicesTest {
         assertTrue(FoldPostureRules.NOT_READ.startsWith("Fold:") && "open" !in FoldPostureRules.NOT_READ)
         assertTrue("Motion check" !in AppearanceChoiceRules.MOTION_NOTE)
     }
+    @Test
+    fun theChoicesAreTheBoxsOwnRowsAndTheMotionCheckReadsAsOneLine() {
+        // g18 8: no card inside the Settings box's card.
+        assertTrue(AppearanceChoiceRules.ROWS_FLAT)
+        // g18 7: the facts as one line at its dots, each named, a value's own dot a comma.
+        val phone = MotionCheckRules.phone(null, 1f, powerSave = false)
+        assertEquals("Navilife Motion: Expressive, the default · Phone's animation scale: 1× · Power saving: Off",
+            AppearanceChoiceRules.motionCheckFacts(phone))
+        val mac = MotionCheckRules.mac(MotionChoice.SUBTLE, reduceMotion = true, lowPower = false)
+        assertEquals("Navilife Motion: Subtle · Reduce Motion: On · Low Power Mode: Off", AppearanceChoiceRules.motionCheckFacts(mac))
+        // One part per fact: the line breaks only between facts.
+        assertEquals(phone.rows.size, AppearanceChoiceRules.motionCheckFacts(phone).split(" · ").size)
+    }
 }

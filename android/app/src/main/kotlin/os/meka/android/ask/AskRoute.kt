@@ -605,6 +605,8 @@ const val APPEARANCE_DONE_LINE_TAG = "appearance-done-line"
 const val APPEARANCE_TICKER_LINE_TAG = "appearance-ticker-line"
 /** Walk-through week 8, A5: the folding "About this phone" row at the foot of Appearance. */
 const val APPEARANCE_ABOUT_ROW_TAG = "appearance-about-row"
+/** Found and fixing week 9, A11 (g18 7): About this phone's Motion check facts, one line at its dots. */
+const val APPEARANCE_MOTION_FACTS_TAG = "appearance-motion-facts"
 /** A Life tile's live line (A22), for the screen tests that check it breaks at its dot. */
 internal const val TILE_LINE_TAG = "life-tile-line"
 internal const val SET_UP_LABEL_TAG = "life-setup-label"
@@ -723,51 +725,60 @@ internal fun AppearanceRow(
             // (Notifications' row and sheet), not an open chip row.
             var sheet by remember { mutableStateOf<String?>(null) }
             val themeId = theme.choice.name.lowercase()
+            // Found and fixing week 9, A11 (g18 8): Appearance sits in a Settings box, already a card, so its choices are
+            // the box's own rows (flat, parted by its faint line, titles in the rows' weight), each holding the line that
+            // says what it does, never raised cards in the card with the lines loose under them.
+            val flat = AppearanceChoiceRules.ROWS_FLAT
+            CardHairline()
             os.meka.android.notify.NotifyChoiceRowView(
                 AppearanceChoiceRules.themeRow(themeId),
-                Modifier.padding(horizontal = MekaSpace.m).testTag(APPEARANCE_THEME_ROW_TAG), raised = true,
+                Modifier.testTag(APPEARANCE_THEME_ROW_TAG), raised = true, flat = flat,
             ) { haptics.tick(); sheet = AppearanceChoiceRules.THEME_HEAD }
             // Motion (motion pass 2): MEKA's own motion on this phone, whatever the phone's animator scale says.
             val motion = Meka.motion
+            CardHairline()
             os.meka.android.notify.NotifyChoiceRowView(
                 AppearanceChoiceRules.motionRow(motion.stored),
-                Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).testTag(APPEARANCE_MOTION_ROW_TAG), raised = true,
+                Modifier.testTag(APPEARANCE_MOTION_ROW_TAG), raised = true, flat = flat,
+                under = {
+                    AnimatedContent(
+                        targetState = motion.line,
+                        transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
+                        label = "motion-line",
+                    ) { line ->
+                        // Walk-through 2026-11-22, A22: Appearance's state lines break at a dot, never on a lone word.
+                        os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+                            modifier = Modifier.testTag(APPEARANCE_MOTION_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+                    }
+                    // Walk-through week 8, A5: the Motion check folds under About this phone; only a fix to tap stays here.
+                    MotionFixOnCard(motion)
+                },
             ) { haptics.tick(); sheet = AppearanceChoiceRules.MOTION_HEAD }
-            AnimatedContent(
-                targetState = motion.line,
-                transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-                label = "motion-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs),
-            ) { line ->
-                // Walk-through 2026-11-22, A22: Appearance's state lines break at a dot, never on a lone word.
-                os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
-                    modifier = Modifier.testTag(APPEARANCE_MOTION_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
-            }
-            // Walk-through week 8, A5: the Motion check folds under About this phone; only a fix to tap stays here.
-            MotionFixOnCard(motion)
-            if (core != null) DoneTodayChoiceSection(core)
+            if (core != null) { CardHairline(); DoneTodayChoiceSection(core) }
             // News ticker (news ticker, slice 2): how the strip under Today's header moves, on this device; Topics
             // opens News (the topics and their sources).
+            CardHairline()
             os.meka.android.notify.NotifyChoiceRowView(
                 AppearanceChoiceRules.tickerRow(tickerMode),
-                Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).testTag(APPEARANCE_TICKER_ROW_TAG), raised = true,
+                Modifier.testTag(APPEARANCE_TICKER_ROW_TAG), raised = true, flat = flat,
+                under = {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        AnimatedContent(
+                            targetState = tickerMode.line,
+                            transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
+                            label = "ticker-line", modifier = Modifier.weight(1f),
+                        ) { line ->
+                            os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+                                modifier = Modifier.testTag(APPEARANCE_TICKER_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+                        }
+                        Text("Topics ›", style = MekaType.caption, color = Meka.colors.accent,
+                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openTopics)
+                                // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
+                                .minTouch().padding(horizontal = MekaSpace.xxs))
+                    }
+                },
+                underBottom = 0.dp,
             ) { haptics.tick(); sheet = AppearanceChoiceRules.TICKER_HEAD }
-            Row(
-                Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs, bottom = MekaSpace.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedContent(
-                    targetState = tickerMode.line,
-                    transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-                    label = "ticker-line", modifier = Modifier.weight(1f),
-                ) { line ->
-                    os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.testTag(APPEARANCE_TICKER_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
-                }
-                Text("Topics ›", style = MekaType.caption, color = Meka.colors.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openTopics)
-                        // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
-                        .minTouch().padding(horizontal = MekaSpace.xxs))
-            }
             when (sheet) {
                 AppearanceChoiceRules.THEME_HEAD -> os.meka.android.notify.NotifyChoiceSheetView(
                     AppearanceChoiceRules.themeSheet(themeId),
@@ -805,23 +816,26 @@ private fun AboutThisPhone(motion: MotionControl, playOpening: () -> Unit) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
     var about by rememberSaveable { mutableStateOf(false) }
+    // Found and fixing week 9, A11 (g18 8): one more of the box's rows, parted by its faint line, its title in the
+    // rows' weight (it was a caption, a third size on one card).
+    CardHairline()
     Row(
-        Modifier.fillMaxWidth().padding(top = MekaSpace.xs)
+        Modifier.fillMaxWidth()
             .clickable(role = Role.Button) { haptics.tick(); about = !about }
             .semantics { stateDescription = AppearanceChoiceRules.aboutSpoken(mac = false, open = about) }
             .testTag(APPEARANCE_ABOUT_ROW_TAG)
-            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
+            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(AppearanceChoiceRules.aboutHead(mac = false), style = MekaType.caption, color = Meka.colors.textSecondary)
+            Text(AppearanceChoiceRules.aboutHead(mac = false), style = MekaType.itemMeta, color = Meka.colors.textPrimary)
             Text(AppearanceChoiceRules.aboutLine(mac = false), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         val turn by animateFloatAsState(if (about) 90f else 0f, MekaMotion.appear(reduced), label = "about-chevron")
         Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(start = MekaSpace.xs).rotate(turn))
     }
-    if (!about) { Spacer(Modifier.height(MekaSpace.xs)); return }
+    if (!about) return
     MotionCheckSection(motion, playOpening)
     // How the Fold reports it is held (bedside clock slice 1), live, so the bedside clock's trigger can be seen.
     os.meka.android.fold.FoldPostureLines(Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.xxs))
@@ -854,7 +868,8 @@ private fun MotionFixOnCard(motion: MotionControl) {
     val line = AppearanceChoiceRules.motionFixOnCard(check) ?: return
     val fix = check.fix ?: return
     Text(line, style = MekaType.caption, color = Meka.colors.accent,
-        modifier = Modifier.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs).clip(RoundedCornerShape(MekaRadius.m))
+        // Inside the Motion row now (week 9, A11, g18 8): the row gives the side room.
+        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { haptics.tick(); motion.set(fix) }.minTouch())
 }
 
@@ -874,12 +889,11 @@ private fun MotionCheckSection(motion: MotionControl, playOpening: () -> Unit) {
     val check = MotionCheckRules.phone(motion.stored, scale, saving)
     Text("Motion check", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.padding(start = MekaSpace.m, top = MekaSpace.xs))
-    check.rows.forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = MekaSpace.m)) {
-            Text(row.label, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-            Text(row.value, style = MekaType.caption, color = Meka.colors.textSecondary)
-        }
-    }
+    // Found and fixing week 9, A11 (g18 7): the facts read as one line at its dots, each named, not a bare two-column
+    // table with the values on the far edge.
+    os.meka.android.designsystem.DotListText(AppearanceChoiceRules.motionCheckFacts(check), style = MekaType.caption,
+        color = Meka.colors.textTertiary, glue = os.meka.core.domain.LoneWordGlue::partHeld,
+        modifier = Modifier.padding(horizontal = MekaSpace.m).testTag(APPEARANCE_MOTION_FACTS_TAG))
     val fix = check.fix
     AnimatedContent(
         targetState = check.result,
@@ -922,9 +936,22 @@ private fun DoneTodayChoiceSection(core: os.meka.core.facade.MekaCore) {
     LaunchedEffect(stored.show) { if (picked == stored.show) picked = null }
     val show = picked ?: stored.show
     var open by remember { mutableStateOf(false) }
+    // Found and fixing week 9, A11 (g18 8): one of the box's own rows, its line inside it.
     os.meka.android.notify.NotifyChoiceRowView(
         AppearanceChoiceRules.doneRow(show),
-        Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs).testTag(APPEARANCE_DONE_ROW_TAG), raised = true,
+        Modifier.testTag(APPEARANCE_DONE_ROW_TAG), raised = true, flat = AppearanceChoiceRules.ROWS_FLAT,
+        under = {
+            AnimatedContent(
+                targetState = show.line,
+                transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
+                label = "done-choice-line",
+            ) { line ->
+                // Walk-through 2026-11-22, A22 (g5a 14): Hidden's line read "… Undo after a tick still / works"; it now breaks
+                // at its dot ("Done tasks aren't shown / Undo after a tick still works").
+                os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
+                    modifier = Modifier.testTag(APPEARANCE_DONE_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
+            }
+        },
     ) { haptics.tick(); open = true }
     if (open) os.meka.android.notify.NotifyChoiceSheetView(
         AppearanceChoiceRules.doneSheet(show),
@@ -936,16 +963,6 @@ private fun DoneTodayChoiceSection(core: os.meka.core.facade.MekaCore) {
         },
         onClose = { open = false },
     )
-    AnimatedContent(
-        targetState = show.line,
-        transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
-        label = "done-choice-line", modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs),
-    ) { line ->
-        // Walk-through 2026-11-22, A22 (g5a 14): Hidden's line read "… Undo after a tick still / works"; it now breaks at its
-        // dot ("Done tasks aren't shown / Undo after a tick still works").
-        os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
-            modifier = Modifier.testTag(APPEARANCE_DONE_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
-    }
 }
 
 /** Life tiles in rows of [columns]; each row is keyed by its tiles so it glides when the order changes. */

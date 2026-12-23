@@ -82,6 +82,11 @@ const val NOTIFY_CHOICE_SHEET_TAG = "notify-choice-sheet"
 internal fun NotifyChoiceRowView(
     row: NotifyChoiceRow, modifier: Modifier = Modifier, raised: Boolean = false, enabled: Boolean = true, stacked: Boolean = false,
     under: (@Composable () -> Unit)? = null,
+    /**
+     * Found and fixing week 9, A11 (g18 8): a row of a card that is already drawn (Appearance in its Settings box): no
+     * fill, no edge, no clip of its own, the title in the box rows' `itemMeta` weight, so it reads as one of the card's rows.
+     */
+    flat: Boolean = false,
     /** Room under [under]'s last line inside the card (week 9, A10: the Alerts card ends on a pill with its own tap room). */
     underBottom: Dp = MekaSpace.xxs, onOpen: () -> Unit,
 ) {
@@ -89,17 +94,19 @@ internal fun NotifyChoiceRowView(
     // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
     // draws the cards' 1 dp track edge in Light, none in Dark. A raised row sits inside a card that already has one.
     val shape = RoundedCornerShape(MekaRadius.m)
-    val card = modifier.fillMaxWidth().clip(shape).then(if (raised) Modifier else Modifier.lightCardEdge(shape))
+    val drawn = if (flat) modifier.fillMaxWidth()
+    else modifier.fillMaxWidth().clip(shape).then(if (raised) Modifier else Modifier.lightCardEdge(shape))
         .background(if (raised) Meka.colors.surfaceRaised else Meka.colors.surface)
+    val card = drawn
         .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
         .semantics(mergeDescendants = true) { contentDescription = row.spoken }
     if (under == null) {
-        NotifyChoiceRowWords(row, card.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG), enabled, stacked)
+        NotifyChoiceRowWords(row, card.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG), enabled, stacked, flat)
     } else {
         // Found and fixing week 8, A13: what a choice means sits inside its card, not loose on the page under it. The
         // lines are their own TalkBack stop, so the row still reads as its title and what's chosen.
         Column(card.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG)) {
-            NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked)
+            NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked, flat)
             Column(
                 Modifier.fillMaxWidth().padding(bottom = underBottom).semantics(mergeDescendants = true) {}.testTag(NOTIFY_CHOICE_UNDER_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -137,7 +144,8 @@ private val UNDER_ROW_MIN = 32.dp
 
 /** A choice row's words: the title, what's chosen, and ›. */
 @Composable
-private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabled: Boolean, stacked: Boolean) {
+private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabled: Boolean, stacked: Boolean, flat: Boolean = false) {
+    val titleStyle = if (flat) MekaType.itemMeta else MekaType.body
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +156,7 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
             // beside "Not written · 4 ideas") was squeezed to a four-line column; stacked, the title has the row's width
             // and what's written reads under it.
             Column(Modifier.weight(1f)) {
-                EasedText(row.title, style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
+                EasedText(row.title, style = titleStyle, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary)
                 // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu
                 // 09:0…" on the cover. What's written now wraps at its dots, each part whole and the dot dropped at the
                 // break ("Mon–Wed, Fri · 09:00–17:30" over "Thu 09:00–15:30"), never cut with "…".
@@ -165,7 +173,7 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
         } else {
             // Found and fixing week 8, A7 (g10 6): the title is laid for its width, so a hold never leaves its first word alone
             // ("Weekends / and bank holidays" reads "Weekends and bank / holidays").
-            EasedText(row.title, style = MekaType.body, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
+            EasedText(row.title, style = titleStyle, color = if (enabled) Meka.colors.textPrimary else Meka.colors.textTertiary, modifier = Modifier.weight(1f))
             Text(row.value, style = MekaType.itemMeta, color = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary, maxLines = 1)
         }
         // A row that can't be chosen now (Family's reminder whose task is off) is dimmed, with no › and no sheet.

@@ -59,6 +59,7 @@ import os.meka.android.ask.APPEARANCE_THEME_ROW_TAG
 import os.meka.android.ask.APPEARANCE_TICKER_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.ask.APPEARANCE_ABOUT_ROW_TAG
+import os.meka.android.ask.APPEARANCE_MOTION_FACTS_TAG
 import os.meka.core.domain.AppUpdateRules
 import os.meka.core.domain.AppearanceChoiceRules
 import os.meka.android.designsystem.Meka
@@ -493,6 +494,7 @@ class SettingsScreensTest {
         listOf(APPEARANCE_MOTION_ROW_TAG, APPEARANCE_DONE_ROW_TAG, APPEARANCE_TICKER_ROW_TAG).forEach { tag ->
             reach(t, name, hasTestTag(tag), "$tag row")
         }
+        assertChoicesAreTheBoxsRows(name)
         // The choices not in force aren't drawn on the page: each is in its row's sheet.
         listOf(ThemeChoice.LIGHT.label, MotionChoice.SUBTLE.label, DoneShow.HIDDEN.label, TickerMode.CALM.label).forEach {
             if (shows(hasText(it, substring = false))) fail("$name: \"$it\" is still an open chip on the page")
@@ -551,6 +553,13 @@ class SettingsScreensTest {
         until { shows(hasText(MotionCheckRules.PLAY_OPENING)) }
         reach(t, name, hasText(AppUpdateRules.TAGLINE), "the tagline under About this phone")
         if (!shows(hasText("Fold:", substring = true))) fail("$name: About this phone doesn't say how the phone is held")
+        // Found and fixing week 9, A11 (g18 7): the Motion check's facts are one line at its dots, not a bare table.
+        if (compose.onAllNodes(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: About this phone's Motion check isn't one line of facts")
+        listOf("Navilife Motion", "Phone's animation scale", "Power saving").forEach { label ->
+            if (compose.onAllNodesWithText(label, substring = false, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+                fail("$name: the Motion check still draws \"$label\" as a table's lone label")
+        }
         assertTouchTargets(name)
         tap(t, name, MotionCheckRules.PLAY_OPENING, hasText(MotionCheckRules.PLAY_OPENING))
         until(300) { opening == 1 }
@@ -562,6 +571,21 @@ class SettingsScreensTest {
         tap(t, name, MoreItem.APPEARANCE.label, appearance)
         until { !shows(themeRow) }
         if (shows(themeRow)) fail("$name: a second tap on Appearance left it unfolded")
+    }
+
+    /**
+     * Found and fixing week 9, A11 (g18 8): Appearance's choices are the Settings box's own rows, not raised cards inside
+     * its card: each row reaches the box's sides, as About this phone (always one of the box's rows) does, instead of
+     * standing 16 dp in on both sides as a card of its own.
+     */
+    private fun assertChoicesAreTheBoxsRows(name: String) {
+        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        val about = bounds(APPEARANCE_ABOUT_ROW_TAG) ?: return
+        listOf(APPEARANCE_THEME_ROW_TAG, APPEARANCE_MOTION_ROW_TAG, APPEARANCE_DONE_ROW_TAG, APPEARANCE_TICKER_ROW_TAG).forEach { tag ->
+            val row = bounds(tag) ?: return@forEach
+            if (kotlin.math.abs(row.left - about.left) > 1f || kotlin.math.abs(row.right - about.right) > 1f)
+                fail("$name: $tag is drawn as a card inside Appearance's card (${row.left}–${row.right} vs the box's rows ${about.left}–${about.right})")
+        }
     }
 
     /**

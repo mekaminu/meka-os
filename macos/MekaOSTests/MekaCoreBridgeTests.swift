@@ -1688,6 +1688,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(AppearanceChoiceRules.shared.aboutHead(mac: true), "About this Mac")
         XCTAssertEqual(AppearanceChoiceRules.shared.motionFixOnCard(check: off), off.result)
         XCTAssertNil(AppearanceChoiceRules.shared.motionFixOnCard(check: on))
+        // Found and fixing week 9, A11 (g18 7): the facts are one line at its dots, not a table.
+        XCTAssertEqual(AppearanceChoiceRules.shared.motionCheckFacts(check: on),
+                       "Navilife Motion: Expressive · Reduce Motion: Off · Low Power Mode: Off")
+        XCTAssertTrue(AppearanceChoiceRules.shared.ROWS_FLAT)
     }
 
     /// The task detail's When row (Fold review 2026-10-08, item 8): labels, steps and the undo line reach Swift.
