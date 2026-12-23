@@ -401,10 +401,12 @@ class MailScreensTest {
                 if (row.sortedLine == null) fail("$name: a sorted inbox says nothing about it")
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(row.line))
                 ScreenShots.assertShows(compose, name, "Still to connect")
+                assertConnectInCard(name, v)
             }
             Fill.MANY -> {
                 if (v.rows.size != 3) fail("$name: ${v.rows.size} rows for three accounts")
                 if (v.toConnect != null) fail("$name: all three connected, yet \"${v.toConnect}\"")
+                assertConnectInCard(name, v)
                 val ended = v.rows.first { it.email == business.email }
                 if (!ended.needsReconnect) fail("$name: an ended sign-in doesn't offer Reconnect")
                 ScreenShots.assertShows(compose, name, "Reconnect")
@@ -424,6 +426,32 @@ class MailScreensTest {
         // The whole page on screen from the start (nothing to scroll): the top is One's only shot, and it shows the end.
         if (topIsMany && shotBelow) top.delete()
         return core
+    }
+
+    /**
+     * Week 9 A11 (g02 7): with an account connected, "Still to connect…" and every Connect pill sit inside one raised
+     * card, 16 dp in from its edges, never loose under the accounts; with nothing to put in it there's no card.
+     */
+    private fun assertConnectInCard(name: String, v: os.meka.core.domain.MailAccountsView) {
+        val cards = compose.onAllNodes(hasTestTag(os.meka.android.mail.MAIL_CONNECT_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (!MailAccountRules.connectCardShown(v)) {
+            if (cards.isNotEmpty()) fail("$name: a still-to-connect card with nothing to put in it")
+            return
+        }
+        val card = cards.singleOrNull()?.boundsInRoot ?: fail("$name: ${cards.size} still-to-connect cards")
+        val inset = 16 * compose.density.density - 1f
+        val inside = { b: androidx.compose.ui.geometry.Rect ->
+            b.left >= card.left + inset && b.top >= card.top + inset && b.right <= card.right - inset && b.bottom <= card.bottom - inset
+        }
+        v.toConnect?.let {
+            val line = compose.onNode(hasTestTag("mail-to-connect"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            if (!inside(line)) fail("$name: \"$it\" ($line) isn't inside its card ($card)")
+        }
+        v.connects.forEach { c ->
+            val nodes = compose.onAllNodes(hasText(c.label), useUnmergedTree = true).fetchSemanticsNodes()
+            if (nodes.size != 1) fail("$name: \"${c.label}\" is drawn ${nodes.size} times")
+            if (!inside(nodes[0].boundsInRoot)) fail("$name: \"${c.label}\" (${nodes[0].boundsInRoot}) isn't inside the card ($card)")
+        }
     }
 
     /**

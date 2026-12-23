@@ -147,18 +147,15 @@ struct MailSheet: View {
                     .staggeredAppear(view.rows.count + 3)
                     .transition(.opacity)
                 }
-                if let left = view.toConnect {
-                    Text(LoneWordGlue.shared.kept(line: left)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                }
-                if view.emptyLine == nil { HStack(spacing: MekaSpace.xs) {
-                    ForEach(view.connects, id: \.provider) { c in
-                        MailConnectButton(connect: c, gold: MailPageGold.shared.connectIsGold(v: view, c: c), palette: palette) {
-                            let provider = c.provider, note = c.note
-                            Task { await model.connectMail(provider, note: note) }
-                        }
+                // Week 9 A11 (g02 7): "Still to connect…" and the Connect pills are one raised card, not loose under the
+                // accounts (`MailAccountRules.connectCardShown`); with nothing connected the empty card holds the buttons.
+                if MailAccountRules.shared.connectCardShown(v: view) {
+                    StillToConnectPanelView(view: view, palette: palette) { provider, note in
+                        Task { await model.connectMail(provider, note: note) }
                     }
+                    .staggeredAppear(view.rows.count + 4)
+                    .padding(.top, MekaSpace.xs)
                 }
-                .padding(.top, MekaSpace.xs) }
             } else if model.mailOffline {
                 // Week 9, A7 (g02 5): one card with its line and Try again, not a loose red sentence.
                 OfflineMailPanelView(palette: palette) { Task { await model.loadMail() } }
@@ -276,6 +273,34 @@ private struct EmptyMailPanelView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
         .lightCardEdge(palette)
+    }
+}
+
+/// Week 9 A11 (g02 7): with an account connected, what's still to connect over its Connect pills, in one raised card.
+private struct StillToConnectPanelView: View {
+    let view: MailAccountsView
+    let palette: MekaPalette
+    let onConnect: (String, String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CGFloat(MailAccountRules.shared.CONNECT_CARD_GAP_DP)) {
+            if let left = view.toConnect {
+                Text(LoneWordGlue.shared.kept(line: left)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: MekaSpace.xs) {
+                ForEach(view.connects, id: \.provider) { c in
+                    MailConnectButton(connect: c, gold: MailPageGold.shared.connectIsGold(v: view, c: c), palette: palette) {
+                        onConnect(c.provider, c.note)
+                    }
+                }
+            }
+        }
+        .padding(CGFloat(MailAccountRules.shared.CONNECT_CARD_PAD_DP))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+        .lightCardEdge(palette)
+        .accessibilityIdentifier("mail-connect-card")
     }
 }
 

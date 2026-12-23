@@ -49,6 +49,19 @@ object NeedsYouLayoutRules {
     const val MAIL_HEAD = "MAIL NAVILIFE TIDIED TODAY"
     const val MESSAGES_HINT = NeedsYouOpenRules.HINT
     const val MESSAGES_HINT_MAC = NeedsYouOpenRules.HINT_MAC
+
+    /**
+     * Found and fixing, week 9, A11 (g02 7): "Tap a person to see their messages · swipe right for Done" stood as a loose
+     * tertiary line under the chats wherever MESSAGES has no group box (the folded Fold, the Mac). There it is one raised
+     * card under the last chat, the line inside on the 8/16 rhythm ([MESSAGES_HINT_PAD_V_DP] over and under,
+     * [MESSAGES_HINT_PAD_H_DP] beside); inside the open Fold's group box it stays the box's last line.
+     */
+    const val MESSAGES_HINT_IN_CARD = true
+    const val MESSAGES_HINT_PAD_V_DP = 8
+    const val MESSAGES_HINT_PAD_H_DP = 16
+
+    /** Whether the hint draws its own card: only where it isn't already inside MESSAGES' group box. */
+    fun hintInOwnCard(boxed: Boolean): Boolean = MESSAGES_HINT_IN_CARD && !boxed
     const val ALL_CLEAR = "All clear"
     const val SEEN = "Seen"
 

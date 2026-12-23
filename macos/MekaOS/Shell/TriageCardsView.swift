@@ -49,9 +49,22 @@ struct TriageCardsView: View {
             }
             if !chats.isEmpty {
                 // Walk-through 2026-11-22, A22: the hint breaks at its dot, never leaving "Done" alone on a line.
-                DotListText(text: NeedsYouLayoutRules.shared.MESSAGES_HINT_MAC, style: .micro)
-                    .foregroundStyle(palette.textTertiary)
-                    .padding(.leading, MekaSpace.xxs)
+                // Week 9 A11 (g02 7): outside the Messages box the hint is one raised card, not a loose line; inside
+                // the box it stays the box's last line (`NeedsYouLayoutRules.hintInOwnCard`).
+                if NeedsYouLayoutRules.shared.hintInOwnCard(boxed: boxedPage != nil) {
+                    DotListText(text: NeedsYouLayoutRules.shared.MESSAGES_HINT_MAC, style: .micro)
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, CGFloat(NeedsYouLayoutRules.shared.MESSAGES_HINT_PAD_H_DP))
+                        .padding(.vertical, CGFloat(NeedsYouLayoutRules.shared.MESSAGES_HINT_PAD_V_DP))
+                        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
+                        .lightCardEdge(palette)
+                        .accessibilityIdentifier("needs-you-hint-card")
+                } else {
+                    DotListText(text: NeedsYouLayoutRules.shared.MESSAGES_HINT_MAC, style: .micro)
+                        .foregroundStyle(palette.textTertiary)
+                        .padding(.leading, MekaSpace.xxs)
+                }
             }
         }
         .animation(MekaMotion.expand(reduced: reduceMotion), value: model.triage.map(\.id))

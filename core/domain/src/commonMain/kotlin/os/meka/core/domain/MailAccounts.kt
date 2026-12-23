@@ -326,6 +326,20 @@ object MailAccountRules {
                 else rule.copy(line = "${rule.line} · ${row.label.label}", spoken = "${rule.spoken}. ${row.label.label}")
             }
 
+    /**
+     * Found and fixing, week 9, A11 (g02 7): with an account connected, "Still to connect: Outlook · the business Gmail"
+     * and the Connect pills stood loose on the page under the accounts. They are one raised card, the line over its
+     * pills, [CONNECT_CARD_PAD_DP] round them, [CONNECT_CARD_GAP_DP] between; with nothing connected the empty card
+     * already holds the buttons, so this card is never drawn then, nor when it would be empty.
+     */
+    const val CONNECT_IN_CARD = true
+    const val CONNECT_CARD_PAD_DP = 16
+    const val CONNECT_CARD_GAP_DP = 8
+
+    /** Whether the "still to connect" card shows: something connected, and a line or a Connect to put in it. */
+    fun connectCardShown(v: MailAccountsView): Boolean =
+        CONNECT_IN_CARD && v.emptyLine == null && (v.toConnect != null || v.connects.isNotEmpty())
+
     /** Of the three accounts he named: which kinds have no account yet. */
     fun toConnect(rows: List<MailAccountRow>): String? {
         val gmails = rows.filter { it.provider == MailProviders.GMAIL }

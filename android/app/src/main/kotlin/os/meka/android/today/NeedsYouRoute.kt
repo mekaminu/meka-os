@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import os.meka.android.designsystem.MekaRadius
+import os.meka.android.designsystem.lightCardEdge
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
@@ -1287,7 +1291,8 @@ internal fun NeedsYouColumn(
         if (inG(NeedsYouGroup.MESSAGES) && messageChats.isNotEmpty()) {
             item(key = "messages-hint") {
                 // Walk-through 2026-11-22, A22 (g2-needs-01 13): the hint breaks at its dot, never "… swipe right for / Done".
-                os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary, glue = ::needsShown, modifier = Modifier.animateItem().then(inBoxLine).testTag("needs-you-messages-hint").padding(start = MekaSpace.xxs, bottom = if (boxed) MekaSpace.xxs else 0.dp))
+                // Week 9 A11 (g02 7): outside MESSAGES' group box (the folded Fold) the hint is one raised card, not a loose line.
+                NeedsYouMessagesHint(boxed, Modifier.animateItem().then(inBoxLine))
             }
         }
         boxEnd(NeedsYouGroup.MESSAGES)
@@ -1531,5 +1536,29 @@ private fun androidx.compose.foundation.lazy.LazyListScope.doneForYouItems(
                 modifier = Modifier.animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(1 + i, play)),
             )
         }
+    }
+}
+
+/** Week 9 A11 (g02 7): the raised card holding MESSAGES' "Tap a person…" hint where there's no group box. */
+const val NEEDS_YOU_HINT_CARD_TAG = "needs-you-hint-card"
+
+/**
+ * MESSAGES' foot line, laid at its dot (walk-through 2026-11-22, A22). Inside the open Fold's group box ([boxed]) it is
+ * the box's last line; elsewhere (week 9 A11, g02 7) it is one raised card under the last chat, on the 8/16 rhythm.
+ */
+@Composable
+internal fun NeedsYouMessagesHint(boxed: Boolean, modifier: Modifier = Modifier) {
+    if (NeedsYouLayoutRules.hintInOwnCard(boxed)) {
+        val shape = RoundedCornerShape(MekaRadius.m)
+        Box(
+            modifier.fillMaxWidth().clip(shape).background(Meka.colors.surfaceRaised).lightCardEdge(shape).testTag(NEEDS_YOU_HINT_CARD_TAG)
+                .padding(horizontal = NeedsYouLayoutRules.MESSAGES_HINT_PAD_H_DP.dp, vertical = NeedsYouLayoutRules.MESSAGES_HINT_PAD_V_DP.dp),
+        ) {
+            os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textSecondary,
+                glue = ::needsShown, modifier = Modifier.testTag("needs-you-messages-hint"))
+        }
+    } else {
+        os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary,
+            glue = ::needsShown, modifier = modifier.testTag("needs-you-messages-hint").padding(start = MekaSpace.xxs, bottom = MekaSpace.xxs))
     }
 }

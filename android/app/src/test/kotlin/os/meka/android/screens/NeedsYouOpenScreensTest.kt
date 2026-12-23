@@ -39,7 +39,6 @@ import os.meka.android.today.NEEDS_YOU_ROW_TAG
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.NeedsYouMessageRowView
 import os.meka.android.today.NeedsYouOpenView
-import os.meka.android.today.needsShown
 import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.NeedsYouLayoutRules
 import os.meka.core.domain.NeedsYouOpenRules
@@ -115,9 +114,8 @@ class NeedsYouOpenScreensTest {
                             }
                         }
                     }
-                    // As Needs you draws it (A22): laid at its dot.
-                    os.meka.android.designsystem.DotListText(NeedsYouLayoutRules.MESSAGES_HINT, style = MekaType.micro, color = Meka.colors.textTertiary,
-                        glue = { needsShown(it) })
+                    // As Needs you draws it on the folded Fold (A22: laid at its dot; week 9 A11: in its own card).
+                    os.meka.android.today.NeedsYouMessagesHint(boxed = false)
                 }
             }
         }
@@ -147,6 +145,12 @@ class NeedsYouOpenScreensTest {
         val drawn = ScreenShots.texts(compose).first { os.meka.core.domain.DotBreak.plain(it) == NeedsYouOpenRules.HINT }
         if (os.meka.core.domain.DotBreak.BREAK in drawn && os.meka.core.domain.DotBreak.lines(drawn).any { it.first().isLowerCase() })
             fail("$name: the hint's second line starts small: ${os.meka.core.domain.DotBreak.lines(drawn)}")
+        // Week 9 A11 (g02 7): outside the group box the hint sits inside its own raised card, 8 dp in on every side.
+        val card = compose.onNodeWithTag(os.meka.android.today.NEEDS_YOU_HINT_CARD_TAG).fetchSemanticsNode().boundsInRoot
+        val line = compose.onNodeWithTag("needs-you-messages-hint", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val inset = 8 * compose.density.density - 1f
+        if (line.left < card.left + inset || line.top < card.top + inset || line.right > card.right - inset || line.bottom > card.bottom - inset)
+            fail("$name: the hint ($line) isn't inside its card ($card) with 8 dp round it")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }
 

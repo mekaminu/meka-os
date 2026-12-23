@@ -57,6 +57,21 @@ class MailAccountsTest {
     }
 
     @Test
+    fun stillToConnectAndItsPillsAreOneCardOnlyWithSomethingConnected() {
+        // Week 9 A11 (g02 7): "Still to connect…" and the Connect pills stood loose under the accounts.
+        assertTrue(MailAccountRules.CONNECT_IN_CARD)
+        assertEquals(16, MailAccountRules.CONNECT_CARD_PAD_DP)
+        assertEquals(8, MailAccountRules.CONNECT_CARD_GAP_DP)
+        // Nothing connected: the empty card holds the buttons, so no second card.
+        assertFalse(MailAccountRules.connectCardShown(MailAccountRules.view(emptyList(), now)))
+        val one = MailAccountRules.view(listOf(gmail("alex@example.com", synced = null)), now)
+        assertTrue(MailAccountRules.connectCardShown(one))
+        // Nothing to say and nothing to tap: no empty card.
+        assertFalse(MailAccountRules.connectCardShown(one.copy(toConnect = null, connects = emptyList())))
+        assertTrue(MailAccountRules.connectCardShown(one.copy(toConnect = null)))
+    }
+
+    @Test
     fun emptyAndPartlyConnected() {
         val empty = MailAccountRules.view(emptyList(), now)
         assertEquals(MailAccountRules.EMPTY, empty.emptyLine)

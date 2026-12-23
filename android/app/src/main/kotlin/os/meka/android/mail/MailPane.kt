@@ -399,9 +399,12 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 }
                 // Inbox fixes, slice 5: every sender with his own rule, once, under the accounts.
                 RulesCard(v, Modifier.appear(rememberAppearance(v.rows.size + 1))) { id, sets -> setRule(id, sets) }
-                v.toConnect?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
-                Spacer(Modifier.height(MekaSpace.l))
-                if (v.emptyLine == null) v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { connect(c.provider, c.note) } }
+                // Week 9 A11 (g02 7): "Still to connect…" and the Connect pills are one raised card, not loose under the
+                // accounts (`MailAccountRules.connectCardShown`); with nothing connected the empty card holds the buttons.
+                if (MailAccountRules.connectCardShown(v)) {
+                    Spacer(Modifier.height(MekaSpace.xs))
+                    StillToConnectCard(v, Modifier.appear(rememberAppearance(v.rows.size + 2))) { connect(it.provider, it.note) }
+                }
             }
         }
         // Week 8, A13: what an account's tap did, or why it couldn't, is a card at the foot, not loose lines.
@@ -822,6 +825,23 @@ private fun EmptyMailCard(line: String, v: MailAccountsView, modifier: Modifier,
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+        v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { onConnect(c) } }
+    }
+}
+
+/** Week 9 A11 (g02 7): the raised card holding "Still to connect…" and the Connect pills. */
+internal const val MAIL_CONNECT_CARD_TAG = "mail-connect-card"
+
+/** Week 9 A11 (g02 7): with an account connected, what's still to connect over its Connect pills, in one raised card. */
+@Composable
+private fun StillToConnectCard(v: MailAccountsView, modifier: Modifier, onConnect: (MailConnect) -> Unit) {
+    val shape = RoundedCornerShape(MekaRadius.m)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(Meka.colors.surfaceRaised).lightCardEdge(shape).testTag(MAIL_CONNECT_CARD_TAG)
+            .padding(MailAccountRules.CONNECT_CARD_PAD_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(MailAccountRules.CONNECT_CARD_GAP_DP.dp),
+    ) {
+        v.toConnect?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.testTag("mail-to-connect")) }
         v.connects.forEach { c -> ConnectButton(c.label, MailPageGold.connectIsGold(v, c)) { onConnect(c) } }
     }
 }

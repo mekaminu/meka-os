@@ -4969,6 +4969,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.rows[1].tidyLine, "Autopilot, dry run · would tidy 3 · 3 notifications and promos archived · nothing moved yet")
         XCTAssertEqual(MailSortRules.shared.sort(f: MailSortFacts(fromAddress: "x@gov.uk", fromName: nil, subject: nil, labels: [], listUnsubscribe: nil, listId: nil)).sort, MailSort.needsYou)
         XCTAssertEqual(v.toConnect, "Still to connect: Outlook")
+        // Week 9 A11 (g02 7): "Still to connect…" and the Connect pills are one raised card while something is connected.
+        XCTAssertTrue(MailAccountRules.shared.connectCardShown(v: v))
+        XCTAssertEqual(MailAccountRules.shared.CONNECT_CARD_PAD_DP, 16)
+        XCTAssertEqual(MailAccountRules.shared.CONNECT_CARD_GAP_DP, 8)
         XCTAssertEqual(rules.LABELS.map(\.label), ["Personal", "Business", "Outlook"])
         XCTAssertEqual(v.connects.map(\.label), ["Connect Gmail", "Connect Outlook"])
         // Walk-through 2026-12-01 A16: with accounts connected neither Connect is filled gold; with none, only Gmail.
