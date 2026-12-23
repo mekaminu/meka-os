@@ -324,12 +324,20 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
                     StoryRow(core, n, Modifier.animateItem().appear(rememberAppearance(1 + i))) { haptics.tick(); openId = n.id }
                 }
             }
-            // Full news hub, slice 2: a chosen topic with nothing to show says why, after the lanes.
+            // Full news hub, slice 2: a chosen topic with nothing to show says why, after the lanes. Week 9 A11 (g13 9):
+            // one raised card, a line each, not bare lines under the last lane (`NewsRules.QUIET_IN_CARD`).
             if (place.quiet.isNotEmpty()) {
                 item(key = "quiet") {
-                    Column(Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(1 + place.lanes.size))) {
+                    Column(
+                        Modifier.padding(top = MekaSpace.l).animateItem().appear(rememberAppearance(1 + place.lanes.size))
+                            .fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
+                            .lightCardEdge(RoundedCornerShape(MekaRadius.m))
+                            .testTag(NEWS_QUIET_CARD_TAG)
+                            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.s),
+                        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+                    ) {
                         place.quiet.forEach { line ->
-                            Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textTertiary)
+                            Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                         }
                     }
                 }
@@ -609,6 +617,9 @@ const val NEWS_FOLLOW_ROW_TAG = "news-follow-row"
 
 /** The tags of a story's card on the list and of an opened story's page. */
 const val NEWS_STORY_TAG = "news-story"
+
+/** Week 9 A11: the raised card holding the chosen topics with nothing to show. */
+const val NEWS_QUIET_CARD_TAG = "news-quiet-card"
 const val NEWS_DETAIL_TAG = "news-detail-page"
 
 /** The tags of an opened story's scrolling body and of its Previous · Next row (week 9 A10's band check). */

@@ -677,6 +677,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(NewsRules.shared.tileInitial(source: "Mundo Deportivo"), "M")
         XCTAssertEqual(NewsRules.shared.tileMark(source: "Mundo Deportivo"), "MD")
         XCTAssertEqual(NewsRules.shared.tileMark(source: "BBC News"), "BBC")
+        // Week 9 A11 (g13 9): the chosen topics with nothing to show sit in one raised card.
+        XCTAssertTrue(NewsRules.shared.QUIET_IN_CARD)
         XCTAssertEqual(TickerRules.shared.edgeFadeFraction(widthDp: 480), 0.1, accuracy: 0.0001)
         // The news ticker (slice 2): nothing to show, so no strip; Always moving by default (2026-11-10); Calm rests after two loops.
         let ticker = TickerRules.shared.ticker(place: place)

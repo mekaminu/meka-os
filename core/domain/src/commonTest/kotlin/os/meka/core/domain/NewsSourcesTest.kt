@@ -54,6 +54,8 @@ class NewsSourcesTest {
         assertEquals("1 source with stories just now", off.sourcesLine)
         assertEquals(listOf("Health · nothing in the last two days", "Tech news · its sources are off"), off.quiet)
         assertNull(off.emptyLine)
+        // Week 9 A11 (g13 9): the quiet topics are drawn as one raised card, not loose lines.
+        assertTrue(NewsRules.QUIET_IN_CARD)
     }
 
     @Test

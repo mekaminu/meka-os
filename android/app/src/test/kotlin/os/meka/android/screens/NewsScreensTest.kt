@@ -44,6 +44,7 @@ import os.meka.android.news.NEWS_DETAIL_STORY_TAG
 import os.meka.android.news.NEWS_DETAIL_TAG
 import os.meka.android.news.NEWS_FOLLOWING_ROW_TAG
 import os.meka.android.news.NEWS_FOLLOW_ROW_TAG
+import os.meka.android.news.NEWS_QUIET_CARD_TAG
 import os.meka.android.news.NEWS_STORY_TAG
 import os.meka.android.news.NEWS_TOPICS_ROW_TAG
 import os.meka.android.news.NewsPane
@@ -356,6 +357,7 @@ class NewsScreensTest {
             Fill.ONE -> {
                 if (place.items.size != 1 || place.unreadLine != "1 new") fail("$name: one story, but ${place.items.size} and \"${place.unreadLine}\"")
                 ScreenShots.assertShows(compose, name, "Mark all read")
+                assertQuietInCard(name, place.quiet)
             }
             Fill.MANY -> {
                 if (place.items.size != 7) fail("$name: ${place.items.size} stories for seven")
@@ -364,6 +366,21 @@ class NewsScreensTest {
                 // World is chosen by default and quiet: it says so after the lanes (below the fold on the cover screen).
                 if (place.quiet.none { it.startsWith("World") }) fail("$name: World is quiet, but no line says so (${place.quiet})")
             }
+        }
+    }
+
+    /**
+     * Week 9 A11 (g13 9): the chosen topics with nothing to show ("Barça · nothing in the last two days", …) are each a
+     * line inside the one raised quiet card, never bare lines under the last lane.
+     */
+    private fun assertQuietInCard(name: String, quiet: List<String>) {
+        if (quiet.isEmpty()) fail("$name: the one-story fill should leave chosen topics quiet")
+        if (compose.onAllNodes(hasTestTag(NEWS_QUIET_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: no single quiet card")
+        quiet.forEach { line ->
+            val shown = LoneWordGlue.kept(line)
+            val inCard = compose.onAllNodes(hasText(shown) and hasAnyAncestor(hasTestTag(NEWS_QUIET_CARD_TAG)), useUnmergedTree = true).fetchSemanticsNodes().size
+            val all = compose.onAllNodes(hasText(shown), useUnmergedTree = true).fetchSemanticsNodes().size
+            if (inCard != 1 || all != 1) fail("$name: \"$line\" should be once, inside the quiet card ($inCard in the card, $all in all)")
         }
     }
 

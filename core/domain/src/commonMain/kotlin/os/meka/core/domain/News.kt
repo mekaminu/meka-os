@@ -284,6 +284,11 @@ data class NewsPlace(
 
 /** Pure rules, unit-tested without a replica. */
 object NewsRules {
+    /**
+     * Found and fixing, week 9, A11 (g13 9): the chosen topics with nothing to show ("Barça · nothing in the last two
+     * days", …) sat as bare grey lines under the last lane; they are one raised card, a line each, as the stories are.
+     */
+    const val QUIET_IN_CARD = true
     /** Behind the title's ⓘ (walk-through 2026-12-13, A15: News had no ⓘ). */
     const val INFO = "Your topics, newest first, each story once. A dot marks one you haven't opened. " +
         "Topics is where you choose topics and sources, and follow a name or word."

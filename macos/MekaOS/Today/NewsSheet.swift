@@ -254,12 +254,17 @@ struct NewsSheet: View {
                     }
                 }
                 // Full news hub, slice 2: a chosen topic with nothing to show says why.
+                // Week 9 A11 (g13 9): one raised card, a line each, not bare lines (`NewsRules.QUIET_IN_CARD`).
                 if !place.quiet.isEmpty {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         ForEach(place.quiet, id: \.self) { line in
-                            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                            Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.s)
+                    .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                    .accessibilityIdentifier("news-quiet-card")
                     .padding(.top, MekaSpace.l)
                     .staggeredAppear(1 + place.lanes.count)
                 }
