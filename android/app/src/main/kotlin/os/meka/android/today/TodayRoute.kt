@@ -400,7 +400,8 @@ private fun TodayRouteContent(
     // The cover screen's "now" card (Fold modes, slice 3): read from Today, which refreshes every minute.
     // Also keyed on the booked sessions: answering "Did you go?" changes the card but not Today.
     val sessions by core.sessionsView.collectAsState()
-    val nowView = remember(today, sessions) { core.coverNow() }
+    // Week 9 A9 (g09 6): the Schedule below marks the event on now, so the card doesn't add "On now: …" under it here.
+    val nowView = remember(today, sessions) { os.meka.core.domain.CoverNowRules.onToday(core.coverNow()) }
     // Up next as the same card on the open Fold (Fold review 2026-10-09, item 3).
     val upNextView = remember(today) { core.upNextCard() }
     val talkApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as? os.meka.android.MekaApplication

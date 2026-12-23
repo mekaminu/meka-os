@@ -242,6 +242,15 @@ object CoverNowRules {
         }
     }
 
+    /**
+     * The card as Today heads with it (walk-through week 9, A9, g09 6): Today's Schedule, just below, already lists the
+     * event that is on, marked as on now, so "On now: Call with Priya until 17:45" isn't said again as a loose line under
+     * the card. "Then: …" stays (it names what comes after the task), and the menu bar, the watch and the home widgets,
+     * which have no schedule beside the card, keep the "On now" line ([now]).
+     */
+    fun onToday(v: NowView): NowView =
+        if (v.thenLine?.startsWith(ON_NOW) == true) v.copy(thenLine = null, thenEvent = null, thenTask = null) else v
+
     /** The Up next card's label, the same on every screen (Fold review 2026-10-09, item 3). */
     const val UP_NEXT_LABEL = "Up next"
 

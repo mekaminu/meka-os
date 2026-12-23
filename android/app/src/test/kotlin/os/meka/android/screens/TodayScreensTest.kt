@@ -228,6 +228,16 @@ class TodayScreensTest {
         // it fitting inside (they were 60 dp, the tick padded 8 dp above and below).
         assertRowsCompact(name)
         ScreenShots.assertShows(compose, name, "Good afternoon")
+        // Found and fixing week 9, A9 (g09 6): at 17:15 the call with Priya is on and a task is up next; the card said
+        // "On now: Call with Priya until 17:45" as a loose line over the Schedule that lists the call as on now. Today
+        // leaves it to the Schedule (the menu bar and the watch keep it).
+        val onNow = core.coverNow().thenLine?.takeIf { it.startsWith(os.meka.core.domain.CoverNowRules.ON_NOW) }
+        if (onNow != null) {
+            if (compose.onAllNodes(hasText(os.meka.core.domain.CoverNowRules.ON_NOW.trim(), substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()) fail("$name: Today says \"$onNow\" under its card as well as in the Schedule")
+            val running = core.today.value.timeline.rows.filter { it.running && it.kind == os.meka.core.domain.TimelineKind.EVENT }
+            if (running.isEmpty()) fail("$name: \"$onNow\" was left out but the Schedule has no event on now")
+        }
         // The re-shot after that (2026-10-22): the greeting on one line beside the watch face, on both screens.
         ScreenShots.assertOneLine(compose, name, "Good afternoon")
         // Found and fixing week 8, A1 (g5a 7): the brief's "many" morning has the shots' one fast (from 03:45) and Today's

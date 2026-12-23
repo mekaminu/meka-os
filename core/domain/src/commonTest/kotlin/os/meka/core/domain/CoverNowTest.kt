@@ -88,6 +88,13 @@ class CoverNowTest {
         assertEquals("Anytime today", later.line)
         assertEquals("On now: Workshop until 17:00", later.thenLine)
         assertEquals("Workshop", later.thenEvent?.title)
+        // Week 9 A9 (g09 6): on Today the Schedule below already marks the workshop on now, so the line isn't said again
+        // there; a "Then: …" line is kept, and the card itself is unchanged.
+        val onToday = CoverNowRules.onToday(later)
+        assertEquals(null, onToday.thenLine)
+        assertEquals(null, onToday.thenEvent)
+        assertEquals(later.copy(thenLine = null, thenEvent = null, thenTask = null), onToday)
+        assertEquals(early, CoverNowRules.onToday(early))
         // With no task, the running event stays.
         val alone = now(emptyList(), events, at(15))
         assertEquals(NowKind.EVENT_RUNNING, alone.kind)
