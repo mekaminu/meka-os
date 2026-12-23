@@ -5894,6 +5894,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(TaskSheetGold.shared.doneIsGold(besideLead: false))
         XCTAssertFalse(TaskSheetGold.shared.doneIsGold(besideLead: true))
         XCTAssertFalse(TaskSheetGold.shared.anyGoldBesideLead())
+        // Found and fixing, week 9, A10 (g01 11): the task detail's rows take their own height, no band over the pills.
+        XCTAssertFalse(TaskSheetLayout.shared.ROWS_FILL_PANE)
+        XCTAssertEqual(TaskSheetLayout.shared.bandUnderRows(rowsDp: 240, roomDp: 440), 0)
         // Found and fixing, week 8, A15: the whole day's Close is in the strong ink (the bedside clock's rule).
         XCTAssertFalse(BedsideGold.shared.anyGoldBesideLink())
         // Walk-through 2026-12-06 A15: the Vault in the page shape, its help said once in the ⓘ.

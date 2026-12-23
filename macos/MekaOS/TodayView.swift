@@ -1482,6 +1482,8 @@ private struct DetailContent: View {
     @State private var dirty = false
     @State private var pendingSave: Task<Void, Never>?
     @FocusState private var titleFocused: Bool
+    /// The rows' own height (`TaskSheetLayout`): the scroll view is never taller, so no band sits over the pills.
+    @State private var rowsHeight: CGFloat = -1
 
     /// Saves what was typed onto the task it was typed for, if it changed and isn't blank (`TextAutosave`).
     private func saveTitle(id: String) {
@@ -1548,7 +1550,11 @@ private struct DetailContent: View {
                         StepsList(task: task, palette: palette).staggeredAppear(4)
                         GoalMenu(task: task, palette: palette).staggeredAppear(5)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
+                // Walk-through 2026-12-20 A10 (g01 11): the rows take only their own height, so the pills follow them
+                // instead of sitting under a dead band at the pane's foot; rows taller than the pane scroll.
+                .frame(maxHeight: TaskSheetLayout.shared.ROWS_FILL_PANE || rowsHeight < 0 ? .infinity : rowsHeight)
                 DetailActionPills(task: task, palette: palette, doneIsGold: doneIsGold).staggeredAppear(6)
             } else {
                 Spacer()

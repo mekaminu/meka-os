@@ -2164,8 +2164,10 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
     }
 
     // The rows fade out above the action pills instead of being sliced under them (walk-through A10, the Tomorrow
-    // sheet's edit); the foot's padding lets the last row scroll clear of the fade.
-    Column(Modifier.weight(1f).fillMaxWidth().footFade().verticalScroll(rememberScrollState())) {
+    // sheet's edit); the foot's padding lets the last row scroll clear of the fade. Walk-through 2026-12-20 A10 (g01
+    // 11): the rows take only their own height, so the pills follow them instead of sitting under a dead band at the
+    // pane's foot; only rows taller than the pane scroll, the pills then staying at its foot.
+    Column(Modifier.weight(1f, fill = os.meka.core.domain.TaskSheetLayout.ROWS_FILL_PANE).fillMaxWidth().footFade().verticalScroll(rememberScrollState())) {
         conflicts.forEach { c ->
             Spacer(Modifier.height(MekaSpace.l))
             SectionLabel("Edited on two devices")

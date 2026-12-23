@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +32,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.today.DetailPane
 import os.meka.android.today.TASK_SHEET_DONE_TAG
 import os.meka.android.today.TASK_SHEET_OFFER_TAG
+import os.meka.android.today.TASK_SHEET_TAG
 import os.meka.android.today.TodayActions
 import os.meka.core.domain.ChecklistItem
 import os.meka.core.domain.ChecklistRules
@@ -56,11 +60,11 @@ class TaskSheetScreensTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private fun task(allTicked: Boolean) = Task(
-        id = "t1", title = "Big shop", notes = "Bring the blue bag", lifecycle = Lifecycle.ACTIVE, dueAtMs = null, scheduledAtMs = null,
+    private fun task(allTicked: Boolean, short: Boolean = false) = Task(
+        id = "t1", title = if (short) "Post the letter" else "Big shop", notes = if (short) null else "Bring the blue bag", lifecycle = Lifecycle.ACTIVE, dueAtMs = null, scheduledAtMs = null,
         estimateMinutes = 45, priority = 0, goalId = null, somedayKind = null, createdAtMs = 0L, completedAtMs = null,
         hasConflict = false,
-        checklist = listOf(
+        checklist = if (short) emptyList() else listOf(
             ChecklistItem("i1", "t1", "Eggs", checked = allTicked, position = 1),
             ChecklistItem("i2", "t1", "Bread", checked = allTicked, position = 2),
             ChecklistItem("i3", "t1", "Milk", checked = true, position = 3),
@@ -85,12 +89,12 @@ class TaskSheetScreensTest {
         setReminder = { _, _ -> },
     )
 
-    private fun show(name: String, theme: ThemeChoice, allTicked: Boolean = false, unfold: Boolean = false) {
+    private fun show(name: String, theme: ThemeChoice, allTicked: Boolean = false, unfold: Boolean = false, short: Boolean = false) {
         ThemeChoice.save(ApplicationProvider.getApplicationContext<Context>(), theme)
         compose.setContent {
             MekaTheme {
                 Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
-                    DetailPane(task(allTicked), emptyList(), actions, Modifier.fillMaxSize(), onClose = {})
+                    DetailPane(task(allTicked, short), emptyList(), actions, Modifier.fillMaxSize(), onClose = {})
                 }
             }
         }
@@ -109,6 +113,22 @@ class TaskSheetScreensTest {
         }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("task-sheet", name))
         ScreenShots.assertSensible(compose, name)
+        assertNoBandOverPills(name)
+    }
+
+    /**
+     * Walk-through 2026-12-20 A10 (g01 11): a short task's rows filled the pane, leaving a ~200 px empty band over Done ·
+     * Tomorrow · Someday at its foot. The pills now follow the rows: nothing on screen sits more than the foot's own gap
+     * (the fade's 24 dp and 16 dp) plus a little above Done, however short the task.
+     */
+    private fun assertNoBandOverPills(name: String) {
+        val done = compose.onNodeWithTag(TASK_SHEET_DONE_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val above = compose.onAllNodes(hasAnyAncestor(hasTestTag(TASK_SHEET_TAG)), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }
+            .filter { it.height > 0f && it.bottom <= done.top + 0.5f }
+            .maxOfOrNull { it.bottom } ?: fail("$name: nothing above Done")
+        val gapDp = (done.top - above) / compose.density.density
+        assertTrue("$name: a ${gapDp.toInt()} dp band over Done (rows end at $above, Done at ${done.top})", gapDp <= 72f)
     }
 
     /**
@@ -132,5 +152,7 @@ class TaskSheetScreensTest {
     @Test fun fullLight() = show("fold-light-many", ThemeChoice.LIGHT)
     @Test fun unfoldedDark() = show("fold-dark-unfolded", ThemeChoice.DARK, unfold = true)
     @Test fun allTickedDark() = show("fold-dark-all-ticked", ThemeChoice.DARK, allTicked = true)
+    /** A10 (g01 11): no notes, no checklist: Done follows the rows, not the pane's foot. */
+    @Test fun shortDark() = show("fold-dark-short", ThemeChoice.DARK, short = true)
     @Test fun allTickedLight() = show("fold-light-all-ticked", ThemeChoice.LIGHT, allTicked = true)
 }
