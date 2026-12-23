@@ -23,7 +23,6 @@ struct VaultDocumentsSection: View {
     var firstIndex = 0
     /// Walk-through 2026-12-06 A15: the page's + Add (in the Vault's header, `VaultPage.ADD_IN_HEADER`) opens the sheet.
     @Binding var adding: Bool
-    @State private var said: CoreModel.TripSaid?
     @State private var open: String?
     /// Slice 2b: what the last copy action said, by row, and the opened copy.
     @State private var copySaid: (id: String, said: CoreModel.TripSaid)?
@@ -45,17 +44,13 @@ struct VaultDocumentsSection: View {
                 // Walk-through 2026-12-06 A15: no "+ Add a document" row; the header's + Add opens the line's sheet.
                 .sheet(isPresented: $adding) {
                     DocumentAddSheet(palette: palette, hint: v?.addHint ?? DocumentRules.shared.ADD_HINT) { kept in
-                        said = kept
+                        // Walk-through 2026-12-20 A11 (g22 8, `DocumentRules.ADDED_IN_ROW`): what was kept is the kept
+                        // document's own card's last line, not a loose caption between the line and the rows; a
+                        // refusal is said in the sheet, under the line it's about (A11).
+                        if let id = kept.id { copySaid = (id, CoreModel.TripSaid(line: kept.line, refused: false)) }
                         adding = false
                     } close: { adding = false }
                 }
-            // What was kept, under the row; a refusal is said in the sheet, under the line it's about (A11).
-            if let said, !said.refused {
-                Text(said.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
-            }
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 ForEach(rows, id: \.id) { row in
                     DocumentRowView(
@@ -119,7 +114,7 @@ private struct DocumentAddSheet: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     let hint: String
-    let kept: (CoreModel.TripSaid) -> Void
+    let kept: (CoreModel.DocumentSaid) -> Void
     let close: () -> Void
     @State private var typed = ""
     @State private var busy = false

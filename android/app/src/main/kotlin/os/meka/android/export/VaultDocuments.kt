@@ -122,7 +122,8 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (
             try {
                 val r = runCatching { core.addDocument(text) }.getOrNull()
                     ?: DocumentAdded(DocumentRules.NOT_READ, refused = true)
-                if (!r.refused) { haptics.light(); onAdding(false) } else haptics.tick()
+                // A kept (or updated) document's card says what was kept, over any earlier copy line on it.
+                if (!r.refused) { haptics.light(); copySaid = null; onAdding(false) } else haptics.tick()
                 said = r
             } finally { busy = false }
         }
@@ -138,17 +139,16 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (
             Text(LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(firstIndex + 1)))
         }
         // Walk-through 2026-12-06 A15: the page's + Add (its header, [VaultPage.ADD_IN_HEADER]) opens the line's sheet;
-        // no "+ Add a document" row here. What was kept shows under the line; a refusal is said in the sheet (A11).
-        Crossfade(DocumentRules.pageSaid(said), animationSpec = MekaMotion.appear(reduced), label = "docs-added") { line ->
-            line?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
-        }
+        // no "+ Add a document" row here. A refusal is said in the sheet (A11); what was kept is the kept document's own
+        // card's last line (walk-through 2026-12-20 A11, g22 8: [DocumentRules.rowSaid]), not a loose caption here.
         v.rows.forEachIndexed { i, r ->
             key(r.id) {
                 DocumentRowView(
                     row = r,
                     open = open == r.id,
                     modifier = Modifier.appear(rememberAppearance(firstIndex + 3 + i)),
-                    said = copySaid?.takeIf { it.first == r.id }?.second,
+                    said = copySaid?.takeIf { it.first == r.id }?.second
+                        ?: DocumentRules.rowSaid(said, r.id)?.let { VaultFileSaid(it, refused = false) },
                     onToggle = { open = if (open == r.id) null else r.id },
                     onRemove = { haptics.tick(); open = null; scope.launch { runCatching { core.removeDocument(r.id) } } },
                     onAddCopy = {
@@ -209,6 +209,9 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (
     }
 }
 
+/** A document's raised card, tagged "<this>-<id>" (walk-through 2026-12-20 A11: what was kept is said inside it). */
+const val VAULT_DOC_CARD_TAG = "vault-doc-card"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DocumentRowView(
@@ -230,7 +233,8 @@ private fun DocumentRowView(
         MekaMotion.appear(reduced), label = "doc-status",
     )
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
+        modifier.fillMaxWidth().testTag("$VAULT_DOC_CARD_TAG-${row.id}")
+            .clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .animateContentSize(MekaMotion.expand(reduced))
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),

@@ -7745,13 +7745,20 @@ final class CoreModel {
     // MARK: The Vault (V2, slice 1)
 
     /// Adds "Passport expires 3 Mar 2029" or "Railcard 05/2027"; only a String crosses. Says what it did like Trips.
-    func addDocument(_ text: String) async -> TripSaid? {
+    /// What adding a document said, and the document it kept (walk-through 2026-12-20 A11: said in that row's card).
+    struct DocumentSaid: Equatable {
+        let line: String
+        let refused: Bool
+        let id: String?
+    }
+
+    func addDocument(_ text: String) async -> DocumentSaid? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let core, !t.isEmpty else { return nil }
         do {
             let r = try await core.addDocument(text: t)
             if r.refused { MekaHaptics.tick() } else { MekaHaptics.light() }
-            return TripSaid(line: r.line, refused: r.refused)
+            return DocumentSaid(line: r.line, refused: r.refused, id: r.id)
         } catch {
             lastError = error.localizedDescription
             return nil

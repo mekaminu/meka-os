@@ -174,8 +174,18 @@ object DocumentRules {
     /** What the sheet says under its line: a refusal only (a kept document closes the sheet; the page says it). */
     fun sheetProblem(said: DocumentAdded?): String? = said?.takeIf { it.refused }?.line
 
-    /** What the page says under the row: what was kept, never a refusal (that stays in the sheet, A11). */
-    fun pageSaid(said: DocumentAdded?): String? = said?.takeIf { !it.refused }?.line
+    /**
+     * Walk-through 2026-12-20 A11 (g22 8): what was kept is the kept document's own card's last line, never a loose
+     * caption between the page's line and the rows. True: the apps draw it in that row's card ([rowSaid]).
+     */
+    const val ADDED_IN_ROW = true
+
+    /**
+     * What row [rowId]'s card says as its last line after an add: what was kept, only on the document it kept (its
+     * [DocumentAdded.id]); never a refusal (that stays in the sheet, A11) and nothing on any other row.
+     */
+    fun rowSaid(said: DocumentAdded?, rowId: String): String? =
+        said?.takeIf { !it.refused && it.id != null && it.id == rowId }?.line
 
     private val KIND_WORDS: Map<String, DocKind> = buildMap {
         listOf("passport", "passports").forEach { put(it, DocKind.PASSPORT) }

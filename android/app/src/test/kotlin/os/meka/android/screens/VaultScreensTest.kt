@@ -364,6 +364,7 @@ class VaultScreensTest {
         // CI 2026-11-15 (run 43684548487): the core held the Railcard a frame before the list drew it; wait for the row too.
         until { compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         ScreenShots.assertShows(compose, name, row.title)
+        assertKeptLineInItsCard(name, row.id, row.title)
         // Walk-through 2026-12-01 A11 (g6e 1): the export under the list counts the Railcard too ("2 items"), not the
         // "1 item" it read when the page opened.
         val after = runBlocking { core.exportSummary() }
@@ -393,6 +394,27 @@ class VaultScreensTest {
         compose.onAllNodes(remove)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.documentsView.value.rows.none { it.id == row.id } }
         if (core.documentsView.value.rows.any { it.id == row.id }) fail("$name: Remove left the Railcard")
+    }
+
+    /**
+     * Walk-through 2026-12-20 A11 (g22 8): the by-hand shot had "Added Railcard · …" loose between the page's line and
+     * the rows. It is the kept document's card's own last line: inside that card's bounds, under its title, and no
+     * other card says it.
+     */
+    private fun assertKeptLineInItsCard(name: String, id: String, title: String) {
+        val kept = compose.onAllNodes(hasText("Added $title", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        if (kept.size != 1) fail("$name: \"Added $title\" shows ${kept.size} times, not once")
+        val card = compose.onAllNodes(hasTestTag("${os.meka.android.export.VAULT_DOC_CARD_TAG}-$id"), useUnmergedTree = true)
+            .fetchSemanticsNodes().singleOrNull() ?: fail("$name: no card for $title")
+        val line = kept[0].boundsInRoot
+        val box = card.boundsInRoot
+        if (line.top < box.top || line.bottom > box.bottom + 0.5f || line.left < box.left || line.right > box.right + 0.5f) {
+            fail("$name: \"Added $title\" sits outside its card (line $line, card $box)")
+        }
+        val titleTop = compose.onAllNodes(hasText(title), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.firstOrNull { it.top >= box.top && it.bottom <= box.bottom + 0.5f }?.top
+            ?: fail("$name: $title's card draws no title")
+        if (line.top <= titleTop) fail("$name: \"Added $title\" sits above its card's title")
     }
 
     private fun sheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

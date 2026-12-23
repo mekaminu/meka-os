@@ -35,13 +35,18 @@ class DocumentAddSheetTest {
     }
 
     @Test
-    fun aRefusalStaysInTheSheetAndWhatWasKeptOnThePage() {
+    fun aRefusalStaysInTheSheetAndWhatWasKeptInItsOwnCard() {
         val refused = DocumentAdded(DocumentRules.NOT_READ, refused = true)
         val kept = DocumentAdded("Added Railcard · runs out May 2027", refused = false, id = "d1")
         assertEquals(DocumentRules.NOT_READ, DocumentRules.sheetProblem(refused))
-        assertNull(DocumentRules.pageSaid(refused))
+        assertNull(DocumentRules.rowSaid(refused, "d1"))
         assertNull(DocumentRules.sheetProblem(kept))
-        assertEquals(kept.line, DocumentRules.pageSaid(kept))
+        assertTrue(DocumentRules.ADDED_IN_ROW)
+        // Walk-through 2026-12-20 A11 (g22 8): the kept line is the kept document's card's last line, on no other row.
+        assertEquals(kept.line, DocumentRules.rowSaid(kept, "d1"))
+        assertNull(DocumentRules.rowSaid(kept, "d2"))
+        assertNull(DocumentRules.rowSaid(DocumentAdded("Added Railcard", refused = false), "d1"))
+        assertNull(DocumentRules.rowSaid(null, "d1"))
         assertNull(DocumentRules.sheetProblem(null))
     }
 }

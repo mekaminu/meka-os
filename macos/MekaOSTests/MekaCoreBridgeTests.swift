@@ -4688,6 +4688,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(added.line.hasPrefix("Added Passport · expires "), added.line)
         let row = core.documentsView.value.rows[0]
         XCTAssertEqual(row.title, "Passport")
+        // Walk-through 2026-12-20 A11 (g22 8): what was kept is the kept row's own card's last line.
+        XCTAssertEqual(added.id, row.id)
+        XCTAssertTrue(DocumentRules.shared.ADDED_IN_ROW)
+        XCTAssertEqual(DocumentRules.shared.rowSaid(said: added, rowId: row.id), added.line)
+        XCTAssertNil(DocumentRules.shared.rowSaid(said: added, rowId: "another"))
         XCTAssertFalse(row.statusLit)
         XCTAssertTrue(row.status.hasSuffix(" left"), row.status)
         XCTAssertEqual(core.documentsView.value.pageLine, "1 document")
