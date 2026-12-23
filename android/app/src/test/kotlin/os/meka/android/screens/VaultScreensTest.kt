@@ -238,6 +238,16 @@ class VaultScreensTest {
         ScreenShots.assertShows(compose, name, YourDataPageRules.AGAIN)
         ScreenShots.assertNoBrokenWords(compose, name)
         assertYourDataPage(name, gold = 0)
+        assertSavedLineGap(name)
+    }
+
+    /** Week 9 A10 (g16 10): the saved line sits 16 dp above Export again, the card's rhythm, not crowding it. */
+    private fun assertSavedLineGap(name: String) {
+        val saved = compose.onNodeWithTag(os.meka.android.export.EXPORT_SAVED_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithTag(os.meka.android.export.EXPORT_BUTTON_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (button.top - saved.bottom).toDp().value }
+        if (gapDp < 16f - 2f) fail("$name: the saved line sits only ${gapDp.toInt()} dp over Export again")
+        if (gapDp > 16f + 2f) fail("$name: a ${gapDp.toInt()} dp band sits between the saved line and Export again")
     }
 
     /** The ⓘ by hand: the whole of the help unfolds under the title, shot open, and folds away again. */

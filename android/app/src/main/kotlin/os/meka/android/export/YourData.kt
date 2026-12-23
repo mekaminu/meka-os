@@ -216,6 +216,10 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
 /** The tag the screen tests find Export everything's card by (week 8, A13). */
 const val EXPORT_CARD_TAG = "export-card"
 
+/** The tags the screen tests measure the saved line's gap to Export again by (week 9, A10). */
+const val EXPORT_SAVED_TAG = "export-saved"
+const val EXPORT_BUTTON_TAG = "export-button"
+
 /** The check that pops once the file is saved, with its name (reduced motion: fades in). */
 @Composable
 private fun SavedCheck(saved: ExportPhase.Saved?) {
@@ -228,8 +232,10 @@ private fun SavedCheck(saved: ExportPhase.Saved?) {
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
         // A quiet ✓ beside the file's name, never a filled gold pill that reads as a second button (week 8, A15).
+        // Week 9 A10 (g16 10): the line sits on the card's 16 dp rhythm above Export again (it was 8 dp, crowding the button).
         Row(
-            Modifier.fillMaxWidth().padding(bottom = MekaSpace.xs).semantics { litGold = YourDataPageRules.SAVED_IS_GOLD },
+            Modifier.fillMaxWidth().padding(bottom = MekaSpace.m).testTag(EXPORT_SAVED_TAG)
+                .semantics { litGold = YourDataPageRules.SAVED_IS_GOLD },
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             Text("✓", style = MekaType.itemMeta, color = exportInk(YourDataPageRules.SAVED_IS_GOLD))
@@ -255,7 +261,7 @@ private fun exportWarning(): Color = if (YourDataPageRules.WARNING_IS_GOLD) Meka
 private fun ExportButton(label: String, gold: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Row(
-        Modifier.fillMaxWidth().clip(shape)
+        Modifier.fillMaxWidth().testTag(EXPORT_BUTTON_TAG).clip(shape)
             .background(if (gold) Meka.colors.accent else Color.Transparent)
             .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.hairline, shape))
             .clickable(enabled = enabled, role = Role.Button) { onClick() }

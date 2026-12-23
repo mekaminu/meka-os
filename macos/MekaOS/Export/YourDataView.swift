@@ -73,6 +73,8 @@ struct YourDataSection: View {
                     Text(outcome).font(MekaType.itemMeta)
                         .foregroundStyle(model.exportSaved ? palette.textPrimary : warning)
                 }
+                // Week 9 A10 (g16 10): the saved line sits 16 pt above Export Again (the card's rhythm), as on the Fold.
+                .padding(.bottom, MekaSpace.xs)
                 .transition(.opacity)
             }
             if model.exporting {
