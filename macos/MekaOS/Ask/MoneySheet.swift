@@ -771,7 +771,7 @@ struct MoneySheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(c.kindLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 // Week 9 A10 (g03 5): Paid sits at the end of the due line it answers, not on a row of its own.
-                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.s) {
+                HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                     Text(c.dueLine).font(MekaType.body).foregroundStyle(palette.billsWarning(c.dueLit, quiet: palette.textPrimary)).contentTransition(.opacity)
                     Spacer(minLength: 0)
                     if c.canPay && MoneyCards.shared.PAID_ON_DUE_LINE {

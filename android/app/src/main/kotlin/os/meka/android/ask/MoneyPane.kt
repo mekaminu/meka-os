@@ -2465,7 +2465,7 @@ private fun CardDetails(
             Text(moneyShown(c.kindLine), style = MekaType.caption, color = Meka.colors.textTertiary)
             // Week 9 A10 (g03 5): Paid sits at the end of the due line it answers, its 48 dp tap bleeding over and under
             // the line, so the sheet no longer has a 48 dp row of one word with a band under it before the fields.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.s)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Crossfade(c.dueLine, animationSpec = MekaMotion.appear(reduced), label = "money-card-due-line-${c.id}", modifier = Modifier.weight(1f)) { l ->
                     Text(moneyShown(l), style = MekaType.body, color = dueColor, modifier = Modifier.semantics { litGold = c.dueLit && MoneyBillsGold.WARNING_IS_GOLD }.testTag("money-card-due"))
                 }
