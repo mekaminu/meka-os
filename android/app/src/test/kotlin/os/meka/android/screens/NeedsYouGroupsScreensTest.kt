@@ -21,6 +21,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -242,7 +243,8 @@ class NeedsYouGroupsScreensTest {
         val d = lead.layoutInfo.density.density
         // The lead's tag sits outside its xs bottom padding; the strip is drawn inside it.
         val stripFoot = lead.boundsInRoot.bottom - MekaSpace.xs.value * d
-        val line = compose.onAllNodes(hasText("held for later", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        // The words are glued (no-break spaces), so the line is the foot's own text child, not a text search.
+        val line = compose.onNodeWithTag(NEEDS_YOU_FOOT_TAG, useUnmergedTree = true).onChildren().fetchSemanticsNodes()
             .minBy { it.boundsInRoot.height }.boundsInRoot
         val edge = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.boundsInRoot }.filter { it.top >= line.bottom - 1 }.minBy { it.top }.bottom
