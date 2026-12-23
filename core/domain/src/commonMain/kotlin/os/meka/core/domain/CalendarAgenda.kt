@@ -455,7 +455,7 @@ object CalendarAgenda {
     private fun pastTaskDetail(detail: String?): String = listOfNotNull(NOT_DONE_YET, detail).joinToString(" · ")
 
     private fun taskDetail(t: Task, epochDay: Long): String? = buildList {
-        t.estimateMinutes?.let { add("$it min") }
+        t.estimateMinutes?.let { add(TaskLengthRules.label(it)) }
         ChecklistRules.countTag(t)?.let { add(it) }
         t.repeatMeta(epochDay)?.let { add("↻ $it") }
     }.takeIf { it.isNotEmpty() }?.joinToString(" · ")

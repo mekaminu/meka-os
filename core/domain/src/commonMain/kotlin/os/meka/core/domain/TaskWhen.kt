@@ -138,7 +138,7 @@ object TaskMetaRules {
     /** [minute] is When's own minute (the core's clock), drawn only when the task is planned at a time. */
     fun line(task: Task, minute: Int?, todayEpochDay: Long, inSheet: Boolean = false): String? = buildList {
         if (!inSheet && task.scheduledAtMs != null) minute?.let { add(TaskWhenRules.timeLabel(it)) }
-        task.estimateMinutes?.let { add("$it min") }
+        task.estimateMinutes?.let { add(TaskLengthRules.label(it)) }
         ChecklistRules.countTag(task, inSheet)?.let { add(it) }
         if (!inSheet) task.repeatMeta(todayEpochDay)?.let { add("↻ $it") }
         else openSince(task, todayEpochDay)?.let { add(it) }

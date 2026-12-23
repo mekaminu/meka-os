@@ -23,4 +23,30 @@ object TodayBesideRules {
     const val ROW_WITH_LINE_MAX_DP = 52
 
     const val ANYTIME = "Anytime today"
+
+    /**
+     * Found and fixing week 9, A11 slice 5 (g09 5): on the open Fold the Anytime tasks sat loose on the page beside the
+     * Schedule's card, with "+ Add tasks for today" a bare line under them. Now they are one raised card, drawn row by
+     * row as the Schedule's ([ScheduleCardRules.edge]): each task a row, a hairline between, and the add line the card's
+     * last row. Only beside the Schedule ([split]); the folded cover keeps the calmer mockup's open list.
+     */
+    fun anytimeInCard(split: Boolean): Boolean = split
+
+    /** How many rows the Anytime card holds: the tasks and the add line under them. */
+    fun anytimeCardCount(tasks: Int): Int = tasks + 1
+
+    /** Which corners task [index] of [tasks] rounds; the add line is row [tasks], the card's last. */
+    fun anytimeEdge(index: Int, tasks: Int): CardEdge = ScheduleCardRules.edge(index, anytimeCardCount(tasks))
+}
+
+/**
+ * A task's length as Today, the Schedule and the agenda say it (found and fixing week 9, A11 slice 5, g09 5: "120 min"
+ * under a task read as a sum to do): under an hour in minutes, from an hour in hours: "45 min", "1 h", "1 h 30", "2 h".
+ */
+object TaskLengthRules {
+    fun label(minutes: Int): String = when {
+        minutes < 60 -> "$minutes min"
+        minutes % 60 == 0 -> "${minutes / 60} h"
+        else -> "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')}"
+    }
 }

@@ -1511,21 +1511,26 @@ private fun TodayPane(
             }
             if (tl.anytime.isNotEmpty()) {
                 val anyStep = TodayOrderRules.stagger(TodaySlot.ANYTIME)
+                val anytimeCard = os.meka.core.domain.TodayBesideRules.anytimeInCard(split)
                 // Beside the calmer mockup (2026-10-29): the label counts the open tasks, each row is the 48 dp target
                 // with a hairline in the list's gap under it (never under the last).
                 // The Today rebuild, slice 2a: "Today · 2 left · 40m" with the gold done bar, right under Now.
                 itemsIndexed(tl.anytime, key = { _, t -> "d-" + t.id }) { i, t ->
                     Headed(todayHead.label.takeIf { i == 0 }, Modifier.animateItem().appear(rememberAppearance(anyStep, play)),
                         link = DAY_LIST_LINK, onLink = openDayList, progress = todayHead.progress) { m ->
-                        val rule = os.meka.core.domain.TodayBesideRules.dividerAfter(i, tl.anytime.size)
-                        TaskRow(t, actions, motion = rowMotion(t.id), modifier = if (rule) m.hairlineInGapBelow() else m)
+                        // Found and fixing week 9, A11 slice 5 (g09 5): beside the Schedule's card (the open Fold) the
+                        // tasks are one raised card too, drawn row by row as the Schedule's, the add line its last row.
+                        val rowMod = if (anytimeCard) m.scheduleSegment(os.meka.core.domain.TodayBesideRules.anytimeEdge(i, tl.anytime.size))
+                            else if (os.meka.core.domain.TodayBesideRules.dividerAfter(i, tl.anytime.size)) m.hairlineInGapBelow() else m
+                        TaskRow(t, actions, motion = rowMotion(t.id), modifier = rowMod)
                     }
                 }
                 // "+ Add tasks for today" opens the Day list, where Enter adds one after another.
                 item(key = "today-add") {
+                    val inCard = if (anytimeCard) Modifier.scheduleSegment(os.meka.core.domain.CardEdge.LAST) else Modifier
                     Text(
                         EveningCardRules.ADD_LINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                        modifier = Modifier.animateItem().appear(rememberAppearance(anyStep, play))
+                        modifier = Modifier.animateItem().appear(rememberAppearance(anyStep, play)).then(inCard)
                             .wordsTap(onClickLabel = "Add tasks for today") { openDayList() }.minTouch(),
                     )
                 }

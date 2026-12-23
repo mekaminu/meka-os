@@ -367,6 +367,27 @@ class TodayScreensTest {
         // The last of Today's tasks is still in the list, reached by scrolling to it.
         scrollUntilShown(lastTitle, -400f)
         ScreenShots.assertShows(compose, name, lastTitle)
+        assertAnytimeCard(name, fill)
+    }
+
+    /**
+     * Found and fixing week 9, A11 slice 5 (g09 5): on the open Fold Today's Anytime tasks and "+ Add tasks for today"
+     * sat loose on the page beside the Schedule's card. Each is now a row of one raised card (the Schedule's segments,
+     * [os.meka.core.domain.TodayBesideRules.anytimeInCard]); the folded cover keeps the mockup's open list.
+     */
+    private fun assertAnytimeCard(name: String, fill: Fill) {
+        val inner = name.startsWith("inner")
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode) = (n.config.getOrNull(SemanticsProperties.Text).orEmpty() +
+            n.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty() }).joinToString(" ") { it.text }
+        fun carded(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrNull(os.meka.android.today.ScheduleSegmentKey) == true
+        val open = titles(fill)
+        val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && open.any { t -> words(it).contains(t) } }
+        if (rows.isEmpty()) fail("$name: no Anytime task row to check")
+        rows.forEach { if (carded(it) != inner) fail("$name: the task \"${words(it)}\" is ${if (inner) "loose beside the Schedule's card" else "in a card on the cover"}") }
+        val add = compose.onAllNodes(hasText(EveningCardRules.ADD_LINE), useUnmergedTree = true).fetchSemanticsNodes()
+        if (add.isEmpty()) fail("$name: no \"${EveningCardRules.ADD_LINE}\" line")
+        add.forEach { if (carded(it) != inner) fail("$name: \"${EveningCardRules.ADD_LINE}\" is ${if (inner) "a loose line under the tasks" else "in a card on the cover"}") }
     }
 
     /**

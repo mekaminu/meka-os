@@ -54,7 +54,7 @@ class TimelineTest {
         assertEquals("12:00–13:00", lunch.time)
         assertEquals("Canteen", lunch.detail)
         assertEquals("14:00", tl.rows.first { it.id == "t-write" }.time)
-        assertEquals("60 min", tl.rows.first { it.id == "t-write" }.detail)
+        assertEquals("1 h", tl.rows.first { it.id == "t-write" }.detail)
         assertEquals(listOf("loose"), tl.anytime.map { it.id })
     }
 

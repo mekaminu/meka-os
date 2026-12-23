@@ -462,7 +462,7 @@ object TimelineRules {
     fun inLabel(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h" else "$minutes min"
 
     private fun taskDetail(t: Task, epochDay: Long): String? = buildList {
-        t.estimateMinutes?.let { add("$it min") }
+        t.estimateMinutes?.let { add(TaskLengthRules.label(it)) }
         ChecklistRules.countTag(t)?.let { add(it) }
         t.repeatMeta(epochDay)?.let { add("↻ $it") }
     }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
