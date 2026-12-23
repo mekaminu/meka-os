@@ -402,7 +402,7 @@ private fun RoutinePage(
         // loose lines on the page (RoutinesPageRules.LAST_TIME_IN_CARD); the tag is the card's padded inside.
         if (RoutinesPageRules.lastCardShows(d)) {
             Column(
-                Modifier.fillMaxWidth().appear(rememberAppearance(d.steps.size + 4)).testTag(ROUTINE_LAST_CARD_TAG)
+                Modifier.fillMaxWidth().appear(rememberAppearance(d.steps.size + 4))
                     .clip(RoundedCornerShape(MekaRadius.m)).lightEdge(MekaRadius.m).background(Meka.colors.surfaceRaised)
                     .padding(RoutinesPageRules.LAST_CARD_PAD_DP.dp).testTag(ROUTINE_LAST_INSIDE_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
@@ -420,8 +420,7 @@ private fun RoutinePage(
     }
 }
 
-/** LAST TIME's card (walk-through 2026-12-20 A11), its padded inside, and a step's number ring, for the screen tests. */
-const val ROUTINE_LAST_CARD_TAG = "routine-last-card"
+/** LAST TIME's card's padded inside (walk-through 2026-12-20 A11; one tag a node, so only the inside is tagged) and a step's number ring, for the screen tests. */
 const val ROUTINE_LAST_INSIDE_TAG = "routine-last-inside"
 const val ROUTINE_STEP_RING_TAG = "routine-step-ring"
 
