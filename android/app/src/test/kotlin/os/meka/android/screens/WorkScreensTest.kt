@@ -68,6 +68,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import os.meka.android.work.WORK_HOURS_ROW_TAG
 import os.meka.android.work.WORK_HOURS_EDITOR_TAG
+import os.meka.android.work.WORK_DAY_CHEVRON_TAG
 import os.meka.android.work.HOURS_OFF_LINE
 import os.meka.android.work.HOURS_ON_LINE
 import os.meka.android.work.WORK_COLUMN_MAX
@@ -426,8 +427,57 @@ class WorkScreensTest {
         ScreenShots.assertShows(compose, "$name-hours", "Usual start")
         ScreenShots.assertEachOneLine(compose, "$name-hours", listOf("Usual start", "Usual end"))
         ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
-        // Walk-through A27: the hours' + ends on the column's edge, where Stop / Start work now ends.
-        ScreenShots.assertSteppersEndOnTheEdge(compose, "$name-hours", "work", if (w.atWork) "Stop work now" else "Start work now")
+        // Walk-through A27 kept inside the card (week 9 A11): the hours' + ends on the editor card's inner edge.
+        assertHoursInCard("$name-hours", w.schedule)
+    }
+
+    /**
+     * Found and fixing week 9, A11 (g13 10): the opened hours editor is one card under the hours row, as wide as it,
+     * [os.meka.core.domain.WorkPageGold.HOURS_EDITOR_GAP_DP] under it; Usual start and EACH DAY are inside it, never
+     * bare on the page; each stepper's + ends [os.meka.core.domain.WorkPageGold.HOURS_EDITOR_PAD_DP] inside the card's
+     * right edge; and each day row's › ends where the hours row's › does.
+     */
+    private fun assertHoursInCard(name: String, schedule: os.meka.core.domain.WorkSchedule) {
+        val d = compose.density.density
+        val slack = 2f * d
+        val row = compose.onAllNodes(hasTestTag(WORK_HOURS_ROW_TAG), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?: fail("$name: no hours row")
+        val card = compose.onAllNodes(hasTestTag(WORK_HOURS_EDITOR_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?: fail("$name: the opened hours aren't one card")
+        val rowBox = row.boundsInRoot
+        val cardLeft = card.positionInRoot.x
+        val cardRight = cardLeft + card.size.width
+        val cardTop = card.positionInRoot.y
+        if (kotlin.math.abs(cardLeft - rowBox.left) > slack || kotlin.math.abs(cardRight - rowBox.right) > slack) {
+            fail("$name: the hours card (${(cardLeft / d).toInt()}–${(cardRight / d).toInt()} dp) isn't as wide as the row (${(rowBox.left / d).toInt()}–${(rowBox.right / d).toInt()} dp)")
+        }
+        val gap = (cardTop - rowBox.bottom) / d
+        if (kotlin.math.abs(gap - os.meka.core.domain.WorkPageGold.HOURS_EDITOR_GAP_DP) > 2f) fail("$name: the hours card sits ${gap.toInt()} dp under the row")
+        val inside = buildList { add("Usual start"); add("Usual end"); if (schedule.enabled && schedule.days.isNotEmpty()) add("EACH DAY") }
+        inside.forEach { t ->
+            val all = compose.onAllNodes(hasText(t), useUnmergedTree = true).fetchSemanticsNodes().size
+            val inCard = compose.onAllNodes(hasText(t) and hasAnyAncestor(hasTestTag(WORK_HOURS_EDITOR_TAG)), useUnmergedTree = true).fetchSemanticsNodes().size
+            if (all == 0 || inCard != all) fail("$name: \"$t\" is bare on the page, not inside the hours card ($inCard of $all)")
+        }
+        val inner = cardRight - os.meka.core.domain.WorkPageGold.HOURS_EDITOR_PAD_DP * d
+        val glyphs = compose.onAllNodes(SemanticsMatcher("work stepper +") { n ->
+            n.config.getOrNull(SemanticsProperties.TestTag)?.let { it.startsWith("work-step-more-") && it.endsWith("-glyph") } == true
+        }, useUnmergedTree = true).fetchSemanticsNodes()
+        if (glyphs.isEmpty()) fail("$name: no time stepper drawn")
+        glyphs.forEach { g ->
+            val r = g.positionInRoot.x + g.size.width
+            if (kotlin.math.abs(inner - r) > slack) fail("$name: a stepper's + ends ${((inner - r) / d).toInt()} dp from the card's inner edge")
+        }
+        val rowChevron = compose.onAllNodes(hasText("›") and hasAnyAncestor(hasTestTag(WORK_HOURS_ROW_TAG)), useUnmergedTree = true)
+            .fetchSemanticsNodes().firstOrNull() ?: fail("$name: the hours row has no ›")
+        val edge = rowChevron.positionInRoot.x + rowChevron.size.width
+        val days = compose.onAllNodes(hasTestTag(WORK_DAY_CHEVRON_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (schedule.enabled && schedule.days.isNotEmpty() && days.isEmpty()) fail("$name: no day row › drawn")
+        days.forEach { c ->
+            // No day is open here, so each › is unrotated at its row's end.
+            val r = c.positionInRoot.x + c.size.width
+            if (kotlin.math.abs(edge - r) > slack) fail("$name: a day's › ends ${((edge - r) / d).toInt()} dp from the hours row's ›")
+        }
     }
 
     /**

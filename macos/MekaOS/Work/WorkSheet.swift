@@ -65,7 +65,10 @@ struct WorkSheet: View {
                 .staggeredAppear(2)
             // Walk-through 2026-12-06 A15 (g8 4): the hours editor folds under one row saying the hours
             // (`WorkPageGold.hoursRow`); a click opens it in place and a second folds it away.
-            hoursRow.staggeredAppear(2)
+            // Found and fixing week 9, A11 (g13 10): the opened editor is one card under the row, 8 pt below it, with
+            // the row's 16 pt side padding, so each day's chevron lines up under the row's (`WorkPageGold.HOURS_EDITOR_IN_CARD`).
+            VStack(alignment: .leading, spacing: CGFloat(WorkPageGold.shared.HOURS_EDITOR_GAP_DP)) {
+            hoursRow
             if hoursOpen {
                 VStack(alignment: .leading, spacing: MekaSpace.m) {
                     HStack(spacing: MekaSpace.xxs) {
@@ -87,8 +90,15 @@ struct WorkSheet: View {
                     eachDay
                     Toggle("Use these hours (off: the switch only)", isOn: Binding(get: { enabled }, set: { enabled = $0; save() }))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, CGFloat(WorkPageGold.shared.HOURS_EDITOR_PAD_DP)).padding(.vertical, MekaSpace.xs)
+                .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("work-hours-editor")
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
+            }
+            .staggeredAppear(2)
 
             commute.staggeredAppear(3)
             leavingNow.staggeredAppear(3)

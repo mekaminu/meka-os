@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,7 +79,8 @@ private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, on
             Crossfade(row.line, Modifier.weight(1f), MekaMotion.appear(reduced), label = "day-hours-text") { line ->
                 Text(line, style = MekaType.itemMeta, color = lineColor)
             }
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.rotate(chevron))
+            // Week 9 A11 (g13 10): the hours row's own › (body, tertiary), so they read as one set on one edge.
+            Text("›", style = MekaType.body, color = Meka.colors.textTertiary, modifier = Modifier.rotate(chevron).testTag(WORK_DAY_CHEVRON_TAG))
         }
         AnimatedVisibility(
             open,
@@ -96,3 +98,6 @@ private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, on
         }
     }
 }
+
+/** Week 9 A11: each day row's ›, measured against the hours row's › (they share one edge inside the editor card). */
+const val WORK_DAY_CHEVRON_TAG = "work-day-chevron"

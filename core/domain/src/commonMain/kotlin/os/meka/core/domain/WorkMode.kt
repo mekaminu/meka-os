@@ -819,6 +819,18 @@ object WorkPageGold {
     // line) was always open on the page. It now folds under one card row saying the hours, opened in place by a tap.
     /** Whether the hours editor is open when the page opens (never: nothing is open until tapped). */
     const val HOURS_EDITOR_STARTS_OPEN = false
+    /**
+     * Found and fixing, week 9, A11 (g13 10): opened, the editor's day pills, Usual start and end, EACH DAY's rows and
+     * the hours line stood bare on the page under the card row, and each day's › sat at the page's edge, 16 dp right of
+     * the row's ›. The opened editor is one card of its own under the row, [HOURS_EDITOR_GAP_DP] below it, with the
+     * row's [HOURS_EDITOR_PAD_DP] side padding, so every › in the hours shares one edge.
+     */
+    const val HOURS_EDITOR_IN_CARD = true
+    /** The opened editor card's side padding: the hours row's own, so the day rows' › line up under the row's ›. */
+    const val HOURS_EDITOR_PAD_DP = 16
+    /** The gap between the hours row and its opened editor card: the page's 8 dp rhythm. */
+    const val HOURS_EDITOR_GAP_DP = 8
+
     const val HOURS_ROW_TITLE = "When you work"
     const val HOURS_SWITCH_ONLY = "Switch only"
 

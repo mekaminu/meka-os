@@ -83,6 +83,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaHaptics
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.appear
@@ -265,7 +266,15 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
             enter = if (reducedHours) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
             exit = if (reducedHours) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
         ) {
-        Column(Modifier.fillMaxWidth().testTag(WORK_HOURS_EDITOR_TAG), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        // Found and fixing week 9, A11 (g13 10): the opened editor is one card under the row (the page's 8 dp gap over
+        // it), with the row's 16 dp side padding, so the day rows' › line up under the row's › (`WorkPageGold.HOURS_EDITOR_IN_CARD`).
+        val hoursCard = RoundedCornerShape(MekaRadius.m)
+        Column(
+            Modifier.fillMaxWidth().clip(hoursCard).lightCardEdge(hoursCard).background(Meka.colors.surface)
+                .testTag(WORK_HOURS_EDITOR_TAG)
+                .padding(horizontal = os.meka.core.domain.WorkPageGold.HOURS_EDITOR_PAD_DP.dp, vertical = MekaSpace.xs),
+            verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+        ) {
         Row(Modifier.offset(x = -(DAY_CHIP_TARGET_WIDTH - 40.dp) / 2)) {
             (1..7).forEach { d ->
                 DayChip(d, d in schedule.days) {

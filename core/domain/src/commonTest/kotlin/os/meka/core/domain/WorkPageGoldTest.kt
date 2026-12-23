@@ -49,6 +49,15 @@ class WorkPageGoldTest {
     }
 
     @Test
+    fun theOpenedHoursAreOneCardOnTheRowsEdge() {
+        // Found and fixing week 9, A11 (g13 10): the opened editor is a card of its own, never bare rows on the page,
+        // with the hours row's 16 dp side padding (so every › shares one edge) and the page's 8 dp gap under the row.
+        assertTrue(WorkPageGold.HOURS_EDITOR_IN_CARD)
+        assertEquals(16, WorkPageGold.HOURS_EDITOR_PAD_DP)
+        assertEquals(8, WorkPageGold.HOURS_EDITOR_GAP_DP)
+    }
+
+    @Test
     fun theAddRowsCloseAndOutlinesAreInInkBesideTheSwitch() {
         // Walk-through 2026-12-06 A15: the switch is the only gold on Work mode.
         assertFalse(WorkPageGold.ADD_ROW_IS_GOLD)
