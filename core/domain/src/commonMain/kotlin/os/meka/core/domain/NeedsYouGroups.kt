@@ -269,6 +269,19 @@ object NeedsYouGroupRules {
      */
     const val DECIDE_HOLDS_COMING_UP = false
 
+    /**
+     * Walk-through 2026-12-20 A10 (g01 5): on the Fold, To decide's foot line ("At work until 17:30 · 37 held for later ›")
+     * stood in a 48 dp row of its own, so its one caption line sat in a band of about 32 dp over it and 40 dp under it,
+     * the widest gap in the box. The line now keeps only its own height (and an 8 dp inset over it) in the box, and its
+     * whole 48 dp tap bleeds into the gaps round it, so the gap from the strip or card above to the line and from the
+     * line to the box's edge below are both [FOOT_GAP_DP]. The Mac's foot was already even (16 pt each side, a 32 pt
+     * click inside the box's 8 pt padding) and is unchanged.
+     */
+    const val FOOT_TAP_BLEEDS = true
+
+    /** The Fold's even gap over and under To decide's foot line: to the strip or card above it, to the box's edge below. */
+    const val FOOT_GAP_DP = 24
+
     /** "2 to chase · from your lists": the one row inside To decide that takes the big lists card's place. */
     fun listsLead(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} · from your lists"
 

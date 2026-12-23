@@ -233,6 +233,27 @@ class NeedsYouGroupsScreensTest {
     }
 
     /**
+     * Walk-through 2026-12-20 A10 (g01 5): To decide's foot line sits in no band of its own. Its one line had about 32 dp
+     * over it and 40 dp under it inside a 48 dp row; it now keeps its own height and its tap bleeds, so the gap from the
+     * lead strip's drawn foot to the line and from the line to the box's edge are both NeedsYouGroupRules.FOOT_GAP_DP.
+     */
+    private fun assertFootGaps(name: String) {
+        val lead = compose.onNodeWithTag(NEEDS_YOU_LISTS_LEAD_TAG, useUnmergedTree = true).fetchSemanticsNode()
+        val d = lead.layoutInfo.density.density
+        // The lead's tag sits outside its xs bottom padding; the strip is drawn inside it.
+        val stripFoot = lead.boundsInRoot.bottom - MekaSpace.xs.value * d
+        val line = compose.onAllNodes(hasText("held for later", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .minBy { it.boundsInRoot.height }.boundsInRoot
+        val edge = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.filter { it.top >= line.bottom - 1 }.minBy { it.top }.bottom
+        val over = (line.top - stripFoot) / d
+        val under = (edge - line.bottom) / d
+        val want = os.meka.core.domain.NeedsYouGroupRules.FOOT_GAP_DP
+        if (kotlin.math.abs(over - want) > 3 || kotlin.math.abs(under - want) > 3)
+            fail("$name: the foot line sits in a band: ${over.toInt()} dp over it, ${under.toInt()} dp under it, not $want each")
+    }
+
+    /**
      * Walk-through 2026-11-22 A17 (g2a 8): an open group's head and the row under it are one box, so the list's gap
      * between them is the head's own surface (it showed the page's colour, the head squared off over nothing). Reads the
      * pixel just inside the head's foot and the one in the middle of the gap under it, 6 dp in from the box's left side.
@@ -331,6 +352,7 @@ class NeedsYouGroupsScreensTest {
         val footHeight = compose.onNodeWithTag(NEEDS_YOU_FOOT_TAG).fetchSemanticsNode().size.height
         val density = compose.onNodeWithTag(NEEDS_YOU_FOOT_TAG).fetchSemanticsNode().layoutInfo.density.density
         if (footHeight < (48 * density).toInt()) fail("$name: the foot line is under a 48 dp tap ($footHeight px)")
+        assertFootGaps(name)
 
         tapHead(NeedsYouGroup.FYI)
         assertEquals(NeedsYouGroupRules.PAGE_SIZE, fyiRows(), "$name: FYI opened shows one page of five")

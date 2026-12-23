@@ -32,6 +32,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +61,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.minTouchInPlace
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.NeedsYouGroup
@@ -263,9 +265,15 @@ internal fun NeedsYouGroupLead(
 @Composable
 internal fun NeedsYouGroupFoot(line: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberMekaHaptics()
+    // Walk-through 2026-12-20 A10 (g01 5): the line keeps its own height (and an 8 dp inset over it) in the box and its
+    // 48 dp tap bleeds evenly into the gaps over and under it, so no band of its own sits round it: 24 dp from the strip
+    // above to the line and from the line to the box's edge (NeedsYouGroupRules.FOOT_TAP_BLEEDS, FOOT_GAP_DP).
+    val bleeds = os.meka.core.domain.NeedsYouGroupRules.FOOT_TAP_BLEEDS
+    val tap = if (bleeds) Modifier.padding(top = MekaSpace.xs).minTouchInPlace() else Modifier.heightIn(min = 48.dp)
     Box(
-        modifier.fillMaxWidth().testTag(NEEDS_YOU_FOOT_TAG).heightIn(min = 48.dp).clip(RoundedCornerShape(MekaRadius.s))
+        modifier.fillMaxWidth().then(tap).testTag(NEEDS_YOU_FOOT_TAG).clip(RoundedCornerShape(MekaRadius.s))
             .clickable(role = Role.Button) { haptics.light(); onClick() }
+            .wrapContentHeight()
             .padding(horizontal = MekaSpace.xxs),
         contentAlignment = Alignment.CenterStart,
     ) {
