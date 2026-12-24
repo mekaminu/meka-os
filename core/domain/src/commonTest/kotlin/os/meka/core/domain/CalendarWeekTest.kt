@@ -296,6 +296,17 @@ class CalendarWeekTest {
         }
     }
 
+    /** Week 9 A12 (g07 11): the ⓘ ran to six lines, five of them two or three lines long; now two short paragraphs. */
+    @Test
+    fun theCalendarTabsInfoIsTwoShortParagraphs() {
+        assertEquals(2, CalendarTabHelp.LINES.size)
+        val words = CalendarTabHelp.LINES.sumOf { LifePageRules.words(it) }
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "$words words")
+        // The views and colours first; the dots, adding and moving, and where to connect after.
+        assertTrue(CalendarTabHelp.LINES[0].startsWith("Week is a time grid"))
+        listOf("amber dot", "grey dot", "empty hour", "drag").forEach { assertTrue(it in CalendarTabHelp.LINES[1], it) }
+    }
+
     @Test
     fun aTaskWithNoTimeSaysWhereTheDayListPencilsItIn() {
         // Walk-through 2026-12-13, A1 (g4a 3): Thursday's school call sat in the week grid's "all day" strip as if it took

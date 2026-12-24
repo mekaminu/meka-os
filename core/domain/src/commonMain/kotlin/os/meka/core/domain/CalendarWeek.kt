@@ -644,12 +644,15 @@ object CalendarWeekRules {
 object CalendarTabHelp {
     const val TITLE = "Calendar"
     const val SPOKEN = "About the Calendar"
+
+    /**
+     * Two short paragraphs within [LifePageRules.INFO_MAX_WORDS] (week 9 A12, g07 11: it ran to six, five of them
+     * sentences of two or three lines): the views and colours; then the dots, adding and moving, and where to connect.
+     */
     val LINES: List<String> = listOf(
-        "Week shows your days as a time grid, Board your tasks day by day, and Agenda everything as one list.",
-        "Each calendar has its own colour, named in the key; tasks have a plain grey edge so they never pass for a calendar's event.",
-        "A small amber dot means it clashes with work or the commute: it's during work hours, before you're home or after you've left.",
-        "A grey dot means it was during work and is over now.",
-        "Where a calendar allows editing, tap an empty hour to add an event there, or hold one of your own events and drag it to move it, with Undo.",
-        "Connect Google or Outlook in Ask → Settings → Calendars.",
+        "Week is a time grid, Board your tasks by day, Agenda one list. " +
+            "The key names each calendar's colour; tasks have a grey edge.",
+        "An amber dot clashes with work or the commute: before you're home or after you've left. A grey dot was during work. " +
+            "Tap an empty hour to add, drag to move. Connect in Ask → Settings → Calendars.",
     )
 }

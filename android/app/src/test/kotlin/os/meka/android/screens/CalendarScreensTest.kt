@@ -436,7 +436,7 @@ class CalendarScreensTest {
         if (w < 47.5f) fail("$name: the ⓘ's tap is only ${w} dp wide")
         compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
         // The sheet rises on the expand spring (the clock is driven by hand here); its lines end in no-break spaces.
-        val lead = "Week shows your days as a time grid"
+        val lead = "Week is a time grid"
         until { shows(hasText(lead, substring = true)) }
         ScreenShots.assertShows(compose, name, lead)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendar", name))
