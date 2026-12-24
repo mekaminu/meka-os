@@ -69,7 +69,7 @@ class TalkPageTest {
     @Test
     fun theInfoHoldsWhatTheHelpSectionsSaid() {
         val info = TalkPageRules.info(mac = false)
-        listOf("headphones", "in the car", "widget", "bedside clock", "notification never", "tapped yes", "Undo").forEach { assertTrue(it in info, it) }
+        listOf("headphones", "in the car", "widget", "bedside clock", "notification never does", "tapped yes", "Undo").forEach { assertTrue(it in info, it) }
         val mac = TalkPageRules.info(mac = true)
         listOf("⌥Space", "Edit menu", "clicked yes", "Undo").forEach { assertTrue(it in mac, it) }
         assertFalse("tap" in mac)
@@ -93,5 +93,25 @@ class TalkPageTest {
         assertTrue(TalkPageRules.SET_UP_IS_GOLD)
         assertFalse(TalkPageRules.CLOSE_IS_GOLD)
         assertFalse(TalkPageRules.UNDO_IS_GOLD)
+    }
+
+    /** Week 9 A12 (g17 12): Talk's ⓘ ran to 11 lines and a switch's sheet note to six; each is now a few. */
+    @Test
+    fun theHelpIsAFewLinesNotAPage() {
+        for (mac in listOf(false, true)) for (samsung in listOf(false, true)) {
+            val words = LifePageRules.words(TalkPageRules.info(mac, samsung))
+            assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "mac=$mac samsung=$samsung: the ⓘ has $words words")
+        }
+        val labels = listOf(TalkOnOpenRules.LABEL, HelloWakeRules.LABEL, BargeInRules.LABEL, TalkAnywhereRules.LABEL, WelcomeBackRules.LABEL)
+        for (mac in listOf(false, true)) for (label in labels) for (on in listOf(true, false)) {
+            val note = TalkChoiceRules.sheet(label, on, mac)?.note ?: continue
+            val words = LifePageRules.words(note)
+            assertTrue(words <= LifePageRules.NOTE_MAX_WORDS, "mac=$mac $label: the note has $words words: $note")
+            assertEquals(emptyList(), ScreenSenseRules.problems(listOf(note)), note)
+        }
+        // Still says what matters: the noisy room, where the words go, what Talk over keeps, the microphone once.
+        assertTrue("Too noisy" in TalkChoiceRules.sheet(TalkOnOpenRules.LABEL, false, mac = false)!!.note)
+        assertTrue("Notifications never start listening" in TalkChoiceRules.sheet(TalkOnOpenRules.LABEL, false, mac = true)!!.note)
+        assertTrue(HelloWakeRules.LISTENING_LINE in TalkChoiceRules.sheet(HelloWakeRules.LABEL, false, mac = true)!!.note)
     }
 }

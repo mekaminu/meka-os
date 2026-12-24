@@ -79,7 +79,7 @@ class TeamScreensTest {
 
         /** Words only the ⓘ says on a busy day ([os.meka.core.domain.TeamPageRules.info]). */
         val HELP = listOf("for its last three things", "holds only what needs you", "can be paused till midnight",
-            "Kestrel runs outside Navilife", "No helper sends messages")
+            "Answer trades in Needs you", "No helper sends messages")
     }
 
     private enum class Fill { QUIET, BUSY }

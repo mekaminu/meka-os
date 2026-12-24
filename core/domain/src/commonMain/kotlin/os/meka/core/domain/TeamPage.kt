@@ -33,18 +33,23 @@ object TeamPageRules {
     /** The last paragraph, always: what no helper ever does by itself. */
     const val RULE = "No helper sends messages, pays or trades by itself."
 
+    /** Where a trade is answered, as the ⓘ says it (the longer [TeamRules.KESTREL_FOOT] is Kestrel's own page's). */
+    const val TRADE = "Answer trades in Needs you, with your fingerprint."
+
     /**
-     * What the ⓘ unfolds, a paragraph each: what a tap on a helper shows, what the Waiting on you box is (only while it's
-     * there, [waiting]), what can be paused and for how long, where a trade is answered, then [RULE].
+     * What the ⓘ unfolds, three short paragraphs (week 9 A12, g17 12: it was five): what a tap on a helper shows and what
+     * the Waiting on you box is (only while it's there, [waiting]); what can be paused and for how long; where a trade
+     * is answered, then [RULE]. At most [LifePageRules.INFO_MAX_WORDS] words.
      */
     fun info(waiting: Boolean, mac: Boolean): String {
         val tap = if (mac) "Click" else "Tap"
-        return listOfNotNull(
-            "Each helper's line says what it did today. $tap one for its last three things, and Whole day for the day's log.",
-            "${TeamSimplerRules.WAITING} holds only what needs you. $tap a row to go to it.".takeIf { waiting },
-            "Obi, Inbox and Money can be paused till midnight. Reminders you set still come.",
-            TeamRules.KESTREL_FOOT,
-            RULE,
+        return listOf(
+            listOfNotNull(
+                "$tap a helper for its last three things, or Whole day for its log.",
+                "${TeamSimplerRules.WAITING} holds only what needs you. $tap a row to go to it.".takeIf { waiting },
+            ).joinToString(" "),
+            "Obi, Inbox and Money can be paused till midnight; your reminders still come.",
+            "$TRADE $RULE",
         ).joinToString(LifePageRules.PARAGRAPH)
     }
 }

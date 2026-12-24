@@ -72,7 +72,7 @@ object TalkChoiceRules {
         val kept = "Kept on this ${if (mac) "Mac" else "phone"} only."
         val how = TalkPageRules.how(label, mac)?.let { "$it " }.orEmpty()
         return how + when (label) {
-            TalkOnOpenRules.LABEL, HelloWakeRules.LABEL -> "$kept Turning it on asks for the microphone if it isn't allowed yet."
+            TalkOnOpenRules.LABEL, HelloWakeRules.LABEL -> "${kept.dropLast(1)}; turning it on may ask for the microphone."
             else -> kept
         }
     }

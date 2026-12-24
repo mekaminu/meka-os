@@ -11,10 +11,10 @@ class TeamPageTest {
 
     @Test
     fun theInfoHoldsHelpOnlyForWhatThePageShows() {
-        assertEquals(4, rules.info(waiting = false, mac = false).split("\n\n").size)
+        assertEquals(3, rules.info(waiting = false, mac = false).split("\n\n").size)
         assertFalse(TeamSimplerRules.WAITING in rules.info(waiting = false, mac = false))
         val busy = rules.info(waiting = true, mac = false)
-        assertEquals(5, busy.split("\n\n").size)
+        assertEquals(3, busy.split("\n\n").size)
         assertTrue("Tap a row to go to it" in busy)
     }
 
@@ -23,14 +23,17 @@ class TeamPageTest {
         for (waiting in listOf(true, false)) for (mac in listOf(true, false)) {
             val info = rules.info(waiting, mac)
             assertTrue(info.endsWith(rules.RULE))
-            assertTrue(TeamRules.KESTREL_FOOT in info)
+            assertTrue(rules.TRADE in info)
+            // Week 9 A12 (g17 12): five paragraphs became three short ones, a few lines in all.
+            val words = LifePageRules.words(info)
+            assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "waiting=$waiting mac=$mac: the ⓘ has $words words")
         }
     }
 
     @Test
     fun theMacSaysClick() {
         val mac = rules.info(waiting = true, mac = true)
-        assertTrue("Click one" in mac)
+        assertTrue("Click a helper" in mac)
         assertFalse("tap " in mac.lowercase())
     }
 

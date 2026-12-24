@@ -35,17 +35,20 @@ object TalkPageRules {
         TalkStartRules.ON_THE_MAC_LABEL, TalkStartRules.SAFETY_LABEL,
     )
 
+    /**
+     * A few lines (week 9 A12, g17 12: it ran to 11): the ways to start that have nothing to set, and the safety line.
+     * With [BIXBY_TIP] it stays within [LifePageRules.INFO_MAX_WORDS].
+     */
     const val FOLD_INFO =
-        "Talk without reaching for the mic: hold the button on your headphones (if Android asks which app, choose " +
-            "Navilife, Always), or open Navilife with Bluetooth headphones on or in the car. The Talk widget and the mics " +
-            "on the bedside clock and the closed phone start listening too; a notification never does. Anyone nearby can " +
-            "talk to it then, so nothing is sent, deleted or paid without a spoken or tapped yes, and every change has Undo."
+        "Hold your headphones' button, or open Navilife with headphones on or in the car. The Talk widget and bedside " +
+            "clock listen too; a notification never does. Nothing is sent, deleted or paid without a spoken or tapped yes, " +
+            "and every change has Undo."
     const val MAC_INFO =
         "Press ⌥Space, or click the mic beside Ask's field, to start talking; Talk to Navilife is in the Edit menu too. " +
             "Nothing is sent, deleted or paid without a spoken or clicked yes, and every change has Undo. Rest the pointer " +
             "on a menu to read how it works."
     /** Only once the side button is set up on a Samsung: until then the card's own steps say it. */
-    const val BIXBY_TIP = "If holding the side key still wakes Bixby: Settings → Advanced features → Side button → Press and hold → Digital assistant."
+    const val BIXBY_TIP = "If holding the side key wakes Bixby: Settings → Advanced features → Side button → Press and hold → Digital assistant."
 
     /** The title's ⓘ. */
     fun info(mac: Boolean, samsungAssistant: Boolean = false): String = when {
@@ -70,16 +73,23 @@ object TalkPageRules {
         )
     }
 
-    /** How the switch called [label] works, said in its sheet; null for a label that isn't one of Talk's switches. */
-    fun how(label: String, mac: Boolean): String? = when (label) {
-        TalkOnOpenRules.LABEL -> listOfNotNull(
-            TalkOnOpenRules.roomCheck(mac), TalkOnOpenRules.CHIME, TalkOnOpenRules.QUIET_RETURNS,
-            if (mac) "A notification or a link never starts listening." else null,
-        )
-        HelloWakeRules.LABEL -> HelloWakeRules.howSteps(mac)
-        BargeInRules.LABEL -> BargeInRules.section(on = true, mac = mac).steps
-        TalkAnywhereRules.LABEL -> if (mac) listOf(TalkAnywhereRules.SPACE_LINE) else null
-        WelcomeBackRules.LABEL -> if (mac) WelcomeBackRules.section(on = true).steps else null
-        else -> null
-    }?.joinToString(" ")
+    /**
+     * How the switch called [label] works, said in its sheet; null for a label that isn't one of Talk's switches. Short
+     * (week 9 A12, g17 12: the sheet's note ran to six lines): with where it's kept, the note stays within
+     * [LifePageRules.NOTE_MAX_WORDS]. The longer steps stay in [TalkStartRules]' sections for Obi's own answers.
+     */
+    fun how(label: String, mac: Boolean): String? {
+        val device = if (mac) "Mac" else "phone"
+        return when (label) {
+            TalkOnOpenRules.LABEL -> "In a noisy room it says “${if (mac) TalkProblem.TOO_NOISY.macLine else TalkProblem.TOO_NOISY.line}” instead. " +
+                "A chime marks listening; 6 quiet seconds bring Today back." + if (mac) " Notifications never start listening." else ""
+            HelloWakeRules.LABEL -> (if (mac) "Only while Navilife is in front." else "Only on the charging stand, never in quiet hours.") +
+                " Your words stay on this $device: never sent anywhere, never kept. The orb shows ${HelloWakeRules.LISTENING_LINE}."
+            BargeInRules.LABEL -> "While Navilife speaks it hears only how loud the mic is: no words, no recording, nothing kept. " +
+                "Headphones work best. Your first word or two stop it, so say the rest after."
+            TalkAnywhereRules.LABEL -> if (mac) TalkAnywhereRules.SPACE_LINE else null
+            WelcomeBackRules.LABEL -> if (mac) WelcomeBackRules.section(on = true).steps.joinToString(" ") else null
+            else -> null
+        }
+    }
 }

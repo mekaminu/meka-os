@@ -98,7 +98,7 @@ class TalkActivityScreensTest {
     private companion object {
         const val SETTLE_MS = 3_000L
         /** Words only Talk's ⓘ says ([TalkPageRules.FOLD_INFO]). */
-        const val HELP_WORDS = "Anyone nearby can talk to it"
+        const val HELP_WORDS = "bedside clock listen too"
         /** Words only Activity's ⓘ says on a full day ([os.meka.core.domain.ActivityPageRules.info]). */
         val ACTIVITY_HELP = listOf("What Navilife did and why", "don't ring or notify", "Kept in your data")
     }
