@@ -25,7 +25,7 @@ object MoneyNeeds {
     const val UNSORTED_KEY = "unsorted"
     const val UNSORTED = "Not sorted yet"
 
-    /** The ring's tones for the two lines: the groceries gold and the shopping copper (the mockup's). */
+    /** The ring's tones for the two lines: the first money tone (rose since week 9 A15, never the accent gold) and the shopping copper. */
     const val NEEDS_TONE = 0
     const val WANTS_TONE = 2
 

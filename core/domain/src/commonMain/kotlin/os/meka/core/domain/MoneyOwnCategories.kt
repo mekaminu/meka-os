@@ -122,8 +122,11 @@ object MoneyOwnCategories {
         else -> icon.name.lowercase()
     }
 
-    /** The colours (the ring's seven tones), named for a screen reader in the money palette's order. */
-    val TONES: List<MoneyOwnTone> = listOf("gold", "periwinkle", "terracotta", "sage", "sand", "lilac", "blue")
+    /**
+     * The colours (the ring's seven tones), named for a screen reader in the money palette's order. Week 9 A15 (g03 9):
+     * none is gold any more (gold is the one thing to tap next), so the first is rose and the fifth leaf, not gold and sand.
+     */
+    val TONES: List<MoneyOwnTone> = listOf("rose", "periwinkle", "terracotta", "sage", "leaf", "lilac", "blue")
         .mapIndexed { i, n -> MoneyOwnTone(i, n) }
 
     fun isOwn(key: String?): Boolean = key?.startsWith(PREFIX) == true

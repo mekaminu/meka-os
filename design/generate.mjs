@@ -58,6 +58,16 @@ for (const mode of ['dark', 'light']) {
     }
   }
 }
+// Walk-through 2026-12-20 A15 (g03 9): gold is the one thing to tap next, never a data colour. Money's tones (the ring,
+// category chips, the colour picker, goals) stay clearly apart from the accent in both modes (RGB distance >= 40).
+for (const mode of ['dark', 'light']) {
+  const rgb = (hex) => hexToRgb(hex).map((v) => Number(v) * 255);
+  const accent = rgb(t.color[mode].accent.$value);
+  for (const [role, v] of entries(t.color[mode]).filter(([k]) => /^money\d$/.test(k))) {
+    const d = Math.hypot(...rgb(v.$value).map((c, i) => c - accent[i]));
+    if (d < 40) failures.push(`${mode}.${role} reads as the accent gold: distance ${d.toFixed(0)} < 40`);
+  }
+}
 if (failures.length) { console.error('Contrast failures:\n' + failures.join('\n')); process.exit(1); }
 
 function kotlin(pkg = 'os.meka.android.designsystem') {

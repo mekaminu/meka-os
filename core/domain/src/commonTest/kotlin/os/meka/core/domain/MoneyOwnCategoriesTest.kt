@@ -52,6 +52,15 @@ class MoneyOwnCategoriesTest {
         assertEquals(7, MoneyOwnCategories.TONES.size)
     }
 
+    /** Walk-through 2026-12-20 A15 (g03 9): no colour in the picker is gold (or a sand close to it); gold is the thing to tap next. */
+    @Test
+    fun noPickerColourIsCalledGold() {
+        val names = MoneyOwnCategories.TONES.map { it.name }
+        assertTrue(names.none { it == "gold" || it == "sand" || it == "brass" }, "$names")
+        assertEquals("rose", names.first())
+        assertEquals(names.size, names.toSet().size)
+    }
+
     /**
      * Walk-through 2026-12-20 A1 (coffee): "moved 5 payments from Costa Coffee" beside the cap's "£10 of £15" read as £17
      * against £10; the line now says how many of them are this month's when they aren't all.
