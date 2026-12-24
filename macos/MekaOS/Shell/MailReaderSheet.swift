@@ -83,10 +83,11 @@ struct MailReaderSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.metaStrong)
-                    .foregroundStyle(palette.onAccent)
+                    // Week 9 A15 slice 3: Close is the strong ink on a raised pill, never the reader's gold (MailReaderGold).
+                    .foregroundStyle(MailReaderGold.shared.CLOSE_IS_GOLD ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.l)
                     .padding(.vertical, MekaSpace.xs)
-                    .background(Capsule().fill(palette.accent))
+                    .background(Capsule().fill(MailReaderGold.shared.CLOSE_IS_GOLD ? palette.accent : palette.surfaceRaised))
             }
             if let v = view {
                 content(v)
@@ -139,7 +140,8 @@ struct MailReaderSheet: View {
         if v.canShowImages {
             HStack(spacing: MekaSpace.xs) {
                 Text(v.imagesLine ?? "").font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
-                MailNeedsPill(label: MailReaderRules.shared.SHOW_IMAGES, palette: palette, spoken: "Show this email's pictures",
+                MailNeedsPill(label: MailReaderRules.shared.SHOW_IMAGES, palette: palette, strong: !MailReaderGold.shared.SHOW_IMAGES_IS_GOLD,
+                              spoken: "Show this email's pictures",
                               action: { MekaHaptics.light(); images = true })
             }
             .transition(.opacity)
@@ -229,7 +231,9 @@ struct MailReaderSheet: View {
         HStack(spacing: MekaSpace.xs) {
             // In a possible scam Junk it & block (critical) leads, then Not a scam.
             ForEach(v.scam != nil ? (scamActions ?? actions.filter { $0.critical } + actions.filter { !$0.critical }) : actions) { a in
-                MailNeedsPill(label: a.label, palette: palette, critical: a.critical, spoken: a.spoken,
+                // Week 9 A15 slice 3: the card's answers in the opened row's inks, never gold (MailReaderGold).
+                MailNeedsPill(label: a.label, palette: palette, critical: a.critical,
+                              strong: MailReaderGold.shared.answerInkNamed(critical: a.critical) == MailAnswerInk.strong, spoken: a.spoken,
                               action: { MekaHaptics.medium(); dismiss(); a.action() })
             }
             if let openLabel, let openInMail {

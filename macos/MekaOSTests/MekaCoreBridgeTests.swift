@@ -5985,6 +5985,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .caution), MailAnswerInk.strong)
         XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .asksToMeet), MailAnswerInk.quiet)
         XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .note), MailAnswerInk.quiet)
+        // Week 9 A15 slice 3: the whole-email reader's Close, Show images and answers are never gold; a confirmation is.
+        XCTAssertFalse(MailReaderGold.shared.CLOSE_IS_GOLD)
+        XCTAssertFalse(MailReaderGold.shared.SHOW_IMAGES_IS_GOLD)
+        XCTAssertTrue(MailReaderGold.shared.CONFIRM_IS_GOLD)
+        XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: false), MailAnswerInk.strong)
+        XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: true), MailAnswerInk.critical)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

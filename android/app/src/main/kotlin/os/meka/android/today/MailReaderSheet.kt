@@ -73,6 +73,9 @@ import os.meka.core.domain.MailLinkCheck
 import os.meka.core.domain.MailReaderLinks
 import os.meka.core.domain.MailReaderRules
 import os.meka.core.domain.MailReaderView
+import os.meka.core.domain.MailReaderGold
+import os.meka.core.domain.MailAnswerInk
+import os.meka.android.ask.litGold
 
 /** One answer at the reader's foot: the same ones the email's card offers. */
 internal class MailReaderAction(val label: String, val spoken: String, val critical: Boolean = false, val onClick: () -> Unit)
@@ -163,10 +166,14 @@ internal fun MailReaderSheet(
             Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel(view?.account?.let { "EMAIL · ${it.uppercase()}" } ?: "EMAIL", Modifier.weight(1f))
                 Text(
-                    MailReaderRules.CLOSE, style = MekaType.metaStrong, color = Meka.colors.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                    // Week 9 A15 slice 3: Close is the strong ink on a raised pill, never the reader's gold (MailReaderGold).
+                    MailReaderRules.CLOSE, style = MekaType.metaStrong,
+                    color = if (MailReaderGold.CLOSE_IS_GOLD) Meka.colors.onAccent else Meka.colors.textPrimary,
+                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+                        .background(if (MailReaderGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.surfaceRaised)
                         .clickable(role = Role.Button) { haptics.light(); close() }
-                        .semantics { contentDescription = "Close the email" }
+                        .semantics { contentDescription = "Close the email"; litGold = MailReaderGold.CLOSE_IS_GOLD }
+                        .testTag("mail-reader-close")
                         .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
                 )
             }
@@ -198,7 +205,7 @@ internal fun MailReaderSheet(
                 AnimatedVisibility(v.canShowImages, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Text(v.imagesLine.orEmpty(), style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f, fill = false))
-                        MailNeedsPill(MailReaderRules.SHOW_IMAGES, spoken = "Show this email's pictures") { haptics.light(); images = true }
+                        MailNeedsPill(MailReaderRules.SHOW_IMAGES, spoken = "Show this email's pictures", strong = !MailReaderGold.SHOW_IMAGES_IS_GOLD, markGold = true) { haptics.light(); images = true }
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))) {
@@ -232,7 +239,7 @@ internal fun MailReaderSheet(
                         Text(l.title, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
                         Text(l.shown, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 4)
                         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            if (l.openable) MailNeedsPill(l.action, spoken = "${l.action}: ${l.shown}") {
+                            if (l.openable) MailNeedsPill(l.action, spoken = "${l.action}: ${l.shown}", strong = !MailReaderGold.CONFIRM_IS_GOLD, markGold = true) {
                                 haptics.light()
                                 runCatching { uri.openUri(l.url) }
                                 link = null
@@ -273,7 +280,7 @@ internal fun MailReaderSheet(
                             Text(c.title, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
                             Text(c.body, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                                MailNeedsPill(c.action, spoken = "Open ${a.name} in another app") { haptics.light(); confirming = null; fetch(v, a) }
+                                MailNeedsPill(c.action, spoken = "Open ${a.name} in another app", strong = !MailReaderGold.CONFIRM_IS_GOLD, markGold = true) { haptics.light(); confirming = null; fetch(v, a) }
                                 MailNeedsPill(c.cancel, quiet = true, spoken = "Don't open ${a.name}") { haptics.tick(); confirming = null }
                             }
                         }
@@ -283,7 +290,10 @@ internal fun MailReaderSheet(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     // In a possible scam Junk it & block (critical) leads, then Not a scam.
                     (if (v.scam != null) scamActions ?: actions.sortedByDescending { it.critical } else actions)
-                        .forEach { a -> MailNeedsPill(a.label, spoken = a.spoken, critical = a.critical) { haptics.medium(); act(a) } }
+                        .forEach { a ->
+                            // Week 9 A15 slice 3: the card's answers in the opened row's inks, never gold (MailReaderGold).
+                            MailNeedsPill(a.label, spoken = a.spoken, critical = a.critical, strong = MailReaderGold.answerInkNamed(a.critical) == MailAnswerInk.STRONG, markGold = true) { haptics.medium(); act(a) }
+                        }
                     if (openLabel != null && onOpenInMail != null) {
                         MailNeedsPill(openLabel, quiet = true, spoken = "$openLabel, ${v.subject}") { haptics.light(); onOpenInMail() }
                     } else v.openLink?.let { l ->
