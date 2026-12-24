@@ -1119,7 +1119,7 @@ class AskMekaFacadeTest {
         val v = c.shutdownView.value
         assertEquals(listOf("Create CR"), v.left.map { it.task.title })
         assertTrue(v.cardLine.endsWith("1 planned for tomorrow"), v.cardLine)
-        assertEquals("Tomorrow · Fri 9 Oct · 1 task", v.peek?.line)
+        assertEquals("Tomorrow, Fri 9 Oct: 1 task", v.peek?.line)
         assertEquals(1, v.tomorrow.rows.size, v.tomorrow.rows.toString())
         val row = v.tomorrow.rows[0]
         val id = assertNotNull(ShutdownRules.taskIdOf(row))
@@ -1130,7 +1130,7 @@ class AskMekaFacadeTest {
         val after = c.shutdownView.value
         assertTrue(after.tomorrow.rows.isEmpty())
         assertEquals(listOf("Create CR", "Ring the school"), after.left.map { it.task.title }.sorted())
-        assertEquals("Tomorrow · Fri 9 Oct · nothing planned yet", after.peek?.line)
+        assertEquals("Tomorrow, Fri 9 Oct: nothing planned yet", after.peek?.line)
         // Undo on the moved line puts it back on tomorrow, once.
         assertTrue(c.undoTomorrowMove())
         c.tick()

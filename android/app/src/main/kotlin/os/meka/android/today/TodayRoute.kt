@@ -1309,7 +1309,7 @@ private fun TodayPane(
                     )
                 }
             }
-            // The Tomorrow peek (Meka 2026-10-26): from 17:00 or once shut down, "Tomorrow · Tue 27 Oct · 2 tasks ·
+            // The Tomorrow peek (Meka 2026-10-26): from 17:00 or once shut down, "Tomorrow, Tue 27 Oct: 2 tasks,
             // first 07:40 Gym ›", opening the Tomorrow sheet.
             shutdown.peek?.takeIf { eveningCard == null }?.let { peek ->
                 item(key = "tomorrow-peek") {

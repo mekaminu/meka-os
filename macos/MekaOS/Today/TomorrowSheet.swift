@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// The Tomorrow peek on Today (Meka 2026-10-26: "how do I see tomorrow's stuff?"): from 17:00 or once the day is shut
-/// down, "Tomorrow · Tue 27 Oct · 2 tasks · first 07:40 Gym ›". Clicking opens the Tomorrow sheet. The line
+/// down, "Tomorrow, Tue 27 Oct: 2 tasks, first 07:40 Gym ›". Clicking opens the Tomorrow sheet. The line
 /// cross-fades as tomorrow changes (only ever a fade, so Reduce Motion is the same).
 struct TomorrowPeekView: View {
     @Environment(CoreModel.self) private var model

@@ -42,7 +42,7 @@ object EveningCardRules {
         val steps = listOfNotNull(
             reviewStep(review),
             EveningStep(EveningStepKind.SHUT_DOWN, SHUT_DOWN, shutDownLine(shutdown), shutdown.doneToday),
-            EveningStep(EveningStepKind.PLAN_TOMORROW, PLAN_TOMORROW, peek.line.removePrefix("Tomorrow · "), shutdown.tomorrow.taskCount > 0),
+            EveningStep(EveningStepKind.PLAN_TOMORROW, PLAN_TOMORROW, peek.step.ifEmpty { peek.line }, shutdown.tomorrow.taskCount > 0),
         )
         val done = steps.count { it.done }
         return EveningCard("$LABEL · $done of ${steps.size}", steps, done)

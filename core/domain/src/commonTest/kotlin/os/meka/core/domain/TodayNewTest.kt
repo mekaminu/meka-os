@@ -10,7 +10,7 @@ class TodayNewTest {
     private fun task(id: String, estimate: Int? = null) =
         Task(id, "Task $id", null, Lifecycle.ACTIVE, null, null, null, 0, null, null, 0, null, false).copy(estimateMinutes = estimate)
 
-    private val peek = TomorrowPeek("Tomorrow · Mon 9 Nov · nothing planned yet", "")
+    private val peek = TomorrowPeek("Tomorrow, Mon 9 Nov: nothing planned yet", "", "Mon 9 Nov · nothing planned yet")
     private val evening = ShutdownView.EMPTY.copy(evening = true, peek = peek)
     private val sunday = ReviewCard(offered = true, weekStart = 1, offset = 0, reviewed = false, title = "Review your week", line = "12 done · 2 still open")
 

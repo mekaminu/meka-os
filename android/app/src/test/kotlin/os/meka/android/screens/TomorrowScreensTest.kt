@@ -236,7 +236,7 @@ class TomorrowScreensTest {
         val (gym, school) = ids
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-peek"))
         val peek = assertNotNull(core.shutdownView.value.peek)
-        assertTrue(peek.line.endsWith("1 event · 2 tasks · 1 bill due · first 07:00 Gym before work"), peek.line)
+        assertTrue(peek.line.endsWith("1 event, 2 tasks and 1 bill due, first 07:00 Gym before work"), peek.line)
         // Lines are drawn through LoneWordGlue (the last words held together), so look for them as drawn.
         assertTrue(showsLine(peek.line), "$name: the peek isn't shown")
         // Walk-through 2026-11-22 A22: the peek wrapped as "… 1 event · / 2 tasks · …"; it breaks at a dot and drops it.
@@ -340,7 +340,7 @@ class TomorrowScreensTest {
         until { core.shutdownView.value.tomorrow.rows.none { it.id == "t-$school" } }
         assertEquals(listOf("t-$gym"), core.shutdownView.value.tomorrow.rows.filter { !it.isEvent }.map { it.id })
         val afterMove = assertNotNull(core.shutdownView.value.peek).line
-        assertTrue(afterMove.contains("1 task ·") && !afterMove.contains("2 tasks"), afterMove)
+        assertTrue(afterMove.contains("1 task ") && !afterMove.contains("1 task ·") && !afterMove.contains("2 tasks"), afterMove)
         assertTrue(!shows("2 tasks"), "$name: the sheet still counts the moved task")
         // Back on Today, the peek counts it too.
         page(sheet = false)

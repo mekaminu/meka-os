@@ -490,14 +490,18 @@ class EveningShutdownTest {
         assertNull(view().peek)
         world.clock.nowMs = at(day, 17, 0)
         val label = CivilDate.shortLabel(day + 1)
-        assertEquals("Tomorrow · $label · nothing planned yet", view().peek?.line)
+        assertEquals("Tomorrow, $label: nothing planned yet", view().peek?.line)
         val gym = ta.create(NewTask("Gym"))
         ta.setWhen(gym, day + 1, 7 * 60 + 40)
         ta.create(NewTask("Pay rent", dueAtMs = at(day + 1, 12)))
         val events = listOf(event("s", "Standup", at(day + 1, 9, 30), at(day + 1, 9, 45)))
         val p = view(events = events).peek!!
-        assertEquals("Tomorrow · $label · 1 event · 2 tasks · first 07:40 Gym", p.line)
+        assertEquals("Tomorrow, $label: 1 event and 2 tasks, first 07:40 Gym", p.line)
         assertEquals("Tomorrow, $label: 1 event, 2 tasks, first 07:40 Gym", p.spoken)
+        // Walk-through 2026-12-20 A13 (g10 14): the peek is one sentence, so a wrap keeps its commas; the evening card's
+        // Plan tomorrow keeps its dot list after the day.
+        assertEquals("$label · 1 event · 2 tasks · first 07:40 Gym", p.step)
+        assertFalse(p.line.contains("·"), p.line)
         // Shown beside the shutdown card (work ends 17:30), and after shutting down.
         world.clock.nowMs = at(day, 17, 30)
         assertTrue(view().offered)
@@ -605,11 +609,11 @@ class EveningShutdownTest {
         // A bill alone is something planned; with tasks it's counted beside them.
         val empty = TomorrowPreview("Tomorrow", null, emptyList(), 0, 0, "Nothing planned yet")
         val one = ShutdownRules.bills(listOf(bill("a", "Netflix", day + 1, 1099)), day + 1)
-        assertEquals("Tomorrow · $label · 1 bill due", ShutdownRules.peek(empty.copy(bills = one), label).line)
+        assertEquals("Tomorrow, $label: 1 bill due", ShutdownRules.peek(empty.copy(bills = one), label).line)
         val task = TomorrowRow("t-1", "07:40", "Gym", false, null)
         val p = empty.copy(rows = listOf(task), taskCount = 1, first = task, bills = b)
-        assertEquals("Tomorrow · $label · 1 task · 5 bills due · first 07:40 Gym", ShutdownRules.peek(p, label).line)
-        assertEquals("Tomorrow · $label · nothing planned yet", ShutdownRules.peek(empty, label).line)
+        assertEquals("Tomorrow, $label: 1 task and 5 bills due, first 07:40 Gym", ShutdownRules.peek(p, label).line)
+        assertEquals("Tomorrow, $label: nothing planned yet", ShutdownRules.peek(empty, label).line)
     }
 
     @Test

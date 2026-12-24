@@ -42,10 +42,15 @@ data class TomorrowRow(val id: String, val time: String?, val title: String, val
 
 /**
  * The Tomorrow peek on Today (Meka 2026-10-26: "on this screen how do I see tomorrow's stuff?"): a slim card from
- * [ShutdownRules.PEEK_FROM_MIN] (or once the day is shut down), "Tomorrow · Tue 27 Oct · 2 tasks · first 07:40 Gym",
+ * [ShutdownRules.PEEK_FROM_MIN] (or once the day is shut down), "Tomorrow, Tue 27 Oct: 2 tasks, first 07:40 Gym",
  * that opens the Tomorrow sheet. [spoken] is the same for TalkBack and VoiceOver.
  */
-data class TomorrowPeek(val line: String, val spoken: String)
+data class TomorrowPeek(
+    val line: String,
+    val spoken: String,
+    /** The evening card's Plan tomorrow line, a dot list after the day: "Tue 27 Oct · 1 event · 2 tasks · first 07:40 Gym". */
+    val step: String = "",
+)
 
 /**
  * Tomorrow on Today, slice 2 (Meka 2026-10-26: the Tomorrow sheet should show "bills due"): what from Lists → Renewals
@@ -424,22 +429,30 @@ object ShutdownRules {
     fun peekShown(minute: Int, startMinute: Int, doneToday: Boolean): Boolean = doneToday || minute >= minOf(PEEK_FROM_MIN, startMinute)
 
     /**
-     * The peek's line: "Tomorrow · Tue 27 Oct · 1 event · 2 tasks · first 07:40 Gym", or "Tomorrow · Tue 27 Oct ·
-     * nothing planned yet".
+     * The peek's line, one sentence: "Tomorrow, Tue 27 Oct: 1 event and 2 tasks, first 07:40 Gym", or "Tomorrow,
+     * Tue 27 Oct: nothing planned yet". Walk-through 2026-12-20 A13 (g10 14): as a dot list it wrapped at a dot and
+     * dropped it ("… 1 event / 2 tasks …"); a sentence wraps at a word and keeps its commas.
      */
     fun peek(p: TomorrowPreview, dayLabel: String): TomorrowPeek {
-        val head = "Tomorrow · $dayLabel"
+        val head = "Tomorrow, $dayLabel:"
         val bills = p.bills?.count ?: 0
         val lessons = p.study?.left ?: 0
-        if (p.rows.isEmpty() && bills == 0 && lessons == 0) return TomorrowPeek("$head · nothing planned yet", "Tomorrow, $dayLabel: nothing planned yet")
-        val bits = listOfNotNull(
+        if (p.rows.isEmpty() && bills == 0 && lessons == 0) return TomorrowPeek("$head nothing planned yet", "$head nothing planned yet", "$dayLabel · nothing planned yet")
+        val counts = listOfNotNull(
             count(p.eventCount, "event").takeIf { p.eventCount > 0 },
             count(p.taskCount, "task").takeIf { p.taskCount > 0 },
             "${count(bills, "bill")} due".takeIf { bills > 0 },
             "${count(lessons, "lesson")} to study".takeIf { lessons > 0 },
-            p.first?.let { "first ${it.time} ${shorten(it.title)}" },
         )
-        return TomorrowPeek("$head · " + bits.joinToString(" · "), "Tomorrow, $dayLabel: " + bits.joinToString(", "))
+        val first = p.first?.let { "first ${it.time} ${shorten(it.title)}" }
+        val said = when (counts.size) {
+            0 -> null
+            1 -> counts[0]
+            else -> counts.dropLast(1).joinToString(", ") + " and " + counts.last()
+        }
+        val line = listOfNotNull(said, first).joinToString(", ")
+        val bits = counts + listOfNotNull(first)
+        return TomorrowPeek("$head $line", "$head " + bits.joinToString(", "), "$dayLabel · " + bits.joinToString(" · "))
     }
 
     /**

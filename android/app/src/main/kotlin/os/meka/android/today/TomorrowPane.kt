@@ -80,7 +80,7 @@ import os.meka.core.facade.MekaCore
 
 /**
  * The Tomorrow peek on Today (Meka 2026-10-26: "I asked the AI to add a task for tomorrow, it did, but on this screen how
- * do I see tomorrow's stuff?"): a slim card from 17:00 (or once the day is shut down), "Tomorrow · Tue 27 Oct · 2 tasks ·
+ * do I see tomorrow's stuff?"): a slim card from 17:00 (or once the day is shut down), "Tomorrow, Tue 27 Oct: 2 tasks,
  * first 07:40 Gym ›". Tapping opens [TomorrowPane]. The line cross-fades as tomorrow changes (only ever a fade).
  */
 @Composable
