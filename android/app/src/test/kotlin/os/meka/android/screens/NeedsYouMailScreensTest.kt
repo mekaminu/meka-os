@@ -540,7 +540,7 @@ class NeedsYouMailScreensTest {
         // lead "… · nothing goes / on until you tap"; each wraps at a dot and drops it.
         val flight = find(core, id)!!.line
         val dotted = listOf(flight, MailBookingRules.headline(1))
-        if (!showing(flight)) fail("$name: \"$flight\" isn't on the flight's row")
+        if (ScreenShots.texts(compose).none { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(flight)) }) fail("$name: \"$flight\" isn't on the flight's row")
         ScreenShots.assertNoDotStartingALine(compose, name, dotted)
         ScreenShots.assertNoDotEndingALine(compose, name, dotted)
         tap(name, MailRenewalRules.ADD, hasContentDescription("Add Flight BA478 to Barcelona"))
