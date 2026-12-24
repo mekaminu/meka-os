@@ -58,7 +58,8 @@ object RoutineSentence {
     const val WHEN_TILE = "When"
     const val STARTS_TILE = "Starts with"
     const val NUDGE = "A nudge"
-    const val NOTE = "Tap a step's label to change it: Just show · Asks you · Obi does it. Sending messages or paying is never offered."
+    /** Walk-through 2026-12-20 A12 (g15 2): the rule is said by [RoutineDraft.leftOut] when it bites, not here as well. */
+    const val NOTE = "Tap a step's label to change it: Just show · Asks you · Obi does it."
     const val SAVE = "Save routine"
     const val MIC_SPOKEN = "Say the routine"
     const val MIC_DONE = "Done speaking"
@@ -67,7 +68,8 @@ object RoutineSentence {
     const val NEED_WHEN = "Say when it runs, like \"every Sunday at 7pm\" or \"weekdays at 7\"."
     const val NEED_DAY = "Say which day, like \"every Sunday\"."
     const val NEED_STEPS = "Say what it should do, like \"show my bills and plan next week\"."
-    const val ONLY_REFUSED = "Routines never send messages, pay, book or trade, so there's nothing left to save."
+    /** Under the left-out line, which already says the rule (walk-through 2026-12-20 A12, g15 2). */
+    const val ONLY_REFUSED = "Nothing is left to save."
     const val MAX_TEXT = 400
     const val MAX_TITLE = 80
 

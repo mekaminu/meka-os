@@ -24,7 +24,9 @@ object RoutinesPageRules {
 
     /**
      * What a routine's own page's ⓘ unfolds (its note on the labels stood open under the steps): how a step's label
-     * changes (only with one that can), what Run now and the switch do, then the rule.
+     * changes (only with one that can) and what Run now and the switch do. Walk-through 2026-12-20 A12 (g15 2: the rule
+     * was said four times across Routines): the rule lives behind the list's ⓘ ([info]); here it is said only when the
+     * page has nothing else to explain (no steps), so the ⓘ is never empty.
      */
     fun pageInfo(d: RoutineDetail, mac: Boolean): String {
         val tap = if (mac) "Click" else "Tap"
@@ -32,9 +34,16 @@ object RoutinesPageRules {
             ("$tap a step's label to change it between Just show, Asks you and Obi does it. Obi does it is offered only where " +
                 "Navilife already acts by itself.").takeIf { d.steps.any { it.nextCode != null } },
             "${RoutineRules.RUN_NOW} starts it straight away. It also starts by itself at its time while its switch is on.".takeIf { d.steps.isNotEmpty() },
-            RoutineRules.RULE_LINE,
-        ).joinToString(LifePageRules.PARAGRAPH)
+        ).ifEmpty { listOf(RoutineRules.RULE_LINE) }.joinToString(LifePageRules.PARAGRAPH)
     }
+
+    /**
+     * Walk-through 2026-12-20 A12 (g15 2): how many times one Routines screen says the rule (never sends, pays, books or
+     * trades), counting every line it can show at once. Each screen says it at most once.
+     */
+    fun ruleSaid(lines: List<String?>): Int = lines.filterNotNull().count { ruleWords.containsMatchIn(it) }
+
+    private val ruleWords = Regex("""\bnever (send|sends|offered)\b""", RegexOption.IGNORE_CASE)
 
     /**
      * Walk-through 2026-12-20 A11 (g15 4: the routine page's steps and LAST TIME rows sat loose on the page while New
