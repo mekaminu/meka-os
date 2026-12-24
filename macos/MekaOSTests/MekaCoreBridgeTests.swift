@@ -5973,6 +5973,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(HabitBoardRules.shared.kindGlyph(avoid: false), .target)
         XCTAssertEqual(HabitBoardRules.shared.kindGlyph(avoid: true), .barred)
         XCTAssertFalse(HabitBoardRules.shared.KIND_TILE_IS_PLUS)
+        // Walk-through 2026-12-20 A15 (g01 2): an opened mail row's answers are ink, never gold; Bin & Trash stay critical.
+        XCTAssertEqual(MailRowActionRules.shared.ink(a: .reply), MailAnswerInk.strong)
+        XCTAssertEqual(MailRowActionRules.shared.ink(a: .done), MailAnswerInk.strong)
+        XCTAssertEqual(MailRowActionRules.shared.ink(a: .bin), MailAnswerInk.critical)
+        XCTAssertFalse(MailRowActionRules.shared.ANSWER_IS_GOLD)
+        XCTAssertTrue(MailRowActionRules.shared.MORE_IS_QUIET)
+        XCTAssertTrue(MailRowActionRules.shared.READ_WHOLE_IS_QUIET)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

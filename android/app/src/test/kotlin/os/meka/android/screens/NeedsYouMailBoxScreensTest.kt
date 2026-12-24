@@ -204,6 +204,26 @@ class NeedsYouMailBoxScreensTest {
         if (read.top < answers.bottom - 1) fail("$name: Read the whole email sits above the answers, not under them")
     }
 
+    /**
+     * Found and fixing, week 9, A15 (g01 2, g02 2): the opened row's Reply, Done, Task, ⋯ More and "Read the whole
+     * email ›" are never gold (they wore the accent beside the box's gold Start); each is marked and checked.
+     */
+    private fun openRowInInk(name: String) {
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val answers = bounds("mail-answers-${every[0].id}")
+        val read = bounds("mail-read-${every[0].id}")
+        val gold = marked(true)
+        // The box's Start is the page's one gold; nothing under the open row is.
+        if (gold.size > 1) fail("$name: ${gold.size} gold things with a row open, not just the box's Start")
+        gold.forEach { n ->
+            val b = n.boundsInRoot
+            if (b.overlaps(answers) || b.overlaps(read)) fail("$name: one of the open row's answers, More or Read the whole email is gold")
+        }
+        // Reply, Done, Task, ⋯ More and the read line are all marked, so an unmarked row can't pass.
+        val checked = marked(false).count { it.boundsInRoot.overlaps(answers) || it.boundsInRoot.overlaps(read) }
+        if (checked < 5) fail("$name: only $checked of the open row's answers checked for gold")
+    }
+
     private fun onScreen(text: String) = ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains(os.meka.core.domain.DateGlue.plain(text)) }
     private val mailRow = SemanticsMatcher("a thin mail row") { n ->
         n.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("$NEEDS_YOU_MAIL_ROW_TAG-") == true
@@ -252,6 +272,7 @@ class NeedsYouMailBoxScreensTest {
         if (!onScreen("More")) fail("$name: More is missing under a tapped row")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-box-$name-open"))
         noDeadSpace(name)
+        openRowInInk(name)
         // Reply · Done · Task · More under the open row, each a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, "mail-box-$name-open", everyTap = true)
         compose.onAllNodes(hasContentDescription("archive ${subjects[0]}", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)

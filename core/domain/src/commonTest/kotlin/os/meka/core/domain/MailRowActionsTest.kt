@@ -101,4 +101,21 @@ class MailRowActionsTest {
         assertEquals(FieldValue.Text("example.com"), f[MailItemFields.NOTE])
         assertFalse(MailItemFields.NOTE in MailNeedsRules.serverFields("Personal", "Me", "me@example.com", "x", "", now, 1))
     }
+
+    /** Found and fixing, week 9, A15 (g01 2, g02 2): an opened row's answers, ⋯ More and the read line are never gold. */
+    @Test
+    fun anOpenedRowsAnswersAreInkNotGold() {
+        val plain = MailRowActionRules.actions(row(item(unsub = true)))
+        (plain.shown + plain.more).forEach { a ->
+            val want = if (a == MailRowAction.BIN || a == MailRowAction.TRASH) MailAnswerInk.CRITICAL else MailAnswerInk.STRONG
+            assertEquals(want, MailRowActionRules.ink(a), "$a")
+        }
+        assertEquals(MailAnswerInk.CRITICAL, MailRowActionRules.ink(MailRowAction.BIN))
+        assertEquals(MailAnswerInk.CRITICAL, MailRowActionRules.ink(MailRowAction.TRASH))
+        assertEquals(0, MailRowActionRules.goldOnOpenRow(plain.shown, more = true, readLine = true))
+        assertTrue(MailRowActionRules.MORE_IS_QUIET && MailRowActionRules.READ_WHOLE_IS_QUIET)
+        assertFalse(MailRowActionRules.ANSWER_IS_GOLD)
+        // Every answer the scam row offers too (Not a scam, Done, Reply, Snooze, Unsubscribe) is ink or critical.
+        MailRowAction.entries.forEach { assertTrue(MailRowActionRules.ink(it) != MailAnswerInk.GOLD, "$it") }
+    }
 }

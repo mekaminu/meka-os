@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
@@ -542,8 +543,9 @@ internal fun MailNeedsRowView(
                 }
             }
         }
-        // Junk fix slice 3: every answer wears the accent (Bin & block the critical colour); Reply · Done · Task show and the
-        // rest unfold under ⋯ More (expand spring; reduced motion: cross-fade). They wrap on the narrow cover screen.
+        // Junk fix slice 3: Reply · Done · Task show and the rest unfold under ⋯ More (expand spring; reduced motion:
+        // cross-fade). They wrap on the narrow cover screen. Week 9 A15: the answers are in the strong ink (Bin & block the
+        // critical colour), ⋯ More in the secondary grey; Needs you's one gold is a group's lead, never a row's answer.
         val actions = MailRowActionRules.actions(
             row, tidy = onAlwaysTidy != null, block = onBlock != null, unsubscribe = onUnsubscribe != null, toDay = onToDay != null,
             notScam = onNotScam != null, trash = onTrash != null,
@@ -600,24 +602,30 @@ internal fun MailNeedsRowView(
             actions.shown.filter(::offered).forEach { a ->
                 MailCardPill(
                     pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a),
-                    enabled = !(a == MailRowAction.SUGGEST && suggesting), fill = pillFill, onClick = { perform(a) },
+                    enabled = !(a == MailRowAction.SUGGEST && suggesting), fill = pillFill,
+                    strong = MailRowActionRules.ink(a) == os.meka.core.domain.MailAnswerInk.STRONG, markGold = true, onClick = { perform(a) },
                 )
             }
             if (actions.more.isNotEmpty()) {
                 MailCardPill(
                     if (more) MailRowActionRules.FEWER else MailRowActionRules.MORE, spoken = MailRowActionRules.moreSpoken(more, row),
-                    fill = pillFill, onClick = { haptics.tick(); more = !more },
+                    quiet = MailRowActionRules.MORE_IS_QUIET, fill = pillFill, markGold = true, onClick = { haptics.tick(); more = !more },
                 )
             }
             if (more) actions.more.forEach { a ->
-                MailCardPill(pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a), fill = pillFill, onClick = { perform(a) })
+                MailCardPill(
+                    pillLabel(a), spoken = MailRowActionRules.spoken(a, row), critical = MailRowActionRules.critical(a), fill = pillFill,
+                    strong = MailRowActionRules.ink(a) == os.meka.core.domain.MailAnswerInk.STRONG, markGold = true, onClick = { perform(a) },
+                )
             }
         }
         // Slice 2b: under a thin row, the whole email opens from its own line (a full 48 dp tap) under the answers.
         if (!head && onRead != null) {
             Text(
-                "${MailReaderRules.READ_WHOLE} ›", style = MekaType.itemMeta, color = Meka.colors.accent,
+                "${MailReaderRules.READ_WHOLE} ›", style = MekaType.itemMeta,
+                color = if (MailRowActionRules.READ_WHOLE_IS_QUIET) Meka.colors.textSecondary else Meka.colors.accent,
                 modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.s))
+                    .semantics { litGold = !MailRowActionRules.READ_WHOLE_IS_QUIET }
                     .clickable(role = Role.Button) { haptics.light(); reading = true }
                     .wrapContentHeight(Alignment.CenterVertically).testTag("mail-read-${row.id}"),
             )
@@ -719,16 +727,20 @@ internal fun MailNeedsPill(
     touch: Boolean = false,
     /** Walk-through 2026-12-06 A15: the strong ink instead of gold (a renewal's Add, which is never Needs you's lead). */
     strong: Boolean = false,
+    /** Week 9 A15: carries a gold mark (LitGold) for the screen tests' gold count (an opened row's answers). */
+    markGold: Boolean = false,
     onClick: () -> Unit,
 ) {
     val color = when { !enabled -> Meka.colors.textTertiary; critical -> Meka.colors.critical; quiet -> Meka.colors.textSecondary; strong -> Meka.colors.textPrimary; else -> Meka.colors.accent }
+    // Week 9 A15: marked for the screen tests' one-gold check.
+    val gold = enabled && !critical && !quiet && !strong
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
         label, style = MekaType.itemMeta, color = color,
         modifier = if (touch) {
             Modifier.clip(shape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = spoken }
+                .semantics { contentDescription = spoken; if (markGold) litGold = gold }
                 .minTouch()
                 .clip(shape).background(fill ?: Meka.colors.surface)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
@@ -736,7 +748,7 @@ internal fun MailNeedsPill(
             Modifier.clip(shape)
                 .background(fill ?: Meka.colors.surface)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = spoken }
+                .semantics { contentDescription = spoken; if (markGold) litGold = gold }
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
         },
     )
@@ -751,8 +763,9 @@ internal fun MailCardPill(
     label: String, spoken: String, quiet: Boolean = false, enabled: Boolean = true, critical: Boolean = false,
     fill: androidx.compose.ui.graphics.Color? = null,
     strong: Boolean = false,
+    markGold: Boolean = false,
     onClick: () -> Unit,
-) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, fill = fill, touch = true, strong = strong, onClick = onClick)
+) = MailNeedsPill(label, spoken = spoken, quiet = quiet, enabled = enabled, critical = critical, fill = fill, touch = true, strong = strong, markGold = markGold, onClick = onClick)
 
 /**
  * Inbox autopilot, slice 6b-3: "Time to chase" in Needs you — each Waiting for item made from an email whose chase day

@@ -361,6 +361,8 @@ struct MailNeedsRowView: View {
         let finding = a == MailRowAction.suggest && suggesting
         MailNeedsPill(label: finding ? MeetingRequestRules.shared.FINDING : MailRowActionRules.shared.label(a: a, row: row),
                       palette: palette, critical: MailRowActionRules.shared.critical(a: a),
+                      // Week 9 A15: the answers are in the strong ink; Needs you's one gold is a group's lead.
+                      strong: MailRowActionRules.shared.ink(a: a) == MailAnswerInk.strong,
                       spoken: MailRowActionRules.shared.spoken(a: a, row: row),
                       action: { perform(a) })
             .disabled(finding)
@@ -512,12 +514,13 @@ struct MailNeedsRowView: View {
                                 cancel: { replying = false })
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
-            // Junk fix slice 3: every answer wears the accent (Bin & block the critical colour); Reply · Done · Task show
-            // and the rest unfold under ⋯ More (expand spring; reduced motion: cross-fade).
+            // Junk fix slice 3: Reply · Done · Task show and the rest unfold under ⋯ More (expand spring; reduced motion:
+            // cross-fade). Week 9 A15: the answers in the strong ink (Bin & block critical), ⋯ More in the secondary grey.
             HStack(spacing: MekaSpace.xs) {
                 ForEach(rowActions.shown.filter { offered($0) }, id: \.self) { a in actionPill(a) }
                 if !rowActions.more.isEmpty {
                     MailNeedsPill(label: showMore ? MailRowActionRules.shared.FEWER : MailRowActionRules.shared.MORE, palette: palette,
+                                  quiet: MailRowActionRules.shared.MORE_IS_QUIET,
                                   spoken: MailRowActionRules.shared.moreSpoken(open: showMore, row: row),
                                   action: { MekaHaptics.tick(); showMore.toggle() })
                 }
@@ -570,7 +573,8 @@ extension MailNeedsRowView {
     /// Slice 4b: under a thin row, the whole email opens from its own line (a full-height click), under the answers.
     fileprivate var readWholeLine: some View {
         Button { MekaHaptics.light(); reading = true } label: {
-            Text("\(MailReaderRules.shared.READ_WHOLE) ›").font(MekaType.itemMeta).foregroundStyle(palette.accent)
+            Text("\(MailReaderRules.shared.READ_WHOLE) ›").font(MekaType.itemMeta)
+                .foregroundStyle(MailRowActionRules.shared.READ_WHOLE_IS_QUIET ? palette.textSecondary : palette.accent)
                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .contentShape(Rectangle())
         }

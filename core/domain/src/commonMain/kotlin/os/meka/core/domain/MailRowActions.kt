@@ -184,9 +184,29 @@ object MailRowActionRules {
             MailRowAction.DONE,
         )
 
-    /** Junk it & block and Move to Trash keep the critical colour (as on a tidied email); every other answer wears the accent. */
+    /** Junk it & block and Move to Trash keep the critical colour (as on a tidied email); every other answer is in ink ([ANSWER_IS_GOLD]). */
     fun critical(a: MailRowAction): Boolean = a == MailRowAction.BIN || a == MailRowAction.TRASH
+
+    /**
+     * Found and fixing, week 9, A15 (g01 2, g02 2): an opened mail row (and the scam row) wore about ten gold things:
+     * Reply, Done, Task, ⋯ More and "Read the whole email ›" beside the box's gold Start. Needs you's one gold is a
+     * group's lead ([NeedsYouPageGold]); a row's answers are never a lead, so they are in the strong ink on their pills,
+     * ⋯ More / Fewer and the read line in the secondary grey, Junk it & block and Move to Trash keep the critical colour.
+     */
+    const val ANSWER_IS_GOLD = false
+    const val MORE_IS_QUIET = true
+    const val READ_WHOLE_IS_QUIET = true
+
+    /** How [a] is inked under an opened row: critical, else the strong ink (never gold). */
+    fun ink(a: MailRowAction): MailAnswerInk = if (critical(a)) MailAnswerInk.CRITICAL else if (ANSWER_IS_GOLD) MailAnswerInk.GOLD else MailAnswerInk.STRONG
+
+    /** How many gold things an opened row draws among its [shown] answers, ⋯ More and the read line: none. */
+    fun goldOnOpenRow(shown: List<MailRowAction>, more: Boolean, readLine: Boolean): Int =
+        shown.count { ink(it) == MailAnswerInk.GOLD } + (if (more && !MORE_IS_QUIET) 1 else 0) + (if (readLine && !READ_WHOLE_IS_QUIET) 1 else 0)
 
     fun moreSpoken(open: Boolean, row: MailNeedsRow): String =
         if (open) "Fewer answers for ${row.from}" else "More answers for ${row.from}: waiting for, snooze, unsubscribe, always tidy, block"
 }
+
+/** The ink of an answer under an opened mail row ([MailRowActionRules.ink]). */
+enum class MailAnswerInk { GOLD, STRONG, CRITICAL }
