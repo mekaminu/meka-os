@@ -1059,8 +1059,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         let page = NotificationsPageRules.shared
         let info = page.info(settings: nil, mac: true)
         XCTAssertTrue(info.contains("so quiet in between is normal"))
-        XCTAssertTrue(info.contains(NotifyRules.shared.quietNote(digestsOn: true)))
+        XCTAssertTrue(info.contains(page.quietHeld(digestsOn: true)))
         XCTAssertTrue(info.contains(page.DIGEST_IS))
+        // Week 9, A12 (g14 10): a few lines, not twelve.
+        XCTAssertLessThanOrEqual(LifePageRules.shared.words(text: info), LifePageRules.shared.INFO_MAX_WORDS)
         XCTAssertTrue(page.ALLOW_IS_GOLD)
         XCTAssertFalse(page.TEST_IS_GOLD)
         // Week 9, A11 (g14 3): why nothing reaches this Mac is one card's line, in ink, over Turn on.

@@ -121,6 +121,8 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         LifePageHeader(
             NotificationsPageRules.TITLE, NotificationsPageRules.info(settings, mac = false), infoOpen,
             titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NOTIFICATIONS)).appear(rememberAppearance(0)),
+            // Week 9, A12 (g14 10): the open help keeps 16 dp over the lines under it, not the page's 8.
+            infoBelow = NotificationsPageRules.HELP_EXTRA_DP.dp,
             onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
         )
         Column(Modifier.appear(rememberAppearance(0))) {

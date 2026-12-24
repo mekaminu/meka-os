@@ -79,7 +79,7 @@ class NotificationsScreensTest {
     private companion object {
         const val SETTLE_MS = 3_000L
         /** Words only the title's ⓘ says ([NotificationsPageRules.info]). */
-        const val HELP_WORDS = "A digest is one quiet round-up"
+        const val HELP_WORDS = "On a kind's row"
     }
 
     private enum class Fill { EMPTY, ONE, MANY }
@@ -197,7 +197,7 @@ class NotificationsScreensTest {
         val lines = listOfNotNull(NotifyQuietChoiceRules.pageLine(p), p.digestLine)
         lines.forEach { if (!onScreen(it)) fail("$name: \"$it\" isn't on screen") }
         // Week 8, A15 ("three versions of the same rule"): the rule is said once, behind the ⓘ.
-        listOf(p.explainLine, NotificationsPageRules.DIGEST_IS, NotificationsPageRules.kinds(s.digestsOn), NotificationsPageRules.SAFETY, HELP_WORDS)
+        listOf(p.explainLine, NotificationsPageRules.DIGEST_IS, NotificationsPageRules.kinds(s.digestsOn), HELP_WORDS)
             .forEach { if (onScreen(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
         ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(if (allowed) "Send a test" else "Allow notifications"))
         assertGold(name, allowed)

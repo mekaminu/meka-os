@@ -50,22 +50,38 @@ object NotificationsPageRules {
     }
 
     /** What a digest is; its sheet says only when it comes. */
-    const val DIGEST_IS = "A digest is one quiet round-up of what's due: renewals, things to chase, decisions to review and overdue tasks."
-    const val SAFETY = "Nothing here sends anything for you."
+    const val DIGEST_IS = "A digest rounds up renewals, chases, decisions and overdue tasks."
+
+    /**
+     * What quiet hours hold back, said only by the Mac's ⓘ (its choices are menus with no sheet); the Fold's quiet hours
+     * sheet says [NotifyRules.quietNote] in full. Short (week 9 A12): the rule's line already says what still comes.
+     */
+    fun quietHeld(digestsOn: Boolean): String =
+        if (digestsOn) "Quiet hours hold heads-ups for the next digest." else "Quiet hours hold heads-ups until they end."
 
     /** What a kind of notice can be turned down to; with both digests off a Digest kind has no round-up to wait for. */
     fun kinds(digestsOn: Boolean): String =
-        "Any kind of notice can be turned down on its row: Heads-up comes at the time, " +
+        "On a kind's row, " +
             (if (digestsOn) "Digest waits for the round-up" else "Digest stays in the app while both digests are off") +
-            ", and App only is never a notification."
+            " and App only never notifies."
 
-    /** The title's ⓘ; [settings] null (not read yet) reads as the defaults. */
+    /**
+     * The title's ⓘ; [settings] null (not read yet) reads as the defaults. A few lines (week 9 A12, g14 10: it ran to 12):
+     * two short paragraphs, when things come, then what a digest is and what a kind's row can do, within
+     * [LifePageRules.INFO_MAX_WORDS] for every setting on both apps.
+     */
     fun info(settings: NotificationSettings?, mac: Boolean): String {
         val s = settings ?: NotificationSettings()
-        return listOfNotNull(
-            Governor.explainLine(s),
-            NotifyRules.quietNote(s.digestsOn).takeIf { mac && s.quiet.enabled },
-            DIGEST_IS, kinds(s.digestsOn), SAFETY,
-        ).joinToString(" ")
+        return listOf(
+            listOfNotNull(Governor.explainLine(s), quietHeld(s.digestsOn).takeIf { mac && s.quiet.enabled }).joinToString(" "),
+            listOfNotNull(DIGEST_IS.takeIf { s.digestsOn }, kinds(s.digestsOn)).joinToString(" "),
+        ).joinToString(LifePageRules.PARAGRAPH)
     }
+
+    /**
+     * The room the open help keeps under itself on the Fold, in dp, so it sits 16 dp over the quiet and digest lines
+     * (week 9 A12, g14 10: the help sat flush on the next line, 8 dp, the page's own gap); it folds away with the help.
+     * The Mac's stack already keeps 16.
+     */
+    const val HELP_EXTRA_DP = 8
 }

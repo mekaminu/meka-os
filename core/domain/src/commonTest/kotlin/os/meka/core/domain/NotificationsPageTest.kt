@@ -16,7 +16,7 @@ class NotificationsPageTest {
     fun theInfoSaysTheRuleOnceAndTrueToTheSettings() {
         val fold = NotificationsPageRules.info(set, mac = false)
         assertTrue(fold.startsWith(Governor.explainLine(set)), fold)
-        listOf("so quiet in between is normal", "one quiet round-up", "Heads-up comes at the time", "Digest waits for the round-up", "App only is never a notification", "sends anything for you")
+        listOf("so quiet in between is normal", "rounds up renewals", "Digest waits for the round-up", "App only never notifies")
             .forEach { assertTrue(it in fold, it) }
         assertEquals(fold, NotificationsPageRules.info(null, mac = false)) // not read yet: the defaults
         val all = listOf(set, noDigests, noQuiet, noQuiet.copy(digestMinutes = emptyList()))
@@ -34,9 +34,10 @@ class NotificationsPageTest {
 
     @Test
     fun theMacsInfoSaysWhatQuietHoursHoldBack() {
-        val held = NotifyRules.quietNote(digestsOn = true)
+        val held = NotificationsPageRules.quietHeld(digestsOn = true)
         assertTrue(held in NotificationsPageRules.info(set, mac = true))
         assertFalse(held in NotificationsPageRules.info(set, mac = false)) // the Fold's sheet says it
+        assertTrue(NotificationsPageRules.quietHeld(digestsOn = false) in NotificationsPageRules.info(noDigests, mac = true))
         assertFalse("quiet hours" in NotificationsPageRules.info(noQuiet, mac = true))
     }
 
@@ -76,5 +77,20 @@ class NotificationsPageTest {
             assertFalse("Allow" in line, line)
             assertFalse("Off" in line, line)
         }
+    }
+
+    /** Week 9, A12 (g14 10): the ⓘ ran to 12 lines; it is two short paragraphs within the help's limit, every setting. */
+    @Test
+    fun theInfoIsAFewLinesForEverySetting() {
+        val three = set.copy(digestMinutes = listOf(8 * 60, 12 * 60 + 30, 18 * 60))
+        val all = listOf(set, three, noDigests, noQuiet, noQuiet.copy(digestMinutes = emptyList()))
+        all.forEach { s ->
+            listOf(true, false).forEach { mac ->
+                val info = NotificationsPageRules.info(s, mac)
+                assertTrue(LifePageRules.words(info) <= LifePageRules.INFO_MAX_WORDS, "${LifePageRules.words(info)}: $info")
+                assertEquals(2, info.split(LifePageRules.PARAGRAPH).size, info)
+            }
+        }
+        assertEquals(16, NotificationsPageRules.HELP_EXTRA_DP + 8)
     }
 }
