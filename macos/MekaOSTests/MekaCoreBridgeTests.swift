@@ -4032,6 +4032,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         let other = sheet?.choices.first(where: { !$0.lit })?.name ?? ""
         XCTAssertTrue(choices.changes(name: other))
         XCTAssertFalse(choices.opens(row: AutonomyRules.shared.LOCKED[0]))
+        // Found and fixing week 9, A14 (g17 5): a kind still earning its yeses gets a menu too (Ask first · Keep asking).
+        let counting = AutonomyRules.shared.trustRow(k: TrustKind.addTask, s: TrustState(streak: 2, trusted: false, declined: false), paused: false)
+        XCTAssertTrue(choices.opens(row: counting))
+        XCTAssertEqual(choices.sheet(row: counting, paused: false)?.choices.map { $0.label }, [AutonomyRules.shared.ASK_FIRST, AutonomyChoiceRules.shared.KEEP_ASKING])
     }
 
     func testNewsChoicesReachSwift() {

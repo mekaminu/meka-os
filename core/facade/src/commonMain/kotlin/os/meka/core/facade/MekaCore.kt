@@ -7816,8 +7816,8 @@ class MekaCore(
 
     /**
      * A row's action on the page: a trusted kind goes back to asking first ("Ask first"), a "keep asking" may be
-     * offered again ("Let MEKA offer again"). Either way trust is earned again from nothing. Returns the line, or null
-     * when the row offers nothing.
+     * offered again ("Let MEKA offer again"). Either way trust is earned again from nothing. A kind still earning its
+     * yeses turns down the offer for it ("Keep asking", A14). Returns the line, or null when the row offers nothing.
      */
     suspend fun resetTrust(kindKey: String): String? = onCore {
         // Inbox autopilot (slice 3b-2): its row's Turn off / Turn on switches it.
@@ -7855,6 +7855,14 @@ class MekaCore(
             return@onCore os.meka.core.domain.DirectAddRules.switchedLine(askFirst)
         }
         val kind = os.meka.core.domain.TrustKind.of(kindKey) ?: return@onCore null
+        // Found and fixing week 9, A14 (g17 5): a kind still earning its yeses opens too; its other choice is Keep
+        // asking, the same answer as No to the offer (it only ever lowers what Navilife may do).
+        val now = trust.state(kind)
+        if (!now.trusted && !now.declined) {
+            trust.answer(kind, yes = false)
+            refresh()
+            return@onCore os.meka.core.domain.AutonomyRules.keptAskingLine(kind)
+        }
         val before = trust.reset(kind) ?: return@onCore null
         os.meka.core.domain.AutonomyRules.resetLine(kind, before)
     }

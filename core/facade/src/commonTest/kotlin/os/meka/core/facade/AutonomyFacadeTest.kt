@@ -100,13 +100,22 @@ class AutonomyFacadeTest {
 
         assertEquals("Navilife will ask before it adds tasks again.", c.resetTrust("add_task"))
         assertEquals("Asks first · offers after 5 yeses in a row", c.row("add_task").line)
-        assertNull(c.row("add_task").action)
-        assertNull(c.resetTrust("add_task"))
+        // A14 (g17 5): a kind still earning its yeses opens too; its other choice is Keep asking.
+        assertEquals(AutonomyRules.KEEP_ASKING, c.row("add_task").action)
         assertEquals("Navilife may offer again after 5 yeses in a row.", c.resetTrust("shopping"))
-        assertNull(c.row("shopping").action)
+        assertEquals(AutonomyRules.KEEP_ASKING, c.row("shopping").action)
         assertNull(c.resetTrust("nonsense"))
         // Add what you ask for, Inbox autopilot and the school's dates are still lit (on by default).
         assertEquals(AutonomyRules.onItsOwnLine(3), c.autonomyView.value.summary)
+
+        // Keep asking on a counting row: the same as No to the offer, so it lowers and never raises; Let Navilife offer
+        // again then takes it back to counting.
+        assertEquals("Navilife will keep asking before it adds tasks.", c.resetTrust("add_task"))
+        assertEquals(AutonomyRules.DECLINED_LINE, c.row("add_task").line)
+        assertEquals(AutonomyRules.OFFER_AGAIN, c.row("add_task").action)
+        assertFalse(c.row("add_task").onItsOwn)
+        assertEquals("Navilife may offer again after 5 yeses in a row.", c.resetTrust("add_task"))
+        assertEquals(AutonomyRules.KEEP_ASKING, c.row("add_task").action)
 
         addTask("Milk")
         val answer = assertIs<AskOutcome.Answered>(c.askMeka("milk?")).answer

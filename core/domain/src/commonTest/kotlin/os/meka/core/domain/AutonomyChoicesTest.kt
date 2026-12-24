@@ -44,10 +44,20 @@ class AutonomyChoicesTest {
     }
 
     @Test
-    fun aKindStillCountingYesesOpensNothingAndLockedRowsNeither() {
+    fun aKindStillCountingYesesOpensAskFirstOrKeepAskingAndLockedRowsOpenNothing() {
+        // Found and fixing week 9, A14 (g17 5): a counting row was a card with no › that opened nothing.
         val counting = AutonomyRules.trustRow(TrustKind.ADD_TASK, TrustState(streak = 2), paused = false)
-        assertFalse(rules.opens(counting))
-        assertNull(rules.sheet(counting, paused = false))
+        assertTrue(rules.opens(counting))
+        val c = rules.sheet(counting, paused = false)!!
+        assertEquals(listOf(AutonomyRules.ASK_FIRST, AutonomyChoiceRules.KEEP_ASKING), c.choices.map { it.label })
+        assertEquals(listOf(AutonomyRules.ASK_FIRST), c.lit())
+        assertEquals(AutonomyChoiceRules.COUNTING_LINE, c.choices[0].line)
+        assertTrue(rules.changes(c.other().name))
+        assertTrue(rules.spoken(counting).endsWith(". Opens the choices"))
+        // Every row of the page that isn't locked opens, whatever its state.
+        val rows = AutonomyRules.sections(mapOf(TrustKind.ADD_SHOPPING to TrustState(trusted = true), TrustKind.ADD_WIN to TrustState(declined = true)), false)
+            .flatMap { it.rows }
+        assertTrue(rows.filterNot { it.locked }.all { rules.opens(it) && rules.sheet(it, false) != null })
         AutonomyRules.LOCKED.forEach { r ->
             assertFalse(rules.opens(r), r.title)
             assertNull(rules.sheet(r, paused = false), r.title)

@@ -461,6 +461,8 @@ class SpeakUpAutonomyScreensTest {
         if (compose.onAllNodes(hasContentDescription(AutonomyChoiceRules.pauseRow(v.paused).spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the kill switch isn't a row saying ${AutonomyChoiceRules.pauseRow(v.paused).value}")
         }
+        // Found and fixing week 9, A14 (g17 5): every row that isn't locked opens (a counting row had no › and opened nothing).
+        rows.filter { !it.locked && !AutonomyChoiceRules.opens(it) }.forEach { fail("$name: \"${it.title}\" opens nothing and isn't locked") }
         rows.filter { AutonomyChoiceRules.opens(it) }.forEach { r ->
             if (compose.onAllNodes(hasContentDescription(AutonomyChoiceRules.spoken(r)) and hasClickAction()).fetchSemanticsNodes().isEmpty()) {
                 fail("$name: \"${r.title}\" doesn't open its choices")
@@ -525,6 +527,14 @@ class SpeakUpAutonomyScreensTest {
         choose(AutonomyChoiceRules.spoken(addTask), AutonomyRules.ASK_FIRST)
         until { core.autonomyView.value.summary == AutonomyRules.onItsOwnLine(3) }
         if (core.autonomyView.value.summary != AutonomyRules.onItsOwnLine(3)) fail("$name: Ask first left a kind trusted (${core.autonomyView.value.summary})")
+
+        // A14 (g17 5): back to counting, Add a task's row still opens; Keep asking turns down the offer for it.
+        val counting = core.autonomyView.value.sections.flatMap { it.rows }.first { it.key == TrustKind.ADD_TASK.key }
+        if (counting.action != AutonomyRules.KEEP_ASKING) fail("$name: a counting row offers ${counting.action}")
+        choose(AutonomyChoiceRules.spoken(counting), AutonomyChoiceRules.KEEP_ASKING)
+        fun addTaskLine() = core.autonomyView.value.sections.flatMap { it.rows }.first { it.key == TrustKind.ADD_TASK.key }.line
+        until { addTaskLine() == AutonomyRules.DECLINED_LINE }
+        if (addTaskLine() != AutonomyRules.DECLINED_LINE) fail("$name: Keep asking left \"${addTaskLine()}\"")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun speakCoverEmpty() { speak("cover-dark-empty", Fill.EMPTY) }

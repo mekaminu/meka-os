@@ -26,7 +26,8 @@ class AutonomyTest {
         assertTrue(trusted.onItsOwn)
         assertFalse(AutonomyRules.trustRow(TrustKind.ADD_TASK, TrustRules.answered(yes = true), paused = true).onItsOwn)
         assertEquals(AutonomyRules.OFFER_AGAIN, AutonomyRules.trustRow(TrustKind.ADD_WIN, TrustRules.answered(yes = false), false).action)
-        assertNull(AutonomyRules.trustRow(TrustKind.ADD_WIN, TrustState(streak = 4), false).action)
+        // A14 (g17 5): still earning, it opens too, offering Keep asking.
+        assertEquals(AutonomyRules.KEEP_ASKING, AutonomyRules.trustRow(TrustKind.ADD_WIN, TrustState(streak = 4), false).action)
     }
 
     @Test

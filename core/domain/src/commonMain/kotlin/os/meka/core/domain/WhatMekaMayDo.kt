@@ -37,7 +37,7 @@ data class AutonomyRow(
     val line: String,
     /** True when no setting can change it (ADR-006's hard rules); the apps show a lock. */
     val locked: Boolean,
-    /** "Ask first" · "Let MEKA offer again", or null. */
+    /** "Ask first" · "Let Navilife offer again" · "Keep asking" (still earning), or null when locked. */
     val action: String?,
     /** True when MEKA does this on its own right now (the row's mark is lit). */
     val onItsOwn: Boolean,
@@ -73,6 +73,11 @@ object AutonomyRules {
     const val RESUME = "Resume"
     const val ASK_FIRST = "Ask first"
     const val OFFER_AGAIN = "Let Navilife offer again"
+    /**
+     * Found and fixing week 9, A14 (g17 5): a kind still earning its yeses had no action, so its card opened nothing
+     * and had no ›, beside rows that open. It now opens too: Ask first (in force) or Keep asking (never offer).
+     */
+    const val KEEP_ASKING = TrustRules.NO
 
     const val PAUSE_TITLE = "Pause everything Navilife does on its own"
     const val PAUSE_LINE = "Everything waits for your tap until you resume. What you've trusted Navilife with is kept."
@@ -118,7 +123,7 @@ object AutonomyRules {
         action = when {
             s.trusted -> ASK_FIRST
             s.declined -> OFFER_AGAIN
-            else -> null
+            else -> KEEP_ASKING
         },
         onItsOwn = s.trusted && !paused,
     )
@@ -318,6 +323,9 @@ object AutonomyRules {
         before.declined -> "Navilife may offer again after ${TrustRules.STREAK} yeses in a row."
         else -> null
     }
+
+    /** What choosing Keep asking on a kind still earning its yeses says (A14, g17 5). */
+    fun keptAskingLine(k: TrustKind): String = TrustRules.answerLine(k, yes = false)
 }
 
 /** The kill switch on a replica: one synced setting, so a pause on either device holds on both. */

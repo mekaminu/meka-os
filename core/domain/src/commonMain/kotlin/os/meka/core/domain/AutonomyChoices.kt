@@ -25,6 +25,8 @@ object AutonomyChoiceRules {
     const val DOES_IT_LINE = "Navilife does it on its own, each with Undo; undoing one puts it back to asking"
     const val ASK_FIRST_LINE = "Back to a card you tap · Navilife offers again after ${TrustRules.STREAK} yeses in a row"
     const val KEEP_ASKING_LINE = "A card you tap each time · Navilife won't offer to do it on its own"
+    /** A kind still earning its yeses (A14, g17 5): what Ask first, in force, means. */
+    const val COUNTING_LINE = "A card you tap · Navilife offers to do it on its own after ${TrustRules.STREAK} yeses in a row"
     const val OFFER_AGAIN_LINE = "Still a card you tap · Navilife offers after ${TrustRules.STREAK} yeses in a row"
     const val DIRECT_OFF_LINE = "A card you tap for each add you ask for"
 
@@ -50,7 +52,7 @@ object AutonomyChoiceRules {
 
     // ---- A row's two choices ----
 
-    /** True when [row] opens a sheet (it can be changed); locked rows and counting rows open nothing. */
+    /** True when [row] opens a sheet (it can be changed); only locked rows open nothing (A14: counting rows open too). */
     fun opens(row: AutonomyRow): Boolean = !row.locked && row.action != null
 
     /** What a row says it does to a screen reader, with that it opens its choices when it does. */
@@ -88,6 +90,10 @@ object AutonomyChoiceRules {
                 AutonomyRules.OFFER_AGAIN -> listOf(
                     choice(CHANGE, AutonomyRules.OFFER_AGAIN, OFFER_AGAIN_LINE, false),
                     choice(KEEP, KEEP_ASKING, KEEP_ASKING_LINE, true),
+                )
+                AutonomyRules.KEEP_ASKING -> listOf(
+                    choice(KEEP, AutonomyRules.ASK_FIRST, COUNTING_LINE, true),
+                    choice(CHANGE, KEEP_ASKING, KEEP_ASKING_LINE, false),
                 )
                 else -> return null
             }
