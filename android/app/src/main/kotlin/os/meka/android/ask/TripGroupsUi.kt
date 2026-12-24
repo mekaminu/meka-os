@@ -105,8 +105,12 @@ internal fun TripPill(
     // Week 8, A15: false on a sheet with its own gold button (a payment's): the chosen pill is the raised fill ringed in the
     // strong ink, the others clear in the hairline, as MoneyChip's, and the pill says so for the checks.
     gold: Boolean = true,
+    // Walk-through 2026-12-20 A14 (g08 10): a pill that throws something away (a lesson's Delete) says so in the critical
+    // red word, never gold, even while its ask is open (`TextActionShape.isDestructive`).
+    danger: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (danger) return DangerTripPill(label, on, tag, description, onClick)
     val reduced = Meka.reducedMotion
     val pill = RoundedCornerShape(MekaRadius.pill)
     val bg by animateColorAsState(
@@ -119,6 +123,23 @@ internal fun TripPill(
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.clip(pill).background(bg)
             .then(if (gold) Modifier else Modifier.border(1.dp, ring, pill).semantics { litGold = false })
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description; if (on) stateDescription = "Selected" }
+            .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+            .let { if (tag != null) it.testTag(tag) else it },
+    )
+}
+
+/** [TripPill]'s destructive kind: the raised fill, the word in the critical red, ringed in it while its ask is open. */
+@Composable
+private fun DangerTripPill(label: String, on: Boolean, tag: String?, description: String, onClick: () -> Unit) {
+    val reduced = Meka.reducedMotion
+    val pill = RoundedCornerShape(MekaRadius.pill)
+    val ring by animateColorAsState(if (on) Meka.colors.critical else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "danger-pill-ring")
+    Text(
+        label, style = MekaType.caption, color = Meka.colors.critical, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.clip(pill).background(Meka.colors.surfaceRaised).border(1.dp, ring, pill)
+            .semantics { litGold = false; destructive = true }
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description; if (on) stateDescription = "Selected" }
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)

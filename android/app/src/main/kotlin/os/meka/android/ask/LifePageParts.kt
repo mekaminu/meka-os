@@ -284,6 +284,10 @@ internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.goldAction 
 internal val LitGoldKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("LitGold")
 internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.litGold by LitGoldKey
 
+/** Walk-through 2026-12-20 A14 (g08 10, g15 11): a button drawn in the critical red because it throws something away. */
+internal val DestructiveKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("Destructive")
+internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.destructive by DestructiveKey
+
 /** + Add's tag while it is the gold action, and while it has stepped back for an empty card's button. */
 internal const val LIFE_ADD_GOLD_TAG = "life-add-gold"
 internal const val LIFE_ADD_QUIET_TAG = "life-add-quiet"

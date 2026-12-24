@@ -1050,7 +1050,7 @@ struct StudySheet: View {
             }
             Button("\(StudyRules.shared.RENAME)…") { renameText = name; renameId = nil; renameModule = name }
             Divider()
-            Button("\(StudyRules.shared.DELETE_MODULE)…") {
+            Button("\(StudyRules.shared.DELETE_MODULE)…", role: .destructive) {
                 asking = StudyAsk(kind: .module, key: name, question: StudyRules.shared.confirmDeleteModule(name: name, n: Int32(n)))
             }
         }
@@ -1216,7 +1216,7 @@ struct StudySheet: View {
                 Task { if !(await model.tickStudyLesson(id, done: !done)) { pending[id] = nil } }
             }
             Divider()
-            Button("\(StudyRules.shared.DELETE)…") {
+            Button("\(StudyRules.shared.DELETE)…", role: .destructive) {
                 asking = StudyAsk(kind: .lesson, key: id, question: StudyRules.shared.confirmDelete(title: title))
             }
         }

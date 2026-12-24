@@ -271,6 +271,11 @@ class VoiceScreensTest {
         s.serverSpeed?.let { sv -> ScreenShots.assertInCard(compose, name, VOICE_SERVER_CARD_TAG, listOfNotNull(sv.title, sv.empty) + sv.lines) }
         assertOneGold(name)
         if (s.remembers == true && s.memoryRows.isNotEmpty()) (s.memoryRows + CompanionMemoryRules.FORGET_ALL).forEach { inside(VOICE_NOTES_CARD_TAG, it) }
+        // Walk-through 2026-12-20 A14 (g15 11): Forget all throws the notes away, so it is drawn in the critical red.
+        if (s.remembers == true && s.memoryRows.isNotEmpty()) {
+            val forget = compose.onNodeWithTag(os.meka.android.ask.VOICE_FORGET_ALL_TAG, useUnmergedTree = true).fetchSemanticsNode()
+            if (forget.config.getOrElse(os.meka.android.ask.DestructiveKey) { false } != true) fail("$name: Forget all isn't drawn as destructive")
+        }
         rows.forEach { r -> if (ScreenShots.texts(compose).any { DateGlue.plain(it) == r.title.uppercase() }) fail("$name: \"${r.title.uppercase()}\" heads the row that names it") }
         ScreenShots.assertEachOneLine(compose, name, rows.map { it.value } + listOf("▶  Sample"))
         assertSamplePills(name)

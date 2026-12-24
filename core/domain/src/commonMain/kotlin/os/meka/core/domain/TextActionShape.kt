@@ -41,4 +41,19 @@ object TextActionShape {
 
     /** Whether a pill answer is ever gold: never; the lead beside it is. */
     const val PILL_IS_GOLD = false
+
+    /**
+     * Walk-through 2026-12-20 A14 (g08 10, g15 11): a Study lesson's Delete (and a module's Delete module) sat beside
+     * Mark done in the same ink and fill, so nothing said it removes the lesson, and What Obi remembers' Forget all was a
+     * quiet pill in the strong ink. A button that throws something away now says so in the critical red (its word, never a
+     * red fill), at the same size as its neighbours, inside the whole 48 dp tap; it still asks first or offers Undo. On the
+     * Mac the same words are destructive (red) in their menus.
+     */
+    const val DESTRUCTIVE_IS_RED = true
+
+    /** Whether [label] throws something away, so it is drawn in the critical red. */
+    fun isDestructive(label: String): Boolean = DESTRUCTIVE_IS_RED && when (label) {
+        StudyRules.DELETE, StudyRules.DELETE_MODULE, CompanionMemoryRules.FORGET_ALL -> true
+        else -> false
+    }
 }

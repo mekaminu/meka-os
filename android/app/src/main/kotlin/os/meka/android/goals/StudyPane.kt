@@ -1394,7 +1394,8 @@ private fun LessonSheet(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             TripPill(if (done) StudyRules.MARK_UNDONE else StudyRules.MARK_DONE, tag = "study-lesson-mark") { onTick(!done) }
-            TripPill(StudyRules.DELETE, on = confirming, tag = "study-lesson-delete", description = "Delete ${row.title}") { confirming = !confirming }
+            TripPill(StudyRules.DELETE, on = confirming, tag = "study-lesson-delete", description = "Delete ${row.title}",
+                danger = os.meka.core.domain.TextActionShape.isDestructive(StudyRules.DELETE)) { confirming = !confirming }
             Spacer(Modifier.weight(1f))
             SmallPill(StudyRules.DONE, studyInk(StudyPageGold.LINK_IS_GOLD), StudyRules.DONE,
                 Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-lesson-done"), compact = true, onClick = onDone)
@@ -1428,7 +1429,8 @@ private fun ModuleMenu(m: StudyModule, modifier: Modifier, onRename: (String, (S
     ) {
         NotifyChoiceRowView(StudyLessonChoiceRules.nameRow(m.name), Modifier.testTag("study-module-name"), raised = true) { naming = true }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            TripPill(StudyRules.DELETE_MODULE, on = confirming, tag = "study-module-delete", description = "Delete ${m.name}") { confirming = !confirming }
+            TripPill(StudyRules.DELETE_MODULE, on = confirming, tag = "study-module-delete", description = "Delete ${m.name}",
+                danger = os.meka.core.domain.TextActionShape.isDestructive(StudyRules.DELETE_MODULE)) { confirming = !confirming }
             Spacer(Modifier.weight(1f))
             SmallPill(StudyRules.DONE, studyInk(StudyPageGold.LINK_IS_GOLD), StudyRules.DONE,
                 Modifier.goldMark(StudyPageGold.LINK_IS_GOLD).testTag("study-module-done"), compact = true, onClick = onDone)

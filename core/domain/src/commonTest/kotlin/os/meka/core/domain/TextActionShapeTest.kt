@@ -35,4 +35,15 @@ class TextActionShapeTest {
         // The task sheet's links stay out of gold; its lead is the foot's Done.
         assertFalse(TaskSheetGold.LINK_IS_GOLD)
     }
+
+    @Test
+    fun aButtonThatThrowsSomethingAwayIsRed() {
+        // Walk-through 2026-12-20 A14 (g08 10, g15 11).
+        assertTrue(TextActionShape.isDestructive(StudyRules.DELETE))
+        assertTrue(TextActionShape.isDestructive(StudyRules.DELETE_MODULE))
+        assertTrue(TextActionShape.isDestructive(CompanionMemoryRules.FORGET_ALL))
+        assertFalse(TextActionShape.isDestructive(StudyRules.MARK_DONE))
+        assertFalse(TextActionShape.isDestructive(StudyRules.DONE))
+        assertEquals("Forget all", CompanionMemoryRules.FORGET_ALL)
+    }
 }

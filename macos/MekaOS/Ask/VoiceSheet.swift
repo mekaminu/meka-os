@@ -175,10 +175,12 @@ struct VoiceSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .transition(.opacity)
                     }
-                    Button(CompanionMemoryRules.shared.FORGET_ALL) { model.forgetChats() }
+                    // Walk-through 2026-12-20 A14 (g15 11): Forget all throws the notes away, so its word is the critical red.
+                    Button(CompanionMemoryRules.shared.FORGET_ALL, role: .destructive) { model.forgetChats() }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.textPrimary)
+                        .foregroundStyle(TextActionShape.shared.isDestructive(label: CompanionMemoryRules.shared.FORGET_ALL)
+                                         ? palette.critical : palette.textPrimary)
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(palette.surface, in: Capsule())
                 }

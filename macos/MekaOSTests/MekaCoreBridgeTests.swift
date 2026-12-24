@@ -5135,6 +5135,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(TextActionShape.shared.isPill(label: ShopModeRules.shared.OPEN))
         XCTAssertTrue(TextActionShape.shared.isPill(label: ChecklistRules.shared.UNTICK_ALL))
         XCTAssertTrue(TextActionShape.shared.isPill(label: TeamSimplerRules.shared.WHOLE_DAY))
+        // Walk-through 2026-12-20 A14 (g08 10, g15 11): a lesson's Delete and Forget all are red.
+        XCTAssertTrue(TextActionShape.shared.isDestructive(label: StudyRules.shared.DELETE))
+        XCTAssertTrue(TextActionShape.shared.isDestructive(label: CompanionMemoryRules.shared.FORGET_ALL))
+        XCTAssertFalse(TextActionShape.shared.isDestructive(label: StudyRules.shared.MARK_DONE))
         // Item (5) part 2: To a day… on an unknown Discord post says so; the chip's words reach Swift.
         let unknownIdea = try await core.discordIdeaToDay(postId: "nothing", day: 0)
         XCTAssertEqual(unknownIdea, DiscordRules.shared.CANT_KEEP)

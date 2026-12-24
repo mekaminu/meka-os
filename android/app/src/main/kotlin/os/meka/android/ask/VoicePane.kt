@@ -304,6 +304,8 @@ const val VOICE_MEMORY_LINE_TAG = "voice-memory-line"
 const val VOICE_LIVE_ROW_TAG = "voice-live-row"
 /** What Obi remembers' kept notes and Forget all, one card (week 8, A13), for the screen tests. */
 const val VOICE_NOTES_CARD_TAG = "voice-notes-card"
+/** Forget all under the kept notes (walk-through 2026-12-20 A14), for the screen tests. */
+const val VOICE_FORGET_ALL_TAG = "voice-forget-all"
 /** The phone's voices' speed and pitch, Speed and On the server, a card each (week 8, A15), for the screen tests. */
 const val VOICE_SLIDERS_CARD_TAG = "voice-sliders-card"
 const val VOICE_SPEED_CARD_TAG = "voice-speed-card"
@@ -453,7 +455,12 @@ internal fun VoiceList(s: VoiceScreen, playing: (String) -> Boolean, a: VoiceAct
                 if (rows.isNotEmpty()) {
                     VoiceCard(VOICE_NOTES_CARD_TAG, gap = MekaSpace.xs) {
                         rows.forEach { row -> Text(LoneWordGlue.kept(row), style = MekaType.body, color = Meka.colors.textPrimary) }
-                        os.meka.android.designsystem.TouchPill(CompanionMemoryRules.FORGET_ALL, Meka.colors.surface, Meka.colors.textPrimary) { a.forgetAll() }
+                        // Walk-through 2026-12-20 A14 (g15 11): Forget all throws the notes away, so its word is the critical red.
+                        val forgetRed = os.meka.core.domain.TextActionShape.isDestructive(CompanionMemoryRules.FORGET_ALL)
+                        os.meka.android.designsystem.TouchPill(
+                            CompanionMemoryRules.FORGET_ALL, Meka.colors.surface, if (forgetRed) Meka.colors.critical else Meka.colors.textPrimary,
+                            Modifier.testTag(VOICE_FORGET_ALL_TAG).semantics { destructive = forgetRed },
+                        ) { a.forgetAll() }
                     }
                 }
             }

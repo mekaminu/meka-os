@@ -476,6 +476,11 @@ class StudyScreensTest {
         // Delete asks first; only "Delete" in the confirm deletes, and Recently deleted brings it back.
         // The sheet is taller with PLAN FOR on top: bring Delete, then its confirm, into view on the cover screen.
         compose.onNodeWithTag("study-pane").performScrollToNode(hasTestTag("study-lesson-delete"))
+        // Walk-through 2026-12-20 A14 (g08 10): Delete says it throws the lesson away (the red word); Mark done doesn't.
+        compose.onNodeWithTag("study-lesson-delete", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(os.meka.android.ask.DestructiveKey, true))
+        compose.onNodeWithTag("study-lesson-mark", useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyNotDefined(os.meka.android.ask.DestructiveKey))
         compose.onNodeWithTag("study-lesson-delete").performClick()
         compose.waitForIdle()
         assertEquals(8, core.studyView.value.course(id)!!.total)
