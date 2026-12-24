@@ -382,8 +382,8 @@ private fun HelpersBox(
                             Text(LoneWordGlue.kept(l.text), style = MekaType.caption, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                         }
                     }
-                    // Beside the mockup: three small pills on one row (caption words, 8 dp sides; Whole day › drawn
-                    // bare); they still wrap rather than run off the edge at a large text size.
+                    // Beside the mockup: three small pills on one row (caption words, 8 dp sides; Whole day › filled
+                    // too since week 9 A14); they still wrap rather than run off the edge at a large text size.
                     FlowRow(
                         Modifier.fillMaxWidth().padding(top = MekaSpace.xxs),
                         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -395,7 +395,9 @@ private fun HelpersBox(
                             TouchPill(p, Meka.colors.surface, teamInk(TeamPageRules.ACTION_IS_GOLD), spoken = "$p: ${c.title}",
                                 pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-pause-short").semantics { litGold = TeamPageRules.ACTION_IS_GOLD }) { onPause(c) }
                         }
-                        TouchPill("${TeamSimplerRules.WHOLE_DAY} ›", Color.Transparent, teamInk(TeamPageRules.ACTION_IS_GOLD),
+                        TouchPill("${TeamSimplerRules.WHOLE_DAY} ›",
+                            // Walk-through 2026-12-20 A14 (g17 14): filled as its two siblings, not bare words.
+                            if (os.meka.core.domain.TextActionShape.WHOLE_DAY_IS_FILLED) Meka.colors.surface else Color.Transparent, teamInk(TeamPageRules.ACTION_IS_GOLD),
                             spoken = "${TeamSimplerRules.WHOLE_DAY}: ${c.title}",
                             pad = MekaSpace.xs, style = MekaType.caption, modifier = Modifier.testTag("team-whole-day").semantics { litGold = TeamPageRules.ACTION_IS_GOLD }) { onWholeDay(c) }
                     }

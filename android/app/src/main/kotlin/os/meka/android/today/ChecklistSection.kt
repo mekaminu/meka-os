@@ -145,12 +145,20 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
         Spacer(Modifier.weight(1f))
         view.line?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
         if (ShopModeRules.offer(view.size)) {
-            Text(
-                ShopModeRules.OPEN, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
-                modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-                    .clickable(role = Role.Button) { haptics.light(); shopping = true }
-                    .minTouch().padding(horizontal = MekaSpace.xs),
-            )
+            if (os.meka.core.domain.TextActionShape.SHOP_MODE_IS_PILL) {
+                // Walk-through 2026-12-20 A14 (g17 14): a compact pill, not bare words, so it reads as a button.
+                os.meka.android.designsystem.SmallPill(
+                    ShopModeRules.OPEN, sheetInk(TaskSheetGold.LINK_IS_GOLD), spoken = ShopModeRules.OPEN, compact = true,
+                    modifier = Modifier.padding(start = MekaSpace.xs).goldMark(TaskSheetGold.LINK_IS_GOLD).testTag(TEXT_ACTION_PILL_TAG),
+                ) { haptics.light(); shopping = true }
+            } else {
+                Text(
+                    ShopModeRules.OPEN, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                    modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
+                        .clickable(role = Role.Button) { haptics.light(); shopping = true }
+                        .minTouch().padding(horizontal = MekaSpace.xs),
+                )
+            }
         }
     }
     if (shopping) {
@@ -170,12 +178,21 @@ internal fun ChecklistSection(task: Task, actions: TodayActions) {
                         Text(ChecklistRules.TICKED_LABEL, style = MekaType.caption, color = Meka.colors.textTertiary)
                         Spacer(Modifier.weight(1f))
                         if (view.canUntickAll) {
-                            Text(
-                                ChecklistRules.UNTICK_ALL, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
-                                modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.m))
-                                    .clickable(role = Role.Button) { haptics.tick(); actions.untickAll(task.id) }
-                                    .minTouch().padding(horizontal = MekaSpace.xs),
-                            )
+                            if (os.meka.core.domain.TextActionShape.UNTICK_ALL_IS_PILL) {
+                                // Walk-through 2026-12-20 A14 (g17 14): a compact pill on the raised fill (the card is
+                                // the surface), not bare words.
+                                os.meka.android.designsystem.SmallPill(
+                                    ChecklistRules.UNTICK_ALL, sheetInk(TaskSheetGold.LINK_IS_GOLD), spoken = ChecklistRules.UNTICK_ALL,
+                                    compact = true, modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).testTag(TEXT_ACTION_PILL_TAG),
+                                ) { haptics.tick(); actions.untickAll(task.id) }
+                            } else {
+                                Text(
+                                    ChecklistRules.UNTICK_ALL, style = MekaType.caption, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
+                                    modifier = Modifier.goldMark(TaskSheetGold.LINK_IS_GOLD).clip(RoundedCornerShape(MekaRadius.m))
+                                        .clickable(role = Role.Button) { haptics.tick(); actions.untickAll(task.id) }
+                                        .minTouch().padding(horizontal = MekaSpace.xs),
+                                )
+                            }
                         }
                     }
                 }

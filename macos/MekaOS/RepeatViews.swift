@@ -64,10 +64,14 @@ struct StepsList: View {
                         .contentTransition(.opacity)
                 }
                 if ShopModeRules.shared.offer(itemCount: Int32(toTick.count + ticked.count)) {
-                    Button(ShopModeRules.shared.OPEN) { MekaHaptics.light(); shopping = true }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
+                    // Walk-through 2026-12-20 A14 (g17 14): a slim pill, not bare words, so it reads as a button.
+                    MekaSlimPill(
+                        label: ShopModeRules.shared.OPEN,
+                        ink: TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary,
+                        fill: TextActionShape.shared.SHOP_MODE_IS_PILL ? palette.surfaceRaised : Color.clear,
+                        font: MekaType.caption
+                    ) { MekaHaptics.light(); shopping = true }
+                    .accessibilityIdentifier("text-action-pill")
                 }
             }
             .padding(.top, MekaSpace.m)
@@ -78,10 +82,14 @@ struct StepsList: View {
                 HStack {
                     Text(ChecklistRules.shared.TICKED_LABEL).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     Spacer()
-                    Button(ChecklistRules.shared.UNTICK_ALL) { model.untickAllSteps(task.id) }
-                        .buttonStyle(MekaPressStyle())
-                        .font(MekaType.caption)
-                        .foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
+                    // Walk-through 2026-12-20 A14 (g17 14): a slim pill, not bare words.
+                    MekaSlimPill(
+                        label: ChecklistRules.shared.UNTICK_ALL,
+                        ink: TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary,
+                        fill: TextActionShape.shared.UNTICK_ALL_IS_PILL ? palette.surfaceRaised : Color.clear,
+                        font: MekaType.caption
+                    ) { model.untickAllSteps(task.id) }
+                    .accessibilityIdentifier("text-action-pill")
                 }
                 .padding(.top, MekaSpace.xs)
                 .transition(.opacity)

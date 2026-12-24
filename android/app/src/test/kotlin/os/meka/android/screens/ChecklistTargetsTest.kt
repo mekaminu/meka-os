@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -73,6 +74,14 @@ class ChecklistTargetsTest {
         val name = "Checklist"
         if (ShopModeRules.offer(3)) ScreenShots.assertTallTarget(compose, name, hasText(ShopModeRules.OPEN) and hasClickAction())
         ScreenShots.assertTallTarget(compose, name, hasText(ChecklistRules.UNTICK_ALL) and hasClickAction())
+        // Walk-through 2026-12-20 A14 (g17 14): both are pills, not bare words.
+        val pill = os.meka.android.today.TEXT_ACTION_PILL_TAG
+        if (compose.onAllNodes(hasText(ChecklistRules.UNTICK_ALL) and hasTestTag(pill)).fetchSemanticsNodes().isEmpty()) {
+            error("Checklist: Untick all isn't drawn as a pill")
+        }
+        if (ShopModeRules.offer(3) && compose.onAllNodes(hasText(ShopModeRules.OPEN) and hasTestTag(pill)).fetchSemanticsNodes().isEmpty()) {
+            error("Checklist: Shop mode isn't drawn as a pill")
+        }
         compose.onNodeWithText(ChecklistRules.UNTICK_ALL).performClick()
         compose.waitForIdle()
         assertEquals(listOf("t1"), unticked)

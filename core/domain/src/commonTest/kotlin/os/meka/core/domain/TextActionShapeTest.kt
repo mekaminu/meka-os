@@ -22,4 +22,17 @@ class TextActionShapeTest {
         // The stack's To a day… was already out of gold (week 7 A15); the pill keeps it so.
         assertFalse(NeedsYouDecideGold.TO_DAY_IS_GOLD)
     }
+
+    @Test
+    fun theChecklistsAndTeamsBareWordsArePillsToo() {
+        // Walk-through 2026-12-20 A14 (g17 14).
+        assertTrue(TextActionShape.isPill(ShopModeRules.OPEN))
+        assertTrue(TextActionShape.isPill(ChecklistRules.UNTICK_ALL))
+        assertTrue(TextActionShape.isPill(TeamSimplerRules.WHOLE_DAY))
+        assertEquals("Shop mode", ShopModeRules.OPEN)
+        assertEquals("Untick all", ChecklistRules.UNTICK_ALL)
+        assertEquals("Whole day", TeamSimplerRules.WHOLE_DAY)
+        // The task sheet's links stay out of gold; its lead is the foot's Done.
+        assertFalse(TaskSheetGold.LINK_IS_GOLD)
+    }
 }

@@ -5131,6 +5131,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(TextActionShape.shared.isPill(label: BoardFeedRules.shared.TO_DAY))
         XCTAssertTrue(TextActionShape.shared.isPill(label: MailMomentRules.shared.NOT_TODAY))
         XCTAssertFalse(TextActionShape.shared.PILL_IS_GOLD)
+        // A14 (g17 14): the checklist's Shop mode and Untick all, and Your team's Whole day ›.
+        XCTAssertTrue(TextActionShape.shared.isPill(label: ShopModeRules.shared.OPEN))
+        XCTAssertTrue(TextActionShape.shared.isPill(label: ChecklistRules.shared.UNTICK_ALL))
+        XCTAssertTrue(TextActionShape.shared.isPill(label: TeamSimplerRules.shared.WHOLE_DAY))
         // Item (5) part 2: To a day… on an unknown Discord post says so; the chip's words reach Swift.
         let unknownIdea = try await core.discordIdeaToDay(postId: "nothing", day: 0)
         XCTAssertEqual(unknownIdea, DiscordRules.shared.CANT_KEEP)

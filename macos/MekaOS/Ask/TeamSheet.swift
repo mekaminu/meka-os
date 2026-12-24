@@ -274,7 +274,8 @@ struct TeamSheet: View {
                             }
                             .accessibilityLabel("\(p): \(c.title)")
                         }
-                        pill("\(TeamSimplerRules.shared.WHOLE_DAY) ›", filled: false) { open = code }
+                        // Walk-through 2026-12-20 A14 (g17 14): filled as its two siblings, not bare words.
+                        pill("\(TeamSimplerRules.shared.WHOLE_DAY) ›", filled: TextActionShape.shared.WHOLE_DAY_IS_FILLED) { open = code }
                             .accessibilityLabel("\(TeamSimplerRules.shared.WHOLE_DAY): \(c.title)")
                     }
                     .padding(.top, MekaSpace.xxs)

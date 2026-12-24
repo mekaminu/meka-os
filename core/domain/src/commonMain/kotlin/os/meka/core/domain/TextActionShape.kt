@@ -14,10 +14,28 @@ object TextActionShape {
     /** The ten-minute inbox's "Not today" beside Start: a compact pill in the secondary grey (the quiet answer). */
     const val NOT_TODAY_IS_PILL = true
 
+    /**
+     * Walk-through 2026-12-20 A14 (g17 14): a task's checklist had "Shop mode" by its label and "Untick all" over the
+     * ticked items as bare words in the strong ink. Each is a compact pill now, on the raised fill, inside its 48 dp tap.
+     */
+    const val SHOP_MODE_IS_PILL = true
+
+    /** The checklist's "Untick all" over its ticked items: a compact pill (g17 14). */
+    const val UNTICK_ALL_IS_PILL = true
+
+    /**
+     * Your team's unfolded helper: "Whole day ›" was the one of its three pills drawn with no fill, so it read as a
+     * caption beside Open and Pause (g17 14). It gets the same fill as its two siblings.
+     */
+    const val WHOLE_DAY_IS_FILLED = true
+
     /** Whether [label] is one of these answers drawn as a pill rather than bare words. */
     fun isPill(label: String): Boolean = when (label) {
         BoardFeedRules.TO_DAY -> TO_DAY_IS_PILL
         MailMomentRules.NOT_TODAY -> NOT_TODAY_IS_PILL
+        ShopModeRules.OPEN -> SHOP_MODE_IS_PILL
+        ChecklistRules.UNTICK_ALL -> UNTICK_ALL_IS_PILL
+        TeamSimplerRules.WHOLE_DAY -> WHOLE_DAY_IS_FILLED
         else -> false
     }
 
