@@ -176,7 +176,7 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+                    os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                     UndoPill(spoken = "Undo: ${r.line}") {
                         haptics.light()
                         undoShown = false

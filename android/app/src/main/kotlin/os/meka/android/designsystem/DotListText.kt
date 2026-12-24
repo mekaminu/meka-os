@@ -117,3 +117,28 @@ fun FilledText(text: String, style: TextStyle, color: Color, modifier: Modifier 
         Text(laid, style = style, color = color)
     }
 }
+
+/**
+ * A toast or undo line (found and fixing week 9, A13, g01 12 / g19 17): as written when it fits one line; when it wraps,
+ * laid at its dots with the thing it names held whole ([os.meka.core.domain.UndoLineRules]), so the cover never reads
+ * "Removed Travel / insurance from To pack". Screen readers hear the plain line. [textModifier] goes on the text itself.
+ */
+@Composable
+fun ToastText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textModifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier) {
+        val measurer = rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val laid = remember(text, width, style) {
+            if (width == Constraints.Infinity) text
+            else os.meka.core.domain.UndoLineRules.laid(text) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }
+        }
+        Text(laid, style = style, color = color,
+            modifier = textModifier.then(if (laid != text) Modifier.semantics { contentDescription = DotBreak.plain(laid) } else Modifier))
+    }
+}

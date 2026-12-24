@@ -128,8 +128,8 @@ class NeedsYouInstantTest {
         }
         assertTrue("a decided card never comes back", !shows(TITLE))
         // The bar says what happened (with Undo), so the write did land.
-        assertTrue("the bar says Done", compose.onAllNodesWithText("Done · $TITLE", substring = true, useUnmergedTree = true)
-            .fetchSemanticsNodes().isNotEmpty())
+        // Week 9 A13: a toast that wraps is laid at its dots; read back whole.
+        assertTrue("the bar says Done", ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it).contains("Done · $TITLE") })
         assertEquals("the task is done", 0, core.needsYouStack.value.cards.count { it.title == TITLE })
     }
 }

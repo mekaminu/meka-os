@@ -387,7 +387,7 @@ fun EventUndoBar(undo: EventUndo, modifier: Modifier = Modifier, backdrop: Color
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             // The message keeps the bar's 8 dp above and below; Undo takes the bar's full 48 dp (works by hand).
-            Text(shown.message, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).padding(vertical = MekaSpace.xs))
+            os.meka.android.designsystem.ToastText(shown.message, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).padding(vertical = MekaSpace.xs))
             val action = shown.undo
             if (action != null) {
                 Text(

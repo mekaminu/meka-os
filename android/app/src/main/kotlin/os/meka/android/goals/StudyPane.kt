@@ -239,7 +239,7 @@ private fun CourseRing(fraction: Float, label: String, size: Dp, width: Dp, sub:
 @Composable
 private fun UndoLine(r: StudyRemoved, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(studyShown(r.line), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+        os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         UndoPill(Modifier.goldMark(StudyPageGold.LINK_IS_GOLD), "Undo: ${r.line}", studyInk(StudyPageGold.LINK_IS_GOLD), onClick = onUndo)
     }
 }

@@ -91,9 +91,9 @@ object ChatShadeRules {
     fun setClearOnArrival(current: Map<String, String>, chat: TriageChat, on: Boolean): Map<String, String> =
         if (on) current + (chat.key to chat.title) else current - chat.key
 
-    /** The undo bar's line after switching it. */
+    /** The undo bar's line after switching it (week 9 A13, g01 12: short enough not to run to three cover lines). */
     fun arrivalLine(title: String, on: Boolean): String =
-        if (on) "$title · cleared from the shade as it comes; Navilife keeps every message" else "$title · stays in the shade as usual"
+        if (on) "$title · cleared as it comes · every message kept" else "$title · stays in the shade as usual"
 
     /** "Barça lads, Five-a-side": the Messages setting's line, or null when no chat has it. */
     fun arrivalSummary(settings: TriageSettings): String? =

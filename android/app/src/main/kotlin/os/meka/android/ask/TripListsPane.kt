@@ -358,8 +358,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 AnimatedVisibility(visible = suggestSaid != null, enter = fadeIn(), exit = fadeOut()) {
                     suggestSaid?.let { r ->
                         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            Text(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
-                                modifier = Modifier.weight(1f).testTag("trip-suggest-said"))
+                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                                modifier = Modifier.weight(1f), textModifier = Modifier.testTag("trip-suggest-said"))
                             if (!r.refused) {
                                 UndoPill(Modifier.testTag("trip-suggest-undo"), "Undo: ${r.line}") {
                                     haptics.light(); suggestSaid = null
@@ -409,8 +409,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 ) {
                     groupSaid?.let { r ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            Text(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
-                                modifier = Modifier.weight(1f).testTag("trip-group-said"))
+                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                                modifier = Modifier.weight(1f), textModifier = Modifier.testTag("trip-group-said"))
                             if (r.token.isNotEmpty()) {
                                 UndoPill(Modifier.testTag("trip-group-undo"), "Undo: ${r.line}") {
                                     haptics.light(); groupSaid = null
@@ -465,7 +465,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 ) {
                     copied?.let { c ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            Text(c.line, style = MekaType.caption, color = if (c.refused) Meka.colors.accent else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+                            os.meka.android.designsystem.ToastText(c.line, style = MekaType.caption, color = if (c.refused) Meka.colors.accent else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                             if (!c.refused) {
                                 UndoPill(Modifier.testTag("trip-copy-undo"), "Undo: ${c.line}") {
                                     haptics.light(); copied = null; copying = false
@@ -482,7 +482,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 ) {
                     removed?.let { r ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            Text(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                             UndoPill(spoken = "Undo: ${r.line}") {
                                 haptics.light(); removed = null
                                 scope.launch { runCatching { core.undoTripItemRemoval(r.token) } }
