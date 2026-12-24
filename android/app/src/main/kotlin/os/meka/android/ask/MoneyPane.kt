@@ -1333,7 +1333,8 @@ fun MoneyPane(
                     onShare = { key -> haptics.tick(); scope.launch { runCatching { core.moneySharedShare(key) }.getOrNull()?.let(say) } },
                     onAdd = { text -> scope.launch { runCatching { core.moneySharedAdd(text) }.getOrNull()?.let(say) } },
                     onRemove = { id -> scope.launch { runCatching { core.moneySharedRemove(id) }.getOrNull()?.let(say) } },
-                    onSettle = { scope.launch { runCatching { core.moneySharedSettle() }.getOrNull()?.let(say) } })
+                    onSettle = { scope.launch { runCatching { core.moneySharedSettle() }.getOrNull()?.let(say) } },
+                    onInfo = { haptics.tick(); info = MoneyInfo(MoneyShared.INFO_TITLE, sh.info) })
             }
             MoneyMoreKind.DATA -> MoneyDataDetails(
                 account = account, busy = busy,
@@ -2362,6 +2363,8 @@ internal fun ChallengeBar(b: MoneyChallengeBar, onRemove: (String) -> Unit) {
 private fun SharedBlock(
     sh: MoneySharedView, modifier: Modifier, onShare: (String) -> Unit, onAdd: (String) -> Unit, onRemove: (String) -> Unit,
     onSettle: () -> Unit,
+    /** Week 9 A12 (g03 13): the foot's ⓘ opens [MoneySharedView.info] in the ⓘ sheet. */
+    onInfo: () -> Unit = {},
 ) {
     val reduced = Meka.reducedMotion
     var adding by rememberSaveable { mutableStateOf("") }
@@ -2407,7 +2410,11 @@ private fun SharedBlock(
         }
         sh.merchantsLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
         Field(sh.hint, value = adding, onValue = { adding = it }) { adding = ""; onAdd(it) }
-        Text(moneyShown(sh.foot), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Week 9 A12 (g03 13): one short foot line; how sharing works, never moving money and Settled up are behind its ⓘ.
+        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(moneyShown(sh.foot), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f).testTag("money-shared-foot"))
+            MoneyInfoButton(MoneyShared.INFO_SPOKEN, "money-shared-info", onInfo)
+        }
     }
 }
 

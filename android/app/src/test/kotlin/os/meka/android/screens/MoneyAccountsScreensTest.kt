@@ -329,6 +329,16 @@ class MoneyAccountsScreensTest {
         assertDataSheetGold("cover-dark-shared-costs-sheet", "money-more-sheet-done", inInk = 6)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-shared-costs-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-shared-costs-sheet")
+        // Week 9 A12 (g03 13): one short foot line; the sentences are behind its ⓘ, which opens over the sheet.
+        assertTrue(showsText(MoneyShared.FOOT), "no short foot on the shared costs sheet")
+        assertFalse(showsText(MoneyShared.INFO_SETTLE), "Settled up's sentence is still on the sheet")
+        tap("money-shared-info")
+        assertTrue(shows("money-info-sheet") && showsText(MoneyShared.INFO_SETTLE), "the ⓘ didn't open the shared costs' help")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-shared-costs-info"))
+        ScreenShots.assertNoBrokenWords(compose, "cover-dark-shared-costs-info")
+        tap("money-info-sheet-done")
+        assertFalse(shows("money-info-sheet"), "Done didn't close the ⓘ")
+        assertTrue(shows("money-more-sheet"), "closing the ⓘ closed the shared costs sheet")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

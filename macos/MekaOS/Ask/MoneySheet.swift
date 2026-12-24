@@ -1237,7 +1237,13 @@ struct MoneySheet: View {
                     sharedText = ""
                     Task { said = await model.moneySharedAdd(text: text) }
                 }
-            Text(sh.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
+            // Week 9 A12 (g03 13): one short foot line; how sharing works, never moving money and Settled up are behind its ⓘ.
+            HStack(spacing: MekaSpace.xs) {
+                Text(sh.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                Spacer(minLength: 0)
+                infoButton("shared", title: MoneyShared.shared.INFO_TITLE, lines: sh.info)
+            }
+            .padding(.top, MekaSpace.xs)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: sh.balanceLine)
     }

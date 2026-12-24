@@ -75,6 +75,8 @@ data class MoneySharedView(
     val foot: String,
     val spoken: String,
 ) {
+    /** Week 9 A12 (g03 13): what the sheet's ⓘ says, beside the short [foot]. */
+    val info: List<String> get() = MoneyShared.info(partner)
     /** Index access for Swift. */
     fun chipAt(i: Int): MoneyBusinessChip = chips[i]
     fun rowAt(i: Int): MoneySharedRow = rows[i]
@@ -91,7 +93,19 @@ object MoneyShared {
     const val SETTLE = "Settled up"
     const val MAX_ENTRIES = 200
     const val SHOWN_ROWS = 12
-    const val FOOT = "Your own numbers: Navilife never moves money or asks anyone to pay. Settled up starts the count again from today."
+    /** Week 9 A12 (g03 13): the sheet's one foot line, with its ⓘ ([info]); the sentences moved behind it. */
+    const val FOOT = "Your own numbers · never moves money"
+    const val INFO_TITLE = "Shared costs"
+    const val INFO_SPOKEN = "About shared costs"
+    const val INFO_NEVER = "Your own numbers: Navilife never moves money or asks anyone to pay."
+    const val INFO_SETTLE = "Settled up starts the count again from today."
+
+    /** How a payment becomes shared: said in the ⓘ, not on the sheet. */
+    fun infoHow(partner: String): String =
+        "Tap a payment and choose Shared (just that one) or Always shared (every payment there, like the weekly shop). Type what $partner paid in the field."
+
+    /** What the shared costs sheet's ⓘ says, within [LifePageRules.INFO_MAX_WORDS]. */
+    fun info(partner: String): List<String> = listOf(infoHow(partner), "$INFO_NEVER $INFO_SETTLE")
 
     fun partnerName(raw: String?): String = raw?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.any(Char::isLetter) } ?: "your partner"
 
@@ -99,8 +113,8 @@ object MoneyShared {
 
     fun head(partner: String): String = if (partner == "your partner") "SHARED COSTS" else "SHARED WITH ${partner.uppercase()}"
 
-    fun intro(partner: String): String =
-        "Tap a payment and choose Shared (just that one) or Always shared (every payment there, like the weekly shop), and type what ${partner} paid below: Navilife keeps a running who-paid-what."
+    /** Week 9 A12 (g03 13): with nothing shared yet, one short line saying what to tap; the how is behind the ⓘ. */
+    fun intro(partner: String): String = "Tap a payment and choose Shared, or type what $partner paid below."
 
     fun hint(partner: String): String = "What ${partner} paid, e.g. Tesco £42.50"
 

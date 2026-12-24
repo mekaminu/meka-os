@@ -82,4 +82,19 @@ class MoneySharedTest {
         assertEquals(MoneyShared.DEFAULT_PCT, MoneyShared.setting(null).myPct)
         assertFalse(MoneyShared.counts(MoneySharedLine("x", today, -100, "tesco", MoneyCategory.TRANSFERS), mapOf("x" to true), emptyMap()))
     }
+
+    /** Week 9 A12 (g03 13): the sheet's help is one short foot line and a one-line start; the sentences are behind its ⓘ. */
+    @Test
+    fun theSheetsHelpIsAShortFootWithItsSentencesBehindTheInfo() {
+        val v = MoneyShared.view(true, emptyList(), emptyMap(), emptyMap(), emptyList(), MoneySharedSetting(), "Alex", today)!!
+        assertEquals(MoneyShared.FOOT, v.foot)
+        assertTrue(v.foot.split(" ").size <= 7, "the foot is a sentence again: ${v.foot}")
+        assertTrue(v.intro!!.split(" ").size <= 14, "the start is a paragraph again: ${v.intro}")
+        assertFalse("Always shared" in v.intro!!, "the start still explains Always shared")
+        assertEquals(2, v.info.size)
+        assertTrue("Always shared" in v.info[0] && "Alex" in v.info[0])
+        assertTrue("never moves money" in v.info[1] && "Settled up" in v.info[1])
+        val words = v.info.sumOf { it.split(" ").size }
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ runs to $words words")
+    }
 }
