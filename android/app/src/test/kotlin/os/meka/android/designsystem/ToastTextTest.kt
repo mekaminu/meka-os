@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import os.meka.android.screens.ScreenShots
 import os.meka.android.screens.ShotApplication
 import os.meka.core.domain.DotBreak
@@ -21,6 +22,7 @@ import os.meka.core.domain.LifeTileRules
  * the thing it names whole and breaks at its dot.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = ShotApplication::class, qualifiers = ScreenShots.COVER)
 class ToastTextTest {
     @get:Rule

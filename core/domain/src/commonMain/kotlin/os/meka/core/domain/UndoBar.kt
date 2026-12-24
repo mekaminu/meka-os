@@ -20,12 +20,12 @@ object UndoBarRules {
  * A toast that fits one line reads exactly as written; one that wraps is laid at its dots ([DotBreak], each line one
  * part, the dot dropped) with this glue, which holds the thing it names together: a quoted name ("Deleted “Call the
  * garage”"), or the name after "Removed", "Deleted", "Sent to", "Not done", "Added", "Noted" or "Booked" up to "from",
- * "to", "and its", "for" or "on". A name longer than [NAME_MAX] is left free (it must wrap anyway). Non-AI, pure; only for
+ * "to", "and its", "for" or "on". A name longer than [LONGEST_NAME] is left free (it must wrap anyway). Non-AI, pure; only for
  * words drawn on screen.
  */
 object UndoLineRules {
     /** The longest name held whole: under a cover line of the bar (about 34 characters at the bar's size). */
-    const val NAME_MAX = 28
+    const val LONGEST_NAME = 28
 
     private val NBSP = LifeTileRules.GLUE[0]
     private val LEADS = listOf("Removed ", "Deleted ", "Sent to ", "Not done ", "Added ", "Noted ", "Booked ")
@@ -37,13 +37,13 @@ object UndoLineRules {
     /** [part] with the name it carries held whole (no-break spaces), or [part] as it is when it names nothing short. */
     fun named(part: String): String {
         if (QUOTED.containsMatchIn(part)) {
-            return QUOTED.replace(part) { m -> if (m.groupValues[1].length <= NAME_MAX) "“${held(m.groupValues[1])}”" else m.value }
+            return QUOTED.replace(part) { m -> if (m.groupValues[1].length <= LONGEST_NAME) "“${held(m.groupValues[1])}”" else m.value }
         }
         val lead = LEADS.firstOrNull { part.startsWith(it) } ?: return part
         val rest = part.substring(lead.length)
         val end = STOPS.mapNotNull { s -> rest.indexOf(s).takeIf { it > 0 } }.minOrNull() ?: rest.length
         val name = rest.substring(0, end)
-        if (name.length > NAME_MAX || ' ' !in name) return part
+        if (name.length > LONGEST_NAME || ' ' !in name) return part
         return lead + held(name) + rest.substring(end)
     }
 
