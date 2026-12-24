@@ -520,8 +520,8 @@ class MailScreensTest {
             if (compose.onAllNodes(hasContentDescription(r.choiceRow.spoken)).fetchSemanticsNodes().isEmpty())
                 fail("$name: no Chase waits row reading \"${r.who} · ${r.choiceRow.value}\"")
         }
-        // Week 9, A14 (g02 11): the card's head is a row with its ›, reading the usual wait.
-        if (compose.onAllNodes(hasContentDescription(panel.usualRow.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
+        // Week 9, A14 (g02 11): the card's head is a row with its ›, reading the usual wait (the card shows once Autopilot runs).
+        if (runBlocking { core.mailAccounts() }?.autopilot != null && compose.onAllNodes(hasContentDescription(panel.usualRow.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
             fail("$name: Chase waits' head isn't a row reading \"${panel.usualRow.value}\"")
     }
 
