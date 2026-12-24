@@ -3,7 +3,6 @@ package os.meka.android.ask
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -44,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import os.meka.android.designsystem.FoldChevron
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -177,7 +176,7 @@ internal fun RowsCard(modifier: Modifier = Modifier, content: @Composable () -> 
 
 /**
  * A Settings box (the Ask hub): its title, and while folded the names of what's in it on one line ("About you · Work
- * mode · Protected time…"); a tap unfolds its rows on the expand spring, the chevron turning with it (tick haptic).
+ * mode · Protected time…"); a tap unfolds its rows on the expand spring, the drawn fold chevron turning from down to up (tick haptic).
  * TalkBack reads the title as a heading and the box as Open or Closed. Reduced motion: it opens at once.
  */
 @Composable
@@ -187,7 +186,6 @@ internal fun SettingsBoxCard(
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
-    val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.expand(reduced), label = "box-chevron-${box.name}")
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).askLightEdge(RoundedCornerShape(MekaRadius.m))
             .background(Meka.colors.surface).animateContentSize(MekaMotion.expand(reduced)),
@@ -205,8 +203,9 @@ internal fun SettingsBoxCard(
                     FittingLine(AskHubRules.peekFitting(rows.map { it.label }), MekaType.caption, askQuietInk())
                 }
             }
-            Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary,
-                modifier = Modifier.padding(start = MekaSpace.xs).rotate(if (reduced) (if (open) 90f else 0f) else turn))
+            // Week 9, A14 (g15 8): the box's mark was a turned caption "›", a tiny "˅" once open beside the AI row's
+            // drawn chevron. It is the drawn fold chevron every folding box uses: down while shut, up once open.
+            FoldChevron(open, Meka.colors.textSecondary, Modifier.padding(start = MekaSpace.xs))
         }
         if (open) {
             rows.forEach { item ->

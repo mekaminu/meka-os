@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import os.meka.android.activity.ActivityPane
 import os.meka.android.calendar.EventUndoBar
 import os.meka.android.calendar.rememberEventUndo
+import os.meka.android.designsystem.FoldChevron
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaPane
@@ -1010,13 +1011,11 @@ private fun LazyListScope.tileRows(
 
 /**
  * "Places to set up · 9" (Ask polish, slice 1; named so since walk-through 2026-11-08 A8): a small label that opens and closes the tiles still waiting to be set up; its
- * chevron turns on the expand spring (reduced motion: at once). TalkBack reads it as a button with its state.
+ * drawn fold chevron turns on the expand spring (reduced motion: at once). TalkBack reads it as a button with its state.
  */
 @Composable
 private fun SetUpLabel(text: String, open: Boolean, modifier: Modifier, peek: List<String> = emptyList(), toggle: () -> Unit) {
-    val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
-    val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.expand(reduced), label = "setup-chevron")
     Row(
         modifier
             .fillMaxWidth()
@@ -1030,7 +1029,8 @@ private fun SetUpLabel(text: String, open: Boolean, modifier: Modifier, peek: Li
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Text(text.uppercase(), style = MekaType.sectionLabel, color = askQuietInk(), modifier = Modifier.semantics { heading() })
-        Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.rotate(if (reduced) (if (open) 90f else 0f) else turn))
+        // Week 9, A14: the same drawn fold chevron as Settings' boxes, not a turned "›".
+        FoldChevron(open, Meka.colors.textSecondary)
         // The Ask hub: folded, the places' names follow ("Bins, Gifts, Annual leave").
         // Found and fixing week 5 (A12): whole names that fit, "+N more" past them, never cut mid-word.
         if (!open && peek.isNotEmpty()) FittingLine(peek, MekaType.caption, askQuietInk(), Modifier.weight(1f))

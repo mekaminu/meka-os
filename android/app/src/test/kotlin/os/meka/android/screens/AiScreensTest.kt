@@ -200,9 +200,11 @@ class AiScreensTest {
         ScreenShots.assertEachOneLine(compose, name, ai.spend.map { it.detail } + ai.spend.map { it.label } + ai.fallbacks.map { it.label })
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         // Walk-through A19: the open card's mark is the drawn fold chevron (up once open), never a turned "›".
+        // Week 9, A14 (g15 8): the Obi box's own mark is the same drawn chevron, never a turned caption "›" (a tiny "˅").
         val marks = ScreenShots.assertDrawnMarks(compose, name)
-        if (ai.spend.isNotEmpty() && marks != 1) fail("$name: the open card should draw one fold chevron, found $marks")
-        if (ai.spend.isEmpty() && marks != 0) fail("$name: a chevron with nothing to unfold")
+        if (ai.spend.isNotEmpty() && marks != 2) fail("$name: the Obi box and the open card should each draw one fold chevron, found $marks")
+        if (ai.spend.isEmpty() && marks != 1) fail("$name: only the Obi box should draw a chevron (nothing to unfold in the row), found $marks")
+        if (ScreenShots.texts(compose).any { it.trim() == "›" }) fail("$name: a bare › glyph still stands in for a fold mark")
         val bare = compose.onAllNodes(hasText("›", substring = true) and hasAnyAncestor(hasTestTag(AI_SPEND_TAG)), useUnmergedTree = true)
         if (bare.fetchSemanticsNodes().isNotEmpty()) fail("$name: a bare › glyph is still drawn in the AI row")
         when (fill) {
