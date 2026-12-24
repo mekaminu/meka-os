@@ -307,11 +307,13 @@ class RoutinesScreensTest {
         assertStepsInCards("$name-page")
         if (count(os.meka.android.ask.ROUTINE_LAST_INSIDE_TAG) != 0) fail("$name-page: a LAST TIME card on a routine that never ran")
         // Week 8, A15: the page's help stands behind its ⓘ, which unfolds it and folds it away again.
-        val pageHelp = listOf("to change it between", "starts it straight away", "never sends a message")
+        val pageHelp = listOf("to change it between", "starts it straight away")
         pageHelp.filter { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: help stands open: $it") }
         tap(LifePageRules.INFO_LABEL)
         until { pageHelp.all { onScreen(it) } }
         pageHelp.filterNot { onScreen(it) }.takeIf { it.isNotEmpty() }?.let { fail("$name-page: the ⓘ leaves out $it") }
+        // Walk-through 2026-12-20 A12 (g15 2): the rule is the list's ⓘ's, not said again on a routine's page.
+        if (onScreen("never sends a message")) fail("$name-page: the ⓘ repeats the list's rule")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-page-info"))
         ScreenShots.assertNoBrokenWords(compose, "$name-page-info")
         assertTouchTargets("$name-page-info")
