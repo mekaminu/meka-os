@@ -423,4 +423,17 @@ class BalanceTest {
         assertNull(BalanceArea.named("NONE"))
         assertEquals("Self", BalanceRules.countAsLabel("YOURSELF"))
     }
+
+    /** Week 9 A12 (g06 3, g05 8): Balance's sources are one short line, and what isn't counted is in Review's help. */
+    @Test
+    fun balanceSourcesAreOneShortLineAndTheRestIsInHelp() {
+        val line = BalanceRules.SOURCES
+        assertTrue(LifePageRules.words(line) <= BalanceRules.SOURCES_MAX_WORDS, line)
+        assertTrue(line.endsWith("."), line)
+        assertFalse(line.contains(". "), "one sentence: $line")
+        assertFalse(line.contains("("), "no aside: $line")
+        val tips = HelpIndex.ENTRIES.first { it.id == "review" }.tips.joinToString(" ")
+        assertTrue(tips.contains("all-day events and matches you follow aren't counted"), "Review's help says what isn't counted")
+        assertTrue(tips.contains("adds no time"), "Review's help says steps and pages add no time")
+    }
 }

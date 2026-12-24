@@ -270,7 +270,14 @@ object BalanceRules {
     const val TREND_WEEKS = 4
     /** Work's chip for "his own hours" (clears the set target). */
     const val YOUR_HOURS = 0
-    const val SOURCES = "From your calendar, your work hours and the habits you ticked (a habit counted in steps or pages is listed, not timed). All-day events, matches you follow and events with no clear area aren't counted."
+    /**
+     * The one grey line under Balance saying what is counted. Week 9 A12 (walk-through 2026-12-20, g06 3, g05 8): it was a
+     * two-sentence paragraph open on the page in every review, repeating the "not counted" line above it; now one short
+     * line within [SOURCES_MAX_WORDS], and what isn't counted (all-day events, matches you follow, steps and pages) is in
+     * Review's help (Help › Review), where the rest of Balance's how-to already is.
+     */
+    const val SOURCES = "Counted from your calendar, work hours and ticked habits."
+    const val SOURCES_MAX_WORDS = 10
 
     private val HEALTH = setOf(
         "gym", "run", "running", "jog", "jogging", "workout", "yoga", "pilates", "swim", "swimming", "physio", "physiotherapy",
