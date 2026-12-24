@@ -164,7 +164,7 @@ class TrainQueueScreensTest {
         rows.forEach { r ->
             val meta = compose.onAllNodes(hasText(LoneWordGlue.kept(r.meta)), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
                 ?: return@forEach // below the fold
-            val primary = if (r.done) "Back" else "Done"
+            val primary = QueueGold.rowAction(r.done)
             listOf(primary, "Remove").forEach { label ->
                 val button = compose.onAllNodes(hasText(label), useUnmergedTree = true).fetchSemanticsNodes()
                     .filter { it.boundsInRoot.top >= meta.boundsInRoot.top - 1f }
@@ -250,7 +250,7 @@ class TrainQueueScreensTest {
         if (gold.size != 1) fail("$name: ${gold.size} gold things, not 1")
         if (gold.single().config.getOrNull(SemanticsProperties.TestTag) != QUEUE_ADD_ROW_TAG) fail("$name: the gold thing isn't + Add a link")
         // Close and every row button drawn are marked too, so an unmarked page can't pass.
-        val buttons = listOf("Done: ", "Back: ").sumOf {
+        val buttons = listOf("${QueueGold.DONE}: ", "${QueueGold.NOT_DONE}: ").sumOf {
             compose.onAllNodes(hasContentDescription(it, substring = true), useUnmergedTree = true).fetchSemanticsNodes().size
         }
         if (marked(false).size < 1 + buttons) fail("$name: only ${marked(false).size} things checked for gold, with $buttons row buttons")
@@ -390,7 +390,7 @@ class TrainQueueScreensTest {
         ScreenShots.assertShows(compose, name, "DONE LATELY")
         assertListGold(name)
 
-        tap("Back: ${top.title}")
+        tap("${QueueGold.NOT_DONE}: ${top.title}")
         until { core.queueView.value.waiting.any { it.id == top.id } }
         if (core.queueView.value.waiting.none { it.id == top.id }) fail("$name: Back didn't bring \"${top.title}\" back")
 

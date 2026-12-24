@@ -3,13 +3,13 @@ import SwiftUI
 
 /// Ask → More → Train queue on the Mac (train-time queue, slice 1), like the Fold's TrainQueuePane: links and podcasts
 /// saved for the commute (shared on the Fold, or pasted in the "+ Add a link" sheet), newest first. Click one to open it; Done when read or
-/// listened to (it moves to "Done lately", with Back), Remove for good. Only Strings cross to the core.
+/// listened to (it moves to "Done lately", with Not done), Remove for good. Only Strings cross to the core.
 ///
-/// Found and fixing, week 8, A15: "+ Add a link" is the sheet's one gold thing (`QueueGold`); each row's Done and Back and
+/// Found and fixing, week 8, A15: "+ Add a link" is the sheet's one gold thing (`QueueGold`); each row's Done and Not done and
 /// a refused link's line are in the strong ink.
 ///
 /// Motion: the sheet scale-fades (system); the summary and the field's line cross-fade; rows stagger in and move
-/// between Waiting and Done lately on the expand spring; a save or Done gives a light haptic, a refusal, Back or Remove
+/// between Waiting and Done lately on the expand spring; a save or Done gives a light haptic, a refusal, Not done or Remove
 /// a tick. Reduce Motion: cross-fades.
 struct TrainQueueSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -66,7 +66,7 @@ struct TrainQueueSheet: View {
                     }
                     if !v.done.isEmpty { label("Done lately") }
                     ForEach(v.done, id: \.id) { row in
-                        QueueRowView(row: row, palette: palette, primary: "Back",
+                        QueueRowView(row: row, palette: palette, primary: QueueGold.shared.NOT_DONE,
                                      onOpen: { open(row.url) },
                                      onPrimary: { model.queueDone(row.id, done: false) },
                                      onRemove: { model.removeFromQueue(row.id) })

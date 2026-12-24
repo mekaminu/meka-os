@@ -75,6 +75,18 @@ object ErrandRules {
     const val MAX_PLACE_WORDS = 4
     const val DONE_DAYS = 7
     const val MAX_DONE = 10
+
+    /** A waiting errand's button. */
+    const val DONE = "Done"
+
+    /**
+     * Found and fixing, week 9, A14 (g11 8): a Done lately errand's button puts it back on its place's list, so it says
+     * "Not done", never "Back", which read as a way out of the page.
+     */
+    const val NOT_DONE = "Not done"
+
+    /** The words on an errand's button: Done while it waits, Not done once it is done. */
+    fun rowAction(done: Boolean): String = if (done) NOT_DONE else DONE
     const val HINT = "Tesco: milk, batteries"
     const val EMPTY_SUMMARY = "No errands waiting"
     const val REFUSED = "Say where first: “Tesco: milk, batteries” or “when I'm near the post office: parcel”"

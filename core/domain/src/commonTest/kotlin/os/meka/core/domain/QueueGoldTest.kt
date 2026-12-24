@@ -14,6 +14,16 @@ class QueueGoldTest {
     }
 
     @Test
+    fun aDoneLatelyRowSaysNotDoneNeverBack() {
+        // Found and fixing, week 9, A14 (g11 8): the button that puts a done link back on the list says what it does.
+        assertEquals("Done", QueueGold.rowAction(done = false))
+        assertEquals("Not done", QueueGold.rowAction(done = true))
+        assertEquals("Not done", ErrandRules.rowAction(done = true))
+        assertEquals("Done", ErrandRules.rowAction(done = false))
+        listOf(QueueGold.rowAction(true), ErrandRules.rowAction(true)).forEach { assertFalse(it.contains("Back")) }
+    }
+
+    @Test
     fun theReaderLeadsWithDoneWhileTheArticleWaits() {
         assertEquals(QueueGold.DONE, QueueGold.readerLead(waiting = true, missing = false))
     }

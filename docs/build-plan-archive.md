@@ -9847,3 +9847,6 @@ says it as one phrase with commas ("Work 09:00–15:30, leave 07:40, home about 
 the evening's tomorrow line and the morning/early brief line. Lines without the commute, and annual leave, are unchanged.
 Core only; the Fold's bedside clock and screen saver draw the shared lines; the Mac has no bedside. Tests: `CommuteTest.
 theBedsideSaysTheWorkDayAsOnePhrase`, `FoldModesTest.tomorrowsWorkLineWithItsCommuteIsOnePhraseSoAWrapNeverDropsADot`.
+
+### Found and fixing, week 9 · A14 slice 1 (2026-12-24)
+g11 8: Done lately rows on the Train queue and Errands had a button labelled "Back", which read as leaving the page. It now says "Not done" (core `QueueGold.NOT_DONE`/`rowAction`, `ErrandRules.DONE`/`NOT_DONE`/`rowAction`); Fold `TrainQueuePane`, `ErrandsPane`; Mac `TrainQueueSheet`, `ErrandsSheet`. Tests: `QueueGoldTest.aDoneLatelyRowSaysNotDoneNeverBack`, `TrainQueueScreensTest` (row actions under words, the done-row tap), `LifePlacesScreensTest.errandsByHand` (fails if a done errand still says Back), `MekaCoreBridgeTests` gold check.

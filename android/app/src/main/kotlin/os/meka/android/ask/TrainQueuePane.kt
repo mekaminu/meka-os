@@ -78,9 +78,9 @@ import os.meka.core.facade.MekaCore
 /**
  * Ask → More → Train queue (V1, train-time queue slice 1), also opened from Today's "For the train" line: links and
  * podcasts shared to MEKA (the share sheet's For the train) or pasted in the "+ Add a link" sheet, newest first. Tap one to open it in its
- * app or the browser; Done when read or listened to (it moves to "Done lately", with Back), Remove for good.
+ * app or the browser; Done when read or listened to (it moves to "Done lately", with Not done), Remove for good.
  *
- * Found and fixing, week 8, A15: "+ Add a link" is the list's one gold thing ([QueueGold]); Close, each row's Done, Back
+ * Found and fixing, week 8, A15: "+ Add a link" is the list's one gold thing ([QueueGold]); Close, each row's Done, Not done
  * and "saved to read offline" are in the page's ink. The reader's one gold is Done (Open online once its words have gone).
  *
  * Motion: the pane springs up (MekaPane) with the row's title travelling in; the summary and the field's line
@@ -201,7 +201,7 @@ private fun QueueList(core: MekaCore, onClose: () -> Unit, closeLabel: String, o
                 r, Modifier.animateItem().appear(rememberAppearance(5 + v.waiting.size + i)),
                 offline = pages[r.id],
                 onOpen = { if (pages[r.id] != null) { haptics.tick(); onRead(r.id) } else open(context, r.url) },
-                primary = "Back",
+                primary = QueueGold.NOT_DONE,
                 onPrimary = { haptics.tick(); scope.launch { runCatching { core.queueDone(r.id, false) } } },
                 onRemove = { haptics.tick(); scope.launch { runCatching { core.removeFromQueue(r.id) } } },
             )

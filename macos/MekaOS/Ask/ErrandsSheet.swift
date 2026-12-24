@@ -5,13 +5,13 @@ import SwiftUI
 /// docs/design/look/LifePage.dc.html), like the Fold's ErrandsPane: the title with its ⓘ, one gold + Add (Things to do
 /// at a place, a field: "Tesco: milk, batteries"), three numbers (errands waiting, places, done this week), then Waiting
 /// (a row a place, what's there and how many) and Done lately. A row opens in place with ‹ Errands back: a place's
-/// errands with Done and Remove, a done one with Back and Remove. The reminder near a place is the Fold's. Only
+/// errands with Done and Remove, a done one with Not done and Remove. The reminder near a place is the Fold's. Only
 /// Strings cross to the core.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; + Add's field and the ⓘ unfold on the expand spring; a
 /// row opens and closes with a cross-fade and slide from the trailing edge; errands move on the expand spring as one is
 /// ticked off; the answer line cross-fades (a refused line lit in the accent); an add or Done gives a light haptic, a
-/// refusal, Back or Remove a tick. Reduce Motion: cross-fades.
+/// refusal, Not done or Remove a tick. Reduce Motion: cross-fades.
 struct ErrandsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CoreModel.self) private var model
@@ -128,7 +128,7 @@ struct ErrandsSheet: View {
                 let id = errand.id
                 let isDone = errand.done
                 Text(errand.shown).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
-                ErrandRowView(row: errand, palette: palette, primary: isDone ? "Back" : "Done",
+                ErrandRowView(row: errand, palette: palette, primary: ErrandRules.shared.rowAction(done: isDone),
                               onPrimary: { model.errandDone(id, done: !isDone) },
                               onRemove: {
                                   withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }

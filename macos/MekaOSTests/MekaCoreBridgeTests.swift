@@ -5979,6 +5979,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: the Train queue keeps gold to "+ Add a link".
         XCTAssertTrue(QueueGold.shared.ADD_ROW_IS_GOLD)
         XCTAssertFalse(QueueGold.shared.anyGoldBesideLead())
+        // Found and fixing, week 9, A14: a Done lately row's button says "Not done", never "Back", on the queue and Errands.
+        XCTAssertEqual(QueueGold.shared.rowAction(done: true), "Not done")
+        XCTAssertEqual(QueueGold.shared.NOT_DONE, "Not done")
+        XCTAssertEqual(ErrandRules.shared.rowAction(done: true), "Not done")
+        XCTAssertEqual(ErrandRules.shared.rowAction(done: false), "Done")
         // Found and fixing, week 8, A15: News keeps gold to its lead: none with nothing new, Topics with none chosen.
         XCTAssertFalse(NewsGold.shared.anyGoldBesideLead())
         XCTAssertEqual(NewsGold.shared.lead(place: NewsPlace.companion.EMPTY, topicsOpen: false), .topics)

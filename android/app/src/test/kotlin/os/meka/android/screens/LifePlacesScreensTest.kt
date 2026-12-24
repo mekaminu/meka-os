@@ -459,10 +459,11 @@ class LifePlacesScreensTest {
         closeSheet()
         reach(p, name, hasText(ErrandsPageRules.DONE), "Done lately card")
         tap(p, name, first.shown, hasText(first.shown) and !sheet)
-        until { shows(hasContentDescription("Back: ${first.shown}")) }
-        tap(p, name, "Back", hasContentDescription("Back: ${first.shown}"))
+        until { shows(hasContentDescription("${ErrandRules.NOT_DONE}: ${first.shown}")) }
+        if (shows(hasContentDescription("Back: ${first.shown}"))) fail("$name: a done errand's button still says Back")
+        tap(p, name, ErrandRules.NOT_DONE, hasContentDescription("${ErrandRules.NOT_DONE}: ${first.shown}"))
         until { core.errandsView.value.done.none { it.id == first.id } }
-        if (core.errandsView.value.done.any { it.id == first.id }) fail("$name: Back left \"${first.shown}\" in Done lately")
+        if (core.errandsView.value.done.any { it.id == first.id }) fail("$name: Not done left \"${first.shown}\" in Done lately")
         closeSheet()
         val startedWith = core.errandsView.value.places.flatMap { it.rows }.map { it.id }.toSet()
         fun addByHand(line: String, word: String) {

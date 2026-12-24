@@ -66,6 +66,7 @@ import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.ErrandAdded
 import os.meka.core.domain.ErrandGroup
 import os.meka.core.domain.ErrandPlaceRules
+import os.meka.core.domain.ErrandRules
 import os.meka.core.domain.ErrandRow
 import os.meka.core.domain.ErrandsPageRules
 import os.meka.core.facade.MekaCore
@@ -80,7 +81,7 @@ const val ERRANDS_ALL_SHEET_TAG = "errands-all-sheet"
  * `docs/design/look/LifePage.dc.html`): the title with its ⓘ, one gold + Add (Things to do at a place, a field in the
  * sheet: "Tesco: milk, batteries"), three numbers (errands waiting, places, done this week), then Waiting (a row a
  * place, what's there and how many), Done lately and Near-me reminders. A place's row opens its sheet with each
- * errand's Done and Remove and, with near-me on, its spot's I'm here / Forget spot; a done row's sheet has Back and
+ * errand's Done and Remove and, with near-me on, its spot's I'm here / Forget spot; a done row's sheet has Not done and
  * Remove; the near-me row's sheet has the switch (precise, then "Allow all the time" location) and the privacy line.
  * Android reminds "Near Tesco · milk, batteries" on arriving ([ErrandProximity]).
  *
@@ -263,7 +264,7 @@ fun ErrandsPane(core: MekaCore, onClose: () -> Unit) {
                 errand != null -> {
                     ErrandRowView(
                         errand, Modifier,
-                        primary = if (errand.done) "Back" else "Done",
+                        primary = ErrandRules.rowAction(errand.done),
                         onPrimary = { done(errand.id, !errand.done) },
                         onRemove = { rowKey = null; remove(errand.id) },
                     )

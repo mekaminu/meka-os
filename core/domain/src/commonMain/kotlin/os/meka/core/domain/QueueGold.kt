@@ -21,6 +21,15 @@ object QueueGold {
     const val DONE = "Done"
 
     /**
+     * Found and fixing, week 9, A14 (g11 8): a Done lately row's button puts it back on the list, so it says what it does,
+     * "Not done", never "Back", which read as a way out of the page.
+     */
+    const val NOT_DONE = "Not done"
+
+    /** The words on a row's button: Done while it waits, Not done once it is done. */
+    fun rowAction(done: Boolean): String = if (done) NOT_DONE else DONE
+
+    /**
      * The reader's one gold button: Done while the article waits and its words are here; Open online when they have gone
      * from this phone ([missing]), or when it is already done.
      */
