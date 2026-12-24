@@ -348,8 +348,9 @@ struct TimelineEventRow: View {
                     Text(line).font(MekaType.caption).foregroundStyle(TodayInkRules.shared.detail(running: row.running).color(palette))
                 }
                 // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in amber (gold is for clicks).
+                // Week 9 A13 (g09 7): wraps at its dot and drops it, never "… the commute / · home about 18:50".
                 if let clash = row.clash {
-                    Text(clash).font(MekaType.caption).foregroundStyle(TodayInkRules.shared.clash(past: past).color(palette))
+                    DotListText(text: clash, style: .caption).foregroundStyle(TodayInkRules.shared.clash(past: past).color(palette))
                 }
             }
             .scheduleEdge(ScheduleCardRules.shared.edgeInk(kind: .event, running: row.running, fixture: row.event?.isFixture == true), palette: palette)

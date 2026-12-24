@@ -32,7 +32,7 @@ class GoldForTapsTest {
     val compose = createComposeRule()
 
     private fun colourOf(text: String): Color {
-        val node = compose.onNode(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNode()
+        val node = compose.onNode(os.meka.android.screens.ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         return results.first().layoutInput.style.color

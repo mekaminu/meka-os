@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.designsystem.DotListLine
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.footFade
 import os.meka.android.designsystem.headFade
@@ -625,7 +626,8 @@ private fun EventRow(r: TimelineRow, past: Boolean, tone: Int?, modifier: Modifi
                 )
             }
             // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in the accent.
-            r.clash?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = if (past) Meka.colors.textTertiary else Meka.colors.accent) }
+            // Week 9 A13 (g09 7): wraps at its dot and drops it, never "… the commute / · home about 18:50".
+            r.clash?.let { DotListLine(it, style = MekaType.caption, color = if (past) Meka.colors.textTertiary else Meka.colors.accent, glue = LoneWordGlue::kept) }
         }
     }
 }

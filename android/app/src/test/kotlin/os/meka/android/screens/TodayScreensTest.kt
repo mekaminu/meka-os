@@ -3,6 +3,8 @@ package os.meka.android.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -1132,6 +1134,31 @@ class TodayScreensTest {
         compose.waitForIdle()
         if (compose.onAllNodesWithTag(os.meka.android.today.PARCELS_DETAIL_TAG).fetchSemanticsNodes().isEmpty()) fail("parcels: the tap didn't unfold them")
         ScreenShots.assertShows(compose, "parcels", "Due yesterday · not delivered yet")
+    }
+
+    /**
+     * Week 9 A13 (walk-through 2026-12-20, g09 7): a clash mark too long for its row wrapped as "Clashes with work and the
+     * commute / · home about 18:50". On Today and the Calendar's agenda it wraps at its dot and drops it.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun aClashMarkWrapsAtItsDot() {
+        val mark = "Clashes with work and the commute · home about 18:50"
+        val event = os.meka.core.domain.TimelineRow("e-1", os.meka.core.domain.TimelineKind.EVENT, "17:00–17:45", "Call with Priya", "Phone",
+            null, null, false, 0, clash = mark)
+        compose.setContent {
+            MekaTheme {
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
+                    androidx.compose.foundation.layout.Box(Modifier.width(230.dp)) { os.meka.android.today.TimelineEventRow(event, past = false) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        ScreenShots.assertShows(compose, "clash-mark", mark)
+        ScreenShots.assertNoDotStartingALine(compose, "clash-mark", listOf(mark))
+        ScreenShots.assertNoDotEndingALine(compose, "clash-mark", listOf(mark))
+        val laid = compose.onAllNodes(ScreenShots.laidText(mark), useUnmergedTree = true).fetchSemanticsNodes()
+        if (laid.none { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text.contains(os.meka.core.domain.DotBreak.BREAK) } })
+            fail("clash-mark: \"$mark\" isn't laid at its dot in a narrow row")
     }
 
     /**

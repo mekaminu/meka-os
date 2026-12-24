@@ -543,8 +543,10 @@ private struct AgendaEventRow: View {
                         .foregroundStyle(!past && (row.running || fixture) ? palette.accent : palette.textTertiary)
                 }
                 // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in the accent.
+                // Week 9 A13 (g09 7): wraps at its dot and drops it, never "… the commute / · home about 18:50".
                 if let clash = row.clash {
-                    Text(LoneWordGlue.shared.kept(line: clash)).font(MekaType.caption).foregroundStyle(past ? palette.textTertiary : palette.accent)
+                    DotListText(text: clash, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
+                        .foregroundStyle(past ? palette.textTertiary : palette.accent)
                 }
             }
             Spacer()

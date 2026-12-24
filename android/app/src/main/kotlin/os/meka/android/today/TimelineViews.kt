@@ -1,6 +1,7 @@
 package os.meka.android.today
 
 import os.meka.core.domain.CommuteRules
+import os.meka.android.designsystem.DotListLine
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -266,7 +267,9 @@ internal fun TimelineEventRow(r: TimelineRow, past: Boolean, modifier: Modifier 
                 Text(line, style = MekaType.caption, color = TodayInkRules.detail(r.running).color())
             }
             // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in amber (gold is for taps).
-            r.clash?.let { Text(it, style = MekaType.caption, color = TodayInkRules.clash(past).color()) }
+            // Week 9 A13 (g09 7): it wrapped as "Clashes with work and the commute / · home about 18:50"; it now wraps at its
+            // dot and drops it (a line, not a BoxWithConstraints: the row asks for intrinsic heights).
+            r.clash?.let { DotListLine(it, style = MekaType.caption, color = TodayInkRules.clash(past).color()) }
         }
     }
 }
