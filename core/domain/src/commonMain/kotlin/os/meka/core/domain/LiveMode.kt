@@ -99,8 +99,11 @@ object LiveModeRules {
         Level.OK -> "${money(spentPence)} of ${money(capPence)} this month"
     }
 
-    /** What goes to Google while Live is on, as the settings say it. */
-    const val SHARING = "Your voice and today's Navilife context (Needs you, tasks, calendar, weather, commute, shopping) go to Google while Live is on, with any other day, email or money answer you ask him about (money only while it is unlocked), and Obi may search the web for things about the world, never your life"
+    /**
+     * What goes to Google while Live is on, as the settings say it: short enough for Live's sheet (week 9 A12, g15 3:
+     * it ran to seven lines); exactly which slices go is in ADR-006.
+     */
+    const val SHARING = "While Live is on, your voice, today's Navilife context and anything you ask him about go to Google (money only while it's unlocked). Obi may search the web about the world, never your life"
 
     /** "£3.40", or "£15" for whole pounds. */
     fun money(pence: Long): String {

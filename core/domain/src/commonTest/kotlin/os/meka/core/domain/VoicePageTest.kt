@@ -13,12 +13,26 @@ class VoicePageTest {
     @Test
     fun theInfoHoldsWhatThePageSaidInSentences() {
         val fold = VoicePageRules.info(mac = false)
-        listOf(VoicePickerRules.INTRO, "today's brief", "This phone's own voices", "kept on this phone only", "never what you said", "Speech Services by Google")
+        listOf("One voice for Obi", "today's brief", "This phone's own voices", "on this phone only", "never what you said", "Speech Services by Google")
             .forEach { assertTrue(it in fold, it) }
         val mac = VoicePageRules.info(mac = true)
-        listOf(VoicePickerRules.INTRO, "This Mac's own voices", "Manage Voices").forEach { assertTrue(it in mac, it) }
+        listOf("One voice for Obi", "This Mac's own voices", "Spoken Content").forEach { assertTrue(it in mac, it) }
         assertFalse("phone" in mac)
         assertEquals(emptyList(), ScreenSenseRules.problems(listOf(fold, mac)))
+    }
+
+    /** Week 9 A12 (g15 3): the ⓘ ran to 13 lines and Live's sheet to seven; each is now a few. */
+    @Test
+    fun theHelpIsAFewLinesNotAPage() {
+        listOf(false, true).forEach { mac ->
+            val words = LifePageRules.words(VoicePageRules.info(mac))
+            assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "mac=$mac: the ⓘ has $words words")
+        }
+        val note = VoiceChoiceRules.liveSheet(false).note
+        assertTrue(LifePageRules.words(note) <= LifePageRules.NOTE_MAX_WORDS, "Live's sheet note has ${LifePageRules.words(note)} words")
+        // Still says what goes and what never does.
+        listOf("your voice", "Google", "money only while it's unlocked", "never your life").forEach { assertTrue(it in note, it) }
+        assertEquals(2, LifePageRules.words("▶\u00A0Sample → it"))
     }
 
     @Test

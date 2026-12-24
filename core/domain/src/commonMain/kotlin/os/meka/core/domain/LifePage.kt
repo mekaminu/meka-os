@@ -99,6 +99,16 @@ object LifePageRules {
     const val INFO_LABEL = "What this page does"
 
     /**
+     * Help is a few lines, not a page (walk-through 2026-12-20 A12, rule 5): what an ⓘ says is at most this many words
+     * (about six lines on the closed Fold), and a sheet's note over its choices at most [NOTE_MAX_WORDS] (about four).
+     */
+    const val INFO_MAX_WORDS = 60
+    const val NOTE_MAX_WORDS = 40
+
+    /** The words in [text], as a reader counts them ("▶ Sample" is one, an arrow none). */
+    fun words(text: String): Int = text.split(Regex("[\\s\u00A0]+")).count { w -> w.any { it.isLetterOrDigit() } }
+
+    /**
      * One gold action per screen (walk-through 2026-12-01 A16): + Add is gold unless the page is [blank], when its empty
      * card's one button ("Add your first …") is the gold action and + Add is outlined beside it (still there, still opens
      * the same sheet).

@@ -24,12 +24,21 @@ object VoicePageRules {
     /** Why another voice speaks, or no English voice being installed: amber, never gold. */
     const val WARNING_IS_GOLD = false
 
-    /** The title's ⓘ; "▶ Sample" is held together, so "▶" never ends a line. */
+    /**
+     * The title's ⓘ, a few short lines (week 9 A12, g15 3: it ran to 13): one voice everywhere, what ▶ Sample reads,
+     * the device's own voices, what Speed keeps and how to get a better device voice. "▶ Sample" is held together, so
+     * "▶" never ends a line. At most [LifePageRules.INFO_MAX_WORDS] words.
+     */
     fun info(mac: Boolean): String {
         val device = if (mac) "Mac" else "phone"
-        return "${VoicePickerRules.INTRO} ▶\u00A0Sample reads the start of today's brief, or a stock line until it's ready. " +
-            "This $device's own voices speak when Obi's can't be reached; their speed and pitch are kept on this $device only. " +
-            "Speed, at the foot, holds times, never what you said. ${VoicePickerRules.help(mac)}"
+        val better = if (mac) {
+            "For a better Mac voice, download a Premium English (UK) voice in System Settings → Accessibility → Spoken Content."
+        } else {
+            "For a better phone voice, install Speech Services by Google and download English (UK) in high quality."
+        }
+        return "One voice for Obi in Live, Talk, the brief, reminders and calls, on every device. " +
+            "▶\u00A0Sample reads today's brief. This $device's own voices stand in when Obi's can't be reached, set on this $device only. " +
+            "Speed keeps times, never what you said. $better"
     }
 
     /**
