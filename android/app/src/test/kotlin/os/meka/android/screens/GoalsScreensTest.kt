@@ -176,8 +176,8 @@ class GoalsScreensTest {
         // Week 8, A15: + New habit is the page's one gold thing, wherever the page is scrolled to.
         ScreenShots.assertGoalsGold(compose, name, scrolled = true)
         when (fill) {
-            // Nothing set up: the pace line says what a habit does, never a bare heading.
-            Fill.EMPTY -> ScreenShots.assertShows(compose, name, "Add a habit")
+            // Nothing set up: the pace line says what the page does in one short line (week 9 A12), never a bare heading.
+            Fill.EMPTY -> ScreenShots.assertShows(compose, name, os.meka.core.domain.GoalsPageHelp.NO_HABITS_LINE)
             // With habits the line under the title counts them as Habits does (walk-through 2026-12-20 A4: "3 of 8
             // done today · 3 behind", never "2 to do today" beside Habits' five open circles); the habits sit under
             // the Fasting tile and may be below the fold, so they are scrolled to and read below.
@@ -247,10 +247,7 @@ class GoalsScreensTest {
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertGoalsGold(compose, name, scrolled = true)
         // Week 9 A12 (g06 4): the empty page's help is one short line, not three paragraphs.
-        if (fill == Fill.EMPTY) {
-            assertTrue(shown(os.meka.core.domain.GoalsPageHelp.NO_HABITS_LINE), "$name: the short line under the title")
-            assertTrue(!shown("Say what you're working towards"), "$name: no paragraph over + New goal")
-        }
+        if (fill == Fill.EMPTY) assertTrue(!shown("Say what you're working towards"), "$name: no paragraph over + New goal")
         // See all opens the Habits screen, which lists a habit Goals left out.
         if (fill == Fill.MANY) {
             compose.onNodeWithTag(GOALS_HABITS_SEE_ALL_TAG, useUnmergedTree = true).performClick()
