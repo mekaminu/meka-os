@@ -159,6 +159,7 @@ import os.meka.core.domain.MoneySharedView
 import os.meka.core.domain.MoneyWorthPoint
 import os.meka.core.domain.MoneyWorthRow
 import os.meka.core.domain.MoneyWorthView
+import os.meka.core.domain.MoneyGoalSheetGold
 import os.meka.core.domain.MoneyGoals
 import os.meka.core.domain.MoneyHeader
 import os.meka.core.domain.MoneyWorthOther
@@ -1354,7 +1355,8 @@ fun MoneyPane(
         SheetSaid(said)
     }
     // Plan's goals card: a goal's sheet — where it stands, its pace and which account's balance it follows.
-    MoneyDetailSheet(goalOpen, title = { it.title }, tag = "money-goal-sheet", done = MoneyGoals.DONE, onClose = { goalSheetId = null }) { r ->
+    MoneyDetailSheet(goalOpen, title = { it.title }, tag = "money-goal-sheet", done = MoneyGoals.DONE, onClose = { goalSheetId = null },
+        doneGold = MoneyGoalSheetGold.DONE_IS_GOLD) { r ->
         v.goals?.let { gv ->
             MoneyGoalDetails(r, gv) { accountId ->
                 haptics.tick()

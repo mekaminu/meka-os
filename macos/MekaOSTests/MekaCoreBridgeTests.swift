@@ -5991,6 +5991,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MailReaderGold.shared.CONFIRM_IS_GOLD)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: false), MailAnswerInk.strong)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: true), MailAnswerInk.critical)
+        // Week 9 A15 (g05 2): a money goal's sheet keeps one gold, Done; the follows line and the followed chip aren't.
+        XCTAssertFalse(MoneyGoalSheetGold.shared.FOLLOWS_LINE_IS_GOLD)
+        XCTAssertFalse(MoneyGoalSheetGold.shared.PICKED_CHIP_IS_GOLD)
+        XCTAssertTrue(MoneyGoalSheetGold.shared.DONE_IS_GOLD)
         // Week 9 A15 (g02 3): All tidied mail while selecting keeps one gold, Put back N; Close, Done and ticks aren't.
         XCTAssertFalse(TidiedSelectGold.shared.CLOSE_IS_GOLD)
         XCTAssertFalse(TidiedSelectGold.shared.DONE_IS_GOLD)

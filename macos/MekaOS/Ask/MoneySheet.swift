@@ -977,7 +977,7 @@ struct MoneySheet: View {
         }
     }
 
-    /// A goal's popover: where it stands and its pace, then a chip per account to follow (the chosen one in brass; click
+    /// A goal's popover: where it stands and its pace, then a chip per account to follow (the chosen one in the strong ink; click
     /// it again to stop) and the foot. Found again in each view; it closes when the goal goes.
     @ViewBuilder
     private func goalPopover(_ id: String) -> some View {
@@ -988,7 +988,9 @@ struct MoneySheet: View {
                 Text(r.note).font(MekaType.caption).foregroundStyle(r.behind ? palette.money3 : palette.textSecondary)
                 Text(MoneyGoals.shared.FOLLOW).font(MekaType.caption).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xs)
                 Text(r.follows ?? MoneyGoals.shared.NOT_FOLLOWING).font(MekaType.caption)
-                    .foregroundStyle(r.follows != nil ? palette.accent : palette.textSecondary)
+                    // Week 9 A15 (g05 2): which account it follows is the strong ink, never one of the sheet's gold things.
+                    .foregroundStyle(r.follows == nil ? palette.textSecondary
+                                     : (MoneyGoalSheetGold.shared.FOLLOWS_LINE_IS_GOLD ? palette.accent : palette.textPrimary))
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                 if r.choices.isEmpty {
@@ -1003,10 +1005,14 @@ struct MoneySheet: View {
                                 MekaHaptics.tick()
                                 Task { said = await model.moneyGoalFollow(goalId: id, accountId: aid) }
                             } label: {
+                                // Week 9 A15 (g05 2): the followed chip is the strong ink, ringed in it, not gold; Done is the one gold.
+                                let pickedInk = MoneyGoalSheetGold.shared.PICKED_CHIP_IS_GOLD ? palette.accent : palette.textPrimary
                                 Text(c.name + (c.picked ? " ✓" : "")).font(MekaType.caption)
-                                    .foregroundStyle(c.picked ? palette.accent : palette.textSecondary)
+                                    .foregroundStyle(c.picked ? pickedInk : palette.textSecondary)
                                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                                     .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+                                    .overlay(RoundedRectangle(cornerRadius: MekaRadius.m)
+                                        .strokeBorder(c.picked ? pickedInk : Color.clear, lineWidth: 1))
                             }
                             .buttonStyle(MekaPressStyle())
                             .accessibilityLabel(c.picked ? "Stop following \(c.name)" : "Follow \(c.name)")

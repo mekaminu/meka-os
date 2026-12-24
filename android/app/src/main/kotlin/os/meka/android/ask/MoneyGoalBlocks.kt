@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +39,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.moneyTone
 import os.meka.core.domain.MoneyGoalRow
+import os.meka.core.domain.MoneyGoalSheetGold
 import os.meka.core.domain.MoneyGoals
 import os.meka.core.domain.MoneyGoalsView
 
@@ -106,14 +109,24 @@ internal fun MoneyGoalDetails(r: MoneyGoalRow, gv: MoneyGoalsView, onFollow: (St
         Text(moneyShown(r.note), style = MekaType.caption, color = if (r.behind) Meka.colors.money3 else Meka.colors.textSecondary)
         Text(moneyShown(MoneyGoals.FOLLOW), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs))
         Crossfade(r.follows ?: MoneyGoals.NOT_FOLLOWING, animationSpec = MekaMotion.appear(reduced), label = "money-goal-sheet-follows") { l ->
-            Text(moneyShown(l), style = MekaType.caption, color = if (r.follows != null) Meka.colors.accent else Meka.colors.textSecondary)
+            // Week 9 A15 (g05 2): which account it follows is the strong ink, never one of the sheet's gold things.
+            Text(moneyShown(l), style = MekaType.caption,
+                color = if (r.follows == null) Meka.colors.textSecondary
+                    else if (MoneyGoalSheetGold.FOLLOWS_LINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.semantics { litGold = r.follows != null && MoneyGoalSheetGold.FOLLOWS_LINE_IS_GOLD }
+                    .testTag("money-goal-follows-line"))
         }
         if (r.choices.isEmpty()) Text(moneyShown(MoneyGoals.NO_ACCOUNTS), style = MekaType.caption, color = Meka.colors.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             r.choices.forEach { c ->
-                val col by animateColorAsState(if (c.picked) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-goal-chip-${c.accountId}")
+                // Week 9 A15 (g05 2): the followed account's chip is the strong ink, ringed in it, not gold; Done is the one gold.
+                val pickedInk = if (MoneyGoalSheetGold.PICKED_CHIP_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+                val col by animateColorAsState(if (c.picked) pickedInk else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-goal-chip-${c.accountId}")
+                val ring by animateColorAsState(if (c.picked) pickedInk else Color.Transparent, MekaMotion.appear(reduced), label = "money-goal-ring-${c.accountId}")
                 Text(c.name + if (c.picked) " ✓" else "", style = MekaType.caption, color = col,
-                    modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+                    modifier = Modifier.semantics { litGold = c.picked && MoneyGoalSheetGold.PICKED_CHIP_IS_GOLD }
+                        .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+                        .border(1.dp, ring, RoundedCornerShape(MekaRadius.pill))
                         .clickable(role = Role.Button) { onFollow(if (c.picked) null else c.accountId) }
                         .semantics { contentDescription = if (c.picked) "Stop following ${c.name}" else "Follow ${c.name}" }
                         .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)

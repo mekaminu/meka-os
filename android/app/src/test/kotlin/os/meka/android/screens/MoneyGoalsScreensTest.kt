@@ -166,6 +166,15 @@ class MoneyGoalsScreensTest {
         val sheetFigures = compose.onAllNodes(ScreenShots.plainText("£800", substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().count { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "of £3,000" in it.text || "balance £800" in it.text } }
         assertTrue(sheetFigures <= 2, "the goal's figure should show on the page's row and the sheet's line only, found $sheetFigures")
+        // Week 9 A15 (g05 2): the sheet wore about four gold things (the follows line, Savings ✓ and Done); it keeps one,
+        // Done (MoneyGoalSheetGold), and the follows line and the followed chip say they aren't gold.
+        fun gold(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(os.meka.android.ask.LitGoldKey) }
+        if (gold("money-goal-follows-line") != listOf(false)) fail("the follows line shouldn't be gold: ${gold("money-goal-follows-line")}")
+        if (gold("money-goal-follow-$savings") != listOf(false)) fail("the followed Savings chip shouldn't be gold: ${gold("money-goal-follow-$savings")}")
+        if (gold("money-goal-sheet-done") != listOf(true)) fail("Done should be the sheet's one gold: ${gold("money-goal-sheet-done")}")
+        val row = core.moneyView.value.goals!!.rows.first { it.id == holiday }
+        assertEquals(1, os.meka.core.domain.MoneyGoalSheetGold.goldCount(row), "the goal's sheet keeps one gold thing")
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-plan-goal-sheet-cover.png")
         tap("money-goal-sheet-done")
         assertTrue(!shows("money-goal-sheet"))
