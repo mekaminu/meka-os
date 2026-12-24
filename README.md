@@ -757,6 +757,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/work/cover-light-many.png](docs/screens/fold/work/cover-light-many.png)
 - [fold/work/inner-dark-block-refused.png](docs/screens/fold/work/inner-dark-block-refused.png)
 - [fold/work/inner-dark-by-hand.png](docs/screens/fold/work/inner-dark-by-hand.png)
+- [fold/work/inner-dark-commute-info.png](docs/screens/fold/work/inner-dark-commute-info.png)
 - [fold/work/inner-dark-empty-below.png](docs/screens/fold/work/inner-dark-empty-below.png)
 - [fold/work/inner-dark-empty-hours.png](docs/screens/fold/work/inner-dark-empty-hours.png)
 - [fold/work/inner-dark-empty.png](docs/screens/fold/work/inner-dark-empty.png)
