@@ -143,7 +143,8 @@ class ObiCallsScreensTest {
         val want = if (live) 1 else 0
         if (gold != want || onLive != want) fail("$name: $gold gold things, $onLive on Live conversation's switch, not $want")
         val ink = count(marked(false))
-        if (ink != 10 - want) fail("$name: $ink things checked and in ink, not ${10 - want}")
+        // + 1: the page's ⓘ, quiet since week 9 A15.
+        if (ink != 11 - want) fail("$name: $ink things checked and in ink, not ${11 - want}")
     }
 
     private fun tap(description: String) {

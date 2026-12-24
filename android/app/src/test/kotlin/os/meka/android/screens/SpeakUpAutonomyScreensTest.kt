@@ -348,7 +348,7 @@ class SpeakUpAutonomyScreensTest {
         fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
         val gold = marked(true).map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "?" }
         if (gold != listOf("$action: ${SpeakUpRules.MUTE_LABEL}")) fail("$name: gold on $gold, not $action alone")
-        if (marked(false).size != 2) fail("$name: ${marked(false).size} things checked for gold, not Close and Mute's state")
+        if (marked(false).size != 3) fail("$name: ${marked(false).size} things checked for gold, not Close, Mute's state and the ⓘ (week 9 A15)")
     }
 
     /** Works by hand: the ⓘ opens the how-to and folds it away; Urgent's row → Off turns it off; How often's row → Up to 3 a day; Mute mutes for 2 hours and Speak again now ends it. */

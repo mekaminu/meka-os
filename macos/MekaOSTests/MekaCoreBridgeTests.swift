@@ -1082,7 +1082,8 @@ final class MekaCoreBridgeTests: XCTestCase {
     /// Week 8, A15: Obi's voice keeps its help behind the ⓘ and one gold thing; the Mac's Live card says what goes to Google.
     func testVoicePageReachesSwift() {
         let page = VoicePageRules.shared
-        XCTAssertTrue(page.info(mac: true).contains("Manage Voices"))
+        // Week 9 A12 (help in sentences): the ⓘ names where a better voice is, in fewer words than the full path.
+        XCTAssertTrue(page.info(mac: true).contains("Spoken Content"))
         let live = LiveTalkRules.shared.view(on: false, voice: nil, meterKnown: true, configured: true, level: "ok", spentPence: 40, capPence: 500)
         let lines = page.liveLines(v: live, mac: true)
         XCTAssertEqual(lines.first, "Obi answers as he does now")

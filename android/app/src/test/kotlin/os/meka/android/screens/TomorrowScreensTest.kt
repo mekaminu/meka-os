@@ -406,7 +406,7 @@ class TomorrowScreensTest {
         assertEquals(1, count(info), "$name: no ⓘ by the title")
         assertEquals(1, count(hasTestTag(LIFE_ADD_GOLD_TAG)), "$name: not one gold + Add")
         assertEquals(0, count(SemanticsMatcher.expectValue(LitGoldKey, true)), "$name: something beside + Add is gold")
-        assertEquals(1, count(SemanticsMatcher.expectValue(LitGoldKey, false)), "$name: Close isn't checked for gold")
+        assertEquals(2, count(SemanticsMatcher.expectValue(LitGoldKey, false)), "$name: Close and the ⓘ (week 9 A15) aren't checked for gold")
         assertTrue(!helpOpen(), "$name: the help is open on the page")
     }
 

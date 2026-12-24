@@ -160,7 +160,7 @@ class TalkActivityScreensTest {
     }
 
     /** Found and fixing week 8, A15: Open default apps is Talk's one gold thing until the side button is set up; Close is in ink. */
-    private fun assertOneTalkGold(name: String, inInk: Int = 1) {
+    private fun assertOneTalkGold(name: String, inInk: Int = 2) { // Close and the quiet ⓘ (week 9 A15)
         fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes().size
         if (marked(true) != 1) fail("$name: ${marked(true)} gold things, not Open default apps alone")
         if (compose.onAllNodes(hasTestTag("talk-action") and SemanticsMatcher.expectValue(LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size != 1)
@@ -227,7 +227,7 @@ class TalkActivityScreensTest {
         ScreenShots.assertShows(compose, "talk-by-hand", TalkChoiceRules.changedLine(false))
         if (compose.onAllNodesWithTag(TALK_CHANGED_TAG).fetchSemanticsNodes().size != 1) fail("Talk: the changed line shows other than once")
         ScreenShots.assertTallTarget(compose, "talk-by-hand", hasText(TalkChoiceRules.UNDO_LABEL) and hasClickAction())
-        assertOneTalkGold("talk-by-hand", inInk = 2) // Close and Undo
+        assertOneTalkGold("talk-by-hand", inInk = 3) // Close, Undo and the ⓘ
         // Walk-through 2026-11-15 A12 ("talk by-hand = default"): Talk over sits at the foot of the pane, so the opening
         // shot (the default page) never showed it turned off. Swipe down to its Off and shoot that as `-below`, dropping
         // the top copy; when it was on screen already, shoot the top again instead.
