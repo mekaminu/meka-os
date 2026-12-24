@@ -304,6 +304,7 @@ class BedsideScreensTest {
         if (compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: no watch face beside the time")
         }
+        assertFaceDayInInk(name)
         when (scene) {
             Scene.EMPTY -> {
                 if (v.lines != listOf(FoldModeRules.NOTHING_TODAY)) fail("$name: nothing on today, but the clock reads ${v.lines} (not \"Nothing planned today\")")
@@ -343,6 +344,15 @@ class BedsideScreensTest {
         if (gold.size != (if (link) 1 else 0)) fail("$name: ${gold.size} gold things, not ${if (link) 1 else 0}")
         if (link && gold.single().config.getOrNull(SemanticsProperties.TestTag) != BEDSIDE_LINK_TAG) fail("$name: the gold thing isn't the card's link")
         if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things checked for gold, not $inInk")
+    }
+
+    /** Week 9, A15 (g11 3): the face's brass is the clock's; the day on it (arcs, band, goals, habits) is in ink. */
+    private fun assertFaceDayInInk(name: String) {
+        val face = compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (face.isEmpty()) fail("$name: no watch face to check")
+        if (face.any { it.config.getOrNull(os.meka.android.ask.LitGoldKey) != false }) {
+            fail("$name: the bedside face draws its day in the brass, not the strong ink")
+        }
     }
 
     /**
@@ -423,6 +433,7 @@ class BedsideScreensTest {
         ScreenShots.assertEachOneLine(compose, name, listOf(LoneWordGlue.kept(v.alarmLine), v.dateLabel))
         if (dimmed != v.dim) fail("$name: the screen saver told the screen dim = $dimmed, but quiet hours say ${v.dim}")
         assertGold(name, link = false, inInk = 1)
+        if (compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) assertFaceDayInInk(name)
         // Nothing to press on the screen saver: a touch ends it.
         if (compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().isNotEmpty()) fail("$name: the screen saver has something to tap")
     }

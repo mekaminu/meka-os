@@ -144,6 +144,10 @@ fun WatchFaceDial(
         onPlayed()
     }
     val colors = Meka.colors
+    // Week 9, A15 (g11 3): on the bedside clock the brass is the clock's (rim, markers, hands, the now glow); the day it
+    // carries (arcs, work band, goal arcs, habit dots) is in the strong ink at the same strengths (BedsideGold).
+    val dayGold = BedsideGold.faceDayIsGold(bedside)
+    val day = if (dayGold) colors.accent else colors.textPrimary
     val mark = MotionMath.dayRingMark(elapsed, play, expressive)
     val landed = play == DayRingPlay.STILL || elapsed >= total
     val needle = MotionMath.dayRingNeedle(elapsed, play, expressive)
@@ -186,6 +190,8 @@ fun WatchFaceDial(
             .then(tapping)
             .clearAndSetSemantics {
                 testTag = WATCH_FACE_TAG
+                // Week 9, A15: the bedside face is checked for gold like the clock's words (its day in ink).
+                if (bedside) litGold = dayGold
                 contentDescription = face.spokenLine + HabitDotRules.spokenLine(dots) + week.spoken.let { if (it.isEmpty()) it else " $it" }
                 if (dots.isNotEmpty() && onTick != null) {
                     if (onOpen != null) {
@@ -232,7 +238,7 @@ fun WatchFaceDial(
             // sweep made the rim read as the old one): work fainter underneath, events and tasks over it.
             val arcStroke = WatchFaceLook.arcStrokeDp(sizeDp).dp.toPx()
             face.work.forEach { band ->
-                drawArc(colors.accent.copy(alpha = colors.accent.alpha * WatchFaceLook.WORK_ALPHA * mark), band.startDegrees - 90f,
+                drawArc(day.copy(alpha = day.alpha * WatchFaceLook.WORK_ALPHA * mark), band.startDegrees - 90f,
                     band.sweepDegrees, false, topLeft, arcSize, style = Stroke(arcStroke, cap = StrokeCap.Butt))
             }
             // The next 12 hours' arcs, growing clockwise one after another.
@@ -240,7 +246,7 @@ fun WatchFaceDial(
                 val grow = MotionMath.dayRingArc(elapsed, i, play, expressive)
                 if (grow <= 0f) return@forEachIndexed
                 val alpha = WatchFaceRules.arcAlpha(arc.kind)
-                drawArc(colors.accent.copy(alpha = colors.accent.alpha * alpha), arc.startDegrees - 90f, arc.sweepDegrees * grow,
+                drawArc(day.copy(alpha = day.alpha * alpha), arc.startDegrees - 90f, arc.sweepDegrees * grow,
                     false, topLeft, arcSize, style = Stroke(arcStroke, cap = StrokeCap.Butt))
             }
             // This week's goals: arcs on the outermost ring, a faint track each, filled by progress as the rim passes.
@@ -252,10 +258,10 @@ fun WatchFaceDial(
                 week.arcs.forEach { arc ->
                     val shown = GoalWeekRules.shown(mark, arc)
                     if (shown <= 0f) return@forEach
-                    drawArc(colors.accent.copy(alpha = colors.accent.alpha * GoalWeekRules.TRACK_ALPHA), arc.startDegrees - 90f,
+                    drawArc(day.copy(alpha = day.alpha * GoalWeekRules.TRACK_ALPHA), arc.startDegrees - 90f,
                         arc.sweepDegrees * shown, false, gTopLeft, gSize, style = gStroke)
                     val fill = minOf(arc.fillDegrees, arc.sweepDegrees * shown)
-                    if (fill > 0f) drawArc(colors.accent.copy(alpha = colors.accent.alpha * GoalWeekRules.fillAlpha(arc)),
+                    if (fill > 0f) drawArc(day.copy(alpha = day.alpha * GoalWeekRules.fillAlpha(arc)),
                         arc.startDegrees - 90f, fill, false, gTopLeft, gSize, style = gStroke)
                 }
             }
@@ -271,9 +277,9 @@ fun WatchFaceDial(
                 val pop = 1f + (HabitDotRules.POP_SCALE - 1f) * sin(PI * f.coerceAtMost(1f)).toFloat()
                 scale(pop, at) {
                     val ring = if (d.behind || f > 0f) 1f else HabitDotRules.OPEN_ALPHA
-                    drawCircle(colors.accent.copy(alpha = colors.accent.alpha * ring * shown), r, at,
+                    drawCircle(day.copy(alpha = day.alpha * ring * shown), r, at,
                         style = Stroke(HabitDotRules.RING_STROKE_DP.dp.toPx()))
-                    if (f > 0f) drawCircle(colors.accent.copy(alpha = colors.accent.alpha * shown), r * (f * 2f).coerceAtMost(1f), at)
+                    if (f > 0f) drawCircle(day.copy(alpha = day.alpha * shown), r * (f * 2f).coerceAtMost(1f), at)
                 }
             }
         }
