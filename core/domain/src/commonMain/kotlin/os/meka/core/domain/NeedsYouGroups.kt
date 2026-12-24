@@ -295,8 +295,16 @@ object NeedsYouGroupRules {
     /** The Fold's even gap over and under Mail to answer's pager arrows: to the last email above, to the box's edge below. */
     const val MAIL_PAGER_GAP_DP = 24
 
-    /** "2 to chase · from your lists": the one row inside To decide that takes the big lists card's place. */
-    fun listsLead(why: String): String = if (why.isBlank()) LISTS_TITLE else "${why.trim()} · from your lists"
+    /**
+     * "2 to chase from your lists": the one row inside To decide that takes the big lists card's place. Found and fixing
+     * week 9, A13 (g01 14): as "1 renewal due · from your lists" laid at its dot on the folded phone it read "1 renewal due
+     * / From your lists", two lines that looked like a lost dot; it is now one phrase, as the peek says it ([listsPeek]),
+     * with "from your lists" held together so it wraps as "1 renewal due / from your lists", never "… due from / your lists".
+     */
+    fun listsLead(why: String): String =
+        if (why.isBlank()) LISTS_TITLE else "${why.trim()} " + LISTS_FROM.replace(' ', LifeTileRules.GLUE[0])
+
+    private const val LISTS_FROM = "from your lists"
 
     /**
      * The big "From your lists" card leaves the stack while boxed: it is [listsLead]'s row with Go through instead.

@@ -98,6 +98,11 @@ class NeedsYouApprovalScreensTest {
         if (compose.onAllNodesWithTag(NEEDS_YOU_DECIDE_TAG, useUnmergedTree = true).fetchSemanticsNodes().size != 2) fail("$name: not two cards")
         ScreenShots.assertEachOneLine(compose, name, listOf(ApprovalRules.APPROVE, ApprovalRules.DECLINE))
         ScreenShots.assertNothingCutUnder(compose, name, NEEDS_YOU_DECIDE_TAG)
+        // Week 9 A13 (g01 14): the line under the title wrapped "… Asked 09:12 / · expires tomorrow 09:12"; it wraps at
+        // its dot and drops it.
+        val froms = listOf("Trade · Kestrel · Asked 21:40 · expires in 14 min", "Payment · Oakfield school · Asked 09:12 · expires tomorrow 09:12")
+        ScreenShots.assertNoDotStartingALine(compose, name, froms)
+        ScreenShots.assertNoDotEndingALine(compose, name, froms)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }

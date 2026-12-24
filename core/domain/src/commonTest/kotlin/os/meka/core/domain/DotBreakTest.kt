@@ -253,7 +253,8 @@ class DotBreakTest {
             laidLines(DotBreak.laid(line, { laidLines(it, width).size }, kept), width).map { it.replace(nbsp, ' ') }
         val what = "Task: Check the algorithm · Today"
         assertEquals(listOf("Task: Check the algorithm", "Today"), laidAt(what, 28))
-        assertEquals(listOf("1 renewal due", "From your lists"), laidAt(NeedsYouGroupRules.listsLead("1 renewal due"), 20))
+        // Week 9 A13 (g01 14): the lists lead is one phrase now, with no dot to lay it at; it wraps before "from".
+        assertEquals(listOf("1 renewal due", "from your lists"), laidAt(NeedsYouGroupRules.listsLead("1 renewal due"), 20))
         assertEquals(listOf("Ten-minute inbox", "One at a time"), laidAt(NeedsYouGroupRules.MAIL_LEAD, 24))
         for ((line, width) in listOf(what to 28, NeedsYouGroupRules.MAIL_LEAD to 24)) {
             laidAt(line, width).forEach { assertFalse(DotBreak.dotEndsLine(it), it); assertFalse(it.trimStart().startsWith("·"), it) }

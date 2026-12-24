@@ -536,6 +536,13 @@ class NeedsYouMailScreensTest {
             .fetchSemanticsNodes().isNotEmpty()
         if (!showing(NeedsYouGroupRules.FINDS_TITLE)) fail("$name: the box isn't named \"${NeedsYouGroupRules.FINDS_TITLE}\"")
         if (!showing("1 to add") || showing("1 renewal")) fail("$name: the header counts the flight as a renewal")
+        // Week 9 A13 (g01 14): the flight's line wrapped "Sat 14 Nov 07:40 · / ref ABC123 · for Barcelona" and the box's
+        // lead "… · nothing goes / on until you tap"; each wraps at a dot and drops it.
+        val flight = find(core, id)!!.line
+        val dotted = listOf(flight, MailBookingRules.headline(1))
+        if (!showing(flight)) fail("$name: \"$flight\" isn't on the flight's row")
+        ScreenShots.assertNoDotStartingALine(compose, name, dotted)
+        ScreenShots.assertNoDotEndingALine(compose, name, dotted)
         tap(name, MailRenewalRules.ADD, hasContentDescription("Add Flight BA478 to Barcelona"))
         until { find(core, id) == null }
         if (find(core, id) != null) fail("$name: Add left the flight in Needs you")

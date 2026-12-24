@@ -960,7 +960,8 @@ internal fun MailFindSection(
                 AnimatedContent(card.headline, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-finds-headline") {
                     // Walk-through 2026-12-06 A13 (g1b 6): in its box the line is the box's lead, in the ten-minute
                     // strip's type, not the body size that stood out beside the thin mail rows on the open Fold.
-                    if (boxed) Text(needsShown(it), style = MekaType.caption, color = Meka.colors.textSecondary)
+                    // Week 9 A13 (g01 14): it wraps at its dot, never "… · nothing goes / on until you tap".
+                    if (boxed) os.meka.android.designsystem.DotListText(it, style = MekaType.caption, color = Meka.colors.textSecondary, glue = ::needsShown, spoken = false)
                     else Text(it, style = MekaType.body, color = Meka.colors.textPrimary)
                 }
             }
@@ -1011,7 +1012,10 @@ private fun MailFindRowView(
                     )
                 }
             }
-            Text(needsShown(row.line), style = if (thin) MekaType.caption else MekaType.body, color = Meka.colors.textSecondary)
+            // Week 9 A13 (g01 14): a booking's "Sat 14 Nov 07:40 · / ref ABC123" and a renewal's "£10.99 / a month" wrap
+            // at a dot and drop it instead.
+            os.meka.android.designsystem.DotListText(row.line, style = if (thin) MekaType.caption else MekaType.body, color = Meka.colors.textSecondary,
+                glue = ::needsShown, spoken = false, textModifier = Modifier.testTag("mail-find-line-${row.id}"))
             Text(row.from, style = if (thin) MekaType.micro else MekaType.itemMeta, color = Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         FlowRow(

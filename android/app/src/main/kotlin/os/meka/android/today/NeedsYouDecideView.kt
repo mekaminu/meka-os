@@ -90,6 +90,7 @@ internal fun NeedsYouDecideCardView(card: NeedsYouDecideCard, onChoice: (Request
  */
 /** The decide card's one line, laid at its dot. */
 internal const val NEEDS_YOU_DECIDE_WHAT_TAG = "needs-you-decide-what"
+internal const val NEEDS_YOU_DECIDE_FROM_TAG = "needs-you-decide-from"
 
 @Composable
 internal fun NeedsYouDecideShell(
@@ -118,8 +119,11 @@ internal fun NeedsYouDecideShell(
                     modifier = Modifier.testTag(NEEDS_YOU_DECIDE_WHAT_TAG))
                 // The line under it carries the reason to act (an expiry, when he last went, who asked): it wraps
                 // to three lines rather than being cut on the folded phone (walk-through 2026-11-15, A14).
-                Text(card.from, style = MekaType.caption, color = if (card.urgent) Meka.colors.critical else Meka.colors.textSecondary,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // Found and fixing week 9, A13 (g01 14): "… · Asked 09:12 / · expires tomorrow 09:12" started a line with
+                // its dot; it now wraps at a dot and drops it.
+                os.meka.android.designsystem.DotListText(card.from, style = MekaType.caption,
+                    color = if (card.urgent) Meka.colors.critical else Meka.colors.textSecondary,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, spoken = false, textModifier = Modifier.testTag(NEEDS_YOU_DECIDE_FROM_TAG))
                 // An approval's detail lines (what would happen) stay whole, never cut.
                 card.details.forEach { Text(needsShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
             }

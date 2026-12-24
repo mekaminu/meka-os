@@ -323,13 +323,13 @@ class NeedsYouGroupsScreensTest {
         if (rows != counts.getValue(NeedsYouGroup.MESSAGES)) fail("$name: Messages is open with $rows rows under it, not ${chats.size}")
         if (!onScreen(peeks.getValue(NeedsYouGroup.TIDIED))) fail("$name: a closed box doesn't peek")
         if (onScreen("emails need you")) fail("$name: Mail to answer's peek says its count again")
-        if (!onScreen("1 renewal due · from your lists")) fail("$name: From your lists isn't one row inside To decide")
-        // Walk-through 2026-11-22, A22 (g2-needs-00 9): the lead is laid at its dot, never "1 renewal / due · from your lists".
+        if (!onScreen("1 renewal due from your lists")) fail("$name: From your lists isn't one row inside To decide")
+        // Week 9 A13 (g01 14): one phrase, never "1 renewal due / From your lists" that read as a lost dot.
+        if (onScreen("1 renewal due · from your lists")) fail("$name: the lists lead still splits at a dot")
         if (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.today.NEEDS_YOU_GROUP_LEAD_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: the lead line isn't laid at its dot")
-        ScreenShots.assertNoDotEndingALine(compose, name, listOf("1 renewal due · from your lists", header))
-        ScreenShots.assertNoDotStartingALine(compose, name, listOf("1 renewal due · from your lists"))
-        ScreenShots.assertNoLoneWords(compose, name, listOf("1 renewal due · from your lists"))
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf(header))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("1 renewal due from your lists"))
         if (!onScreen("At work until 17:30 · 37 held for later ›")) fail("$name: the after-work foot line is missing")
         // Walk-through 2026-11-22 A9: no chat shown under the at-work line came in after work ends, and no two say the same.
         val until = Regex("until (\\d{2}:\\d{2})").find(foot)!!.groupValues[1]

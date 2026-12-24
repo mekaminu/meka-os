@@ -985,7 +985,8 @@ private struct MailFindRowView: View {
                             .background(palette.surface, in: Capsule())
                     }
                 }
-                Text(row.line).font(MekaType.body).foregroundStyle(palette.textSecondary)
+                // Week 9 A13 (g01 14): "Sat 14 Nov 07:40 · / ref ABC123", "£10.99 / a month" wrap at a dot and drop it instead.
+                DotListText(text: row.line, style: .body).foregroundStyle(palette.textSecondary)
                 Text(row.from).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).lineLimit(2)
             }
             .accessibilityElement(children: .ignore)

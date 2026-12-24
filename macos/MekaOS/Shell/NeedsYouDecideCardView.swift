@@ -40,7 +40,8 @@ struct NeedsYouDecideCardView: View {
                     // Today"), never "Task: Check / the algorithm · Today" with room left on the line.
                     DotListText(text: card.what, style: .taskTitle, glue: { LoneWordGlue.shared.kept(line: $0) })
                         .foregroundStyle(palette.textPrimary).lineLimit(2)
-                    Text(card.from).font(MekaType.caption)
+                    // Week 9 A13 (g01 14): wraps at a dot and drops it, never "… Asked 09:12 / · expires tomorrow 09:12".
+                    DotListText(text: card.from, style: .caption, maxLines: 3)
                         .foregroundStyle(card.urgent ? palette.critical : palette.textSecondary)
                         .lineLimit(3).truncationMode(.tail)
                     // An approval's detail lines (what would happen) stay whole, never cut.

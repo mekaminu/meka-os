@@ -124,7 +124,7 @@ class NeedsYouGroupsTest {
         val (row, rest) = R.splitLists(listOf(task, lists))
         assertEquals(lists, row)
         assertEquals(listOf(task), rest)
-        assertEquals("2 to chase · from your lists", R.listsLead(row!!.why))
+        assertEquals("2 to chase from your lists", DateGlue.plain(R.listsLead(row!!.why)))
         assertEquals("From your lists", R.listsLead(" "))
         assertEquals(null to listOf(task), R.splitLists(listOf(task)))
     }
