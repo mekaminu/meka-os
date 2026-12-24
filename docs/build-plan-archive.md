@@ -9883,3 +9883,15 @@ dot that vanished on dark (the Live voice radio, g15 12; the Topics sheets' "fai
 asserts Done is in the pinned row and displayed, one ring per unticked topic and one dot per ticked one. Vault's and
 Leave's "~32 dp" pills (g22 13, reviewer unsure) checked: `TouchPill`/`RemovePill` draw 32 dp inside a 48 dp tap, the
 app's settings-pill spec, so no change. The Mac's Topics and Live are native menus/pickers with their own ticks: unchanged.
+
+### Found and fixing, week 9 · A14 slice 9 (2026-12-24)
+
+g10 12: the "Day shut down" check in Shut down the day was a pill-shaped gold box padded around the ✓ (wider than
+tall, a squashed oval). `ShutDownCheck` (Fold `ShutdownPane.kt`) now draws a 52 dp `CircleShape` badge with the ✓
+centred (`SHUTDOWN_CHECK_TAG`, `SHUTDOWN_CHECK_SIZE`); the pop-in spring and reduced-motion fade are unchanged.
+`ShutdownScreensTest.shutDownByHand` fails a check whose width and height differ. The Mac already uses
+`checkmark.circle.fill`. g16 14: Family's School emails rows ended on a bare grey "On", reading as a label rather than
+a choice; `FamilyPageRules.leadValue` makes it "On ›" / "Off ›" (`OPENS`) for a switch that opens its sheet, and a
+bare "Off" for a reminder riding on a task that's off (it opens nothing; its line says why). Shared by both apps'
+`LifePageCard`. Tests: `FamilyPageTest.schoolEmailsIsOneCardOfRowsSayingOnOrOff`,
+`FamilyRecoveryScreensTest.schoolLeadByHand`, `MekaCoreBridgeTests` (Family page).

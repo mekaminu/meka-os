@@ -45,7 +45,11 @@ class FamilyPageTest {
         assertFalse(card.showsCount)
         val first = card.rows[0]
         assertEquals("Task on the day", first.name)
-        assertEquals("Off", first.whenText)
+        // Week 9 A14 (g16 14): a switch that opens its choices says so with the chevron; the reminder riding on it doesn't.
+        assertEquals("Off ›", first.whenText)
+        assertEquals("Off", card.rows[1].whenText)
+        assertEquals("On ›", card.rows[2].whenText)
+        assertTrue(SchoolLeadRules.view(SchoolLead(), autoOn = false).rows.map(FamilyPageRules::leadRow).none { it.whenText.endsWith(FamilyPageRules.OPENS) })
         assertEquals("at the event's time, in that day's list", first.line)
         // A reminder riding on a task that's off says why it can't be chosen.
         assertTrue(card.rows[1].line.startsWith("Needs the task on the day"))

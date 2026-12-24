@@ -48,6 +48,7 @@ import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_UNDER_TAG
 import os.meka.android.today.ShutdownPane
+import os.meka.android.today.SHUTDOWN_CHECK_TAG
 import os.meka.core.domain.AlarmRules
 import os.meka.core.domain.LocalClock
 import os.meka.core.domain.EntityTypes
@@ -713,6 +714,9 @@ class ShutdownScreensTest {
         until { core.shutdownView.value.doneToday }
         if (!core.shutdownView.value.doneToday) fail("$name: Shut down didn't shut the day down")
         ScreenShots.awaitShows(compose, name, "Day shut down")
+        // Walk-through 2026-12-20 A14 (g10 12): the check is a round badge, never a squashed oval.
+        val check = compose.onNodeWithTag(SHUTDOWN_CHECK_TAG).fetchSemanticsNode().boundsInRoot
+        if (kotlin.math.abs(check.width - check.height) > 1f) fail("$name: the shut-down check is ${check.width} x ${check.height}, not round")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("shutdown", name))
     }
 }

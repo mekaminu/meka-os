@@ -361,6 +361,8 @@ class FamilyRecoveryScreensTest {
         val early = core.schoolLeadView.value.rows.first { it.key == SchoolLeadRules.EARLY }
         if (SchoolLeadChoiceRules.reason(early) == null) fail("$name: the reminder can still be chosen with its task off")
         untilShows(name, "Needs")
+        // Week 9 A14 (g16 14): a switch's value says it opens its choices ("Off ›"); the reminder riding on it keeps a bare Off.
+        untilShows(name, "Off ›")
         rowOf(early.title)[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()
         if (sheetOpen()) fail("$name: the reminder whose task is off still opens a sheet")

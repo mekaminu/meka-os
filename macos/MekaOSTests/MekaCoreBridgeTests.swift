@@ -3213,6 +3213,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(page.cardAt(index: 0).foot)
         XCTAssertNil(FamilyPageRules.shared.problemLine(v: nil))
         XCTAssertEqual(FamilyPageRules.shared.leadOf(rowKey: FamilyPageRules.shared.leadKey(key: "leadEarly")), "leadEarly")
+        // Found and fixing, week 9, A14 (g16 14): a switch that opens its choices ends with the chevron, on the Mac too.
+        XCTAssertEqual(page.cardAt(index: 1).rowAt(index: 0).whenText, "On ›")
     }
 
     func testWorkWinsReachSwift() {

@@ -126,9 +126,22 @@ object FamilyPageRules {
         key = leadKey(r.key),
         name = r.title,
         line = SchoolLeadChoiceRules.reason(r) ?: r.line.substringAfter(" · ", ""),
-        whenText = if (r.on) SchoolLeadChoiceRules.ON_LABEL else SchoolLeadChoiceRules.OFF_LABEL,
+        whenText = leadValue(r),
         lit = false,
     )
+
+    /**
+     * Found and fixing week 9, A14 (g16 14): a School emails switch's value says it opens its choices, "On ›" like every
+     * other choice row's ("Not said ›", "1 h ›"), not a bare grey "On" that read as a label. A reminder whose task is off
+     * opens nothing, so its "Off" keeps no chevron (its line says why).
+     */
+    fun leadValue(r: SchoolLeadRow): String {
+        val value = if (r.on) SchoolLeadChoiceRules.ON_LABEL else SchoolLeadChoiceRules.OFF_LABEL
+        return if (r.enabled) "$value$OPENS" else value
+    }
+
+    /** What a School emails switch that opens its choices ends with. */
+    const val OPENS = " ›"
 
     fun page(v: FamilyView?, lead: SchoolLeadView?): LifePageView {
         val links = v?.rows.orEmpty().map { PageRow(rowKey(it.id), it.title, it.line, "", false) }

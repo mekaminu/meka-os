@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.CountUpText
@@ -427,7 +429,11 @@ private fun ShutDownCheck(visible: Boolean, line: String) {
         exit = fadeOut(MekaMotion.appear(reduced)),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent).padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)) {
+            // Walk-through 2026-12-20 A14 (g10 12): a round badge, as tall as it is wide, not a squashed gold oval.
+            Box(
+                Modifier.testTag(SHUTDOWN_CHECK_TAG).size(SHUTDOWN_CHECK_SIZE).clip(CircleShape).background(Meka.colors.accent),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent)
             }
             Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
@@ -583,6 +589,9 @@ internal fun DailyReceiptLine(r: DailyReceipt, onOpen: () -> Unit, modifier: Mod
 }
 
 internal const val DAILY_RECEIPT_TAG = "today-receipt"
+/** The round check that says the day is shut down (week 9, A14), for the screen tests. */
+internal const val SHUTDOWN_CHECK_TAG = "shutdown-check"
+internal val SHUTDOWN_CHECK_SIZE = 52.dp
 internal const val SHUTDOWN_FEELING_ROW_TAG = "shutdown-feeling-row"
 /** How are you feeling?'s offer, held line or what a tap did, in its card (week 8, A13), for the screen tests. */
 internal const val SHUTDOWN_FEELING_CARD_TAG = "shutdown-feeling-card"
