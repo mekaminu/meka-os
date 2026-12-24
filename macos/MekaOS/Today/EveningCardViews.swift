@@ -4,7 +4,7 @@ import SwiftUI
 /// The Today rebuild, slice 2d-2c (Meka approved 2026-11-08 22:58, mockup `docs/design/day-list/TodayNew.dc.html`; as the
 /// Fold's slice 2a): "THIS EVENING · 1 OF 3", one card right under Now from 17:00 with the evening's steps (Review your
 /// week while it's due, Shut down the day, Plan tomorrow; core EveningCardRules), in place of the separate review,
-/// shutdown and Tomorrow cards. Each step is a row that opens its own place; a done step's number turns into a gold tick
+/// shutdown and Tomorrow cards. Each step is a row that opens its own place; a done step's number turns into an ink tick
 /// (a colour fade, the catalogue's state change; the same fade with Reduce Motion, never movement). Later puts the card
 /// away until 21:00.
 struct MacEveningCard: View {
@@ -57,11 +57,12 @@ private struct MacEveningStepRow: View {
         } label: {
             HStack(spacing: MekaSpace.m) {
                 ZStack {
-                    Circle().fill(step.done ? palette.accent : palette.surfaceRaised)
+                    // Week 9 A15 (g09 4): a done step's check is the strong ink (TodayGold).
+                    Circle().fill(!step.done ? palette.surfaceRaised : (TodayGold.shared.EVENING_DONE_IS_GOLD ? palette.accent : palette.textPrimary))
                     if !step.done { Circle().stroke(palette.textTertiary, lineWidth: 1.5) }
                     Text(step.done ? "✓" : "\(index + 1)")
                         .font(MekaType.caption)
-                        .foregroundStyle(step.done ? palette.onAccent : palette.textSecondary)
+                        .foregroundStyle(!step.done ? palette.textSecondary : (TodayGold.shared.EVENING_DONE_IS_GOLD ? palette.onAccent : palette.background))
                         .contentTransition(.opacity)
                 }
                 .frame(width: 24, height: 24)

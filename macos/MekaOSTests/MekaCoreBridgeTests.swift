@@ -5991,6 +5991,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MailReaderGold.shared.CONFIRM_IS_GOLD)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: false), MailAnswerInk.strong)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: true), MailAnswerInk.critical)
+        // Week 9 A15 (g09 4): Today keeps one gold thing to tap, Up next's Done; a behind habit is amber.
+        XCTAssertTrue(TodayGold.shared.UP_NEXT_DONE_IS_GOLD)
+        XCTAssertFalse(TodayGold.shared.anyGoldBesideLead())
+        XCTAssertEqual(TodayGold.shared.habitTitle(done: false, behind: true), TodayInk.attention)
+        XCTAssertNil(TodayGold.shared.habitTitle(done: false, behind: false))
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

@@ -27,9 +27,10 @@ struct HabitChipsRow: View {
     private func chipView(_ chip: HabitChip) -> some View {
         Button { model.setHabitDone(chip.id, !chip.done) } label: {
             HStack(spacing: MekaSpace.xs) {
-                TickRingView(done: chip.done, palette: palette).frame(width: 18, height: 18)
+                TickRingView(done: chip.done, palette: palette, gold: TodayGold.shared.HABIT_TICK_IS_GOLD).frame(width: 18, height: 18)
                 Text(chip.title).font(MekaType.body).lineLimit(1)
-                    .foregroundStyle(chip.done ? palette.textSecondary : (chip.behind ? palette.accent : palette.textPrimary))
+                    // Week 9 A15 (g09 4): a habit behind its pace is amber, not gold (TodayGold.habitTitle).
+                    .foregroundStyle(TodayGold.shared.habitTitle(done: chip.done, behind: chip.behind)?.color(palette) ?? palette.textPrimary)
                 // An N-a-week habit's goes this week ("1/2"); a daily one has none.
                 if let count = chip.count {
                     Text(count).font(MekaType.caption).foregroundStyle(palette.textTertiary).lineLimit(1)

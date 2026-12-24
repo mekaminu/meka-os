@@ -125,7 +125,12 @@ fun BatteryCareLine(view: BatteryCareView, onDismiss: () -> Unit, modifier: Modi
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
     var open by rememberSaveable { mutableStateOf(false) }
-    val color by animateColorAsState(if (view.critical) Meka.colors.critical else Meka.colors.accent, MekaMotion.appear(reduced), label = "battery-line")
+    val color by animateColorAsState(when {
+        view.critical -> Meka.colors.critical
+        // Week 9 A15 (g09 4): the line's words are the secondary grey; Up next's Done is Today's one gold (TodayGold).
+        os.meka.core.domain.TodayGold.BATTERY_LINE_IS_GOLD -> Meka.colors.accent
+        else -> Meka.colors.textSecondary
+    }, MekaMotion.appear(reduced), label = "battery-line")
     Column(modifier.fillMaxWidth()) {
         Crossfade(line, Modifier.fillMaxWidth(), MekaMotion.appear(reduced), label = "battery-text") { text ->
             Text(
@@ -163,7 +168,8 @@ fun BatteryCareLine(view: BatteryCareView, onDismiss: () -> Unit, modifier: Modi
 @Composable
 private fun Action(label: String, onClick: () -> Unit) {
     Text(
-        label, style = MekaType.caption, color = Meka.colors.accent,
+        label, style = MekaType.captionStrong,
+        color = if (os.meka.core.domain.TodayGold.BATTERY_ACTION_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
         modifier = Modifier.clickable(role = Role.Button) { onClick() }.minTouch(),
     )
 }

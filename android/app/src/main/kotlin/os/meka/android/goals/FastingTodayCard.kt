@@ -86,7 +86,8 @@ fun FastingTodayCardView(
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Box(Modifier.size(RING), contentAlignment = Alignment.Center) {
-            val accent = colors.accent
+            // Week 9 A15 (g09 4): on Today the ring is the strong ink; Up next's Done is Today's one gold (TodayGold).
+            val accent = if (os.meka.core.domain.TodayGold.FASTING_RING_IS_GOLD) colors.accent else colors.textPrimary
             val track = colors.track // A18: the track token, seen in Light too
             Canvas(Modifier.size(RING)) {
                 val stroke = 7.dp.toPx()
@@ -100,14 +101,17 @@ fun FastingTodayCardView(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(card.label.uppercase(), style = MekaType.sectionLabel, color = colors.textSecondary, maxLines = 1)
             Text(card.stage, style = MekaType.metaStrong, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(card.line, style = MekaType.caption.copy(fontFeatureSettings = "tnum"), color = colors.accent)
+            Text(card.line, style = MekaType.caption.copy(fontFeatureSettings = "tnum"),
+                color = if (os.meka.core.domain.TodayGold.FASTING_LINE_IS_GOLD) colors.accent else colors.textSecondary)
         }
         Text(
-            card.endLabel, style = MekaType.captionStrong, color = colors.accent,
+            card.endLabel, style = MekaType.captionStrong,
+            color = if (os.meka.core.domain.TodayGold.FASTING_END_IS_GOLD) colors.accent else colors.textPrimary,
             modifier = Modifier.testTag("$FASTING_TODAY_TAG-end")
                 .clickable(role = Role.Button) { haptics.light(); end(card) }
                 .minTouch()
-                .border(1.dp, colors.accent, RoundedCornerShape(MekaRadius.pill))
+                .border(1.dp, if (os.meka.core.domain.TodayGold.FASTING_END_IS_GOLD) colors.accent else colors.textPrimary,
+                    RoundedCornerShape(MekaRadius.pill))
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )
     }

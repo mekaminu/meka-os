@@ -77,7 +77,9 @@ internal fun EveningCardView(
 @Composable
 private fun EveningStepRow(index: Int, step: EveningStep, onOpen: () -> Unit) {
     val reduced = Meka.reducedMotion
-    val fill by animateColorAsState(if (step.done) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "evening-dot")
+    val fill by animateColorAsState(if (!step.done) Meka.colors.surfaceRaised
+        // Week 9 A15 (g09 4): a done step's check is the strong ink; Up next's Done is Today's one gold (TodayGold).
+        else if (os.meka.core.domain.TodayGold.EVENING_DONE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "evening-dot")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { onOpen() }
             .padding(vertical = MekaSpace.xs)
@@ -92,7 +94,8 @@ private fun EveningStepRow(index: Int, step: EveningStep, onOpen: () -> Unit) {
         ) {
             Text(
                 if (step.done) "✓" else "${index + 1}", style = MekaType.caption,
-                color = if (step.done) Meka.colors.onAccent else Meka.colors.textSecondary,
+                color = if (!step.done) Meka.colors.textSecondary
+                    else if (os.meka.core.domain.TodayGold.EVENING_DONE_IS_GOLD) Meka.colors.onAccent else Meka.colors.background,
             )
         }
         Column(Modifier.weight(1f)) {

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Today's live Fasting card on the Mac (Fasting rebuild slice 4, the approved design
 /// docs/design/fasting/today-card.dc.html, like the Fold's FastingTodayCardView): a small gold ring with the time in,
-/// "FASTING" over the stage the fast is in, "2 h 30 to go · 12:00" in gold and an End pill. Shown only while a fast
+/// "FASTING" over the stage the fast is in, "2 h 30 to go · 12:00" in grey and an End pill in ink (week 9 A15). Shown only while a fast
 /// runs. A click on the card opens the Fasting sheet; End ends the fast with "Fast ended · Undo" on the bar. Every word
 /// comes from core FastingScreenRules (read on the main actor). The ring sweeps with the clock (a one-second linear
 /// glide); Reduce Motion: it steps each tick.
@@ -30,7 +30,8 @@ struct FastingTodayCardView: View {
                     ZStack {
                         Circle().stroke(palette.track, lineWidth: 7) // A18: the track token
                         Circle().trim(from: 0, to: CGFloat(card.fraction))
-                            .stroke(palette.accent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .stroke(TodayGold.shared.FASTING_RING_IS_GOLD ? palette.accent : palette.textPrimary,
+                                    style: StrokeStyle(lineWidth: 7, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(reduceMotion ? nil : .linear(duration: 1), value: card.fraction)
                         Text(card.time).font(MekaType.metaStrong).monospacedDigit().foregroundStyle(palette.textPrimary)
@@ -39,7 +40,8 @@ struct FastingTodayCardView: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(card.label.uppercased()).font(MekaType.sectionLabel).foregroundStyle(palette.textSecondary).lineLimit(1)
                         Text(card.stage).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
-                        Text(card.line).font(MekaType.caption).monospacedDigit().foregroundStyle(palette.accent)
+                        Text(card.line).font(MekaType.caption).monospacedDigit()
+                            .foregroundStyle(TodayGold.shared.FASTING_LINE_IS_GOLD ? palette.accent : palette.textSecondary)
                     }
                     Spacer(minLength: MekaSpace.xs)
                 }
@@ -49,9 +51,11 @@ struct FastingTodayCardView: View {
             .accessibilityLabel(card.spoken)
             .accessibilityIdentifier("fasting-today")
             Button { model.endFastFromToday(card.fastId) } label: {
-                Text(card.endLabel).font(MekaType.captionStrong).foregroundStyle(palette.accent)
+                // Week 9 A15 (g09 4): End is outlined in the strong ink; Up next's Done is Today's one gold (TodayGold).
+                Text(card.endLabel).font(MekaType.captionStrong)
+                    .foregroundStyle(TodayGold.shared.FASTING_END_IS_GOLD ? palette.accent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1))
+                    .overlay(Capsule().stroke(TodayGold.shared.FASTING_END_IS_GOLD ? palette.accent : palette.textPrimary, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(MekaPressStyle())

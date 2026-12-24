@@ -9,7 +9,7 @@ data class HabitChip(
     /** The habit's name, shortened at a word past [HabitChipRules.MAX_TITLE_CHARS]. */
     val title: String,
     val done: Boolean,
-    /** Behind for the week: the name is lit in the accent colour. */
+    /** Behind for the week: the name is lit in amber (TodayGold.habitTitle). */
     val behind: Boolean,
     /** "Tick Stretch for today" / "Untick Stretch for today" (the whole name, for a screen reader). */
     val tickLabel: String,

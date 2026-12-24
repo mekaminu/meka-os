@@ -72,14 +72,11 @@ fun HabitChipsRow(chips: List<HabitChip>, play: Boolean, tick: (HabitChip) -> Un
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    TickRing(chip.done, Modifier.size(20.dp).clip(CircleShape))
+                    TickRing(chip.done, Modifier.size(20.dp).clip(CircleShape), gold = os.meka.core.domain.TodayGold.HABIT_TICK_IS_GOLD)
                     Text(
                         chip.title, style = MekaType.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = when {
-                            chip.done -> colors.textSecondary
-                            chip.behind -> colors.accent
-                            else -> colors.textPrimary
-                        },
+                        // Week 9 A15 (g09 4): a habit behind its pace is amber, a line that wants a look, not gold.
+                        color = os.meka.core.domain.TodayGold.habitTitle(chip.done, chip.behind)?.color() ?: colors.textPrimary,
                     )
                     // An N-a-week habit's goes this week ("1/2"); a daily one has none.
                     chip.count?.let { Text(it, style = MekaType.caption, color = colors.textTertiary, maxLines = 1) }
