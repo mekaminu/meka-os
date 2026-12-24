@@ -223,6 +223,9 @@ class PlansPlacesScreensTest {
                     }
                 }
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
+                // Found and fixing week 9, A12 (g19 10): the typed-times note is behind the title's ⓘ, never a footer.
+                if (ScreenShots.texts(compose).any { DateGlue.plain(it).contains("Times as on your tickets") })
+                    fail("$name: the typed-times note is on the page, not behind the ⓘ")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.firstOrNull()?.let { first ->
@@ -234,7 +237,7 @@ class PlansPlacesScreensTest {
                     // card naming "+ Add", no typed-times note.
                     ScreenShots.assertShows(compose, name, TripsPageRules.ADD_FIRST)
                     val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
-                    listOf("coming up", "Tap + Add", "pick “A trip”", "Your trips", "Typed by you", "booked yet").forEach { w ->
+                    listOf("coming up", "Tap + Add", "pick “A trip”", "Your trips", "Times as on your tickets", "booked yet").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" on a blank Trips page, beside \"${TripRules.EMPTY_LINE}\"")
                     }
                     val said = drawn.count { it.contains("No trips yet") }

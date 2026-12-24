@@ -13,7 +13,18 @@ package os.meka.core.domain
  */
 object TripsPageRules {
     const val TITLE = "Trips"
-    const val INFO = "Navilife keeps the trips and bookings you type, shows each trip day by day, puts it on Today a week before and while you're away, and checks your passports and travel cards from the Vault last the trip. It books nothing and sends nothing."
+    /**
+     * The first of the ⓘ's two paragraphs ([info]). Found and fixing week 9, A12 (g19 10): shorter, so with the
+     * typed-times note under it the ⓘ stays within [LifePageRules.INFO_MAX_WORDS].
+     */
+    const val INFO = "The trips and bookings you type, day by day, on Today a week before and while you're away, with your " +
+        "passports and travel cards from the Vault checked. It books nothing and sends nothing."
+
+    /**
+     * What the title's ⓘ unfolds: [INFO], then how bookings' times are read ([TripRules.NOTE]). Found and fixing week 9,
+     * A12 (g19 10): the note was a grey paragraph under the cards; it is only here now, the same words on both apps.
+     */
+    val info: String = INFO + LifePageRules.PARAGRAPH + TripRules.NOTE
     const val ADD_TITLE = "Add to Trips"
     const val GONE = "That isn't in Trips now"
 
@@ -55,8 +66,6 @@ object TripsPageRules {
      */
     fun headerLine(view: TripsView): String? = LifePageRules.headerLine(view.summary, showsTiles(view), blank(view))
 
-    /** Whether the typed-times note sits under the cards: not on a blank page, where the card's one line says it. */
-    fun showsNote(view: TripsView): Boolean = !blank(view)
 
     /*
      * An empty card says only what to tap: the tile over it already says there's none ("No trips coming up", "None
@@ -188,7 +197,7 @@ object TripsPageRules {
 
     /** The page; a blank one (no trips at all) has no tiles and no cards: the header's one line and button say it all. */
     fun page(view: TripsView, today: Long): LifePageView {
-        if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
+        if (blank(view)) return LifePageView(TITLE, info, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val next = nextTrip(view, today)
         val cards = buildList {
             add(LifePageRules.card(TRIPS, cardTitle(view, TRIPS, today), allRows(view, TRIPS, today), empty = TRIPS_EMPTY))
@@ -200,7 +209,7 @@ object TripsPageRules {
             }
             if (view.past.isNotEmpty()) add(LifePageRules.card(PAST, cardTitle(view, PAST, today), allRows(view, PAST, today)))
         }
-        return LifePageView(TITLE, INFO, listOf(tripTile(next, today), bookedTile(next), docsTile(next)), cards, ADD_TITLE, ADD_CHOICES)
+        return LifePageView(TITLE, info, listOf(tripTile(next, today), bookedTile(next), docsTile(next)), cards, ADD_TITLE, ADD_CHOICES)
     }
 
     /** The trip behind a "trip:…" key (to come, on, just ended or past); null once it's removed. */

@@ -40,7 +40,6 @@ class TripsPageTest {
         val p = TripsPageRules.page(v, today)
         assertTrue(TripsPageRules.blank(v))
         assertFalse(TripsPageRules.showsTiles(v))
-        assertFalse(TripsPageRules.showsNote(v))
         assertEquals(0, p.tileCount)
         assertEquals(0, p.cards.size)
         assertEquals(TripRules.EMPTY_LINE, v.summary)
@@ -48,10 +47,9 @@ class TripsPageTest {
         assertFalse("+ Add" in v.summary)
         assertEquals("Add a trip", TripsPageRules.ADD_FIRST)
         assertEquals(listOf("A trip", "A booking"), p.addChoices.map { it.label })
-        // One trip brings the tiles, Your trips and the note back.
+        // One trip brings the tiles and Your trips back.
         val one = TripRules.view(listOf(bcn), today, docs)
         assertFalse(TripsPageRules.blank(one))
-        assertTrue(TripsPageRules.showsNote(one))
         assertEquals(3, TripsPageRules.page(one, today).tileCount)
     }
 
@@ -221,5 +219,21 @@ class TripsPageTest {
         assertNull(TripsPageRules.headerLine(TripRules.view(listOf(rome), today, docs)))
         // A blank page says its one line in its raised card, not under the header.
         assertNull(TripsPageRules.headerLine(TripRules.view(emptyList(), today, docs)))
+    }
+
+    /**
+     * Found and fixing week 9, A12 (g19 10): the typed-times note is the ⓘ's second paragraph, never a footer under the
+     * cards; the whole ⓘ stays within the help's limit, on a blank page and a full one alike.
+     */
+    @Test
+    fun theTypedTimesNoteIsBehindTheInfo() {
+        val info = TripsPageRules.info
+        val (what, times) = info.split(LifePageRules.PARAGRAPH)
+        assertEquals(TripsPageRules.INFO, what)
+        assertEquals(TripRules.NOTE, times)
+        assertTrue(times.startsWith("Times as on your tickets"))
+        assertTrue(LifePageRules.words(info) <= LifePageRules.INFO_MAX_WORDS, "${LifePageRules.words(info)} words")
+        assertEquals(info, TripsPageRules.page(TripRules.view(emptyList(), today, docs), today).info)
+        assertEquals(info, page(listOf(bcn)).info)
     }
 }

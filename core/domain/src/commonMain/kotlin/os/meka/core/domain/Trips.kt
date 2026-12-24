@@ -204,7 +204,8 @@ object TripRules {
     const val NO_DAY = "Navilife couldn't read a day in that booking. Try \"Flight BA478 Sat 14 Nov 07:40 ref ABC123\"."
     const val NO_TRIP = "Add the trip first, with its dates (\"Barcelona 14–18 Nov\"), then its bookings."
     const val NO_BOOKINGS = "Nothing booked yet. Type each booking above with its day: \"Hotel Arts 14–18 Nov\"."
-    const val NOTE = "Typed by you, times as on your tickets: the way there in UK time, the rest local. Bookings confirmed in your email are offered in Needs you."
+    /** The second paragraph of Trips' ⓘ ([TripsPageRules.info]; week 9 A12, g19 10: no longer a footer under the cards). */
+    const val NOTE = "Times as on your tickets: the way there in UK time, the rest local. Bookings confirmed in your email are offered in Needs you."
 
     private val KINDS: Map<String, BookingKind> = buildMap {
         listOf("flight", "flights", "fly", "flying", "plane").forEach { put(it, BookingKind.FLIGHT) }

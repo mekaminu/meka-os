@@ -238,12 +238,8 @@ private fun TripsHome(core: MekaCore, onClose: () -> Unit, onOpenLists: (String)
                     )
                 }
             }
-            if (TripsPageRules.showsNote(v)) {
-                item(key = "note") {
-                    Text(TripRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-                }
-            }
+            // Found and fixing week 9, A12 (g19 10): the typed-times note is the title's ⓘ's second paragraph
+            // ([TripsPageRules.info]), no longer a grey paragraph under the last card.
         }
         // + Add: a trip or a booking, one typed line; the Trips field tells one from the other.
         LifeSheet(addOpen, page.addTitle, LIFE_ADD_SHEET_TAG, onClose = { addOpen = false }) {

@@ -729,10 +729,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 }
             }
         }
-        item(key = "note") {
-            Text(TripListRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.animateItem().padding(top = MekaSpace.l))
-        }
+        // Found and fixing week 9, A12 (g19 10): no footer; "Ticked items stay ticked on the Fold and the Mac" said
+        // what syncing always does.
     }
     // Walk-through week 5, A17 (g6a 9): who's going and the leave time were an open chip row and an open box unfolded on
     // the page under the header; they are now the header's sheet, rising over the page (LifeSheet), so the page keeps

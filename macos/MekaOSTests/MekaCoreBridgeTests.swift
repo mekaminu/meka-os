@@ -4283,6 +4283,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(page.blank(view: TripsView.companion.EMPTY))
         XCTAssertEqual(page.ADD_FIRST, "Add a trip")
         XCTAssertEqual(page.ADD_TRIP, "trip")
+        // Week 9 A12: the typed-times note is the ⓘ's second paragraph, not a footer.
+        XCTAssertTrue(page.info.hasPrefix(page.INFO))
+        XCTAssertTrue(page.info.hasSuffix(rules.NOTE))
         let core = MacCoreFactory.shared.create(
             householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,
             databaseKeyHex: nil, encrypted: false,

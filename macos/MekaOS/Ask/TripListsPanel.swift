@@ -474,8 +474,7 @@ struct TripListsPanel: View {
                             if !Task.isCancelled { withAnimation(MekaMotion.appear(reduced: reduceMotion)) { self.templateSaid = nil } }
                         }
                 }
-                Text(TripListRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .padding(.top, MekaSpace.m)
+                // Week 9 A12 (g19 10): no footer, as on the Fold.
             }
             .animation(MekaMotion.expand(reduced: reduceMotion), value: pending)
             .animation(MekaMotion.expand(reduced: reduceMotion), value: folded)

@@ -136,10 +136,7 @@ struct TripsSheet: View {
                             })
                             .staggeredAppear(3 + i)
                         }
-                        if page.tileCount > 0 {
-                            Text(TripRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        // Week 9 A12 (g19 10): the typed-times note is the ⓘ's second paragraph (`page.info`), as on the Fold.
                     }
                 }
                 .frame(maxHeight: 420)

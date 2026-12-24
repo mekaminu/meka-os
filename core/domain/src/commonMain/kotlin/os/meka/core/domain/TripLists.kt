@@ -236,7 +236,6 @@ object TripListRules {
     const val ADD_NOTE = "Type it: \"buy sun cream\", \"pack 2 chargers\". Navilife puts it on the right list."
     const val LISTS_EMPTY = "To buy, to pack and before we leave"
     const val OPEN_LISTS = "Lists"
-    const val NOTE = "Ticked items stay ticked on the Fold and the Mac."
     const val NOT_READ = "Type what to buy, pack or do, for example \"buy sun cream\"."
     const val GONE = "That trip has gone."
     const val NOTHING_YET = "Nothing yet"
