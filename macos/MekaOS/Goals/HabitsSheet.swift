@@ -523,26 +523,28 @@ private struct HabitBoardRowView: View {
     }
 }
 
-/// Do: a plus on green; Avoid: a barred circle on red. 36 pt, rounded.
+/// Do: a target (a ring round a dot) on green; Avoid: a barred circle on red. 36 pt, rounded. Walk-through 2026-12-20
+/// A14 (g06 9): Do was a green "+", which read as an add button; no tile draws a plus (`HabitBoardRules.kindGlyph`).
 private struct HabitKindIcon: View {
     let avoid: Bool
     let palette: MekaPalette
 
     var body: some View {
         let ink = avoid ? palette.critical : palette.success
+        let barred = HabitBoardRules.shared.kindGlyph(avoid: avoid) == .barred
         ZStack {
             RoundedRectangle(cornerRadius: MekaRadius.s).fill(ink.opacity(0.16))
             Canvas { ctx, size in
                 let s = min(size.width, size.height)
                 var p = Path()
-                if avoid {
-                    p.addEllipse(in: CGRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8))
+                p.addEllipse(in: CGRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8))
+                if barred {
                     p.move(to: CGPoint(x: s * 0.22, y: s * 0.22)); p.addLine(to: CGPoint(x: s * 0.78, y: s * 0.78))
-                } else {
-                    p.move(to: CGPoint(x: s / 2, y: s * 0.15)); p.addLine(to: CGPoint(x: s / 2, y: s * 0.85))
-                    p.move(to: CGPoint(x: s * 0.15, y: s / 2)); p.addLine(to: CGPoint(x: s * 0.85, y: s / 2))
                 }
                 ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                if !barred {
+                    ctx.fill(Path(ellipseIn: CGRect(x: s * 0.36, y: s * 0.36, width: s * 0.28, height: s * 0.28)), with: .color(ink))
+                }
             }
             .frame(width: 16, height: 16)
         }

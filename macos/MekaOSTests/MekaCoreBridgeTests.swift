@@ -5969,6 +5969,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(HabitBoardRules.shared.BAR_IS_GOLD)
         XCTAssertFalse(HabitBoardRules.shared.RING_IS_GOLD)
         XCTAssertFalse(HabitBoardRules.shared.LINK_IS_GOLD)
+        // Walk-through 2026-12-20 A14 (g06 9): a Do habit's tile is a target, never a "+" that reads as an add button.
+        XCTAssertEqual(HabitBoardRules.shared.kindGlyph(avoid: false), .target)
+        XCTAssertEqual(HabitBoardRules.shared.kindGlyph(avoid: true), .barred)
+        XCTAssertFalse(HabitBoardRules.shared.KIND_TILE_IS_PLUS)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

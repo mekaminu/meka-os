@@ -234,6 +234,14 @@ class HabitBoardTest {
         assertFalse(HabitBoardRules.LINK_IS_GOLD)
     }
 
+    /** Walk-through 2026-12-20 A14 (g06 9): a Do habit's tile is a target, not a "+" that reads as an add button. */
+    @Test
+    fun aDoHabitsTileIsATargetNotAPlus() {
+        assertEquals(HabitBoardRules.KindGlyph.TARGET, HabitBoardRules.kindGlyph(avoid = false))
+        assertEquals(HabitBoardRules.KindGlyph.BARRED, HabitBoardRules.kindGlyph(avoid = true))
+        assertFalse(HabitBoardRules.KIND_TILE_IS_PLUS)
+    }
+
     /** Walk-through 2026-12-01 A19: the list chips are one "Showing" row opening a sheet of what each list shows. */
     @Test
     fun showingIsOneRowOpeningASheetOfLists() {

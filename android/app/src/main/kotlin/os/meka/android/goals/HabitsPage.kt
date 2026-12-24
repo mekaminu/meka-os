@@ -512,20 +512,27 @@ private fun HabitRow(r: HabitBoardRow, onOpen: () -> Unit, onMark: () -> Unit) {
     }
 }
 
-/** Do: a plus on green; Avoid: a barred circle on red. 36 dp, rounded. */
+/**
+ * Do: a target (a ring round a dot) on green; Avoid: a barred circle on red. 36 dp, rounded. Walk-through 2026-12-20
+ * A14 (g06 9): Do was a green "+", which read as an add button; no tile draws a plus ([HabitBoardRules.kindGlyph]).
+ */
 @Composable
 private fun KindIcon(avoid: Boolean) {
     val ink = if (avoid) Meka.colors.critical else Meka.colors.success
+    val glyph = HabitBoardRules.kindGlyph(avoid)
     Box(Modifier.size(36.dp).clip(RoundedCornerShape(MekaRadius.s)).background(ink.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(16.dp)) {
+        Canvas(Modifier.size(16.dp).testTag("habits-kind-${glyph.name.lowercase()}")) {
             val w = 2.dp.toPx()
             val s = size.minDimension
-            if (avoid) {
-                drawCircle(ink, radius = s * 0.4f, style = Stroke(w))
-                drawLine(ink, Offset(s * 0.22f, s * 0.22f), Offset(s * 0.78f, s * 0.78f), w, StrokeCap.Round)
-            } else {
-                drawLine(ink, Offset(s / 2, s * 0.15f), Offset(s / 2, s * 0.85f), w, StrokeCap.Round)
-                drawLine(ink, Offset(s * 0.15f, s / 2), Offset(s * 0.85f, s / 2), w, StrokeCap.Round)
+            when (glyph) {
+                HabitBoardRules.KindGlyph.BARRED -> {
+                    drawCircle(ink, radius = s * 0.4f, style = Stroke(w))
+                    drawLine(ink, Offset(s * 0.22f, s * 0.22f), Offset(s * 0.78f, s * 0.78f), w, StrokeCap.Round)
+                }
+                HabitBoardRules.KindGlyph.TARGET -> {
+                    drawCircle(ink, radius = s * 0.4f, style = Stroke(w))
+                    drawCircle(ink, radius = s * 0.14f)
+                }
             }
         }
     }

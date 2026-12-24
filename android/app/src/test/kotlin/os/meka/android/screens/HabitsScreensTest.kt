@@ -245,6 +245,16 @@ class HabitsScreensTest {
         assertEquals("Night time", os.meka.core.domain.HabitBoardRules.listName(h))
     }
 
+    /** Walk-through 2026-12-20 A14 (g06 9): a Do habit's tile is a target, Avoid's a barred circle; no tile is a "+". */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun aDoHabitsTileIsATargetNotAPlus() {
+        show(prepared(true, ThemeChoice.DARK))
+        fun tiles(glyph: String) = compose.onAllNodesWithTag("habits-kind-$glyph", useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(tiles("target") > 0, "Do habits show a target")
+        assertTrue(tiles("barred") > 0, "the Avoid habit shows a barred circle")
+        assertEquals(0, tiles("plus"))
+    }
+
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun aHabitsTapShowsItsFourWeeksAndTheReminderTurnsOnAndOff() {
         // Slice 3: the unfolded row shows the history and the reminder; Every day sets the list's time, Off clears it.

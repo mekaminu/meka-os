@@ -161,6 +161,19 @@ object HabitBoardRules {
 
     /** Close and a remove's second-tap line are never gold ([gold]). */
     const val LINK_IS_GOLD = false
+
+    /** The glyph on a habit row's 36 dp kind tile. */
+    enum class KindGlyph { TARGET, BARRED }
+
+    /**
+     * Walk-through 2026-12-20 A14 (g06 9): a Do habit's tile was a green "+", which read as an add button beside the
+     * page's own + Add. A Do habit now shows a target (a ring round a dot) on green, Avoid keeps its barred circle on
+     * red; neither tile is a button, and no tile draws a plus.
+     */
+    fun kindGlyph(avoid: Boolean): KindGlyph = if (avoid) KindGlyph.BARRED else KindGlyph.TARGET
+
+    /** A kind tile never draws a "+" ([kindGlyph]); the plus is kept for adding. */
+    const val KIND_TILE_IS_PLUS = false
     private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     /** Slice 3: the history kept on each habit (four weeks back to a Monday always fit). */
     const val HISTORY_DAYS = 28
