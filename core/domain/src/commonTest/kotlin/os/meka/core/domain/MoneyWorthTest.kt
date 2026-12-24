@@ -261,6 +261,15 @@ class MoneyWorthTest {
         assertEquals("Pension", r.line)
         assertTrue(!r.spoken.contains("£42,000"), r.spoken)
     }
+    /** Week 9 A12 (g04 14): the typed things' sheet has one short line; "today's figures" is said behind Accounts' ⓘ. */
+    @Test
+    fun theTypedThingsSheetSaysOneShortLine() {
+        assertTrue(MoneyWorthOther.LINE.split(" ").size <= 7, "the sheet's line is a sentence again: ${MoneyWorthOther.LINE}")
+        assertTrue(" · " !in MoneyWorthOther.LINE, MoneyWorthOther.LINE)
+        assertTrue("what you type stay at today's figures" in MoneyWorth.FOOT, MoneyWorth.FOOT)
+        assertTrue("what you type stay at today's figures" in MoneyWorth.FOOT_TRADING, MoneyWorth.FOOT_TRADING)
+    }
+
     @Test
     fun aFeedCardInCreditOwesNothingButTypedOrStatementFiguresStayOwed() {
         val feedOwing = MoneyAccount("c1", "Visa", "bank", 1L, MoneyBalance(-120_000, today, typed = false))

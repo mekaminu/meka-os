@@ -73,7 +73,7 @@ class MoneySourceTest {
         val names = mapOf("a-1" to "Current account")
         val home = listOf(MoneyTravelLine("a-1", day(2026, 9, 1), -4_500, "TESCO STORES 2041", MoneyCategory.GROCERIES))
         val files = assertNotNull(MoneyTravel.view(home, names, today, abroadNow = true))
-        assertEquals(MoneyTravel.NOTHING, files.tip)
+        assertEquals(MoneyTravel.EMPTY_TIP, files.tip)
         assertEquals(MoneyTravel.FOOT, files.foot)
         val bank = assertNotNull(MoneyTravel.view(home, names, today, abroadNow = true, source = MoneySource.BANK))
         assertTrue(bank.tip!!.startsWith("Nothing paid abroad in your bank payments in the last year"), bank.tip)

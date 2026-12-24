@@ -69,6 +69,14 @@ object MoneyTravel {
 
     fun nothing(source: MoneySource): String = NOTHING.replaceFirst("your statements", source.held)
 
+    /**
+     * Found and fixing week 9, A12 (g04 14): PAYING ABROAD's card with nothing paid abroad (shown when he's abroad or a trip
+     * is near) said [NOTHING]'s sentence and a half; the card's terms are already said behind Plan's ⓘ ([FOOT]), so the card
+     * says one short line. Ask's answer keeps [NOTHING].
+     */
+    const val EMPTY_TIP = "Nothing paid abroad in your statements in the last year."
+    fun emptyTip(source: MoneySource): String = EMPTY_TIP.replaceFirst("your statements", source.held)
+
     private val CURRENCY = Regex(
         """\b(EUR|USD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|RON|BGN|ISK|TRY|AED|JPY|CNY|AUD|CAD|NZD|THB|MXN|ZAR|INR|SGD|HKD|MAD|EGP|BRL)\s?\d|\d\s?(EUR|USD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|RON|BGN|ISK|TRY|AED|JPY|CNY|AUD|CAD|NZD|THB|MXN|ZAR|INR|SGD|HKD|MAD|EGP|BRL)\b|[€$¥]\s?\d|\d\s?[€$¥]|\b(visa|mc|mastercard|exchange|fx|conversion) rate\b|@\s?\d+\.\d{3,}""",
         RegexOption.IGNORE_CASE,
@@ -151,7 +159,7 @@ object MoneyTravel {
                 val total = bad.sumOf { it.fees }
                 "Every account you've paid with abroad charged foreign fees: ${fmt(total)} in the last year. A card with no foreign fees would have saved that."
             }
-            else -> nothing(source)
+            else -> emptyTip(source)
         }
         val use = best?.let { "pay with ${it.name}: no foreign fees there before" }
             ?: worst?.let { "your cards charged foreign fees before" + (rate(it.fees, it.spent)?.let { r -> " ($r)" } ?: "") }

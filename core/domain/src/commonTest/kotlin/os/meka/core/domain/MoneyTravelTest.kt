@@ -78,7 +78,10 @@ class MoneyTravelTest {
         val home = trip.filter { it.account == "a-current" }
         assertNull(MoneyTravel.view(home, names, today))
         val going = MoneyTravel.view(home, names, today, abroadNow = true)!!
-        assertEquals(MoneyTravel.NOTHING, going.tip)
+        // Week 9 A12 (g04 14): the card says one short line; the card's terms are behind Plan's ⓘ (the foot).
+        assertEquals(MoneyTravel.EMPTY_TIP, going.tip)
+        assertTrue(going.tip!!.split(" ").size <= 10, "the empty card is a paragraph again: ${going.tip}")
+        assertTrue("terms" in going.foot, going.foot)
         assertEquals("You're abroad · nothing paid abroad in your statements yet", going.banner)
         assertTrue(going.rows.isEmpty())
         // Over a year old doesn't count.

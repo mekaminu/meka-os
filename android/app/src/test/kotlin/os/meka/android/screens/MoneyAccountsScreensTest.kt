@@ -418,6 +418,9 @@ class MoneyAccountsScreensTest {
         assertTrue(!hint.contains("Pension"), "the hint still offers the pension: $hint")
         assertTrue(showsText(hint), "the sheet has no add field")
         assertTrue(shows("money-worth-remove-n-pension"), "the sheet doesn't list the pension with Remove")
+        // Week 9 A12 (g04 14): one short line under the field; "counted at today's figure" is behind Accounts' ⓘ.
+        assertTrue(showsText(MoneyWorthOther.LINE), "the sheet's short line is missing")
+        if (showsText("counted at today's figure")) fail("the sheet still says how it's counted")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-worth-other-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-worth-other-sheet")
         assertGold("cover-dark-worth-other-sheet", listOf("money-other-sheet-done"), inInk = 1)

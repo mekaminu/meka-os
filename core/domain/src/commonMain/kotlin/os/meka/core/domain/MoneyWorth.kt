@@ -340,7 +340,12 @@ object MoneyWorthOther {
     /** The row's right side when what he typed is the whole total (walk-through 2026-11-02 A14). */
     const val CHANGE = "Change"
     const val ADD_LINE = "A pension, savings elsewhere, the car or a loan"
-    const val LINE = "Type one again with a new amount to update it · counted at today's figure on the line"
+    /**
+     * Found and fixing week 9, A12 (g04 14): the sheet's line was a sentence and a half ("… with a new amount to update it ·
+     * counted at today's figure on the line"); the second half is already said behind Accounts' ⓘ ([MoneyWorth.FOOT]), so
+     * the sheet keeps one short line saying what typing again does.
+     */
+    const val LINE = "Type one again to update it"
     const val HINT = "Pension £42,000 · Car £8,500 · Car loan £3,200"
     /** The field's hint once every example is already typed. */
     const val HINT_OTHER = "A name and an amount, e.g. ISA £5,000"
