@@ -73,6 +73,8 @@ object MoneyClear {
     const val INTEREST = "Interest you'll pay"
     /** Use this plan's goal title starts so ("Clear my cards by Mar 2027"). */
     const val GOAL_PREFIX = "Clear my cards by "
+    /** Obi's last, lowest sentence, said only when the line has room for it. */
+    const val TRANSFER_TIP = "A 0% balance transfer could cut the interest; worth checking what you're offered."
     const val STEP_PENCE = 2_500L
     const val MIN_PAY_PENCE = 2_500L
     const val MIN_RATE_PERCENT = 2.5
@@ -187,8 +189,17 @@ object MoneyClear {
         else -> "about ${(months / 12.0).roundToInt()} years"
     }
 
-    /** Obi's line on the order and whether [pay] fits his average month, and whether it's lit. */
+    /** Found and fixing week 9, A12 (g05 8): Obi's line on the card is at most this many sentences. */
+    const val OBI_MAX_SENTENCES = 2
+
+    /**
+     * Obi's line on the order and whether [pay] fits his average month, and whether it's lit. Found and fixing week 9,
+     * A12 (g05 8, help in sentences): at most [OBI_MAX_SENTENCES], the most pressing first: it never clears, it doesn't
+     * fit his month, then the order, then that it fits, then the 0% balance transfer tip when there's room. An unknown
+     * APR is said once, on its row ("APR ? · tap it on Bills to add"), not again here.
+     */
     fun obi(base: MoneyClearBase, pay: Long, order: String, plan: MoneyClearRun, other: MoneyClearRun): Pair<String, Boolean> {
+        val urgent = mutableListOf<String>()
         val parts = mutableListOf<String>()
         if (base.cards.size > 1) {
             val diff = MoneyForecast.roundTen(other.interestPence - plan.interestPence)
@@ -204,23 +215,22 @@ object MoneyClear {
             }
         }
         var lit = plan.months == null
-        if (plan.months == null) parts += "At ${fmt(pay)} a month the interest keeps up with the payments: slide it higher to see a date."
+        if (plan.months == null) urgent += "At ${fmt(pay)} a month the interest keeps up with the payments: slide it higher to see a date."
         val left = base.leftPence
         // Found and fixing week 9, A1 (g05 3): the money goals' monthly need comes off first (not this plan's own goal).
         val aside = MoneyGoalsAside.of(base.goals) { it.startsWith(GOAL_PREFIX) }
         when {
             left == null -> parts += "Once two whole months of payments are in, I can say whether ${fmt(pay)} a month fits your usual month."
             left - aside.pence < pay -> {
-                parts += "That's more than you usually have left (${fmt(MoneyForecast.roundTen(left.coerceAtLeast(0)))} a month" +
+                urgent += "That's more than you usually have left (${fmt(MoneyForecast.roundTen(left.coerceAtLeast(0)))} a month" +
                     (aside.words?.let { ", less $it" } ?: "") + "), so some months it would come from savings."
                 lit = true
             }
             else -> parts += "${fmt(pay)} a month fits inside an average month, leaving about ${fmt(MoneySave.spareAfter(pay, left, aside.pence))}" +
                 (aside.words?.let { " after $it" } ?: "") + "."
         }
-        base.cards.firstOrNull { it.aprBp == null }?.let { parts += "Type ${it.name}'s APR in its sheet on Bills for the true interest." }
-        if (plan.interestPence >= 10_000) parts += "A 0% balance transfer could cut the interest; worth checking what you're offered."
-        return parts.joinToString(" ") to lit
+        if (plan.interestPence >= 10_000) parts += TRANSFER_TIP
+        return (urgent + parts).take(OBI_MAX_SENTENCES).joinToString(" ") to lit
     }
 
     /** Clear my cards at [payPence] a month in [order], from [base]. */

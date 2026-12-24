@@ -62,7 +62,8 @@ class MoneyClearTest {
         assertEquals("£0", v.interest)
         // £1,200 at £200 a month with no interest: six months, Apr 2027.
         assertEquals("Apr 2027 · 6 mo", v.free)
-        assertTrue("Type Card ••09's APR" in v.obi, v.obi)
+        // Week 9, A12 (g05 8): the missing APR is said once, on the row, not again in Obi's line.
+        assertFalse("APR" in v.obi, v.obi)
         assertTrue(v.orders.isEmpty())
         assertEquals("Pay each month", v.payLabel)
     }
@@ -109,6 +110,35 @@ class MoneyClearTest {
         assertTrue(over.obiLit)
         val unknown = MoneyClear.view(60_000, MoneyClear.BY_RATE, twoCards(null))
         assertTrue("Once two whole months" in unknown.obi)
+    }
+
+    /** Found and fixing week 9, A12 (g05 8): Obi's line is at most two sentences, the most pressing first. */
+    @Test
+    fun obisLineIsAtMostTwoSentencesTheMostPressingFirst() {
+        fun sentences(t: String) = Regex("""[.!?](\s|$)""").findAll(t).count()
+        // Two cards that fit: the order, then that it fits; the 0% tip has no room.
+        val fits = MoneyClear.view(60_000, MoneyClear.BY_RATE, twoCards(95_000))
+        assertEquals(2, sentences(fits.obi), fits.obi)
+        assertTrue(fits.obi.startsWith("Clearing Card ••09 first saves about"), fits.obi)
+        assertFalse(MoneyClear.TRANSFER_TIP in fits.obi, fits.obi)
+        // More than his month: that leads, ahead of the order.
+        val over = MoneyClear.view(120_000, MoneyClear.BY_RATE, twoCards(95_000))
+        assertTrue(over.obi.startsWith("That's more than you usually have left"), over.obi)
+        assertTrue(sentences(over.obi) <= MoneyClear.OBI_MAX_SENTENCES, over.obi)
+        // One card with interest to pay: that it fits, then the tip.
+        val one = MoneyClear.base(listOf(card("a", "Card ••09", 420_000, 2_490)), emptyMap(), emptyList(), 95_000, today)!!
+        val single = MoneyClear.view(30_000, MoneyClear.BY_RATE, one)
+        assertTrue(single.obi.endsWith(MoneyClear.TRANSFER_TIP), single.obi)
+        assertEquals(2, sentences(single.obi), single.obi)
+        // Every amount on the slider, both orders: never more than two.
+        for (ord in listOf(MoneyClear.BY_RATE, MoneyClear.BY_SMALL)) {
+            var p = twoCards(95_000).minPence
+            while (p <= twoCards(95_000).maxPence) {
+                val v = MoneyClear.view(p, ord, twoCards(95_000))
+                assertTrue(sentences(v.obi) <= MoneyClear.OBI_MAX_SENTENCES, v.obi)
+                p += 2_500
+            }
+        }
     }
 
     @Test
