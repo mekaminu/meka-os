@@ -332,11 +332,10 @@ class LifePageTest {
         }
         val study = StudyPageRules.PLAN_HELP
         val calendars = CalendarsPageRules.info(anyEditable = false, onToday = true, phone = true, mac = false)
-        // Study's plan help: "Navilife works out the sessions a week / and suggests" left "and" room on the line above.
-        assertEquals("Navilife works out the sessions a week", laid(LifePageRules.shown(study), 43)[1].let(DateGlue::plain))
-        val studyLaid = laid(LifePageRules.laid(study, lines(43)), 43).map(DateGlue::plain)
-        assertEquals("Navilife works out the sessions a week and", studyLaid[1])
-        assertEquals("suggests lessons for them, in course order.", studyLaid[2])
+        // Study's plan help (week 9 A5, then shortened in A12): laid for its width, no line ends with room for the next word.
+        val studyLaid = laid(LifePageRules.laid(study, lines(43)), 43)
+        assertTrue(studyLaid.size > 1)
+        studyLaid.zipWithNext().forEach { (a, b) -> assertTrue(a.length + 1 + b.substringBefore(' ').length > 43, "$a / $b") }
         // At every width, a paragraph at a time: the same words, never more lines than shown, never a word left alone.
         // Week 9 A5 (g20 8): the Emergency card's help goes through the same ⓘ, laid the same way.
         for (text in listOf(study, calendars, EmergencyPageRules.INFO, LeavePageRules.INFO, FactsPageRules.INFO)) {

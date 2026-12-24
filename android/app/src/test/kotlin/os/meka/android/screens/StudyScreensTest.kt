@@ -240,7 +240,7 @@ class StudyScreensTest {
     /** Week 8, A15 (g4b 4, "Study's five-line plan paragraph"): none of the page's help is open on it. */
     private fun assertNoHelp(core: MekaCore, id: String, name: String) {
         val c = core.studyView.value.course(id)!!
-        val words = listOf(StudyPageRules.PLAN_HELP.substringBefore(':'), "Press and hold a lesson", "suggested for your next", "fit every lesson.") + listOfNotNull(c.plan.how)
+        val words = listOf(StudyPageRules.PLAN_HELP.substringBefore(':'), "Hold a lesson or module", "suggested for your next", "fit every lesson.") + listOfNotNull(c.plan.how)
         words.forEach { w -> if (shown(w)) kotlin.test.fail("$name: \"$w\" is open on the page; it belongs behind the ⓘ") }
     }
 
@@ -263,7 +263,7 @@ class StudyScreensTest {
         assertNoHelp(core, id, name)
         val c = core.studyView.value.course(id)!!
         val help = StudyPageRules.info(c, c.plan, mac = false)
-        listOf(c.plan.how!!, c.suggested!!, StudyPageRules.HOLD_HELP).forEach { assertTrue(it in help, "$name: the ⓘ leaves out \"$it\"") }
+        listOf(c.plan.how!!, c.suggested!!.substringBefore(" · "), StudyPageRules.HOLD_HELP).forEach { assertTrue(it in help, "$name: the ⓘ leaves out \"$it\"") }
         // The tap's write reaches the composition through the main looper, so the looper and the clock run by turns.
         tapSpoken(LifePageRules.INFO_LABEL)
         until { shown(c.plan.how!!) }

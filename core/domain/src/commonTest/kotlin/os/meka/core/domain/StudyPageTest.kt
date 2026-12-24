@@ -19,18 +19,16 @@ class StudyPageTest {
     private fun view(c: StudyCourse, ls: List<StudyLesson>) = StudyRules.view(c, ls, mon)
     private fun paragraphs(v: StudyCourseView, mac: Boolean = false) = StudyPageRules.info(v, v.plan, mac).split(LifePageRules.PARAGRAPH)
 
+    /** Week 9 A12 (g08 5): two short paragraphs, the plan and his sums, then what is suggested and changing lessons. */
     @Test
     fun theHelpIsThePlanHisOwnSumsThenChangingLessonsByHand() {
         val v = view(course(setOf("train", "sat"), mon + 28), listOf(lesson("a", 45, 1, day = mon), lesson("b", 45, 2, day = mon + 1)))
         val p = paragraphs(v)
-        assertEquals(4, p.size, p.toString())
-        assertEquals(StudyPageRules.PLAN_HELP, p[0])
-        assertEquals("Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 1.", p[1])
-        // Its own paragraph: run on, "you need 1. 2 lessons suggested…" read as 1.2.
-        assertEquals("${v.suggested}.", p[2])
-        assertTrue(p[2].startsWith("2 lessons suggested for your next 2 sessions"), p[2])
-        assertEquals(StudyPageRules.HOLD_HELP, p[3])
-        assertEquals(StudyPageRules.HOLD_HELP_MAC, paragraphs(v, mac = true)[3])
+        assertEquals(2, p.size, p.toString())
+        assertEquals("${StudyPageRules.PLAN_HELP} Train mornings (3) and Sat morning (1) give 4 sessions a week; you need 1.", p[0])
+        // The suggestion ends its sentence before the hold help: run on, "you need 1. 2 lessons suggested…" read as 1.2.
+        assertEquals("2 lessons suggested for your next 2 sessions, from the times you picked. ${StudyPageRules.HOLD_HELP}", p[1])
+        assertTrue(paragraphs(v, mac = true)[1].endsWith(StudyPageRules.HOLD_HELP_MAC))
     }
 
     @Test
@@ -40,6 +38,23 @@ class StudyPageTest {
         assertEquals(listOf(StudyPageRules.PLAN_HELP, StudyPageRules.HOLD_HELP), paragraphs(view(course(), ls)))
         assertEquals(listOf(StudyPageRules.HOLD_HELP), paragraphs(view(course(setOf("sat"), mon + 28), listOf(lesson("a", 45, 1, done = true)))))
         assertEquals(listOf(StudyPageRules.OUTLINE_HELP), paragraphs(view(course(), emptyList())))
+    }
+
+    /** Week 9 A12 (g08 5): at its fullest (every time picked, lessons that run past a session) it stays a few lines. */
+    @Test
+    fun theHelpStaysWithinTheLimitAtItsFullest() {
+        val every = StudyRules.SLOTS.map { it.key }.toSet()
+        val ls = (1..12).map { lesson("l$it", if (it % 3 == 0) 90 else 45, it.toLong(), day = mon + it) }
+        val v = view(course(every, mon + 21), ls)
+        assertTrue(v.suggested != null && v.plan.how != null)
+        for (mac in listOf(false, true)) {
+            val info = StudyPageRules.info(v, v.plan, mac)
+            val words = LifePageRules.words(info)
+            assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "mac=$mac: $words words: $info")
+            assertFalse("longer than" in info, info)
+            assertEquals(2, info.split(LifePageRules.PARAGRAPH).size, info)
+        }
+        assertTrue(LifePageRules.words(StudyPageRules.OUTLINE_HELP) <= LifePageRules.INFO_MAX_WORDS)
     }
 
     @Test
