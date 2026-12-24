@@ -160,13 +160,17 @@ internal fun LifePageHeader(
                             .semantics {
                                 contentDescription = LifePageRules.INFO_LABEL
                                 stateDescription = if (infoOpen) "Shown" else "Hidden"
-                            },
+                                litGold = LifePageRules.INFO_IS_GOLD
+                            }
+                            .testTag(LIFE_INFO_TAG),
                         contentAlignment = Alignment.Center,
                     ) {
+                        // Week 9 A15 (g16 4): help, not the thing to do, so the quiet inks; + Add keeps the page's one gold.
+                        val infoGold = LifePageRules.INFO_IS_GOLD
                         Box(
-                            Modifier.size(MekaSpace.l).border(1.dp, Meka.colors.accent, CircleShape),
+                            Modifier.size(MekaSpace.l).border(1.dp, if (infoGold) Meka.colors.accent else Meka.colors.textTertiary, CircleShape),
                             contentAlignment = Alignment.Center,
-                        ) { Text("i", style = MekaType.caption, color = Meka.colors.accent) }
+                        ) { Text("i", style = MekaType.caption, color = if (infoGold) Meka.colors.accent else Meka.colors.textSecondary) }
                     }
                 },
                 modifier = Modifier.weight(1f),
@@ -298,6 +302,9 @@ internal fun PageClose(onClose: () -> Unit, modifier: Modifier = Modifier, label
 /** Walk-through 2026-12-20 A14 (g08 10, g15 11): a button drawn in the critical red because it throws something away. */
 internal val DestructiveKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("Destructive")
 internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.destructive by DestructiveKey
+
+/** A Life page header's ⓘ (week 9 A15: drawn in the quiet inks, never gold). */
+internal const val LIFE_INFO_TAG = "life-info"
 
 /** + Add's tag while it is the gold action, and while it has stepped back for an empty card's button. */
 internal const val LIFE_ADD_GOLD_TAG = "life-add-gold"

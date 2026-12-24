@@ -99,6 +99,14 @@ object LifePageRules {
     const val INFO_LABEL = "What this page does"
 
     /**
+     * Found and fixing, week 9, A15 (g16 4): Family with a partner named and no link yet drew its ⓘ in gold beside the
+     * filled gold + Add, two golds on one page (as on every page whose + Add leads). The ⓘ is help, not the thing to do
+     * next: its circle and "i" are in the quiet inks (as the Calendar tab's already are), so + Add, or the empty card's
+     * button, is the page's one gold.
+     */
+    const val INFO_IS_GOLD = false
+
+    /**
      * Help is a few lines, not a page (walk-through 2026-12-20 A12, rule 5): what an ⓘ says is at most this many words
      * (about six lines on the closed Fold), and a sheet's note over its choices at most [NOTE_MAX_WORDS] (about four).
      */

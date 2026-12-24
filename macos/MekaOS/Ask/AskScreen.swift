@@ -40,9 +40,11 @@ struct AskScreen: View {
                         Button {
                             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { infoOpen.toggle() }
                         } label: {
-                            Text("i").font(MekaType.caption).foregroundStyle(palette.accent)
+                            // Week 9 A15 (g16 4): help, not the thing to do: the quiet inks, so + Add keeps the page's one gold.
+                            Text("i").font(MekaType.caption)
+                                .foregroundStyle(LifePageRules.shared.INFO_IS_GOLD ? palette.accent : palette.textSecondary)
                                 .frame(width: MekaSpace.l, height: MekaSpace.l)
-                                .overlay(Circle().stroke(palette.accent, lineWidth: 1))
+                                .overlay(Circle().stroke(LifePageRules.shared.INFO_IS_GOLD ? palette.accent : palette.textTertiary, lineWidth: 1))
                         }
                         .buttonStyle(MekaPressStyle())
                         .accessibilityLabel(LifePageRules.shared.INFO_LABEL)

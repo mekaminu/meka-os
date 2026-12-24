@@ -242,6 +242,7 @@ class FamilyRecoveryScreensTest {
         pageShape(name, v)
         // Walk-through 2026-12-06 A11: + Add is the gold pill only while its sheet can make a link; otherwise outlined.
         val wantGold = !FamilyPageRules.quietAdd(v)
+        ScreenShots.assertInfoInInk(compose, name)
         fun tagged(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         if (tagged(LIFE_ADD_GOLD_TAG) != wantGold || tagged(LIFE_ADD_QUIET_TAG) == wantGold) {
             fail("$name: + Add drawn ${if (wantGold) "outlined" else "gold"} while it ${if (wantGold) "can" else "can't"} make a link")
@@ -368,6 +369,9 @@ class FamilyRecoveryScreensTest {
         turns()
         if (sheetOpen()) fail("$name: the reminder whose task is off still opens a sheet")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("family", "inner-dark-school-lead-off"))
+        // Week 9 A15 (g16 4): Morgan named with no link, + Add is the filled gold and the page's only gold; the ⓘ is quiet.
+        if (compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: + Add isn't the gold")
+        ScreenShots.assertInfoInInk(compose, name)
     }
 
     // ---- Recovery key ----

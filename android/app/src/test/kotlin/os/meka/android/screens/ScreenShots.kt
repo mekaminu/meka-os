@@ -205,6 +205,19 @@ object ScreenShots {
         if (tiles > 0 && marked < tiles) fail("$name: $tiles tiles but only $marked tile numbers or row days checked for gold")
     }
 
+    /**
+     * Found and fixing, week 9, A15 (g16 4): a Life page's ⓘ is help, drawn in the quiet inks and marked not gold, so it
+     * never stands beside + Add as a second gold.
+     */
+    fun assertInfoInInk(compose: ComposeContentTestRule, name: String) {
+        val infos = compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_INFO_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (infos.isEmpty()) fail("$name: no ⓘ in the header")
+        infos.forEach { n ->
+            val gold = n.config.getOrNull(os.meka.android.ask.LitGoldKey) ?: fail("$name: the ⓘ isn't checked for gold")
+            if (gold) fail("$name: the ⓘ is drawn in gold beside + Add")
+        }
+    }
+
     /** Fails the test, naming each one, when the screen shows something a person would read as broken. */
     fun assertSensible(compose: ComposeContentTestRule, name: String) {
         val problems = ScreenSenseRules.problems(texts(compose))

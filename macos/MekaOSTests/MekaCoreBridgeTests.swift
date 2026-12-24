@@ -4370,6 +4370,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(calendarsInfo.contains("Calendar section"))
         XCTAssertFalse(calendarsInfo.contains("Where I am now"))
         XCTAssertFalse(LifePageRules.shared.QUIET_ADD_IS_GOLD)
+        // Week 9 A15 (g16 4): a page's ⓘ is never gold beside + Add.
+        XCTAssertFalse(LifePageRules.shared.INFO_IS_GOLD)
         // Week 8, A15: Fasting's one gold, the ring while a fast runs, else Start fast.
         XCTAssertTrue(FastingGold.shared.ringIsGold(fasting: true))
         XCTAssertFalse(FastingGold.shared.mainIsGold(fasting: true))

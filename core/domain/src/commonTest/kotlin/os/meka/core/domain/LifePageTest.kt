@@ -361,4 +361,11 @@ class LifePageTest {
             assertEquals(LifePageRules.shown(text), LifePageRules.laid(text, lines(10_000)))
         }
     }
+
+    @Test
+    fun theInfoGlyphIsNeverGoldSoAddIsThePagesOneGold() {
+        // Week 9 A15 (g16 4): Family's ⓘ in gold beside its filled gold + Add was two golds on one page.
+        assertFalse(LifePageRules.INFO_IS_GOLD)
+        assertTrue(LifePageRules.addIsGold(blank = false))
+    }
 }
