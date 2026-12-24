@@ -13,11 +13,15 @@ package os.meka.core.domain
  */
 object KidsPageRules {
     const val TITLE = KidsRules.TITLE
-    /** Everything the page and its sheets used to say at their feet (week 8, A15: help sits behind the ⓘ, [KidsGold]). */
-    const val INFO = "Navilife keeps each child's sizes, club fees, chores and pocket money, and asks you to check sizes every three months; " +
-        "typing a size, or saying they still fit, counts as checking. The next 7 days come from School, the club sessions in your calendar " +
-        "and the club fees. A fee is also a bill in Lists → Renewals, with one reminder 3 days before. Tick a chore on the day, or catch up " +
-        "on an earlier one this week. Paid only notes what you did: Navilife never pays a fee or moves money. It's all kept in your own data, synced and encrypted."
+    /**
+     * Everything the page and its sheets used to say at their feet (week 8, A15: help sits behind the ⓘ, [KidsGold]).
+     * A few lines (week 9 A12, g19 10: it ran to 12): two short paragraphs, what Kids keeps and the size check, then
+     * fees as bills and that Paid only notes it, within [LifePageRules.INFO_MAX_WORDS]. It no longer lists where the
+     * next 7 days come from, the week's chore catch-up or that it's kept encrypted.
+     */
+    const val INFO = "Navilife keeps each child's sizes, fees, chores and pocket money, and asks you to check sizes every three months: " +
+        "a typed size, or All still fit, counts as checking." + LifePageRules.PARAGRAPH +
+        "A fee is also a bill in Lists → Renewals, reminded 3 days before. Paid only notes it: Navilife never pays a fee or moves money."
     const val ADD_TITLE = "Add to Kids"
     const val GONE = "That isn't in Kids now"
 

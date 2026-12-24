@@ -45,8 +45,16 @@ class KidsGoldTest {
 
     @Test
     fun theInfoHoldsWhatTheFeetSaid() {
-        listOf("three months", "counts as checking", "School", "Lists → Renewals", "3 days before", "earlier one this week", "never pays a fee or moves money", "encrypted")
+        listOf("three months", "counts as checking", "Lists → Renewals", "3 days before", "never pays a fee or moves money")
             .forEach { assertTrue(it in KidsPageRules.INFO, "the ⓘ doesn't say \"$it\"") }
         assertEquals(emptyList(), ScreenSenseRules.problems(listOf(KidsPageRules.INFO)))
+    }
+
+    /** Week 9, A12 (g19 10): the ⓘ ran to 12 lines; it is two short paragraphs within the help's limit. */
+    @Test
+    fun theInfoIsAFewLines() {
+        val words = LifePageRules.words(KidsPageRules.INFO)
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "$words: ${KidsPageRules.INFO}")
+        assertEquals(2, KidsPageRules.INFO.split(LifePageRules.PARAGRAPH).size)
     }
 }
