@@ -29,7 +29,7 @@ struct GoalsScreen: View {
                     .font(MekaType.greeting).tracking(MekaType.greetingTracking)
                     .foregroundStyle(palette.textPrimary)
                     .staggeredAppear(0)
-                Text(model.goals?.pageLine ?? "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.")
+                Text(model.goals?.pageLine ?? GoalsPageHelp.shared.NO_HABITS_LINE)
                     .font(MekaType.itemMeta)
                     .foregroundStyle((model.goals?.behind ?? 0) > 0 ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                     .contentTransition(.opacity)
@@ -84,7 +84,7 @@ struct GoalsScreen: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Button("Add Gym") { model.addGym() }
                             .mekaSlimPill(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD), fill: palette.surfaceRaised)
-                        Text("Three times a week, evenings, an hour: Navilife books the sessions around your calendar and work, and rebooks a missed one.")
+                        Text(GoalsPageHelp.shared.GYM_LINE)
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
                     .padding(.top, MekaSpace.m)
@@ -116,10 +116,7 @@ struct GoalsScreen: View {
                         .staggeredAppear(3)
                 }
                 let goals = model.goals?.goals ?? []
-                if goals.isEmpty {
-                    Text("Say what you're working towards. Link habits and tasks to a goal and its progress counts itself.")
-                        .font(MekaType.body).foregroundStyle(palette.textSecondary).padding(.vertical, MekaSpace.xs)
-                }
+                // Week 9 A12 (g06 4): no paragraph over + New goal; its line and sheet carry the help.
                 ForEach(goals, id: \.id) { g in
                     GoalRowView(goal: g, all: goals, expanded: open == g.id, palette: palette) { toggle(g.id) }
                         // A goal under a bigger one sits indented beneath it (year → month → week).

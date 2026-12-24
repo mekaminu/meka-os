@@ -246,6 +246,11 @@ class GoalsScreensTest {
         ScreenShots.assertReadable(compose, name, titles(fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertGoalsGold(compose, name, scrolled = true)
+        // Week 9 A12 (g06 4): the empty page's help is one short line, not three paragraphs.
+        if (fill == Fill.EMPTY) {
+            assertTrue(shown(os.meka.core.domain.GoalsPageHelp.NO_HABITS_LINE), "$name: the short line under the title")
+            assertTrue(!shown("Say what you're working towards"), "$name: no paragraph over + New goal")
+        }
         // See all opens the Habits screen, which lists a habit Goals left out.
         if (fill == Fill.MANY) {
             compose.onNodeWithTag(GOALS_HABITS_SEE_ALL_TAG, useUnmergedTree = true).performClick()

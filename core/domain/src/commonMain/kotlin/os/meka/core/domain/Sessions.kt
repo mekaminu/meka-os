@@ -139,8 +139,8 @@ object SessionRules {
     /** Under this, a hand-made habit's length is too short for a session: it becomes the Gym's hour. */
     const val MIN_SESSION_MINUTES = 30
     const val GYM_MINUTES = 60
-    const val BOOK_OFFER_CAPTION =
-        "Keeps its ticks and streak: Navilife books its sessions around your calendar and work, and rebooks a missed one."
+    /** Week 9 A12 (g06 4): one short line, [GoalsPageHelp.BOOK_OFFER_LINE]. */
+    const val BOOK_OFFER_CAPTION = GoalsPageHelp.BOOK_OFFER_LINE
 
     /**
      * A habit Meka made by hand that is really the Gym: its title has [GYM_WORDS] as a whole word, or "work out", in any

@@ -210,7 +210,7 @@ fun GoalsRoute(core: MekaCore) {
             // Walk-through 2026-12-20 A4: Habits' own count first ("3 of 8 done today · 3 behind"), so the two agree.
             val line = view.pageLine
             Text(
-                line ?: "Add a habit and Navilife keeps count, and makes room in your plan when one falls behind.",
+                line ?: os.meka.core.domain.GoalsPageHelp.NO_HABITS_LINE,
                 style = MekaType.itemMeta,
                 color = if (view.behind > 0) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
                 modifier = Modifier.goalsMark(view.behind > 0 && GoalsPageGold.LINE_IS_GOLD).animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(1)),
@@ -272,10 +272,8 @@ fun GoalsRoute(core: MekaCore) {
         if (view.offersAddGym) item(key = "add-gym") {
             Column(Modifier.animateItem().padding(top = MekaSpace.m)) {
                 Action("Add Gym", gold = GoalsPageGold.LINK_IS_GOLD) { haptics.light(); act { open = core.addGym() } }
-                Text(
-                    "Three times a week, evenings, an hour: Navilife books the sessions around your calendar and work, and rebooks a missed one.",
-                    style = MekaType.caption, color = Meka.colors.textTertiary,
-                )
+                // Week 9 A12 (g06 4): one short line, not three.
+                Text(os.meka.core.domain.GoalsPageHelp.GYM_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
             }
         }
 
@@ -321,12 +319,7 @@ fun GoalsRoute(core: MekaCore) {
                 )
             }
         }
-        if (view.goals.isEmpty()) item(key = "goals-empty") {
-            Text(
-                "Say what you're working towards. Link habits and tasks to a goal and its progress counts itself.",
-                style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.animateItem().padding(vertical = MekaSpace.xs),
-            )
-        }
+        // Week 9 A12 (g06 4): no paragraph over + New goal; its line and sheet say what a goal is and that linking counts it.
         items(view.goals, key = { "g-${it.id}" }) { g ->
             GoalRow(
                 g, open == g.id, { toggle(g.id) }, Modifier.animateItem(),
