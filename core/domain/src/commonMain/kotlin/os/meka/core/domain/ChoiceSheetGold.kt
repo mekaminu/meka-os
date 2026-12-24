@@ -19,4 +19,14 @@ object ChoiceSheetGold {
 
     /** The sheet's button: Done where several may be ticked, else Close, which only leaves. */
     fun buttonIsGold(several: Boolean): Boolean = several
+
+    /**
+     * Found and fixing, week 9, A14 (g13 12, g09 9, g15 12): a sheet's Close or Done sits under its choices, outside
+     * their scroll, so a long sheet always shows its way out; an unchosen choice is an open ring in the third grey and
+     * the chosen one fills, so the radio and the ticks read as choices. The mark is [MARK_DP] across, its ring [RING_DP].
+     */
+    const val BUTTON_PINNED = true
+    const val UNCHOSEN_IS_RING = true
+    const val MARK_DP = 14
+    const val RING_DP = 2
 }

@@ -3,6 +3,7 @@ package os.meka.core.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Found and fixing, week 8, A15: a choice sheet has one gold thing at most. */
 class ChoiceSheetGoldTest {
@@ -29,5 +30,12 @@ class ChoiceSheetGoldTest {
     fun nothingChosenLeavesNothingGold() {
         assertEquals(emptyList(), gold(sheet(false, false), several = false))
         assertFalse(ChoiceSheetGold.NAME_IS_GOLD || ChoiceSheetGold.STEPS_ARE_GOLD)
+    }
+
+    @Test
+    fun theWayOutIsPinnedAndAnUnchosenChoiceIsARing() {
+        // Week 9, A14: Close or Done outside the choices' scroll; an unchosen choice an open ring that shows.
+        assertTrue(ChoiceSheetGold.BUTTON_PINNED && ChoiceSheetGold.UNCHOSEN_IS_RING)
+        assertTrue(ChoiceSheetGold.RING_DP in 1..3 && ChoiceSheetGold.MARK_DP >= 12, "a ring too faint or a mark too small to read")
     }
 }

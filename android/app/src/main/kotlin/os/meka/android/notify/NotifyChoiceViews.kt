@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -219,6 +220,8 @@ internal fun NotifyChoiceSheetView(
                     .pointerInput(Unit) { detectTapGestures { close() } }
                     .semantics { contentDescription = "Close ${sheet.title}" },
             )
+            // Week 9, A14: the sheet's Close or Done is pinned under the choices, outside their scroll, so a long sheet
+            // (News' and the brief's Topics) always shows its way out ([ChoiceSheetGold.BUTTON_PINNED]).
             Column(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth()
                     .graphicsLayer {
@@ -230,24 +233,31 @@ internal fun NotifyChoiceSheetView(
                     .pointerInput(Unit) { detectTapGestures { } }
                     .heightIn(max = 560.dp)
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(MekaSpace.m)
                     .testTag(NOTIFY_CHOICE_SHEET_TAG),
-                verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                Text(LoneWordGlue.kept(sheet.title), style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                sheet.choices.forEach { c ->
-                    ChoiceRow(c, several, ChoiceSheetGold.dotIsGold(sheet, c, several)) {
-                        if (several) { haptics.tick(); onChoose(c.name) }
-                        else {
-                            if (!c.lit || chooseLit) { haptics.tick(); onChoose(c.name) }
-                            if (!keepOpen(c.name)) close()
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                ) {
+                    Text(LoneWordGlue.kept(sheet.title), style = MekaType.nowTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                    sheet.choices.forEach { c ->
+                        ChoiceRow(c, several, ChoiceSheetGold.dotIsGold(sheet, c, several)) {
+                            if (several) { haptics.tick(); onChoose(c.name) }
+                            else {
+                                if (!c.lit || chooseLit) { haptics.tick(); onChoose(c.name) }
+                                if (!keepOpen(c.name)) close()
+                            }
                         }
                     }
+                    extra()
+                    Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
                 }
-                extra()
-                Text(LoneWordGlue.kept(sheet.note), style = MekaType.caption, color = Meka.colors.textTertiary)
-                Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().testTag(NOTIFY_CHOICE_BUTTON_ROW_TAG)
+                        .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xs, bottom = MekaSpace.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Spacer(Modifier.weight(1f))
                     Text(if (several) "Done" else "Close", style = MekaType.metaStrong, color = sheetInk(ChoiceSheetGold.buttonIsGold(several)),
                         modifier = Modifier.semantics { litGold = ChoiceSheetGold.buttonIsGold(several) }.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
@@ -258,13 +268,19 @@ internal fun NotifyChoiceSheetView(
     }
 }
 
+/** The row under a choice sheet's choices holding Close or Done, outside their scroll (week 9, A14). */
+internal const val NOTIFY_CHOICE_BUTTON_ROW_TAG = "notify-choice-button-row"
+/** A choice's mark: the filled dot while chosen, an open ring in the third grey while not (week 9, A14). */
+internal const val NOTIFY_CHOICE_DOT_TAG = "notify-choice-dot"
+internal const val NOTIFY_CHOICE_RING_TAG = "notify-choice-ring"
+
 /** The accent where [ChoiceSheetGold] says gold, else the sheet's strong ink. */
 @Composable
 private fun sheetInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
 @Composable
 private fun ChoiceRow(c: NotifyChoice, several: Boolean, gold: Boolean, onTap: () -> Unit) {
-    val dot by animateColorAsState(if (c.lit) sheetInk(gold) else Meka.colors.hairline, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-dot")
+    val dot by animateColorAsState(if (c.lit) sheetInk(gold) else Color.Transparent, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-dot")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = if (several) Role.Checkbox else Role.RadioButton, onClick = onTap)
@@ -277,6 +293,14 @@ private fun ChoiceRow(c: NotifyChoice, several: Boolean, gold: Boolean, onTap: (
             Text(c.label, style = MekaType.body, color = sheetInk(c.lit && ChoiceSheetGold.NAME_IS_GOLD))
             Text(LoneWordGlue.kept(c.line), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
-        Box(Modifier.size(12.dp).clip(CircleShape).background(dot).semantics { litGold = gold })
+        // Week 9, A14: an unchosen choice is an open ring in the third grey, not a hairline dot that all but vanished
+        // (the Live voice's radio, the Topics sheets' unticked rows); the chosen one fills ([ChoiceSheetGold.UNCHOSEN_IS_RING]).
+        val ring by animateColorAsState(if (c.lit) sheetInk(gold) else Meka.colors.textTertiary, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-ring")
+        Box(
+            Modifier.size(ChoiceSheetGold.MARK_DP.dp).clip(CircleShape).background(dot)
+                .border(ChoiceSheetGold.RING_DP.dp, ring, CircleShape)
+                .testTag(if (c.lit) NOTIFY_CHOICE_DOT_TAG else NOTIFY_CHOICE_RING_TAG)
+                .semantics { litGold = gold },
+        )
     }
 }

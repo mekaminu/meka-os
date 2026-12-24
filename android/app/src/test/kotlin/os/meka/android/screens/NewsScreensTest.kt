@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -49,6 +50,9 @@ import os.meka.android.news.NEWS_STORY_TAG
 import os.meka.android.news.NEWS_TOPICS_ROW_TAG
 import os.meka.android.news.NewsPane
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_BUTTON_ROW_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_DOT_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_RING_TAG
 import os.meka.android.news.PICTURE_TAG
 import os.meka.android.news.TILE_TAG
 import os.meka.core.domain.EntityTypes
@@ -492,6 +496,15 @@ class NewsScreensTest {
         // The sheet itself (the shot was of the page behind it). Week 8, A15: only Done is gold, every tick in ink.
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("news", name))
         ScreenShots.assertChoiceSheetGold(compose, name, several = true)
+        // Week 9, A14 (g13 12): Done is pinned under the eight topics, in view without scrolling the sheet, and each
+        // unticked topic is an open ring (the ticked ones filled), not a hairline dot that all but vanished.
+        val done = compose.onAllNodes(hasText("Done") and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_BUTTON_ROW_TAG)))
+        if (done.fetchSemanticsNodes().size != 1) fail("$name: Done isn't in the sheet's pinned row")
+        done[0].assertIsDisplayed()
+        val topics = core.newsPlace.value.topics
+        fun marks(tag: String) = compose.onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (marks(NOTIFY_CHOICE_RING_TAG) != topics.count { !it.chosen }) fail("$name: ${marks(NOTIFY_CHOICE_RING_TAG)} open rings for ${topics.count { !it.chosen }} unticked topics")
+        if (marks(NOTIFY_CHOICE_DOT_TAG) != topics.count { it.chosen }) fail("$name: ${marks(NOTIFY_CHOICE_DOT_TAG)} filled dots for ${topics.count { it.chosen }} ticked topics")
         tick("UK")
         until { !uk() }
         if (uk()) fail("$name: a second tick left UK chosen")

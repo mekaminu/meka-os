@@ -9870,3 +9870,16 @@ g15 8: Settings' Obi box (and every Settings box, and Ask's "Places to set up" l
 ### Found and fixing, week 9 · A14 slice 7 (2026-12-24)
 
 Confirmed in the code (g08 10, g15 11): a Study lesson's sheet drew Delete as a `TripPill` beside Mark done in the same strong ink and raised fill (gold while its ask was open), and a module's menu its Delete module the same way; Obi's voice's kept notes ended in `TouchPill(Forget all)` in the strong ink on the surface fill, and the Mac's in `palette.textPrimary`. Core `TextActionShape.DESTRUCTIVE_IS_RED` / `isDestructive(label)` (Study's Delete and Delete module, Forget all). Fold: `TripPill(danger = true)` draws the word in `critical` on the raised fill, a 1 dp critical ring while the ask is open, never gold, same size and 48 dp tap as Mark done, with a `Destructive` semantics key for the tests; Forget all's ink is `critical` and it carries the key (`VOICE_FORGET_ALL_TAG`). Mac: the lesson's and module's context-menu Delete… are `role: .destructive`, Forget all is `role: .destructive` in `palette.critical`. Tests: `TextActionShapeTest.aButtonThatThrowsSomethingAwayIsRed`, `StudyScreensTest` (Delete destructive, Mark done not), `VoiceScreensTest` (Forget all destructive whenever notes show), `MekaCoreBridgeTests` beside the A14 pills. The sizes stay the app's: Forget all is the 32 dp settings pill inside its 48 dp tap, like every TouchPill.
+
+
+### Found and fixing, week 9 · A14 slice 8 (2026-12-24)
+
+Choice sheets: Close or Done pinned under the choices (outside the scroll) in `NotifyChoiceSheetView`, so a long sheet
+(News' Topics, the brief's Topics: eight rows, Done below the fold, g13 12, g09 9) always shows its way out; an unchosen
+choice's mark is an open 2 dp ring in the third grey (14 dp across), the chosen one filled, replacing the 12 dp hairline
+dot that vanished on dark (the Live voice radio, g15 12; the Topics sheets' "faint dots"). Core constants
+`ChoiceSheetGold.BUTTON_PINNED`, `UNCHOSEN_IS_RING`, `MARK_DP`, `RING_DP` with `ChoiceSheetGoldTest`; Fold tags
+`NOTIFY_CHOICE_BUTTON_ROW_TAG`, `NOTIFY_CHOICE_DOT_TAG`, `NOTIFY_CHOICE_RING_TAG`; `NewsScreensTest.topicsAndSourcesTickByHand`
+asserts Done is in the pinned row and displayed, one ring per unticked topic and one dot per ticked one. Vault's and
+Leave's "~32 dp" pills (g22 13, reviewer unsure) checked: `TouchPill`/`RemovePill` draw 32 dp inside a 48 dp tap, the
+app's settings-pill spec, so no change. The Mac's Topics and Live are native menus/pickers with their own ticks: unchanged.
