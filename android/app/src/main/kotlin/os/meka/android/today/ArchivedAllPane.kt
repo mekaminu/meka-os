@@ -1,5 +1,7 @@
 package os.meka.android.today
 
+import os.meka.android.ask.litGold
+import os.meka.core.domain.TidiedSelectGold
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -148,8 +150,11 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text(ArchivedAllRules.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch())
+            // Week 9 A15 (g02 3): Close is the strong ink, never one of the page's gold things (TidiedSelectGold).
+            Text(ArchivedAllRules.CLOSE, style = MekaType.itemMeta,
+                color = if (TidiedSelectGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }
+                    .semantics { litGold = TidiedSelectGold.CLOSE_IS_GOLD }.minTouch())
         }
         item(key = "title") {
             // Found and fixing week 9, A12 (g02 6): the help was a paragraph under every list; it is the title's ⓘ now.
@@ -196,7 +201,9 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         if (MailTidiedBulkRules.selectable(shown).isNotEmpty()) {
                             val label = if (selecting) MailTidiedBulkRules.DONE else MailTidiedBulkRules.SELECT
-                            ArchivedPill(label, spoken = if (selecting) "Stop selecting" else "Select several emails", quiet = !selecting) {
+                            // Week 9 A15 (g02 3): Done (stop selecting) is the strong ink; Put back N is the one gold.
+                            ArchivedPill(label, spoken = if (selecting) "Stop selecting" else "Select several emails", quiet = !selecting,
+                                strong = selecting && !TidiedSelectGold.DONE_IS_GOLD, marked = selecting) {
                                 haptics.tick(); selecting = !selecting; selected = emptySet(); confirming = false; openEmail = null
                             }
                         }
@@ -216,16 +223,16 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                             // Walk-through 2026-12-01, A3: on the closed Fold the third action slid off the card's edge as
                             // "Put ba"; the actions now give up side padding, then wrap, each one whole (FitChipRow).
                             FitChipRow(Modifier.fillMaxWidth().testTag(ARCHIVED_ALL_BAR_TAG)) {
-                                ArchivedPill(bar.toggle, spoken = bar.toggle, quiet = true, fitted = true) {
+                                ArchivedPill(bar.toggle, spoken = bar.toggle, quiet = true, fitted = true, marked = true) {
                                     haptics.tick(); selected = MailTidiedBulkRules.pageToggled(shown, onPage, selected)
                                 }
                                 bar.trash?.let { t ->
-                                    ArchivedPill(t, spoken = "$t, to Trash", critical = true, fitted = true) {
+                                    ArchivedPill(t, spoken = "$t, to Trash", critical = true, fitted = true, marked = true) {
                                         bulk(shown.filter { it.id in selected && it.row.swipe?.left == MailTidiedAction.TRASH }.map { it.id }, MailTidiedAction.TRASH)
                                     }
                                 }
                                 bar.putBack?.let { b ->
-                                    ArchivedPill(b, spoken = b, fitted = true) {
+                                    ArchivedPill(b, spoken = b, fitted = true, strong = !TidiedSelectGold.PUT_BACK_IS_GOLD, marked = true) {
                                         bulk(shown.filter { it.id in selected && it.row.swipe?.right == MailTidiedAction.PUT_BACK }.map { it.id }, MailTidiedAction.PUT_BACK)
                                     }
                                 }
@@ -265,7 +272,9 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                             // Walk-through 2026-12-13, A10 (g1b 3): a picked row wears the tick every ticked thing wears, not a
                             // bare gold dot; the row beside it takes the tap and says "Selected".
-                            os.meka.android.designsystem.TickRing(id in selected, Modifier.size(22.dp).testTag(ARCHIVED_ALL_PICK_TAG))
+                            // Week 9 A15 (g02 3): the tick fills with the strong ink, not gold, so five picks aren't five gold things.
+                            os.meka.android.designsystem.TickRing(id in selected, Modifier.size(22.dp).testTag(ARCHIVED_ALL_PICK_TAG)
+                                .semantics { litGold = TidiedSelectGold.TICK_IS_GOLD && id in selected }, gold = TidiedSelectGold.TICK_IS_GOLD)
                             Column(Modifier.weight(1f)) {
                                 ArchivedEmailRowView(r.row, spokenAs = (if (id in selected) "Selected. " else "Not selected. ") + r.spoken.removeSuffix(". Opens its preview")) {
                                     haptics.tick(); selected = if (id in selected) selected - id else selected + id

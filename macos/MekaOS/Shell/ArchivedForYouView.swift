@@ -379,14 +379,19 @@ private struct ArchivedPill: View {
     var critical: Bool = false
     /// Drawn without side padding inside a FitChipRow, which gives it its width (the words centred, on one line).
     var fitted: Bool = false
+    /// The strong ink instead of gold, for a pill beside the page's one gold thing (week 9 A15, g02 3).
+    var strong: Bool = false
     let spoken: String
     let action: () -> Void
+
+    /// The pill's words: critical red, quiet grey, the strong ink, else gold.
+    var ink: Color { critical ? palette.critical : (quiet ? palette.textSecondary : (strong ? palette.textPrimary : palette.accent)) }
 
     var body: some View {
         if fitted {
             Button(action: action) {
                 Text(label).font(MekaType.itemMeta).lineLimit(1)
-                    .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
+                    .foregroundStyle(ink)
                     .padding(.vertical, MekaSpace.xs)
                     .frame(maxWidth: .infinity)
                     .background(palette.surface, in: Capsule())
@@ -398,7 +403,7 @@ private struct ArchivedPill: View {
             Button(label, action: action)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(critical ? palette.critical : (quiet ? palette.textSecondary : palette.accent))
+                .foregroundStyle(ink)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                 .background(palette.surface, in: Capsule())
                 .accessibilityLabel(spoken)
@@ -534,9 +539,17 @@ struct ArchivedAllSheet: View {
             if model.eventUndo != nil { EventUndoBar(palette: palette) }
             HStack {
                 Spacer()
-                Button(ArchivedAllRules.shared.CLOSE) { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.cancelAction)
+                // Week 9 A15 (g02 3): Close is the strong ink on a raised pill, never a filled gold button (TidiedSelectGold).
+                Button { dismiss() } label: {
+                    Text(ArchivedAllRules.shared.CLOSE)
+                        .font(MekaType.metaStrong)
+                        .foregroundStyle(TidiedSelectGold.shared.CLOSE_IS_GOLD ? palette.onAccent : palette.textPrimary)
+                        .padding(.horizontal, MekaSpace.l)
+                        .padding(.vertical, MekaSpace.xs)
+                        .background(Capsule().fill(TidiedSelectGold.shared.CLOSE_IS_GOLD ? palette.accent : palette.surfaceRaised))
+                }
+                .buttonStyle(MekaPressStyle())
+                .keyboardShortcut(.cancelAction)
             }
         }
         .padding(MekaSpace.l)
@@ -582,6 +595,8 @@ struct ArchivedAllSheet: View {
                     if canPick {
                         ArchivedPill(label: selecting ? MailTidiedBulkRules.shared.DONE : MailTidiedBulkRules.shared.SELECT,
                                      palette: palette, quiet: !selecting,
+                                     // Week 9 A15 (g02 3): Done is the strong ink; Put back N is the one gold.
+                                     strong: selecting && !TidiedSelectGold.shared.DONE_IS_GOLD,
                                      spoken: selecting ? "Stop selecting" : "Select several emails") {
                             MekaHaptics.tick()
                             selecting.toggle(); selected = []; confirming = false; openEmail = nil
@@ -611,7 +626,7 @@ struct ArchivedAllSheet: View {
                                 }
                             }
                             if let b = bar.putBack {
-                                ArchivedPill(label: b, palette: palette, fitted: true, spoken: b) {
+                                ArchivedPill(label: b, palette: palette, fitted: true, strong: !TidiedSelectGold.shared.PUT_BACK_IS_GOLD, spoken: b) {
                                     let ids = rows.filter { selected.contains($0.id) && $0.row.swipe?.right?.name == "PUT_BACK" }.map(\.id)
                                     bulk(ids, "PUT_BACK")
                                 }
@@ -669,7 +684,8 @@ struct ArchivedAllSheet: View {
                 HStack(alignment: .center, spacing: MekaSpace.xs) {
                 if pickable {
                     // Walk-through 2026-12-13, A10: a picked row wears the tick every ticked thing wears, not a bare gold dot.
-                    TickRingView(done: picked, palette: palette)
+                    // Week 9 A15 (g02 3): the tick fills with the strong ink, so five picks aren't five gold things.
+                    TickRingView(done: picked, palette: palette, gold: TidiedSelectGold.shared.TICK_IS_GOLD)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                 }

@@ -5991,6 +5991,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MailReaderGold.shared.CONFIRM_IS_GOLD)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: false), MailAnswerInk.strong)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: true), MailAnswerInk.critical)
+        // Week 9 A15 (g02 3): All tidied mail while selecting keeps one gold, Put back N; Close, Done and ticks aren't.
+        XCTAssertFalse(TidiedSelectGold.shared.CLOSE_IS_GOLD)
+        XCTAssertFalse(TidiedSelectGold.shared.DONE_IS_GOLD)
+        XCTAssertFalse(TidiedSelectGold.shared.TICK_IS_GOLD)
+        XCTAssertEqual(TidiedSelectGold.shared.goldTicks(picked: 5), 0)
+        XCTAssertEqual(TidiedSelectGold.shared.goldCount(bar: ArchivedSelectBar(line: "5 selected", toggle: "Clear", toggleSelectsAll: false,
+                                                                               trash: "Trash 5", putBack: "Put back 5", spoken: "")), 1)
         // Week 9 A15 (g09 4): Today keeps one gold thing to tap, Up next's Done; a behind habit is amber.
         XCTAssertTrue(TodayGold.shared.UP_NEXT_DONE_IS_GOLD)
         XCTAssertFalse(TodayGold.shared.anyGoldBesideLead())

@@ -131,6 +131,18 @@ class ArchivedAllBulkScreensTest {
         // Walk-through 2026-12-13, A10: each row on the page has its tick beside it (gold with a check once picked).
         val ticks = compose.onAllNodes(hasTestTag(ARCHIVED_ALL_PICK_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
         if (ticks == 0) fail("no tick beside the picked emails")
+        // Week 9 A15 (g02 3): about five gold things while selecting (Close, Done, each picked tick, Put back); the page
+        // keeps one, Put back 5 (TidiedSelectGold), and Close, Done, Clear this page, Trash 5 and the five ticks say not.
+        fun marked(gold: Boolean) = compose.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        val golds = marked(true)
+        if (golds.size != os.meka.core.domain.TidiedSelectGold.goldCount(
+                os.meka.core.domain.ArchivedSelectBar("5 selected", "Clear this page", false, "Trash 5", "Put back 5", ""),
+            )) fail("selecting should keep one gold thing, Put back 5: ${golds.size} gold")
+        val goldWords = golds.mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString() }
+        if (goldWords != listOf("Put back 5")) fail("the one gold should be Put back 5, not $goldWords")
+        if (marked(false).size < 5 + 4) fail("Close, Done, Clear this page, Trash 5 and the five ticks should each say they aren't gold: ${marked(false).size}")
         // Walk-through 2026-12-01, A3: the bar's actions read whole inside its card on the closed Fold ("Put ba" slid
         // off its edge): each one lies wholly inside the bar, and the bar inside the screen.
         val barBox = compose.onNodeWithTag(ARCHIVED_ALL_BAR_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

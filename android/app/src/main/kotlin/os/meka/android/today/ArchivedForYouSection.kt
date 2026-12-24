@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import os.meka.android.ask.litGold
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -441,16 +442,19 @@ private fun ReasonChip(label: String) {
 }
 
 @Composable
-internal fun ArchivedPill(label: String, spoken: String, quiet: Boolean = false, critical: Boolean = false, fitted: Boolean = false, onClick: () -> Unit) {
+internal fun ArchivedPill(label: String, spoken: String, quiet: Boolean = false, critical: Boolean = false, fitted: Boolean = false, strong: Boolean = false, marked: Boolean = false, onClick: () -> Unit) {
+    // [strong]: the strong ink instead of gold, for a pill beside the page's one gold thing (week 9 A15, g02 3);
+    // [marked]: says whether it is gold to the screen tests (LitGoldKey).
+    val gold = !critical && !quiet && !strong
     // [fitted]: drawn without side padding inside a FitChipRow, which gives it its width (the words centred).
     Text(
         label, style = MekaType.itemMeta, maxLines = if (fitted) 1 else Int.MAX_VALUE, softWrap = !fitted,
         textAlign = if (fitted) androidx.compose.ui.text.style.TextAlign.Center else null,
         // Slice 2: Move to Trash and Block wear the critical colour, as Junk it & block does.
-        color = if (critical) Meka.colors.critical else if (quiet) Meka.colors.textSecondary else Meka.colors.accent,
+        color = if (critical) Meka.colors.critical else if (quiet) Meka.colors.textSecondary else if (strong) Meka.colors.textPrimary else Meka.colors.accent,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
+            .semantics { contentDescription = spoken; if (marked) litGold = gold }
             // Works by hand (quality gate): the slim pill drawn inside a 48 dp touch, as the other mail cards' pills.
             .minTouch()
             .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
