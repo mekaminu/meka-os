@@ -96,7 +96,8 @@ struct MailSheet: View {
                     // Follow-up radar, slice 4: everyone he set his own chase wait for (synced with the Fold).
                     if let waits = model.followUpWaits {
                         WaitsPanelView(panel: waits, palette: palette, said: said(MailChoiceRules.shared.WAITS),
-                                       canUndo: model.followUpWaitUndo, onUndo: { Task { await model.undoFollowUpWaitChange() } }) { id, days in
+                                       canUndo: model.followUpWaitUndo, onUndo: { Task { await model.undoFollowUpWaitChange() } },
+                                       onUsual: { days in Task { await model.setUsualFollowUpWait(days: days) } }) { id, days in
                             Task { await model.changeFollowUpWait(id, days: days) }
                         }
                         .staggeredAppear(2)
@@ -448,18 +449,19 @@ private struct WaitsPanelView: View {
     let said: String?
     let canUndo: Bool
     let onUndo: () -> Void
+    let onUsual: (Int32) -> Void
     let onPick: (String, Int32) -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(panel.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                Text(LoneWordGlue.shared.kept(line: panel.line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
+            // Found and fixing week 9, A14 (g02 11): the head read like a row with nothing to choose. It is one now:
+            // "Chase waits" · a menu of the usual wait for everyone he hasn't set his own for, with whom it covers under it.
+            let usual = panel.usualDays
+            MailChoicePanelView(row: panel.usualRow, sheet: panel.usualSheet, palette: palette, under: panel.line) { name in
+                guard let days = FollowUpWaitsRules.shared.usualNamed(name: name)?.int32Value, days != usual else { return }
+                onUsual(days)
             }
-            .accessibilityElement(children: .combine)
             ForEach(panel.rows, id: \.id) { r in
                 let id = r.id, current = r.days
                 MailChoicePanelView(row: r.choiceRow, sheet: r.sheet, palette: palette) { name in

@@ -8939,6 +8939,18 @@ final class CoreModel {
         await loadFollowUpWaits()
     }
 
+    /// Chase waits' head row (week 9, A14): the usual wait for everyone he hasn't set his own for (synced). Only the number crosses.
+    func setUsualFollowUpWait(days: Int32) async {
+        guard let core else { return }
+        MekaHaptics.tick()
+        mailMessage = nil
+        guard let line = try? await core.setUsualFollowUpWait(days: days) else { return }
+        mailNote = line
+        mailNoteAt = MailChoiceRules.shared.WAITS
+        followUpWaitUndo = true
+        await loadFollowUpWaits()
+    }
+
     /// Undo on the last Chase waits change on this Mac.
     func undoFollowUpWaitChange() async {
         guard let core else { return }

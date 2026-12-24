@@ -169,9 +169,10 @@ class MailFollowUpTest {
         assertEquals("Chase waits", empty.title)
         assertTrue(empty.rows.isEmpty())
         // Week 8, A15: one line saying how it stands; how a chase works is behind Mail's ⓘ, naming the pill as it reads.
-        assertEquals("3 days for everyone", empty.line)
-        assertTrue(FollowUpWaitsRules.HELP.startsWith("Navilife offers a chase after 3 days without a reply."), FollowUpWaitsRules.HELP)
-        assertTrue(MailFollowUpRules.waitPill(MailFollowUpRules.DAYS).startsWith("Wait 3 days") && "“Wait 3 days”" in FollowUpWaitsRules.HELP)
+        assertEquals("For everyone, before a chase", empty.line)
+        assertEquals("3 days", empty.usualRow.value)
+        assertTrue(FollowUpWaitsRules.HELP.startsWith("Navilife offers a chase when someone hasn't replied after the usual wait"), FollowUpWaitsRules.HELP)
+        assertTrue(MailFollowUpRules.waitPill(MailFollowUpRules.DAYS).startsWith("Wait") && "“Wait” pill" in FollowUpWaitsRules.HELP)
 
         val setAt = cal.toEpochMs(sentDay, 600)
         val waits = listOf(
@@ -180,7 +181,7 @@ class MailFollowUpTest {
             FollowUpWait("fwold", "alex  BROWN", 14, setAt),
         )
         val p = FollowUpWaitsRules.panel(waits, cal)
-        assertEquals("3 days for everyone else · your own wait for 2 people", p.line)
+        assertEquals("For everyone else · your own wait for 2 people", p.line)
         assertEquals(listOf("Alex Brown", "Sam Taylor"), p.rows.map { it.who })
         val sam = p.rows[1]
         assertEquals("Waits 1 week before a chase is offered · set Mon 12 Oct", sam.line)
@@ -188,7 +189,7 @@ class MailFollowUpTest {
         assertEquals("Back to usual", sam.resetLabel)
         assertEquals("Put Sam Taylor back on the usual 3 days", sam.resetSpoken)
         assertEquals("Waits 1 day before a chase is offered · set Tue 13 Oct", p.rows[0].line)
-        assertEquals("3 days for everyone else · your own wait for 1 person", FollowUpWaitsRules.panel(waits.take(1), cal).line)
+        assertEquals("For everyone else · your own wait for 1 person", FollowUpWaitsRules.panel(waits.take(1), cal).line)
         assertEquals("Waiting 2 weeks for Sam Taylor's replies from now on", FollowUpWaitsRules.changedLine("Sam Taylor", 14))
         assertEquals("Sam Taylor back to the usual 3 days", FollowUpWaitsRules.resetLine("Sam Taylor"))
     }
@@ -230,5 +231,45 @@ class MailFollowUpTest {
         val row = MailChaseRow("f", "w", "Sam Taylor", "Reply about Quote", "Personal", false, plain, "To Sam", null, "")
         assertTrue(D.autoDraft(row))
         assertFalse(D.autoDraft(row.copy(notice = "Chase didn't send · try again · your words are kept")))
+    }
+
+    @Test
+    fun chaseWaitsHeadIsARowThatSetsTheUsualWaitForEveryone() {
+        // Found and fixing week 9, A14 (g02 11): Chase waits looked like a row with no ›; it is one now.
+        val empty = FollowUpWaitsRules.panel(emptyList(), cal)
+        assertEquals(NotifyChoiceRow("Chase waits", "3 days", "Chase waits, 3 days for everyone before a chase is offered. Opens the choices"), empty.usualRow)
+        assertEquals("Usual wait", empty.usualSheet.title)
+        assertEquals(listOf("1 day", "2 days", "3 days", "5 days", "1 week", "2 weeks"), empty.usualSheet.choices.map { it.label })
+        assertEquals(listOf("3 days"), empty.usualSheet.choices.filter { it.lit }.map { it.label })
+        assertEquals(listOf(1, 2, 3, 5, 7, 14), empty.usualSheet.choices.map { FollowUpWaitsRules.usualNamed(it.name) })
+        assertNull(FollowUpWaitsRules.usualNamed(FollowUpWaitsRules.RESET_NAME))
+
+        // A week for everyone: kept under the everyone name, never listed as a person; his own for Sam still wins.
+        val setAt = cal.toEpochMs(sentDay, 600)
+        val everyone = MailFollowUpRules.readWait(MailFollowUpRules.waitId(MailFollowUpRules.EVERYONE),
+            MailFollowUpRules.waitFields(MailFollowUpRules.EVERYONE, 7, setAt))!!
+        val sam = FollowUpWait(MailFollowUpRules.waitId("Sam Taylor"), "Sam Taylor", 2, setAt)
+        assertEquals(7, MailFollowUpRules.usualDays(listOf(everyone)))
+        assertEquals(7, MailFollowUpRules.daysFor("Ann Lee", listOf(everyone, sam)))
+        assertEquals(2, MailFollowUpRules.daysFor("Sam Taylor", listOf(everyone, sam)))
+        assertEquals(7, MailFollowUpRules.daysFor(null, listOf(everyone)))
+        val p = FollowUpWaitsRules.panel(listOf(everyone, sam), cal)
+        assertEquals(listOf("Sam Taylor"), p.rows.map { it.who })
+        assertEquals(7, p.usualDays)
+        assertEquals("1 week", p.usualRow.value)
+        assertEquals("Chase waits, 1 week for everyone else before a chase is offered. Opens the choices", p.usualRow.spoken)
+        assertEquals(listOf("1 week"), p.usualSheet.choices.filter { it.lit }.map { it.label })
+        // Sam's own sheet and Back to usual name the new usual.
+        assertEquals("Put Sam Taylor back on the usual 1 week", p.rows.single().resetSpoken)
+        assertEquals("Back to usual, Like everyone else: a chase after 1 week", p.rows.single().sheet.choices.last().spoken)
+        assertEquals("Sam Taylor back to the usual 1 week", FollowUpWaitsRules.resetLine("Sam Taylor", 7))
+        // A No reply yet row for someone unset waits the week.
+        val f = MailRenewalRules.read("mf9", MailFollowUpRules.serverFields(MailFollowUp("Ann Lee", "Reply about Quote"), "Personal", "Quote", sentDay))!!
+        assertFalse(MailFollowUpRules.showable(f, emptyList(), sentDay + 3, listOf(everyone)))
+        assertTrue(MailFollowUpRules.showable(f, emptyList(), sentDay + 7, listOf(everyone)))
+        assertEquals("Wait 1 week ▾", MailFollowUpRules.row(f, sentDay + 7, listOf(everyone)).waitPill)
+        // The lines after a choice.
+        assertEquals("Waiting 1 week for everyone's replies from now on", FollowUpWaitsRules.usualChangedLine(7, 0))
+        assertEquals("Waiting 2 days for everyone else's replies from now on", FollowUpWaitsRules.usualChangedLine(2, 1))
     }
 }

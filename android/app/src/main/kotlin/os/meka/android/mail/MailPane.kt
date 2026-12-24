@@ -253,6 +253,14 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
         waits = runCatching { core.followUpWaitsPanel() }.getOrNull()
     }
 
+    fun setUsualWait(days: Int) = scope.launch {
+        // The choice sheet gives its own tick haptic.
+        message = null
+        say(core.setUsualFollowUpWait(days), MailChoiceRules.WAITS)
+        waitUndo = true
+        waits = runCatching { core.followUpWaitsPanel() }.getOrNull()
+    }
+
     fun undoWait() = scope.launch {
         haptics.light()
         waitUndo = false
@@ -374,7 +382,7 @@ fun MailPane(core: MekaCore, onClose: () -> Unit) {
                 }
                 if (v.autopilot != null) waits?.let { p ->
                     WaitsCard(p, MailChoiceRules.saidUnder(MailChoiceRules.WAITS, note, noteAt), waitUndo, Modifier.appear(rememberAppearance(0)),
-                        onPick = { id, d -> changeWait(id, d) }, onUndo = { undoWait() })
+                        onPick = { id, d -> changeWait(id, d) }, onUsual = { d -> setUsualWait(d) }, onUndo = { undoWait() })
                 }
                 // Meeting prep, slice 2: works from the calendar alone, so it shows whether or not mail is connected.
                 prepLead?.let { l ->
@@ -600,7 +608,8 @@ private fun MailChoiceSetting(row: NotifyChoiceRow, sheet: NotifyChoiceSheet, sa
  */
 @Composable
 private fun WaitsCard(
-    panel: FollowUpWaitsPanel, said: String?, canUndo: Boolean, modifier: Modifier, onPick: (String, Int) -> Unit, onUndo: () -> Unit,
+    panel: FollowUpWaitsPanel, said: String?, canUndo: Boolean, modifier: Modifier, onPick: (String, Int) -> Unit, onUsual: (Int) -> Unit,
+    onUndo: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
     Column(
@@ -608,12 +617,19 @@ private fun WaitsCard(
             .animateContentSize(MekaMotion.expand(reduced)),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Column(Modifier.semantics(mergeDescendants = true) { contentDescription = panel.title + ". " + panel.line }) {
-            Text(panel.title, style = MekaType.body, color = Meka.colors.textPrimary)
+        // Found and fixing week 9, A14 (g02 11): the head read like a row with no ›. It is one now, "Chase waits" · "3 days"
+        // ›, opening the usual wait for everyone he hasn't set his own for; the line under it says whom it covers.
+        var usualOpen by remember { mutableStateOf(false) }
+        NotifyChoiceRowView(panel.usualRow, raised = true, under = {
             Crossfade(panel.line, animationSpec = MekaMotion.appear(reduced), label = "waits-line") {
                 Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
             }
-        }
+        }) { usualOpen = true }
+        if (usualOpen) NotifyChoiceSheetView(
+            panel.usualSheet,
+            onChoose = { n -> FollowUpWaitsRules.usualNamed(n)?.takeIf { it != panel.usualDays }?.let(onUsual) },
+            onClose = { usualOpen = false },
+        )
         panel.rows.forEach { r -> key(r.id) { WaitRow(r, onPick) } }
         // Week 8, A13: what the last change did and its Undo (slice 4, light haptic) sit inside the card.
         if (said != null) Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "waits-said") {

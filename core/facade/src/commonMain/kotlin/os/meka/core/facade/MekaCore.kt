@@ -9685,7 +9685,26 @@ class MekaCore(
         replica.commitLocal(os.meka.core.domain.EntityTypes.FOLLOW_UP_WAIT, waitId, U.waitFields(w.who, days, nowMs()))
         followUpWaitUndo = { replica.commitLocal(os.meka.core.domain.EntityTypes.FOLLOW_UP_WAIT, waitId, before) }
         mailFindsChanged()
-        if (days == 0) R.resetLine(w.who) else R.changedLine(w.who, days)
+        if (days == 0) R.resetLine(w.who, U.usualDays(followUpWaits())) else R.changedLine(w.who, days)
+    }
+
+    /**
+     * Found and fixing week 9, A14 (g02 11): Mail → Chase waits' head row — the **usual wait** for everyone he hasn't
+     * set his own for ([days] one of [os.meka.core.domain.MailFollowUpRules.WAIT_CHOICES]). Synced, so both apps' No
+     * reply yet rows follow; [undoFollowUpWaitChange] puts it back. Nothing is sent. Returns the line to show.
+     */
+    suspend fun setUsualFollowUpWait(days: Int): String = onCore {
+        val U = os.meka.core.domain.MailFollowUpRules
+        val R = os.meka.core.domain.FollowUpWaitsRules
+        if (days !in U.WAIT_CHOICES) return@onCore os.meka.core.domain.MailRenewalRules.UNKNOWN
+        val wid = U.waitId(U.EVERYONE)
+        val before = replica.entity(os.meka.core.domain.EntityTypes.FOLLOW_UP_WAIT, wid)?.fields
+        replica.commitLocal(os.meka.core.domain.EntityTypes.FOLLOW_UP_WAIT, wid, U.waitFields(U.EVERYONE, days, nowMs()))
+        followUpWaitUndo = {
+            replica.commitLocal(os.meka.core.domain.EntityTypes.FOLLOW_UP_WAIT, wid, before ?: U.waitFields(U.EVERYONE, 0, nowMs()))
+        }
+        mailFindsChanged()
+        R.usualChangedLine(days, R.current(followUpWaits()).size)
     }
 
     /** Undo on Mail → Chase waits' last change on this device. Returns the line to show, or null with nothing to undo. */

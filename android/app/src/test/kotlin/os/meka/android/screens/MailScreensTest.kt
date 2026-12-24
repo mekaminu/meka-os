@@ -520,6 +520,9 @@ class MailScreensTest {
             if (compose.onAllNodes(hasContentDescription(r.choiceRow.spoken)).fetchSemanticsNodes().isEmpty())
                 fail("$name: no Chase waits row reading \"${r.who} · ${r.choiceRow.value}\"")
         }
+        // Week 9, A14 (g02 11): the card's head is a row with its ›, reading the usual wait.
+        if (compose.onAllNodes(hasContentDescription(panel.usualRow.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
+            fail("$name: Chase waits' head isn't a row reading \"${panel.usualRow.value}\"")
     }
 
     /** Works by hand (A17): Riley Hughes's Chase waits row opens its sheet; 2 weeks saves, closes it and the row says so; Back to usual takes him off. */
@@ -547,6 +550,22 @@ class MailScreensTest {
         tapSaid(name, reset.spoken)
         until { rileyDays() == null && !sheetOpen() }
         if (rileyDays() != null) fail("$name: Back to usual left Riley Hughes on his own wait")
+        // Week 9, A14 (g02 11): the head row opens the usual wait; 1 week saves and closes it; 3 days puts it back.
+        fun usual() = runBlocking { core.followUpWaitsPanel() }.usualDays
+        val head = runBlocking { core.followUpWaitsPanel() }
+        tapSaid(name, head.usualRow.spoken)
+        until { sheetOpen() }
+        if (!sheetOpen()) fail("$name: Chase waits' head didn't open the usual wait")
+        tapSaid(name, head.usualSheet.choices.first { it.name == "7" }.spoken)
+        until { usual() == 7 && !sheetOpen() }
+        if (usual() != 7) fail("$name: 1 week for everyone didn't save")
+        val week = runBlocking { core.followUpWaitsPanel() }
+        until { compose.onAllNodes(hasContentDescription(week.usualRow.spoken)).fetchSemanticsNodes().isNotEmpty() }
+        tapSaid(name, week.usualRow.spoken)
+        until { sheetOpen() }
+        tapSaid(name, week.usualSheet.choices.first { it.name == "3" }.spoken)
+        until { usual() == 3 && !sheetOpen() }
+        if (usual() != 3) fail("$name: 3 days for everyone didn't save")
     }
 
     /** Works by hand (A17): the account's Label row opens its sheet, which says what Business does; Business relabels it, closes the sheet and the row says so. */

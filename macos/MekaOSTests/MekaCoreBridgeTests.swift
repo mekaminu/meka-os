@@ -4209,12 +4209,24 @@ final class MekaCoreBridgeTests: XCTestCase {
         // to the days to set (0 = Back to usual).
         let r = FollowUpWaitsRules.shared
         XCTAssertEqual(r.choiceRow(who: "Sam Taylor", days: 7).value, "1 week")
-        let sheet = r.sheet(who: "Sam Taylor", days: 7, setDay: nil)
+        let sheet = r.sheet(who: "Sam Taylor", days: 7, setDay: nil, usualDays: 3)
         XCTAssertEqual(sheet.choices.map { $0.label }, ["1 day", "2 days", "3 days", "5 days", "1 week", "2 weeks", "Back to usual"])
         XCTAssertEqual(sheet.choices.first(where: { $0.lit })?.label, "1 week")
         XCTAssertEqual(r.daysNamed(name: "14")?.int32Value, 14)
         XCTAssertEqual(r.daysNamed(name: r.RESET_NAME)?.int32Value, 0)
         XCTAssertNil(r.daysNamed(name: "4"))
+    }
+
+    func testChaseWaitsHeadSetsTheUsualWaitOnSwift() async throws {
+        // Found and fixing week 9, A14 (g02 11): the head is a row with a menu of the usual wait; only an Int32 crosses.
+        let r = FollowUpWaitsRules.shared
+        let sheet = r.usualSheet(days: 3)
+        XCTAssertEqual(sheet.choices.map { $0.label }, ["1 day", "2 days", "3 days", "5 days", "1 week", "2 weeks"])
+        XCTAssertEqual(sheet.choices.first(where: { $0.lit })?.label, "3 days")
+        XCTAssertEqual(r.usualNamed(name: "7")?.int32Value, 7)
+        XCTAssertNil(r.usualNamed(name: r.RESET_NAME))
+        XCTAssertEqual(r.usualRow(days: 7, people: 0).value, "1 week")
+        XCTAssertEqual(r.usualChangedLine(days: 7, people: 0), "Waiting 1 week for everyone's replies from now on")
     }
 
     func testDateNightNudgeReachesSwift() {

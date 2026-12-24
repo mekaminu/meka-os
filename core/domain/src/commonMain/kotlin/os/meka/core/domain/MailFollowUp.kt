@@ -176,11 +176,23 @@ object MailFollowUpRules {
         FollowUpWaitFields.AT to nowMs.fv(),
     )
 
-    /** How many days he waits for [who]: his own choice for them, else [DAYS]. */
+    /**
+     * Found and fixing week 9, A14 (g02 11): the **usual wait** (everyone he hasn't set his own for) is one more
+     * `follow_up_wait`, kept under this name, which no address-book name or address can be. Absent = [DAYS].
+     */
+    const val EVERYONE = "*"
+
+    fun isEveryone(who: String?): Boolean = waitKey(who) == EVERYONE
+
+    /** The wait for everyone he hasn't set his own for: Chase waits' own choice, else [DAYS]. */
+    fun usualDays(waits: List<FollowUpWait>): Int =
+        waits.filter { isEveryone(it.who) }.maxByOrNull { it.atMs }?.days ?: DAYS
+
+    /** How many days he waits for [who]: his own choice for them, else the usual ([usualDays]). */
     fun daysFor(who: String?, waits: List<FollowUpWait>): Int {
         val key = waitKey(who)
-        if (key.isEmpty()) return DAYS
-        return waits.filter { waitKey(it.who) == key }.maxByOrNull { it.atMs }?.days ?: DAYS
+        if (key.isEmpty() || key == EVERYONE) return usualDays(waits)
+        return waits.filter { waitKey(it.who) == key }.maxByOrNull { it.atMs }?.days ?: usualDays(waits)
     }
 
     /** "1 day", "5 days", "1 week", "2 weeks". */
@@ -304,7 +316,17 @@ data class FollowUpWaitRow(
 )
 
 /** Mail → Chase waits: the people he set his own wait for (the default for everyone else), on both apps. */
-data class FollowUpWaitsPanel(val title: String, val line: String, val rows: List<FollowUpWaitRow>)
+data class FollowUpWaitsPanel(
+    val title: String,
+    val line: String,
+    val rows: List<FollowUpWaitRow>,
+    /** Week 9, A14 (g02 11): the usual wait in days, for everyone he hasn't set his own for. */
+    val usualDays: Int = MailFollowUpRules.DAYS,
+    /** The card's head as a row: "Chase waits" · "3 days" ›, opening [usualSheet]. */
+    val usualRow: NotifyChoiceRow = FollowUpWaitsRules.usualRow(MailFollowUpRules.DAYS, 0),
+    /** 1 day … 2 weeks for everyone else, with what each does; the one in use lit. */
+    val usualSheet: NotifyChoiceSheet = FollowUpWaitsRules.usualSheet(MailFollowUpRules.DAYS),
+)
 
 /*
  * Follow-up radar, slice 4 (pure): **his per-person waits in one place**. Mail settings (Ask → Settings → Mail on both
@@ -319,32 +341,62 @@ object FollowUpWaitsRules {
     /** "3 days" — the wait for anyone he hasn't set. */
     val usual: String get() = MailFollowUpRules.waitLabel(MailFollowUpRules.DAYS)
 
-    /** The card's line while he has set nobody's. */
-    val EMPTY_LINE: String get() = "$usual for everyone"
+    /** "1 week": the usual wait's words once he has changed it. */
+    fun usualLabel(days: Int): String = MailFollowUpRules.waitLabel(days)
+
+    /** The card's line while he has set nobody's (the wait itself is the row's value, week 9 A14). */
+    const val EMPTY_LINE = "For everyone, before a chase"
 
     /** How a chase comes and how to set someone's wait: behind Mail's ⓘ (week 8, A15; it was the empty card's four lines). */
-    val HELP: String
-        get() = "Navilife offers a chase after $usual without a reply. To wait longer or shorter for someone, tap " +
-            "“Wait $usual” on their No reply yet row in Needs you."
+    const val HELP = "Navilife offers a chase when someone hasn't replied after the usual wait, which you set under " +
+        "Chase waits. To wait longer or shorter for one person, tap the “Wait” pill on their No reply yet row in Needs you."
+
+    /** The card's head: "Chase waits" · "3 days" ›; [people] is how many he set his own wait for. */
+    fun usualRow(days: Int, people: Int): NotifyChoiceRow {
+        val label = usualLabel(days)
+        val whom = if (people == 0) "everyone" else "everyone else"
+        return NotifyChoiceRow(TITLE, label, "$TITLE, $label for $whom before a chase is offered. Opens the choices")
+    }
+
+    const val USUAL_SHEET_TITLE = "Usual wait"
+    const val USUAL_NOTE = "For everyone you haven't set your own wait for. Nothing is sent. Syncs with your other devices."
+
+    /** The usual wait's choices: 1 day … 2 weeks, each saying what it does, the one in use lit. No Back to usual. */
+    fun usualSheet(days: Int): NotifyChoiceSheet = NotifyChoiceSheet(
+        USUAL_SHEET_TITLE, USUAL_NOTE,
+        MailFollowUpRules.WAIT_CHOICES.map { d ->
+            val label = MailFollowUpRules.waitLabel(d)
+            val line = choiceLine(d)
+            NotifyChoice(d.toString(), label, line, d == days, "$label, $line" + if (d == days) ", chosen" else "")
+        },
+    )
+
+    /** A usual-wait sheet choice's name back to its days, or null (Back to usual isn't one of them). */
+    fun usualNamed(name: String): Int? = daysNamed(name)?.takeIf { it != 0 }
+
+    /** After a usual-wait choice: "Waiting 1 week for everyone's replies from now on". */
+    fun usualChangedLine(days: Int, people: Int): String =
+        "Waiting ${MailFollowUpRules.waitLabel(days)} for everyone${if (people == 0) "" else " else"}'s replies from now on"
 
     /** The newest wait per person (a 0 "back to usual" hides them), sorted by name. */
     fun current(waits: List<FollowUpWait>): List<FollowUpWait> =
         waits.groupBy { MailFollowUpRules.waitKey(it.who) }
-            .filterKeys { it.isNotEmpty() }
+            .filterKeys { it.isNotEmpty() && it != MailFollowUpRules.EVERYONE }
             .mapNotNull { (_, ws) -> ws.maxByOrNull { it.atMs } }
             .sortedBy { MailFollowUpRules.waitKey(it.who) }
 
     fun panel(waits: List<FollowUpWait>, zone: LocalCalendar): FollowUpWaitsPanel {
-        val rows = current(waits).map { row(it, zone) }
+        val usualDays = MailFollowUpRules.usualDays(waits)
+        val rows = current(waits).map { row(it, zone, usualDays) }
         val line = when (rows.size) {
             0 -> EMPTY_LINE
-            1 -> "$usual for everyone else · your own wait for 1 person"
-            else -> "$usual for everyone else · your own wait for ${rows.size} people"
+            1 -> "For everyone else · your own wait for 1 person"
+            else -> "For everyone else · your own wait for ${rows.size} people"
         }
-        return FollowUpWaitsPanel(TITLE, line, rows)
+        return FollowUpWaitsPanel(TITLE, line, rows, usualDays, usualRow(usualDays, rows.size), usualSheet(usualDays))
     }
 
-    fun row(w: FollowUpWait, zone: LocalCalendar): FollowUpWaitRow {
+    fun row(w: FollowUpWait, zone: LocalCalendar, usualDays: Int = MailFollowUpRules.DAYS): FollowUpWaitRow {
         val label = MailFollowUpRules.waitLabel(w.days)
         val setDay = if (w.atMs > 0) CivilDate.shortLabel(zone.epochDayOf(w.atMs)) else null
         val set = setDay?.let { " · set $it" } ?: ""
@@ -354,9 +406,9 @@ object FollowUpWaitsRules {
             spoken = "${w.who}: waits $label before a chase is offered",
             choices = MailFollowUpRules.waitChoices(w.who, w.days),
             resetLabel = RESET,
-            resetSpoken = "Put ${w.who} back on the usual $usual",
+            resetSpoken = "Put ${w.who} back on the usual ${usualLabel(usualDays)}",
             choiceRow = choiceRow(w.who, w.days),
-            sheet = sheet(w.who, w.days, setDay),
+            sheet = sheet(w.who, w.days, setDay, usualDays),
         )
     }
 
@@ -375,18 +427,18 @@ object FollowUpWaitsRules {
     fun choiceLine(days: Int): String = "A chase is offered after ${MailFollowUpRules.waitLabel(days)} without a reply"
 
     /** The sheet's note: whose replies it touches, since when, and that it syncs. Nothing is sent. */
-    fun sheetNote(who: String, setDay: String?): String =
-        (setDay?.let { "Set $it. " } ?: "") + "Only $who's replies; everyone else waits the usual $usual. Syncs with your other devices."
+    fun sheetNote(who: String, setDay: String?, usualDays: Int = MailFollowUpRules.DAYS): String =
+        (setDay?.let { "Set $it. " } ?: "") + "Only $who's replies; everyone else waits the usual ${usualLabel(usualDays)}. Syncs with your other devices."
 
-    fun sheet(who: String, days: Int, setDay: String?): NotifyChoiceSheet {
+    fun sheet(who: String, days: Int, setDay: String?, usualDays: Int = MailFollowUpRules.DAYS): NotifyChoiceSheet {
         val waits = MailFollowUpRules.WAIT_CHOICES.map { d ->
             val label = MailFollowUpRules.waitLabel(d)
             val line = choiceLine(d)
             NotifyChoice(d.toString(), label, line, d == days, "$label, $line" + if (d == days) ", chosen" else "")
         }
-        val resetLine = "Like everyone else: a chase after $usual"
+        val resetLine = "Like everyone else: a chase after ${usualLabel(usualDays)}"
         val reset = NotifyChoice(RESET_NAME, RESET, resetLine, false, "$RESET, $resetLine")
-        return NotifyChoiceSheet("Wait for $who", sheetNote(who, setDay), waits + reset)
+        return NotifyChoiceSheet("Wait for $who", sheetNote(who, setDay, usualDays), waits + reset)
     }
 
     /** A sheet choice's name back to the days to set (0 = Back to usual), or null when it isn't one. */
@@ -397,7 +449,7 @@ object FollowUpWaitsRules {
     fun changedLine(who: String, days: Int): String = "Waiting ${MailFollowUpRules.waitLabel(days)} for $who's replies from now on"
 
     /** After Back to usual: "Sam Taylor back to the usual 3 days". */
-    fun resetLine(who: String): String = "$who back to the usual $usual"
+    fun resetLine(who: String, usualDays: Int = MailFollowUpRules.DAYS): String = "$who back to the usual ${usualLabel(usualDays)}"
 
     const val UNDONE = "Put back as it was"
 }
