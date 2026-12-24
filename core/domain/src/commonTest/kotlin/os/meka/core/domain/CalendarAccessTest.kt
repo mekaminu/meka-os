@@ -63,30 +63,49 @@ class CalendarAccessTest {
         assertTrue(LifePageRules.addShown(CalendarsPageRules.emptyCardAdds(2)))
         // The ⓘ says where events go and that the password never reaches Navilife; read-only said once.
         val info = CalendarsPageRules.info(anyEditable = false, onToday = false, phone = false, mac = false)
-        assertTrue(info.startsWith(CalendarAccessRules.header(false)))
+        assertTrue(info.startsWith(CalendarsPageRules.WHERE))
         assertTrue("never sees your password" in info)
         assertEquals(1, Regex("read-only").findAll(info).count())
-        assertTrue(CalendarsPageRules.info(anyEditable = true, onToday = true, phone = true, mac = false).startsWith(CalendarAccessRules.header(true)))
+        val editable = CalendarsPageRules.info(anyEditable = true, onToday = true, phone = true, mac = false)
+        assertTrue(CalendarsPageRules.EDITING in editable && "read-only" !in editable)
         assertFalse(CalendarsPageRules.EMPTY_LINE.endsWith("."))
     }
 
-    /** Week 8, A15: the page's help is all in the ⓘ, a paragraph each, and only for what the page shows. */
+    /**
+     * Week 8, A15: the page's help is all in the ⓘ, and only for what the page shows. Week 9 A12 (g08 4–5): it ran to
+     * six paragraphs; it is two short ones within the help's limit.
+     */
     @Test
     fun theInfoHoldsThePagesHelpForWhatItShows() {
         fun paragraphs(onToday: Boolean, phone: Boolean, mac: Boolean) =
             CalendarsPageRules.info(anyEditable = true, onToday = onToday, phone = phone, mac = mac).split(LifePageRules.PARAGRAPH)
         val fold = paragraphs(onToday = true, phone = true, mac = false)
-        assertEquals(6, fold.size)
-        assertEquals("On Today: turn a calendar off to keep it in the Calendar tab but off Today and your day.", fold[2])
-        assertEquals(PhoneCalendarRules.ONLY_HERE, fold[3])
-        assertEquals(CalendarsPageRules.WEATHER_HELP, fold[4])
-        assertTrue(fold[5].startsWith("Where I am now: only when you ask") && "keeps nothing" in fold[5])
+        assertEquals(2, fold.size)
+        assertEquals(
+            "Off under On Today, a calendar shows in the Calendar tab only. Phone calendars stay on this phone. " +
+                "Weather sends only town names to Open-Meteo. Where I am now is rounded to 1 km, never tracked.",
+            fold[1],
+        )
         // Nothing on Today or kept on the phone yet: their help waits for them.
-        assertEquals(listOf(fold[0], fold[1], fold[4], fold[5]), paragraphs(onToday = false, phone = false, mac = false))
+        assertEquals(
+            listOf(fold[0], "${CalendarsPageRules.WEATHER_HELP} ${CalendarsPageRules.HERE}"),
+            paragraphs(onToday = false, phone = false, mac = false),
+        )
         // The Mac has no phone calendars and no Where I am now.
         val mac = paragraphs(onToday = true, phone = true, mac = true)
-        assertEquals(4, mac.size)
-        assertTrue("Calendar section" in mac[2])
+        assertEquals(2, mac.size)
+        assertTrue("Calendar section" in mac[1])
         assertFalse(mac.any { "this phone" in it || "Where I am now" in it })
+    }
+
+    /** Week 9, A12 (g08 5): at its fullest, on either app, the ⓘ is a few lines. */
+    @Test
+    fun theInfoIsAFewLines() {
+        for (editable in listOf(false, true)) for (mac in listOf(false, true)) {
+            val info = CalendarsPageRules.info(anyEditable = editable, onToday = true, phone = true, mac = mac)
+            val words = LifePageRules.words(info)
+            assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "$words: $info")
+            assertEquals(emptyList(), ScreenSenseRules.problems(listOf(info)))
+        }
     }
 }

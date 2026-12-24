@@ -219,7 +219,7 @@ class CalendarsScreensTest {
         ScreenShots.assertShows(compose, name, "Calendars")
         // Found and fixing, week 8, A9: the header line moved behind the title's ⓘ.
         // Week 8, A15: so did On Today's, the weather's and the phone calendars' help, and all that Where I am now shares.
-        listOf("to keep it in the Calendar tab", "sent to Open-Meteo", "keep them in Google Calendar", "Never tracked in the").forEach { help ->
+        listOf("Off under On Today", "town names to Open-Meteo", "stay on this phone", "never tracked").forEach { help ->
             if (shows(help)) fail("$name: \"$help…\" stands open on Calendars, not behind the ⓘ")
         }
         val lines = list.flatMap { listOfNotNull(it.shownStatus, it.eventsLine, it.editingShown) }
@@ -364,7 +364,7 @@ class CalendarsScreensTest {
     private fun infoByHand(name: String) {
         calendars(name, Fill.ONE, shot = false)
         val info = hasContentDescription(LifePageRules.INFO_LABEL) and hasClickAction()
-        val help = listOf("never sees your password", "to keep it in the Calendar tab", "sent to Open-Meteo", "rounded to about 1 km")
+        val help = listOf("never sees your password", "Off under On Today", "town names to Open-Meteo", "rounded to 1 km")
         compose.onAllNodes(info)[0].performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendars", name))

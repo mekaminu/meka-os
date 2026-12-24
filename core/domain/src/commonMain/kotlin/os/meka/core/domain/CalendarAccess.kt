@@ -73,26 +73,33 @@ object CalendarsPageRules {
     const val CONNECT = "Connect a calendar"
     const val SHEET_TITLE = CONNECT
 
-    const val CONNECT_HELP = "Connecting opens Google's or Microsoft's own sign-in page; Navilife never sees your password. " +
-        "Each calendar is read-only until you allow editing."
-    const val WEATHER_HELP = "Weather: home and work are the towns for Today's weather line, the brief and Ask. " +
-        "Only the names are sent to Open-Meteo."
+    /** Where events go (week 9 A12: "Events appear in Today on all your devices" said in five words). */
+    const val WHERE = "Events show in Today everywhere."
+    const val CONNECT_HELP = "Google or Microsoft signs you in; Navilife never sees your password."
+    const val READ_ONLY = "Calendars stay read-only until you allow editing."
+    const val EDITING = "Editing is on only where you allow it."
+    const val ON_TODAY = "Off under On Today, a calendar shows in the Calendar tab only."
+    const val ON_TODAY_MAC = "Off under On Today, a calendar shows in the Calendar section only."
+    const val PHONE = "Phone calendars stay on this phone."
+    const val WEATHER_HELP = "Weather sends only town names to Open-Meteo."
+    const val HERE = "Where I am now is rounded to 1 km, never tracked."
 
     /**
-     * What the ⓘ unfolds, a paragraph each (week 8, A15, walk-through 2026-12-13: help in sentences on Calendars, which
-     * stood open under On Today, the phone's calendars, Weather and Where I am now): where events go; how connecting works
-     * (the provider's own page, never his password); then, only for what is on the page, On Today ([onToday], its rows
-     * show), the phone's own calendars ([phone], some are listed), the weather's towns, and on the Fold what Where I am
-     * now shares. The [mac] has no phone calendars and no Where I am now, and calls the Calendar tab a section.
+     * What the ⓘ unfolds (week 8, A15: the page's help, only for what is on the page; week 9 A12, g08 4–5: it ran to
+     * six paragraphs and broke early). Now two short paragraphs within [LifePageRules.INFO_MAX_WORDS]: where events go,
+     * connecting (the provider's own sign-in, never his password) and editing; then, only for what the page shows, On
+     * Today ([onToday]), the phone's own calendars ([phone]), the weather's towns and on the Fold Where I am now. The
+     * [mac] has no phone calendars and no Where I am now, and calls the Calendar tab a section.
      */
-    fun info(anyEditable: Boolean, onToday: Boolean, phone: Boolean, mac: Boolean): String = listOfNotNull(
-        CalendarAccessRules.header(anyEditable),
-        CONNECT_HELP,
-        "On Today: ${if (mac) CalendarRules.ON_TODAY_HINT_MAC else CalendarRules.ON_TODAY_HINT}".takeIf { onToday },
-        PhoneCalendarRules.ONLY_HERE.takeIf { phone && !mac },
-        WEATHER_HELP,
-        "Where I am now: ${HereRules.PRIVACY}".takeIf { !mac },
-    ).joinToString(LifePageRules.PARAGRAPH)
+    fun info(anyEditable: Boolean, onToday: Boolean, phone: Boolean, mac: Boolean): String = listOf(
+        listOf(WHERE, CONNECT_HELP, if (anyEditable) EDITING else READ_ONLY),
+        listOfNotNull(
+            (if (mac) ON_TODAY_MAC else ON_TODAY).takeIf { onToday },
+            PHONE.takeIf { phone && !mac },
+            WEATHER_HELP,
+            HERE.takeIf { !mac },
+        ),
+    ).joinToString(LifePageRules.PARAGRAPH) { it.joinToString(" ") }
 
     /** + Add's choices, in the order the page used to list its buttons. */
     val choices: List<AddChoice> = listOf(

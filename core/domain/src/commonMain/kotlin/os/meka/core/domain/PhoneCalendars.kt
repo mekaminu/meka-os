@@ -63,8 +63,6 @@ object PhoneCalendarRules {
     const val ALLOW = "Allow"
     const val NONE_LINE = "No calendars on this phone besides Google's."
     const val DENIED_LINE = "Calendar access is off for Navilife. Turn it on in the phone's Settings → Apps → Navilife → Permissions."
-    /** In Calendars' ⓘ once he has some ([CalendarsPageRules.info]): the Mac reads Google and Outlook only. */
-    const val ONLY_HERE = "This phone's calendars show on this phone only. To see them on the Mac too, keep them in Google Calendar."
 
     /** Why a phone event has no Edit. */
     const val EDIT_LINE = "On this phone's own calendar · change it in the phone's calendar app"
