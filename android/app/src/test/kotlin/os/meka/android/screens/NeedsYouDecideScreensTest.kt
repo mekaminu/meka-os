@@ -77,7 +77,11 @@ class NeedsYouDecideScreensTest {
             MekaTheme {
                 NeedsYouDecideShotPage {
                     NeedsYouHead(NeedsYouLayoutRules.head(NeedsYouLayoutRules.DECIDE_HEAD, cards.size))
-                    cards.forEach { c -> NeedsYouDecideCardView(c, { choices += it }) }
+                    // Week 9 A15 (g01 3): each card gets the gold the route gives it, only the first answer's.
+                    cards.forEachIndexed { i, c ->
+                        androidx.compose.runtime.CompositionLocalProvider(os.meka.android.today.LocalDecideGold provides
+                            os.meka.core.domain.NeedsYouGroupRules.decisionGold(i)) { NeedsYouDecideCardView(c, { choices += it }) }
+                    }
                 }
             }
         }
@@ -111,6 +115,8 @@ class NeedsYouDecideScreensTest {
         ScreenShots.assertNoDotEndingALine(compose, name, whats)
         ScreenShots.assertNoDotStartingALine(compose, name, whats)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)
+        // two yes answers and two icon tiles
+        assertOneDecideGold(compose, name, atLeastMarked = 4)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }
 

@@ -59,3 +59,18 @@ internal fun assertDecideInLeftColumn(compose: ComposeContentTestRule, name: Str
         if (n.boundsInRoot.right > left.boundsInRoot.right + 1f) fail("$name: a card runs past the left column")
     }
 }
+
+/**
+ * Week 9 A15 (g01 3): a To decide shot drew every card's yes filled gold (two filled Approve, two filled Add) and a gold
+ * moon beside the gold "I'll work from home", which Needs you never does: one gold thing on the screen, the first
+ * answer; everything checked for gold (answers and icon tiles) is marked, and at least [atLeastMarked] things were.
+ */
+internal fun assertOneDecideGold(compose: ComposeContentTestRule, name: String, atLeastMarked: Int) {
+    compose.waitForIdle()
+    val gold = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true),
+        useUnmergedTree = true).fetchSemanticsNodes().size
+    if (gold != 1) fail("$name: $gold gold things, not the one lead")
+    val marked = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey),
+        useUnmergedTree = true).fetchSemanticsNodes().size
+    if (marked < atLeastMarked) fail("$name: only $marked things checked for gold")
+}

@@ -179,21 +179,18 @@ private fun DecidePill(label: String, tone: DecideTone, spoken: String, onClick:
 
 @Composable
 private fun DecideIcon(icon: NeedsYouDecideIcon) {
-    val ink = when (icon) {
-        NeedsYouDecideIcon.HOME -> Meka.colors.success
-        NeedsYouDecideIcon.TASK, NeedsYouDecideIcon.IDEA -> Meka.colors.accent
-        NeedsYouDecideIcon.EVENT, NeedsYouDecideIcon.TRIP -> Meka.colors.calendar1
-        NeedsYouDecideIcon.REMINDER, NeedsYouDecideIcon.RENEWAL -> Meka.colors.approval
-        NeedsYouDecideIcon.REPLY -> Meka.colors.textSecondary
-        NeedsYouDecideIcon.SCHOOL -> Meka.colors.success
-        NeedsYouDecideIcon.NIGHT -> Meka.colors.accent
-        NeedsYouDecideIcon.APPOINTMENT -> Meka.colors.calendar1
-        NeedsYouDecideIcon.TRADE, NeedsYouDecideIcon.PAYMENT -> Meka.colors.approval
-        NeedsYouDecideIcon.SHARE -> Meka.colors.calendar1
+    // Week 9 A15 (g01 3): no icon tile is gold (a task's, an idea's and date night's were), `NeedsYouDecideGold.iconInk`.
+    val ink = when (os.meka.core.domain.NeedsYouDecideGold.iconInk(icon)) {
+        os.meka.core.domain.DecideIconInk.SUCCESS -> Meka.colors.success
+        os.meka.core.domain.DecideIconInk.CALENDAR -> Meka.colors.calendar1
+        os.meka.core.domain.DecideIconInk.APPROVAL -> Meka.colors.approval
+        os.meka.core.domain.DecideIconInk.STRONG -> Meka.colors.textPrimary
+        os.meka.core.domain.DecideIconInk.SECONDARY -> Meka.colors.textSecondary
     }
     val path = remember(icon) { PathParser().parsePathString(icon.path).toPath() }
     Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised).clearAndSetSemantics { },
+        Modifier.size(34.dp).clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.surfaceRaised)
+            .clearAndSetSemantics { litGold = os.meka.core.domain.NeedsYouDecideGold.ICON_IS_GOLD },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(16.dp)) {

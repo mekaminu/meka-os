@@ -26,10 +26,30 @@ object NeedsYouDecideGold {
     /** Booked…'s sheet: Save, once a day is chosen, is the sheet's one gold. */
     const val SHEET_SAVE_IS_GOLD = true
 
+    /**
+     * Week 9 A15 (g01 3): a task's, an idea's and date night's 34 dp icon tile drew its stroke in gold, so "I'll work
+     * from home" (the one gold answer) sat beside a gold moon. An icon is a kind, never a thing to tap: it is never gold.
+     */
+    const val ICON_IS_GOLD = false
+
+    /** Each icon tile's ink, shared by the Fold and the Mac; never gold ([ICON_IS_GOLD]). */
+    fun iconInk(icon: NeedsYouDecideIcon): DecideIconInk = when (icon) {
+        NeedsYouDecideIcon.HOME, NeedsYouDecideIcon.SCHOOL -> DecideIconInk.SUCCESS
+        NeedsYouDecideIcon.EVENT, NeedsYouDecideIcon.TRIP, NeedsYouDecideIcon.APPOINTMENT, NeedsYouDecideIcon.SHARE,
+        NeedsYouDecideIcon.NIGHT -> DecideIconInk.CALENDAR
+        NeedsYouDecideIcon.REMINDER, NeedsYouDecideIcon.RENEWAL, NeedsYouDecideIcon.TRADE, NeedsYouDecideIcon.PAYMENT ->
+            DecideIconInk.APPROVAL
+        NeedsYouDecideIcon.TASK, NeedsYouDecideIcon.IDEA -> DecideIconInk.STRONG
+        NeedsYouDecideIcon.REPLY -> DecideIconInk.SECONDARY
+    }
+
     /** Whether anything beside a screen's lead is gold: never. */
     fun anyGoldBesideLead(): Boolean =
-        OUTLINE_IS_GOLD || CHANGE_IS_GOLD || TO_DAY_IS_GOLD || SHEET_CLOSE_IS_GOLD || SHEET_CHIP_IS_GOLD
+        OUTLINE_IS_GOLD || CHANGE_IS_GOLD || TO_DAY_IS_GOLD || SHEET_CLOSE_IS_GOLD || SHEET_CHIP_IS_GOLD || ICON_IS_GOLD
 
     /** How many of [answers] To decide answers on one screen are gold: only the first, `NeedsYouGroupRules.decisionGold`. */
     fun goldCount(answers: Int): Int = (0 until answers).count { NeedsYouGroupRules.decisionGold(it) }
 }
+
+/** A To decide icon tile's ink ([NeedsYouDecideGold.iconInk]): there is no gold one. */
+enum class DecideIconInk { SUCCESS, CALENDAR, APPROVAL, STRONG, SECONDARY }

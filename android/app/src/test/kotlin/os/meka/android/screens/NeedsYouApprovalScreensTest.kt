@@ -73,7 +73,11 @@ class NeedsYouApprovalScreensTest {
                     NeedsYouHead(NeedsYouLayoutRules.head(NeedsYouLayoutRules.DECIDE_HEAD, 2))
                     val both = listOf(trade, payment)
                     both.forEachIndexed { i, a ->
-                        NeedsYouDecideShell(NeedsYouDecideRules.approvalAt(a, ApprovalRules.LOCK_FOLD, i, both.size), onYes = { taps += "approve:${a.id}" }, onNo = { taps += "decline:${a.id}" })
+                        // Week 9 A15 (g01 3): only the first approval's Approve is filled gold, as on Needs you.
+                        androidx.compose.runtime.CompositionLocalProvider(os.meka.android.today.LocalDecideGold provides
+                            os.meka.core.domain.NeedsYouGroupRules.decisionGold(i)) {
+                            NeedsYouDecideShell(NeedsYouDecideRules.approvalAt(a, ApprovalRules.LOCK_FOLD, i, both.size), onYes = { taps += "approve:${a.id}" }, onNo = { taps += "decline:${a.id}" })
+                        }
                     }
                 }
             }
@@ -105,6 +109,7 @@ class NeedsYouApprovalScreensTest {
         ScreenShots.assertNoDotStartingALine(compose, name, froms)
         ScreenShots.assertNoDotEndingALine(compose, name, froms)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)
+        assertOneDecideGold(compose, name, atLeastMarked = 4)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))
     }
 

@@ -128,5 +128,16 @@ final class MacNeedsYouGroupsTests: XCTestCase {
         XCTAssertEqual(NeedsYouDecideCardView.outlineInk(palette), palette.textPrimary)
         XCTAssertEqual(NeedsYouDecideCardView.ink(.filled, palette), palette.onAccent)
     }
-}
 
+    /// Week 9 A15 (g01 3): "I'll work from home" sat beside a gold moon; no icon tile is gold.
+    @MainActor
+    func testNoDecideIconIsGold() {
+        let palette = MekaPalette.dark
+        XCTAssertFalse(NeedsYouDecideGold.shared.ICON_IS_GOLD)
+        let icons: [NeedsYouDecideIcon] = [.home, .task, .event, .reminder, .renewal, .trip, .idea, .reply, .school,
+                                           .night, .appointment, .trade, .payment, .share]
+        for icon in icons { XCTAssertNotEqual(NeedsYouDecideCardView.ink(icon, palette), palette.accent) }
+        XCTAssertEqual(NeedsYouDecideCardView.ink(.night, palette), palette.calendar1)
+        XCTAssertEqual(NeedsYouDecideCardView.ink(.task, palette), palette.textPrimary)
+    }
+}

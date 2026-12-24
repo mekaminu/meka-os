@@ -20,4 +20,16 @@ class NeedsYouDecideGoldTest {
         assertEquals(1, NeedsYouDecideGold.goldCount(3))
         assertEquals(1, NeedsYouDecideGold.goldCount(7))
     }
+
+    /** Week 9 A15 (g01 3): "I'll work from home" sat beside a gold moon; no icon tile is gold, and each has an ink. */
+    @Test
+    fun noIconTileIsGold() {
+        assertFalse(NeedsYouDecideGold.ICON_IS_GOLD)
+        assertEquals(DecideIconInk.CALENDAR, NeedsYouDecideGold.iconInk(NeedsYouDecideIcon.NIGHT))
+        assertEquals(DecideIconInk.STRONG, NeedsYouDecideGold.iconInk(NeedsYouDecideIcon.TASK))
+        assertEquals(DecideIconInk.STRONG, NeedsYouDecideGold.iconInk(NeedsYouDecideIcon.IDEA))
+        assertEquals(DecideIconInk.SUCCESS, NeedsYouDecideGold.iconInk(NeedsYouDecideIcon.HOME))
+        assertEquals(DecideIconInk.SECONDARY, NeedsYouDecideGold.iconInk(NeedsYouDecideIcon.REPLY))
+        NeedsYouDecideIcon.entries.forEach { NeedsYouDecideGold.iconInk(it) }
+    }
 }

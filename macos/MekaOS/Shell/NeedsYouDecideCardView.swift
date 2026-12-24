@@ -131,13 +131,13 @@ struct NeedsYouDecideCardView: View {
         }
     }
 
-    /// Each icon's ink, as on the Fold.
+    /// Each icon's ink, as on the Fold (`NeedsYouDecideGold.iconInk`); week 9 A15 (g01 3): never gold.
     static func ink(_ icon: NeedsYouDecideIcon, _ palette: MekaPalette) -> Color {
-        switch icon.name {
-        case "HOME", "SCHOOL": return palette.success
-        case "TASK", "IDEA", "NIGHT": return palette.accent
-        case "EVENT", "TRIP", "APPOINTMENT", "SHARE": return palette.calendar1
-        case "REMINDER", "RENEWAL", "TRADE", "PAYMENT": return palette.approval
+        switch NeedsYouDecideGold.shared.iconInk(icon: icon).name {
+        case "SUCCESS": return palette.success
+        case "CALENDAR": return palette.calendar1
+        case "APPROVAL": return palette.approval
+        case "STRONG": return palette.textPrimary
         default: return palette.textSecondary
         }
     }
