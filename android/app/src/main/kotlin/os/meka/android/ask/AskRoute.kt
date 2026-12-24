@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import os.meka.android.activity.ActivityPane
 import os.meka.android.calendar.EventUndoBar
 import os.meka.android.calendar.rememberEventUndo
@@ -673,7 +674,17 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
                 ) { LifeIcon(it, glyph, size = os.meka.core.domain.LifeTileRules.ICON_GLYPH.dp) }
             }
             val inset = if (item.tile != null) os.meka.core.domain.LifeTileRules.nameInset(lineDp.value).dp else 0.dp
-            Text(item.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary, maxLines = os.meka.core.domain.LifeTileRules.NAME_LINES,
+            if (os.meka.core.domain.LifeTileRules.oneWordName(item.label)) {
+                // Week 9, A12 slice 12: a one-word name never breaks ("Appoint / ments" beside its icon on the cover's
+                // two columns); it stays on one line, stepping down a little only where the tile is that narrow.
+                androidx.compose.foundation.text.BasicText(
+                    item.label, style = MekaType.itemMeta.copy(color = Meka.colors.textPrimary), maxLines = 1, softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = os.meka.core.domain.LifeTileRules.ONE_WORD_MIN_SP.sp, maxFontSize = MekaType.itemMeta.fontSize, stepSize = 0.5.sp, // type: ok (the name's own size, stepping down only to fit one word whole)
+                    ),
+                    modifier = move.padding(top = inset),
+                )
+            } else Text(item.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary, maxLines = os.meka.core.domain.LifeTileRules.NAME_LINES,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = move.padding(top = inset))
         }
         AnimatedContent(

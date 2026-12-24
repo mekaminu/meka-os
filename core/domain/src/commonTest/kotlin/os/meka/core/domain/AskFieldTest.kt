@@ -90,6 +90,14 @@ class AskFieldTest {
     }
 
     @Test
+    fun aOneWordTileNameStaysOnOneLine() {
+        assertTrue(LifeTileRules.oneWordName("Appointments"))
+        assertFalse(LifeTileRules.oneWordName("Goals and habits"))
+        assertFalse(LifeTileRules.oneWordName(" "))
+        assertTrue(LifeTileRules.ONE_WORD_MIN_SP >= 12f, "never below caption size")
+    }
+
+    @Test
     fun asksHelpIsAShortIBehindTheTitleNotAParagraphUnderTheField() {
         val words = LifePageRules.words(AskFieldRules.INFO)
         assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ has $words words")

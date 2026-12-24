@@ -198,6 +198,14 @@ object LifeTileRules {
     const val NAME_LINES = 2
 
     /**
+     * A name of one word ("Appointments") is never broken across the two lines beside its icon (week 9, A12 slice 12,
+     * seen when the cover's set-up tiles came into the shot): it stays on one line, its type stepping down to at
+     * least [ONE_WORD_MIN_SP] where the tile is that narrow.
+     */
+    fun oneWordName(name: String): Boolean = name.isNotBlank() && name.trim().none { it.isWhitespace() }
+    const val ONE_WORD_MIN_SP = 12f
+
+    /**
      * The hub's colour tint (`docs/design/look/AskHub.dc.html`): a tile's icon sits in a small rounded box, warm with a
      * brass glyph when the tile is about today ([LifeTileLine.lit]), quiet grey otherwise, so today's tiles read at a
      * glance before their lines do. Both apps draw the box from these numbers.

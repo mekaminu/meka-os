@@ -546,7 +546,9 @@ class AskScreensTest {
         fun helpShown() = ScreenShots.texts(compose).any { "the search stays on this device" in it.replace('\u00A0', ' ') }
         if (ScreenShots.texts(compose).any { "Type to find tasks" in it }) fail("the paragraph is still under the field")
         if (helpShown()) fail("the help is open before its ⓘ is tapped")
-        ScreenShots.assertShows(compose, "ask-help", os.meka.core.domain.AskFieldRules.HINT_ASK)
+        // The one line: the ask hint, or the search-only one while asking can't work here (no AI in the test's core).
+        val hints = listOf(true, false).map { os.meka.core.domain.AskFieldRules.idleLine(it, mac = false) }
+        if (ScreenShots.texts(compose).none { it in hints }) fail("ask-help: none of $hints under the field")
         compose.onNodeWithContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL).performClick()
         turns(1_000)
         if (!helpShown()) fail("the ⓘ doesn't unfold Ask's help")
