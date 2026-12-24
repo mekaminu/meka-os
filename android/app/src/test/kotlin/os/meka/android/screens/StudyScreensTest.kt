@@ -129,6 +129,8 @@ class StudyScreensTest {
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         ScreenShots.assertShows(compose, name, "Data analytics certificate")
         ScreenShots.assertShows(compose, name, "3 of 8 lessons · about 4½ h left")
+        // Walk-through 2026-12-20 A14 (g08 17): the back link names the Goals page as its title says it.
+        ScreenShots.assertShows(compose, name, os.meka.core.domain.BackLabelRules.GOALS)
         assertNoBandOverFit(name)
         // Slice 2a: YOUR PLAN sits between the header and the lessons, so the modules are further down.
         scrollTo(hasTestTag("study-module-${core.studyView.value.course(id)!!.modules[1].key}"))

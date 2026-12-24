@@ -268,6 +268,8 @@ private fun UndoLine(r: StudyRemoved, onUndo: () -> Unit) {
 @Composable
 internal fun StudyPane(
     core: MekaCore, courseId: String, onClose: () -> Unit, onRemoved: (StudyRemoved) -> Unit,
+    /** Week 9 A14: "‹ Goals" from the Goals page; Close when laid over Today. */
+    backLabel: String = os.meka.core.domain.BackLabelRules.GOALS,
     /** Slice 3: how "From a screenshot" gets its words; null opens the photo picker and reads on the phone (tests hand words in). */
     readScreenshot: (((PictureRead) -> Unit) -> Unit)? = null,
 ) {
@@ -489,8 +491,8 @@ internal fun StudyPane(
         item(key = "back") {
             // Walk-through 2026-12-06 A15: the page's one gold is the next session's button ([StudyPageGold]); the back link
             // reads in the page's ink.
-            Text("‹ Goals and habits", style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
-                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.semantics { contentDescription = "Back to Goals and habits" }.minTouch().goldMark(StudyPageGold.LINK_IS_GOLD))
+            Text(backLabel, style = MekaType.itemMeta, color = studyInk(StudyPageGold.LINK_IS_GOLD),
+                modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.semantics { contentDescription = if (backLabel == os.meka.core.domain.BackLabelRules.GOALS) os.meka.core.domain.BackLabelRules.GOALS_SPOKEN else backLabel }.minTouch().goldMark(StudyPageGold.LINK_IS_GOLD))
         }
         if (c == null) {
             item(key = "gone") { Text(studyShown(StudyRules.GONE), style = MekaType.body, color = Meka.colors.textSecondary) }

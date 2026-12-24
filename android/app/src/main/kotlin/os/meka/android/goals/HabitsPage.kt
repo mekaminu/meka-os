@@ -116,7 +116,7 @@ private data class HabitAdd(val newList: Boolean, val list: String)
  * until the call returns). Reduced motion: cross-fades, no pop.
  */
 @Composable
-internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Goals and habits") {
+internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String = os.meka.core.domain.BackLabelRules.GOALS) {
     val goals by core.goalsView.collectAsState()
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()

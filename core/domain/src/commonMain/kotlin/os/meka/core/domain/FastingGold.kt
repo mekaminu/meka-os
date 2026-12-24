@@ -20,7 +20,7 @@ object FastingGold {
     /** The main button: Start fast is filled gold; End fast is outlined in ink, so the ring keeps the gold. */
     fun mainIsGold(fasting: Boolean): Boolean = !fasting
 
-    /** ‹ Goals and habits, or Close. */
+    /** ‹ Goals, or Close. */
     const val BACK_IS_GOLD = false
 
     /** The plan chip, plain and while its sheet is open. */

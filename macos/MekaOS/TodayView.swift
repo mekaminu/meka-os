@@ -536,7 +536,7 @@ struct TodayView: View {
                 .staggeredAppear(step(.cards), play: play)
                 .sheet(isPresented: Binding(get: { alsoCourse != nil }, set: { if !$0 { alsoCourse = nil } })) {
                     if let id = alsoCourse {
-                        StudySheet(courseId: id, palette: palette, onClose: { alsoCourse = nil }, onRemoved: { _ in alsoCourse = nil })
+                        StudySheet(courseId: id, palette: palette, onClose: { alsoCourse = nil }, onRemoved: { _ in alsoCourse = nil }, backLabel: BackLabelRules.shared.CLOSE)
                     }
                 }
             }

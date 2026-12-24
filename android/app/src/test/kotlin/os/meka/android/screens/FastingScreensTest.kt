@@ -302,10 +302,10 @@ class FastingScreensTest {
         ScreenShots.assertShows(compose, "goals", "HABITS")
         compose.onNodeWithTag("fasting-tile").performClick()
         settle()
-        ScreenShots.assertShows(compose, "goals", "‹ Goals and habits")
+        ScreenShots.assertShows(compose, "goals", "‹ Goals")
         ScreenShots.assertShows(compose, "goals", "Start fast")
-        tap("‹ Goals and habits")
-        if (shown("‹ Goals and habits")) fail("the Fasting screen didn't close")
+        tap("‹ Goals")
+        if (shown("‹ Goals")) fail("the Fasting screen didn't close")
     }
 
     /** Walk-through week 5, A17: More options' Started earlier and Longer fast are rows opening sheets, not chip rows. */

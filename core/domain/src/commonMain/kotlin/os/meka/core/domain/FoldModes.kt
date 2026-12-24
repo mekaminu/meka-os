@@ -89,6 +89,15 @@ object BedsideBackRules {
 object BackLabelRules {
     const val CLOSE = "Close"
 
+    /**
+     * Walk-through 2026-12-20 A14 (g06 7, g08 17): the back line of Habits, Fasting and a Study course opened from the
+     * Goals page names that page as its title says it, "Goals" ([inside]), not the Ask tile's "Goals and habits".
+     */
+    const val GOALS = "‹ Goals"
+
+    /** What a screen reader says for [GOALS]. */
+    const val GOALS_SPOKEN = "Back to Goals"
+
     /** The back line of a page opened inside [page]: "‹ Trips". */
     fun inside(page: String): String = "‹ $page"
 

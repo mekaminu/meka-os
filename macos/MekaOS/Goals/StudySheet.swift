@@ -230,6 +230,8 @@ struct StudySheet: View {
     let palette: MekaPalette
     let onClose: () -> Void
     let onRemoved: (CoreModel.TripUndo) -> Void
+    /// Week 9 A14: "‹ Goals" from the Goals page (its title); Close when the sheet is over Today.
+    var backLabel: String = BackLabelRules.shared.GOALS
     @State private var outline = ""
     /// Week 8, A15: the page's help, behind the title's ⓘ (core `StudyPageRules`).
     @State private var infoOpen = false
@@ -293,12 +295,12 @@ struct StudySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             // Walk-through 2026-12-06 A15: the page's one gold is the next session's button (StudyPageGold); the back
             // link reads in the page's ink.
-            Button("‹ Goals and habits", action: onClose)
+            Button(backLabel, action: onClose)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
                 .foregroundStyle(studyInk(StudyPageGold.shared.LINK_IS_GOLD))
                 .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Back to Goals and habits")
+                .accessibilityLabel(backLabel == BackLabelRules.shared.GOALS ? BackLabelRules.shared.GOALS_SPOKEN : backLabel)
             if let c {
                 content(c)
             } else {

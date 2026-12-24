@@ -29,4 +29,12 @@ class BedsideBackTest {
         assertEquals("‹ Trips", BackLabelRules.inside("Trips"))
         assertNotEquals(BackLabelRules.overTab(), BedsideBackRules.OVER_CLOCK)
     }
+
+    @Test
+    fun pagesOpenedFromGoalsGoBackToTheGoalsPageByItsTitle() {
+        // Walk-through 2026-12-20 A14 (g06 7, g08 17): Habits, Fasting and Study said "‹ Goals and habits" over a page titled "Goals".
+        assertEquals("‹ Goals", BackLabelRules.GOALS)
+        assertEquals(BackLabelRules.inside("Goals"), BackLabelRules.GOALS)
+        assertEquals("Back to Goals", BackLabelRules.GOALS_SPOKEN)
+    }
 }

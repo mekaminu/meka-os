@@ -564,7 +564,7 @@ private fun TodayRouteContent(
             }
             BackHandler(enabled = showFasting) { showFasting = false }
             MekaPane(visible = studyOpen != null) {
-                studyShown?.let { id -> os.meka.android.goals.StudyPane(core, id, onClose = { studyOpen = null }, onRemoved = { studyOpen = null }) }
+                studyShown?.let { id -> os.meka.android.goals.StudyPane(core, id, onClose = { studyOpen = null }, onRemoved = { studyOpen = null }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             }
             MekaPane(visible = showFasting) { os.meka.android.goals.FastingPane(core, onClose = { showFasting = false }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             MekaPane(visible = showQueue) { TrainQueuePane(core, onClose = { showQueue = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }

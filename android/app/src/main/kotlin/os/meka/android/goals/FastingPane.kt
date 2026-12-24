@@ -188,7 +188,7 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
  * One gold thing (week 8, A15, core [FastingGold]): the ring while a fast runs, else Start fast.
  */
 @Composable
-internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String = "‹ Goals and habits") {
+internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String = os.meka.core.domain.BackLabelRules.GOALS) {
     val v by core.fastingView.collectAsState()
     val now = rememberFastClock(core, v.current != null)
     val s = remember(v, now) { core.fastingScreen(now) }

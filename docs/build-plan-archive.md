@@ -9895,3 +9895,6 @@ a choice; `FamilyPageRules.leadValue` makes it "On ›" / "Off ›" (`OPENS`) fo
 bare "Off" for a reminder riding on a task that's off (it opens nothing; its line says why). Shared by both apps'
 `LifePageCard`. Tests: `FamilyPageTest.schoolEmailsIsOneCardOfRowsSayingOnOrOff`,
 `FamilyRecoveryScreensTest.schoolLeadByHand`, `MekaCoreBridgeTests` (Family page).
+
+### Found and fixing, week 9 · A14 slice 10 (2026-12-24)
+The back link of a page opened from the Goals page (Habits, Fasting, a Study course) said "‹ Goals and habits", the Ask tile's name, over a page whose title is "Goals" (g06 7, g08 17). New core `BackLabelRules.GOALS` ("‹ Goals", = `inside("Goals")`) and `GOALS_SPOKEN` ("Back to Goals"); Fold `HabitsPage` and `FastingPane` default to it, `StudyPane` takes a `backLabel` (default `GOALS`; Today passes `CLOSE`, as a page over a tab always says Close, rule A20); Mac `StudySheet` the same, Today's sheet and the study check-in card passing Close. Tests: `BedsideBackTest.pagesOpenedFromGoalsGoBackToTheGoalsPageByItsTitle`, `FastingScreensTest.goalsTileOpensTheScreenAndBackLeavesIt` (taps "‹ Goals"), `StudyScreensTest` shots show "‹ Goals".

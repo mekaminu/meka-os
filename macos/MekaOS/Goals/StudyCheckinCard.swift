@@ -24,7 +24,7 @@ struct StudyCheckinCard: View {
         .animation(MekaMotion.appear(reduced: reduceMotion), value: gone)
         .sheet(isPresented: Binding(get: { openId != nil }, set: { if !$0 { openId = nil } })) {
             if let id = openId {
-                StudySheet(courseId: id, palette: palette, onClose: { openId = nil }, onRemoved: { _ in openId = nil })
+                StudySheet(courseId: id, palette: palette, onClose: { openId = nil }, onRemoved: { _ in openId = nil }, backLabel: BackLabelRules.shared.CLOSE)
             }
         }
     }
