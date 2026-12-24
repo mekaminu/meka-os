@@ -373,9 +373,10 @@ struct NewsSheet: View {
     /// The accent where `NewsGold` says gold, else the page's strong ink.
     private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
 
-    /// Behind the ⓘ: what the page is, then where the stories come from and which sources are off.
+    /// Behind the ⓘ: what the page is and where the stories come from (the core's `NewsPlace.info`, as on the Fold; week 9
+    /// A12), then the Spanish switch and how many sources have stories.
     private func info(_ place: NewsPlace) -> String {
-        var lines = [NewsRules.shared.INFO, "Spanish sources: " + place.spanishLine + " · " + place.sourcesCaption]
+        var lines = [place.info, "Spanish sources: " + place.spanishLine]
         if let line = place.sourcesLine { lines.append("Sources: " + line) }
         return lines.map { LoneWordGlue.shared.kept(line: $0) }.joined(separator: "\n")
     }

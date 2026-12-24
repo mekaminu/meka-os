@@ -257,9 +257,11 @@ data class NewsPlace(
     /** Whether another word can be followed ([NewsRules.MAX_FOLLOWS]). */
     val canFollowMore: Boolean get() = follows.size < NewsRules.MAX_FOLLOWS
 
-    /** The switch's line under Topics, and the caption naming every source for what's switched on. */
+    /** The switch's line under Topics, and the caption naming every source for what's switched on (behind the ⓘ). */
     val spanishLine: String get() = NewsRules.spanishLine(spanishSources)
     val sourcesCaption: String get() = NewsRules.sourcesCaption(spanishSources, topics.filter { it.chosen }.map { it.id })
+    /** What the title's ⓘ unfolds ([NewsRules.info]): the page, then where its stories come from. */
+    val info: String get() = NewsRules.info(spanishSources, topics.filter { it.chosen }.map { it.id })
 
     /** Every story in reading order (lane by lane), for Next/Previous. */
     val items: List<NewsItem> get() = lanes.flatMap { it.items }
@@ -289,9 +291,24 @@ object NewsRules {
      * days", …) sat as bare grey lines under the last lane; they are one raised card, a line each, as the stories are.
      */
     const val QUIET_IN_CARD = true
-    /** Behind the title's ⓘ (walk-through 2026-12-13, A15: News had no ⓘ). */
-    const val INFO = "Your topics, newest first, each story once. A dot marks one you haven't opened. " +
-        "Topics is where you choose topics and sources, and follow a name or word."
+    /**
+     * Behind the title's ⓘ (walk-through 2026-12-13, A15: News had no ⓘ), first of its two paragraphs ([info]). Found and
+     * fixing week 9, A12 (g13 8): shorter, so with the default topics' sources the ⓘ stays within
+     * [LifePageRules.INFO_MAX_WORDS].
+     */
+    const val INFO = "Your topics, newest first, each story once; a dot marks one you haven't opened. " +
+        "Choose topics and sources, or follow a name, under Topics."
+
+    /**
+     * What the title's ⓘ says: [INFO], then where the chosen topics' stories come from ([sourcesCaption]). Found and
+     * fixing week 9, A12 (g13 8): the source list was a grey paragraph under Topics' rows on the Fold; it is only here
+     * now, the same words on the Fold and the Mac.
+     */
+    fun info(spanish: Boolean, chosen: Collection<String>): String =
+        INFO + LifePageRules.PARAGRAPH + sourcesCaption(spanish, chosen)
+
+    /** The caption's last sentence, said whatever is chosen. */
+    const val SOURCES_PRIVACY = "Checked every hour by your server; nothing about you is sent."
     /** Headlines shown in the brief. */
     const val MAX_IN_BRIEF = 5
     /** Older headlines are left out: the brief is about this morning. */
@@ -511,8 +528,9 @@ object NewsRules {
             }
         }
         if (bbc.isNotEmpty()) parts += andList(bbc) + ": BBC News"
-        val from = if (parts.isEmpty()) "" else " " + parts.joinToString(" · ") + "."
-        return "Shown here and in the morning brief.$from Refreshed every hour by your server; nothing about you is sent."
+        // Week 9 A12 (g13 8): it reads behind the ⓘ now, so it no longer says where it's shown.
+        val from = if (parts.isEmpty()) "" else parts.joinToString(" · ") + ". "
+        return from + SOURCES_PRIVACY
     }
 
     private fun andList(xs: List<String>): String =

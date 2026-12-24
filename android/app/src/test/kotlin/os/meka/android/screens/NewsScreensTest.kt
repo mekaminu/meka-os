@@ -313,8 +313,11 @@ class NewsScreensTest {
         ScreenShots.assertShows(compose, name, "News")
         // Found and fixing, week 8, A15: Close (never "‹ Ask"), the help behind the title's ⓘ, stories in cards, one gold.
         ScreenShots.assertShows(compose, name, "Close")
-        if (compose.onAllNodes(ScreenShots.plainText(NewsRules.INFO), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        if (compose.onAllNodes(ScreenShots.plainText(NewsRules.INFO, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
             fail("$name: the help is open on the page")
+        // Found and fixing week 9, A12 (g13 8): the source list is behind the ⓘ, never a paragraph on the page.
+        if (compose.onAllNodes(ScreenShots.plainText(NewsRules.SOURCES_PRIVACY, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            fail("$name: the source list is on the page, not behind the ⓘ")
         assertListGold(core, name, topicsOpen = !lanesInView)
         // Walk-through 2026-12-01 A21: every row, link, chip and arrow on screen takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
@@ -323,7 +326,7 @@ class NewsScreensTest {
         val bareStories = place.items.count { it.imageKey == null }
         if (thumbs(TILE_TAG) > bareStories) fail("$name: ${thumbs(TILE_TAG)} initials tiles drawn, but only $bareStories stories have no picture")
         if (lanesInView && place.items.any { it.imageKey != null } && thumbs(PICTURE_TAG) == 0) fail("$name: stories with pictures, but none drawn")
-        val lines = listOfNotNull(place.emptyLine, place.unreadLine, place.followsLine, place.sourcesCaption, place.sourcesLine) +
+        val lines = listOfNotNull(place.emptyLine, place.unreadLine, place.followsLine, place.sourcesLine) +
             place.quiet + place.lanes.map { it.sources } + place.items.map { it.meta }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -602,10 +605,13 @@ class NewsScreensTest {
         val core = setUp(ThemeChoice.DARK, Fill.MANY)
         untilShows(name, core.newsPlace.value.items.first().title)
         untilPictures(core)
-        fun open() = compose.onAllNodes(ScreenShots.plainText(NewsRules.INFO), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        fun open() = compose.onAllNodes(ScreenShots.plainText(NewsRules.INFO, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         tap(name, "ⓘ", hasContentDescription(LifePageRules.INFO_LABEL))
         until { open() }
         if (!open()) fail("$name: the ⓘ opened nothing")
+        // Week 9 A12 (g13 8): its second paragraph names where the stories come from.
+        if (compose.onAllNodes(ScreenShots.plainText(NewsRules.SOURCES_PRIVACY, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the ⓘ doesn't say where the stories come from")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("news", name))
         ScreenShots.assertNoBrokenWords(compose, name)
         if (compose.onAllNodes(hasTestTag(NEWS_STORY_TAG) and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no story cards")

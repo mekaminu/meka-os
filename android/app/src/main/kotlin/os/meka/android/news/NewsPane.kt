@@ -212,7 +212,8 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
                 Box(Modifier.padding(bottom = MekaSpace.xs)) {
                     // The title arrives from Ask's More row.
                     LifePageHeader(
-                        "News", NewsRules.INFO, infoOpen,
+                        // Found and fixing week 9, A12 (g13 8): the ⓘ also says where the stories come from.
+                        "News", place.info, infoOpen,
                         titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.NEWS)).appear(rememberAppearance(0)),
                         onInfo = { haptics.tick(); infoOpen = !infoOpen },
                         onAdd = null,
@@ -236,10 +237,8 @@ fun NewsPane(core: MekaCore, onClose: () -> Unit, backLabel: String = BackLabelR
                         Box(Modifier.padding(top = MekaSpace.m)) {
                             NotifyChoiceRowView(NewsChoiceRules.spanishRow(place.spanishSources)) { spanishOpen = true }
                         }
-                        Text(
-                            LoneWordGlue.kept(place.sourcesCaption),
-                            style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.padding(top = MekaSpace.xs),
-                        )
+                        // Found and fixing week 9, A12 (g13 8): the paragraph naming every source is behind the title's
+                        // ⓘ now ([NewsPlace.info]); the Sources row's sheet names each one with its switch.
                         // Full news hub, slice 2: a switch per source in the chosen topics; off leaves its stories out
                         // of News, the ticker and the brief on both apps. The chip's colour blends like a topic's.
                         // Walk-through week 5, A17: one "Sources" · "All on" › row opening ticks, not a block of chips.

@@ -97,17 +97,33 @@ class NewsChoicesTest {
     @Test
     fun theSourcesCaptionNamesOnlyTheChosenTopics() {
         val c = NewsRules.sourcesCaption(false, listOf("world", "barca", "top", "ai"))
-        assertEquals("Shown here and in the morning brief. Barça: Google News, BBC Sport, Barca Universal and Football España · " +
+        assertEquals("Barça: Google News, BBC Sport, Barca Universal and Football España · " +
             "AI: The Verge, TechCrunch, MIT Technology Review and OpenAI · Top stories and World: BBC News. " +
-            "Refreshed every hour by your server; nothing about you is sent.", c)
+            "Checked every hour by your server; nothing about you is sent.", c)
         assertFalse("Tech news" in c)
         assertFalse("Spain football" in c)
         assertFalse("the rest" in c)
         assertTrue("Mundo Deportivo" in NewsRules.sourcesCaption(true, listOf("barca")))
         assertFalse("Mundo Deportivo" in NewsRules.sourcesCaption(true, listOf("ai")))
-        assertEquals("Shown here and in the morning brief. Tech news: Hacker News (200+ points) · UK: BBC News. " +
-            "Refreshed every hour by your server; nothing about you is sent.", NewsRules.sourcesCaption(false, listOf("uk", "tech")))
-        assertEquals("Shown here and in the morning brief. Refreshed every hour by your server; nothing about you is sent.",
+        assertEquals("Tech news: Hacker News (200+ points) · UK: BBC News. " +
+            "Checked every hour by your server; nothing about you is sent.", NewsRules.sourcesCaption(false, listOf("uk", "tech")))
+        assertEquals("Checked every hour by your server; nothing about you is sent.",
             NewsRules.sourcesCaption(false, emptyList()))
+    }
+
+    /**
+     * Found and fixing week 9, A12 (g13 8): the source list is the ⓘ's second paragraph, not a paragraph under Topics;
+     * with the default topics the whole ⓘ stays within the help's limit.
+     */
+    @Test
+    fun theSourceListIsBehindTheInfo() {
+        val info = NewsRules.info(false, NewsTopics.DEFAULT)
+        val (page, from) = info.split(LifePageRules.PARAGRAPH)
+        assertEquals(NewsRules.INFO, page)
+        assertEquals(NewsRules.sourcesCaption(false, NewsTopics.DEFAULT), from)
+        assertTrue(from.startsWith("Barça: Google News"))
+        assertTrue(LifePageRules.words(info) <= LifePageRules.INFO_MAX_WORDS, "${LifePageRules.words(info)} words")
+        assertEquals(NewsRules.INFO + LifePageRules.PARAGRAPH + NewsRules.SOURCES_PRIVACY, NewsRules.info(false, emptyList()))
+        assertTrue("Mundo Deportivo" in NewsRules.info(true, listOf("barca")))
     }
 }

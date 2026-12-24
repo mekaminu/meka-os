@@ -668,6 +668,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         try await core.setNewsSpanish(on: true)
         XCTAssertTrue(core.newsPlace.value.spanishSources)
         XCTAssertTrue(core.newsPlace.value.sourcesCaption.contains("Mundo Deportivo"))
+        // Week 9 A12: the source list is the ⓘ's second paragraph.
+        XCTAssertTrue(core.newsPlace.value.info.hasPrefix(NewsRules.shared.INFO))
+        XCTAssertTrue(core.newsPlace.value.info.contains("Mundo Deportivo"))
         try await core.setNewsSpanish(on: false)
         XCTAssertFalse(core.newsPlace.value.spanishSources)
         // Slice 2: no fixture today, so no matchday line; nothing to show under Coming up either.
