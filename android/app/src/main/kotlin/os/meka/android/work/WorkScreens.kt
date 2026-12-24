@@ -298,7 +298,11 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
         }
 
         Spacer(Modifier.height(MekaSpace.m))
-        Label(CommuteRules.TITLE, 3)
+        // Found and fixing week 9, A12 (g13 8): the commute's paragraphs are behind its label's ⓘ, as Family's are.
+        var commuteInfo by rememberSaveable { mutableStateOf(false) }
+        if (commuteInfo) WorkInfoSheet(CommuteRules.TITLE, CommuteRules.infoLines()) { commuteInfo = false }
+        WorkSectionHead(CommuteRules.TITLE.uppercase(), CommuteRules.INFO_SPOKEN, COMMUTE_INFO_TAG,
+            Modifier.appear(rememberAppearance(3))) { commuteInfo = true }
         CommuteSection(
             work.commute, work.commuteDays, Modifier.appear(rememberAppearance(3)),
             onSetDay = { d, to, home -> scope.launch { core.setCommuteDay(d, to, home) } },

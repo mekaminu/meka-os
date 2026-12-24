@@ -370,6 +370,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(rules.lit(s: CommuteSetting.companion.DEFAULT, toWork: true, min: 80))
         XCTAssertFalse(rules.lit(s: CommuteSetting.companion.DEFAULT, toWork: false, min: 60))
         XCTAssertEqual(rules.KEEP_GUESS, "Keep these times")
+        // Found and fixing week 9, A12: the Commute label's ⓘ carries the door-to-door lead and the one-day change.
+        XCTAssertEqual(rules.infoLines().first, rules.INFO_LEAD)
+        XCTAssertEqual(rules.infoLines().last, rules.ONE_DAY_NOTE)
+        XCTAssertEqual(rules.INFO_SPOKEN, "About the commute")
         let changed = try await core.setCommute(toWorkMin: 90, homeMin: 70)
         XCTAssertTrue(changed.boolValue)
         XCTAssertEqual(core.workMode.value.commute.toWorkMin, 90)

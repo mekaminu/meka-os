@@ -88,4 +88,16 @@ class CommuteChoicesTest {
         assertNull(CommuteChoiceRules.oneDayNamed(ownDay, true, "100"))
         assertNull(CommuteChoiceRules.oneDayNamed(ownDay, true, "55"))
     }
+
+    /** Found and fixing week 9, A12 (g13 8): the commute's two paragraphs are a short ⓘ, not words under its rows. */
+    @Test
+    fun theCommutesHelpIsAShortIBehindItsLabel() {
+        val lines = CommuteRules.infoLines()
+        val words = lines.sumOf(LifePageRules::words)
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ has $words words")
+        assertEquals(CommuteRules.INFO_LEAD, lines.first())
+        assertTrue(CommuteRules.ONE_DAY_NOTE in lines, "the one-day help moved behind the ⓘ too")
+        assertTrue(lines.any { "wake alarm" in it })
+        assertTrue(lines.none { "tap" in it.lowercase() || "click" in it.lowercase() }, "the same words on both apps")
+    }
 }

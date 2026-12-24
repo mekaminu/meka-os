@@ -101,6 +101,16 @@ object CommuteRules {
     const val NOTE = "Door to door, on office days only (not on work-from-home days, leave or bank holidays). " +
         "The wake alarm counts it: work start, less the commute, less time to get ready."
 
+    /**
+     * Found and fixing week 9, A12 (g13 8): Work mode's Commute said [NOTE] and [ONE_DAY_NOTE] as paragraphs under its
+     * rows. They are behind the ⓘ by the Commute label now, as Family's and Spam protection's are: these lines, the first
+     * as the lead, at most [LifePageRules.INFO_MAX_WORDS] words, the same on the Fold and the Mac.
+     */
+    const val INFO_SPOKEN = "About the commute"
+    const val INFO_LEAD = "Door to door, on office days only: not on work-from-home days, leave or bank holidays."
+    const val INFO_ALARM = "The wake alarm counts it: work start, less the commute, less time to get ready."
+    fun infoLines(): List<String> = listOf(INFO_LEAD, INFO_ALARM, ONE_DAY_NOTE)
+
     fun valid(min: Int): Boolean = min in MIN_MIN..MAX_MIN && min % STEP_MIN == 0
 
     /** The setting from the work entity's fields; an unreadable or out-of-range time reads as the default. */

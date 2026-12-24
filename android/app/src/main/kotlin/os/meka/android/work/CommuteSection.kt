@@ -37,6 +37,8 @@ const val COMMUTE_HOME_TAG = "commute-row:home"
 const val COMMUTE_DAY_TAG = "commute-row:day"
 const val COMMUTE_DAY_TO_WORK_TAG = "commute-row:day-to-work"
 const val COMMUTE_DAY_HOME_TAG = "commute-row:day-home"
+/** The Commute label's ⓘ (found and fixing week 9, A12: its paragraphs moved behind it). */
+const val COMMUTE_INFO_TAG = "commute-info"
 
 /** Which of the commute's sheets is open. */
 private enum class CommuteSheet { TO_WORK, HOME, DAY, DAY_TO_WORK, DAY_HOME }
@@ -68,7 +70,6 @@ fun CommuteSection(
         }
         NotifyChoiceRowView(CommuteChoiceRules.row(commute, true), Modifier.testTag(COMMUTE_TO_WORK_TAG)) { sheet = CommuteSheet.TO_WORK }
         NotifyChoiceRowView(CommuteChoiceRules.row(commute, false), Modifier.testTag(COMMUTE_HOME_TAG)) { sheet = CommuteSheet.HOME }
-        Text(CommuteRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
         if (days.isNotEmpty()) OneDay(days, onSetDay, onClearDay)
     }
     when (sheet) {
@@ -122,7 +123,6 @@ private fun OneDay(days: List<CommuteDayRow>, onSetDay: (Long, Int, Int) -> Unit
             }
         }
     }
-    Text(CommuteRules.ONE_DAY_NOTE, style = MekaType.caption, color = Meka.colors.textTertiary)
     when (sheet) {
         CommuteSheet.DAY -> NotifyChoiceSheetView(CommuteChoiceRules.daySheet(days, picked),
             onChoose = { name -> picked = CommuteChoiceRules.pickedDay(days, name) },

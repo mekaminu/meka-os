@@ -17,6 +17,8 @@ struct WorkSheet: View {
     @State private var showMessageDetails = false
     /// Walk-through 2026-12-01 A18: Spam protection's ⓘ popover (its explanations, off the page).
     @State private var spamInfoOpen = false
+    /// Found and fixing week 9, A12 (g13 8): the Commute label's ⓘ popover (its two paragraphs, off the page).
+    @State private var commuteInfoOpen = false
     /// Discord channel watch, slice 2: the person or word being typed under "Alert me straight away".
     @State private var discordAlertText = ""
     @State private var openDay: Int?
@@ -190,8 +192,35 @@ struct WorkSheet: View {
         let setting = model.work?.commute ?? CommuteSetting.companion.DEFAULT
         let toWork = Int(setting.toWorkMin), home = Int(setting.homeMin)
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("COMMUTE").font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
-                .foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.m)
+            // Found and fixing week 9, A12 (g13 8): door to door, the wake alarm and the one-day change are said behind
+            // the label's ⓘ (a popover), not as paragraphs under the pickers.
+            HStack {
+                Text(rules.TITLE.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
+                    .foregroundStyle(palette.textTertiary)
+                Spacer()
+                Button { MekaHaptics.tick(); commuteInfoOpen = true } label: {
+                    Text(MoneyTabs.shared.INFO).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                }
+                .buttonStyle(MekaPressStyle())
+                .accessibilityLabel(rules.INFO_SPOKEN)
+                .popover(isPresented: $commuteInfoOpen, arrowEdge: .trailing) {
+                    VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        HStack {
+                            Text(rules.TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Spacer()
+                            Button(MoneyTabs.shared.INFO_DONE) { commuteInfoOpen = false }.keyboardShortcut(.defaultAction)
+                        }
+                        ForEach(Array(rules.infoLines().enumerated()), id: \.offset) { i, l in
+                            Text(l).font(i == 0 ? MekaType.body : MekaType.caption)
+                                .foregroundStyle(i == 0 ? palette.textPrimary : palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(MekaSpace.m)
+                    .frame(width: 360)
+                }
+            }
+            .padding(.top, MekaSpace.m)
             Text(rules.summary(s: setting))
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
@@ -215,9 +244,6 @@ struct WorkSheet: View {
                         .transition(.opacity)
                 }
             }
-            Text(rules.NOTE)
-                .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             oneDay
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: setting.chosen)
@@ -265,9 +291,6 @@ struct WorkSheet: View {
                         Button("Use the usual") { model.clearCommuteDay(epochDay: day) }
                     }
                 }
-                Text(rules.ONE_DAY_NOTE)
-                    .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, MekaSpace.xs)
             .animation(MekaMotion.appear(reduced: reduceMotion), value: commuteDay)

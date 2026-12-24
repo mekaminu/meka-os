@@ -28,6 +28,7 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.work.AT_WORK_NOTE
+import os.meka.android.work.COMMUTE_INFO_TAG
 import os.meka.android.work.COMMUTE_TO_WORK_TAG
 import os.meka.android.work.CALL_ASSISTANT_TAG
 import os.meka.android.work.BLOCK_ADD_ROW_TAG
@@ -284,11 +285,13 @@ class WorkScreensTest {
         // Walk-through 2026-12-01 A18: Family's and Always notify's notes and Watch for requests' paragraphs sit behind
         // ⓘs by their labels, not on the page.
         for ((spoken, tag) in listOf(WorkPeopleRules.FAMILY_SPOKEN to FAMILY_INFO_TAG, WorkPeopleRules.ALWAYS_SPOKEN to ALWAYS_INFO_TAG,
-                RequestWatchRules.INFO_SPOKEN to WATCH_INFO_TAG)) {
+                RequestWatchRules.INFO_SPOKEN to WATCH_INFO_TAG, os.meka.core.domain.CommuteRules.INFO_SPOKEN to COMMUTE_INFO_TAG)) {
             if (compose.onAllNodes(hasContentDescription(spoken) and hasClickAction() and hasTestTag(tag), useUnmergedTree = true)
                     .fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ \"$spoken\"")
         }
-        for (line in RequestWatchRules.infoLines() + WorkPeopleRules.FAMILY_INFO + WorkPeopleRules.ALWAYS_INFO) {
+        // Found and fixing week 9, A12 (g13 8): the commute's paragraphs are behind its ⓘ too.
+        for (line in RequestWatchRules.infoLines() + WorkPeopleRules.FAMILY_INFO + WorkPeopleRules.ALWAYS_INFO +
+                os.meka.core.domain.CommuteRules.infoLines() + os.meka.core.domain.CommuteRules.NOTE) {
             if (compose.onAllNodes(hasText(LoneWordGlue.kept(line)) or hasText(line), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                 fail("$name: \"${line.take(40)}…\" is still on the page, not behind its ⓘ")
             }
@@ -744,6 +747,20 @@ class WorkScreensTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
         if (infoOpen()) fail("Work: Close left Watch for requests' ⓘ sheet open")
+        // Found and fixing week 9, A12 (g13 8): the Commute label's ⓘ says door to door on office days first and the
+        // one-day change last.
+        compose.onNodeWithTag(COMMUTE_INFO_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!infoOpen()) fail("Work: the Commute ⓘ opened no sheet")
+        for (line in os.meka.core.domain.CommuteRules.infoLines()) {
+            if (compose.onAllNodes((hasText(LoneWordGlue.kept(line)) or hasText(line)) and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()) fail("Work: the Commute ⓘ doesn't say \"${line.take(40)}…\"")
+        }
+        compose.onNodeWithTag(WORK_INFO_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("work", "inner-dark-commute-info"))
+        compose.onAllNodes(hasText("Close") and hasClickAction() and hasAnyAncestor(hasTestTag(WORK_INFO_SHEET_TAG)), useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (infoOpen()) fail("Work: Close left the Commute ⓘ sheet open")
         // Family's ⓘ says what the list does.
         compose.onNodeWithTag(FAMILY_INFO_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
         turns(1_000)
