@@ -9838,3 +9838,12 @@ parts add up to the week's entries. `weekLineWithoutStopped` reads the new shape
 Core only: the Fold's `ActivityPane` and the Mac's `ActivitySheet` already draw the shared line with `DotListText`.
 Tests: `ActivityWeekLineTest` (new, in ActivityFilterTest.kt), `SpamProtectionTest`, `CalendarEditActivityTest`,
 `TalkActivityScreensTest` (no dots in the week line).
+
+### Found and fixing, week 9 · A13 slice 4 (2026-12-24)
+The dream cover (g11 10: "drops '·'", "Home about 16:50"). Confirmed in the code: the bedside's tomorrow line is
+`CommuteRules.withDayLine`'s "Work 09:00–15:30 · leave 07:40 · home about 16:50"; on the cover `DotListText` wrapped it at
+a dot and dropped it, so "home about 16:50" started a line with nothing marking a new part. New `CommuteRules.dayPhrase`
+says it as one phrase with commas ("Work 09:00–15:30, leave 07:40, home about 16:50"); `FoldModeRules.bedside` uses it for
+the evening's tomorrow line and the morning/early brief line. Lines without the commute, and annual leave, are unchanged.
+Core only; the Fold's bedside clock and screen saver draw the shared lines; the Mac has no bedside. Tests: `CommuteTest.
+theBedsideSaysTheWorkDayAsOnePhrase`, `FoldModesTest.tomorrowsWorkLineWithItsCommuteIsOnePhraseSoAWrapNeverDropsADot`.

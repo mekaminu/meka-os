@@ -171,17 +171,17 @@ object FoldModeRules {
         val (heading, lines, opens) = when (section) {
             BedsideSection.MORNING -> Triple(
                 "Morning brief",
-                listOfNotNull(brief.daySummary, brief.weatherLine, brief.school?.text, brief.workLine, brief.waitingLine, brief.fastingLine),
+                listOfNotNull(brief.daySummary, brief.weatherLine, brief.school?.text, CommuteRules.dayPhrase(brief.workLine), brief.waitingLine, brief.fastingLine),
                 BedsideOpens.BRIEF,
             )
             BedsideSection.EVENING -> Triple(
                 shutdown.tomorrow.label,
-                listOfNotNull(shutdown.tomorrow.glance.removePrefix(GLANCE_PREFIX).replaceFirstChar { it.uppercase() }, shutdown.tomorrow.weatherLine, shutdown.tomorrow.school?.text?.removePrefix(SCHOOL_TOMORROW_PREFIX), shutdown.tomorrow.workLine),
+                listOfNotNull(shutdown.tomorrow.glance.removePrefix(GLANCE_PREFIX).replaceFirstChar { it.uppercase() }, shutdown.tomorrow.weatherLine, shutdown.tomorrow.school?.text?.removePrefix(SCHOOL_TOMORROW_PREFIX), CommuteRules.dayPhrase(shutdown.tomorrow.workLine)),
                 BedsideOpens.SHUTDOWN,
             )
             BedsideSection.EARLY -> Triple(
                 "Today · $shortDay",
-                listOfNotNull(brief.daySummary, brief.weatherLine, brief.school?.text, brief.workLine),
+                listOfNotNull(brief.daySummary, brief.weatherLine, brief.school?.text, CommuteRules.dayPhrase(brief.workLine)),
                 null,
             )
             BedsideSection.DAY -> {

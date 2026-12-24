@@ -142,6 +142,21 @@ class FoldModesTest {
     }
 
     @Test
+    fun tomorrowsWorkLineWithItsCommuteIsOnePhraseSoAWrapNeverDropsADot() {
+        // Found and fixing week 9, A13 (g11 10): on the screen saver's cover the dotted line wrapped at a dot and dropped
+        // it, leaving "home about 16:50" starting a line; the bedside says it as one phrase, so a comma ends the line.
+        val office = shutdown.copy(evening = true, tomorrow = shutdown.tomorrow.copy(workLine = "Work 09:00–15:30 · leave 07:40 · home about 16:50"))
+        val v = bedside(at(wed, 23, 30), s = office)
+        assertEquals("Work 09:00–15:30, leave 07:40, home about 16:50", v.lines.last())
+        assertTrue(v.lines.none { "home about" in it && " · " in it })
+        // The brief's line too, when it carries the commute; a line without one keeps its words.
+        val early = bedside(at(wed, 5, 0), b = brief.copy(startMinute = 7 * 60, workLine = "Work 09:00–17:30 · leave 07:40 · home about 18:50"))
+        assertEquals("Work 09:00–17:30, leave 07:40, home about 18:50", early.lines.last())
+        val leave = shutdown.copy(evening = true, tomorrow = shutdown.tomorrow.copy(workLine = "Annual leave · no work · back Mon 2 Nov"))
+        assertEquals("Annual leave · no work · back Mon 2 Nov", bedside(at(wed, 21, 0), s = leave).lines.last())
+    }
+
+    @Test
     fun afterMidnightItShowsWhatTodayHolds() {
         // 02:00: the evening flag belongs to yesterday's view; today's brief hasn't started.
         val v = bedside(at(wed, 2, 0), b = brief.copy(startMinute = 7 * 60))

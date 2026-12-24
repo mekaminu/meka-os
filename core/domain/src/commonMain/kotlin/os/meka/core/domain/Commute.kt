@@ -325,6 +325,19 @@ object CommuteRules {
     }
 
     /**
+     * Found and fixing week 9, A13 (g11 10): [withDayLine]'s line as one phrase for the bedside clock, "Work 09:00–17:30,
+     * leave 07:40, home about 18:50". On the charging screen saver's narrow cover the dotted line wrapped at a dot and
+     * dropped it, leaving "home about 16:50" starting a line with nothing to say it was a new part; as a phrase a comma
+     * ends the line instead (as Activity's week line, A13 slice 3). Any other line (no commute, annual leave) unchanged.
+     */
+    fun dayPhrase(workLine: String?): String? {
+        if (workLine == null || !workLine.startsWith("Work ")) return workLine
+        val parts = workLine.split(" · ")
+        if (parts.size < 2 || parts.drop(1).none { it.startsWith("leave ") || it.startsWith("home about ") }) return workLine
+        return parts.joinToString(", ")
+    }
+
+    /**
      * Slice 4, the planner's note when the commute is kept clear: "◐ Your commute is kept clear (07:40–09:00 and
      * 17:30–18:50). Nothing is planned in it."; null when no band is still ahead of [nowMs].
      */

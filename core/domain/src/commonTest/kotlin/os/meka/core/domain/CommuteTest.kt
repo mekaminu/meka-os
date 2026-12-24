@@ -414,6 +414,16 @@ class CommuteTest {
         assertNull(CommuteRules.withDayLine(null, work, sat, cal))
     }
 
+    @Test
+    fun theBedsideSaysTheWorkDayAsOnePhrase() {
+        // Found and fixing week 9, A13 (g11 10): commas, so a wrap on the cover never drops a dot.
+        assertEquals("Work 09:00–15:30, leave 07:40, home about 16:50", CommuteRules.dayPhrase(CommuteRules.withDayLine("Work 09:00–15:30", work, thu, cal)))
+        assertEquals("Work 09:00–17:30, leave 07:40, home about 18:50, just this day", CommuteRules.dayPhrase("Work 09:00–17:30 · leave 07:40 · home about 18:50 · just this day"))
+        assertEquals("Work 09:00–17:30", CommuteRules.dayPhrase("Work 09:00–17:30"))
+        assertEquals("Annual leave · no work", CommuteRules.dayPhrase("Annual leave · no work"))
+        assertNull(CommuteRules.dayPhrase(null))
+    }
+
     // ---- Slice 6: one-off times for a single day ----
 
     @Test
