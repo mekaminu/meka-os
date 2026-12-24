@@ -29,8 +29,13 @@ object BinsPageRules {
     const val YOURS = "Your bins"
     const val ONE_OFFS = "One-offs"
     const val SETTINGS = "Reminder and dates"
-    const val YOURS_EMPTY = "No bins yet. Tap + Add and pick “A bin”, e.g. Food caddy every Tuesday."
-    const val ONE_OFFS_EMPTY = "None to come. For a Christmas week or a missed collection, tap + Add and pick “A one-off”."
+    /*
+     * Found and fixing week 9, A12 (g21 13): an empty card says only what to tap, as Trips' do. The tiles over them say
+     * "0 bins on your list" and "None / one-offs to come", the choice's own hint gives the example, and Christmas weeks
+     * are the ⓘ's ([info]).
+     */
+    const val YOURS_EMPTY = "Tap + Add and pick “A bin”."
+    const val ONE_OFFS_EMPTY = "Tap + Add and pick “A one-off”."
     const val REMINDER = "Reminder"
     const val COUNCIL = "Council's dates"
     /**

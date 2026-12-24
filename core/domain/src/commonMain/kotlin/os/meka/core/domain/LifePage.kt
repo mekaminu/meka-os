@@ -261,7 +261,11 @@ object CarPageRules {
     /** The Dates card's link: every car's dates in Lists → Renewals (the registration, the DVLA's dates, adding one). */
     const val ALL_DATES = "All dates"
     const val DATES_EMPTY = "No dates yet · + Add puts the MOT, tax, insurance and service here"
-    const val PARKED_EMPTY = "Not parked. When you leave the car, tap + Add and pick “Where I parked”."
+    /**
+     * Found and fixing week 9, A12 (g21 13): an empty card says only what to tap, as Trips' do; the "Not parked" tile over
+     * it already says there's none, and how parking works is behind the ⓘ.
+     */
+    const val PARKED_EMPTY = "Tap + Add and pick “Where I parked”."
     /** Slice 4: fuel prices near him and each car's Bluetooth, as cards whose rows open sheets. */
     const val FUEL = "Fuel near you"
     const val BLUETOOTH = "Car Bluetooth"
@@ -302,11 +306,14 @@ object CarPageRules {
      * date) beside the card's "Add the car's dates", where every other blank page has its card's one button. Now + Add
      * steps aside on a blank page as everywhere else ([LifePageRules.addShown]) and the card's button is [ADD_FIRST],
      * which opens the same Add to Car sheet with all three choices; the line names all three.
+     *
+     * Found and fixing week 9, A12 (g21 13): the line was three sentences; when the reminders come (a month and a week
+     * before) is the ⓘ's ([INFO], [MAC_INFO]), so the card says only what goes here.
      */
-    const val EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; Navilife reminds you a month and a week before each is due. Where you parked and parking timers go here too."
+    const val EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; where you parked and parking timers go here too."
 
     /** The Mac's blank line: where he parked stays on the phone, so only a parking timer is added beside the dates. */
-    const val MAC_EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; Navilife reminds you a month and a week before each is due. A parking timer goes here too."
+    const val MAC_EMPTY_LINE = "No car dates yet. Add the MOT, tax, insurance and service once; a parking timer goes here too."
 
     /** The blank page's one button under [EMPTY_LINE]: it opens + Add's own sheet ([ADD_TITLE]) with its choices. */
     const val ADD_FIRST = ADD_TITLE

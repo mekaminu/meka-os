@@ -107,6 +107,13 @@ class BinsPageTest {
         assertEquals(BinsPageRules.EMPTY_LINE, BinsPageRules.summary(v))
         assertFalse("+ Add" in BinsPageRules.EMPTY_LINE)
         assertFalse("Type" in BinsPageRules.EMPTY_LINE)
+        // Week 9 A12 (g21 13): one sentence; the reminder is the ⓘ's, the example + Add's hint, Christmas weeks the ⓘ's.
+        assertEquals("No bins yet. Add each bin once with its day, or use your council's dates.", BinsPageRules.EMPTY_LINE)
+        assertTrue("evening before" in BinsPageRules.info(v))
+        assertTrue("Christmas" in BinsPageRules.info(v))
+        assertEquals("Tap + Add and pick “A bin”.", BinsPageRules.YOURS_EMPTY)
+        assertEquals("Tap + Add and pick “A one-off”.", BinsPageRules.ONE_OFFS_EMPTY)
+        assertTrue(BinsPageRules.ADD_CHOICES.first { it.key == BinsPageRules.ADD_BIN }.hint.startsWith("e.g."))
         assertEquals("Add a bin", BinsPageRules.ADD_FIRST)
         assertEquals(BinsPageRules.info(v), p.info)
         assertEquals(listOf(BinsPageRules.ADD_BIN, BinsPageRules.ADD_ONE_OFF, BinsPageRules.ADD_COUNCIL), p.addChoices.map { it.key })

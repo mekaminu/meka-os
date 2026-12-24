@@ -109,7 +109,14 @@ class LifePageTest {
         assertEquals(CarPageRules.ADD_TITLE, CarPageRules.ADD_FIRST)
         assertFalse(LifePageRules.addShown(CarPageRules.emptyCardAdds(blank = true)))
         assertTrue(LifePageRules.addShown(CarPageRules.emptyCardAdds(blank = false)))
-        assertTrue("Where you parked" in CarPageRules.EMPTY_LINE && "parking timer" in CarPageRules.EMPTY_LINE)
+        assertTrue("where you parked" in CarPageRules.EMPTY_LINE && "parking timer" in CarPageRules.EMPTY_LINE)
+        // Week 9 A12 (g21 13): the blank line is no paragraph; when the reminders come is said only behind the ⓘ.
+        for (line in listOf(CarPageRules.EMPTY_LINE, CarPageRules.MAC_EMPTY_LINE)) {
+            assertFalse("reminds" in line, line)
+            assertTrue(line.split(". ").size <= 2, line)
+        }
+        assertTrue("a month and a week before" in CarPageRules.INFO && "a month and a week before" in CarPageRules.MAC_INFO)
+        assertEquals("Tap + Add and pick “Where I parked”.", CarPageRules.PARKED_EMPTY)
         assertFalse("parked" in CarPageRules.MAC_EMPTY_LINE)
         assertTrue("parking timer" in CarPageRules.MAC_EMPTY_LINE)
         assertTrue(ScreenSenseRules.problems(listOf(CarPageRules.MAC_EMPTY_LINE)).isEmpty())

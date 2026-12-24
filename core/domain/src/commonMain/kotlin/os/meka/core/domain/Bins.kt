@@ -150,8 +150,11 @@ object BinRules {
     /** One example, on one line on the cover screen (quality gate slice 20); TalkBack reads [ADD_DESCRIPTION]. */
     const val ADD_HINT = "Food caddy every Tuesday"
     const val ADD_DESCRIPTION = "Add a bin with its day, for example Food caddy every Tuesday, or Black bin Tue fortnightly from 13 Oct"
-    /** With no bins at all; said once on Bins (walk-through 2026-11-22 A15, [BinsPageRules.blank]). */
-    const val EMPTY_LINE = "No bins yet. Add each bin once with its day, for example Food caddy every Tuesday, or use your council's dates; Navilife reminds you the evening before."
+    /**
+     * With no bins at all; said once on Bins (walk-through 2026-11-22 A15, [BinsPageRules.blank]). Found and fixing week 9,
+     * A12 (g21 13): one sentence; the example is + Add's hint and the evening-before reminder is the ⓘ's.
+     */
+    const val EMPTY_LINE = "No bins yet. Add each bin once with its day, or use your council's dates."
     /** Bins entered, but none collected in the next six weeks (this used to say "Nothing entered yet"). */
     const val NO_DATES_LINE = "No collections in the next six weeks."
     const val NOT_READ = "Navilife couldn't read that. Try \"Black bin Tue fortnightly from 13 Oct\" or \"Food caddy every Tuesday\"."
