@@ -1,6 +1,7 @@
 package os.meka.android.work
 
 import android.Manifest
+import os.meka.android.ask.PageClose
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -491,8 +492,7 @@ fun AfterWorkPane(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        PageClose(onClose)
         Text(summary.title, style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.appear(rememberAppearance(0)))
         // Clear all sits beside the headline (Meka, 2026-10-15 20:28), not at the foot of a long sheet.
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {

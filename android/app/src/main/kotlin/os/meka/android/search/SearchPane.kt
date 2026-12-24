@@ -1,6 +1,7 @@
 package os.meka.android.search
 
 import androidx.compose.animation.AnimatedVisibility
+import os.meka.android.ask.PageClose
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -129,8 +130,7 @@ fun SearchPane(
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "close") {
-                Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { close() }.minTouch())
+                PageClose({ close() })
             }
             item(key = "title") {
                 Text("Search", style = MekaType.greeting, color = Meka.colors.textPrimary,

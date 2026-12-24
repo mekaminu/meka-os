@@ -75,8 +75,7 @@ fun SettingsPane(
  */
 @Composable
 internal fun SettingsClose(onClose: () -> Unit) {
-    Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-        modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+    PageClose(onClose)
 }
 
 @Composable

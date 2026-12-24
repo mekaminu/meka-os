@@ -119,7 +119,8 @@ internal fun WorkInfoSheet(title: String, lines: List<String>, onClose: () -> Un
                 Row(Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MekaType.nowTitle, color = Meka.colors.textPrimary,
                         modifier = Modifier.weight(1f).semantics { heading() })
-                    Text("Close", style = MekaType.metaStrong, color = Meka.colors.accent,
+                    // Week 9, A15: Close in the one strong ink (PageCloseRules), never gold.
+                    Text("Close", style = MekaType.metaStrong, color = if (os.meka.core.domain.PageCloseRules.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button, onClick = close)
                             .minTouch().padding(horizontal = MekaSpace.m).testTag(WORK_INFO_CLOSE_TAG))
                 }

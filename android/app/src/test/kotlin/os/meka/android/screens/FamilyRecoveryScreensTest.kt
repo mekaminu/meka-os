@@ -231,6 +231,7 @@ class FamilyRecoveryScreensTest {
         runBlocking { core.refreshFamily() }
         show { FamilyPane(core, onClose = {}) }
         settle("family", name)
+        ScreenShots.assertCloseInInk(compose, name)
         val v = core.familyView.value ?: fail("$name: Family never read the server")
         ScreenShots.assertShows(compose, name, "Family")
         ScreenShots.assertEachOneLine(compose, name, v.rows.map { it.title })

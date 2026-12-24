@@ -376,6 +376,7 @@ class WatchHealthScreensTest {
         }
         show { HealthPane(core, onClose = {}, openPane = {}) }
         settle("health", name)
+        ScreenShots.assertCloseInInk(compose, name)
         val v = core.healthView.value ?: fail("$name: Health never checked")
         ScreenShots.assertShows(compose, name, "Health")
         // The core's clock and zone, like every other time on screen: 17:15 in London, whatever the test machine's zone.

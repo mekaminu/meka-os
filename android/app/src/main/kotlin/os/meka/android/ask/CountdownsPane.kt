@@ -125,8 +125,7 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             item(key = "close") {
-                Text(CountdownRules.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
-                    modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                PageClose(onClose, label = CountdownRules.CLOSE)
             }
             // Walk-through 2026-12-01 A18: the shared Life page header, its ⓘ holding the help that sat open at the foot.
             item(key = "title") {

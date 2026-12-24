@@ -284,6 +284,17 @@ internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.goldAction 
 internal val LitGoldKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("LitGold")
 internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.litGold by LitGoldKey
 
+/**
+ * Found and fixing, week 9, A15 (g18 10, g16 5, g15 9, g14 6, g21 1, g19 7): a page's top Close, in the one strong ink on
+ * every page ([os.meka.core.domain.PageCloseRules]), never gold; marked for the screen tests' one-gold checks.
+ */
+@Composable
+internal fun PageClose(onClose: () -> Unit, modifier: Modifier = Modifier, label: String = os.meka.core.domain.PageCloseRules.LABEL) {
+    val gold = os.meka.core.domain.PageCloseRules.CLOSE_IS_GOLD
+    Text(label, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
+        modifier = modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = gold }.minTouch())
+}
+
 /** Walk-through 2026-12-20 A14 (g08 10, g15 11): a button drawn in the critical red because it throws something away. */
 internal val DestructiveKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("Destructive")
 internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.destructive by DestructiveKey

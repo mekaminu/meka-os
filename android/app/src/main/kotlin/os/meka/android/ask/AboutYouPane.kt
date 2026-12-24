@@ -125,8 +125,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            PageClose(onClose)
         }
         item(key = "title") {
             Text(AboutYouRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,

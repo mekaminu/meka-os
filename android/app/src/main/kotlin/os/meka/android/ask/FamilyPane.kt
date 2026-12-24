@@ -109,8 +109,7 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MekaSpace.gutter),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            PageClose(onClose)
             LifePageHeader(
                 page.title, page.info, infoOpen,
                 titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.FAMILY)).appear(rememberAppearance(0)),

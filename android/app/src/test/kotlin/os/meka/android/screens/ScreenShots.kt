@@ -339,6 +339,19 @@ object ScreenShots {
         assertShows(compose, name, text)
     }
 
+    /**
+     * Found and fixing, week 9, A15 (core PageCloseRules): the page's top Close is drawn, checked for gold, and in ink;
+     * no Close on screen is gold.
+     */
+    fun assertCloseInInk(compose: ComposeContentTestRule, name: String) {
+        fun closes(gold: Boolean) = compose.onAllNodes(
+            hasText(os.meka.core.domain.PageCloseRules.LABEL) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+        if (closes(true) > 0) fail("$name: Close is drawn gold")
+        if (closes(false) == 0) fail("$name: Close isn't checked for gold (not drawn through PageClose)")
+    }
+
     fun assertShows(compose: ComposeContentTestRule, name: String, text: String) {
         val found = compose.onAllNodes(hasText(text, substring = true) or hasContentDescription(text, substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes()

@@ -218,6 +218,7 @@ class SettingsScreensTest {
         if (server != null) until { server.asked.get() > askedBefore }
         settle("settings", name)
         ScreenShots.assertShows(compose, name, MoreItem.SETTINGS.label)
+        ScreenShots.assertCloseInInk(compose, name)
         // Walk-through 2026-12-01 A21: every row, pill, link and glyph on Settings takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         val rows = ShellNav.settings(connected)
@@ -289,6 +290,7 @@ class SettingsScreensTest {
         settle("about-you", name)
         val v = core.aboutYouView.value
         ScreenShots.assertShows(compose, name, AboutYouRules.TITLE)
+        ScreenShots.assertCloseInInk(compose, name)
         ScreenShots.assertShows(compose, name, v.summary)
         // Walk-through week 5, A17: no open input box on the page; each line is a row that opens its sheet.
         if (compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()) fail("$name: an open text box on the page")

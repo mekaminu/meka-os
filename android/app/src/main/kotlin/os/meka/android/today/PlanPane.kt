@@ -1,6 +1,7 @@
 package os.meka.android.today
 
 import androidx.compose.animation.AnimatedContent
+import os.meka.android.ask.PageClose
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -90,8 +91,7 @@ fun PlanPane(
     }
 
     Column(Modifier.fillMaxSize().padding(MekaSpace.gutter).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text("Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+        PageClose(onClose)
         Text("Your day", style = MekaType.greeting, color = Meka.colors.textPrimary)
         val p = plan
         if (p == null) {
