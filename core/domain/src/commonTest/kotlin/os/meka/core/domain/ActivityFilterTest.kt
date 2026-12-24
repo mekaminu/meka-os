@@ -107,3 +107,35 @@ class ActivityFilterTest {
         assertEquals(null, ActivityRules.showRow(ActivityView.EMPTY, ActivityFilter.ALL))
     }
 }
+
+class ActivityWeekLineTest {
+    private val now = 20_000L * 86_400_000L + 9 * 3_600_000L
+    private var n = 0
+    private fun item(kind: ActivityKind) = ActivityItem("i${n++}", now - n * 60_000L, kind, "Something", null, "a rule", null, null, emptyList(), null, null)
+
+    /**
+     * Week 9, A13: the week's line is a sentence, so a wrap never drops a dot, and it counts every kind of entry, so its
+     * parts add up to what Activity shows this week (the call assistant's calls, approvals and a watch were left out).
+     */
+    @Test
+    fun theWeeksLineIsASentenceWhosePartsAddUpToTheWeeksEntries() {
+        val kinds = listOf(
+            ActivityKind.REMINDED, ActivityKind.REMINDED, ActivityKind.DIGEST, ActivityKind.CHANGED, ActivityKind.APPROVAL,
+            ActivityKind.DEVICE, ActivityKind.CALL, ActivityKind.SCREENED, ActivityKind.SCREENED,
+        )
+        val v = ActivityRules.view(kinds.map(::item), now, LocalCalendar.UTC)
+        assertEquals(
+            "This week: 3 reminders (1 digest), 1 change, 1 approval, 1 sharing or watch change, 1 call answered and 2 calls stopped",
+            v.weekLine,
+        )
+        assertTrue(" · " !in v.weekLine)
+        val counted = Regex("(?<![(])\\b(\\d+) (?!digest)").findAll(v.weekLine).sumOf { it.groupValues[1].toInt() }
+        assertEquals(v.days.sumOf { it.rows.size }, counted)
+        assertEquals(
+            "This week: 3 reminders (1 digest), 1 change, 1 approval, 1 sharing or watch change and 1 call answered",
+            ActivityRules.introLine(v, stoppedBelow = true),
+        )
+        assertEquals("This week: 1 change and 1 phone build",
+            ActivityRules.view(listOf(item(ActivityKind.CHANGED), item(ActivityKind.PUBLISHED)), now, LocalCalendar.UTC).weekLine)
+    }
+}

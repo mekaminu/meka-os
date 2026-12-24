@@ -179,6 +179,6 @@ class CalendarEditActivityTest {
         made(eFold.move(dentist, at(16)))
         val rows = logFold.view().days.single().rows
         assertEquals(listOf(ActivityKind.CALENDAR, ActivityKind.REMINDED), rows.map { it.kind })
-        assertEquals("This week: 1 reminder · 1 calendar edit", logFold.view().weekLine)
+        assertEquals("This week: 1 reminder and 1 calendar edit", logFold.view().weekLine)
     }
 }

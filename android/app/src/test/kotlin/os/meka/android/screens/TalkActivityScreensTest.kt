@@ -360,6 +360,8 @@ class TalkActivityScreensTest {
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
+        // Week 9, A13: the week's counts are a sentence ("3 reminders (1 digest), 3 changes and …"), never joined by dots.
+        if (v.weekLine.contains(" · ")) fail("$name: the week's line still joins its counts with dots: ${v.weekLine}")
         // Week 8, A15: the help, how long things are kept and what the two call lists hold wait behind the ⓘ, and nothing
         // on the page is gold; Close, each Undo and each Unblock are marked, so an unmarked page can't pass.
         for (w in ACTIVITY_HELP) if (ScreenShots.texts(compose).any { DateGlue.plain(it).contains(w) }) fail("$name: help sits open on the page: \"$w\"")

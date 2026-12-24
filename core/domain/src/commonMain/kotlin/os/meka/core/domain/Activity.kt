@@ -156,7 +156,7 @@ data class ActivityRow(
 data class ActivityDay(val day: Long, val label: String, val rows: List<ActivityRow>)
 
 data class ActivityView(
-    /** "This week: 7 reminders (2 digests) · 1 change": reminders counted as the Reminders chip counts them. */
+    /** "This week: 7 reminders (2 digests) and 1 change": reminders counted as the Reminders choice counts them. */
     val weekLine: String,
     val days: List<ActivityDay>,
     /** What the screen says while there is nothing yet. */
@@ -539,13 +539,19 @@ object ActivityRules {
             week.count { it.kind == ActivityKind.CHANGED }.takeIf { it > 0 }?.let { plural(it, "change") },
             week.count { it.kind == ActivityKind.PUBLISHED }.takeIf { it > 0 }?.let { plural(it, "phone build") },
             week.count { it.kind == ActivityKind.CALENDAR }.takeIf { it > 0 }?.let { plural(it, "calendar edit") },
+            // Week 9, A13: every kind is counted, so the parts add up to the week's entries (the call assistant's
+            // calls, approvals answered, and a shared list or a watch linked were left out, so the counts never added).
+            week.count { it.kind == ActivityKind.APPROVAL }.takeIf { it > 0 }?.let { plural(it, "approval") },
+            week.count { it.kind == ActivityKind.FAMILY || it.kind == ActivityKind.DEVICE }.takeIf { it > 0 }
+                ?.let { plural(it, "sharing or watch change", "sharing or watch changes") },
+            week.count { it.kind == ActivityKind.CALL }.takeIf { it > 0 }?.let { plural(it, "call answered", "calls answered") },
             week.count { it.kind == ActivityKind.SCREENED }.takeIf { it > 0 }?.let { plural(it, "call stopped", "calls stopped") },
         )
-        val weekLine = if (parts.isEmpty()) "Nothing this week" else WEEK_PREFIX + parts.joinToString(" · ")
+        val weekLine = if (parts.isEmpty()) "Nothing this week" else WEEK_PREFIX + listed(parts)
         return ActivityView(if (shown.isEmpty()) "" else weekLine, days, EMPTY_LINE)
     }
 
-    /** Activity's line under its title: the week's, "This week: 1 reminder · 2 changes"; "" while the log is empty (its card says so). */
+    /** Activity's line under its title: the week's, "This week: 1 reminder and 2 changes"; "" while the log is empty (its card says so). */
     fun introLine(view: ActivityView): String = if (view.isEmpty) "" else view.weekLine
 
     /**
@@ -560,13 +566,29 @@ object ActivityRules {
 
     /** [ActivityView.weekLine] without its calls-stopped part (always the last); "" when that was all it said. */
     fun weekLineWithoutStopped(weekLine: String): String {
-        val cut = weekLine.lastIndexOf(" · ")
-        val tail = if (cut >= 0) weekLine.substring(cut + 3) else weekLine.removePrefix(WEEK_PREFIX)
-        if (!(tail.endsWith(" call stopped") || tail.endsWith(" calls stopped"))) return weekLine
-        return if (cut >= 0) weekLine.substring(0, cut) else ""
+        if (!(weekLine.endsWith(" call stopped") || weekLine.endsWith(" calls stopped"))) return weekLine
+        val body = weekLine.removePrefix(WEEK_PREFIX)
+        if (body == weekLine) return weekLine
+        val and = body.lastIndexOf(AND)
+        if (and < 0) return ""
+        val rest = body.substring(0, and).split(COMMA)
+        return WEEK_PREFIX + listed(rest)
+    }
+
+    /**
+     * Week 9, A13: the week's counts as a sentence, "4 reminders (1 digest), 3 changes and 1 phone build". Joined with
+     * " · " the line dropped its dot where it wrapped, and "4 reminders (1 digest)" over "3 changes" read as two lines that
+     * didn't add up; a comma stays at the end of its line and "and" names the last.
+     */
+    internal fun listed(parts: List<String>): String = when (parts.size) {
+        0 -> ""
+        1 -> parts[0]
+        else -> parts.dropLast(1).joinToString(COMMA) + AND + parts.last()
     }
 
     private const val WEEK_PREFIX = "This week: "
+    private const val COMMA = ", "
+    private const val AND = " and "
 
     // ---- Filtering (slice 3) ----
 
