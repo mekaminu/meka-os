@@ -273,6 +273,8 @@ internal const val NOTIFY_CHOICE_BUTTON_ROW_TAG = "notify-choice-button-row"
 /** A choice's mark: the filled dot while chosen, an open ring in the third grey while not (week 9, A14). */
 internal const val NOTIFY_CHOICE_DOT_TAG = "notify-choice-dot"
 internal const val NOTIFY_CHOICE_RING_TAG = "notify-choice-ring"
+/** A choice row that adds ("+ New list"), a button that draws no mark (week 9, A14, g06 8). */
+internal const val NOTIFY_CHOICE_ADD_TAG = "notify-choice-add"
 
 /** The accent where [ChoiceSheetGold] says gold, else the sheet's strong ink. */
 @Composable
@@ -281,26 +283,31 @@ private fun sheetInk(gold: Boolean): Color = if (gold) Meka.colors.accent else M
 @Composable
 private fun ChoiceRow(c: NotifyChoice, several: Boolean, gold: Boolean, onTap: () -> Unit) {
     val dot by animateColorAsState(if (c.lit) sheetInk(gold) else Color.Transparent, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-dot")
+    // Week 9, A14 (g06 8): an add ("+ New list") is a button in the sheet, not one of the radio's choices: no mark.
+    val mark = ChoiceSheetGold.hasMark(c)
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
-            .clickable(role = if (several) Role.Checkbox else Role.RadioButton, onClick = onTap)
-            .semantics(mergeDescendants = true) { contentDescription = c.spoken; selected = c.lit }
+            .clickable(role = if (!mark) Role.Button else if (several) Role.Checkbox else Role.RadioButton, onClick = onTap)
+            .semantics(mergeDescendants = true) { contentDescription = c.spoken; if (mark) selected = c.lit }
+            .then(if (mark) Modifier else Modifier.testTag(NOTIFY_CHOICE_ADD_TAG))
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(c.label, style = MekaType.body, color = sheetInk(c.lit && ChoiceSheetGold.NAME_IS_GOLD))
+            Text(c.label, style = if (mark) MekaType.body else MekaType.metaStrong, color = sheetInk(c.lit && ChoiceSheetGold.NAME_IS_GOLD))
             Text(LoneWordGlue.kept(c.line), style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         // Week 9, A14: an unchosen choice is an open ring in the third grey, not a hairline dot that all but vanished
         // (the Live voice's radio, the Topics sheets' unticked rows); the chosen one fills ([ChoiceSheetGold.UNCHOSEN_IS_RING]).
-        val ring by animateColorAsState(if (c.lit) sheetInk(gold) else Meka.colors.textTertiary, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-ring")
-        Box(
-            Modifier.size(ChoiceSheetGold.MARK_DP.dp).clip(CircleShape).background(dot)
-                .border(ChoiceSheetGold.RING_DP.dp, ring, CircleShape)
-                .testTag(if (c.lit) NOTIFY_CHOICE_DOT_TAG else NOTIFY_CHOICE_RING_TAG)
-                .semantics { litGold = gold },
-        )
+        if (mark) {
+            val ring by animateColorAsState(if (c.lit) sheetInk(gold) else Meka.colors.textTertiary, MekaMotion.appear(Meka.reducedMotion), label = "notify-choice-ring")
+            Box(
+                Modifier.size(ChoiceSheetGold.MARK_DP.dp).clip(CircleShape).background(dot)
+                    .border(ChoiceSheetGold.RING_DP.dp, ring, CircleShape)
+                    .testTag(if (c.lit) NOTIFY_CHOICE_DOT_TAG else NOTIFY_CHOICE_RING_TAG)
+                    .semantics { litGold = gold },
+            )
+        }
     }
 }

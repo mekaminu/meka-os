@@ -29,4 +29,16 @@ object ChoiceSheetGold {
     const val UNCHOSEN_IS_RING = true
     const val MARK_DP = 14
     const val RING_DP = 2
+
+    /**
+     * Found and fixing, week 9, A14 (g06 8): a choice that adds something rather than picks it ("+ New list" last in
+     * Habits' Showing sheet) is a button, not one of the radio's choices: no ring or dot, a button's role, and it is
+     * never lit. Any choice whose label starts "+ " is one.
+     */
+    const val ADD_PREFIX = "+ "
+
+    fun isAdd(choice: NotifyChoice): Boolean = choice.label.startsWith(ADD_PREFIX)
+
+    /** Whether a choice draws the radio's mark (or the tick's box): every choice but an add. */
+    fun hasMark(choice: NotifyChoice): Boolean = !isAdd(choice)
 }

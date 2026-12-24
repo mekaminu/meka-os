@@ -6152,6 +6152,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(showing.named(b: b, name: "Weekend"), "Weekend")
         XCTAssertEqual(showing.named(b: b, name: showing.NEW_LIST), showing.NEW_LIST)
         XCTAssertNil(showing.named(b: b, name: "All"))
+        // Week 9, A14 (g06 8): + New list is the menu's one add, below a divider, not one of the picks.
+        XCTAssertEqual(showing.sheet(b: b).choices.filter { ChoiceSheetGold.shared.isAdd(choice: $0) }.map(\.label), ["+ New list"])
     }
 
     func testLeaveSteppersShareTheWidestValue() {

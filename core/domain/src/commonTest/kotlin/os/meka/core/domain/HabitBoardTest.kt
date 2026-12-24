@@ -248,6 +248,8 @@ class HabitBoardTest {
         assertEquals("All lists", row.value)
         val sheet = HabitShowChoiceRules.sheet(b)
         assertEquals(listOf("All lists", "Morning", "All day", "Night time", "Gym days", "+ New list"), sheet.choices.map { it.label })
+        // Week 9, A14 (g06 8): + New list is the sheet's one add, drawn as a button with no radio mark.
+        assertEquals(listOf("+ New list"), sheet.choices.filter { ChoiceSheetGold.isAdd(it) }.map { it.label })
         assertEquals(listOf(
             "Every habit, a box for each list · 4 habits", "Before work · 2 habits", "Any time · none yet",
             "Before bed · 1 habit", "Your own list · 1 habit", "Name a list of your own and add its first habit",

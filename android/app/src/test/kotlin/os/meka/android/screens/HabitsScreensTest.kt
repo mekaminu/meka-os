@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import org.robolectric.Shadows
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_ADD_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_DOT_TAG
+import os.meka.android.notify.NOTIFY_CHOICE_RING_TAG
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -300,6 +303,16 @@ class HabitsScreensTest {
         openSheet("habits-showing")
         if (!inSheet("Before bed")) fail("Showing's sheet doesn't say what Night time shows")
         if (!inSheet("+ New list")) fail("Showing's sheet has no + New list")
+        // Week 9, A14 (g06 8): + New list is a button in the sheet, not a radio choice: no ring or dot on it, and the
+        // lists keep theirs (one ring or dot each).
+        val adds = compose.onAllNodesWithTag(NOTIFY_CHOICE_ADD_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        if (adds.size != 1) fail("Showing's sheet has ${adds.size} add rows, not + New list alone")
+        fun marks(inAdd: Boolean) = listOf(NOTIFY_CHOICE_RING_TAG, NOTIFY_CHOICE_DOT_TAG).sumOf { tag ->
+            val m = hasTestTag(tag).let { if (inAdd) it and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_ADD_TAG)) else it }
+            compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        }
+        if (marks(inAdd = true) != 0) fail("+ New list draws a radio mark")
+        if (marks(inAdd = false) < 4) fail("Showing's lists lost their marks: ${marks(inAdd = false)}")
         settle()
         assertSheetSolid("showing-sheet")
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("habits", "cover-dark-showing-sheet"))

@@ -288,9 +288,13 @@ struct HabitsSheet: View {
             Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
             Spacer()
             trailing()
+            // Week 9, A14 (g06 8): an add (+ New list) is a button below a divider, not one of the picks.
+            let gold = ChoiceSheetGold.shared
+            let picks = sheet.choices.filter { gold.hasMark(choice: $0) }
+            let adds = sheet.choices.filter { gold.isAdd(choice: $0) }
             Menu(row.value) {
                 Section(sheet.title) {
-                    ForEach(sheet.choices, id: \.name) { c in
+                    ForEach(picks, id: \.name) { c in
                         let name = c.name
                         Button {
                             guard !c.lit else { return }
@@ -299,6 +303,17 @@ struct HabitsSheet: View {
                         } label: {
                             if c.lit { Label("\(c.label) · \(c.line)", systemImage: "checkmark") } else { Text("\(c.label) · \(c.line)") }
                         }
+                    }
+                }
+                if !adds.isEmpty {
+                    Divider()
+                    ForEach(adds, id: \.name) { c in
+                        let name = c.name
+                        Button(c.label) {
+                            MekaHaptics.tick()
+                            choose(name)
+                        }
+                        .help(c.line)
                     }
                 }
             }
