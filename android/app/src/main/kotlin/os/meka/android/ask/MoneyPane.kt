@@ -160,6 +160,7 @@ import os.meka.core.domain.MoneyWorthPoint
 import os.meka.core.domain.MoneyWorthRow
 import os.meka.core.domain.MoneyWorthView
 import os.meka.core.domain.MoneyGoalSheetGold
+import os.meka.core.domain.MoneyChatGold
 import os.meka.core.domain.MoneyGoals
 import os.meka.core.domain.MoneyHeader
 import os.meka.core.domain.MoneyWorthOther
@@ -1447,7 +1448,7 @@ fun MoneyPane(
     }
     // Ask Obi: Obi · money, answered on the device; an answer's buttons make the goal, use the cards plan or show Plan.
     MoneyDetailSheet(MoneyChat.HEAD.takeIf { chatOpen }, title = { it }, tag = "money-chat-sheet", done = MoneyChat.DONE, onClose = { chatOpen = false; chatListen = false },
-        footLine = MoneyChat.FOOT) { _ ->
+        footLine = MoneyChat.FOOT, doneGold = MoneyChatGold.doneIsGold(chatTurns)) { _ ->
         MoneyChatContent(chatTurns, chatTry, chatWorking, listenNow = chatListen, onListenTaken = { chatListen = false },
             onAsk = { q ->
                 if (!chatWorking) {

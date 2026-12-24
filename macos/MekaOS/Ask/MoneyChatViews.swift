@@ -83,7 +83,9 @@ struct MoneyChatPanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         if turns.isEmpty { bubble(MoneyChat.shared.HELLO, mine: false) }
-                        ForEach(turns) { t in
+                        // Week 9 A15 (g03 8): only the latest answer's first button is gold; Done steps back meanwhile.
+                        let lastOffers = !(turns.last?.actions.isEmpty ?? true)
+                        ForEach(Array(turns.enumerated()), id: \.element.id) { ti, t in
                             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                                 HStack { Spacer(minLength: MekaSpace.xl); bubble(t.question, mine: true) }
                                 bubble(t.text, mine: false)
@@ -93,9 +95,12 @@ struct MoneyChatPanel: View {
                                 }
                                 if !t.actions.isEmpty {
                                     HStack(spacing: MekaSpace.xs) {
-                                        ForEach(t.actions) { a in
+                                        ForEach(Array(t.actions.enumerated()), id: \.element.id) { ai, a in
+                                            let gold = MoneyChatGold.shared.actionIsGoldAt(turn: Int32(ti), action: Int32(ai),
+                                                                                           turnCount: Int32(turns.count), lastOffers: lastOffers)
                                             Button(a.label) { MekaHaptics.tick(); onAction(a) }
-                                                .buttonStyle(MekaPressStyle()).font(MekaType.metaStrong).foregroundStyle(palette.accent)
+                                                .buttonStyle(MekaPressStyle()).font(MekaType.metaStrong)
+                                                .foregroundStyle(gold ? palette.accent : palette.textPrimary)
                                                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                                                 .background(palette.surfaceRaised, in: Capsule())
                                         }
@@ -143,7 +148,8 @@ struct MoneyChatPanel: View {
             }
             if let s = said {
                 HStack {
-                    Text(s.line).font(MekaType.caption).foregroundStyle(s.refused ? palette.accent : palette.textSecondary)
+                    Text(s.line).font(MekaType.caption)
+                        .foregroundStyle(!s.refused ? palette.textSecondary : (MoneyChatGold.shared.REFUSED_IS_GOLD ? palette.accent : palette.textPrimary))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     if let u = s.undo {
@@ -157,7 +163,12 @@ struct MoneyChatPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button(MoneyChat.shared.DONE) { onDone() }.keyboardShortcut(.defaultAction)
+                // Week 9 A15 (g03 8): Done is the prominent (gold) button only while no answer offers one.
+                if MoneyChatGold.shared.doneIsGoldWhen(lastOffers: !(turns.last?.actions.isEmpty ?? true)) {
+                    Button(MoneyChat.shared.DONE) { onDone() }.keyboardShortcut(.defaultAction)
+                } else {
+                    Button(MoneyChat.shared.DONE) { onDone() }
+                }
             }
         }
         .padding(MekaSpace.m)

@@ -5995,6 +5995,13 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyGoalSheetGold.shared.FOLLOWS_LINE_IS_GOLD)
         XCTAssertFalse(MoneyGoalSheetGold.shared.PICKED_CHIP_IS_GOLD)
         XCTAssertTrue(MoneyGoalSheetGold.shared.DONE_IS_GOLD)
+        // Week 9 A15 (g03 8): Ask Obi's chat keeps one gold: the latest answer's first button, else Done.
+        XCTAssertTrue(MoneyChatGold.shared.actionIsGoldAt(turn: 1, action: 0, turnCount: 2, lastOffers: true))
+        XCTAssertFalse(MoneyChatGold.shared.actionIsGoldAt(turn: 1, action: 1, turnCount: 2, lastOffers: true))
+        XCTAssertFalse(MoneyChatGold.shared.actionIsGoldAt(turn: 0, action: 0, turnCount: 2, lastOffers: true))
+        XCTAssertFalse(MoneyChatGold.shared.doneIsGoldWhen(lastOffers: true))
+        XCTAssertTrue(MoneyChatGold.shared.doneIsGoldWhen(lastOffers: false))
+        XCTAssertFalse(MoneyChatGold.shared.MIC_IS_GOLD)
         // Week 9 A15 (g02 3): All tidied mail while selecting keeps one gold, Put back N; Close, Done and ticks aren't.
         XCTAssertFalse(TidiedSelectGold.shared.CLOSE_IS_GOLD)
         XCTAssertFalse(TidiedSelectGold.shared.DONE_IS_GOLD)

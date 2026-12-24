@@ -65,6 +65,7 @@ import os.meka.android.capture.ListeningLine
 import os.meka.android.capture.VoiceNoteRecorder
 import os.meka.android.lists.Field
 import os.meka.core.domain.MoneyChat
+import os.meka.core.domain.MoneyChatGold
 import os.meka.core.domain.MoneyChatAction
 import os.meka.core.domain.MoneyChatObi
 import os.meka.core.domain.MoneyChatSpoken
@@ -218,7 +219,10 @@ internal fun MoneyChatContent(
                     }
                     if (t.actions.isNotEmpty()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            t.actions.forEach { a -> ActionPill(a.label, "money-chat-act-${a.kind}-$i") { onAction(a) } }
+                            // Week 9 A15 (g03 8): only the latest answer's first button is gold; the rest are the strong ink.
+                            t.actions.forEachIndexed { j, a ->
+                                ActionPill(a.label, "money-chat-act-${a.kind}-$i", gold = MoneyChatGold.actionIsGold(turns, i, j)) { onAction(a) }
+                            }
                         }
                     }
                 }
@@ -252,9 +256,15 @@ internal fun MoneyChatContent(
                 Modifier.testTag("money-chat-mic").size(MekaSpace.touch).clip(CircleShape)
                     .background(if (on) Meka.colors.accent else Meka.colors.surfaceRaised)
                     .clickable(role = Role.Button, onClick = listen)
-                    .clearAndSetSemantics { contentDescription = if (on) MoneyChatSpoken.MIC_DONE else MoneyChatSpoken.MIC_SPOKEN; role = Role.Button },
+                    .clearAndSetSemantics {
+                        contentDescription = if (on) MoneyChatSpoken.MIC_DONE else MoneyChatSpoken.MIC_SPOKEN; role = Role.Button
+                        litGold = on || MoneyChatGold.MIC_IS_GOLD
+                    },
                 contentAlignment = Alignment.Center,
-            ) { MicGlyph(if (on) Meka.colors.onAccent else Meka.colors.accent) }
+            ) {
+                // Week 9 A15 (g03 8): the mic at rest is the strong ink; it fills gold only while it listens.
+                MicGlyph(if (on) Meka.colors.onAccent else if (MoneyChatGold.MIC_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)
+            }
         }
         if (listener.listening) {
             Box(Modifier.testTag("money-chat-listening")) { ListeningLine(listener.engine, listener.resting, listener.level, Meka.reducedMotion) }
@@ -282,9 +292,9 @@ private fun Bubble(text: String, mine: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ActionPill(label: String, tag: String, onClick: () -> Unit) {
-    Text(label, style = MekaType.metaStrong, color = Meka.colors.accent,
-        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
+private fun ActionPill(label: String, tag: String, gold: Boolean, onClick: () -> Unit) {
+    Text(label, style = MekaType.metaStrong, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
+        modifier = Modifier.semantics { litGold = gold }.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button, onClick = onClick).minTouch()
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(tag))
 }

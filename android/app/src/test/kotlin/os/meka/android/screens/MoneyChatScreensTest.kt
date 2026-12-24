@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -155,6 +156,11 @@ class MoneyChatScreensTest {
         compose.mainClock.advanceTimeBy(100)
     }
 
+    /** Week 9 A15: each drawn node's LitGold whose test tag matches [tag], in order. */
+    private fun litGold(tag: (String) -> Boolean): List<Boolean> =
+        compose.onAllNodes(SemanticsMatcher("tag") { n -> n.config.getOrNull(SemanticsProperties.TestTag)?.let(tag) == true }, useUnmergedTree = true)
+            .fetchSemanticsNodes().mapNotNull { it.config.getOrNull(os.meka.android.ask.LitGoldKey) }
+
     private fun shows(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun showsText(text: String) = compose.onAllNodes(ScreenShots.plainText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -216,6 +222,9 @@ class MoneyChatScreensTest {
         assertTrue(shows("money-chat-try-0"), "no Try questions")
         assertTryChipOnShotMonth("cover-dark-ask-obi")
         assertFullSizeMic("money-chat-mic")
+        // Week 9 A15 (g03 8): before any answer the chat's one gold is Done; the mic at rest is the strong ink.
+        assertEquals(listOf(true), litGold { it == "money-chat-sheet-done" }, "Done should be gold before any answer")
+        assertEquals(listOf(false), litGold { it == "money-chat-mic" }, "the mic at rest shouldn't be gold")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-ask-obi"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-ask-obi")
 
@@ -236,6 +245,12 @@ class MoneyChatScreensTest {
         // Found and fixing week 4, A16 (and week 5, A15): "not financial advice" is the Money tab's foot only; the answer doesn't say it.
         assertFalse(drawn("money-chat-answer-0").contains("financial advice", ignoreCase = true), "the answer repeats the foot's not financial advice")
         assertTrue(shows("money-chat-act-goal-0"), "no Make it a goal under the answer")
+        // Week 9 A15 (g03 8): the answer wore its buttons, the mic and Done in gold; now its first button is the one gold.
+        val acts = litGold { it.startsWith("money-chat-act-") }
+        assertEquals(1, acts.count { it }, "exactly one of the answer's buttons should be gold: $acts")
+        assertEquals(listOf(true), litGold { it == "money-chat-act-goal-0" }, "Make it a goal (the answer's first) should be the gold one")
+        assertEquals(listOf(false), litGold { it == "money-chat-sheet-done" }, "Done steps back while the answer offers a button")
+        assertEquals(listOf(false), litGold { it == "money-chat-mic" }, "the mic at rest shouldn't be gold")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-ask-obi-answer"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-ask-obi-answer")
         // Walk-through A28 slice 5: "for 6 / months?" and "Not / financial advice." left a word alone or ending a line.
