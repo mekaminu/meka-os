@@ -1275,7 +1275,7 @@ struct MoneySheet: View {
                 }
             }
             if let more = m.moreLine { Text(more).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-            Text(m.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
+            // Week 9 A12: where these lines come from is behind the side hustle's ⓘ (MoneyBusiness.info), not a foot here.
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: m.line)
     }
@@ -1341,8 +1341,14 @@ struct MoneySheet: View {
             // Slice 13c: FROM YOUR BUSINESS EMAIL — this tax year's money in his Business mail against the statements.
             if let m = b.mail { businessMail(m) }
             if let m = b.merchantsLine { Text(m).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
-            // Money review, Accounts: "Side hustle account" is a switch in each account's popover now.
-            Text(b.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
+            // Money review, Accounts: "Side hustle account" is a switch in each account's popover now. Week 9 A12 (g04 14):
+            // one short foot line; the not-tax-advice sentences, the export's and the email's are behind its ⓘ.
+            HStack(spacing: MekaSpace.xs) {
+                Text(b.foot).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                Spacer(minLength: 0)
+                infoButton("business", title: MoneyBusiness.shared.INFO_TITLE, lines: b.info)
+            }
+            .padding(.top, MekaSpace.xs)
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: b.profitLine)
     }

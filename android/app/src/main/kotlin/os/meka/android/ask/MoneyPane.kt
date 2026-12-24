@@ -1325,7 +1325,8 @@ fun MoneyPane(
                 BusinessBlock(b, Modifier,
                     onSetAside = { key -> haptics.tick(); scope.launch { runCatching { core.moneySetAside(key) }.getOrNull()?.let(say) } },
                     onExport = exportBusiness,
-                    onBusinessTxn = { txnId -> haptics.tick(); scope.launch { runCatching { core.moneyBusinessMerchant(txnId, true) }.getOrNull()?.let(say) } })
+                    onBusinessTxn = { txnId -> haptics.tick(); scope.launch { runCatching { core.moneyBusinessMerchant(txnId, true) }.getOrNull()?.let(say) } },
+                    onInfo = { haptics.tick(); info = MoneyInfo(MoneyBusiness.INFO_TITLE, b.info) })
             }
             MoneyMoreKind.SHARED_COSTS -> v.shared?.let { sh ->
                 SharedBlock(sh, Modifier,
@@ -2138,6 +2139,8 @@ private fun TxnRow(
 private fun BusinessBlock(
     b: MoneyBusinessView, modifier: Modifier, onSetAside: (String) -> Unit,
     onExport: (String) -> Unit = {}, onBusinessTxn: (String) -> Unit = {},
+    /** Week 9 A12 (g04 14): the foot's ⓘ opens [MoneyBusinessView.info] in the ⓘ sheet. */
+    onInfo: () -> Unit = {},
 ) {
     val reduced = Meka.reducedMotion
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -2192,8 +2195,12 @@ private fun BusinessBlock(
         // Slice 13c: FROM YOUR BUSINESS EMAIL — this tax year's money in his Business mail against the statements.
         b.mail?.let { m -> BusinessMailBlock(m, onBusinessTxn) }
         b.merchantsLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
-        // Money review, Accounts: "Side hustle account" is a switch in each account's sheet now.
-        Text(moneyShown(b.foot), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Money review, Accounts: "Side hustle account" is a switch in each account's sheet now. Week 9 A12 (g04 14): one
+        // short foot line; the not-tax-advice sentences, the export's and the email's are behind its ⓘ.
+        Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(moneyShown(b.foot), style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f).testTag("money-biz-foot"))
+            MoneyInfoButton(MoneyBusiness.INFO_SPOKEN, "money-biz-info", onInfo)
+        }
     }
 }
 
@@ -2230,7 +2237,7 @@ private fun BusinessMailBlock(m: MoneyBusinessMailView, onBusinessTxn: (String) 
             }
         }
         m.moreLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
-        Text(moneyShown(m.foot), style = MekaType.caption, color = Meka.colors.textTertiary)
+        // Week 9 A12: where these lines come from is behind the sheet's ⓘ (MoneyBusiness.info), not a foot here.
     }
 }
 

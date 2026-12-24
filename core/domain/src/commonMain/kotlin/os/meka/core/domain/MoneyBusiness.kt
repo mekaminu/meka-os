@@ -80,6 +80,11 @@ data class MoneyBusinessView(
     /** Week 9 A1: [MoneyBusiness.PAY_KEPT_OUT] when pay on a marked account was left out this tax year; else null. */
     val payLine: String? = null,
 ) {
+    /**
+     * Week 9 A12 (g04 14): what the sheet's ⓘ says, beside the short [foot]: the not-tax-advice lead, what the year-end
+     * export holds (when there is one) and where the Business email's lines come from (when they show).
+     */
+    val info: List<String> get() = MoneyBusiness.info(export != null, mail != null)
     /** Index access for Swift. */
     fun costAt(i: Int): MoneyBusinessCost = costs[i]
     fun chipAt(i: Int): MoneyBusinessChip = chips[i]
@@ -91,7 +96,18 @@ object MoneyBusiness {
     const val ENTITY_ID = "money_business"
     const val HEAD = "SIDE HUSTLE AND TAX"
     const val INTRO = "Mark the account your side hustle's money goes through (tap it under Accounts, then Side hustle account), or tap a payment and choose Side hustle: Navilife adds up what came in, what went out and the profit for the tax year."
-    const val FOOT = "Your own numbers, not tax advice: the share to put aside is the one you pick, not a tax bill. Navilife never files or pays anything; the dates are HMRC's."
+    /** Week 9 A12 (g04 14): the sheet's one foot line, with its ⓘ ([info]); the sentences moved behind it. */
+    const val FOOT = "Your own numbers · not tax advice"
+    const val INFO_TITLE = "Side hustle and tax"
+    const val INFO_SPOKEN = "About side hustle and tax"
+    const val INFO_LEAD = "Your own numbers, not tax advice: the share to put aside is yours to pick, not a tax bill. Navilife never files or pays anything."
+
+    /** What the side hustle sheet's ⓘ says, within [LifePageRules.INFO_MAX_WORDS]. */
+    fun info(export: Boolean, mail: Boolean): List<String> = listOfNotNull(
+        INFO_LEAD,
+        MoneyBusinessExport.INFO.takeIf { export },
+        MoneyBusinessMail.FOOT.takeIf { mail },
+    )
     const val SWITCH = "Side hustle account"
     const val MENU_ON = "Business ✓"
     const val MENU_OFF = "Business"
@@ -257,7 +273,9 @@ data class MoneyBusinessExportLine(val day: Long, val account: String, val text:
  */
 object MoneyBusinessExport {
     const val HEAD = "YEAR-END EXPORT"
-    const val LINE = "A spreadsheet (CSV) of a tax year's side hustle money for your accountant · every payment in and out, then totals by category · made on this device from your statements · not tax advice"
+    /** Week 9 A12 (g04 14): one short line; what the file holds is behind the sheet's ⓘ ([INFO]). */
+    const val LINE = "A spreadsheet (CSV) for your accountant · made on this device"
+    const val INFO = "The year-end export lists every side hustle payment in and out of a tax year, then totals by category."
     val COLUMNS = listOf("Date", "Account", "Description", "Category", "Money in (GBP)", "Money out (GBP)")
     const val NOTE = "Exported by Navilife from your own statements and bank lines: the side hustle account's lines (except transfers) and the payers marked Business. Not tax advice; check it with your accountant."
 

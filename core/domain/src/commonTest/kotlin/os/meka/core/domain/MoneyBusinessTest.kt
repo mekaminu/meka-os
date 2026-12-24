@@ -139,4 +139,20 @@ class MoneyBusinessTest {
         assertNull(shop.payLine)
         assertEquals("Out £300 · 1 cost", shop.outLine)
     }
+
+    /** Week 9 A12 (g04 14): the sheet's help is one short foot line; the sentences are behind its ⓘ, within the page limit. */
+    @Test
+    fun theSheetsHelpIsAShortFootWithItsSentencesBehindTheInfo() {
+        val empty = MoneyBusiness.view(accounts, emptyList(), emptySet(), emptyMap(), 20, today)!!
+        assertEquals(MoneyBusiness.FOOT, empty.foot)
+        assertEquals(listOf(MoneyBusiness.INFO_LEAD), empty.info)
+        val v = MoneyBusiness.view(accounts, listOf(line("a-shop", 2026, 5, 1, 50_000, "stripe", MoneyCategory.INCOME)), setOf("a-shop"), emptyMap(), 20, today)!!
+        assertTrue(v.foot.split(" ").size <= 7, "the foot is a sentence again: ${v.foot}")
+        assertTrue(v.export!!.line.split(" ").size <= 12, "the export's line is a paragraph again: ${v.export!!.line}")
+        assertEquals(listOf(MoneyBusiness.INFO_LEAD, MoneyBusinessExport.INFO), v.info)
+        val withMail = MoneyBusiness.info(export = true, mail = true)
+        assertEquals(MoneyBusinessMail.FOOT, withMail.last())
+        val words = withMail.sumOf { it.split(" ").size }
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ runs to $words words")
+    }
 }

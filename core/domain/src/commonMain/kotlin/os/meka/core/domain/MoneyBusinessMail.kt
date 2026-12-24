@@ -67,7 +67,8 @@ object MoneyBusinessMail {
 
     const val HEAD = "FROM YOUR BUSINESS EMAIL"
     const val CHIP = "Business"
-    const val FOOT = "Read from your Business mail's subjects and previews. Only your statements count in the profit; Navilife never pays, files or replies from here."
+    /** Week 9 A12: no longer drawn under the rows; the side hustle sheet's ⓘ says it ([MoneyBusiness.info]). */
+    const val FOOT = "Business email lines are read from subjects and previews; only your statements count in the profit."
 
     private val AMOUNT = Regex("""(?:£|GBP\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?(?!\d)""", RegexOption.IGNORE_CASE)
     /** Money to him: a customer paid, a payment or payout reached him, a sale. */
