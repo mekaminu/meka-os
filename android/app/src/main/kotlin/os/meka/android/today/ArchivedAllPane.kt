@@ -112,6 +112,8 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
     var confirming by rememberSaveable { mutableStateOf(false) }
     // Slice 5: five a page with ‹ ›; a new filter starts on the first page.
     var page by rememberSaveable { mutableStateOf(0) }
+    // Week 9, A12: the title's ⓘ, closed until asked.
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sender, kind) { selected = emptySet(); confirming = false; page = 0 }
     var list by remember { mutableStateOf<ArchivedAllList?>(null) }
     val tick by core.archivedTick.collectAsState()
@@ -150,8 +152,12 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                 modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch())
         }
         item(key = "title") {
-            Text(ArchivedAllRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
-                modifier = Modifier.appear(rememberAppearance(0)))
+            // Found and fixing week 9, A12 (g02 6): the help was a paragraph under every list; it is the title's ⓘ now.
+            os.meka.android.ask.LifePageHeader(
+                ArchivedAllRules.TITLE, ArchivedAllRules.INFO, infoOpen,
+                titleModifier = Modifier.appear(rememberAppearance(0)),
+                onInfo = { haptics.tick(); infoOpen = !infoOpen }, onAdd = null,
+            )
         }
         item(key = "summary") {
             Crossfade(l?.summary.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "archived-all-summary") { s ->
@@ -290,10 +296,6 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                 Text(line, style = MekaType.itemMeta, color = Meka.colors.textTertiary,
                     modifier = Modifier.animateItem().padding(top = MekaSpace.m))
             }
-        }
-        item(key = "note") {
-            Text(ArchivedAllRules.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary,
-                modifier = Modifier.animateItem().padding(top = MekaSpace.l))
         }
     }
 }

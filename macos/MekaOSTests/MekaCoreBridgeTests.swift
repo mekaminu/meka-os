@@ -3006,6 +3006,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(ArchivedAllRules.shared.senderNamed(name: ArchivedAllRules.shared.EVERY))
         XCTAssertEqual(ArchivedAllRules.shared.kindLine(kind: "promos"), "Today's promos")
         XCTAssertEqual(ArchivedAllRules.shared.kindLine(kind: nil), "Every email tidied in the last 30 days, while Put back works")
+        // Week 9, A12: the sheet's help is its title's ⓘ, a few lines, not a paragraph under the list.
+        XCTAssertLessThanOrEqual(LifePageRules.shared.words(text: ArchivedAllRules.shared.INFO), LifePageRules.shared.INFO_MAX_WORDS)
     }
 
     func testRenewalBoardReachesSwift() {

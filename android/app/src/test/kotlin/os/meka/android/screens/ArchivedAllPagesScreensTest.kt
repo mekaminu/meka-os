@@ -195,6 +195,23 @@ class ArchivedAllPagesScreensTest {
         if (!onScreen("5 selected")) fail("Clear this page should keep page one's five")
     }
 
+    /** Found and fixing week 9, A12 (g02 6): the page's help is behind the title's ⓘ, not a paragraph under the list. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theHelpIsBehindTheTitlesINotUnderTheList() {
+        open()
+        fun helpShown() = ScreenShots.texts(compose).any { "while Put back still works" in it.replace('\u00A0', ' ') }
+        toPager()
+        if (helpShown()) fail("the help paragraph is still under the list")
+        toTop()
+        if (helpShown()) fail("the help is open before its ⓘ is tapped")
+        compose.onNodeWithContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL).performClick()
+        turns(1_000)
+        if (!helpShown()) fail("the ⓘ doesn't unfold the page's help")
+        compose.onNodeWithContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL).performClick()
+        turns(1_000)
+        if (helpShown()) fail("a second tap on the ⓘ should fold the help away")
+    }
+
     private fun sheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitFor(ok: () -> Boolean) { repeat(30) { if (!ok()) turns(200) } }

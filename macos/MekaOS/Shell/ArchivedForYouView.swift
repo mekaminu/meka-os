@@ -430,6 +430,8 @@ struct ArchivedAllSheet: View {
     @State private var confirming = false
     /// Slice 5: five a page with ‹ ›; a new filter starts on the first page.
     @State private var page = 0
+    /// Week 9, A12: the title's ⓘ, closed until asked.
+    @State private var infoOpen = false
 
     /// This page of the list: its days, its rows, and every row (a pick on another page still counts and moves).
     private var paged: ArchivedAllPageView? { list.map { ArchivedAllRules.shared.paged(list: $0, page: Int32(page)) } }
@@ -481,7 +483,10 @@ struct ArchivedAllSheet: View {
 
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text(ArchivedAllRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+            // Found and fixing week 9, A12 (g02 6): the help was a paragraph under every list; it is the title's ⓘ now.
+            LifePageHeader(title: ArchivedAllRules.shared.TITLE, info: ArchivedAllRules.shared.INFO, palette: palette,
+                           infoOpen: $infoOpen, showsAdd: false, onAdd: {})
+                .staggeredAppear(0)
             Text(list?.summary ?? " ")
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
@@ -522,9 +527,6 @@ struct ArchivedAllSheet: View {
                             Text(line).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.m)
                         }
                     }
-                    Text(ArchivedAllRules.shared.NOTE).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, MekaSpace.l)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

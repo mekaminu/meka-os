@@ -225,4 +225,14 @@ class ArchivedAllTest {
         assertNull(ArchivedAllRules.list(listOf(old), null, now, cal).kindRow)
         assertNull(ArchivedAllRules.list(emptyList(), null, now, cal).senderRow)
     }
+
+    @Test
+    fun theHelpIsAShortIBehindTheTitleNotAParagraphUnderTheList() {
+        // Found and fixing week 9, A12 (g02 6): the page's help sat as a paragraph under every list; it is the ⓘ's now.
+        val words = LifePageRules.words(ArchivedAllRules.INFO)
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ has $words words")
+        assertTrue("Put back" in ArchivedAllRules.INFO)
+        assertTrue("nothing in it is acted on" in ArchivedAllRules.INFO, "untrusted mail is said to be shown, not acted on")
+        assertFalse("Tap" in ArchivedAllRules.INFO, "the same words on the Mac, where nothing is tapped")
+    }
 }

@@ -115,8 +115,12 @@ object ArchivedAllRules {
     const val LAST_30 = "Last 30 days"
     /** What a chosen kind shows when none of today's are of it. */
     fun emptyToday(k: TidiedKind) = if (k == TidiedKind.ALL) "Nothing tidied yet today" else "No ${k.many} tidied today"
-    const val NOTE = "Every email Navilife tidied in the last 30 days, while Put back still works. " +
-        "Tap one to see it, put it back or keep its sender. Shown as the sender wrote it, nothing in it is acted on."
+    /**
+     * The page's help, behind the ⓘ by its title (found and fixing week 9, A12, g02 6: it was a paragraph at the foot of
+     * every list). At most [LifePageRules.INFO_MAX_WORDS] words; says it works on the Fold and the Mac alike ("Open").
+     */
+    const val INFO = "Every email Navilife tidied in the last 30 days, while Put back still works. " +
+        "Open one to see it, put it back or keep its sender. Shown as the sender wrote it; nothing in it is acted on."
 
     private const val DAY_MS = 86_400_000L
 
@@ -304,7 +308,7 @@ object ArchivedAllRules {
                 all.isEmpty() && unlisted.isEmpty() -> EMPTY
                 else -> null
             },
-            note = NOTE,
+            note = INFO,
             spoken = "$TITLE. $summary.",
             trashAll = MailTidiedBulkRules.trashAll(
                 chosenKind,
