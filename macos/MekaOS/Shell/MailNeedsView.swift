@@ -407,7 +407,8 @@ struct MailNeedsRowView: View {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // Junk fix slice 3: a link he emailed himself, above the sender.
                 if let note = row.note {
-                    Text(note).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    // Week 9 A15 slice 2: the opened row's lines to read are never gold (MailRowActionRules.infoInk).
+                    Text(note).font(MekaType.itemMeta).foregroundStyle(infoColor(.note))
                 }
                 // Account-security mail: who it's really from and what to do, above the sender.
                 if let security = row.security {
@@ -418,14 +419,14 @@ struct MailNeedsRowView: View {
                     // Slice 4: Not a scam fades the line away.
                     // Walk-through 2026-12-06 A3: under its thin row (flagged "Possible scam" in its own box) only why.
                     Text(!head && row.scam ? MailScamListRules.shared.whyLine(warning: warning) : warning)
-                        .font(MekaType.itemMeta).foregroundStyle(row.scam ? palette.critical : palette.accent)
+                        .font(MekaType.itemMeta).foregroundStyle(row.scam ? palette.critical : infoColor(.caution))
                         .transition(.opacity)
                 }
                 if head { HStack(spacing: MekaSpace.xs) {
                     Text(row.from).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
                     if row.business {
                         Text(MailNeedsRules.shared.BUSINESS_CHIP)
-                            .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                            .font(MekaType.itemMeta).foregroundStyle(infoColor(.business))
                             .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
                             .background(palette.surface, in: Capsule())
                     }
@@ -442,11 +443,11 @@ struct MailNeedsRowView: View {
                 // 2026-12-06 A13: between the subject and Reply it was the open row's dead space).
                 // Slice 3: an answer turning his times down says so in its own line instead.
                 if row.asksToMeet, row.pickedLine == nil {
-                    Text(MeetingRequestRules.shared.ASKS).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    Text(MeetingRequestRules.shared.ASKS).font(MekaType.itemMeta).foregroundStyle(infoColor(.asksToMeet))
                 }
                 // Scheduling assistant, slice 2: the time they picked, then "Booked · …" (cross-fades in place).
                 if let picked = row.pickedLine {
-                    Text(picked).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    Text(picked).font(MekaType.itemMeta).foregroundStyle(infoColor(.picked))
                         .id(picked)
                         .transition(.opacity)
                 }
@@ -457,7 +458,7 @@ struct MailNeedsRowView: View {
                 if let wants = row.wants {
                     let needs = MailAutoDraftRules.shared.NEEDS_REPLY
                     Text(wants == needs ? wants : "\(needs) · \(wants)")
-                        .font(MekaType.itemMeta).foregroundStyle(palette.accent).lineLimit(2)
+                        .font(MekaType.itemMeta).foregroundStyle(infoColor(.wants)).lineLimit(2)
                 }
             }
             .accessibilityElement(children: head ? .ignore : .contain)
@@ -483,7 +484,7 @@ struct MailNeedsRowView: View {
             // Waiting for take them all, and one Undo brings them back.
             if let linkedLine = row.linkedLine {
                 Button { MekaHaptics.tick(); showLinked.toggle() } label: {
-                    Text(linkedLine).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    Text(linkedLine).font(MekaType.itemMeta).foregroundStyle(infoColor(.linked))
                 }
                 .buttonStyle(.plain)
                 .padding(.vertical, MekaSpace.xxs)
@@ -570,6 +571,15 @@ struct MailNeedsRowView: View {
 }
 
 extension MailNeedsRowView {
+    /// Week 9 A15 slice 2: the colour of an opened row's line to read (MailRowActionRules.infoInk); never gold.
+    fileprivate func infoColor(_ line: MailInfoLine) -> Color {
+        let ink = MailRowActionRules.shared.infoInk(line: line)
+        if ink == MailAnswerInk.gold { return palette.accent }
+        if ink == MailAnswerInk.strong { return palette.textPrimary }
+        if ink == MailAnswerInk.critical { return palette.critical }
+        return palette.textSecondary
+    }
+
     /// Slice 4b: under a thin row, the whole email opens from its own line (a full-height click), under the answers.
     fileprivate var readWholeLine: some View {
         Button { MekaHaptics.light(); reading = true } label: {

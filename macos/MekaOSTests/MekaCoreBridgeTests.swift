@@ -5980,6 +5980,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MailRowActionRules.shared.ANSWER_IS_GOLD)
         XCTAssertTrue(MailRowActionRules.shared.MORE_IS_QUIET)
         XCTAssertTrue(MailRowActionRules.shared.READ_WHOLE_IS_QUIET)
+        // Week 9 A15 slice 2: the opened row's lines to read are never gold; the caution strong, the rest quiet.
+        XCTAssertFalse(MailRowActionRules.shared.INFO_IS_GOLD)
+        XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .caution), MailAnswerInk.strong)
+        XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .asksToMeet), MailAnswerInk.quiet)
+        XCTAssertEqual(MailRowActionRules.shared.infoInk(line: .note), MailAnswerInk.quiet)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

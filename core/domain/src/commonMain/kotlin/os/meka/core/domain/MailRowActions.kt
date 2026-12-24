@@ -204,9 +204,41 @@ object MailRowActionRules {
     fun goldOnOpenRow(shown: List<MailRowAction>, more: Boolean, readLine: Boolean): Int =
         shown.count { ink(it) == MailAnswerInk.GOLD } + (if (more && !MORE_IS_QUIET) 1 else 0) + (if (readLine && !READ_WHOLE_IS_QUIET) 1 else 0)
 
+    /**
+     * Found and fixing, week 9, A15 slice 2 (g01 2, g02 2): the opened row's info lines wore the accent too: the note
+     * (a link he emailed himself), a real company's "log in yourself", the Business chip, "Asks to meet", the time they
+     * picked, "Needs a reply · …" and "+ 2 linked". They are things to read, not taps, so none is gold: the caution in
+     * the strong ink (it still reads above the sender), the rest in the secondary grey. A scam's line stays critical.
+     */
+    const val INFO_IS_GOLD = false
+
+    /** How the opened row's [line] is inked: the caution strong, the rest quiet, never gold ([INFO_IS_GOLD]). */
+    fun infoInk(line: MailInfoLine): MailAnswerInk = when {
+        INFO_IS_GOLD -> MailAnswerInk.GOLD
+        line == MailInfoLine.CAUTION -> MailAnswerInk.STRONG
+        else -> MailAnswerInk.QUIET
+    }
+
+    /** The info lines [row] shows when opened ([head] true: the full row with its sender line and Business chip). */
+    fun infoLines(row: MailNeedsRow, head: Boolean): List<MailInfoLine> = buildList {
+        if (row.note != null) add(MailInfoLine.NOTE)
+        if (row.warning != null && !row.scam) add(MailInfoLine.CAUTION)
+        if (head && row.business) add(MailInfoLine.BUSINESS)
+        if (row.asksToMeet && row.pickedLine == null) add(MailInfoLine.ASKS_TO_MEET)
+        if (row.pickedLine != null) add(MailInfoLine.PICKED)
+        if (row.wants != null) add(MailInfoLine.WANTS)
+        if (row.linkedLine != null) add(MailInfoLine.LINKED)
+    }
+
+    /** How many of [row]'s info lines are gold when opened: none. */
+    fun goldInfoLines(row: MailNeedsRow, head: Boolean): Int = infoLines(row, head).count { infoInk(it) == MailAnswerInk.GOLD }
+
     fun moreSpoken(open: Boolean, row: MailNeedsRow): String =
         if (open) "Fewer answers for ${row.from}" else "More answers for ${row.from}: waiting for, snooze, unsubscribe, always tidy, block"
 }
 
 /** The ink of an answer under an opened mail row ([MailRowActionRules.ink]). */
-enum class MailAnswerInk { GOLD, STRONG, CRITICAL }
+enum class MailAnswerInk { GOLD, STRONG, CRITICAL, QUIET }
+
+/** An opened mail row's lines to read ([MailRowActionRules.infoLines]); none is gold. */
+enum class MailInfoLine { NOTE, CAUTION, BUSINESS, ASKS_TO_MEET, PICKED, WANTS, LINKED }

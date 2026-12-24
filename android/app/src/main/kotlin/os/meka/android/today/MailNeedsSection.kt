@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import os.meka.android.ask.litGold
+import os.meka.core.domain.MailAnswerInk
+import os.meka.core.domain.MailInfoLine
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
@@ -373,7 +375,8 @@ internal fun MailNeedsRowView(
                 .then(if (head) Modifier.semantics(mergeDescendants = true) { contentDescription = if (onRead != null) "${row.spoken}. ${MailReaderRules.READ_WHOLE}" else row.spoken } else Modifier),
         ) {
             // Junk fix slice 3: a link he emailed himself, above the sender.
-            row.note?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.testTag("mail-note-${row.id}")) }
+            // Week 9 A15 slice 2: the opened row's lines to read are never gold (MailRowActionRules.infoInk).
+            row.note?.let { Text(needsShown(it), style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.NOTE), modifier = Modifier.mailInfoMark(MailInfoLine.NOTE).testTag("mail-note-${row.id}")) }
             // Account-security mail: who it's really from and what to do, above the sender.
             row.security?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.testTag("mail-security-${row.id}")) }
             // A possible scam (critical) or a real company's "log in yourself" (brass), above the sender.
@@ -386,8 +389,8 @@ internal fun MailNeedsRowView(
             AnimatedVisibility(warningLine != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
                 lastWarning.value?.let {
                     // Walk-through 2026-12-06 A3: under its thin row (flagged "Possible scam" in its own box) only why.
-                    Text(needsShown(if (!head && warningScam.value) os.meka.core.domain.MailScamListRules.whyLine(it) else it), style = MekaType.itemMeta, color = if (warningScam.value) Meka.colors.critical else Meka.colors.accent,
-                        modifier = Modifier.testTag("mail-warning-${row.id}"))
+                    Text(needsShown(if (!head && warningScam.value) os.meka.core.domain.MailScamListRules.whyLine(it) else it), style = MekaType.itemMeta, color = if (warningScam.value) Meka.colors.critical else mailInfoColor(MailInfoLine.CAUTION),
+                        modifier = (if (warningScam.value) Modifier else Modifier.mailInfoMark(MailInfoLine.CAUTION)).testTag("mail-warning-${row.id}"))
                 }
             }
             if (head) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -395,8 +398,8 @@ internal fun MailNeedsRowView(
                     modifier = Modifier.weight(1f, fill = false))
                 if (row.business) {
                     Text(
-                        MailNeedsRules.BUSINESS_CHIP, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
+                        MailNeedsRules.BUSINESS_CHIP, style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.BUSINESS),
+                        modifier = Modifier.mailInfoMark(MailInfoLine.BUSINESS).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
                             .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
                     )
                 }
@@ -414,21 +417,21 @@ internal fun MailNeedsRowView(
             // Slice 2b: under a thin row the whole email opens from its own line, now under the answers (walk-through
             // 2026-12-06 A13: between the subject and Reply its 48 dp line was the open row's dead space).
             // Slice 3: an answer turning his times down says so in its own line instead.
-            if (row.asksToMeet && row.pickedLine == null) Text(MeetingRequestRules.ASKS, style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.testTag("mail-asks-to-meet"))
+            if (row.asksToMeet && row.pickedLine == null) Text(MeetingRequestRules.ASKS, style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.ASKS_TO_MEET), modifier = Modifier.mailInfoMark(MailInfoLine.ASKS_TO_MEET).testTag("mail-asks-to-meet"))
             // Scheduling assistant, slice 2: the time they picked, then "Booked · …" (cross-fades in place).
             AnimatedContent(
                 row.pickedLine, label = "mail-picked",
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() },
             ) { picked ->
-                if (picked != null) Text(needsShown(picked), style = MekaType.itemMeta, color = Meka.colors.accent, modifier = Modifier.testTag("mail-picked"))
+                if (picked != null) Text(needsShown(picked), style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.PICKED), modifier = Modifier.mailInfoMark(MailInfoLine.PICKED).testTag("mail-picked"))
             }
             row.notice?.let { Text(needsShown(it), style = MekaType.itemMeta, color = Meka.colors.critical, modifier = Modifier.testTag("mail-reply-notice")) }
             // Drafted replies: what they want, in their words.
             row.wants?.let { w ->
                 Text(
                     if (w == MailAutoDraftRules.NEEDS_REPLY) w else "${MailAutoDraftRules.NEEDS_REPLY} · $w",
-                    style = MekaType.itemMeta, color = Meka.colors.accent, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("mail-wants-${row.id}"),
+                    style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.WANTS), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.mailInfoMark(MailInfoLine.WANTS).testTag("mail-wants-${row.id}"),
                 )
             }
         }
@@ -469,12 +472,13 @@ internal fun MailNeedsRowView(
         // motion: cross-fade). Done, Snooze, Task and Waiting for take them all; one Undo brings them back.
         row.linkedLine?.let { line ->
             Text(
-                line, style = MekaType.itemMeta, color = Meka.colors.accent,
+                line, style = MekaType.itemMeta, color = mailInfoColor(MailInfoLine.LINKED),
                 // Walk-through 2026-11-15 A20: a whole 48 dp row (it was the words plus 4 dp, about 28 dp). Only an email
                 // with linked ones under it has this line, so no other row moves.
                 modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); showLinked = !showLinked }
                     .minTouch().padding(vertical = MekaSpace.xxs).testTag("mail-linked-${row.id}")
-                    .semantics { contentDescription = if (showLinked) "$line. Hide them" else "$line. Show them" },
+                    .semantics { contentDescription = if (showLinked) "$line. Hide them" else "$line. Show them" }
+                    .mailInfoMark(MailInfoLine.LINKED),
             )
         }
         AnimatedVisibility(showLinked && row.linked.isNotEmpty(), enter = unfold(), exit = fold()) {
@@ -1054,3 +1058,16 @@ private fun MailFindRowView(
         }
     }
 }
+
+/** Week 9 A15 slice 2: the colour of an opened mail row's line to read ([MailRowActionRules.infoInk]); never gold. */
+@Composable
+internal fun mailInfoColor(line: MailInfoLine): androidx.compose.ui.graphics.Color = when (MailRowActionRules.infoInk(line)) {
+    MailAnswerInk.GOLD -> Meka.colors.accent
+    MailAnswerInk.STRONG -> Meka.colors.textPrimary
+    MailAnswerInk.CRITICAL -> Meka.colors.critical
+    MailAnswerInk.QUIET -> Meka.colors.textSecondary
+}
+
+/** Week 9 A15 slice 2: marks an opened row's line to read for the screen tests' gold count (LitGold). */
+internal fun Modifier.mailInfoMark(line: MailInfoLine): Modifier =
+    semantics { litGold = MailRowActionRules.infoInk(line) == MailAnswerInk.GOLD }

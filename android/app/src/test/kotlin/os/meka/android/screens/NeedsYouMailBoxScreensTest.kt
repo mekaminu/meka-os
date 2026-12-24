@@ -288,6 +288,56 @@ class NeedsYouMailBoxScreensTest {
         if (!onScreen(last)) fail("$name: the page line didn't move on to $last")
     }
 
+    /**
+     * Found and fixing, week 9, A15 slice 2 (g01 2, g02 2): an opened row's lines to read (the note, a real company's
+     * "log in yourself", the Business chip, "Asks to meet", the picked time, "Needs a reply · …", "+ 2 linked") are
+     * never gold: each is marked and none is lit, under a thin row and on the full row.
+     */
+    private fun infoLinesInInk(theme: ThemeChoice, name: String) {
+        ThemeChoice.save(ApplicationProvider.getApplicationContext<ShotApplication>(), theme)
+        compose.mainClock.autoAdvance = false
+        val base = every[0]
+        val thin = base.copy(
+            id = "info-thin", note = "example.com/a-link", warning = "Log in to your account yourself, not from the email",
+            asksToMeet = true, wants = "Asks if you can come on Saturday", linkedLine = "+ 2 linked · same thread",
+        )
+        val full = base.copy(id = "info-full", business = true, pickedLine = "Sam picked Tue 13:00–14:00 · one of the times you offered")
+        compose.setContent {
+            MekaTheme {
+                Column(
+                    Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen").verticalScroll(rememberScrollState())
+                        .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
+                ) {
+                    listOf(thin to false, full to true).forEach { (row, head) ->
+                        MailNeedsRowView(
+                            row, onDone = {}, onTask = {}, onWaiting = {}, onSnooze = {},
+                            onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = head,
+                        )
+                    }
+                }
+            }
+        }
+        turns()
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-row-info-$name"))
+        fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
+        val lit = marked(true)
+        if (lit.isNotEmpty()) fail("$name: ${lit.size} gold things on the opened rows")
+        // Note, caution, Asks to meet, Needs a reply, + 2 linked; Business and the picked time; plus each row's answers.
+        val want = os.meka.core.domain.MailRowActionRules.infoLines(thin, false).size + os.meka.core.domain.MailRowActionRules.infoLines(full, true).size
+        assertEquals(7, want, "$name: the rows don't carry every line to read")
+        val lines = listOf("mail-note-info-thin", "mail-warning-info-thin", "mail-asks-to-meet", "mail-wants-info-thin", "mail-linked-info-thin", "mail-picked")
+        lines.forEach { tag ->
+            if (compose.onAllNodes(hasTestTag(tag) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                fail("$name: $tag isn't marked for the gold check")
+        }
+        if (compose.onAllNodes(hasText(os.meka.core.domain.MailNeedsRules.BUSINESS_CHIP) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the Business chip isn't marked for the gold check")
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoLinesDark() = infoLinesInInk(ThemeChoice.DARK, "cover-dark")
+    @Test @Config(qualifiers = ScreenShots.COVER) fun infoLinesLight() = infoLinesInInk(ThemeChoice.LIGHT, "cover-light")
+
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverDark() = shoot("cover-dark")
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverLight() = shoot("cover-light", ThemeChoice.LIGHT)
 

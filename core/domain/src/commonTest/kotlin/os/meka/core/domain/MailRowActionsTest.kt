@@ -118,4 +118,31 @@ class MailRowActionsTest {
         // Every answer the scam row offers too (Not a scam, Done, Reply, Snooze, Unsubscribe) is ink or critical.
         MailRowAction.entries.forEach { assertTrue(MailRowActionRules.ink(it) != MailAnswerInk.GOLD, "$it") }
     }
+
+    /** Found and fixing, week 9, A15 slice 2 (g01 2, g02 2): an opened row's note, caution, chip and meeting lines are never gold. */
+    @Test
+    fun anOpenedRowsInfoLinesAreNeverGold() {
+        val base = row(item(unsub = true))
+        val full = base.copy(
+            note = "example.com/link", warning = "Log in yourself, not from the email", business = true, asksToMeet = true,
+            wants = "Asks if you can come on Saturday", linkedLine = "+ 2 linked · same thread",
+        )
+        assertEquals(
+            listOf(MailInfoLine.NOTE, MailInfoLine.CAUTION, MailInfoLine.BUSINESS, MailInfoLine.ASKS_TO_MEET, MailInfoLine.WANTS, MailInfoLine.LINKED),
+            MailRowActionRules.infoLines(full, head = true),
+        )
+        // Under a thin row the Business chip isn't drawn; a picked time takes "Asks to meet"'s place.
+        val picked = full.copy(pickedLine = "Sam picked Tue 13:00–14:00")
+        assertFalse(MailInfoLine.BUSINESS in MailRowActionRules.infoLines(picked, head = false))
+        assertTrue(MailInfoLine.PICKED in MailRowActionRules.infoLines(picked, head = false))
+        assertFalse(MailInfoLine.ASKS_TO_MEET in MailRowActionRules.infoLines(picked, head = false))
+        // A scam's line is critical, drawn by its own rule, so it isn't one of these.
+        assertFalse(MailInfoLine.CAUTION in MailRowActionRules.infoLines(full.copy(scam = true), head = true))
+        assertEquals(0, MailRowActionRules.goldInfoLines(full, head = true))
+        assertEquals(0, MailRowActionRules.goldInfoLines(picked, head = false))
+        assertEquals(MailAnswerInk.STRONG, MailRowActionRules.infoInk(MailInfoLine.CAUTION))
+        MailInfoLine.entries.filter { it != MailInfoLine.CAUTION }.forEach { assertEquals(MailAnswerInk.QUIET, MailRowActionRules.infoInk(it), "$it") }
+        assertFalse(MailRowActionRules.INFO_IS_GOLD)
+        assertTrue(MailRowActionRules.infoLines(base, head = false).isEmpty())
+    }
 }
