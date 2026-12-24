@@ -100,10 +100,9 @@ class DailyLinesTest {
     }
 
     @Test
-    fun exampleChipsOnlyWithTheOneLineHint() {
-        assertEquals(listOf("What's tomorrow?", "Add milk to shopping"), AskFieldRules.examples(canAsk = true, used = true))
-        assertTrue(AskFieldRules.examples(canAsk = true, used = false).isEmpty())
-        assertTrue(AskFieldRules.examples(canAsk = false, used = true).isEmpty())
+    fun exampleChipsWheneverAskingWorks() {
+        assertEquals(listOf("What's tomorrow?", "Add milk to shopping"), AskFieldRules.examples(canAsk = true))
+        assertTrue(AskFieldRules.examples(canAsk = false).isEmpty())
         assertFalse(AskFieldRules.EXAMPLES.any { it.isBlank() })
     }
 }

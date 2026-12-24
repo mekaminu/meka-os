@@ -82,13 +82,20 @@ class AskFieldTest {
     fun theFieldSaysWhatItDoes() {
         assertEquals("Ask or search…", AskFieldRules.placeholder(true))
         assertEquals("Search everything…", AskFieldRules.placeholder(false))
-        assertTrue(AskFieldRules.idleLine(true).contains("Return asks Navilife"))
-        assertTrue(AskFieldRules.idleLine(true, mac = true).endsWith("click."))
-        assertTrue(AskFieldRules.idleLine(false, mac = true).contains("this Mac"))
-        // After the first ask, one line instead of the paragraph.
-        assertEquals(AskFieldRules.idleLine(true, false), AskFieldRules.idleLine(true, mac = false, used = false))
-        assertEquals("Type to search · Return asks Navilife", AskFieldRules.idleLine(true, mac = false, used = true))
-        assertEquals("Searched on this Mac; nothing leaves it.", AskFieldRules.idleLine(false, mac = true, used = true))
+        // Week 9, A12 (g16 13): one line from the first visit, on both apps; the paragraph is the title's ⓘ.
+        assertEquals("Type to search · Return asks Navilife", AskFieldRules.idleLine(true, mac = false))
+        assertEquals("Type to search · Return asks Navilife", AskFieldRules.idleLine(true, mac = true))
+        assertEquals("Type to search · nothing leaves this Mac", AskFieldRules.idleLine(false, mac = true))
+        assertEquals("Type to search · nothing leaves this phone", AskFieldRules.idleLine(false, mac = false))
+    }
+
+    @Test
+    fun asksHelpIsAShortIBehindTheTitleNotAParagraphUnderTheField() {
+        val words = LifePageRules.words(AskFieldRules.INFO)
+        assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ has $words words")
+        assertTrue("Return asks Navilife" in AskFieldRules.INFO)
+        assertTrue("Nothing is done until you say yes." in AskFieldRules.INFO)
+        assertFalse("tap" in AskFieldRules.INFO.lowercase() || "click" in AskFieldRules.INFO.lowercase(), "the same words on both apps")
     }
 
     @Test

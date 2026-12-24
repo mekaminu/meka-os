@@ -158,14 +158,10 @@ fun AskMekaSection(
     }
     val reduced = Meka.reducedMotion
     val context = LocalContext.current
-    // After the first ask on this phone the paragraph under the field becomes a one-line hint (Fold review 17:56, item 2).
-    var usedAsk by remember { mutableStateOf(AskUse.used(context)) }
-    fun markUsed() { if (!usedAsk) { usedAsk = true; AskUse.mark(context) } }
     val talk = remember {
         TalkController(
             context, core, scope,
             onAnswer = { q, out ->
-                markUsed()
                 asked = q
                 done = emptySet()
                 autoUndone = emptySet()
@@ -290,7 +286,6 @@ fun AskMekaSection(
         keyboard?.hide()
         haptics.light()
         shown = AskShown.Thinking(q)
-        markUsed()
         asked = q
         done = emptySet()
         autoUndone = emptySet()
@@ -496,11 +491,12 @@ fun AskMekaSection(
                         }
                     }
                     Text(
-                        AskFieldRules.idleLine(canAsk, mac = false, used = usedAsk),
+                        AskFieldRules.idleLine(canAsk, mac = false),
                         style = MekaType.caption, color = Meka.colors.textTertiary,
                     )
-                    // Ask polish, item 5: two things to ask beside the one-line hint; a tap asks it.
-                    val examples = AskFieldRules.examples(canAsk, usedAsk)
+                    // Ask polish, item 5: two things to ask beside the one-line hint; a tap asks it (week 9, A12: from the
+                    // first visit, the hint's old paragraph now being Ask's ⓘ).
+                    val examples = AskFieldRules.examples(canAsk)
                     if (examples.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         examples.forEach { q -> ExampleChip(q) { text = q; ask() } }
                     }
@@ -804,17 +800,6 @@ private fun AskCardRow(card: AskCard, modifier: Modifier, onTap: () -> Unit) {
                 .clickable(role = Role.Button, onClick = onTap)
                 .semantics { contentDescription = "${card.button}: ${card.line}" }
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
-    }
-}
-
-/** Whether Meka has asked MEKA anything on this phone yet (the field's long first-use paragraph goes after that). */
-internal object AskUse {
-    private const val PREFS = "meka.ask"
-    private const val KEY = "used"
-    fun used(context: android.content.Context): Boolean =
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY, false)
-    fun mark(context: android.content.Context) {
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(KEY, true).apply()
     }
 }
 

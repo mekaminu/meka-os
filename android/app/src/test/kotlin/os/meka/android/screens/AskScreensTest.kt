@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -536,6 +537,22 @@ class AskScreensTest {
         until { shows(hasContentDescription("${firstTile.label}, ", substring = true)) }
         if (!shows(hasContentDescription("${firstTile.label}, ", substring = true))) fail("$name: Life didn't come back")
         assertTouchTargets(name)
+    }
+
+    /** Found and fixing week 9, A12 (g16 13): one line under the field from the first visit; the help is the title's ⓘ. */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theFieldsHelpIsBehindTheTitlesI() {
+        handSetUp()
+        fun helpShown() = ScreenShots.texts(compose).any { "the search stays on this device" in it.replace('\u00A0', ' ') }
+        if (ScreenShots.texts(compose).any { "Type to find tasks" in it }) fail("the paragraph is still under the field")
+        if (helpShown()) fail("the help is open before its ⓘ is tapped")
+        ScreenShots.assertShows(compose, "ask-help", os.meka.core.domain.AskFieldRules.HINT_ASK)
+        compose.onNodeWithContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL).performClick()
+        turns(1_000)
+        if (!helpShown()) fail("the ⓘ doesn't unfold Ask's help")
+        compose.onNodeWithContentDescription(os.meka.core.domain.LifePageRules.INFO_LABEL).performClick()
+        turns(1_000)
+        if (helpShown()) fail("a second tap on the ⓘ should fold the help away")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun askTilesByHand() = handTiles()

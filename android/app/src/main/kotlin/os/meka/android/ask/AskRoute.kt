@@ -122,6 +122,9 @@ fun AskRoute(
     var appearanceOpen by rememberSaveable { mutableStateOf(false) }
     var pane by rememberSaveable { mutableStateOf<MoreItem?>(null) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    // Week 9, A12: the title's ⓘ (Ask's help, once the paragraph under the field), closed until asked.
+    var askInfoOpen by rememberSaveable { mutableStateOf(false) }
+    val askHaptics = rememberMekaHaptics()
     // What Ask's field hands Search everything: the query typed and a task to open over the results.
     var searchSeed by rememberSaveable { mutableStateOf("") }
     var searchTask by rememberSaveable { mutableStateOf<String?>(null) }
@@ -329,8 +332,14 @@ fun AskRoute(
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
             item(key = "title") {
-                Text("Ask", style = MekaType.greeting, color = Meka.colors.textPrimary,
-                    modifier = Modifier.padding(bottom = MekaSpace.m).appear(rememberAppearance(0)))
+                // Found and fixing week 9, A12 (g16 13): the paragraph under the field is the title's ⓘ now.
+                Column(Modifier.padding(bottom = MekaSpace.m)) {
+                    LifePageHeader(
+                        "Ask", os.meka.core.domain.AskFieldRules.INFO, askInfoOpen,
+                        titleModifier = Modifier.appear(rememberAppearance(0)),
+                        onInfo = { askHaptics.tick(); askInfoOpen = !askInfoOpen }, onAdd = null,
+                    )
+                }
             }
             item(key = "field") {
                 // Ask MEKA (V1 AI layer, slice 3b): one field asks in your own words (Return) and searches as you type

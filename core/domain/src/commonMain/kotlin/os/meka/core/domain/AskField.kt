@@ -47,27 +47,28 @@ object AskFieldRules {
     fun fieldLabel(canAsk: Boolean): String = if (canAsk) "Ask Navilife or search" else "Search everything"
 
     /**
-     * The line under the field before anything is typed. Once Meka has asked MEKA something on this device ([used]),
-     * the long paragraph gives way to a one-line hint (Fold review 2026-10-12 17:56, item 2).
+     * The one line under the field before anything is typed. It was a three-line paragraph until Meka's first ask on
+     * each device (Fold review 2026-10-12 17:56, item 2); found and fixing week 9 (A12, g16 13) made it one line from the
+     * start, with the paragraph's words behind the ⓘ by Ask's title ([INFO]).
      */
-    fun idleLine(canAsk: Boolean, mac: Boolean, used: Boolean): String = when {
-        !used -> idleLine(canAsk, mac)
-        canAsk -> HINT_ASK
-        else -> "Searched on this ${if (mac) "Mac" else "phone"}; nothing leaves it."
-    }
+    fun idleLine(canAsk: Boolean, mac: Boolean): String =
+        if (canAsk) HINT_ASK else "Type to search · nothing leaves this ${if (mac) "Mac" else "phone"}"
 
     const val HINT_ASK = "Type to search · Return asks Navilife"
+
+    /**
+     * Ask's help, behind the ⓘ by its title (week 9, A12, g16 13: it was the paragraph under the field). At most
+     * [LifePageRules.INFO_MAX_WORDS] words; the same words on the Fold and the Mac (nothing says tap or click).
+     */
+    const val INFO = "Type to find tasks, events, lists, goals and habits; the search stays on this device. " +
+        "Return asks Navilife about your day, or to add, move or tick off a task, add to shopping, start a fast or set a timer. " +
+        "Nothing is done until you say yes."
 
     /** Two things to ask, as chips under the one-line hint (Ask polish, item 5); a tap asks it. */
     val EXAMPLES: List<String> = listOf("What's tomorrow?", "Add milk to shopping")
 
-    /** The example chips: only with the one-line hint (asked before, and asking works), never while searching. */
-    fun examples(canAsk: Boolean, used: Boolean): List<String> = if (canAsk && used) EXAMPLES else emptyList()
-
-    /** The first-use line under the field before anything is typed. */
-    fun idleLine(canAsk: Boolean, mac: Boolean = false): String =
-        if (canAsk) "Type to find tasks, events and lists; Return asks Navilife about your day, or to add, move or tick off a task, add to shopping, start a fast or set a timer. Nothing happens until you ${if (mac) "click" else "tap"}."
-        else "Type to find tasks, events, lists, goals and habits. Searched on this ${if (mac) "Mac" else "phone"}; nothing leaves it."
+    /** The example chips: whenever asking works (from the first visit, now the hint is one line), never while searching. */
+    fun examples(canAsk: Boolean): List<String> = if (canAsk) EXAMPLES else emptyList()
 
     /**
      * True when the conversation under the field has nothing to show: no question asked or being answered ([idle]) and

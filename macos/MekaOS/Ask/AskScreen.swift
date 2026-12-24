@@ -20,6 +20,8 @@ struct AskScreen: View {
     /// Settings' open boxes on this Mac, as the core stores them; nil until he first folds or unfolds one.
     @AppStorage(AskHub.boxesKey) private var boxesRaw: String?
     @State private var lifePageAsked = 0
+    /// Week 9, A12: the title's ⓘ (Ask's help, once the paragraph under the field), closed until asked.
+    @State private var infoOpen = false
     /// "To set up" open or closed on this Mac (Ask polish, slice 1); empty until he first clicks it.
     @AppStorage(AskSetUp.key) private var setUpChoice = ""
 
@@ -28,11 +30,28 @@ struct AskScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text(ShellDestination.ask.label)
-                    .font(MekaType.greeting).tracking(MekaType.greetingTracking)
-                    .foregroundStyle(palette.textPrimary)
-                    .padding(.bottom, MekaSpace.m)
-                    .staggeredAppear(0)
+                // Found and fixing week 9, A12 (g16 13): the paragraph under the field is the title's ⓘ now.
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                    HStack(spacing: MekaSpace.xs) {
+                        Text(ShellDestination.ask.label)
+                            .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                            .foregroundStyle(palette.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Button {
+                            withAnimation(MekaMotion.expand(reduced: reduceMotion)) { infoOpen.toggle() }
+                        } label: {
+                            Text("i").font(MekaType.caption).foregroundStyle(palette.accent)
+                                .frame(width: MekaSpace.l, height: MekaSpace.l)
+                                .overlay(Circle().stroke(palette.accent, lineWidth: 1))
+                        }
+                        .buttonStyle(MekaPressStyle())
+                        .accessibilityLabel(LifePageRules.shared.INFO_LABEL)
+                        .accessibilityValue(infoOpen ? "Shown" : "Hidden")
+                    }
+                    if infoOpen { LifePageInfo(info: AskFieldRules.shared.INFO, palette: palette) }
+                }
+                .padding(.bottom, MekaSpace.m)
+                .staggeredAppear(0)
                 // Ask MEKA (V1 AI layer, slice 3b): the field asks in your own words; Search sits beside it.
                 AskMekaSection(palette: palette, openHelp: openHelp)
                     .staggeredAppear(1)

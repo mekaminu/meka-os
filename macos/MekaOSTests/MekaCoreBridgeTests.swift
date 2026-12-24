@@ -2208,7 +2208,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(m?.rows.first?.line, "Task · Planned today 14:00")
         XCTAssertEqual(m?.seeAll, "See all 3 matches")
         XCTAssertNil(rules.matches(view: view, typed: "dentist", canAsk: true))
-        XCTAssertTrue(rules.idleLine(canAsk: true, mac: true).hasSuffix("click."))
+        XCTAssertEqual(rules.idleLine(canAsk: false, mac: true), "Type to search · nothing leaves this Mac")
+        XCTAssertTrue(rules.INFO.contains("Return asks Navilife"))
     }
 
     /// Places item 1: each weekday's own hours (Thursday's short day) reach Swift.

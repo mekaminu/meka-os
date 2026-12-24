@@ -35,8 +35,6 @@ struct AskMekaSection: View {
     @State private var matches: AskMatches?
     @FocusState private var focused: Bool
     @State private var talk = TalkController()
-    /// After the first ask on this Mac the paragraph under the field becomes a one-line hint (Fold review 17:56, item 2).
-    @AppStorage("meka.ask.used") private var usedAsk = false
 
     private var canAsk: Bool { model.aiStatus?.canAsk ?? true }
 
@@ -309,11 +307,11 @@ struct AskMekaSection: View {
                     .padding(.vertical, MekaSpace.m)
                     .transition(.opacity)
                 }
-                Text(AskFieldRules.shared.idleLine(canAsk: canAsk, mac: true, used: usedAsk))
+                Text(AskFieldRules.shared.idleLine(canAsk: canAsk, mac: true))
                     .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     .padding(.leading, MekaSpace.xxs)
                 // Ask polish, item 5: two things to ask beside the one-line hint; a click asks it.
-                let examples = AskFieldRules.shared.examples(canAsk: canAsk, used: usedAsk)
+                let examples = AskFieldRules.shared.examples(canAsk: canAsk)
                 if !examples.isEmpty {
                     HStack(spacing: MekaSpace.xs) {
                         ForEach(examples, id: \.self) { q in
@@ -342,7 +340,6 @@ struct AskMekaSection: View {
         guard let q = again ?? AskRules.shared.question(text: text), thinking == nil else { return }
         MekaHaptics.light()
         asked = q
-        if !usedAsk { usedAsk = true }
         withAnimation(MekaMotion.appear(reduced: reduceMotion)) { thinking = q }
         Task {
             let r = await model.askMeka(q, beyondHelp: beyondHelp ?? (again != nil))
@@ -367,7 +364,6 @@ struct AskMekaSection: View {
             case .unavailable(let u): AskReplyView(lines: [], cards: [], unavailable: u.line)
             }
             asked = q
-            if !usedAsk { usedAsk = true }
             withAnimation(MekaMotion.appear(reduced: reduceMotion)) {
                 question = q
                 reply = r
