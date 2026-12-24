@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -237,6 +238,9 @@ class NeedsYouMailBoxScreensTest {
         val row = compose.onNodeWithTag("$NEEDS_YOU_MAIL_ROW_TAG-m0", useUnmergedTree = true).fetchSemanticsNode()
         if (row.size.height < (52 * row.layoutInfo.density.density).toInt()) fail("$name: a mail row is under a 52 dp tap")
 
+        // Walk-through 2026-12-20 A14 (g01 10): Not today is a pill beside Start, not bare words.
+        if (compose.onAllNodes(hasText(MailMomentRules.NOT_TODAY) and hasTestTag(os.meka.android.today.TEXT_ACTION_PILL_TAG)).fetchSemanticsNodes().isEmpty())
+            fail("$name: Not today is bare words, not a pill")
         compose.onAllNodes(hasText(NeedsYouGroupRules.MAIL_START))[0].performSemanticsAction(SemanticsActions.OnClick)
         compose.onAllNodes(hasText(MailMomentRules.NOT_TODAY))[0].performSemanticsAction(SemanticsActions.OnClick)
         turns()

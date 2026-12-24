@@ -123,15 +123,25 @@ struct NeedsYouGroupLeadView: View {
             DotListText(text: line, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
                 .foregroundStyle(palette.textSecondary).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             if let second {
-                Button {
-                    MekaHaptics.light()
-                    onSecond()
-                } label: {
-                    Text(second).font(MekaType.captionStrong).foregroundStyle(palette.textSecondary)
-                        .padding(.horizontal, MekaSpace.xs).frame(minHeight: 28)
-                        .contentShape(Capsule())
+                if TextActionShape.shared.isPill(label: second) {
+                    // Walk-through 2026-12-20 A14 (g01 10): Not today is a slim pill on the page's fill (the strip is
+                    // the raised one), in the secondary grey, so it reads as a button and not a caption beside Start.
+                    MekaSlimPill(label: second, ink: palette.textSecondary, fill: palette.surface, font: MekaType.caption) {
+                        MekaHaptics.light()
+                        onSecond()
+                    }
+                    .accessibilityIdentifier("text-action-pill")
+                } else {
+                    Button {
+                        MekaHaptics.light()
+                        onSecond()
+                    } label: {
+                        Text(second).font(MekaType.captionStrong).foregroundStyle(palette.textSecondary)
+                            .padding(.horizontal, MekaSpace.xs).frame(minHeight: 28)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(MekaPressStyle())
                 }
-                .buttonStyle(MekaPressStyle())
             }
             Button {
                 MekaHaptics.light()

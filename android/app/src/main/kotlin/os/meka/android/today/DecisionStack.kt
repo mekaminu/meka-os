@@ -259,16 +259,24 @@ private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: 
     val haptics = rememberMekaHaptics()
     var choosing by rememberSaveable(card.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Text(
-            // Walk-through 2026-12-06 A15: "To a day…" in the strong ink; the stack's lead is its Done →.
-            BoardFeedRules.TO_DAY, style = MekaType.itemMeta,
-            color = if (os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
-            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                .semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD }
-                .clickable(role = Role.Button) { haptics.tick(); choosing = !choosing }
-                .padding(horizontal = MekaSpace.xs).wrapContentHeight(Alignment.CenterVertically)
-                .semantics { contentDescription = BoardFeedRules.needsSpoken(card.title) },
-        )
+        // Walk-through 2026-12-06 A15: "To a day…" in the strong ink; the stack's lead is its Done →.
+        // Walk-through 2026-12-20 A14 (g01 10): a small pill, not bare words, so it reads as a button.
+        val toDayInk = if (os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+        if (os.meka.core.domain.TextActionShape.TO_DAY_IS_PILL) {
+            os.meka.android.designsystem.SmallPill(
+                BoardFeedRules.TO_DAY, toDayInk, spoken = BoardFeedRules.needsSpoken(card.title),
+                modifier = Modifier.testTag(TEXT_ACTION_PILL_TAG).semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD },
+            ) { haptics.tick(); choosing = !choosing }
+        } else {
+            Text(
+                BoardFeedRules.TO_DAY, style = MekaType.itemMeta, color = toDayInk,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    .semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD }
+                    .clickable(role = Role.Button) { haptics.tick(); choosing = !choosing }
+                    .padding(horizontal = MekaSpace.xs).wrapContentHeight(Alignment.CenterVertically)
+                    .semantics { contentDescription = BoardFeedRules.needsSpoken(card.title) },
+            )
+        }
         AnimatedVisibility(choosing, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Text(BoardFeedRules.PICK, style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.padding(horizontal = MekaSpace.xs))

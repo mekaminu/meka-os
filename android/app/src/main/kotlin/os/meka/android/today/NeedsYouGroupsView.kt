@@ -205,6 +205,9 @@ private fun GroupIcon(group: NeedsYouGroup, ink: Color) {
     }
 }
 
+/** A quiet answer drawn as a small pill instead of bare words (walk-through 2026-12-20 A14: To a day…, Not today). */
+internal const val TEXT_ACTION_PILL_TAG = "text-action-pill"
+
 /** How far the lead's gold pill keeps from the strip's right edge (week 7 A13). */
 internal val NEEDS_YOU_LEAD_END = MekaSpace.m
 
@@ -232,11 +235,20 @@ internal fun NeedsYouGroupLead(
         os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textSecondary, glue = ::needsShown,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag(NEEDS_YOU_GROUP_LEAD_LINE_TAG))
         if (second != null) {
-            Box(
-                Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { haptics.tick(); onSecond() }
-                    .minTouch().padding(horizontal = MekaSpace.xs),
-                contentAlignment = Alignment.Center,
-            ) { Text(second, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1) }
+            if (os.meka.core.domain.TextActionShape.isPill(second)) {
+                // Walk-through 2026-12-20 A14 (g01 10): Not today is a compact pill on the page's fill (the strip is the
+                // raised one), in the secondary grey, so it reads as a button and not a caption beside Start.
+                os.meka.android.designsystem.SmallPill(
+                    second, Meka.colors.textSecondary, spoken = second, compact = true, fill = Meka.colors.surface,
+                    modifier = Modifier.testTag(TEXT_ACTION_PILL_TAG),
+                ) { haptics.tick(); onSecond() }
+            } else {
+                Box(
+                    Modifier.clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { haptics.tick(); onSecond() }
+                        .minTouch().padding(horizontal = MekaSpace.xs),
+                    contentAlignment = Alignment.Center,
+                ) { Text(second, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1) }
+            }
         }
         // The mockup's 32 dp gold pill, inside a whole 48 dp tap (slice 2a: Go through failed the touch check at 32).
         Box(

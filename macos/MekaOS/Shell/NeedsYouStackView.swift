@@ -75,14 +75,18 @@ struct NeedsYouStackView: View {
                 // tomorrow; a click puts the task on that day of the Board (its due date kept) and the card leaves.
                 if BoardFeedRules.shared.canSendToDay(card: top), let taskId = top.taskId {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Button(BoardFeedRules.shared.TO_DAY) {
+                        // A15: "To a day…" in the strong ink; the stack's lead is its Done →.
+                        // Walk-through 2026-12-20 A14 (g01 10): a slim pill, not bare words, so it reads as a button.
+                        MekaSlimPill(
+                            label: BoardFeedRules.shared.TO_DAY,
+                            ink: NeedsYouDecideGold.shared.TO_DAY_IS_GOLD ? palette.accent : palette.textPrimary,
+                            fill: TextActionShape.shared.TO_DAY_IS_PILL ? palette.surfaceRaised : Color.clear,
+                            spoken: BoardFeedRules.shared.needsSpoken(title: top.title)
+                        ) {
                             MekaHaptics.tick()
                             choosingDay = choosingDay == top.id ? nil : top.id
                         }
-                        // A15: "To a day…" in the strong ink; the stack's lead is its Done →.
-                        .buttonStyle(MekaPressStyle())
-                        .foregroundStyle(NeedsYouDecideGold.shared.TO_DAY_IS_GOLD ? palette.accent : palette.textPrimary).font(MekaType.itemMeta)
-                        .accessibilityLabel(BoardFeedRules.shared.needsSpoken(title: top.title))
+                        .accessibilityIdentifier("text-action-pill")
                         if choosingDay == top.id {
                             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                                 Text(BoardFeedRules.shared.PICK).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)

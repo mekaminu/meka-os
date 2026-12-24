@@ -5127,6 +5127,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(unknownToDay, MailNeedsRules.shared.UNKNOWN)
         XCTAssertEqual(core.boardFeedDays().first?.label, "Today")
         XCTAssertEqual(BoardFeedRules.shared.TO_DAY, "To a day…")
+        // Walk-through 2026-12-20 A14 (g01 10): To a day… and Not today are slim pills on the Mac too.
+        XCTAssertTrue(TextActionShape.shared.isPill(label: BoardFeedRules.shared.TO_DAY))
+        XCTAssertTrue(TextActionShape.shared.isPill(label: MailMomentRules.shared.NOT_TODAY))
+        XCTAssertFalse(TextActionShape.shared.PILL_IS_GOLD)
         // Item (5) part 2: To a day… on an unknown Discord post says so; the chip's words reach Swift.
         let unknownIdea = try await core.discordIdeaToDay(postId: "nothing", day: 0)
         XCTAssertEqual(unknownIdea, DiscordRules.shared.CANT_KEEP)

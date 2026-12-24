@@ -364,6 +364,9 @@ class NeedsYouScreensTest {
         assertTouchTargets(name) // the undo bar's Undo too
 
         val second = top(core)?.takeIf(BoardFeedRules::canSendToDay) ?: fail("$name: no task card to send to a day")
+        // Walk-through 2026-12-20 A14 (g01 10): To a day… is a pill under the card, not bare words.
+        if (compose.onAllNodes(hasContentDescription(BoardFeedRules.needsSpoken(second.title)) and hasTestTag(os.meka.android.today.TEXT_ACTION_PILL_TAG))
+                .fetchSemanticsNodes().isEmpty()) fail("$name: To a day… is bare words, not a pill")
         tap(name, BoardFeedRules.TO_DAY, hasContentDescription(BoardFeedRules.needsSpoken(second.title)))
         val day = core.needsYouFeedDays().firstOrNull() ?: fail("$name: no days to offer")
         val chip = hasContentDescription("${day.spoken}: ${second.title}")
