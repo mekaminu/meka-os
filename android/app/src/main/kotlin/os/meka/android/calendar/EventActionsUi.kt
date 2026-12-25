@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import android.content.Context
@@ -349,9 +350,12 @@ private fun EventActionsMenu(event: CalendarEvent, handlers: EventActionHandlers
 /**
  * The undo bar: rises from the bottom with the message and Undo; goes after 5 seconds or on Undo (light haptic).
  * Reduced motion: fades.
+ *
+ * [gold]: whether Undo is drawn gold, from the page's rule (week 9 A15, Tomorrow's `UNDO_IS_GOLD`), and marked for the
+ * screen tests' one-gold checks; null keeps the bar's own gold and leaves it unmarked (pages not yet checked).
  */
 @Composable
-fun EventUndoBar(undo: EventUndo, modifier: Modifier = Modifier, backdrop: Color? = Meka.colors.background) {
+fun EventUndoBar(undo: EventUndo, modifier: Modifier = Modifier, backdrop: Color? = Meka.colors.background, gold: Boolean? = null) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
     val scope = rememberCoroutineScope()
@@ -391,12 +395,13 @@ fun EventUndoBar(undo: EventUndo, modifier: Modifier = Modifier, backdrop: Color
             val action = shown.undo
             if (action != null) {
                 Text(
-                    "Undo", style = MekaType.itemMeta, color = Meka.colors.accent,
+                    "Undo", style = MekaType.itemMeta, color = if (gold == false) Meka.colors.textPrimary else Meka.colors.accent,
                     modifier = Modifier.clickable(role = Role.Button) {
                         haptics.light()
                         undo.clear()
                         scope.launch { runCatching { action() } }
-                    }.minTouch().padding(start = MekaSpace.m),
+                    }.then(if (gold != null) Modifier.semantics { litGold = gold } else Modifier)
+                        .minTouch().padding(start = MekaSpace.m),
                 )
             }
         }

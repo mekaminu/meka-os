@@ -21,6 +21,11 @@ object TomorrowPageRules {
     const val WARNING_IS_GOLD = false
     /** The › on Today's Tomorrow card: Today's one gold is Up next's. */
     const val PEEK_IS_GOLD = false
+    /**
+     * Found and fixing, week 9, A15 (g10 6, "Tomorrow three gold"): the Undo bar's Undo, after an add or a move, was gold
+     * beside the gold + Add. It is the strong ink, as Undo is on Car, Kids, Meals and Talk, so + Add stays the one gold.
+     */
+    const val UNDO_IS_GOLD = false
 
     /** What + Add opens: one line, the note, Close · Add. */
     val addSheet: GoalAddSheet = GoalAddSheet(

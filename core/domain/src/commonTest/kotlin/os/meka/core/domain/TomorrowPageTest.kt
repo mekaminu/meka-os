@@ -11,6 +11,8 @@ class TomorrowPageTest {
     @Test fun addIsTheOnlyGold() {
         assertTrue(TomorrowPageRules.ADD_IS_GOLD)
         assertFalse(TomorrowPageRules.CLOSE_IS_GOLD || TomorrowPageRules.WARNING_IS_GOLD || TomorrowPageRules.PEEK_IS_GOLD)
+        // Week 9 A15 (g10 6): the Undo bar's Undo is in ink beside + Add.
+        assertFalse(TomorrowPageRules.UNDO_IS_GOLD)
     }
 
     @Test fun addWaitsForATask() {

@@ -458,10 +458,22 @@ class TomorrowScreensTest {
         if (core.shutdownView.value.tomorrow.workLine?.startsWith("Work ") == true) {
             assertTrue(said.none { it.startsWith("Starts at 14:00") }, "$name: the card says the day starts at the 14:00 MOT ($said)")
         }
+        assertAddedGold(name)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-added"))
         compose.onAllNodes(hasText("Undo") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.shutdownView.value.tomorrow.rows.isEmpty() && shows(TomorrowPageRules.EMPTY) }
         assertTrue(core.shutdownView.value.tomorrow.rows.isEmpty(), "$name: Undo left the added task on tomorrow")
+    }
+
+    /**
+     * Week 9 A15 (g10 6, "Tomorrow three gold"): with the Undo bar up after an add, + Add is still the one gold thing;
+     * Undo is marked and in ink beside it, with Close and the ⓘ.
+     */
+    private fun assertAddedGold(name: String) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(1, count(hasTestTag(LIFE_ADD_GOLD_TAG)), "$name-added: not one gold + Add")
+        assertEquals(0, count(SemanticsMatcher.expectValue(LitGoldKey, true)), "$name-added: something beside + Add is gold")
+        assertEquals(1, count(hasText("Undo") and SemanticsMatcher.expectValue(LitGoldKey, false)), "$name-added: Undo isn't checked and in ink")
     }
 
     /** Week 9 A10 (g10 7): the open help card sits 16 dp over the date's label row, not stuck to it. */

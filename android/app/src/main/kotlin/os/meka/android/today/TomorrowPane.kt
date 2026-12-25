@@ -231,7 +231,8 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
             },
             onClose = { adding = false },
         )
-        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).testTag(TOMORROW_UNDO_TAG))
+        // Week 9 A15 (g10 6): Undo in ink beside the gold + Add.
+        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).testTag(TOMORROW_UNDO_TAG), gold = TomorrowPageRules.UNDO_IS_GOLD)
     }
 }
 

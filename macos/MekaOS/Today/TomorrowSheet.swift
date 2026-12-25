@@ -122,8 +122,9 @@ struct TomorrowSheet: View {
                                 Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                                 // Walk-through 2026-11-22: the moved line has an Undo, as the Fold's Undo bar.
                                 if model.tomorrowCanUndo {
+                                    // Week 9 A15 (g10 6): Undo in ink beside the gold + Add.
                                     Button("Undo") { model.undoTomorrowMove() }
-                                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
+                                        .mekaSlimPill(TomorrowPageRules.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                                         .accessibilityIdentifier("tomorrow-undo")
                                 }
                             }
