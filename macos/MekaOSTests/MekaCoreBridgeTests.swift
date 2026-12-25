@@ -6027,6 +6027,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(CalendarGold.shared.anyGoldBesideNowMark())
         XCTAssertFalse(CalendarGold.shared.SHOW_IS_GOLD)
         XCTAssertEqual(CalendarGold.shared.goldKinds(held: false), 1)
+        // Week 9 A15 (g07 10): an event's detail keeps one gold, Join; without a call link none.
+        XCTAssertTrue(EventDetailGold.shared.JOIN_IS_GOLD)
+        XCTAssertFalse(EventDetailGold.shared.anyGoldBesideJoin())
+        XCTAssertEqual(EventDetailGold.shared.goldCount(hasJoin: true), 1)
+        XCTAssertEqual(EventDetailGold.shared.goldCount(hasJoin: false), 0)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

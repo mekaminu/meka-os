@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -151,6 +152,14 @@ class EventDetailRemindersScreensTest {
         val name = "event-detail-reminders"
         // Walk-through 2026-12-01 A21: every row, pill and glyph on an event takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
+        // Week 9 A15 (g07 10): with no call link nothing on the sheet is gold; Close, Open in Maps and the pills are ink.
+        val gold = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)
+        val ink = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)
+        if (compose.onAllNodes(gold, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: something marked gold without a call link")
+        for (label in listOf("Close", "Open in Maps", "Hide from my day")) {
+            val m = ink and (hasText(label) or hasAnyDescendant(hasText(label)))
+            if (compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: $label isn't marked as ink")
+        }
         for (chip in listOf("10 min", "15 min", "30 min away", "45 min away")) {
             if (compose.onAllNodes(hasText(chip) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
                 fail("$name: \"$chip\" is an open chip on the page")

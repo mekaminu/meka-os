@@ -67,7 +67,7 @@ struct EventDetailSheet: View {
             }
             if let status = d.status {
                 Text(status).font(MekaType.itemMeta)
-                    .foregroundStyle(d.statusLit ? palette.accent : palette.textTertiary)
+                    .foregroundStyle(d.statusLit ? (EventDetailGold.shared.STATUS_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textTertiary) // week 9 A15: ink, not gold
                     .contentTransition(.opacity)
             }
         }
@@ -167,7 +167,7 @@ struct EventDetailSheet: View {
         if let note = d.edit {
             HStack(spacing: MekaSpace.xs) {
                 Text(note.text).font(MekaType.caption)
-                    .foregroundStyle(note.needsMeka ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(note.needsMeka ? (EventDetailGold.shared.EDIT_NOTE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: note.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -292,6 +292,7 @@ struct EventDetailSheet: View {
                         Text(join.label).font(MekaType.itemTitle).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(palette.accent) // week 9 A15: Join is the sheet's one gold (EventDetailGold)
                     .controlSize(.large)
                     .staggeredAppear(1)
                 }
@@ -302,6 +303,7 @@ struct EventDetailSheet: View {
                         Text(place).font(MekaType.body).foregroundStyle(palette.textPrimary).textSelection(.enabled)
                         if let query = d.mapsQuery, let url = Self.mapsURL(query) {
                             Button("Open in Maps") { openURL(url) }.buttonStyle(.link)
+                                .foregroundStyle(EventDetailGold.shared.OPEN_LINKS_ARE_GOLD ? palette.accent : palette.textPrimary) // week 9 A15
                         }
                     }
                     .staggeredAppear(2)
@@ -310,13 +312,14 @@ struct EventDetailSheet: View {
                 if let line = d.calendarLine {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         SectionLabel("Calendar", palette)
-                        Text(line).font(MekaType.body).foregroundStyle(d.isFixture ? palette.accent : palette.textPrimary)
+                        Text(line).font(MekaType.body).foregroundStyle(d.isFixture && EventDetailGold.shared.FIXTURE_LINE_IS_GOLD ? palette.accent : palette.textPrimary)
                         if let link = d.openIn, let url = URL(string: link.url), url.scheme == "https" {
                             Button(link.label) {
                                 MekaHaptics.tick()
                                 openURL(url)
                             }
                             .buttonStyle(.link)
+                            .foregroundStyle(EventDetailGold.shared.OPEN_LINKS_ARE_GOLD ? palette.accent : palette.textPrimary)
                             .help("Open the real event in its own calendar")
                         }
                     }
@@ -375,7 +378,7 @@ struct ClashChooserView: View {
             Grid(alignment: .leading, horizontalSpacing: MekaSpace.m, verticalSpacing: MekaSpace.xs) {
                 GridRow {
                     Text("")
-                    Text(clash.mineLabel.uppercased()).font(MekaType.sectionLabel).foregroundStyle(palette.accent)
+                    Text(clash.mineLabel.uppercased()).font(MekaType.sectionLabel).foregroundStyle(EventDetailGold.shared.CLASH_MINE_IS_GOLD ? palette.accent : palette.textPrimary)
                     Text(clash.theirsLabel.uppercased()).font(MekaType.sectionLabel).foregroundStyle(palette.textTertiary)
                 }
                 ForEach(Array(clash.rows.enumerated()), id: \.offset) { _, r in
@@ -391,7 +394,7 @@ struct ClashChooserView: View {
             HStack(spacing: MekaSpace.xs) {
                 if canKeepMine {
                     Button(clash.keepMineLabel, action: keepMine).buttonStyle(MekaPressStyle())
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(EventDetailGold.shared.CLASH_MINE_IS_GOLD ? palette.accent : palette.textPrimary)
                 }
                 Button(clash.keepTheirsLabel, action: keepTheirs).buttonStyle(MekaPressStyle())
             }
@@ -462,7 +465,7 @@ private struct MatchResultView: View {
                         }
                     }
                     .buttonStyle(MekaPressStyle())
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(EventDetailGold.shared.ACTION_PILLS_ARE_GOLD ? palette.accent : palette.textPrimary)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             } else {
@@ -478,7 +481,7 @@ private struct MatchResultView: View {
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { editing = true }
                     }
                     .buttonStyle(MekaPressStyle())
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(EventDetailGold.shared.ACTION_PILLS_ARE_GOLD ? palette.accent : palette.textPrimary)
                     .padding(.top, MekaSpace.xxs)
                 }
                 .transition(.opacity)

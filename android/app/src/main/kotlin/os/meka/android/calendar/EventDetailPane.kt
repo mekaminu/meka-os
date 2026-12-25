@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.semantics.semantics
+import os.meka.android.ask.litGold
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Box
@@ -142,10 +143,8 @@ private fun DetailContent(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l),
     ) {
-        Text(
-            "Close", style = MekaType.itemMeta, color = Meka.colors.accent,
-            modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch(),
-        )
+        // Week 9 A15 (g07 10): Close is every page's Close, the strong ink; Join is the sheet's one gold (EventDetailGold).
+        os.meka.android.ask.PageClose(onClose)
 
         Column(Modifier.padding(top = MekaSpace.xs, bottom = MekaSpace.l).appear(rememberAppearance(0))) {
             Text(d.title, style = MekaType.greeting, color = Meka.colors.textPrimary)
@@ -163,7 +162,7 @@ private fun DetailContent(
             d.status?.let {
                 Text(
                     it, style = MekaType.itemMeta,
-                    color = if (d.statusLit) Meka.colors.accent else Meka.colors.textTertiary,
+                    color = if (d.statusLit) (if (os.meka.core.domain.EventDetailGold.STATUS_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textTertiary,
                     modifier = Modifier.padding(top = MekaSpace.xxs),
                 )
             }
@@ -246,7 +245,7 @@ private fun DetailContent(
                     transitionSpec = { fadeIn(MekaMotion.appear(reducedNote)) togetherWith fadeOut(MekaMotion.appear(reducedNote)) },
                     label = "event-edit-note",
                 ) { text ->
-                    Text(text, style = MekaType.caption, color = if (note.needsMeka) Meka.colors.accent else Meka.colors.textSecondary)
+                    Text(text, style = MekaType.caption, color = if (note.needsMeka) (if (os.meka.core.domain.EventDetailGold.EDIT_NOTE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textSecondary)
                 }
                 if (note.deleteAnyway && d.editable) {
                     SmallPill("Delete anyway", Meka.colors.critical, "Delete anyway", Modifier.padding(top = MekaSpace.xs)) {
@@ -367,7 +366,7 @@ private fun DetailContent(
         val exact = remember(tick, marks) { (context.applicationContext as? MekaApplication)?.governor?.exactAllowed() ?: true }
         if ((d.remindMin != 0 || d.travelMin != 0) && !exact) {
             Text(
-                "Reminders may be up to 5 min late · Allow on time", style = MekaType.caption, color = Meka.colors.accent,
+                "Reminders may be up to 5 min late · Allow on time", style = MekaType.caption, color = if (os.meka.core.domain.EventDetailGold.ALLOW_ON_TIME_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.padding(bottom = MekaSpace.m).clickable(role = Role.Button) {
                     runCatching {
                         context.startActivity(
@@ -399,6 +398,7 @@ private fun DetailContent(
                         haptics.light()
                         runCatching { uriHandler.openUri(j.url) }
                     }
+                    .semantics { litGold = os.meka.core.domain.EventDetailGold.JOIN_IS_GOLD }
                     .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
             )
         }
@@ -409,10 +409,10 @@ private fun DetailContent(
                 Text(place, style = MekaType.body, color = Meka.colors.textPrimary)
                 if (query != null) {
                     Text(
-                        "Open in Maps", style = MekaType.itemMeta, color = Meka.colors.accent,
+                        "Open in Maps", style = MekaType.itemMeta, color = linkInk(),
                         modifier = Modifier.clickable(role = Role.Button) {
                             runCatching { uriHandler.openUri("geo:0,0?q=" + Uri.encode(query)) }
-                        }.minTouch(),
+                        }.semantics { litGold = os.meka.core.domain.EventDetailGold.OPEN_LINKS_ARE_GOLD }.minTouch(),
                     )
                 }
             }
@@ -420,15 +420,15 @@ private fun DetailContent(
 
         d.calendarLine?.let { line ->
             DetailBlock("Calendar", 3) {
-                Text(line, style = MekaType.body, color = if (d.isFixture) Meka.colors.accent else Meka.colors.textPrimary)
+                Text(line, style = MekaType.body, color = if (d.isFixture && os.meka.core.domain.EventDetailGold.FIXTURE_LINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)
                 // The real event, to edit it there: MEKA itself never changes Meka's calendars (read-only in M1).
                 d.openIn?.let { o ->
                     Text(
-                        o.label, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        o.label, style = MekaType.itemMeta, color = linkInk(),
                         modifier = Modifier.clickable(role = Role.Button) {
                             haptics.light()
                             runCatching { uriHandler.openUri(o.url) }
-                        }.minTouch(),
+                        }.semantics { litGold = os.meka.core.domain.EventDetailGold.OPEN_LINKS_ARE_GOLD }.minTouch(),
                     )
                 }
             }
@@ -466,7 +466,7 @@ private fun ClashChooser(
     ) {
         Text(c.explain, style = MekaType.caption, color = Meka.colors.textSecondary)
         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-            Text(c.mineLabel.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.accent, modifier = Modifier.weight(1f))
+            Text(c.mineLabel.uppercase(), style = MekaType.sectionLabel, color = if (os.meka.core.domain.EventDetailGold.CLASH_MINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             Text(c.theirsLabel.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
         }
         c.rows.forEach { r ->
@@ -498,21 +498,29 @@ private fun GreyedChip(label: String) {
 @Composable
 private fun ActionChip(label: String, onTap: () -> Unit) {
     // Works by hand (quality gate (3)): the chip is drawn as before (~33 dp) inside a 48 dp touch.
-    TouchTarget(onTap) {
+    // Week 9 A15 (g07 10): outlined in the strong ink, never gold; Join is the sheet's one gold (EventDetailGold).
+    val gold = os.meka.core.domain.EventDetailGold.ACTION_PILLS_ARE_GOLD
+    val ink = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+    TouchTarget(onTap, gold) {
         Text(
-            label, style = MekaType.itemMeta, color = Meka.colors.accent,
+            label, style = MekaType.itemMeta, color = ink,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
-                .border(1.dp, Meka.colors.accent.copy(alpha = 0.6f), RoundedCornerShape(MekaRadius.pill))
+                .border(1.dp, ink.copy(alpha = 0.6f), RoundedCornerShape(MekaRadius.pill))
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         )
     }
 }
 
+/** Open in Maps and Open in Google Calendar: the strong ink (week 9 A15, [os.meka.core.domain.EventDetailGold]). */
+@Composable
+private fun linkInk() = if (os.meka.core.domain.EventDetailGold.OPEN_LINKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+
 /** A 48 dp touch around a slimmer drawn chip, so the tap height never stretches the chip itself. */
 @Composable
-private fun TouchTarget(onTap: () -> Unit, chip: @Composable () -> Unit) {
+private fun TouchTarget(onTap: () -> Unit, gold: Boolean, chip: @Composable () -> Unit) {
     Box(
-        Modifier.heightIn(min = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onTap() },
+        Modifier.heightIn(min = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onTap() }
+            .semantics { litGold = gold },
         contentAlignment = Alignment.Center,
     ) { chip() }
 }
