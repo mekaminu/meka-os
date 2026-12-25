@@ -280,9 +280,13 @@ class LightCardEdgeTest {
     }
 
     @Test
-    fun goalsEmptyRingIsUnchangedInDark() {
+    fun goalsEmptyRingIsSeenInDark() {
+        // Week 9 A15 (g06 6, core FaintMarks): Dark's empty ring was surfaceRaised (1.1:1 on its card); it is the ring
+        // track ink now, the track token a quarter of the way to the tertiary ink.
         val top = ringTop(ThemeChoice.DARK)
-        if (!close(top, MekaDarkColors.surfaceRaised)) fail("Dark: Goals' empty ring is $top, not surfaceRaised")
+        val want = os.meka.android.designsystem.LightInk.ringTrack(MekaDarkColors, dark = true)
+        if (!close(top, want)) fail("Dark: Goals' empty ring is $top, not the ring track ink $want")
+        if (close(top, MekaDarkColors.surfaceRaised)) fail("Dark: Goals' empty ring is still surfaceRaised")
     }
 
     /** A21 part 5: Needs you's group box (head, rows, foot) is the surface on Light's page; in Light it gets the edge. */
