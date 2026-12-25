@@ -33,7 +33,7 @@ import os.meka.core.domain.MotionRules
 internal fun MotionSystemCard(card: MotionCard, motion: MotionControl, modifier: Modifier = Modifier) {
     val haptics = rememberMekaHaptics()
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l)).padding(MekaSpace.l)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(todayCardFill(os.meka.core.domain.TodayCard.MOTION)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).padding(MekaSpace.l)
             .semantics { contentDescription = "${card.title}. ${card.line}" },
     ) {
         Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)

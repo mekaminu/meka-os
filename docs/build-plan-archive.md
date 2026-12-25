@@ -9990,3 +9990,18 @@ grey. Two tabs could look picked, and the quiet ones were the faintest ink a tap
 already reads one way; unchanged. Tests: `ListsGoldTest.onlyThePickedTabReadsInTheStrongInk`, `ListsScreensTest`
 (`assertTabsWhole`: exactly one strong tab and it is the selected one, in every shot), `MekaCoreBridgeTests`
 (`ListsGold.tabInk`, `strongTabs`). No server change, no migration.
+
+### Found and fixing, week 9 · A15 slice 22 (2026-12-25)
+
+Slice 22 (g09 11, light Today's three card fills): confirmed in the code: on Light's off-white page the header tiles,
+habit chips and fasting card were the white `surface`, while Up next (`NowCard`), the next event (`NextEventCard`), This
+evening, the motion card and the mail moment were the raised grey (`surfaceRaised`, F2F1EC), so the face showed three
+fills. Core `TodayCard`, `CardFill` and `TodayCardFill` (`LIGHT_CARDS_ARE_ONE_FILL`, `fill(card, dark)`, `fills`,
+`allFills`): in Light every Today card is the surface; Dark keeps Up next and the cards under it raised (its approved
+look, where the step-up tells a card from the black page). Fold: `todayCardFill(card)` in TodayInkColors.kt, used by
+`NowCard`, `NextEventCard`, `EveningCard`, `MotionSystemCard` and `MailMomentSection`. Mac: `MekaPalette.todayCardFill`
+in LightInk.swift, used by `NowCard`, `MacEveningCard` and `NextEventCard` (which also gets the Light card edge it
+lacked). The pills inside (Tomorrow, Open) keep their raised fill, now a step down on white. Tests: `TodayCardFillTest`
+(one fill in Light, Up next and evening raised in Dark), `TodayScreensTest.assertLightCardsOneFill` (every light shot:
+a point inside Up next's and This evening's left edge is Light's white surface), `MekaCoreBridgeTests`. No server
+change, no migration.

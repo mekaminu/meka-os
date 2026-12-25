@@ -648,6 +648,7 @@ struct EarlierToggle: View {
 struct NextEventCard: View {
     let next: UpNextEvent
     let palette: MekaPalette
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: MekaSpace.m) {
@@ -659,7 +660,8 @@ struct NextEventCard: View {
             Spacer()
         }
         .padding(MekaSpace.l)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.todayCardFill(.nextEvent, dark: scheme == .dark)))
+        .lightCardEdge(palette, radius: MekaRadius.l)
         .opensEvent(next.event)
     }
 }

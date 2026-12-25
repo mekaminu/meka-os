@@ -69,7 +69,7 @@ internal fun MailMomentSection(
     val scope = rememberCoroutineScope()
     val reduced = Meka.reducedMotion
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(todayCardFill(os.meka.core.domain.TodayCard.MAIL_MOMENT)).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m).animateContentSize(MekaMotion.expand(reduced)).testTag("mail-moment"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {

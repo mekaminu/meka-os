@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import os.meka.core.domain.DayListRules
 import os.meka.core.domain.EveningCardRules
 import os.meka.android.today.EVENING_CARD_TAG
@@ -203,6 +204,25 @@ class TodayScreensTest {
             .maxOfOrNull { it.boundsInRoot.height / density }
     }
 
+    /**
+     * Found and fixing week 9, A15 (g09 11): light Today drew Up next and This evening in the raised grey beside the white
+     * tiles and fasting card, three fills on one face. In Light each of those cards is the white surface (core
+     * TodayCardFill): a point just inside each card's left edge, clear of its 1 dp edge and its words, is the surface.
+     */
+    private fun assertLightCardsOneFill(name: String) {
+        val density = ApplicationProvider.getApplicationContext<ShotApplication>().resources.displayMetrics.density
+        val shot = compose.onNodeWithTag("screen").captureToImage().asAndroidBitmap()
+        val white = os.meka.android.designsystem.MekaLightColors.surface.toArgb()
+        val cards = (compose.onAllNodesWithTag(NOW_CARD_TAG, useUnmergedTree = true).fetchSemanticsNodes() +
+            compose.onAllNodesWithTag(EVENING_CARD_TAG, useUnmergedTree = true).fetchSemanticsNodes()).map { it.boundsInRoot }
+        cards.filter { it.top >= 0f && it.bottom <= shot.height && it.height > 24f * density }.forEach { r ->
+            val x = (r.left + 6f * density).toInt()
+            val y = ((r.top + r.bottom) / 2f).toInt()
+            val px = shot.getPixel(x, y)
+            if (px != white) fail("$name: a Today card at y=${r.top.toInt()} is filled #${Integer.toHexString(px)}, not Light's white surface")
+        }
+    }
+
     private enum class Fill(val fasting: Boolean = false) { EMPTY, ONE, MANY(true), FASTING(true), SCHEDULE }
 
     /** Today's open tasks in each fill (the done one and yesterday's are checked for nonsense, not for their cut). */
@@ -230,6 +250,7 @@ class TodayScreensTest {
         // it fitting inside (they were 60 dp, the tick padded 8 dp above and below).
         assertRowsCompact(name)
         ScreenShots.assertShows(compose, name, "Good afternoon")
+        if (theme == ThemeChoice.LIGHT) assertLightCardsOneFill(name)
         // Found and fixing week 9, A9 (g09 6): at 17:15 the call with Priya is on and a task is up next; the card said
         // "On now: Call with Priya until 17:45" as a loose line over the Schedule that lists the call as on now. Today
         // leaves it to the Schedule (the menu bar and the watch keep it).

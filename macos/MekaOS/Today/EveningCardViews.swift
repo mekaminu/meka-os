@@ -13,6 +13,7 @@ struct MacEveningCard: View {
     let onStep: (EveningStepKind) -> Void
     /// Nil once 21:00 is under a quarter of an hour away (EveningCardRules.laterOffered).
     let onLater: (() -> Void)?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -36,7 +37,7 @@ struct MacEveningCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MekaSpace.l)
         .padding(.vertical, MekaSpace.m)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.todayCardFill(.evening, dark: scheme == .dark)))
         .lightCardEdge(palette, radius: MekaRadius.l)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("evening-card")

@@ -1,3 +1,4 @@
+@preconcurrency import MekaKit
 import SwiftUI
 
 /// Walk-through 2026-11-08, A31 (Light contrast): the quiet inks that read in Dark but fade on Light's off-white page.
@@ -15,6 +16,11 @@ extension MekaPalette {
     /// A tile or card filled with a surface on Light's near-same page (1.1:1) gets a 1 pt edge in the `track` ink;
     /// none in Dark.
     func pillEdge(dark: Bool) -> Color? { dark ? nil : track }
+    /// Week 9 A15 (g09 11): a Today card's fill (core TodayCardFill): every card one white in Light; Up next and the
+    /// cards under it step up to the raised surface in Dark.
+    func todayCardFill(_ card: TodayCard, dark: Bool) -> Color {
+        TodayCardFill.shared.fill(card: card, dark: dark) == .raised ? surfaceRaised : surface
+    }
 }
 
 /// Walk-through 2026-11-15, A21 part 2: a card on Light's near-same sheet gets a 1 pt edge in the track ink (the Fold's

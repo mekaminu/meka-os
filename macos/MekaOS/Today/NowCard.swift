@@ -102,7 +102,7 @@ struct NowCardFace: View {
         }
         .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.surfaceRaised))
+        .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(palette.todayCardFill(.upNext, dark: scheme == .dark)))
         .lightCardEdge(palette, radius: MekaRadius.l)
         .contentShape(Rectangle())
         .onTapGesture {

@@ -6025,6 +6025,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TodayGold.shared.anyGoldBesideLead())
         XCTAssertEqual(TodayGold.shared.habitTitle(done: false, behind: true), TodayInk.attention)
         XCTAssertNil(TodayGold.shared.habitTitle(done: false, behind: false))
+        // Week 9 A15 (g09 11): light Today's cards are one white; Dark keeps Up next and This evening raised.
+        XCTAssertEqual(TodayCardFill.shared.allFills(dark: false), 1)
+        XCTAssertEqual(TodayCardFill.shared.fill(card: .upNext, dark: false), CardFill.surface)
+        XCTAssertEqual(TodayCardFill.shared.fill(card: .evening, dark: true), CardFill.raised)
         // Week 9 A15 (g07 10): the Day list keeps one gold thing to tap, its +; the mic is gold only while listening.
         XCTAssertTrue(DayListGold.shared.ADD_IS_GOLD)
         XCTAssertFalse(DayListGold.shared.anyGoldBesideAdd(listening: false))

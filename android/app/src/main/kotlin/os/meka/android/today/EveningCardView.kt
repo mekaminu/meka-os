@@ -56,7 +56,7 @@ internal fun EveningCardView(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.l))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(todayCardFill(os.meka.core.domain.TodayCard.EVENING)).lightCardEdge(RoundedCornerShape(MekaRadius.l))
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
