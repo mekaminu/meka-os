@@ -425,7 +425,7 @@ private struct FastingBigRing: View {
         ZStack {
             // A18: the track token (surfaceRaised was 1.1:1 in Light), markers ahead in the tertiary ink whole, and
             // in Light the knob ringed in the accent so it has an edge on the pale page.
-            Circle().stroke(palette.track, lineWidth: stroke).frame(width: r * 2, height: r * 2)
+            Circle().stroke(palette.ringTrack(dark: scheme == .dark), lineWidth: stroke).frame(width: r * 2, height: r * 2) // week 9 A15 (g06 6)
             if s.isFasting && s.fraction > 0 {
                 Circle().trim(from: 0, to: CGFloat(s.fraction))
                     .stroke(LinearGradient(colors: [light, palette.accent], startPoint: .topLeading, endPoint: .bottomTrailing),
@@ -490,6 +490,7 @@ private struct FastingBigRing: View {
 /// One of this week's seven small rings, filling on the replan spring when it appears or changes.
 private struct FastWeekRing: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     let ring: FastingWeekRing
     let palette: MekaPalette
     @State private var shown: Double = 0
@@ -499,7 +500,7 @@ private struct FastWeekRing: View {
         let color: Color = ring.onGoal ? palette.goalsInk(FastingGold.shared.PAST_IS_GOLD) : palette.textSecondary
         VStack(spacing: MekaSpace.xxs) {
             ZStack {
-                Circle().stroke(palette.track, lineWidth: 5) // A18: seen in Light too
+                Circle().stroke(palette.ringTrack(dark: scheme == .dark), lineWidth: 5) // A18, week 9 A15 (g06 6): seen in Light and Dark
                 if shown > 0 {
                     Circle().trim(from: 0, to: shown)
                         .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))

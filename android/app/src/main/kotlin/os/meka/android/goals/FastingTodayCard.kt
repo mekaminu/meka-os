@@ -88,7 +88,7 @@ fun FastingTodayCardView(
         Box(Modifier.size(RING), contentAlignment = Alignment.Center) {
             // Week 9 A15 (g09 4): on Today the ring is the strong ink; Up next's Done is Today's one gold (TodayGold).
             val accent = if (os.meka.core.domain.TodayGold.FASTING_RING_IS_GOLD) colors.accent else colors.textPrimary
-            val track = colors.track // A18: the track token, seen in Light too
+            val track = os.meka.android.designsystem.LightInk.ringTrack(colors, Meka.theme.isDark) // A18, week 9 A15 (g06 6): seen in Light and Dark
             Canvas(Modifier.size(RING)) {
                 val stroke = 7.dp.toPx()
                 val inset = stroke / 2

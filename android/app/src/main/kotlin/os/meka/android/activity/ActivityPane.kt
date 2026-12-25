@@ -277,7 +277,7 @@ private fun ActivityRowView(row: ActivityRow, undo: () -> Unit) {
             // Context, not something to act on: the regular body weight (Meka, 2026-10-06).
             Text(LoneWordGlue.kept(row.summary), style = MekaType.body, color = Meka.colors.textPrimary)
             row.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
-            Text(LoneWordGlue.kept(row.why), style = MekaType.caption, color = Meka.colors.textTertiary)
+            Text(LoneWordGlue.kept(row.why), style = MekaType.caption, color = activityWhyInk())
             AnimatedContent(
                 targetState = row.undoneLine to row.canUndo,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
@@ -311,10 +311,15 @@ private fun StoppedCallRowView(row: StoppedCallerRow, toggle: () -> Unit) {
                 label = "activity-blocked-call",
             ) { (why, isBlocked) ->
                 Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Text(LoneWordGlue.kept(why), style = MekaType.caption, color = Meka.colors.textTertiary)
+                    Text(LoneWordGlue.kept(why), style = MekaType.caption, color = activityWhyInk())
                     ActivityPill(if (isBlocked) StoppedCallRules.UNBLOCK_LABEL else StoppedCallRules.BLOCK_AGAIN_LABEL) { toggle() }
                 }
             }
         }
     }
 }
+
+/** Week 9 A15 (g16 16, core FaintMarks): a row's "Why: …" reads in the second grey, never the faint third. */
+@Composable
+internal fun activityWhyInk(): androidx.compose.ui.graphics.Color =
+    if (os.meka.core.domain.FaintMarks.ACTIVITY_WHY_IS_TERTIARY) Meka.colors.textTertiary else Meka.colors.textSecondary

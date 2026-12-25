@@ -48,7 +48,32 @@ class LightInkTest {
     fun aSmallEmptyDotIsSeenInLight() {
         // Walk-through 2026-12-13, A11 (g3b): at 6 dp the track ink (1.5:1) was still faint. Dark unchanged.
         pageAndCard.forEach { bg -> assertTrue(contrast(LightInk.emptyDot(light, dark = false), bg) >= 2.4, "an empty dot on $bg") }
-        assertEquals(MekaDarkColors.surfaceRaised, LightInk.emptyDot(MekaDarkColors, dark = true))
+    }
+
+    @Test
+    fun aSmallEmptyDotIsSeenInDarkToo() {
+        // Week 9 A15 (g06 6): Dark's goal and habit dots were the raised surface, about 1.1:1 on their card.
+        val dark = MekaDarkColors
+        listOf(dark.background, dark.surface, dark.surfaceRaised).forEach { bg ->
+            val r = contrast(LightInk.emptyDot(dark, dark = true), bg)
+            assertTrue(r >= os.meka.core.domain.FaintMarks.EMPTY_DOT_MIN, "a dark empty dot is $r:1 on $bg")
+        }
+        assertTrue(contrast(dark.surfaceRaised, dark.surface) < 1.5, "the old ink was faint")
+    }
+
+    @Test
+    fun anEmptyRingsTrackIsSeenInBothThemes() {
+        // Week 9 A15 (g06 6): Goals' rings and the fasting ring's track were 1.1 to 1.3:1 on Dark's cards.
+        listOf(MekaDarkColors to true, MekaLightColors to false).forEach { (c, isDark) ->
+            listOf(c.background, c.surface).forEach { bg ->
+                val r = contrast(LightInk.ringTrack(c, isDark), bg)
+                assertTrue(r >= os.meka.core.domain.FaintMarks.RING_TRACK_MIN, "a ring track is $r:1 on $bg (dark=$isDark)")
+            }
+        }
+        assertTrue(contrast(LightInk.ringTrack(MekaDarkColors, true), MekaDarkColors.surfaceRaised) >= os.meka.core.domain.FaintMarks.RING_TRACK_MIN)
+        assertEquals(MekaLightColors.track, LightInk.ringTrack(MekaLightColors, false))
+        // Quieter than the fill it sits under: a ring track is never as strong as the tertiary ink.
+        assertTrue(contrast(LightInk.ringTrack(MekaDarkColors, true), MekaDarkColors.surface) < contrast(MekaDarkColors.textTertiary, MekaDarkColors.surface))
     }
 
     @Test

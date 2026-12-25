@@ -9,6 +9,7 @@ import SwiftUI
 /// glide); Reduce Motion: it steps each tick.
 struct FastingTodayCardView: View {
     @Environment(CoreModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     @State private var hovering = false
@@ -28,7 +29,7 @@ struct FastingTodayCardView: View {
             Button { model.showFasting = true } label: {
                 HStack(spacing: MekaSpace.m) {
                     ZStack {
-                        Circle().stroke(palette.track, lineWidth: 7) // A18: the track token
+                        Circle().stroke(palette.ringTrack(dark: scheme == .dark), lineWidth: 7) // A18, week 9 A15 (g06 6)
                         Circle().trim(from: 0, to: CGFloat(card.fraction))
                             .stroke(TodayGold.shared.FASTING_RING_IS_GOLD ? palette.accent : palette.textPrimary,
                                     style: StrokeStyle(lineWidth: 7, lineCap: .round))

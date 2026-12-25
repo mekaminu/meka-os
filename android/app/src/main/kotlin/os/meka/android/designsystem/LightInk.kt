@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import os.meka.core.domain.FaintMarks
 
 /**
  * Walk-through 2026-11-08, A31 (Light contrast): inks for the quiet things that read in Dark but fade on Light's
@@ -22,7 +23,8 @@ import androidx.compose.ui.unit.dp
  * - [emptyMark]: walk-through 2026-12-06, A14: a day not ticked (a habit's week dot) is drawn in the bars' empty-track
  *   ink, so in Light it reads as a shape on the page instead of near-white on off-white.
  * - [emptyDot]: walk-through 2026-12-13, A11: a 6 to 10 dp dot in that ink (1.5:1) was still faint, being so small; in
- *   Light it is half way to the tertiary ink (about 2.6:1).
+ *   Light it is half way to the tertiary ink (about 2.6:1). Week 9 A15 (g06 6): in Dark it had stayed the raised
+ *   surface (1.1:1 on its card); it is now the track token 0.55 of the way to the tertiary ink (at least 2.4:1).
  */
 object LightInk {
     fun small(c: MekaColors, dark: Boolean): Color = if (dark) c.textTertiary else c.textSecondary
@@ -30,7 +32,14 @@ object LightInk {
     fun pillEdge(c: MekaColors, dark: Boolean): Color? = if (dark) null else c.track
     fun cardEdge(c: MekaColors, dark: Boolean): Color? = pillEdge(c, dark)
     fun emptyMark(c: MekaColors, dark: Boolean): Color = barTrack(c, dark)
-    fun emptyDot(c: MekaColors, dark: Boolean): Color = if (dark) emptyMark(c, true) else lerp(c.track, c.textTertiary, 0.5f)
+    fun emptyDot(c: MekaColors, dark: Boolean): Color = lerp(c.track, c.textTertiary, FaintMarks.emptyDotToward(dark))
+
+    /**
+     * Week 9 A15 (g06 6, core [FaintMarks]): an empty ring's track. Light: the `track` token, as before. Dark: the track
+     * token a quarter of the way to the tertiary ink (the raised surface and the bare token were 1.1 to 1.3:1 on Dark's
+     * cards, so an empty ring had no shape).
+     */
+    fun ringTrack(c: MekaColors, dark: Boolean): Color = lerp(c.track, c.textTertiary, FaintMarks.ringTrackToward(dark))
 }
 
 /** Walk-through 2026-11-15, A21: a card's 1 dp edge in Light ([LightInk.cardEdge]); nothing in Dark. */

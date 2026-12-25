@@ -6029,6 +6029,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(TodayCardFill.shared.allFills(dark: false), 1)
         XCTAssertEqual(TodayCardFill.shared.fill(card: .upNext, dark: false), CardFill.surface)
         XCTAssertEqual(TodayCardFill.shared.fill(card: .evening, dark: true), CardFill.raised)
+        // Week 9 A15 (g06 6, g16 16): Dark's empty rings and dots move toward the tertiary ink; Activity's Why is grey two.
+        XCTAssertEqual(FaintMarks.shared.ringTrackToward(dark: true), 0.25, accuracy: 0.001)
+        XCTAssertEqual(FaintMarks.shared.ringTrackToward(dark: false), 0, accuracy: 0.001)
+        XCTAssertEqual(FaintMarks.shared.emptyDotToward(dark: true), 0.55, accuracy: 0.001)
+        XCTAssertFalse(FaintMarks.shared.ACTIVITY_WHY_IS_TERTIARY)
         // Week 9 A15 (g07 10): the Day list keeps one gold thing to tap, its +; the mic is gold only while listening.
         XCTAssertTrue(DayListGold.shared.ADD_IS_GOLD)
         XCTAssertFalse(DayListGold.shared.anyGoldBesideAdd(listening: false))

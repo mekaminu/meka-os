@@ -11,8 +11,18 @@ extension MekaPalette {
     /// Walk-through 2026-12-06, A14: a day not ticked (a habit's week dot) in the empty-track ink, seen in Light.
     func emptyMark(dark: Bool) -> Color { barTrack(dark: dark) }
     /// Walk-through 2026-12-13, A11: a dot that small (6 to 10 pt) was still faint in the track ink, so in Light it is
-    /// half way to the tertiary ink (about 2.6:1); Dark unchanged (the Fold's `LightInk.emptyDot`).
-    func emptyDot(dark: Bool) -> Color { dark ? emptyMark(dark: true) : track.mix(with: textTertiary, by: 0.5, in: .device) }
+    /// half way to the tertiary ink (about 2.6:1). Week 9 A15 (g06 6, core FaintMarks): in Dark it was the raised surface,
+    /// 1.1:1 on its card; it is now the track token 0.55 of the way to the tertiary ink (the Fold's `LightInk.emptyDot`).
+    func emptyDot(dark: Bool) -> Color {
+        track.mix(with: textTertiary, by: Double(FaintMarks.shared.emptyDotToward(dark: dark)), in: .device)
+    }
+    /// Week 9 A15 (g06 6, core FaintMarks): an empty ring's track: Light the `track` token; Dark the track token a quarter
+    /// of the way to the tertiary ink (1.1 to 1.3:1 on Dark's cards before, so an empty ring had no shape).
+    func ringTrack(dark: Bool) -> Color {
+        track.mix(with: textTertiary, by: Double(FaintMarks.shared.ringTrackToward(dark: dark)), in: .device)
+    }
+    /// Week 9 A15 (g16 16, core FaintMarks): Activity's "Why: …" line in the second grey, never the faint third.
+    var activityWhyInk: Color { FaintMarks.shared.ACTIVITY_WHY_IS_TERTIARY ? textTertiary : textSecondary }
     /// A tile or card filled with a surface on Light's near-same page (1.1:1) gets a 1 pt edge in the `track` ink;
     /// none in Dark.
     func pillEdge(dark: Bool) -> Color? { dark ? nil : track }

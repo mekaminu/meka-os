@@ -35,4 +35,13 @@ class TertiaryInkTest {
             }
         }
     }
+
+    @Test
+    fun activitysWhyLineIsTheSecondGrey() {
+        // Week 9 A15 (g16 16, core FaintMarks): the "Why: …" line under each Activity row and Blocked calls row was the
+        // caption in the third grey, the faintest words on the page; it reads in the second grey now.
+        val src = java.io.File("src/main/kotlin/os/meka/android/activity/ActivityPane.kt").readText()
+        assertTrue(Regex("kept\\((row\\.)?why\\), style = MekaType\\.caption, color = Meka\\.colors\\.textTertiary").find(src) == null, "a Why line in the third grey")
+        assertTrue(Regex("kept\\((row\\.)?why\\), style = MekaType\\.caption, color = activityWhyInk\\(\\)").findAll(src).count() == 2)
+    }
 }

@@ -367,7 +367,7 @@ private struct GoalRowView: View {
                     // The progress ring sweeps round on appear and glides to a new value (Goals, properly, slice 2).
                     ZStack {
                         // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light.
-                        Circle().stroke(palette.barTrack(dark: ringScheme == .dark), lineWidth: 4)
+                        Circle().stroke(palette.ringTrack(dark: ringScheme == .dark), lineWidth: 4)
                         Circle().trim(from: 0, to: shown)
                             .stroke(palette.goalsInk(GoalsPageGold.shared.RING_IS_GOLD), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                             .rotationEffect(.degrees(-90))

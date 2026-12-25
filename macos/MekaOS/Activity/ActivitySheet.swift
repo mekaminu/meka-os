@@ -193,7 +193,7 @@ struct ActivitySheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.number).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                    Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.activityWhyInk)
                         .id(row.why).transition(.opacity)
                     let key = row.key
                     if row.blocked {
@@ -345,7 +345,7 @@ struct ActivitySheet: View {
                 if let detail = row.detail {
                     Text(LoneWordGlue.shared.kept(line: detail)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 }
-                Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.activityWhyInk)
                 Group {
                     if let undone = row.undoneLine {
                         Text(undone).font(MekaType.caption).foregroundStyle(palette.textSecondary)

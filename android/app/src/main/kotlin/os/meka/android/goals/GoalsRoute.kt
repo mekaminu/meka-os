@@ -737,8 +737,8 @@ private fun GoalRowBody(
 /** The goal's progress as a ring with its percentage inside; [fill] (0–1) is animated by the caller. */
 @Composable
 internal fun ProgressRing(fill: Float, pct: Int) {
-    // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
-    val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
+    // Walk-through 2026-11-15, A21 and week 9 A15 (g06 6): the empty ring's track, seen in Light and Dark (LightInk.ringTrack).
+    val track = os.meka.android.designsystem.LightInk.ringTrack(Meka.colors, Meka.theme.isDark)
     val lit = goalsInk(GoalsPageGold.RING_IS_GOLD)
     Box(Modifier.size(40.dp).goalsMark(GoalsPageGold.RING_IS_GOLD && fill > 0f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(40.dp)) {

@@ -143,8 +143,8 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
     val sweep by animateFloatAsState(s.fraction, if (reduced) snap() else tween(1_000, easing = LinearEasing), label = "tile-sweep")
     // Week 8, A15: the tile sits on Goals, whose one gold is another button (core GoalsPageGold).
     val ring = goalsInk(GoalsPageGold.RING_IS_GOLD)
-    // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light (surfaceRaised was ~1.1:1 there).
-    val track = os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)
+    // Walk-through 2026-11-15, A21 and week 9 A15 (g06 6): the empty ring's track, seen in Light and Dark (LightInk.ringTrack).
+    val track = os.meka.android.designsystem.LightInk.ringTrack(Meka.colors, Meka.theme.isDark)
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .clickable(role = Role.Button) { open() }
@@ -624,7 +624,7 @@ private fun WeekRing(d: FastingWeekRing, modifier: Modifier) {
     // keeps both readable on the track in Dark and Light, walk-through A14 2026-11-02).
     val ink = FastingInk.of(Meka.colors, Meka.theme.isDark)
     val color = if (d.onGoal) ink.onGoal else ink.short
-    val track = Meka.colors.track
+    val track = os.meka.android.designsystem.LightInk.ringTrack(Meka.colors, Meka.theme.isDark) // week 9 A15 (g06 6)
     Column(modifier.semantics { contentDescription = d.spoken }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Canvas(Modifier.size(40.dp).goalsMark(FastingGold.PAST_IS_GOLD)) {
             val stroke = 5.dp.toPx()

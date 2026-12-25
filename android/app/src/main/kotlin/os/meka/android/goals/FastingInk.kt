@@ -11,7 +11,7 @@ import os.meka.core.domain.FastingScreenRules
  * least 3:1 on the page and the card, every track at least the `track` token's own floor ([FastingInkTest]).
  */
 internal data class FastingInk(
-    /** The big ring's and the week rings' empty track: the `track` token (was surfaceRaised, 1.1:1 in Light). */
+    /** The big ring's and the week rings' empty track ([os.meka.android.designsystem.LightInk.ringTrack]; was surfaceRaised, 1.1:1 in Light). */
     val track: Color,
     /** A marker on the ring not reached yet: the tertiary ink whole (was at 0.6, 2.0:1 in Light). */
     val markAhead: Color,
@@ -36,7 +36,7 @@ internal data class FastingInk(
         fun of(c: MekaColors, dark: Boolean): FastingInk {
             val light = lerp(c.accent, Color.White, 0.4f)
             return FastingInk(
-                track = c.track,
+                track = os.meka.android.designsystem.LightInk.ringTrack(c, dark), // week 9 A15 (g06 6): seen in Dark too
                 markAhead = c.textTertiary,
                 knob = lerp(light, Color.White, 0.5f),
                 knobEdge = if (dark) null else c.accent,

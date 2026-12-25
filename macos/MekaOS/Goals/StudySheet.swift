@@ -193,7 +193,7 @@ struct StudyRing: View {
     var body: some View {
         ZStack {
             // Walk-through 2026-11-15, A21: the empty ring's track in the bars' ink, seen in Light.
-            Circle().stroke(palette.barTrack(dark: ringScheme == .dark), lineWidth: width)
+            Circle().stroke(palette.ringTrack(dark: ringScheme == .dark), lineWidth: width)
             Circle().trim(from: 0, to: CGFloat(shown || reduceMotion ? min(max(fraction, 0), 1) : 0))
                 .stroke(palette.goalsInk(gold), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))

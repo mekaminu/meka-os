@@ -8,6 +8,7 @@ import SwiftUI
 /// FastingScreenRules. The ring sweeps with the clock (a one-second linear glide); Reduce Motion: it steps each tick.
 struct FastingSection: View {
     @Environment(CoreModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let palette: MekaPalette
     @State private var hovering = false
@@ -20,7 +21,7 @@ struct FastingSection: View {
                 Button { model.showFasting = true } label: {
                     HStack(spacing: MekaSpace.m) {
                         ZStack {
-                            Circle().stroke(palette.track, lineWidth: 5) // A18: the track token
+                            Circle().stroke(palette.ringTrack(dark: scheme == .dark), lineWidth: 5) // A18, week 9 A15 (g06 6)
                             if s.isFasting {
                                 Circle().trim(from: 0, to: CGFloat(s.fraction))
                                     .stroke(palette.goalsInk(GoalsPageGold.shared.RING_IS_GOLD), style: StrokeStyle(lineWidth: 5, lineCap: .round))
