@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import os.meka.android.ask.litGold
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -481,7 +482,8 @@ private fun Pill(d: DayPill, lit: Boolean, modifier: Modifier, onTap: () -> Unit
         Text(d.letter, style = MekaType.caption, color = Meka.colors.textTertiary)
         Text(d.number, style = MekaType.itemTitle, color = numberColor, textAlign = TextAlign.Center)
         Row(Modifier.height(6.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { // rhythm: ok (the dot pips under a day number)
-            repeat(d.dots) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (d.isToday) Meka.colors.accent else Meka.colors.textSecondary)) }
+            // Week 9 A15 (g07 10): today's number is the now mark; its busy dots are grey, as every day's.
+            repeat(d.dots) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (d.isToday && os.meka.core.domain.CalendarGold.TODAY_DOTS_ARE_GOLD) Meka.colors.accent else Meka.colors.textSecondary)) }
         }
     }
 }
@@ -577,7 +579,8 @@ private fun SectionHeader(s: AgendaSection, modifier: Modifier) {
         s.workLabel?.let { work ->
             Spacer(Modifier.width(MekaSpace.xs))
             Crossfade(work to s.workRunning, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "work-label") { (label, on) ->
-                val tint = if (on) Meka.colors.accent else Meka.colors.textTertiary.copy(alpha = WORK_LABEL_DIM)
+                // Week 9 A15 (g07 10): at work the label is the strong ink, not gold.
+                val tint = if (on) (if (os.meka.core.domain.CalendarGold.WORK_LABEL_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textTertiary.copy(alpha = WORK_LABEL_DIM)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
                     Box(Modifier.width(2.dp).height(8.dp).clip(RoundedCornerShape(1.dp)).background(tint))
                     Spacer(Modifier.width(MekaSpace.xxs))
@@ -602,7 +605,7 @@ private const val WORK_LABEL_DIM = 0.75f
 
 /**
  * An event: context, so the regular body weight, after its calendar's colour dot (dimmed once it has ended). Fixtures
- * are marked in the accent colour.
+ * are marked in the strong ink (week 9 A15).
  */
 @Composable
 private fun EventRow(r: TimelineRow, past: Boolean, tone: Int?, modifier: Modifier) {
@@ -622,12 +625,14 @@ private fun EventRow(r: TimelineRow, past: Boolean, tone: Int?, modifier: Modifi
             if (line.isNotEmpty()) {
                 Text(
                     LoneWordGlue.kept(line), style = MekaType.caption,
-                    color = if (!past && (r.running || fixture)) Meka.colors.accent else Meka.colors.textTertiary,
+                    // Week 9 A15 (g07 10): "Now · …" and a fixture's line are the strong ink; the Calendar's gold is its now mark.
+                    color = if (!past && (r.running || fixture)) Meka.colors.textPrimary else Meka.colors.textTertiary,
                 )
             }
             // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in the accent.
             // Week 9 A13 (g09 7): wraps at its dot and drops it, never "… the commute / · home about 18:50".
-            r.clash?.let { DotListLine(it, style = MekaType.caption, color = if (past) Meka.colors.textTertiary else Meka.colors.accent, glue = LoneWordGlue::kept) }
+            // Week 9 A15 (g07 10): in the clash colour, the Week grid's amber dot and outline, not gold.
+            r.clash?.let { DotListLine(it, style = MekaType.caption, color = if (past) Meka.colors.textTertiary else Meka.colors.calendar3, glue = LoneWordGlue::kept) }
         }
     }
 }
@@ -674,8 +679,10 @@ private fun HiddenRow(event: CalendarEvent, modifier: Modifier, onOpen: () -> Un
             modifier = Modifier.weight(1f).clickable(role = Role.Button) { onOpen() }.minTouch(),
         )
         Text(
-            "Show", style = MekaType.itemMeta, color = Meka.colors.accent,
+            // Week 9 A15 (g07 10): Show is the strong ink, as Undo is; marked for the screen tests.
+            "Show", style = MekaType.itemMeta, color = Meka.colors.textPrimary,
             modifier = Modifier.clickable(role = Role.Button) { haptics.light(); onShow() }
+                .semantics { litGold = os.meka.core.domain.CalendarGold.SHOW_IS_GOLD }
                 .minTouch().padding(start = MekaSpace.m),
         )
     }

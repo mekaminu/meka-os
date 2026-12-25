@@ -312,8 +312,12 @@ class CalendarScreensTest {
         listOf("Inset day", "Cake sale", "Mufti day", "Bin day").forEach { reach(name, hasText(it), "\"$it\" after +1 more") }
         assertTouchTargets(name)
 
-        // Show on the hidden event.
-        reach(name, hasText("Show") and hasClickAction(), "Show on the hidden event")[0].performSemanticsAction(SemanticsActions.OnClick)
+        // Show on the hidden event. Week 9 A15 (g07 10): it is marked and in ink, never gold; the Calendar's gold is its now mark.
+        val show = reach(name, hasText("Show") and hasClickAction(), "Show on the hidden event")
+        val inkShow = hasText("Show") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)
+        if (compose.onAllNodes(inkShow, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: Show isn't marked as ink")
+        if (compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: something marked gold on the Calendar")
+        show[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.calendarView.value.sections.all { it.hidden.isEmpty() } }
         if (core.calendarView.value.sections.any { it.hidden.isNotEmpty() }) fail("$name: Show left the event hidden")
 

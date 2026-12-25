@@ -371,7 +371,7 @@ private fun WeekStrip(monday: Long, start: Long, today: Long, week: List<WeekGri
                 val bar by animateDpAsState((week.getOrNull(i)?.loadBarDp ?: 0f).dp, MekaMotion.appear(reduced), label = "load-$i")
                 Box(
                     Modifier.padding(top = MekaSpace.xxs / 2).height(CalendarWeekRules.LOAD_HEIGHT_DP.dp).width(bar)
-                        .clip(RoundedCornerShape(2.dp)).background(Meka.colors.accent),
+                        .clip(RoundedCornerShape(2.dp)).background(Meka.colors.textSecondary), // week 9 A15: grey, not gold (CalendarGold)
                 )
             }
         }

@@ -267,7 +267,8 @@ private struct DayPillView: View {
                     .foregroundStyle(day.isToday ? palette.accent : (day.inRange ? palette.textPrimary : palette.textTertiary))
                 HStack(spacing: 2) { // rhythm: ok (the dot pips under a day number)
                     ForEach(0..<Int(day.dots), id: \.self) { _ in
-                        Circle().fill(day.isToday ? palette.accent : palette.textSecondary).frame(width: 4, height: 4)
+                        // Week 9 A15 (g07 10): today's number is the now mark; its busy dots are grey, as every day's.
+                        Circle().fill(day.isToday && CalendarGold.shared.TODAY_DOTS_ARE_GOLD ? palette.accent : palette.textSecondary).frame(width: 4, height: 4)
                     }
                 }
                 .frame(height: 6)
@@ -375,7 +376,8 @@ private struct AgendaSectionView: View {
                 // subtitle), in the smaller micro type and a step dimmer than the subtitle off work hours.
                 if let work = section.workLabel {
                     Spacer(minLength: MekaSpace.xs)
-                    let tint = section.workRunning ? palette.accent : palette.textTertiary.opacity(0.75)
+                    // Week 9 A15 (g07 10): at work the label is the strong ink, not gold.
+                    let tint = section.workRunning ? (CalendarGold.shared.WORK_LABEL_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textTertiary.opacity(0.75)
                     HStack(spacing: MekaSpace.xxs) {
                         RoundedRectangle(cornerRadius: 1).fill(tint)
                             .frame(width: 2, height: 8)
@@ -461,9 +463,10 @@ private struct AgendaSectionView: View {
                         Text(e.title).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                             .opensEvent(e)
                         Spacer()
+                        // Week 9 A15 (g07 10): Show is the strong ink, as Undo is; the Calendar's gold is its now mark.
                         Button("Show") { model.showEvent(e.id) }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(palette.accent)
+                            .foregroundStyle(CalendarGold.shared.SHOW_IS_GOLD ? palette.accent : palette.textPrimary)
                     }
                     .padding(.leading, TimelineMetrics.timeColumn + MekaSpace.xs)
                     .padding(.trailing, MekaSpace.xs)
@@ -516,7 +519,7 @@ private struct AgendaAllDayRow: View {
 }
 
 /// An event: context, so the regular body weight, after its calendar's colour dot (dimmed once it has ended).
-/// Fixtures are marked in the accent colour.
+/// Fixtures are marked in the strong ink (week 9 A15).
 private struct AgendaEventRow: View {
     let row: TimelineRow
     let past: Bool
@@ -540,13 +543,13 @@ private struct AgendaEventRow: View {
                 let line = [row.running ? "Now" : nil, row.detail].compactMap { $0 }.joined(separator: " · ")
                 if !line.isEmpty {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption)
-                        .foregroundStyle(!past && (row.running || fixture) ? palette.accent : palette.textTertiary)
+                        .foregroundStyle(!past && (row.running || fixture) ? palette.textPrimary : palette.textTertiary) // week 9 A15: ink, not gold
                 }
                 // During work (Fold review 2026-10-12, bug 4): "Clashes with work · who's taking Theo?" in the accent.
                 // Week 9 A13 (g09 7): wraps at its dot and drops it, never "… the commute / · home about 18:50".
                 if let clash = row.clash {
                     DotListText(text: clash, style: .caption, glue: { LoneWordGlue.shared.kept(line: $0) })
-                        .foregroundStyle(past ? palette.textTertiary : palette.accent)
+                        .foregroundStyle(past ? palette.textTertiary : palette.calendar3) // week 9 A15: the clash colour, the grid's amber
                 }
             }
             Spacer()

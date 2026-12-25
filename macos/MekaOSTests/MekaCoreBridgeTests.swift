@@ -6022,6 +6022,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(DayListGold.shared.anyGoldBesideAdd(listening: false))
         XCTAssertEqual(DayListGold.shared.goldCount(listening: false), 1)
         XCTAssertTrue(DayListGold.shared.todayNumberIsBrass(inView: false))
+        // Week 9 A15 (g07 10): the Calendar's gold is its now mark alone; Show, the lines and the Work label are ink.
+        XCTAssertTrue(CalendarGold.shared.NOW_MARK_IS_GOLD)
+        XCTAssertFalse(CalendarGold.shared.anyGoldBesideNowMark())
+        XCTAssertFalse(CalendarGold.shared.SHOW_IS_GOLD)
+        XCTAssertEqual(CalendarGold.shared.goldKinds(held: false), 1)
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)
