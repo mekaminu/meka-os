@@ -154,11 +154,24 @@ class MoneyGoalsScreensTest {
         fun follows() = core.moneyView.value.goals?.rows?.firstOrNull { it.id == holiday }?.followsName == "Savings"
         assertTrue(follows(), "the goal should open following Savings")
         // The chip stops following and follows again.
+        // ci runs 51434892474 and 51480561168: the sheet could still be settling from its opening when the chip was
+        // tapped, so the tap was lost, or the sheet's line came a frame after the core. Wait for both the core and the
+        // line, and tap once more if the first tap changed nothing.
+        fun stopped() = !follows() && showsText(MoneyGoals.NOT_FOLLOWING)
+        settle()
         tap("money-goal-follow-$savings")
-        repeat(40) { if (follows()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
-        assertTrue(!follows() && showsText(MoneyGoals.NOT_FOLLOWING), "tapping the chosen chip should stop following")
+        repeat(40) { if (!stopped()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
+        if (follows()) {
+            tap("money-goal-follow-$savings")
+            repeat(40) { if (!stopped()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
+        }
+        assertTrue(stopped(), "tapping the chosen chip should stop following")
         tap("money-goal-follow-$savings")
         repeat(40) { if (!follows()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
+        if (!follows()) {
+            tap("money-goal-follow-$savings")
+            repeat(40) { if (!follows()) { Thread.sleep(50); runBlocking { core.tick() }; settle() } }
+        }
         assertTrue(follows(), "the chip should make the goal follow Savings")
         val day = core.moneyView.value.goals!!.rows.first { it.id == holiday }.follows
         assertEquals("Follows Savings · up to date with its balance on Wed 21 Oct", day)

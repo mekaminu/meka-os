@@ -466,6 +466,8 @@ class KeptPlacesScreensTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
             compose.mainClock.advanceTimeBy(100)
+            // Let the composition catch up each turn so [done] reads what the page now shows (ci run 50991328424).
+            compose.waitForIdle()
         }
         turns(settle)
     }
@@ -476,6 +478,15 @@ class KeptPlacesScreensTest {
      */
     private fun reach(place: Place, name: String, m: SemanticsMatcher, what: String): SemanticsNodeInteractionCollection {
         fun found() = compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+        // ci run 50991328424 ("no \"Bin day\" to tap" right after a reshoot): a row the core just added can be composed
+        // a few frames late; give it up to 2 s where it is before scrolling looks for it.
+        repeat(20) {
+            if (found()) return@repeat
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+            compose.mainClock.advanceTimeBy(100)
+            compose.waitForIdle()
+        }
         if (!found()) {
             val list = compose.onNodeWithTag(place.listTag)
             val step = list.fetchSemanticsNode().size.height * 0.6f

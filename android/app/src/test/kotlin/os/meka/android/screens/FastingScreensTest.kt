@@ -269,6 +269,15 @@ class FastingScreensTest {
 
     private fun tap(text: String) {
         val nodes = compose.onAllNodes(hasText(text), useUnmergedTree = false)
+        // ci run 51259552898: after a fast is discarded on the core's thread, More options can come back a few frames
+        // late; wait for the words in real time (up to 3 s) before failing, as awaitCore does.
+        var waited = 0
+        while (nodes.fetchSemanticsNodes().isEmpty() && waited < 3_000) {
+            Thread.sleep(20)
+            waited += 20
+            compose.mainClock.advanceTimeBy(16)
+            compose.waitForIdle()
+        }
         if (nodes.fetchSemanticsNodes().isEmpty()) fail("\"$text\" isn't on screen to tap")
         nodes[0].performClick()
         settle()

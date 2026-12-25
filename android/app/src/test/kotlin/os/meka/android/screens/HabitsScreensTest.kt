@@ -213,6 +213,8 @@ class HabitsScreensTest {
         val walk = ids.getValue("Walk 20 minutes")
         compose.onNodeWithTag("habits-mark-$walk").performClick(); settle()
         awaitCore("walk done") { markOf(core, "Walk 20 minutes") == HabitMark.DONE }
+        // ci run 51526903399: the count can redraw a frame after the core has the mark; wait for it before checking.
+        awaitCore("the done count") { runCatching { ScreenShots.assertShows(compose, "cycle", "4 of 8 done today") }.isSuccess }
         ScreenShots.assertShows(compose, "cycle", "4 of 8 done today")
         compose.onNodeWithTag("habits-mark-$walk").performClick(); settle()
         awaitCore("walk missed") { markOf(core, "Walk 20 minutes") == HabitMark.MISSED }

@@ -289,6 +289,17 @@ class GoalsScreensTest {
 
     private fun sheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
+    /** Waits like [waitFor] but answers instead of failing. */
+    private fun settledOn(ok: () -> Boolean): Boolean {
+        repeat(20) {
+            if (ok()) return true
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+            compose.mainClock.advanceTimeBy(100)
+        }
+        return ok()
+    }
+
     private fun waitFor(what: String, ok: () -> Boolean) {
         repeat(40) {
             if (ok()) return
@@ -438,8 +449,12 @@ class GoalsScreensTest {
             compose.onAllNodes(hasContentDescription(GoalHabitChoiceRules.rotationRow(h()).spoken), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
 
+        // ci runs 51198353850 and 51470404575: the Towards tap could land while Book's sheet was still leaving, and
+        // opened nothing. Wait for that sheet to go, then tap again once if the first tap opened nothing.
+        waitFor("the Book sheet stayed open") { !choiceSheetOpen() }
         val goals = core.goalsView.value.goals
         tapSaid(GoalHabitChoiceRules.towardsRow(h(), goals).spoken)
+        if (!settledOn { choiceSheetOpen() }) tapSaid(GoalHabitChoiceRules.towardsRow(h(), goals).spoken)
         waitFor("Towards opened no sheet") { choiceSheetOpen() }
         tapSaid(GoalHabitChoiceRules.towardsSheet(h(), goals).choices.first { it.name == goal }.spoken)
         waitFor("Towards didn't link the goal") { h().goalId == goal }

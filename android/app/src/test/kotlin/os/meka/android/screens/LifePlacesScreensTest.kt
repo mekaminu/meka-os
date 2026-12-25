@@ -309,6 +309,9 @@ class LifePlacesScreensTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
             compose.mainClock.advanceTimeBy(100)
+            // ci run 51715639601: a change from the core's thread could sit unapplied until the next idle; let the
+            // composition catch up each turn so [done] reads what the page now shows.
+            compose.waitForIdle()
         }
         turns()
     }
@@ -319,6 +322,15 @@ class LifePlacesScreensTest {
      */
     private fun reach(place: Place, name: String, m: SemanticsMatcher, what: String): SemanticsNodeInteractionCollection {
         fun found() = compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+        // ci runs 51096762897 and 51226653927: a card that follows the core's change (Done lately after Done) can be
+        // composed a few frames late; give it up to 2 s where it is before scrolling looks for it.
+        repeat(20) {
+            if (found()) return@repeat
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+            compose.mainClock.advanceTimeBy(100)
+            compose.waitForIdle()
+        }
         if (!found()) {
             val list = compose.onNodeWithTag(place.listTag)
             val step = list.fetchSemanticsNode().size.height * 0.6f
