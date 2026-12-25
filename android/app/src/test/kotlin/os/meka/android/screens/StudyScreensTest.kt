@@ -226,8 +226,9 @@ class StudyScreensTest {
         val checked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true).fetchSemanticsNodes().size
         assertTrue(checked >= 2, "$name: only $checked of the back link, the next lesson and the plan checked for gold")
         // Week 9 A15 (g08 6): the course page's big ring is drawn in ink, never gold beside Start.
-        val ring = compose.onAllNodes(hasTestTag(os.meka.android.goals.STUDY_COURSE_RING_TAG), useUnmergedTree = true).fetchSemanticsNodes()
-        if (ring.isNotEmpty()) assertTrue(ring.all { it.config.getOrNull(os.meka.android.ask.LitGoldKey) == false }, "$name: the course ring is gold")
+        val ringTag = hasTestTag(os.meka.android.goals.STUDY_COURSE_RING_TAG)
+        val litRing = compose.onAllNodes(ringTag and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue(litRing == 0, "$name: the course ring is gold")
     }
 
     /**
