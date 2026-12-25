@@ -46,6 +46,7 @@ import os.meka.android.lists.TabLabelCut
 import os.meka.android.lists.TabLabelSize
 import os.meka.android.lists.TabLabelRoom
 import os.meka.android.lists.TabCountShown
+import os.meka.android.lists.TabInkStrong
 import os.meka.android.lists.TAB_LABEL_ROOM
 import os.meka.core.domain.LifePageRules
 import os.meka.core.domain.ListRules
@@ -529,6 +530,11 @@ class ListsScreensTest {
             !d.endsWith(", 0") && !it.config.getOrElse(TabCountShown) { false }
         }
         if (dropped.isNotEmpty()) fail("$name: Lists tabs whose count isn't shown: " + dropped.joinToString { it.config.toString() })
+        // Week 9 A15 (g12 13): one ink rule for the tabs: only the picked tab is the strong ink, a tab with something due
+        // reads like the rest (it drew the strong ink too, so two tabs looked picked).
+        val strong = tabs.filter { it.config.getOrElse(TabInkStrong) { false } }
+        val picked = tabs.filter { it.config.getOrElse(SemanticsProperties.Selected) { false } }
+        if (strong.size != 1 || strong != picked) fail("$name: ${strong.size} Lists tabs in the strong ink, not just the picked one: " + strong.joinToString { it.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.joinToString() })
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)

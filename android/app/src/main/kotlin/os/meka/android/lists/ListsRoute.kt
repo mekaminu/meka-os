@@ -101,6 +101,7 @@ import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.LifeSheet
 import os.meka.android.ask.litGold
 import os.meka.core.domain.ListsGold
+import os.meka.core.domain.PageInk
 import os.meka.core.domain.ListsPageRules
 
 /** Test tag of each Lists tab, and whether its label is cut at the slot's edges (read by ListsScreensTest). */
@@ -113,6 +114,8 @@ val TabLabelCut = SemanticsPropertyKey<Boolean>("TabLabelCut")
 val TabLabelSize = SemanticsPropertyKey<Float>("TabLabelSize")
 val TabLabelRoom = SemanticsPropertyKey<Float>("TabLabelRoom")
 val TabCountShown = SemanticsPropertyKey<Boolean>("TabCountShown")
+/** Whether a tab's label is drawn in the strong ink (only the picked tab's is, week 9 A15). */
+val TabInkStrong = SemanticsPropertyKey<Boolean>("TabInkStrong")
 
 /** The lists, in the order of the tabs; [short] is the label when five don't fit (the closed Fold). */
 enum class ListTab(val label: String, val short: String = label) {
@@ -360,8 +363,10 @@ private fun Tabs(current: ListTab, view: ListsView, modifier: Modifier, choose: 
                 val due = when (t) {
                     ListTab.WAITING -> view.chaseDue + view.promisesDue; ListTab.DECISIONS -> view.reviewsDue; ListTab.RENEWALS -> view.renewalsDue; else -> 0
                 }
+                // Week 9 A15 (g12 13): one ink rule, the picked tab strong and the rest the quiet grey, due or not.
+                val ink = ListsGold.tabInk(t == current, due)
                 val color by animateColorAsState(
-                    if (t == current) Meka.colors.textPrimary else Meka.colors.textTertiary, MekaMotion.appear(Meka.reducedMotion), label = "tab",
+                    if (ink == PageInk.STRONG) Meka.colors.textPrimary else Meka.colors.textSecondary, MekaMotion.appear(Meka.reducedMotion), label = "tab",
                 )
                 val countUnder = count > 0 && !roomForCounts
                 var cut by remember(t) { mutableStateOf(false) }
@@ -378,19 +383,20 @@ private fun Tabs(current: ListTab, view: ListsView, modifier: Modifier, choose: 
                             this[TabLabelRoom] = room
                             this[TabCountShown] = count > 0 && (roomForCounts || countUnder)
                             litGold = due > 0 && ListsGold.TAB_IS_GOLD
+                            this[TabInkStrong] = ink == PageInk.STRONG
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         BasicText(
                             label(t), maxLines = 1, softWrap = false,
-                            style = labelStyle.copy(color = if (due > 0) listInk(ListsGold.TAB_IS_GOLD) else color),
+                            style = labelStyle.copy(color = color),
                             onTextLayout = {
                                 cut = it.hasVisualOverflow
                                 room = with(density) { ((slot.toPx() - it.size.width) / 2f).toDp().value }
                             },
                         )
-                        if (countUnder) BasicText("$count", maxLines = 1, softWrap = false, style = countStyle.copy(color = if (due > 0) listInk(ListsGold.TAB_IS_GOLD) else color))
+                        if (countUnder) BasicText("$count", maxLines = 1, softWrap = false, style = countStyle.copy(color = color))
                     }
                 }
             }

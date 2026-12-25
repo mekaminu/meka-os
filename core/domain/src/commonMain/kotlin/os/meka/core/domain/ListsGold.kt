@@ -31,6 +31,22 @@ object ListsGold {
     /** Something got, ticked on the list and in Shop mode. */
     const val TICK_IS_GOLD = false
 
+    /**
+     * Week 9 A15 (walk-through 2026-12-20, g12 13): the tabs read one way. A tab's label is the strong ink only when
+     * it's the tab he's on (the lit pill under it); every other tab is the quiet grey, something due or not, so a tab
+     * with a chase due no longer looks picked beside the one that is (it drew the strong ink too), and no tab is the
+     * faintest grey a tap is never drawn in (week 7 A15). What's due is still said: the count beside the label and the
+     * due line above the tabs, and a screen reader hears "N due".
+     */
+    const val TAB_DUE_IS_STRONG = false
+
+    /** A Lists tab's label ink: [PageInk.STRONG] for the tab he's on, else [PageInk.QUIET], whatever is due. */
+    fun tabInk(selected: Boolean, due: Int): PageInk =
+        if (selected || (due > 0 && TAB_DUE_IS_STRONG)) PageInk.STRONG else PageInk.QUIET
+
+    /** How many tabs read in the strong ink, given which is picked and each tab's due count (always one). */
+    fun strongTabs(selected: Int, dues: List<Int>): Int = dues.indices.count { tabInk(it == selected, dues[it]) == PageInk.STRONG }
+
     /** Whether anything on the page is gold beside + Add. */
     fun anyGoldBesideLead(): Boolean = DUE_LINE_IS_GOLD || TAB_IS_GOLD || ROW_DUE_IS_GOLD || ROW_ACTION_IS_GOLD ||
         CHIP_IS_GOLD || BADGE_IS_GOLD || CARD_BUTTON_IS_GOLD || LINK_IS_GOLD || TICK_IS_GOLD

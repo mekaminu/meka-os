@@ -9978,3 +9978,15 @@ and Undo. Core `SchoolPageGold` (in `SchoolPage.kt`): NOTE/QUESTION/UNDO/REFRESH
 `litGold`. Mac `SchoolSheet` the same through the constants (`ink`, `warning`). Left as it was: To a day… (shared with
 Gifts' date sheet). Tests: `SchoolPageTest.theDateSheetAndTheCouncilCardKeepOneGold`, `AdminPlacesScreensTest.schoolByHand`
 (the council card's lit count equals `councilGold`, at most one), `MekaCoreBridgeTests.testSchoolSheetsKeepOneGold`.
+
+### Found and fixing, week 9 · A15 slice 21 (2026-12-25)
+
+Slice 21 (g12 13, Lists' tab inks two ways): the Fold's tabs drew the picked tab in the strong ink on its raised pill, a
+tab with something due (a chase, a promise, a review, a renewal) in the strong ink too, and every other tab in the third
+grey. Two tabs could look picked, and the quiet ones were the faintest ink a tap is never drawn in (week 7 A15). Core
+`ListsGold.TAB_DUE_IS_STRONG = false`, `tabInk(selected, due)` (`PageInk.STRONG` only for the picked tab) and
+`strongTabs(selected, dues)` (always 1). Fold `ListsRoute.Tabs`: label and count in `textPrimary` for the picked tab,
+`textSecondary` for the rest; a `TabInkStrong` semantics key. The Mac's Lists tabs are a system segmented picker, which
+already reads one way; unchanged. Tests: `ListsGoldTest.onlyThePickedTabReadsInTheStrongInk`, `ListsScreensTest`
+(`assertTabsWhole`: exactly one strong tab and it is the selected one, in every shot), `MekaCoreBridgeTests`
+(`ListsGold.tabInk`, `strongTabs`). No server change, no migration.

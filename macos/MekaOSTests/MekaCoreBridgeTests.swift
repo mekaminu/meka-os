@@ -6171,6 +6171,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(ListsGold.shared.ADD_IS_GOLD)
         XCTAssertFalse(ListsGold.shared.anyGoldBesideLead())
         XCTAssertFalse(ListsGold.shared.anyGoldBesideSheetLead())
+        // Week 9 A15 (g12 13): only the picked tab is the strong ink, a tab with something due reads like the rest.
+        XCTAssertEqual(ListsGold.shared.tabInk(selected: false, due: 2), PageInk.quiet)
+        XCTAssertEqual(ListsGold.shared.tabInk(selected: true, due: 0), PageInk.strong)
+        XCTAssertEqual(ListsGold.shared.strongTabs(selected: 4, dues: [2, 0, 1, 1, 0].map { KotlinInt(int: $0) }), 1)
         let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
         XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
         XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))
