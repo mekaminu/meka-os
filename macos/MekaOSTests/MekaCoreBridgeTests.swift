@@ -6017,6 +6017,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TodayGold.shared.anyGoldBesideLead())
         XCTAssertEqual(TodayGold.shared.habitTitle(done: false, behind: true), TodayInk.attention)
         XCTAssertNil(TodayGold.shared.habitTitle(done: false, behind: false))
+        // Week 9 A15 (g07 10): the Day list keeps one gold thing to tap, its +; the mic is gold only while listening.
+        XCTAssertTrue(DayListGold.shared.ADD_IS_GOLD)
+        XCTAssertFalse(DayListGold.shared.anyGoldBesideAdd(listening: false))
+        XCTAssertEqual(DayListGold.shared.goldCount(listening: false), 1)
+        XCTAssertTrue(DayListGold.shared.todayNumberIsBrass(inView: false))
         // Walk-through 2026-12-06 A15: Study's one gold is the next session's button (the one on now, else the first Start).
         XCTAssertEqual(StudyPageGold.shared.sessionRowNamed(states: ["", "START", "ON", "START"]), 2)
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)

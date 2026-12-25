@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The Day list on the Mac (approved 2026-11-08, `docs/design/day-list/Main.dc.html`; slice 1b): one sheet for one day
 /// where a long list of tasks goes in fast. From Today's "Day list ›" and ⌘N. The day and date, Times on/off and the
-/// day's total; the gold bar with "2 of 5 done · ends about 11:15"; slim rows (tick · time · title · area · length); an
+/// day's total; the done bar (the strong ink, week 9 A15) with "2 of 5 done · ends about 11:15"; slim rows (tick · time · title · area · length); an
 /// add field that keeps focus — Return adds the line and clears it for the next ("30m", "9:00", "#work" read from the
 /// text) — with Paste a list (⇧⌘V) and Fit times under it. Clicking a row opens its options in place: Length, Area,
 /// Move to, Edit… (the task's full detail) and Done. The same tasks as the Week board and the Fold.
@@ -31,8 +31,10 @@ struct DayListSheet: View {
         let v = model.dayList(timesOn: timesOn)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let id = editingID, let task = model.board?.dayOf(taskId: id)?.cards.first(where: { $0.id == id })?.task {
+                // Week 9 A15 (g07 10): the back link is the strong ink; + is the Day list's one gold.
                 Button("‹ Day list") { editingID = nil }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta)
+                    .foregroundStyle(DayListGold.shared.CLOSE_IS_GOLD ? palette.accent : palette.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 DetailView(task: task, palette: palette)
                     .frame(height: 480)
@@ -145,7 +147,7 @@ struct DayListSheet: View {
                     DayListChip(label: DayListRules.shared.fitLabel(fromMinute: from), palette: palette) { model.fitDayList(from: from) }
                 }
             }
-            if model.eventUndo != nil { EventUndoBar(palette: palette) }
+            if model.eventUndo != nil { EventUndoBar(palette: palette, gold: DayListGold.shared.UNDO_IS_GOLD) }
         }
         .animation(MekaMotion.appear(reduced: reduceMotion), value: model.dayListSaid)
     }
@@ -220,7 +222,7 @@ struct DayListSheet: View {
     }
 }
 
-/// The gold bar that fills as the day's planned minutes are done, with its line under it.
+/// The bar (the strong ink, week 9 A15; + is the one gold) that fills as the day's planned minutes are done, with its line under it.
 struct DayListBar: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
     let progress: Double
@@ -232,7 +234,8 @@ struct DayListBar: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.surfaceRaised)
-                    Capsule().fill(palette.accent).frame(width: g.size.width * min(max(progress, 0), 1))
+                    Capsule().fill(DayListGold.shared.BAR_IS_GOLD ? palette.accent : palette.textPrimary)
+                        .frame(width: g.size.width * min(max(progress, 0), 1))
                 }
             }
             .frame(height: 6)
@@ -320,7 +323,8 @@ struct DayListRowView: View {
     private var line: some View {
         HStack(alignment: stacked ? .top : .center, spacing: MekaSpace.xs) {
             if row.done {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.accent).frame(width: 22, height: 22)
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(DayListGold.shared.DONE_TICK_IS_GOLD ? palette.accent : palette.textPrimary).frame(width: 22, height: 22)
             } else {
                 CompleteButton(id: row.id, title: row.title, palette: palette, settle: true)
             }
@@ -496,7 +500,7 @@ struct DayListMoveDay: Identifiable {
     let name: String
 }
 
-/// A chip: Times on, Paste a list, Fit times and the options; [selected] wears the accent edge.
+/// A chip: Times on, Paste a list, Fit times and the options; [selected] wears the strong ink's edge (week 9 A15).
 struct DayListChip: View {
     let label: String
     var selected = false
@@ -509,7 +513,7 @@ struct DayListChip: View {
                 .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
-                .overlay(Capsule().strokeBorder(selected ? palette.accent : Color.clear, lineWidth: 1))
+                .overlay(Capsule().strokeBorder(selected ? (DayListGold.shared.CHIP_EDGE_IS_GOLD ? palette.accent : palette.textPrimary) : Color.clear, lineWidth: 1))
         }
         .buttonStyle(MekaPressStyle())
     }

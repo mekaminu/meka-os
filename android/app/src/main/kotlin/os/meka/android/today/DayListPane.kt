@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import os.meka.android.ask.litGold
 import os.meka.android.calendar.EventUndoBar
 import os.meka.android.calendar.rememberEventUndo
 import os.meka.android.designsystem.DotListText
@@ -300,8 +301,8 @@ fun DayListPane(
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
                 if (closeLabel != null) item(key = "close") {
-                    Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                        modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+                    // Week 9 A15 (g07 10): Close is the strong ink, as on every page; + is the Day list's one gold.
+                    os.meka.android.ask.PageClose(onClose, label = closeLabel)
                 }
                 if (v == null) {
                     item(key = "gone") { Text("This day isn't on the board any more.", style = MekaType.itemMeta, color = Meka.colors.textTertiary) }
@@ -312,8 +313,10 @@ fun DayListPane(
                         Text(inBoard.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                         // A18: an empty day says it once, in its one line under the heading (no "Nothing yet" pill).
                         if (os.meka.core.domain.DayListHints.showsCounts(v)) Text(
-                            v.total, style = MekaType.metaStrong, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s)).background(Meka.colors.accent.copy(alpha = 0.14f))
+                            v.total, style = MekaType.metaStrong,
+                            color = if (os.meka.core.domain.DayListGold.TOTAL_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.s))
+                                .background(if (os.meka.core.domain.DayListGold.TOTAL_IS_GOLD) Meka.colors.accent.copy(alpha = 0.14f) else Meka.colors.surfaceRaised)
                                 .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
                         )
                     }
@@ -460,6 +463,7 @@ fun DayListPane(
                         // field's free end; the disc is drawn where it was and the field keeps its width.
                         modifier = Modifier.minTouchWideInPlace().clip(RoundedCornerShape(MekaRadius.pill))
                             .clickable(role = Role.Button, onClickLabel = "Add") { add(draft); runCatching { focus.requestFocus() } }
+                            .semantics { litGold = os.meka.core.domain.DayListGold.ADD_IS_GOLD }.testTag(DAY_LIST_ADD_TAG)
                             .minTouch().wrapContentWidth(Alignment.End).clip(CircleShape).background(Meka.colors.accent).padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
                     )
                 }
@@ -490,7 +494,8 @@ fun DayListPane(
         }
         // The Undo bar rises just above the add bar wherever it sits (it follows a short list).
         val underBarPx = if (barTopPx >= 0 && pagePx > barTopPx) pagePx - barTopPx else addBarPx
-        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { underBarPx.toDp() }).testTag(DAY_LIST_UNDO_TAG))
+        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { underBarPx.toDp() }).testTag(DAY_LIST_UNDO_TAG),
+            gold = os.meka.core.domain.DayListGold.UNDO_IS_GOLD)
 
         // A task's sheet springs up over the dimmed list; in a column of the open Fold's spread it springs up over the
         // whole spread instead (the spread draws it), so the sheet and Edit's detail aren't squeezed into one narrow day.
@@ -577,14 +582,15 @@ data class DayListInBoard(
     val narrow: Boolean = false,
 )
 
-/** The gold bar that fills as the day's planned minutes are done, with "2 of 5 done · ends about 11:15" under it. */
+/** The bar (the strong ink, week 9 A15) that fills as the day's planned minutes are done, with "2 of 5 done · ends about 11:15" under it. */
 @Composable
 private fun DayProgressBar(progress: Float, line: String, modifier: Modifier) {
     val reduced = Meka.reducedMotion
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), MekaMotion.appear(reduced), label = "day-list-bar")
     Column(modifier.fillMaxWidth().padding(top = MekaSpace.xs, bottom = MekaSpace.xs)) {
         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)) {
-            Box(Modifier.fillMaxWidth(shown).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            Box(Modifier.fillMaxWidth(shown).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill))
+                .background(if (os.meka.core.domain.DayListGold.BAR_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary))
         }
         Text(line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
     }
@@ -623,8 +629,10 @@ private fun DayListRowView(
         verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically,
     ) {
         if (r.done) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(Meka.colors.accent), contentAlignment = Alignment.Center) {
-                Text("✓", style = MekaType.micro, color = Meka.colors.onAccent)
+            val gold = os.meka.core.domain.DayListGold.DONE_TICK_IS_GOLD
+            Box(Modifier.size(22.dp).clip(CircleShape).background(if (gold) Meka.colors.accent else Meka.colors.textPrimary)
+                .semantics { litGold = gold }, contentAlignment = Alignment.Center) {
+                Text("✓", style = MekaType.micro, color = if (gold) Meka.colors.onAccent else Meka.colors.background)
             }
         } else CompleteButton(r.id, r.title, tick, size = 22.dp, settle = true, touch = 48.dp)
         if (stacked) {
@@ -744,7 +752,7 @@ private fun LengthChip(len: String, guessed: Boolean) {
     )
 }
 
-/** A chip: Times on, Paste a list, Fit times, and the sheet's choices; [selected] wears the accent edge. */
+/** A chip: Times on, Paste a list, Fit times, and the sheet's choices; [selected] wears the strong ink's edge (week 9 A15). */
 @Composable
 private fun DayChip(label: String, selected: Boolean = false, spoken: String? = null, onClick: () -> Unit) {
     Text(
@@ -753,7 +761,7 @@ private fun DayChip(label: String, selected: Boolean = false, spoken: String? = 
         modifier = Modifier.then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
             .clip(RoundedCornerShape(MekaRadius.pill)).clickable(role = Role.Button) { onClick() }.minTouch()
             .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .then(if (selected) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+            .then(if (selected) Modifier.border(1.dp, chipEdge(), RoundedCornerShape(MekaRadius.pill)) else Modifier)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }
@@ -770,17 +778,28 @@ private fun SayChip(on: Boolean, level: Float, onClick: () -> Unit, short: Boole
         Modifier.testTagSay().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button, onClickLabel = if (on) DayListSpoken.STOP else DayListSpoken.SAY) { onClick() }.minTouch()
             .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
-            .then(if (on) Modifier.border(1.dp, Meka.colors.accent, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+            .then(if (on) Modifier.border(1.dp, chipEdge(), RoundedCornerShape(MekaRadius.pill)) else Modifier)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
             .semantics { contentDescription = if (on) "${DayListSpoken.STOP} listening" else DayListSpoken.SAY },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        MicGlyph(Meka.colors.accent, Modifier.graphicsLayer { scaleX = breathe; scaleY = breathe })
+        // Week 9 A15 (g07 10): the mic is the strong ink at rest, gold only while it listens.
+        val micGold = os.meka.core.domain.DayListGold.micIsGold(listening = on)
+        MicGlyph(if (micGold) Meka.colors.accent else Meka.colors.textPrimary,
+            Modifier.graphicsLayer { scaleX = breathe; scaleY = breathe }.semantics { litGold = micGold })
         Text(if (on) DayListSpoken.STOP else if (short) DayListRules.SAY_SHORT else DayListSpoken.SAY, style = MekaType.caption, maxLines = 1,
             color = if (on) Meka.colors.textPrimary else Meka.colors.textSecondary)
     }
 }
+
+/** A picked chip's edge: the strong ink (week 9 A15, [os.meka.core.domain.DayListGold.CHIP_EDGE_IS_GOLD]). */
+@Composable
+private fun chipEdge(): androidx.compose.ui.graphics.Color =
+    if (os.meka.core.domain.DayListGold.CHIP_EDGE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+
+/** The add bar's gold +, the Day list's one gold thing to tap (week 9 A15), for screen tests. */
+const val DAY_LIST_ADD_TAG = "day-list-add"
 
 private fun Modifier.testTagSay(): Modifier = this.then(Modifier.testTag(DAY_LIST_SAY_TAG))
 

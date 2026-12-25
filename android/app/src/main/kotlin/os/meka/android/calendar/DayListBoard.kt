@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import os.meka.android.ask.litGold
 import os.meka.android.today.DayListAcross
 import os.meka.core.domain.DayDropZone
 import androidx.compose.animation.animateColorAsState
@@ -151,8 +152,9 @@ fun DayListBoard(
 }
 
 /**
- * The strip: seven pills (letter, number, the day's planned length or "·"). The day in view is filled gold with dark ink,
- * today's number is gold otherwise, past days are quieter. Tap one to bring its list into view.
+ * The strip: seven pills (letter, number, the day's planned length or "·"). The day in view is filled in the strong ink
+ * with the page's colour for its letters (week 9 A15, g07 10: never gold beside the add bar's +); today's number is the
+ * brass now mark otherwise, past days are quieter. Tap one to bring its list into view.
  */
 @Composable
 private fun DayPills(
@@ -166,11 +168,13 @@ private fun DayPills(
         pills.forEach { p ->
             key(p.epochDay) {
                 val lit = p.epochDay in inView
-                val fill by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.surface, MekaMotion.appear(reduced), label = "day-pill-fill")
+                val litFill = if (os.meka.core.domain.DayListGold.PILL_IN_VIEW_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
+                val litInk = if (os.meka.core.domain.DayListGold.PILL_IN_VIEW_IS_GOLD) Meka.colors.onAccent else Meka.colors.background
+                val fill by animateColorAsState(if (lit) litFill else Meka.colors.surface, MekaMotion.appear(reduced), label = "day-pill-fill")
                 val ink by animateColorAsState(
                     when {
-                        lit -> Meka.colors.onAccent
-                        p.isToday -> Meka.colors.accent
+                        lit -> litInk
+                        os.meka.core.domain.DayListGold.todayNumberIsBrass(inView = lit) && p.isToday -> Meka.colors.accent
                         p.isPast -> Meka.colors.textTertiary
                         else -> Meka.colors.textPrimary
                     },
@@ -183,7 +187,7 @@ private fun DayPills(
                         .clip(RoundedCornerShape(MekaRadius.m)).background(fill)
                         .border(2.dp, Meka.colors.accent.copy(alpha = ring), RoundedCornerShape(MekaRadius.m))
                         .clickable(role = Role.Tab) { onTap(p.epochDay) }
-                        .clearAndSetSemantics { contentDescription = p.spoken; selected = lit },
+                        .clearAndSetSemantics { contentDescription = p.spoken; selected = lit; litGold = lit && os.meka.core.domain.DayListGold.PILL_IN_VIEW_IS_GOLD },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

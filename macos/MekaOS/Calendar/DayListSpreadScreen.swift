@@ -177,14 +177,16 @@ struct DayListSpreadScreen: View {
                         Text(p.letter).font(MekaType.micro)
                             .foregroundStyle(on ? palette.textPrimary : palette.textTertiary)
                         Text(p.number).font(MekaType.metaStrong).monospacedDigit()
-                            .foregroundStyle(p.isToday ? palette.accent : (on ? palette.textPrimary : palette.textSecondary))
+                            // Week 9 A15 (g07 10): today's number is the brass now mark only while today isn't in view.
+                            .foregroundStyle(p.isToday && DayListGold.shared.todayNumberIsBrass(inView: on) ? palette.accent
+                                : (on || p.isToday ? palette.textPrimary : palette.textSecondary))
                         Text(p.length).font(MekaType.micro).monospacedDigit().lineLimit(1)
                             .foregroundStyle(palette.textTertiary)
                     }
                     .frame(width: 54, height: CGFloat(DayListBoardRules.shared.PILL_HEIGHT) - MekaSpace.xs)
                     .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(on ? palette.surfaceRaised : palette.surface))
                     .overlay(RoundedRectangle(cornerRadius: MekaRadius.m)
-                        .strokeBorder(ring ? palette.accent : (p.isToday ? palette.accent.opacity(0.5) : Color.clear), lineWidth: ring ? 2 : 1))
+                        .strokeBorder(ring ? palette.accent : (p.isToday ? palette.textTertiary : Color.clear), lineWidth: ring ? 2 : 1))
                     .opacity(p.isPast && !on ? 0.6 : 1)
                     .contentShape(RoundedRectangle(cornerRadius: MekaRadius.m))
                 }
@@ -245,7 +247,7 @@ private struct SpreadColumn: View {
             if let v = model.dayList(timesOn: true, day: day) {
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                     Text(column.title).font(MekaType.itemTitle).lineLimit(1)
-                        .foregroundStyle(column.isToday ? palette.accent : palette.textPrimary)
+                        .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: MekaSpace.xxs)
                     // A18: an empty day says it once (no total, no done bar), in its one line below.
                     if DayListHints.shared.showsCounts(view: v) {

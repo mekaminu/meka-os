@@ -141,6 +141,20 @@ class DayListScreensTest {
         assertTrue(gapDp <= DayListFoot.BAR_GAP_DP + 2f, "$name: a ${gapDp.toInt()} dp band sits between the hint and the add bar")
     }
 
+    /**
+     * Week 9 A15 (g07 10, "many gold things"): the add bar's + is the Day list's one gold thing; the done row's check is
+     * marked and in ink, and so is Undo while the bar is up; Close and the chips aren't gold either.
+     */
+    private fun assertOneGold(name: String, undo: Boolean = false) {
+        fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
+        val gold = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)
+        val ink = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)
+        assertEquals(1, count(gold), "$name: not one gold thing")
+        assertEquals(1, count(gold and androidx.compose.ui.test.hasTestTag(os.meka.android.today.DAY_LIST_ADD_TAG)), "$name: the one gold isn't +")
+        assertTrue(count(ink) >= 2, "$name: the done check and Say them's mic aren't checked and in ink")
+        if (undo) assertEquals(1, count(hasText("Undo") and ink), "$name: Undo isn't checked and in ink")
+    }
+
     private val ROW_TITLES = listOf("Complete feedbacks", "Call the school about Friday", "Book the MOT", ShotLife.WINDOW_CLEANER)
 
     private fun run(theme: ThemeChoice, name: String) {
@@ -156,6 +170,7 @@ class DayListScreensTest {
         assertTrue(shows("Fit times from 19:15") && shows("19:15"), "$name: Fit times doesn't start after the swimming lesson")
         assertTrue(!shows("19:10"), "$name: a task sits on top of the swimming lesson (18:30–19:15)")
         assertTrue(shows("Say them"), "$name: Say them is missing")
+        assertOneGold(name)
         assertTouchTargets(name)
         assertNoBandOverAddBar(name)
         // Walk-through 2026-12-01 A3 (g4a 3): "Complet / e feed…" and "Call the / schoo…" on the cover: no title breaks
@@ -277,6 +292,7 @@ class DayListScreensTest {
         // Week 9 A10: the add bar follows the short list, and the Undo bar still rises just above it (not at the page's foot).
         val lift = with(compose.density) { (field.top - bar.bottom).toDp().value }
         assertTrue(lift <= MekaSpace.xxl.value, "the Undo bar floats $lift dp above the New task field")
+        assertOneGold("fold-dark-moved", undo = true)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "fold-dark-moved"))
     }
 

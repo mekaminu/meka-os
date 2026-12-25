@@ -266,6 +266,8 @@ struct EventUndoBar: View {
     let palette: MekaPalette
     var backdrop = false
     var bottomInset: CGFloat = 0
+    /// Whether Undo is gold, from the page's rule (week 9 A15: the Day list's `UNDO_IS_GOLD`); other pages keep it gold.
+    var gold = true
 
     var body: some View {
         ZStack {
@@ -275,7 +277,7 @@ struct EventUndoBar: View {
                     if offer.action != nil {
                         Button(offer.label) { model.undoEventAction() }
                             .buttonStyle(.borderless)
-                            .foregroundStyle(palette.accent)
+                            .foregroundStyle(gold ? palette.accent : palette.textPrimary)
                     }
                 }
                 .padding(.horizontal, MekaSpace.l)
