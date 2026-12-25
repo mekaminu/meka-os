@@ -81,16 +81,52 @@ object TripBesideRules {
  * and the picked Everyone filter) plus gold links ("Add who's going and when you leave", "Start from …") and gold
  * suggestion chips. Now the page's one gold button is the add field's [TripBesideRules.ADD]; Obi's Add all is outlined
  * in gold (an offer, still one tap); the picked whose filter is filled in the page's ink; the set-up and start-from
- * links and Obi's chips are written in the page's ink. A lit countdown stays gold: it says "soon", it isn't a button.
- * Undo after a change stays a gold link: it shows only for a few seconds after a tap. Shared by the Fold and the Mac.
+ * links and Obi's chips are written in the page's ink. Week 9 (below) took the rest of the gold off: the countdown, Undo,
+ * the tab, the bars and Add all's ring are the strong ink now. Shared by the Fold and the Mac.
  */
 object TripPageGold {
     /** Whether the action labelled [label] is the page's one filled gold button. */
     fun gold(label: String): Boolean = label == TripBesideRules.ADD
 
-    /** Whether [label] is outlined in gold (Obi's offer beside the one gold button), not filled and not in ink. */
+    /** Whether [label] is outlined (Obi's offer beside the one gold button), not filled; its ring is [OUTLINE_IS_GOLD]. */
     fun outlined(label: String): Boolean = label == TripSuggestRules.ADD_ALL
 
     /** The links and pills written or filled in the page's ink: none is [gold] or [outlined]. */
     val INK: List<String> = listOf(TripListRules.SET_UP, TripSuggestRules.NOT_NOW) + TripWho.entries.map { it.label }
+
+    /*
+     * Found and fixing, week 9, A15 (walk-through 2026-12-20, g19 7, "gold inconsistent"): beside the one gold Add, the
+     * page still drew "‹ Trips", the lit countdown, the picked tab's name, both progress bars, Obi's outlined Add all,
+     * "Save as a template", "+ Group", every Undo, a picked person in the who's-going sheet and each refused line in gold. Add stays
+     * the page's one gold; the rest below is the strong ink, and a refused line the calendar's amber (as Kids and Study).
+     * Obi's small orb on his offer stays brass (Obi's mark, as on Today), and a group lit while a row is dragged over it
+     * stays brass while held (as the Day list's landing ring).
+     */
+
+    /** "‹ Trips", the page's way back: the strong ink, as every page's Close. */
+    const val CLOSE_IS_GOLD = false
+    /** "7 days to go" when the trip is soon: the strong ink (it says soon; it isn't a button). */
+    const val COUNTDOWN_IS_GOLD = false
+    /** The picked tab's name, on its raised pill. */
+    const val TAB_IS_GOLD = false
+    /** Bought's and Packed's bars. */
+    const val BAR_IS_GOLD = false
+    /** The ring round Obi's [outlined] Add all, and its words. */
+    const val OUTLINE_IS_GOLD = false
+    /** "Save as a template" and the template picker's chosen row. */
+    const val SAVE_IS_GOLD = false
+    /** Undo after a change, and a moved or copied row's Undo. */
+    const val UNDO_IS_GOLD = false
+    /** A person ticked as going in the header's sheet: filled in the strong ink. */
+    const val GOING_IS_GOLD = false
+    /** "+ Group" under a tab's groups, as Study's add rows. */
+    const val ADD_GROUP_IS_GOLD = false
+    /** A refused line (a leave time not read, a template with nothing to save): amber, never gold. */
+    const val WARNING_IS_GOLD = false
+
+    /** How many gold things the page draws besides the add field's [TripBesideRules.ADD]. */
+    fun goldBesideAdd(): Int = listOf(
+        CLOSE_IS_GOLD, COUNTDOWN_IS_GOLD, TAB_IS_GOLD, BAR_IS_GOLD, OUTLINE_IS_GOLD, SAVE_IS_GOLD, UNDO_IS_GOLD,
+        GOING_IS_GOLD, ADD_GROUP_IS_GOLD, WARNING_IS_GOLD,
+    ).count { it }
 }

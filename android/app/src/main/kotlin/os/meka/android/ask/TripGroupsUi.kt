@@ -226,9 +226,11 @@ internal fun TripItemSheet(
 internal fun TripAddGroup(onAdd: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(TripGroupRules.ADD_GROUP, style = MekaType.itemMeta, color = Meka.colors.accent,
+        // Week 9, A15 (g19 7): the strong ink; the add field's Add is the page's one gold.
+        val gold = os.meka.core.domain.TripPageGold.ADD_GROUP_IS_GOLD
+        Text(TripGroupRules.ADD_GROUP, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button) { open = !open }
-                .semantics { contentDescription = "Add a group" }.minTouch().padding(MekaSpace.xs).testTag("trip-add-group"))
+                .semantics { contentDescription = "Add a group"; litGold = gold }.minTouch().padding(MekaSpace.xs).testTag("trip-add-group"))
         if (open) Field(TripGroupRules.ADD_GROUP_HINT, modifier = Modifier.testTag("trip-add-group-field")) { onAdd(it); open = false }
     }
 }

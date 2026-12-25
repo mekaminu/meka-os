@@ -9950,3 +9950,19 @@ Start. Core `StudyPageGold.RING_IS_GOLD = false` and `goldCount(states, fitShown
 tagged `STUDY_COURSE_RING_TAG` and marked `litGold`. Mac `StudySheet`: the head's `StudyRing` takes the same constant
 (`goalsInk` gives the strong ink). Tests: `StudyGoldTest.theCourseRingIsInkSoStartIsThePagesOneGold`,
 `StudyScreensTest.assertOneGold` (the ring checked, never gold), `MekaCoreBridgeTests` (the constant reaches Swift).
+
+### Found and fixing, week 9 · A15 g13 7 checked, slice 19 (2026-12-25)
+
+g13 7 (News' ⓘ plus Mark all read gold): already fixed by slice 11 (the shared title ⓘ is quiet on both apps,
+`LifePageRules.INFO_IS_GOLD = false`); `NewsScreensTest.assertListGold` counts every lit node and expects Mark all read
+alone. No change.
+
+Slice 19 (g19 7, Trip lists): beside the one gold Add, ‹ Trips, the lit countdown, the picked tab's name, both progress
+bars, Obi's outlined Add all, "Save as a template", "+ Group", every Undo, a person going in the header's sheet and each
+refused line were gold. Core `TripPageGold` gains CLOSE/COUNTDOWN/TAB/BAR/OUTLINE/SAVE/UNDO/GOING/ADD_GROUP/WARNING
+`_IS_GOLD = false` and `goldBesideAdd()` (0). Fold `TripListsPane`: ‹ Trips is `PageClose` (tag `TRIP_BACK_TAG`),
+`tripInk`/`tripWarning` (calendar amber) helpers, Undo pills take the ink and mark `litGold`, the going chip fills in
+the strong ink with the background colour's words; `TripAddGroup` in ink. Mac `TripListsPanel` the same through the
+constants. Kept brass: Obi's orb on his offer, the group lit while a row is dragged over it, the text cursor. Tests:
+`TripBesideTest.tripListsKeepOneGoldTheAddFieldsAdd`, `TripListsScreensTest.shoot` (no `LitGoldKey` true beside Add,
+‹ Trips checked in ink, Add all's ring not gold), `MekaCoreBridgeTests`.

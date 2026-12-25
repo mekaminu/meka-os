@@ -5889,6 +5889,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(TripPageGold.shared.gold(label: TripBesideRules.shared.ADD))
         XCTAssertTrue(TripPageGold.shared.outlined(label: TripSuggestRules.shared.ADD_ALL))
         XCTAssertFalse(TripPageGold.shared.gold(label: TripListRules.shared.SET_UP))
+        // Week 9, A15 (g19 7): Add is Trip lists' one gold; ‹ Trips, the countdown, the bars, Undo and the rest are ink.
+        XCTAssertEqual(TripPageGold.shared.goldBesideAdd(), 0)
+        XCTAssertFalse(TripPageGold.shared.CLOSE_IS_GOLD)
+        XCTAssertFalse(TripPageGold.shared.OUTLINE_IS_GOLD)
         let pieces = TripBesideRules.shared.pieces(open: true, rowIds: ["a", "b"], menuOpen: false, sheetFor: nil)
         XCTAssertEqual(pieces, [TripBesideRules.shared.HEAD, "a", "b"])
         XCTAssertTrue(TripBesideRules.shared.pieceOf(key: TripBesideRules.shared.HEAD, pieces: pieces).roundTop)

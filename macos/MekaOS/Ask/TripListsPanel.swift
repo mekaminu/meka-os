@@ -76,7 +76,7 @@ struct TripListsPanel: View {
             Button("‹ Trips", action: onBack)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle((TripPageGold.shared.CLOSE_IS_GOLD ? palette.accent : palette.textPrimary)) // week 9, A15 (g19 7): as every page's Close
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel("Back to Trips")
             if let v {
@@ -154,10 +154,10 @@ struct TripListsPanel: View {
                         Task { if !(await model.setTripGoing(tripId, goer: wire, on: !on)) { goingPending[wire] = nil } }
                     } label: {
                         Text(c.label).font(MekaType.caption).lineLimit(1)
-                            .foregroundStyle(on ? palette.onAccent : palette.textPrimary)
+                            .foregroundStyle(on ? (TripPageGold.shared.GOING_IS_GOLD ? palette.onAccent : palette.background) : palette.textPrimary)
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
-                            .background(on ? palette.accent : palette.surfaceRaised, in: Capsule())
+                            .background(on ? (TripPageGold.shared.GOING_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surfaceRaised, in: Capsule())
                     }
                     .buttonStyle(MekaPressStyle())
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: on)
@@ -197,7 +197,7 @@ struct TripListsPanel: View {
                 .foregroundStyle(palette.accent)
             }
             Text(leaveSaid?.line ?? TripListRules.shared.leaveCaption(leave: v.leave)).font(MekaType.caption)
-                .foregroundStyle(leaveSaid?.refused == true ? palette.accent : (leaveSaid == nil && v.leave.isEmpty ? palette.textTertiary : palette.textSecondary))
+                .foregroundStyle(leaveSaid?.refused == true ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : (leaveSaid == nil && v.leave.isEmpty ? palette.textTertiary : palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: leaveSaid)
@@ -217,7 +217,7 @@ struct TripListsPanel: View {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(v.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
                 Text(v.dates).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
-                Text(v.countdown).font(MekaType.captionStrong).foregroundStyle(v.countdownLit ? palette.accent : palette.textSecondary)
+                Text(v.countdown).font(MekaType.captionStrong).foregroundStyle(v.countdownLit ? (TripPageGold.shared.COUNTDOWN_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .contentTransition(.opacity)
                 if v.needsSetUp {
                     // Walk-through 2026-12-01 A16: in the page's ink, not a second gold beside Add.
@@ -262,7 +262,7 @@ struct TripListsPanel: View {
                     said = nil
                 } label: {
                     Text(t.label).font(MekaType.captionStrong)
-                        .foregroundStyle(on ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(on ? (TripPageGold.shared.TAB_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background(on ? palette.surfaceRaised : Color.clear, in: Capsule())
                         .contentShape(Capsule())
@@ -302,7 +302,7 @@ struct TripListsPanel: View {
         .background(palette.background, in: Capsule())
         .lightCardEdge(palette, radius: MekaRadius.pill)
         Text(said?.line ?? TripListRules.shared.ADD_NOTE).font(MekaType.caption)
-            .foregroundStyle(said?.refused == true ? palette.accent : (said == nil ? palette.textTertiary : palette.textSecondary))
+            .foregroundStyle(said?.refused == true ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : (said == nil ? palette.textTertiary : palette.textSecondary))
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -332,7 +332,7 @@ struct TripListsPanel: View {
         }
         if let groupSaid {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Text(groupSaid.line).font(MekaType.caption).foregroundStyle(groupSaid.refused ? palette.accent : palette.textSecondary)
+                Text(groupSaid.line).font(MekaType.caption).foregroundStyle(groupSaid.refused ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : palette.textSecondary)
                 Spacer()
                 if !groupSaid.token.isEmpty {
                     Button("Undo") {
@@ -340,7 +340,7 @@ struct TripListsPanel: View {
                         self.groupSaid = nil
                         model.undoTripGroupDelete(tripId, token: token)
                     }
-                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                    .mekaSlimPill((TripPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary), fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(groupSaid.line)")
                 }
             }
@@ -358,7 +358,7 @@ struct TripListsPanel: View {
         }
         if let copied {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Text(copied.line).font(MekaType.caption).foregroundStyle(copied.refused ? palette.accent : palette.textSecondary)
+                Text(copied.line).font(MekaType.caption).foregroundStyle(copied.refused ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : palette.textSecondary)
                 Spacer()
                 if !copied.refused {
                     Button("Undo") {
@@ -367,7 +367,7 @@ struct TripListsPanel: View {
                         copying = false
                         model.undoTripListsCopy(token)
                     }
-                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                    .mekaSlimPill((TripPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary), fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(copied.line)")
                 }
             }
@@ -386,7 +386,7 @@ struct TripListsPanel: View {
                     self.removed = nil
                     model.undoTripItemRemoval(token)
                 }
-                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                .mekaSlimPill((TripPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary), fill: palette.surfaceRaised)
                 .accessibilityLabel("Undo: \(removed.line)")
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
@@ -443,7 +443,7 @@ struct TripListsPanel: View {
                     Button(TripGroupRules.shared.ADD_GROUP) { newGroupText = ""; addingGroup = true }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(TripPageGold.shared.ADD_GROUP_IS_GOLD ? palette.accent : palette.textPrimary)
                         .padding(.top, MekaSpace.xs)
                         .accessibilityLabel("Add a group")
                 }
@@ -455,7 +455,7 @@ struct TripListsPanel: View {
                             withAnimation(MekaMotion.appear(reduced: reduceMotion)) { templateSaid = r }
                         }
                     } label: {
-                        Text(save).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                        Text(save).font(MekaType.itemMeta).foregroundStyle((TripPageGold.shared.SAVE_IS_GOLD ? palette.accent : palette.textPrimary))
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(palette.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                             .contentShape(Rectangle())
@@ -466,7 +466,7 @@ struct TripListsPanel: View {
                 }
                 if let templateSaid {
                     Text(templateSaid.line).font(MekaType.caption)
-                        .foregroundStyle(templateSaid.refused ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(templateSaid.refused ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .transition(.opacity)
                         .task(id: templateSaid) {
@@ -518,14 +518,14 @@ struct TripListsPanel: View {
                 }
                 HStack(spacing: MekaSpace.xs) {
                     Button { addSuggestions(list, keys) } label: {
-                        // Walk-through 2026-12-01 A16: Obi's offer is outlined in gold; Add is the page's one gold fill.
+                        // Walk-through 2026-12-01 A16: Obi's offer is outlined; Add is the page's one gold fill (week 9, A15, g19 7: its ring in the strong ink).
                         let outlined = TripPageGold.shared.outlined(label: TripSuggestRules.shared.ADD_ALL)
                         Text(TripSuggestRules.shared.ADD_ALL).font(MekaType.captionStrong)
-                            .foregroundStyle(outlined ? palette.accent : palette.onAccent)
+                            .foregroundStyle(outlined ? (TripPageGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.onAccent)
                             .padding(.horizontal, MekaSpace.m)
                             .padding(.vertical, MekaSpace.xxs)
                             .background(outlined ? palette.surface : palette.accent, in: Capsule())
-                            .overlay(Capsule().strokeBorder(palette.accent, lineWidth: 1))
+                            .overlay(Capsule().strokeBorder(outlined ? (TripPageGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.accent, lineWidth: 1))
                     }
                     .buttonStyle(MekaPressStyle())
                     Button {
@@ -549,7 +549,7 @@ struct TripListsPanel: View {
         }
         if let suggestSaid {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Text(suggestSaid.line).font(MekaType.caption).foregroundStyle(suggestSaid.refused ? palette.accent : palette.textSecondary)
+                Text(suggestSaid.line).font(MekaType.caption).foregroundStyle(suggestSaid.refused ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : palette.textSecondary)
                 Spacer()
                 if !suggestSaid.refused {
                     Button("Undo") {
@@ -558,7 +558,7 @@ struct TripListsPanel: View {
                         suggestGone = []
                         model.undoTripListsCopy(token)
                     }
-                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                    .mekaSlimPill((TripPageGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary), fill: palette.surfaceRaised)
                     .accessibilityLabel("Undo: \(suggestSaid.line)")
                 }
             }
@@ -607,7 +607,7 @@ struct TripListsPanel: View {
                 if p.showsTrack {
                     ZStack(alignment: .leading) {
                         Capsule().fill(palette.hairline)
-                        Capsule().fill(palette.accent).frame(width: geo.size.width * CGFloat(p.fraction))
+                        Capsule().fill((TripPageGold.shared.BAR_IS_GOLD ? palette.accent : palette.textPrimary)).frame(width: geo.size.width * CGFloat(p.fraction))
                     }
                 }
             }

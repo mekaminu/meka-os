@@ -256,7 +256,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
         scope.launch { runCatching { core.removeTripItem(row.id) }.getOrNull()?.let { removed = it } }
     }
     val saidColor by animateColorAsState(
-        if (said?.refused == true) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trip-list-said",
+        if (said?.refused == true) tripWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "trip-list-said",
     )
 
     Box(Modifier.fillMaxSize()) {
@@ -268,8 +268,8 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "back") {
-            Text("‹ Trips", style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onBack() }.semantics { contentDescription = "Back to Trips" }.minTouch())
+            // Week 9, A15 (g19 7): the strong ink, as every page's Close ([TripPageGold.CLOSE_IS_GOLD]).
+            PageClose(onBack, Modifier.semantics { contentDescription = "Back to Trips" }.testTag(TRIP_BACK_TAG), label = "‹ Trips")
         }
         if (v == null) {
             item(key = "gone") { Text(TripListRules.GONE, style = MekaType.body, color = Meka.colors.textSecondary) }
@@ -290,7 +290,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                     Text(v.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
                     Crossfade(v.dates, animationSpec = MekaMotion.appear(reduced), label = "trip-dates") { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                     Crossfade(v.countdown, animationSpec = MekaMotion.appear(reduced), label = "trip-countdown") {
-                        Text(it, style = MekaType.captionStrong, color = if (v.countdownLit) Meka.colors.accent else Meka.colors.textSecondary)
+                        Text(it, style = MekaType.captionStrong, color = if (v.countdownLit) tripInk(TripPageGold.COUNTDOWN_IS_GOLD) else Meka.colors.textSecondary)
                     }
                     if (v.needsSetUp) {
                         // Walk-through 2026-12-01 A16: in the page's ink; the add field's Add is Trip lists' one gold button.
@@ -324,7 +324,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             .minTouch().testTag("trip-tab-${t.list.wire}"),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(t.label, style = MekaType.captionStrong, color = if (on) Meka.colors.accent else Meka.colors.textSecondary,
+                        Text(t.label, style = MekaType.captionStrong, color = if (on) tripInk(TripPageGold.TAB_IS_GOLD) else Meka.colors.textSecondary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = MekaSpace.xs))
                     }
                 }
@@ -358,10 +358,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 AnimatedVisibility(visible = suggestSaid != null, enter = fadeIn(), exit = fadeOut()) {
                     suggestSaid?.let { r ->
                         Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) tripWarning() else Meka.colors.textSecondary,
                                 modifier = Modifier.weight(1f), textModifier = Modifier.testTag("trip-suggest-said"))
                             if (!r.refused) {
-                                UndoPill(Modifier.testTag("trip-suggest-undo"), "Undo: ${r.line}") {
+                                UndoPill(Modifier.testTag("trip-suggest-undo").semantics { litGold = TripPageGold.UNDO_IS_GOLD }, "Undo: ${r.line}", ink = tripInk(TripPageGold.UNDO_IS_GOLD)) {
                                     haptics.light(); suggestSaid = null
                                     scope.launch { runCatching { core.undoTripListsCopy(r.token) }; suggestGone.clear() }
                                 }
@@ -409,10 +409,10 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 ) {
                     groupSaid?.let { r ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                            os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = if (r.refused) tripWarning() else Meka.colors.textSecondary,
                                 modifier = Modifier.weight(1f), textModifier = Modifier.testTag("trip-group-said"))
                             if (r.token.isNotEmpty()) {
-                                UndoPill(Modifier.testTag("trip-group-undo"), "Undo: ${r.line}") {
+                                UndoPill(Modifier.testTag("trip-group-undo").semantics { litGold = TripPageGold.UNDO_IS_GOLD }, "Undo: ${r.line}", ink = tripInk(TripPageGold.UNDO_IS_GOLD)) {
                                     haptics.light(); groupSaid = null
                                     scope.launch { runCatching { core.undoTripGroupDelete(tripId, r.token) } }
                                 }
@@ -465,9 +465,9 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                 ) {
                     copied?.let { c ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                            os.meka.android.designsystem.ToastText(c.line, style = MekaType.caption, color = if (c.refused) Meka.colors.accent else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+                            os.meka.android.designsystem.ToastText(c.line, style = MekaType.caption, color = if (c.refused) tripWarning() else Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                             if (!c.refused) {
-                                UndoPill(Modifier.testTag("trip-copy-undo"), "Undo: ${c.line}") {
+                                UndoPill(Modifier.testTag("trip-copy-undo").semantics { litGold = TripPageGold.UNDO_IS_GOLD }, "Undo: ${c.line}", ink = tripInk(TripPageGold.UNDO_IS_GOLD)) {
                                     haptics.light(); copied = null; copying = false
                                     scope.launch { runCatching { core.undoTripListsCopy(c.token) } }
                                 }
@@ -483,7 +483,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                     removed?.let { r ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                             os.meka.android.designsystem.ToastText(r.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-                            UndoPill(spoken = "Undo: ${r.line}") {
+                            UndoPill(Modifier.semantics { litGold = TripPageGold.UNDO_IS_GOLD }, spoken = "Undo: ${r.line}", ink = tripInk(TripPageGold.UNDO_IS_GOLD)) {
                                 haptics.light(); removed = null
                                 scope.launch { runCatching { core.undoTripItemRemoval(r.token) } }
                             }
@@ -718,11 +718,11 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                             .minTouch().testTag("trip-save-template"),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(save, style = MekaType.itemMeta, color = Meka.colors.accent)
+                        Text(save, style = MekaType.itemMeta, color = tripInk(TripPageGold.SAVE_IS_GOLD))
                     }
                     AnimatedVisibility(visible = templateSaid != null, enter = fadeIn(), exit = fadeOut()) {
                         templateSaid?.let { r ->
-                            Text(r.line, style = MekaType.caption, color = if (r.refused) Meka.colors.accent else Meka.colors.textSecondary,
+                            Text(r.line, style = MekaType.caption, color = if (r.refused) tripWarning() else Meka.colors.textSecondary,
                                 modifier = Modifier.fillMaxWidth().testTag("trip-template-said"))
                         }
                     }
@@ -741,9 +741,11 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 for (c in v.going) {
                     val on = goingPending[c.wire] ?: c.on
-                    val bg by animateColorAsState(if (on) Meka.colors.accent else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "trip-going-chip")
+                    // Week 9, A15 (g19 7): a person going is filled in the strong ink, as the picked whose filter, not gold.
+                    val goingGold = TripPageGold.GOING_IS_GOLD
+                    val bg by animateColorAsState(if (on) tripInk(goingGold) else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "trip-going-chip")
                     Text(
-                        c.label, style = MekaType.caption, color = if (on) Meka.colors.onAccent else Meka.colors.textPrimary,
+                        c.label, style = MekaType.caption, color = if (on) (if (goingGold) Meka.colors.onAccent else Meka.colors.background) else Meka.colors.textPrimary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
                             .clickable(role = Role.Checkbox) {
@@ -751,7 +753,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
                                 goingPending[c.wire] = !on
                                 scope.launch { if (runCatching { core.setTripGoing(tripId, c.wire, !on) }.isFailure) goingPending.remove(c.wire) }
                             }
-                            .semantics { contentDescription = c.label; stateDescription = if (on) "Going" else "Not going" }
+                            .semantics { contentDescription = c.label; stateDescription = if (on) "Going" else "Not going"; litGold = on && goingGold }
                             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag("trip-going-${c.wire}"),
                     )
                 }
@@ -772,7 +774,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Crossfade(leaveSaid, animationSpec = MekaMotion.appear(reduced), label = "trip-leave-said", modifier = Modifier.weight(1f)) { r ->
                     Text(r?.line ?: TripListRules.leaveCaption(v.leave), style = MekaType.caption,
-                        color = if (r?.refused == true) Meka.colors.accent else if (r == null && v.leave.isEmpty()) Meka.colors.textTertiary else Meka.colors.textSecondary,
+                        color = if (r?.refused == true) tripWarning() else if (r == null && v.leave.isEmpty()) Meka.colors.textTertiary else Meka.colors.textSecondary,
                         modifier = Modifier.testTag("trip-leave-caption"))
                 }
                 if (v.leave.isNotEmpty()) {
@@ -824,12 +826,14 @@ private fun SuggestCard(card: TripSuggestion, keys: Set<String>, onAdd: (Set<Str
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-            // Walk-through 2026-12-01 A16: Obi's offer is outlined in gold; the add field's Add is the page's one gold fill.
+            // Walk-through 2026-12-01 A16: Obi's offer is outlined; the add field's Add is the page's one gold fill. Week 9,
+            // A15 (g19 7): its ring and words are the strong ink, not gold ([TripPageGold.OUTLINE_IS_GOLD]).
             val outlined = TripPageGold.outlined(TripSuggestRules.ADD_ALL)
-            Text(TripSuggestRules.ADD_ALL, style = MekaType.captionStrong, color = if (outlined) accent else Meka.colors.onAccent,
+            val ring = tripInk(TripPageGold.OUTLINE_IS_GOLD)
+            Text(TripSuggestRules.ADD_ALL, style = MekaType.captionStrong, color = if (outlined) ring else Meka.colors.onAccent,
                 modifier = Modifier.clickable(role = Role.Button) { onAdd(keys) }
-                    .semantics { goldAction = !outlined }
-                    .testTag("trip-suggest-add-all").outlinedPill(accent, filled = !outlined))
+                    .semantics { goldAction = !outlined; litGold = TripPageGold.OUTLINE_IS_GOLD }
+                    .testTag("trip-suggest-add-all").outlinedPill(if (outlined) ring else accent, filled = !outlined))
             Text(TripSuggestRules.NOT_NOW, style = MekaType.captionStrong, color = Meka.colors.textPrimary,
                 modifier = Modifier.clickable(role = Role.Button) { onNotNow(keys) }
                     .testTag("trip-suggest-not-now").slimPill(Meka.colors.surfaceRaised))
@@ -857,7 +861,7 @@ private fun ProgressBar(p: TripProgress, modifier: Modifier) {
         // A19: "Nothing yet" keeps the track's space (the two cards stay one height) but draws no empty track.
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(MekaRadius.pill))
             .background(if (p.showsTrack) Meka.colors.hairline else Color.Transparent).testTag("trip-bar-${p.label}-${p.showsTrack}")) {
-            if (p.showsTrack) Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent))
+            if (p.showsTrack) Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(RoundedCornerShape(MekaRadius.pill)).background(tripInk(TripPageGold.BAR_IS_GOLD)))
         }
     }
 }
@@ -1054,3 +1058,14 @@ internal object TripTabWidths {
     const val PAD = 6f
     fun weight(label: String): Float = label.length + PAD
 }
+
+/** Week 9, A15 (g19 7): the accent where [TripPageGold] says gold, else the page's strong ink. */
+@Composable
+private fun tripInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A refused line: the calendar's amber ([TripPageGold.WARNING_IS_GOLD]), as Kids' and Study's. */
+@Composable
+private fun tripWarning(): Color = if (TripPageGold.WARNING_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3
+
+/** The tag the screen tests find "‹ Trips" by. */
+internal const val TRIP_BACK_TAG = "trip-back"

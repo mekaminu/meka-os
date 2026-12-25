@@ -145,7 +145,13 @@ class TripListsScreensTest {
         compose.onNode(hasTestTag("trip-who-EVERYONE") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
         if (compose.onAllNodesWithTag("trip-suggest-add-all", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNode(hasTestTag("trip-suggest-add-all") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
+            // Week 9, A15 (g19 7): its ring is the strong ink, not gold.
+            compose.onNode(hasTestTag("trip-suggest-add-all") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).assertExists()
         }
+        // Week 9, A15 (g19 7): "‹ Trips" is checked and in ink, and nothing else is lit gold beside Add.
+        compose.onNode(hasTestTag(os.meka.android.ask.TRIP_BACK_TAG) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).assertExists()
+        val lit = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(0, lit.size, "$name: ${lit.size} lit gold beside Add")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun packCoverDark() = shoot("cover-dark-pack")

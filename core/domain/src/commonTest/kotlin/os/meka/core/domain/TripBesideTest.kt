@@ -63,4 +63,15 @@ class TripBesideTest {
             assertFalse(TripPageGold.outlined(it), it)
         }
     }
+
+    @Test
+    fun tripListsKeepOneGoldTheAddFieldsAdd() {
+        // Week 9, A15 (g19 7): ‹ Trips, the countdown, the tab, the bars, Add all's ring, Save, Undo, a picked person
+        // and a refused line were gold beside Add.
+        assertEquals(0, TripPageGold.goldBesideAdd())
+        assertFalse(TripPageGold.CLOSE_IS_GOLD)
+        assertFalse(TripPageGold.OUTLINE_IS_GOLD)
+        assertFalse(TripPageGold.WARNING_IS_GOLD)
+        assertTrue(TripPageGold.gold(TripBesideRules.ADD))
+    }
 }
