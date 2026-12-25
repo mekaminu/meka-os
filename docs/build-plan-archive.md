@@ -9936,3 +9936,17 @@ colours). Fold `AutonomyPane` (dots marked with `litGold`), `TeamPane` (Obi's ic
 `TeamSheet`. Tests: `AutonomyGoldTest`, `SpeakUpAutonomyScreensTest.autonomy` (every row's dot checked, none gold),
 `MekaCoreBridgeTests.testTeamSimplerReachesSwift`. Today's paused line keeps its gold Resume (Today's own). Talk's gold
 (also in g17 11) was its orb, the brand mark, left as is.
+
+### Found and fixing, week 9 · A15 g15 6 confirmed, slice 18 (2026-12-25)
+g15 6 ("two gold per screen" on Routines and Obi's voice): confirmed in the code that it is already fixed. The gold
+the walk-through saw beside the filled button was the title's ⓘ, made quiet for every page by the week 9 g16 4 slice
+(`LifePageRules.INFO_IS_GOLD = false`, both apps' `LifePageHeader`). Routines keeps one lead (+ Add, Run now, or Carry
+on), Obi's voice the chosen voice's dot; `RoutinesScreensTest.assertOneGold` and `VoiceScreensTest.assertOneGold`
+count the ⓘ (it carries `litGold`). No change.
+
+Slice 18 (g08 6, Study's "several gold"): a course page's 96 dp progress ring swept in gold beside the week card's gold
+Start. Core `StudyPageGold.RING_IS_GOLD = false` and `goldCount(states, fitShown)` (the ring never, plus the one lead
+`gold` picks). Fold `StudyPane`: the head's `CourseRing` takes `gold = RING_IS_GOLD` (the strong ink), wrapped in a box
+tagged `STUDY_COURSE_RING_TAG` and marked `litGold`. Mac `StudySheet`: the head's `StudyRing` takes the same constant
+(`goalsInk` gives the strong ink). Tests: `StudyGoldTest.theCourseRingIsInkSoStartIsThePagesOneGold`,
+`StudyScreensTest.assertOneGold` (the ring checked, never gold), `MekaCoreBridgeTests` (the constant reaches Swift).

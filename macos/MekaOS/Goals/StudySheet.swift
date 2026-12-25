@@ -355,7 +355,8 @@ struct StudySheet: View {
         let pct = total == 0 ? 0 : (done * 100 + total / 2) / total
         let p = plan(c)
         HStack(spacing: MekaSpace.l) {
-            StudyRing(fraction: total == 0 ? 0 : Double(done) / Double(total), label: "\(pct)%", size: 96, width: 8, sub: "done", palette: palette)
+            // Week 9 A15 (g08 6): the ring in the strong ink; the next session's Start keeps the page's one gold.
+            StudyRing(fraction: total == 0 ? 0 : Double(done) / Double(total), label: "\(pct)%", size: 96, width: 8, sub: "done", palette: palette, gold: StudyPageGold.shared.RING_IS_GOLD)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 LifePageHeader(title: c.title, info: "", palette: palette, infoOpen: $infoOpen, showsAdd: false, infoHere: false) {}

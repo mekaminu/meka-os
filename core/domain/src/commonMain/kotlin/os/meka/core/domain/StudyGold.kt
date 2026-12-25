@@ -60,4 +60,16 @@ object StudyPageGold {
 
     /** The back link, Cancel, Done, Restore and Undo read in the page's ink, never gold. */
     const val LINK_IS_GOLD = false
+
+    /**
+     * Found and fixing, week 9, A15 (walk-through 2026-12-20, g08 6, "several gold"): the course page's big progress ring
+     * swept in gold beside the week card's gold Start, two golds on one page. The ring says how far along he is; it is
+     * not a thing to tap, so it sweeps in the strong ink, as the Goals rows' small rings do ([GoalsPageGold.RING_IS_GOLD]),
+     * and the next session's button stays the page's one gold.
+     */
+    const val RING_IS_GOLD = false
+
+    /** How many gold things a course page draws: the ring (never) and the one lead [gold] picks, if any. */
+    fun goldCount(states: List<StudyWeekState?>, fitShown: Boolean): Int =
+        (if (RING_IS_GOLD) 1 else 0) + (if (gold(states, fitShown) == Gold.NONE) 0 else 1)
 }

@@ -511,7 +511,10 @@ internal fun StudyPane(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.l),
             ) {
-                CourseRing(if (total == 0) 0f else done.toFloat() / total, "$pct%", 96.dp, 8.dp, "done")
+                // Week 9 A15 (g08 6): the ring says how far along, not a thing to tap: the strong ink; Start keeps the gold.
+                Box(Modifier.testTag(STUDY_COURSE_RING_TAG).goldMark(StudyPageGold.RING_IS_GOLD)) {
+                    CourseRing(if (total == 0) 0f else done.toFloat() / total, "$pct%", 96.dp, 8.dp, "done", gold = StudyPageGold.RING_IS_GOLD)
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     // Week 8, A15 (g4b 4): the page's help is all behind the title's ⓘ ([StudyPageRules]); the title sits beside
                     // the ring, so the help unfolds under them both.
@@ -1559,6 +1562,9 @@ private fun studyWarning(): Color = if (StudyPageGold.WARNING_IS_GOLD) Meka.colo
 
 /** Marks a node checked for gold, so the screen tests can count the page's golds. */
 private fun Modifier.goldMark(gold: Boolean): Modifier = this.semantics { litGold = gold }
+
+/** The course page's big progress ring (week 9 A15, g08 6: drawn in ink, never gold). */
+const val STUDY_COURSE_RING_TAG = "study-course-ring"
 
 /** Week 9 A11 (g08 11): the raised card holding what the course last said under LESSONS. */
 const val STUDY_SAID_CARD_TAG = "study-said-card"

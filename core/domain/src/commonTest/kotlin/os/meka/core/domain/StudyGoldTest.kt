@@ -40,4 +40,13 @@ class StudyGoldTest {
         assertFalse(StudyPageGold.ADD_ROW_IS_GOLD)
         assertFalse(StudyPageGold.LINK_IS_GOLD)
     }
+
+    @Test
+    fun theCourseRingIsInkSoStartIsThePagesOneGold() {
+        // Week 9 A15 (g08 6): the big ring swept gold beside the week card's gold Start.
+        assertFalse(StudyPageGold.RING_IS_GOLD)
+        assertEquals(1, StudyPageGold.goldCount(listOf(StudyWeekState.START, StudyWeekState.START), fitShown = true))
+        assertEquals(1, StudyPageGold.goldCount(listOf(StudyWeekState.DONE), fitShown = true))
+        assertEquals(0, StudyPageGold.goldCount(listOf(StudyWeekState.DONE, null), fitShown = false))
+    }
 }

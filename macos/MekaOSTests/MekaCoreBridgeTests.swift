@@ -6041,6 +6041,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(StudyPageGold.shared.goldNamed(states: ["DONE", ""], fitShown: true), StudyPageGold.Gold.fit)
         XCTAssertFalse(StudyPageGold.shared.ADD_ROW_IS_GOLD)
         XCTAssertFalse(StudyPageGold.shared.PILL_IS_GOLD)
+        // Week 9 A15 (g08 6): the course ring is ink, so a page with a Start has one gold.
+        XCTAssertFalse(StudyPageGold.shared.RING_IS_GOLD)
         // Walk-through 2026-12-06 A15: nothing on Obi's money check is gold; Plan's lead button is its one gold.
         XCTAssertFalse(MoneyCheckGold.shared.anyGold())
         XCTAssertFalse(MoneyCheckGold.shared.FIGURE_IS_GOLD)
