@@ -125,7 +125,8 @@ struct TeamSheet: View {
         case "calls": palette.success
         case "money": palette.money2
         case "kestrel": palette.calendar3
-        default: palette.accent
+        // Week 9 A15 (g17 11): Obi's icon is the strong ink, not gold (`TeamPageRules.OBI_ICON_IS_GOLD`).
+        default: TeamPageRules.shared.OBI_ICON_IS_GOLD ? palette.accent : palette.textPrimary
         }
     }
 

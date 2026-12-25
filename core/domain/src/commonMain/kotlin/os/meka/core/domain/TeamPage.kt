@@ -21,6 +21,12 @@ object TeamPageRules {
     /** A waiting row's "Open ›" and an unfolded helper's Open, Pause and Whole day ›: the strong ink. */
     const val ACTION_IS_GOLD = false
 
+    /**
+     * Obi's icon (the helpers list and a waiting row's): the strong ink, not gold (week 9 A15, g17 11: Obi's gold icon
+     * showed twice beside the mic). The other helpers keep their own colours.
+     */
+    const val OBI_ICON_IS_GOLD = false
+
     /** Ask the team…'s mic: the page's lead. */
     const val MIC_IS_GOLD = true
 

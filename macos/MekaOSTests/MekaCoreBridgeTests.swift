@@ -810,6 +810,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(teamInfo.contains("Click a row"))
         XCTAssertTrue(teamInfo.hasSuffix(TeamPageRules.shared.RULE))
         XCTAssertFalse(TeamPageRules.shared.resumeIsGold(paused: true, waits: true))
+        // Week 9 A15 (g17 11): Obi's icon isn't gold; What Navilife may do has none.
+        XCTAssertFalse(TeamPageRules.shared.OBI_ICON_IS_GOLD)
+        XCTAssertFalse(AutonomyGold.shared.ON_ITS_OWN_DOT_IS_GOLD)
+        XCTAssertEqual(AutonomyGold.shared.goldCount(lit: 6, paused: true), 0)
     }
 
     /// Fold review 2026-10-09 07:26, item 9: an account's main calendar is "Personal"; Calendars renames in MEKA only.

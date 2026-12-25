@@ -113,7 +113,7 @@ fun AutonomyPane(core: MekaCore, onClose: () -> Unit) {
         Text("What Navilife may do", style = MekaType.greeting, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.AUTONOMY)).appear(rememberAppearance(0)))
         Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "autonomy-summary") { s ->
-            Text(LoneWordGlue.kept(s), style = MekaType.body, color = if (v.paused) Meka.colors.accent else Meka.colors.textSecondary,
+            Text(LoneWordGlue.kept(s), style = MekaType.body, color = if (v.paused) (if (os.meka.core.domain.AutonomyGold.PAUSED_LINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textSecondary,
                 modifier = Modifier.appear(rememberAppearance(1)))
         }
         // A15: the last tap's line shows only when it says something the header doesn't.
@@ -147,7 +147,8 @@ private fun AutonomyRowView(row: AutonomyRow, modifier: Modifier, onAction: () -
     val reduced = Meka.reducedMotion
     val dot by animateColorAsState(
         when {
-            row.onItsOwn -> Meka.colors.accent
+            // Week 9 A15 (g17 11): a row on its own is the success green, never gold (AutonomyGold).
+            row.onItsOwn -> if (os.meka.core.domain.AutonomyGold.ON_ITS_OWN_DOT_IS_GOLD) Meka.colors.accent else Meka.colors.success
             row.locked -> Meka.colors.textTertiary
             // Walk-through 2026-11-15, A21: off was surfaceRaised on the card (1.1:1, near-invisible in both themes);
             // now the card's own fill inside a tertiary ring (drawn below), so off reads as an empty dot.
@@ -169,7 +170,9 @@ private fun AutonomyRowView(row: AutonomyRow, modifier: Modifier, onAction: () -
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         Box(
-            Modifier.size(DOT).testTag("autonomy-dot").clip(CircleShape).background(dot)
+            Modifier.size(DOT).testTag("autonomy-dot")
+                .semantics { litGold = row.onItsOwn && os.meka.core.domain.AutonomyGold.ON_ITS_OWN_DOT_IS_GOLD }
+                .clip(CircleShape).background(dot)
                 .then(if (!row.onItsOwn && !row.locked) Modifier.border(1.5.dp, Meka.colors.textTertiary, CircleShape) else Modifier),
         )
         Column(Modifier.weight(1f)) {

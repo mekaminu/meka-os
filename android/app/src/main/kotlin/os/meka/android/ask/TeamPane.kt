@@ -208,7 +208,7 @@ private fun teamInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Me
 /** Each helper's colour (the mockup's tints, from the theme so Light reads too). */
 @Composable
 private fun tint(a: TeamAgent): Color = when (a) {
-    TeamAgent.OBI -> Meka.colors.accent
+    TeamAgent.OBI -> if (TeamPageRules.OBI_ICON_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
     TeamAgent.INBOX -> Meka.colors.approval
     TeamAgent.CALLS -> Meka.colors.success
     TeamAgent.MONEY -> Meka.colors.money2
@@ -229,7 +229,8 @@ private fun AgentIcon(a: TeamAgent) {
     val ink = tint(a)
     val path = remember(a) { PathParser().parsePathString(iconPath(a)).toPath() }
     Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(MekaRadius.s)).background(ink.copy(alpha = 0.12f)).clearAndSetSemantics { },
+        Modifier.size(34.dp).clip(RoundedCornerShape(MekaRadius.s)).background(ink.copy(alpha = 0.12f))
+            .clearAndSetSemantics { if (a == TeamAgent.OBI) litGold = TeamPageRules.OBI_ICON_IS_GOLD },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(16.dp)) {

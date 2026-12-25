@@ -37,6 +37,7 @@ import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.core.domain.AutonomyChoiceRules
 import os.meka.core.domain.CallChoiceRules
+import os.meka.core.domain.AutonomyGold
 import os.meka.core.domain.AutonomyRules
 import os.meka.core.domain.DateGlue
 import os.meka.core.domain.DirectAddRules
@@ -470,6 +471,11 @@ class SpeakUpAutonomyScreensTest {
         }
         // A9: the header counts the lit dots, never "asks before everything" over Add what you ask for's lit row.
         val lit = AutonomyRules.lit(v.sections)
+        // Found and fixing week 9, A15 (g17 11): no gold on the page; every lit row's dot is checked and green.
+        val dots = compose.onAllNodes(SemanticsMatcher.keyIsDefined(LitGoldKey) and hasTestTag("autonomy-dot"), useUnmergedTree = true).fetchSemanticsNodes()
+        if (dots.size != rows.size) fail("$name: ${dots.size} dots checked for gold, not ${rows.size}")
+        val gold = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (gold != AutonomyGold.goldCount(lit, v.paused)) fail("$name: $gold gold things, not none")
         if (!v.paused && v.summary != AutonomyRules.onItsOwnLine(lit)) fail("$name: the summary \"${v.summary}\" over $lit lit rows")
         when (fill) {
             Fill.EMPTY -> {

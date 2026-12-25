@@ -9926,3 +9926,13 @@ A15 slice 3 (g01 2, g02 2: the whole-email reader's gold): confirmed in the code
 
 
 **Found and fixing, week 9, A15 slice 11 (2026-12-24): a page's ⓘ is never gold.** The walk-through (g16 4) found Family's lead-off shot (Morgan named in About you, no link yet, so + Add can make one) with the filled gold + Add and, beside the title, the ⓘ's circle and "i" in gold too: two golds on one page. The same pair stood on every Life page whose + Add leads (and on Routines', g15 6). The ⓘ is help, not the thing to do next, so it is now drawn as the Calendar tab's already was: the "i" in the secondary grey and its circle in the tertiary grey. Core `LifePageRules.INFO_IS_GOLD = false` (`LifePageTest.theInfoGlyphIsNeverGoldSoAddIsThePagesOneGold`); Fold `LifePageHeader` draws through it and marks the ⓘ (`LIFE_INFO_TAG`, `litGold`), so `ScreenShots.assertOneGoldAdd`'s gold count covers it on every page and the new `ScreenShots.assertInfoInInk` checks it on every Family shot and the lead-off shot (which also checks + Add is the one gold); Mac `LifePageHeader` and the Ask screen's header ⓘ draw through the same flag (`MekaCoreBridgeTests`). Mac checked nightly.
+
+### Found and fixing, week 9 · A15 slice 17 (2026-12-25)
+g17 11, "gold on Autonomy, Team". What Navilife may do drew every row on its own with a gold dot (six on the Many shot)
+and its paused header in gold; Your team drew Obi's helper icon gold twice (helpers list, waiting row) beside the mic.
+Core `AutonomyGold` (no gold on the page: a lit dot is the success green, as Team's Working dot; the paused header the
+strong ink) and `TeamPageRules.OBI_ICON_IS_GOLD = false` (Obi's icon in the strong ink; the other helpers keep their
+colours). Fold `AutonomyPane` (dots marked with `litGold`), `TeamPane` (Obi's icon marked); Mac `AutonomySheet`,
+`TeamSheet`. Tests: `AutonomyGoldTest`, `SpeakUpAutonomyScreensTest.autonomy` (every row's dot checked, none gold),
+`MekaCoreBridgeTests.testTeamSimplerReachesSwift`. Today's paused line keeps its gold Resume (Today's own). Talk's gold
+(also in g17 11) was its orb, the brand mark, left as is.

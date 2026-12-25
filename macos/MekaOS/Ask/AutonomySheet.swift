@@ -24,7 +24,7 @@ struct AutonomySheet: View {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 Text("What Navilife may do").font(MekaType.upNextTitle).staggeredAppear(0)
                 Text(LoneWordGlue.shared.kept(line: v.summary)).font(MekaType.body)
-                    .foregroundStyle(paused ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(paused ? (AutonomyGold.shared.PAUSED_LINE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.summary)
@@ -72,7 +72,9 @@ struct AutonomySheet: View {
         // Walk-through 2026-11-15, A21: off was surfaceRaised on the sheet (near-invisible); now an empty dot in a
         // tertiary ring, as on the Fold.
         let off = !row.onItsOwn && !row.locked
-        let dot: Color = row.onItsOwn ? palette.accent : (row.locked ? palette.textTertiary : palette.surface)
+        // Week 9 A15 (g17 11): a row on its own is the success green, never gold (`AutonomyGold`).
+        let lit: Color = AutonomyGold.shared.ON_ITS_OWN_DOT_IS_GOLD ? palette.accent : palette.success
+        let dot: Color = row.onItsOwn ? lit : (row.locked ? palette.textTertiary : palette.surface)
         return HStack(spacing: MekaSpace.xs) {
             Circle().fill(dot).frame(width: 10, height: 10)
                 .overlay { if off { Circle().strokeBorder(palette.textTertiary, lineWidth: 1.5) } }
