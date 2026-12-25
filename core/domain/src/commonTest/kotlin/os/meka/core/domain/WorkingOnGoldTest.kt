@@ -70,4 +70,13 @@ class WorkingOnGoldTest {
         assertTrue(help.contains(BookingCallRules.INTRO), help)
         assertTrue(help.length < 420, "${help.length}")
     }
+
+    /** Week 9 A15 (g12 9): the light Ask Obi for an errand chip had no shape; a quiet button gets an edge in Light only. */
+    @Test
+    fun aQuietButtonHasAnEdgeInLightOnly() {
+        assertTrue(WorkingOnGold.quietEdged(gold = false, dark = false))
+        assertEquals(false, WorkingOnGold.quietEdged(gold = false, dark = true))
+        assertEquals(false, WorkingOnGold.quietEdged(gold = true, dark = false))
+        assertEquals(false, WorkingOnGold.quietEdged(gold = true, dark = true))
+    }
 }

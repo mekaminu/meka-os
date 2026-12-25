@@ -356,10 +356,19 @@ private const val REFRESH_MS = 15_000L
 @Composable
 internal fun LeadPill(
     label: String, gold: Boolean, modifier: Modifier = Modifier, spoken: String? = null, quiet: Color = Meka.colors.surface, onClick: () -> Unit,
-) = TouchPill(
-    label, if (gold) Meka.colors.accent else quiet, if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
-    modifier = modifier.semantics { litGold = gold }, spoken = spoken, onClick = onClick,
-)
+) {
+    // Week 9 A15 (g12 9): a quiet one gets Light's 1 dp track edge, so it has a shape on the off-white page or card.
+    val edged = WorkingOnGold.quietEdged(gold, Meka.theme.isDark)
+    TouchPill(
+        label, if (gold) Meka.colors.accent else quiet, if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
+        modifier = modifier.semantics { litGold = gold; pillEdged = edged }, spoken = spoken,
+        edge = if (edged) Meka.colors.track else null, onClick = onClick,
+    )
+}
+
+/** Week 9 A15 (g12 9): whether a Working on button is drawn with Light's edge, for the screen tests. */
+internal val PillEdgedKey = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("PillEdged")
+internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.pillEdged by PillEdgedKey
 
 /**
  * One errand he asked for: his words as the title, the status (lit when it needs him), WHAT I DID, WHAT I NEED FROM

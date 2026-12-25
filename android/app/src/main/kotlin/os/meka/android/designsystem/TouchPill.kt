@@ -2,6 +2,7 @@ package os.meka.android.designsystem
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -44,6 +45,8 @@ fun TouchPill(
     pad: androidx.compose.ui.unit.Dp = MekaSpace.m,
     /** The label's style; a row of three small pills (Your team's unfolded helper) uses [MekaType.caption]. */
     style: androidx.compose.ui.text.TextStyle = MekaType.itemMeta,
+    /** Week 9 A15 (g12 9): a 1 dp edge round the drawn pill (a surface-filled pill on Light's page), or none. */
+    edge: Color? = null,
     onClick: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
@@ -57,7 +60,9 @@ fun TouchPill(
     ) {
         Box(
             Modifier.testTag("touch-pill").height(DonePillSpec.HEIGHT_DP.dp).clip(RoundedCornerShape(MekaRadius.pill))
-                .background(fill).padding(horizontal = pad),
+                .background(fill)
+                .then(if (edge != null) Modifier.border(1.dp, edge, RoundedCornerShape(MekaRadius.pill)) else Modifier)
+                .padding(horizontal = pad),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(label, animationSpec = MekaMotion.appear(reduced), label = "touch-pill-label") { t ->

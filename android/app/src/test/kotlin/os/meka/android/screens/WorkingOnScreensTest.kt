@@ -343,6 +343,7 @@ class WorkingOnScreensTest {
         assertTouchTargets(name)
         assertStandingErrandsCard(name, v)
         assertOneGold(name, v)
+        assertQuietEdged(name, theme)
         // Found and fixing, week 8, A15: the help waits behind the title's ⓘ, never open on the page.
         listOf("keeps an eye on the standing ones", "never sends", "Nothing rings until").forEach {
             if (onScreen(it)) fail("$name: the page's help (\"$it\") is open on the page")
@@ -488,6 +489,23 @@ class WorkingOnScreensTest {
         // Close, the head and each standing errand's switch are marked too, so an unmarked page can't pass.
         val marked = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).fetchSemanticsNodes().size
         if (marked < 2 + v.listed.size + v.cards.size) fail("$name: only $marked things checked for gold")
+    }
+
+    /**
+     * Week 9 A15 (g12 9: the light "Ask Obi for an errand" chip at ~1.05:1): in Light every button that isn't gold, the
+     * ask chip included, is drawn with the 1 dp track edge; in Dark none is, and the gold one never is.
+     */
+    private fun assertQuietEdged(name: String, theme: ThemeChoice) {
+        val pills = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.PillEdgedKey), useUnmergedTree = true).fetchSemanticsNodes()
+        if (pills.isEmpty()) fail("$name: no Working on button checked for its edge")
+        for (p in pills) {
+            val gold = p.config.getOrNull(os.meka.android.ask.LitGoldKey) == true
+            val edged = p.config[os.meka.android.ask.PillEdgedKey]
+            val want = !gold && theme == ThemeChoice.LIGHT
+            if (edged != want) fail("$name: a ${if (gold) "gold" else "quiet"} button is ${if (edged) "" else "not "}edged in $theme")
+        }
+        val ask = compose.onAllNodes(hasTestTag("errand-ask"), useUnmergedTree = true).fetchSemanticsNodes().single()
+        if (ask.config.getOrNull(os.meka.android.ask.PillEdgedKey) == null) fail("$name: the ask chip isn't checked for its edge")
     }
 
     /** The ⓘ by hand: the page's help unfolds under the title, says the promise once, and folds away again. */

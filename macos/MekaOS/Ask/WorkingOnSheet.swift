@@ -14,6 +14,7 @@ import SwiftUI
 /// the list re-flows on the expand spring as a card comes or goes. Reduce Motion: cross-fades.
 struct WorkingOnSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @Environment(CoreModel.self) private var model
     let palette: MekaPalette
@@ -744,6 +745,12 @@ struct WorkingOnSheet: View {
 
     private func leadPill(_ title: String, gold: Bool, quiet: Color, ink: Color? = nil, action: @escaping () -> Void) -> some View {
         pill(title, ink: gold ? palette.onAccent : (ink ?? palette.textPrimary), fill: gold ? palette.accent : quiet, action: action)
+            // Week 9 A15 (g12 9): a quiet one gets Light's 1 pt track edge, so it has a shape on the page or card.
+            .overlay {
+                if WorkingOnGold.shared.quietEdged(gold: gold, dark: scheme == .dark) {
+                    Capsule().strokeBorder(palette.track, lineWidth: 1)
+                }
+            }
     }
 
     private func pill(_ title: String, ink: Color, fill: Color, action: @escaping () -> Void) -> some View {

@@ -5936,6 +5936,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A15: with nothing waiting for him, Ask Obi for an errand is the page's one gold.
         XCTAssertEqual(WorkingOnGold.shared.lead(v: v), WorkingOnGold.shared.ASK)
         XCTAssertEqual(WorkingOnGold.shared.key(card: id, act: ObiJobRules.shared.ANSWER), "\(id)|Answer")
+        // Week 9 A15 (g12 9): a quiet button gets Light's edge; the gold one and Dark's don't.
+        XCTAssertTrue(WorkingOnGold.shared.quietEdged(gold: false, dark: false))
+        XCTAssertFalse(WorkingOnGold.shared.quietEdged(gold: false, dark: true))
+        XCTAssertFalse(WorkingOnGold.shared.quietEdged(gold: true, dark: false))
         XCTAssertTrue(WorkingOnRules.shared.HELP.contains("never sends, books or buys"))
         let stopped = try await core.stopObiErrand(id: id)
         XCTAssertTrue(stopped.boolValue)

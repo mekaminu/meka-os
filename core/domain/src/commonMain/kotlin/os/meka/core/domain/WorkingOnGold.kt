@@ -16,6 +16,14 @@ object WorkingOnGold {
     /** Ask Obi for an errand, gold while nothing on the page waits for him. */
     val ASK: String = key("ask", ObiJobRules.ASK_ROW)
 
+    /**
+     * Week 9 A15 (g12 9): a button that isn't gold is filled with a surface (Ask Obi for an errand the raised one, a
+     * card's Open, Copy or Carry on the white one), which on Light's off-white page or raised card is about 1.05:1, so
+     * the chip had no shape. In Light it gets the 1 dp `track` edge a quiet pill has elsewhere; Dark's surfaces already
+     * step up from the page, and the gold one is its own fill.
+     */
+    fun quietEdged(gold: Boolean, dark: Boolean): Boolean = !gold && !dark
+
     /** The [key] of the page's one gold button. */
     fun lead(v: WorkingOnView): String =
         v.jobs.firstNotNullOfOrNull { j -> jobAct(j)?.let { key(j.id, it) } }
