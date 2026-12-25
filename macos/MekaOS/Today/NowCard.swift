@@ -69,6 +69,7 @@ struct NowCard: View {
 struct NowCardFace: View {
     @Environment(CoreModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
     let v: NowView
     let palette: MekaPalette
     let openTask: (String) -> Void
