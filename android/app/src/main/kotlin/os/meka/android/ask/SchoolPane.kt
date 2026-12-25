@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,7 @@ import os.meka.android.lists.Field
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.SchoolCoverDone
+import os.meka.core.domain.SchoolPageGold
 import os.meka.core.domain.SchoolPageRules
 import os.meka.core.domain.SchoolRules
 import os.meka.core.domain.SchoolTermCard
@@ -88,7 +90,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
     // The last add's answer: what was added, or that nothing could be read (lit, the words kept in the field).
     var said by remember { mutableStateOf<String?>(null) }
     val saidColor by animateColorAsState(
-        if (SchoolPageRules.isNotRead(said)) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "school-said",
+        if (SchoolPageRules.isNotRead(said)) schoolWarning() else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "school-said",
     )
     var infoOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
@@ -171,7 +173,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                     val url = l.url
                     val action = l.action
                     if (url != null && action != null) {
-                        Text("$action ›", style = MekaType.itemMeta, color = Meka.colors.accent,
+                        Text("$action ›", style = MekaType.itemMeta, color = schoolInk(SchoolPageGold.WEBSITE_IS_GOLD),
                             modifier = Modifier.clickable(role = Role.Button) { haptics.light(); runCatching { uri.openUri(url) } }.minTouch())
                     }
                 }
@@ -214,13 +216,14 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                 Column(Modifier.semantics(mergeDescendants = true) { contentDescription = row.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(row.line, style = MekaType.body, color = Meka.colors.textPrimary)
                     Crossfade(row.note, animationSpec = MekaMotion.appear(reduced), label = "school-row-note") { n ->
-                        n?.let { Text(it, style = MekaType.caption, color = Meka.colors.accent) }
+                        n?.let { Text(it, style = MekaType.caption, color = schoolInk(SchoolPageGold.NOTE_IS_GOLD)) }
                     }
                     row.source?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
                 }
                 val cover = openKey?.let { SchoolPageRules.cover(v, it) }
                 if (cover != null) {
-                    Text(cover.question, style = MekaType.body, color = Meka.colors.accent)
+                    // Week 9, A15 (g19 7): the question in the strong ink; I'll work from home is the sheet's one gold.
+                    Text(cover.question, style = MekaType.body, color = schoolInk(SchoolPageGold.QUESTION_IS_GOLD))
                     // Walk-through 2026-12-06, A9: why the day off's other work days need no cover.
                     SchoolPageRules.freeLine(cover)?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                     Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -233,7 +236,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                                         haptics.medium()
                                         scope.launch { coverDone = runCatching { core.coverSchool(cover.id, home) }.getOrNull() }
                                     }
-                                    .semantics { contentDescription = "$label: ${cover.title}" }
+                                    .semantics { contentDescription = "$label: ${cover.title}"; litGold = home && SchoolPageGold.HOME_IS_GOLD }
                                     .minTouch().padding(horizontal = MekaSpace.m),
                             )
                         }
@@ -243,7 +246,7 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                 coverDone?.takeIf { it.id == row.id }?.let { done ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Text(done.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
-                        UndoPill {
+                        UndoPill(ink = schoolInk(SchoolPageGold.UNDO_IS_GOLD)) {
                             haptics.tick()
                             scope.launch { runCatching { core.undoSchoolCover(done) }; coverDone = null }
                         }
@@ -352,29 +355,31 @@ private fun TermsCard(
                     Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    Text(it.line, style = MekaType.caption, color = Meka.colors.accent, modifier = Modifier.weight(1f))
+                    Text(it.line, style = MekaType.caption, color = schoolInk(SchoolPageGold.REFRESH_LINE_IS_GOLD), modifier = Modifier.weight(1f))
                     val act = it.action
                     if (act != null) {
                         Text(
-                            act, style = MekaType.itemMeta, color = Meka.colors.accent,
+                            act, style = MekaType.itemMeta, color = schoolInk(SchoolPageGold.refreshActionGold(card)),
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m))
                                 .clickable(role = Role.Button) {
                                     it.councilId?.let(onAddNew) ?: it.url?.let(onOpen)
                                 }
-                                .semantics { contentDescription = "$act. ${it.line}" }
+                                .semantics { contentDescription = "$act. ${it.line}"; litGold = SchoolPageGold.refreshActionGold(card) }
                                 .minTouch().padding(MekaSpace.xs),
                         )
                     }
                 }
             }
         }
-        card.choices.forEach { c ->
+        card.choices.forEachIndexed { i, c ->
             Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).minTouch(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${c.name}. ${c.line}" }) {
                     Text(c.name, style = MekaType.body, color = Meka.colors.textPrimary)
                     Text(c.line, style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
-                SmallPill("Fill in", Meka.colors.accent, "Fill in ${c.name}'s holidays") { onFill(c.id) }
+                // Week 9, A15 (g19 7): only the first council's Fill in is gold; the others are the strong ink.
+                val gold = SchoolPageGold.fillInGold(card, i)
+                SmallPill("Fill in", schoolInk(gold), "Fill in ${c.name}'s holidays", Modifier.semantics { litGold = gold }) { onFill(c.id) }
             }
         }
         card.filled?.let { f ->
@@ -394,10 +399,18 @@ private fun TermsCard(
                 ) {
                     Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
                     if (undo) {
-                        UndoPill(onClick = onUndo)
+                        UndoPill(ink = schoolInk(SchoolPageGold.UNDO_IS_GOLD), onClick = onUndo)
                     }
                 }
             }
         }
     }
 }
+
+/** Week 9, A15 (g19 7): the accent where [SchoolPageGold] says gold, else the page's strong ink. */
+@Composable
+private fun schoolInk(gold: Boolean): Color = if (gold) Meka.colors.accent else Meka.colors.textPrimary
+
+/** A line nothing could be read from: the calendar's amber ([SchoolPageGold.NOT_READ_IS_GOLD]), as Trip lists'. */
+@Composable
+private fun schoolWarning(): Color = if (SchoolPageGold.NOT_READ_IS_GOLD) Meka.colors.accent else Meka.colors.calendar3

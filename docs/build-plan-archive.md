@@ -9966,3 +9966,15 @@ the strong ink with the background colour's words; `TripAddGroup` in ink. Mac `T
 constants. Kept brass: Obi's orb on his offer, the group lit while a row is dragged over it, the text cursor. Tests:
 `TripBesideTest.tripListsKeepOneGoldTheAddFieldsAdd`, `TripListsScreensTest.shoot` (no `LitGoldKey` true beside Add,
 ‹ Trips checked in ink, Add all's ring not gold), `MekaCoreBridgeTests`.
+
+### Found and fixing, week 9 · A15 slice 20 (2026-12-25)
+
+Slice 20 (g19 7, School): a day off's sheet drew its note and the cover question in gold beside the filled gold
+"I'll work from home", and the council card drew a gold Fill in on every council plus a gold new-dates line, its action
+and Undo. Core `SchoolPageGold` (in `SchoolPage.kt`): NOTE/QUESTION/UNDO/REFRESH_LINE/WEBSITE/NOT_READ `_IS_GOLD = false`,
+`HOME_IS_GOLD = true`, `fillInGold(card, index)` (only the first council, only while none is in and no new-dates action),
+`refreshActionGold(card)`, `councilGold(card)` (at most one) and `goldBesideHome()` (0). Fold `SchoolPane`:
+`schoolInk`/`schoolWarning` (calendar amber) helpers; I'll work from home and the gold Fill in / new-dates action mark
+`litGold`. Mac `SchoolSheet` the same through the constants (`ink`, `warning`). Left as it was: To a day… (shared with
+Gifts' date sheet). Tests: `SchoolPageTest.theDateSheetAndTheCouncilCardKeepOneGold`, `AdminPlacesScreensTest.schoolByHand`
+(the council card's lit count equals `councilGold`, at most one), `MekaCoreBridgeTests.testSchoolSheetsKeepOneGold`.

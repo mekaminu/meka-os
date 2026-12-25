@@ -6240,6 +6240,18 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(LeavePageRules.shared.yearStartLabel(month: 4), "1 Apr")
     }
 
+    /// Week 9, A15 (g19 7): a day off's sheet keeps one gold (I'll work from home), the council card one Fill in.
+    func testSchoolSheetsKeepOneGold() {
+        XCTAssertEqual(SchoolPageGold.shared.goldBesideHome(), 0)
+        XCTAssertTrue(SchoolPageGold.shared.HOME_IS_GOLD)
+        let a = TermChoice(id: "a", name: "Oakfield Council", line: "Autumn half term 26 Oct")
+        let b = TermChoice(id: "b", name: "Elmside Council", line: "Autumn half term 2 Nov")
+        let card = SchoolTermCard(title: "Holidays", line: "Pick", choices: [a, b], filled: nil, refresh: nil)
+        XCTAssertTrue(SchoolPageGold.shared.fillInGold(card: card, index: 0))
+        XCTAssertFalse(SchoolPageGold.shared.fillInGold(card: card, index: 1))
+        XCTAssertEqual(SchoolPageGold.shared.councilGold(card: card), 1)
+    }
+
     /// Tidied mail, slice 3: the row's swipes (the Mac's context menu) and Not junk on a junk email come through the bridge.
     func testTidiedMailSwipesAndNotJunkReachTheMac() {
         let at: Int64 = 1_800_000_000_000

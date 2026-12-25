@@ -37,6 +37,11 @@ struct SchoolSheet: View {
     /// What Add them added, for Undo (exactly those go again).
     @State private var addedIds: [String]?
 
+    /// Week 9, A15 (g19 7): the accent where `SchoolPageGold` says gold, else the page's strong ink.
+    private func ink(_ gold: Bool) -> Color { gold ? palette.accent : palette.textPrimary }
+    /// A line nothing could be read from: the calendar's amber, never gold (as Trip lists').
+    private var warning: Color { SchoolPageGold.shared.NOT_READ_IS_GOLD ? palette.accent : palette.calendar3 }
+
     var body: some View {
         let rules = SchoolPageRules.shared
         let v = model.school ?? SchoolView.companion.EMPTY
@@ -102,7 +107,7 @@ struct SchoolSheet: View {
                     }
                     if !adding, let said {
                         Text(said).font(MekaType.caption)
-                            .foregroundStyle(rules.isNotRead(line: said) ? palette.accent : palette.textSecondary)
+                            .foregroundStyle(rules.isNotRead(line: said) ? warning : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
@@ -158,7 +163,7 @@ struct SchoolSheet: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.line).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     if let note = row.note {
-                        Text(note).font(MekaType.caption).foregroundStyle(palette.accent)
+                        Text(note).font(MekaType.caption).foregroundStyle(ink(SchoolPageGold.shared.NOTE_IS_GOLD))
                             .contentTransition(.opacity)
                     }
                     if let source = row.source {
@@ -170,7 +175,8 @@ struct SchoolSheet: View {
                 .accessibilityLabel(row.spoken)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: row.note)
                 if let cover = rules.cover(view: v, key: key) {
-                    Text(cover.question).font(MekaType.body).foregroundStyle(palette.accent)
+                    // Week 9, A15 (g19 7): the question in the strong ink; I'll work from home is the sheet's one gold.
+                    Text(cover.question).font(MekaType.body).foregroundStyle(ink(SchoolPageGold.shared.QUESTION_IS_GOLD))
                     // Walk-through 2026-12-06, A9: why the day off's other work days need no cover.
                     if let free = rules.freeLine(cover: cover) {
                         Text(free).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -230,7 +236,7 @@ struct SchoolSheet: View {
                             Button("\(act) ›") { openURL(url) }
                                 .buttonStyle(MekaPressStyle())
                                 .font(MekaType.itemMeta)
-                                .foregroundStyle(palette.accent)
+                                .foregroundStyle(ink(SchoolPageGold.shared.WEBSITE_IS_GOLD))
                                 .accessibilityLabel("\(act). \(link.line)")
                         }
                     }
@@ -240,7 +246,7 @@ struct SchoolSheet: View {
                     .accessibilityLabel(rules.spokenHint(choice: choice))
                     .onSubmit { submit(choice) }
                 if let said, rules.isNotRead(line: said) {
-                    Text(said).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(said).font(MekaType.caption).foregroundStyle(warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -288,7 +294,7 @@ struct SchoolSheet: View {
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: card.line)
             if let r = card.refresh {
                 HStack(spacing: MekaSpace.xs) {
-                    Text(r.line).font(MekaType.caption).foregroundStyle(palette.accent)
+                    Text(r.line).font(MekaType.caption).foregroundStyle(ink(SchoolPageGold.shared.REFRESH_LINE_IS_GOLD))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     if let act = r.action {
@@ -307,13 +313,13 @@ struct SchoolSheet: View {
                         }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(ink(SchoolPageGold.shared.refreshActionGold(card: card)))
                         .accessibilityLabel("\(act). \(r.line)")
                     }
                 }
                 .transition(.opacity)
             }
-            ForEach(card.choices, id: \.id) { c in
+            ForEach(Array(card.choices.enumerated()), id: \.element.id) { i, c in
                 HStack(spacing: MekaSpace.xs) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(c.name).font(MekaType.body).foregroundStyle(palette.textPrimary)
@@ -329,7 +335,8 @@ struct SchoolSheet: View {
                             addedIds = nil
                         }
                     }
-                    .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                    // Week 9, A15 (g19 7): only the first council's Fill in is gold; the others are the strong ink.
+                    .mekaSlimPill(ink(SchoolPageGold.shared.fillInGold(card: card, index: Int32(i))), fill: palette.surfaceRaised)
                     .accessibilityLabel("Fill in \(c.name)'s holidays")
                 }
             }
@@ -359,7 +366,7 @@ struct SchoolSheet: View {
                                 self.termsSaid = nil
                             }
                         }
-                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                        .mekaSlimPill(ink(SchoolPageGold.shared.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                     } else if let done = termsDone {
                         Button("Undo") {
                             let id = done.id
@@ -370,7 +377,7 @@ struct SchoolSheet: View {
                                 self.termsSaid = nil
                             }
                         }
-                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                        .mekaSlimPill(ink(SchoolPageGold.shared.UNDO_IS_GOLD), fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

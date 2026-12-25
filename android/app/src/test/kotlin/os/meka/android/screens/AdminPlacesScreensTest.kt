@@ -819,6 +819,11 @@ class AdminPlacesScreensTest {
         v().terms?.choices?.firstOrNull()?.let { c ->
             tap(p, name, c.name, hasText(c.name) and !council)
             until { shows(hasContentDescription("Fill in ${c.name}'s holidays")) }
+            // Week 9, A15 (g19 7): the council card keeps one gold, the first council's Fill in, not one per council.
+            val gold = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true) and council, useUnmergedTree = true)
+                .fetchSemanticsNodes().size
+            val want = v().terms?.let { os.meka.core.domain.SchoolPageGold.councilGold(it) } ?: 0
+            if (gold != want || want > 1) fail("$name: the council card draws $gold gold things, not $want (at most one)")
             tap(p, name, "Fill in", hasContentDescription("Fill in ${c.name}'s holidays"))
             until { v().terms?.filled != null }
             if (v().terms?.filled == null) fail("$name: Fill in didn't fill ${c.name}'s holidays")

@@ -251,3 +251,41 @@ object SchoolPageRules {
         else -> "Every week"
     }
 }
+
+/*
+ * Found and fixing, week 9, A15 (walk-through 2026-12-20, g19 7, "gold inconsistent"): a school date's sheet drew its
+ * note and the cover question in gold beside the filled gold "I'll work from home", and the council card drew a gold
+ * Fill in on every council (plus a gold new-dates line, its action and Undo). Each sheet now keeps one gold: a day off's
+ * sheet its filled I'll work from home; the council card the first council's Fill in while none is in, else its one
+ * action (Add them, or the council's page). The rest is the strong ink, and a line nothing could be read from the
+ * calendar's amber (as Kids, Study and Trip lists). Shared by the Fold and the Mac.
+ */
+object SchoolPageGold {
+    /** A row's note ("Reminder set for Sun", "Packed lunch"): the strong ink. */
+    const val NOTE_IS_GOLD = false
+    /** The cover question ("Who's covering Mon 2 Nov?"): the strong ink; its answers below carry the gold. */
+    const val QUESTION_IS_GOLD = false
+    /** "I'll work from home", filled: the sheet's one gold. Covered stays raised in the strong ink. */
+    const val HOME_IS_GOLD = true
+    /** Undo after a cover answer, a council's Fill in or Remove all, or Add them. */
+    const val UNDO_IS_GOLD = false
+    /** The council card's new-dates line ("3 new dates from …"): the strong ink; its action is the gold. */
+    const val REFRESH_LINE_IS_GOLD = false
+    /** "School's website ›" under The school's INSET days: the strong ink, beside the field's own gold. */
+    const val WEBSITE_IS_GOLD = false
+    /** A line nothing could be read from: amber, never gold. */
+    const val NOT_READ_IS_GOLD = false
+
+    /** Whether the council at [index] of [card]'s choices draws its Fill in gold: only the first, and only while none is in. */
+    fun fillInGold(card: SchoolTermCard, index: Int): Boolean = card.filled == null && index == 0 && card.refresh?.action == null
+
+    /** Whether the new-dates action (Add them, or the council's page) is gold: whenever it shows, it is the card's one gold. */
+    fun refreshActionGold(card: SchoolTermCard): Boolean = card.refresh?.action != null
+
+    /** How many gold things the council card draws: at most one. */
+    fun councilGold(card: SchoolTermCard): Int =
+        card.choices.indices.count { fillInGold(card, it) } + (if (refreshActionGold(card)) 1 else 0) + (if (UNDO_IS_GOLD) 1 else 0)
+
+    /** How many gold things a day off's sheet draws besides [HOME_IS_GOLD]. */
+    fun goldBesideHome(): Int = listOf(NOTE_IS_GOLD, QUESTION_IS_GOLD, UNDO_IS_GOLD, NOT_READ_IS_GOLD).count { it }
+}

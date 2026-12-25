@@ -230,4 +230,24 @@ class SchoolPageTest {
             WorkHours(WorkSchedule.DEFAULT, leaveDays = setOf(d(10, 30), d(11, 2))))
         assertEquals("Thu, Tue need cover", SchoolPageRules.page(across, d(10, 26)).cards.first().rows.single().line)
     }
+
+    @Test
+    fun theDateSheetAndTheCouncilCardKeepOneGold() {
+        // Week 9, A15 (g19 7): the note and the cover question were gold beside the filled gold I'll work from home, and
+        // every council's Fill in was gold.
+        assertEquals(0, SchoolPageGold.goldBesideHome())
+        assertTrue(SchoolPageGold.HOME_IS_GOLD)
+        assertFalse(SchoolPageGold.QUESTION_IS_GOLD)
+        assertFalse(SchoolPageGold.NOTE_IS_GOLD)
+        val a = TermChoice("a", "Oakfield Council", "Autumn half term 26 Oct")
+        val b = TermChoice("b", "Elmside Council", "Autumn half term 2 Nov")
+        val picking = SchoolTermCard(SchoolTerms.CARD_TITLE, "Pick your council", listOf(a, b), null)
+        assertEquals(1, SchoolPageGold.councilGold(picking))
+        assertTrue(SchoolPageGold.fillInGold(picking, 0))
+        assertFalse(SchoolPageGold.fillInGold(picking, 1))
+        val fresh = SchoolTermCard(SchoolTerms.CARD_TITLE, "In", emptyList(), a, TermRefresh("3 new dates", "Add them", "a", null))
+        assertEquals(1, SchoolPageGold.councilGold(fresh))
+        assertTrue(SchoolPageGold.refreshActionGold(fresh))
+        assertEquals(0, SchoolPageGold.councilGold(fresh.copy(refresh = null)))
+    }
 }
