@@ -130,9 +130,10 @@ struct WorkingOnSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
         }
-        if v.jobs.isEmpty {
+        if v.showsNothingAsked {
             // Walk-through 2026-12-20 A11 (g12 6): the empty list is one raised card, "Nothing asked yet" over its try line
-            // (ObiJobRules.EMPTY_IN_CARD), not loose captions under the ask pill.
+            // (ObiJobRules.EMPTY_IN_CARD), not loose captions under the ask pill. Week 10 A3 (g14 1): never while a call
+            // card he asked for is held or finished below.
             LifeEmptyNote(line: ObiJobRules.shared.EMPTY_LINE, how: ObiJobRules.shared.EMPTY_HOW, palette: palette)
         }
         ForEach(Array(v.jobs.enumerated()), id: \.element.id) { i, j in

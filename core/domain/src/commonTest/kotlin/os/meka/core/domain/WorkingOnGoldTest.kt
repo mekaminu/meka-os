@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,6 +26,16 @@ class WorkingOnGoldTest {
 
     private fun view(jobs: List<ObiJobRow> = emptyList(), calls: List<BookingCallRow> = emptyList(), cards: List<WorkingOnCard> = emptyList()) =
         WorkingOnView(cards, emptyList(), "", jobs, calls)
+
+    @Test
+    fun nothingAskedOnlyWhileNoErrandOrCallIsOnThePage() {
+        // Walk-through 2026-12-27 A3 (g14 1): "Nothing asked yet" never sits over a call Obi holds or has finished.
+        assertTrue(WorkingOnView.EMPTY.showsNothingAsked)
+        assertTrue(view(cards = listOf(card(StandingErrand.RENEWALS, "Keep it?"))).showsNothingAsked)
+        assertFalse(view(calls = listOf(call("barber", canCall = true, needsYou = true))).showsNothingAsked)
+        assertFalse(view(calls = listOf(call("done", brief = false))).showsNothingAsked)
+        assertFalse(view(jobs = listOf(job("fence"))).showsNothingAsked)
+    }
 
     @Test
     fun askObiLeadsOnlyWhileNothingWaitsForHim() {

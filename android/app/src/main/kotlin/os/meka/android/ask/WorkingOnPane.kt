@@ -153,9 +153,10 @@ fun WorkingOnPane(core: MekaCore, onClose: () -> Unit, onOpen: (HelpPlace) -> Un
             said?.let {
                 Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("errand-said"))
             }
-            if (v.jobs.isEmpty()) {
+            if (v.showsNothingAsked) {
                 // Walk-through 2026-12-20 A11 (g12 6): the empty list is one raised card, "Nothing asked yet" over its
-                // try line (ObiJobRules.EMPTY_IN_CARD), not two loose captions under the ask pill.
+                // try line (ObiJobRules.EMPTY_IN_CARD), not two loose captions under the ask pill. Week 10 A3 (g14 1):
+                // never while a call card he asked for is held or finished below.
                 LifeEmptyNote(ObiJobRules.EMPTY_LINE, ObiJobRules.EMPTY_HOW, Modifier.appear(rememberAppearance(2)), tag = ERRAND_EMPTY_TAG)
             }
             v.jobs.forEachIndexed { i, j ->

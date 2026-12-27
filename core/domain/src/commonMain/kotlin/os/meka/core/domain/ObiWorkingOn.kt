@@ -59,6 +59,13 @@ data class WorkingOnView(
 ) {
     val needCount: Int get() = cards.count { it.needsYou } + jobs.count { it.needsYou } + calls.count { it.needsYou }
     val isEmpty: Boolean get() = cards.isEmpty() && jobs.isEmpty() && calls.isEmpty()
+    /**
+     * Walk-through 2026-12-27 A3 (g14 1: "Nothing asked yet / Try 'find someone to service the boiler'" under the errands
+     * while Obi held or had finished a call he asked for, below "1 needs you" or "1 call finished"): the errands' empty
+     * card shows only when he has asked Obi for nothing at all, no errand and no call card. A call he asked for through
+     * Ask is something asked, so the card goes and the page says one thing.
+     */
+    val showsNothingAsked: Boolean get() = jobs.isEmpty() && calls.isEmpty()
     /** Errands he asked for that are still open (Stop shows). */
     val openJobs: Int get() = jobs.count { it.canStop }
     /**

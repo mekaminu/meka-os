@@ -344,6 +344,7 @@ class WorkingOnScreensTest {
         assertStandingErrandsCard(name, v)
         assertOneGold(name, v)
         assertQuietEdged(name, theme)
+        assertNothingAskedOnlyWhenNothingIs(name, v)
         // Found and fixing, week 8, A15: the help waits behind the title's ⓘ, never open on the page.
         listOf("keeps an eye on the standing ones", "never sends", "Nothing rings until").forEach {
             if (onScreen(it)) fail("$name: the page's help (\"$it\") is open on the page")
@@ -472,6 +473,17 @@ class WorkingOnScreensTest {
             if (b.left < card.left - 1f || b.right > card.right + 1f || b.top < card.top - 1f || b.bottom > card.bottom + 1f)
                 fail("$name: \"$words\" $b isn't inside the empty errands card $card")
         }
+    }
+
+    /**
+     * Walk-through 2026-12-27 A3 (g14 1): "Nothing asked yet" shows only when no errand and no call card is on the page,
+     * never over a call Obi holds or has finished.
+     */
+    private fun assertNothingAskedOnlyWhenNothingIs(name: String, v: WorkingOnView) {
+        val shown = compose.onAllNodes(hasTestTag(os.meka.android.ask.ERRAND_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (v.calls.isNotEmpty() && v.showsNothingAsked) fail("$name: the core says nothing was asked beside ${v.calls.size} call cards")
+        if (shown && !v.showsNothingAsked) fail("$name: \"${ObiJobRules.EMPTY_LINE}\" shows beside ${v.jobs.size} errands and ${v.calls.size} calls")
+        if (!shown && v.showsNothingAsked) fail("$name: nothing asked, but no empty errands card")
     }
 
     /**
