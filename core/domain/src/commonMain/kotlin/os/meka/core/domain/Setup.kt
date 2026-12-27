@@ -181,10 +181,14 @@ object SetupRules {
         return parts.joinToString(" · ")
     }
 
-    /** "1 step left · Pick a voice" · "3 steps left · Calendar editing, Family, Pick a voice" (at most three named). */
+    /**
+     * "1 step left · Pick a voice" · "3 steps left · Calendar editing, Family, Pick a voice" (at most three named).
+     * Found and fixing week 10, A2 (g11 3): past three it said "…", which read as a cut line ("Call / screening…" on
+     * the open Fold); it now counts the rest, "+ 9 more", as Study's sessions do.
+     */
     fun todayLine(left: List<SetupStep>): String? {
         if (left.isEmpty()) return null
-        val named = left.take(3).joinToString(", ") { it.title } + if (left.size > 3) "…" else ""
+        val named = left.take(3).joinToString(", ") { it.title } + if (left.size > 3) " + ${left.size - 3} more" else ""
         return "${steps(left.size)} left · $named"
     }
 

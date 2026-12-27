@@ -143,7 +143,7 @@ class SetupTest {
         } finally { Household.set(HouseholdNames.EMPTY) }
         assertEquals(11, v.toDo)
         assertEquals("11 steps left · ${v.done} done · 2 come later", v.summary)
-        assertEquals("11 steps left · Outlook calendar, Calendar editing, Call assistant…", v.todayLine)
+        assertEquals("11 steps left · Outlook calendar, Calendar editing, Call assistant + 8 more", v.todayLine)
         assertTrue(SetupRules.cardShown(v, hiddenOnDay = null, today = day))
         // "Not today" hides the card for the rest of the day only.
         assertFalse(SetupRules.cardShown(v, hiddenOnDay = day, today = day))

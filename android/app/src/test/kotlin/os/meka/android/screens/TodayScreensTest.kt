@@ -576,8 +576,14 @@ class TodayScreensTest {
                 ?: return fail("$name: Setup has no Commute step")
             if (commute.state != os.meka.core.domain.SetupState.DONE) fail("$name: the commute is set but Setup's step is ${commute.state}")
             view.todayLine?.let { line ->
-                if (compose.onAllNodes(hasText(line, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() &&
-                    name.startsWith("inner")) fail("$name: the setup card doesn't say Setup's own count (\"$line\")")
+                // Week 10 A2 (g11 3): the line is laid at its dot where it wraps, so it is read back in plain words.
+                val said = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+                    val words = n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text } + "\u0000" +
+                        n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString("")
+                    DotBreak.plain(words).contains(line)
+                }
+                if (!said && name.startsWith("inner")) fail("$name: the setup card doesn't say Setup's own count (\"$line\")")
+                if (name.startsWith("inner")) assertSetupLineBreaksAtItsDot(name, line)
             }
         }
         ScreenShots.assertShows(compose, name, SCHEDULE_TITLES[2])
@@ -717,6 +723,25 @@ class TodayScreensTest {
         return true
     }
 
+    /**
+     * Found and fixing week 10, A2 (g11 3): the setup card read "12 steps left · About you, Call assistant, Call" over a
+     * lone "screening…". Past three steps it counts the rest ("+ 9 more"), and where it wraps it breaks at its dot.
+     */
+    private fun assertSetupLineBreaksAtItsDot(name: String, line: String) {
+        if (line.contains("…")) fail("$name: the setup card's line ends in \"…\" (\"$line\")")
+        val node = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { n ->
+            DotBreak.plain(n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }).contains(line.substringAfter(" · "))
+        } ?: return fail("$name: no setup card line")
+        val text = node.config[SemanticsProperties.Text].joinToString("") { it.text }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.firstOrNull() ?: return fail("$name: no layout for the setup card's line")
+        val head = line.substringBefore(" · ")
+        if (r.lineCount < 2) return
+        val first = os.meka.core.domain.DateGlue.plain(text.substring(r.getLineStart(0), r.getLineEnd(0))).trim()
+        if (first != head) fail("$name: the setup card's line wraps inside its steps (\"$first\"), not at its dot")
+    }
+
     private fun assertScheduleLabelWrapsAtDots(name: String, label: String) {
         if (compose.onAllNodesWithTag("section-label", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             return fail("$name: the SCHEDULE label isn't laid by its dots")
@@ -780,7 +805,29 @@ class TodayScreensTest {
     fun coverManyEnd() = shootEnd("cover-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
 
     @Test @Config(qualifiers = ScreenShots.INNER)
-    fun innerManyEnd() = shootEnd("inner-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
+    fun innerManyEnd() {
+        shootEnd("inner-dark-many-end", Fill.MANY, "Plan Saturday's football run with Alex")
+        assertLeftHeadPinned("inner-dark-many-end")
+    }
+
+    /**
+     * Found and fixing week 10, A2 (g11 1): scrolled to its end, the open Fold's left column settled on a row inside the
+     * tasks card, which showed with no label and a flat top under the habit chips. The card's label is pinned at the
+     * column's top while its rows are in view (as the Schedule's on the right), and nothing sits sliced under it.
+     */
+    private fun assertLeftHeadPinned(name: String) {
+        val column = compose.onNodeWithTag(TODAY_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val heads = compose.onAllNodesWithTag(os.meka.android.today.PINNED_LEFT_HEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        val rows = compose.onAllNodesWithTag(TASK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced && it.boundsInRoot.center.x in column.left..column.right && it.boundsInRoot.bottom > column.top }
+        if (rows.isEmpty()) return
+        val head = heads.firstOrNull() ?: return fail("$name: the tasks card's rows show under the column's top with no label pinned over them")
+        val b = head.boundsInRoot
+        if (kotlin.math.abs(b.top - column.top) > 1f) fail("$name: the pinned tasks label sits ${b.top - column.top} px below the column's top")
+        // A row wholly inside the label's cleared band isn't drawn; one reaching below it must start under the label.
+        rows.filter { it.boundsInRoot.bottom > b.bottom + 1f }
+            .forEach { r -> if (r.boundsInRoot.top < b.bottom - 1f) fail("$name: a task row starts under the pinned tasks label") }
+    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerFastingEnd() = shootEnd("inner-dark-fasting-end", Fill.FASTING, "Book the MOT")

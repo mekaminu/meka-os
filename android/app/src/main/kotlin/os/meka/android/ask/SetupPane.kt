@@ -309,8 +309,11 @@ fun SetupTodayCard(core: MekaCore, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
             Text("Set up Navilife".uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
+            // Found and fixing week 10, A2 (g11 3): where it wraps it breaks at its dot ("12 steps left / About you, …"),
+            // never inside a step's name.
             Crossfade(view?.todayLine.orEmpty(), animationSpec = MekaMotion.appear(reduced), label = "setup-card") { t ->
-                Text(t, style = MekaType.body, color = Meka.colors.textPrimary)
+                os.meka.android.designsystem.DotListText(t, style = MekaType.body, color = Meka.colors.textPrimary,
+                    modifier = Modifier.fillMaxWidth().testTag(SETUP_TODAY_LINE_TAG))
             }
             // Walk-through 2026-11-15 A20: Open Setup and Not today are whole 48 dp targets (they were ~36 dp). The row
             // is drawn SETUP_LINKS_LIFT higher and the card's bottom inset is that much smaller, so the words sit where
@@ -339,3 +342,6 @@ fun SetupTodayCard(core: MekaCore, modifier: Modifier = Modifier) {
 private val SETUP_LINKS_LIFT = 6.dp
 /** ... and the card's bottom inset (16) loses the whole 12, so the card is as tall as before. */
 private val SETUP_CARD_BOTTOM = 4.dp
+
+/** Today's setup card's line (week 10 A2: laid at its dot where it wraps). */
+internal const val SETUP_TODAY_LINE_TAG = "setup-today-line"
