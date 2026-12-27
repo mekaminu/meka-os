@@ -187,7 +187,9 @@ class MoneyBillsTidyScreensTest {
         if (showsText(MoneyCards.OFFER_MORE) || showsText(MoneyCards.MARK)) fail("Bills still offers accounts as cards")
         tap("money-card-${cv.rows.first().id}")
         assertTrue(shows("money-card-sheet"), "the card's sheet didn't open")
-        assertTrue(showsText("Statement balance, e.g."), "the card's sheet has no fields")
+        // Week 10 A1 (g04 5): the typed statement, due day and APR show as set; the untyped minimum keeps its hint.
+        assertTrue(showsText("Minimum payment, e.g."), "the card's sheet has no fields")
+        for (set in listOf("Statement balance", "Due on the", "24.9%")) assertTrue(showsText(set), "the card's sheet doesn't show its typed $set")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet")
         ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet", "money-card-sheet", inInk = 2)
