@@ -230,8 +230,9 @@ class DayListSpreadScreensTest {
     /**
      * Found and fixing week 10, A4 (g08 2): Wednesday showed one task, then "↓ 3 more" over ~350 px of empty column, so
      * Complete feedbacks (the task the sheet edits) and the dragged Call the school weren't on the board. A timed row in a
-     * narrow column now carries its area on the time's line, a line shorter, so both of Wednesday's open tasks are drawn
-     * whole above any "↓ more" line. The message lists where each row and the line sit, so a failure says by how much.
+     * narrow column now carries its area on the time's line, a line shorter, so the edited task is drawn
+     * whole above any "↓ more" line (Call the school
+     * waits on the Earlier line over the first row, A4's next slice) with no band over the add bar. The message lists where each row and the line sit, so a failure says by how much.
      */
     private fun assertWednesdayTasksShown(name: String) {
         val wed = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
@@ -247,12 +248,19 @@ class DayListSpreadScreensTest {
             val text = t.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?"
             "$text ${(t.positionInRoot.y / d).toInt()}–${((t.positionInRoot.y + t.size.height) / d).toInt()} dp"
         } + "; more line ${line?.let { (it / d).toInt() }} dp; column ${(wed.positionInRoot.y / d).toInt()}–${((wed.positionInRoot.y + wed.size.height) / d).toInt()} dp"
-        listOf("Complete feedbacks", "Call the school about Friday").forEach { want ->
-            val t = titles.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith(want) } == true }
-                ?: fail("$name: \"$want\" isn't in Wednesday's column ($where)")
-            if (line != null && t.positionInRoot.y + t.size.height > line + 1f) fail("$name: \"$want\" is held back under \"↓ more\" ($where)")
+        val want = "Complete feedbacks"
+        val t = titles.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith(want) } == true }
+            ?: fail("$name: \"$want\" isn't in Wednesday's column ($where)")
+        if (line != null && t.positionInRoot.y + t.size.height > line + 1f) fail("$name: \"$want\" is held back under \"↓ more\" ($where)")
+        // No empty band: between the "↓ more" line and Wednesday's add bar there's less room than a stacked row takes.
+        val bar = compose.onAllNodesWithTag(os.meka.android.today.DAY_LIST_ADD_BAR_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { inWed(it) }
+        if (line != null && bar != null && (bar.positionInRoot.y - line) / d > BAND_MAX_DP) {
+            fail("$name: ${((bar.positionInRoot.y - line) / d).toInt()} dp of empty column between \"↓ more\" and the add bar ($where)")
         }
     }
+
+    /** The most empty column allowed between "↓ more" and the add bar (a stacked timed row is about 90 dp). */
+    private val BAND_MAX_DP = 90f
 
     private fun run(theme: ThemeChoice, name: String) {
         val core = setUp(theme)
