@@ -192,8 +192,9 @@ struct ActivitySheet: View {
             ForEach(view.stopped, id: \.key) { row in
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.number).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                    Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.activityWhyInk)
+                    // Found and fixing week 10, A6 (g18 5): each line wraps at its dots and drops the dot there.
+                    DotListText(text: row.line, style: .itemMeta).foregroundStyle(palette.textSecondary)
+                    DotListText(text: row.why, style: .caption).foregroundStyle(palette.activityWhyInk)
                         .id(row.why).transition(.opacity)
                     let key = row.key
                     if row.blocked {
@@ -340,12 +341,13 @@ struct ActivitySheet: View {
             Text(row.time).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary).monospacedDigit()
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // Context, not something to act on: the regular body weight.
-                Text(LoneWordGlue.shared.kept(line: row.summary)).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Found and fixing week 10, A6 (g18 5): "Added / “Book the boiler service” · / Fri 23 Oct" ended a line on its
+                // dot; each line wraps at its dots and drops the dot there.
+                DotListText(text: row.summary, style: .body).foregroundStyle(palette.textPrimary)
                 if let detail = row.detail {
-                    Text(LoneWordGlue.shared.kept(line: detail)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    DotListText(text: detail, style: .itemMeta).foregroundStyle(palette.textSecondary)
                 }
-                Text(LoneWordGlue.shared.kept(line: row.why)).font(MekaType.caption).foregroundStyle(palette.activityWhyInk)
+                DotListText(text: row.why, style: .caption).foregroundStyle(palette.activityWhyInk)
                 Group {
                     if let undone = row.undoneLine {
                         Text(undone).font(MekaType.caption).foregroundStyle(palette.textSecondary)

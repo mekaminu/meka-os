@@ -332,6 +332,10 @@ class TalkActivityScreensTest {
                     fail("$name: the blocked number's card doesn't say it rang twice")
                 }
                 ScreenShots.assertShows(compose, name, "1 number in the last 30 days")
+                // Found and fixing week 10, A6 (g18 5): "Added / “Book the boiler service” · / Fri 23 Oct" ended a line on
+                // its dot; every row's and the number card's lines wrap at their dots and drop the dot there.
+                ScreenShots.assertNoDotEndingALine(compose, name,
+                    rows.flatMap { listOfNotNull(it.summary, it.detail, it.why) } + stopped.flatMap { listOf(it.line, it.why) })
                 // Walk-through 2026-11-15 A20: Undo and Unblock were bare text links about 24 dp tall to hit.
                 ScreenShots.assertTallTarget(compose, name, hasText("Undo") and hasClickAction())
                 ScreenShots.assertTallTarget(compose, name, hasText(StoppedCallRules.UNBLOCK_LABEL) and hasClickAction())
@@ -413,7 +417,9 @@ class TalkActivityScreensTest {
         repeat(10) { compose.mainClock.advanceTimeBy(SETTLE_MS); compose.waitForIdle() }
         if (compose.onAllNodes(hasTestTag(ACTIVITY_SHOW_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()) fail("Activity: the Show sheet stayed open after a choice")
         ScreenShots.assertShows(compose, "cover-dark-by-hand", ActivityRules.showRow(v, ActivityFilter.REMINDERS)!!.value)
-        val still = doneForYou.filter { r -> compose.onAllNodes(hasText(LoneWordGlue.kept(r.summary)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        // Week 10, A6: a row's summary is laid at its dots, so it is read back as its plain line.
+        val drawn = ScreenShots.texts(compose).map { os.meka.core.domain.DotBreak.plain(it) }.toSet()
+        val still = doneForYou.filter { r -> DateGlue.plain(r.summary) in drawn }
         if (still.isNotEmpty()) fail("Activity: Reminders still shows ${still.map { it.summary }}")
         compose.onNode(hasTestTag(ACTIVITY_SHOW_ROW_TAG)).performClick()
         compose.mainClock.advanceTimeBy(SETTLE_MS)

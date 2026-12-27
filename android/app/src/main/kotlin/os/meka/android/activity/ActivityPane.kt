@@ -275,9 +275,11 @@ private fun ActivityRowView(row: ActivityRow, undo: () -> Unit) {
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             // Context, not something to act on: the regular body weight (Meka, 2026-10-06).
-            Text(LoneWordGlue.kept(row.summary), style = MekaType.body, color = Meka.colors.textPrimary)
-            row.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
-            Text(LoneWordGlue.kept(row.why), style = MekaType.caption, color = activityWhyInk())
+            // Found and fixing week 10, A6 (g18 5): the cover read "Added / “Book the boiler service” · / Fri 23 Oct", a line
+            // ending on its dot; each line now wraps at its dots and drops the dot there, like the week's line above.
+            DotListText(row.summary, style = MekaType.body, color = Meka.colors.textPrimary)
+            row.detail?.let { DotListText(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
+            DotListText(row.why, style = MekaType.caption, color = activityWhyInk())
             AnimatedContent(
                 targetState = row.undoneLine to row.canUndo,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
@@ -304,14 +306,15 @@ private fun StoppedCallRowView(row: StoppedCallerRow, toggle: () -> Unit) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
             Text(row.number, style = MekaType.body, color = Meka.colors.textPrimary)
-            Text(LoneWordGlue.kept(row.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+            // Week 10, A6 (g18 5): "Rang twice · both stopped · last / today 17:16" wraps at its dots, the dot dropped.
+            DotListText(row.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             AnimatedContent(
                 targetState = row.why to row.blocked,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "activity-blocked-call",
             ) { (why, isBlocked) ->
                 Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Text(LoneWordGlue.kept(why), style = MekaType.caption, color = activityWhyInk())
+                    DotListText(why, style = MekaType.caption, color = activityWhyInk())
                     ActivityPill(if (isBlocked) StoppedCallRules.UNBLOCK_LABEL else StoppedCallRules.BLOCK_AGAIN_LABEL) { toggle() }
                 }
             }

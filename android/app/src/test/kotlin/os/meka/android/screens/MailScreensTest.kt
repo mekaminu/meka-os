@@ -55,6 +55,8 @@ import os.meka.core.domain.MailAccountFacts
 import os.meka.core.domain.MailAccountRules
 import os.meka.core.domain.MailLabel
 import os.meka.core.domain.MailLabelChoiceRules
+import os.meka.core.domain.DateGlue
+import os.meka.core.domain.DotBreak
 import os.meka.core.domain.MailAccountsView
 import os.meka.core.domain.MailAutopilotPanelRules
 import os.meka.core.domain.CallChoiceRules
@@ -472,6 +474,10 @@ class MailScreensTest {
             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
             val r = results.firstOrNull() ?: return@forEach
             val text = r.layoutInput.text.text
+            // Found and fixing week 10, A6 (g03 1): the open Fold's log read as if its parts ran together with no "·". Each
+            // dot is drawn between parts on a line, or stands as a break between lines: read back, the line is whole.
+            val plain = os.meka.core.domain.DotBreak.plain(text)
+            if (details.none { os.meka.core.domain.DateGlue.plain(it).trimEnd() == plain }) fail("$name: a tidy's line lost a dot: \"${os.meka.core.domain.DateGlue.plain(text)}\" (from ${details})")
             (0 until r.lineCount - 1).forEach { i ->
                 val line = text.substring(r.getLineStart(i), r.getLineEnd(i)).trimEnd()
                 if (line.isNotEmpty() && line.last().isDigit()) fail("$name: a tidy's line ends on a bare count: \"$line\"")

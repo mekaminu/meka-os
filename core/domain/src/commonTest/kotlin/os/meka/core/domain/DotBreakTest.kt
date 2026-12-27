@@ -29,6 +29,21 @@ class DotBreakTest {
     private fun lines(text: String, width: Int) = laidLines(DotBreak.laid(text, { laidLines(it, width).size }), width)
         .map { it.replace(nbsp, ' ') }
 
+    @Test fun aWideTidyLogKeepsItsDotsBetweenThePartsOnALine() {
+        // Found and fixing week 10, A6 (g03 1): on the open Fold the tidy log looked run together, "3 newsletters → …
+        // 1 receipt …", over "2 junk emails → Trash". Laid with partHeld, the parts sharing a line keep their dots and
+        // only the break drops one; read back, the line is whole.
+        val s = "3 newsletters → Navilife/Newsletters · 1 receipt or order → Navilife/Receipts · " +
+            "8 notifications and promos archived · 2 junk emails → Trash"
+        val laid = DotBreak.laid(s, { laidLines(it, 120).size }, LoneWordGlue::partHeld)
+        val got = laidLines(laid, 120).map { it.replace(nbsp, ' ') }
+        assertEquals(listOf(
+            "3 newsletters → Navilife/Newsletters · 1 receipt or order → Navilife/Receipts · 8 notifications and promos archived",
+            "2 junk emails → Trash",
+        ), got)
+        assertEquals(s, DotBreak.plain(laid))
+    }
+
     @Test fun aLineThatFitsIsLeftAsItWas() {
         val s = "3 steps left · 12 done"
         assertEquals(LoneWordGlue.measured(s), DotBreak.laid(s, { laidLines(it, 40).size }))
