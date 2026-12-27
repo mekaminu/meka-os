@@ -74,6 +74,10 @@ class MoneyPlanLayoutScreensTest {
          * Coffees in the last 30 days make Obi's habit idea and its sheet lists six with "more" under them.
          * Walk-through 2026-12-06 A5 (g2b 1): that is a different month from every other Plan shot's (whose money check
          * says [MoneyShotMonth.CHECK_TOTAL]), so these shots' names say "more-coffee".
+         * Found and fixing week 10, A1 (g05 1): only the coffees differ now. These shots imported the current account
+         * alone, so Groceries read "£72 over" (no card, so no market) and What if I save's "£1,060 spare" took no
+         * Christmas off (no goals) beside every other Plan shot's; they open on [MoneyShotMonth.fill] with the coffees
+         * added to its current account, so the cards, Savings, the pension and both goals are the shared month's.
          */
         val CURRENT = MoneyShotMonth.CURRENT +
             listOf(1, 2, 5, 6, 7, 8, 9, 10, 12).joinToString("") { d -> "${d.toString().padStart(2, '0')}/10/2026,COSTA COFFEE,-3.40\n" }
@@ -90,8 +94,7 @@ class MoneyPlanLayoutScreensTest {
         runBlocking {
             core.tick()
             core.openMoney()
-            check(!core.importMoneyStatement(MoneyShotMonth.CURRENT_NAME, CURRENT).refused)
-            MoneyShotMonth.sortStreaming(core)
+            MoneyShotMonth.fill(core, current = CURRENT)
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -146,6 +149,14 @@ class MoneyPlanLayoutScreensTest {
         if (f.notReady != null) fail("two whole months should make a forecast: ${f.notReady}")
         if (f.outRounded != MoneyShotMonth.FORECAST_OUT_PENCE) fail("OUT / MONTH is ${f.outRounded}p, not the Money shots' ${MoneyShotMonth.FORECAST_OUT_PENCE}p")
         if (v.challenges == null) fail("the challenges aren't on Plan")
+        // Week 10 A1 (g05 1): only the coffees differ from the shared month: Groceries is its £92 over and What if I
+        // save takes Christmas off first, as every other Plan shot does.
+        run {
+            val groceries = v.check?.ideas?.firstOrNull { it.title == "Groceries over usual" } ?: fail("Groceries over usual isn't in Obi's money check")
+            assertEquals(MoneyShotMonth.GROCERIES_OVER, groceries.figure, "the more-coffee month's Groceries isn't the shared month's")
+            val base = v.save ?: fail("no save base")
+            assertEquals(MoneyShotMonth.CHRISTMAS_ASIDE, os.meka.core.domain.MoneyGoalsAside.of(base.goals).words, "What if I save doesn't take Christmas off on the more-coffee month")
+        }
 
         // Obi's money check as the mockup: the brass head card with the yearly total, the lead idea as its own card (its
         // why and buttons on the page), the rest one-line rows; the payments behind each live in its sheet.

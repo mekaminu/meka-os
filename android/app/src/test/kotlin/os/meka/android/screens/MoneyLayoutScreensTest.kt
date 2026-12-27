@@ -43,6 +43,10 @@ import os.meka.core.sync.InMemoryReplicaStore
  * Came in · Left with at most two short lines (its sentences behind ⓘ), the category rows and the latest payments sit in
  * cards, and the tab ends on one "Read-only · not financial advice" line whose ⓘ says where the numbers came from. Shot
  * on the cover screen and the open Fold in Dark. Invented data (rule 13).
+ * Found and fixing week 10, A1 (g04 3): every shot here sat on 5 Oct (Spent £216, Groceries £71.25, "too early to
+ * compare") beside every other Money shot's 21st. Only the review needs the month's first days, so only its two shots
+ * stay on 5 Oct and say so in their names ("-5-oct"); the foot and the open Fold's Spending are on the 21st, on the
+ * shared month ([MoneyShotMonth.fill]).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,7 +59,8 @@ class MoneyLayoutScreensTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private val now = 1_791_190_800_000L // Mon 5 Oct 2026, 10:00 in London
+    private val fifth = 1_791_190_800_000L // Mon 5 Oct 2026, 10:00 in London
+    private val twentyFirst = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London, as every other Money shot
 
     private companion object {
         const val SETTLE_MS = 3_000L
@@ -63,7 +68,9 @@ class MoneyLayoutScreensTest {
         val CURRENT = MoneyShotMonth.currentTo(kotlinx.datetime.LocalDate(2026, 10, 5))
     }
 
-    private fun open(): MekaCore {
+    /** On the 5th with the statement as it stood ([CURRENT]) for the review, else on the 21st on the shared month. */
+    private fun open(review: Boolean): MekaCore {
+        val now = if (review) fifth else twentyFirst
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
@@ -74,8 +81,12 @@ class MoneyLayoutScreensTest {
         runBlocking {
             core.tick()
             core.openMoney()
-            check(!core.importMoneyStatement("Current account", CURRENT).refused)
-            MoneyShotMonth.sortStreaming(core)
+            if (review) {
+                check(!core.importMoneyStatement("Current account", CURRENT).refused)
+                MoneyShotMonth.sortStreaming(core)
+            } else {
+                MoneyShotMonth.fill(core)
+            }
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -85,7 +96,8 @@ class MoneyLayoutScreensTest {
             }
         }
         settle()
-        if (core.moneyView.value.review == null) fail("September's review should lead on 5 Oct")
+        if (review && core.moneyView.value.review == null) fail("September's review should lead on 5 Oct")
+        if (!review) MoneyShotMonth.assertCheck(core, "MoneyLayoutScreensTest")
         return core
     }
 
@@ -115,25 +127,29 @@ class MoneyLayoutScreensTest {
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun theReviewIsTilesAndItsSentencesAndTheSourceSitBehindInfo() {
-        val core = open()
+    fun theReviewIsTilesAndItsSentencesSitBehindInfo() {
+        val core = open(review = true)
         scrollTo("money-review-card")
         assertTrue(showsText("Came in"), "the review should show its tiles")
         assertTrue(!showsText("In September you spent"), "the review's sentences live behind ⓘ")
         // Walk-through A3 (2026-11-08): each tile's figure is drawn whole on the cover ("£2,125.91", never "£2,125.").
         val rv = core.moneyView.value.review ?: fail("no month in review")
-        ScreenShots.assertNotCut(compose, "money-layout-review-cover", rv.tiles.map { it.value })
-        compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-review-cover.png")
+        ScreenShots.assertNotCut(compose, "money-layout-review-5-oct-cover", rv.tiles.map { it.value })
+        compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-review-5-oct-cover.png")
         ScreenShots.assertSquareTarget(compose, "MoneyLayoutScreensTest", "money-review-info")
         tap("money-review-info")
         assertTrue(shows("money-info-sheet"), "ⓘ should open the review's sheet")
         // Found and fixing week 9, A9 (g05 7): the sheet says what the card doesn't, never its tiles again.
         assertTrue(showsText(rv.info.first()), "the sheet should open on ${rv.info.first()}")
         assertTrue(!showsText("In September you spent"), "the tiles aren't said again behind ⓘ")
-        compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-review-info-cover.png")
+        compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-review-5-oct-info-cover.png")
         tap("money-info-sheet-done")
         assertTrue(!shows("money-info-sheet"))
+    }
 
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun theRowsSitInCardsAndTheSourceSitsBehindInfo() {
+        val core = open(review = false)
         scrollTo("money-spend-card")
         assertTrue(shows("money-spend-card"), "the category rows should sit in a card")
         scrollTo("money-latest-card")
@@ -155,10 +171,10 @@ class MoneyLayoutScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun spendingInCardsOnTheOpenFold() {
-        open()
-        // Ask Obi's bar sits under the tabs, so the review card can start below the first screen.
-        scrollTo("money-review-card")
-        assertTrue(shows("money-review-card"))
+        open(review = false)
+        // Ask Obi's bar sits under the tabs, so the category card can start below the first screen.
+        scrollTo("money-spend-card")
+        assertTrue(shows("money-spend-card"))
         compose.onNodeWithTag("screen").captureRoboImage("build/outputs/roborazzi/money-layout-spending-unfolded.png")
     }
 }

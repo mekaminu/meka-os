@@ -179,11 +179,20 @@ internal object MoneyShotMonth {
     const val CHECK_TOTAL = "2 ideas"
     val CHECK_IDEAS = listOf("Groceries over usual", "Fuel new this month")
 
+    /**
+     * Groceries' figure on Obi's money check and Spending's row for this month (Tesco on the current account and the
+     * week abroad's market on the card). Found and fixing week 10, A1 (g05 1): the more-coffee shots imported the current
+     * account alone, so their Groceries read "£72 over" (no market) beside "£92 over" everywhere else.
+     */
+    const val GROCERIES_OVER = "£92 over"
+
     /** Fails [name] unless Obi's money check on [core] is this month's ([CHECK_TOTAL], [CHECK_IDEAS]). */
     fun assertCheck(core: MekaCore, name: String) {
         val c = core.moneyView.value.check ?: error("$name: Obi's money check isn't on Plan")
         if (c.empty != null || c.total != CHECK_TOTAL || c.ideas.map { it.title } != CHECK_IDEAS)
             error("$name: Obi's money check says \"${c.total ?: c.empty}\" ${c.ideas.map { it.title }}, not the Money shots' \"$CHECK_TOTAL\" $CHECK_IDEAS")
+        val groceries = c.ideas.first { it.title == CHECK_IDEAS.first() }.figure
+        if (groceries != GROCERIES_OVER) error("$name: Obi's money check has Groceries \"$groceries\", not the Money shots' \"$GROCERIES_OVER\"")
     }
 
     /** The biggest payee without a category first: Hillside Crafts (2 × £12.60) over The Garden Shop (£24.99). */
@@ -226,10 +235,11 @@ internal object MoneyShotMonth {
      * £4,200 and Rewards £1,800 while Accounts' and Bills' shots of the same month asked to "Add balance" for both, so
      * every shot of this month now owes the same on its cards. Savings' balance ([SAVINGS_BALANCE]) is typed with them
      * (week 8, A3, g2b 3), so a goal following Savings reads the same £800 everywhere. [goals] adds the month's two money
-     * goals ([addGoals]; week 9, A1).
+     * goals ([addGoals]; week 9, A1). [current] is the current account's statement: this month's own, or (the
+     * more-coffee shots, week 10 A1) this month with extra rows, so every other account, card and goal stays the same.
      */
-    suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true, goals: Boolean = true) {
-        check(!core.importMoneyStatement(CURRENT_NAME, CURRENT).refused)
+    suspend fun fill(core: MekaCore, pension: Boolean = true, cards: Boolean = true, goals: Boolean = true, current: String = CURRENT) {
+        check(!core.importMoneyStatement(CURRENT_NAME, current).refused)
         sortStreaming(core)
         check(!core.importMoneyStatement(CARD_NAME, CARD).refused)
         sortAbroad(core)
