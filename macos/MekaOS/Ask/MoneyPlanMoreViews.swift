@@ -213,8 +213,10 @@ struct MoneyChallengeTilesView: View {
         return HStack(spacing: dotGap) { // rhythm: ok (the week's dots are one mark)
             ForEach(Array(dots.enumerated()), id: \.offset) { _, d in
                 Circle()
-                    .fill(d.noSpend ? (MoneyPlanChartGold.shared.GOOD_DAY_IS_GOLD ? palette.accent : palette.textPrimary) : (d.spent ? palette.background : palette.surface))
-                    .overlay(Circle().strokeBorder(d.pending ? palette.textTertiary.opacity(0.4) : Color.clear, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                    // Week 10 A1 (g06 3): only a no-spend day is filled; a day with spending is an empty ring, not a dark fill.
+                    .fill(d.noSpend ? (MoneyPlanChartGold.shared.GOOD_DAY_IS_GOLD ? palette.accent : palette.textPrimary) : palette.surface)
+                    .overlay(Circle().strokeBorder(d.spent ? palette.textTertiary : (d.pending ? palette.textTertiary.opacity(0.4) : Color.clear),
+                                                   style: StrokeStyle(lineWidth: 1, dash: d.pending ? [2, 2] : [])))
                     .frame(width: size, height: size)
                     .overlay(Text(d.letter).font(MekaType.micro).foregroundStyle(d.noSpend ? palette.onAccent : palette.textTertiary))
             }
@@ -238,6 +240,7 @@ struct MoneyChallengeTilesView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(ns.spoken)
             if ns.on {
+            Text(MoneyPlanMore.shared.NO_SPEND_KEY).font(MekaType.micro).foregroundStyle(palette.textSecondary).lineLimit(2)
             HStack(alignment: .lastTextBaseline, spacing: MekaSpace.xxs) {
                 Text(ns.count).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary).contentTransition(.numericText())
                 Text(MoneyPlanMore.shared.THIS_WEEK).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -273,6 +276,8 @@ struct MoneyChallengeTilesView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(f.spoken)
+            // Week 10 A1 (g06 7): with nothing set there's no pot, so no empty track under "Not set".
+            if f.hasPot {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.background)
@@ -280,6 +285,7 @@ struct MoneyChallengeTilesView: View {
                 }
             }
             .frame(height: 8)
+            }
             HStack(spacing: MekaSpace.xxs) {
                 ForEach(f.chips, id: \.pounds) { c in
                     Button {

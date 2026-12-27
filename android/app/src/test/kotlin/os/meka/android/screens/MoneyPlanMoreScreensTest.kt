@@ -249,6 +249,9 @@ class MoneyPlanMoreScreensTest {
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.NO_SPEND) && showsText(MoneyPlanMore.FUN), "the challenges should be two tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET), "nothing set yet")
+        // Week 10 A1 (g06 7): Not set has no empty track under it, and no key while nothing is counted.
+        if (shows("money-fun-bar")) fail("Not set fun money shouldn't draw an empty bar")
+        if (shows("money-nospend-key")) fail("the dots' key should wait until counting starts")
         assertPlanOneGold(core, "plan-challenges-tiles-cover")
         // Walk-through A28: "Pick a week's fun money" keeps "fun money" together, and the cap row wraps whole.
         ScreenShots.assertNoLoneWords(compose, "plan-challenges-tiles-cover", listOf(MoneyPlanMore.FUN_PICK, MoneyPlanMore.CAP_ROW))
@@ -336,12 +339,13 @@ class MoneyPlanMoreScreensTest {
 
     /**
      * The tile's own value is what's left of the week's £60 (walk-through 2026-12-06 A5: on the Money shots' month the week
-     * already has spending, so it isn't "£60"); set means no "Not set" in it and "of £60" under it.
+     * already has spending, so it isn't "£60"); set means no "Not set" in it and "left of £60" (or "over £60") under it.
      */
     private fun funSet(): Boolean {
         val values = compose.onAllNodesWithTag("money-fun-value", useUnmergedTree = true).fetchSemanticsNodes()
             .map { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty() }
-        return values.isNotEmpty() && values.none { it == MoneyPlanMore.FUN_NOT_SET } && !showsText(MoneyPlanMore.FUN_NOT_SET) && showsText("of £60")
+        return values.isNotEmpty() && values.none { it == MoneyPlanMore.FUN_NOT_SET } && !showsText(MoneyPlanMore.FUN_NOT_SET) &&
+            (showsText("${MoneyPlanMore.FUN_LEFT_OF} £60") || showsText("over £60"))
     }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
@@ -372,6 +376,19 @@ class MoneyPlanMoreScreensTest {
      * ("£60", "Stop counting"). Every plain shot now shows the untouched tiles, on both sizes; the hand starts both
      * challenges last and that state is its own `*-by-hand-*` shot, the same on the cover and the open Fold.
      */
+    /**
+     * Found and fixing week 10, A1 (g06 3, 4, 7): a day with spending was a dark filled mark that read as ticked under
+     * "0 this week". Only a no-spend day is filled (gold), the key says so, and fun money says what's left.
+     */
+    private fun assertWeekDotsRead(core: MekaCore, name: String) {
+        assertTrue(shows("money-nospend-key") && showsText(MoneyPlanMore.NO_SPEND_KEY), "$name: the no-spend dots need their key while counting")
+        val t = MoneyPlanMore.challengeTiles(core.moneyView.value.challenges ?: fail("$name: no challenges"))
+        val filled = t.noSpend.dots.count { it.noSpend }
+        if (t.noSpend.count != "$filled") fail("$name: ${t.noSpend.count} this week but $filled days filled")
+        assertTrue(t.funMoney.of.startsWith(MoneyPlanMore.FUN_LEFT_OF) || t.funMoney.over, "$name: fun money should say it's what's left: ${t.funMoney.of}")
+        assertTrue(shows("money-fun-bar"), "$name: a set pot has its bar")
+    }
+
     private fun startedByHand(core: MekaCore, name: String) {
         scrollTo("money-challenge-tiles")
         assertTrue(showsText(MoneyPlanMore.START_COUNTING) && showsText(MoneyPlanMore.FUN_NOT_SET),
@@ -379,6 +396,7 @@ class MoneyPlanMoreScreensTest {
         startBothChallenges(core)
         scrollTo("money-challenge-tiles")
         assertPlanOneGold(core, name)
+        assertWeekDotsRead(core, name)
         ScreenShots.reshootAfterHand(compose, "money", name)
     }
 }

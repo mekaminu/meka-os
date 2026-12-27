@@ -283,14 +283,18 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
                     val fill by animateColorAsState(
                         when {
                             d.noSpend -> if (MoneyPlanChartGold.GOOD_DAY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
-                            d.spent -> Meka.colors.surface
+                            // Week 10 A1 (g06 3): a day with spending is an empty ring, never a dark fill that reads as ticked.
                             else -> Meka.colors.surfaceRaised
                         }, MekaMotion.appear(reduced), label = "money-week-dot-$i",
                     )
-                    val dashed = d.pending
+                    val ring = when {
+                        d.spent -> Meka.colors.textTertiary
+                        d.pending -> Meka.colors.textTertiary.copy(alpha = 0.4f)
+                        else -> null
+                    }
                     Box(
                         Modifier.size(MoneyPlanMore.DAY_DOT.dp).testTag("money-nospend-dot").clip(CircleShape).background(fill)
-                            .then(if (dashed) Modifier.border(BorderStroke(1.dp, Meka.colors.textTertiary.copy(alpha = 0.4f)), CircleShape) else Modifier),
+                            .then(if (ring != null) Modifier.border(BorderStroke(1.dp, ring), CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(d.letter, style = MekaType.micro, maxLines = 1, softWrap = false,
@@ -298,6 +302,8 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
                     }
                 }
             }
+            if (t.noSpend.on) Text(MoneyPlanMore.NO_SPEND_KEY, style = MekaType.micro, color = Meka.colors.textSecondary,
+                maxLines = 2, modifier = Modifier.testTag("money-nospend-key"))
             if (t.noSpend.on) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Crossfade(t.noSpend.count, animationSpec = MekaMotion.appear(reduced), label = "money-nospend-count") { c ->
                     Text(c, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.testTag("money-nospend-count"))
@@ -334,7 +340,8 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
             var shown by remember { mutableStateOf(if (reduced) f.share else 0f) }
             LaunchedEffect(f.share) { shown = f.share }
             val share by animateFloatAsState(shown, MekaMotion.appear(reduced), label = "money-fun-pot")
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)) {
+            // Week 10 A1 (g06 7): with nothing set there's no pot, so no empty track under "Not set".
+            if (f.hasPot) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)) {
                 // Walk-through 2026-12-06 A15: the strong ink, not gold beside Plan's one gold button.
                 Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(MekaRadius.pill))
                     .background(planChartInk(MoneyPlanChartGold.FUN_BAR_IS_GOLD)).semantics { litGold = MoneyPlanChartGold.FUN_BAR_IS_GOLD }.testTag("money-fun-bar"))

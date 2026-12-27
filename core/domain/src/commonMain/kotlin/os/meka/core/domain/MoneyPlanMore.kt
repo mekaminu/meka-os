@@ -58,7 +58,11 @@ data class MoneyNoSpendTile(val on: Boolean, val dots: List<MoneyWeekDot>, val c
 /** A fun money chip: £[pounds], [chosen] when it's the week's allowance. */
 data class MoneyFunChip(val pounds: Int, val label: String, val chosen: Boolean)
 
-/** [value] "£25" (left, or "£5 over"), [of] "of £60", [share] what's left of it (0–1) for the pot's bar. */
+/**
+ * [value] "£25" (left, or "£5 over"), [of] "left of £60" (or "over £60 this week"), [share] what's left of it (0–1)
+ * for the pot's bar. Walk-through 2026-12-27 A1 (g06 4): "£56.60 / of £60" over a nearly full bar read as nearly spent,
+ * so the line says it's what's left; with nothing set ([hasPot] false) there is no bar at all (g06 7).
+ */
 data class MoneyFunTile(val hasPot: Boolean, val value: String, val of: String, val share: Float, val over: Boolean, val chips: List<MoneyFunChip>, val spoken: String) {
     fun chipAt(i: Int): MoneyFunChip = chips[i]
 }
@@ -204,6 +208,13 @@ object MoneyPlanMore {
     const val NO_SPEND = "NO-SPEND DAYS"
     const val THIS_WEEK = "this week"
     /**
+     * Walk-through 2026-12-27 A1 (g06 3): a day with spending was a dark filled mark that read as ticked under "0 this
+     * week". Now only a no-spend day is filled; a day with spending is an empty ring and a day not reached yet a faint
+     * dashed one, and this key sits under the dots while counting is on.
+     */
+    const val NO_SPEND_KEY = "Filled · no spending"
+    const val FUN_LEFT_OF = "left of"
+    /**
      * Walk-through A32: the week's no-spend dots are round marks of this size (dp / pt) with [DAY_DOT_GAP] between,
      * as in the mockup, never squeezed to share the tile's width; when seven don't fit they go onto two even rows.
      * They only show the week (not tap targets): Start / Stop counting is the tile's one control.
@@ -251,7 +262,7 @@ object MoneyPlanMore {
             val over = f.leftPence < 0
             val value = if (over) "${fmt(-f.leftPence)} over" else fmt(f.leftPence)
             val share = (f.leftPence.toFloat() / f.limitPence).coerceIn(0f, 1f)
-            MoneyFunTile(true, value, "of ${fmt(f.limitPence)}", share, over,
+            MoneyFunTile(true, value, if (over) "over ${fmt(f.limitPence)} $THIS_WEEK" else "$FUN_LEFT_OF ${fmt(f.limitPence)}", share, over,
                 FUN_CHIPS.map { MoneyFunChip(it, "£$it", it * 100L == f.limitPence) },
                 "Fun money this week, " + (if (over) value else "$value left") + " of ${fmt(f.limitPence)}")
         }

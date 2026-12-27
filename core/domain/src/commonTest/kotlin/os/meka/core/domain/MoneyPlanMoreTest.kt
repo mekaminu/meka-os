@@ -144,13 +144,15 @@ class MoneyPlanMoreTest {
         // Fun money: £45 spent of £60 this week → £15 left, a quarter of the pot.
         assertTrue(t.funMoney.hasPot)
         assertEquals("£15", t.funMoney.value)
-        assertEquals("of £60", t.funMoney.of)
+        // Week 10 A1 (g06 4): the line under it says that's what's left, so a full bar doesn't read as spent.
+        assertEquals("left of £60", t.funMoney.of)
         assertEquals(0.25f, t.funMoney.share)
         assertEquals(listOf(false, true, false), t.funMoney.chips.map { it.chosen })
         assertEquals(MoneyPlanMore.CAP_ROW, t.capRow)
         // Over the pot.
         val over = MoneyPlanMore.challengeTiles(MoneyChallenges.view(lines, MoneyChallengeSetting(funPence = 4_000), sat17)!!)
         assertEquals("£5 over", over.funMoney.value)
+        assertEquals("over £40 this week", over.funMoney.of)
         assertTrue(over.funMoney.over)
         assertEquals(0f, over.funMoney.share)
         assertEquals(MoneyPlanMore.START_COUNTING, over.noSpend.button)
