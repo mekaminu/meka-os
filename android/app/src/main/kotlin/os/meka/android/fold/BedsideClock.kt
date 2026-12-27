@@ -391,8 +391,12 @@ private fun DayHalf(
     )
     Column(modifier.padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.l), verticalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(2)), verticalAlignment = Alignment.CenterVertically) {
-            Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor,
-                modifier = Modifier.weight(1f).semantics { litGold = BedsideGold.ALARM_IS_GOLD })
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor,
+                    modifier = Modifier.semantics { litGold = BedsideGold.ALARM_IS_GOLD })
+                // Week 10 A3 (g12 3): when the alarm is Navilife's wake alarm, why ("Earlier than your 06:30 · for …").
+                v.alarmWhy?.let { DotListText(it, style = MekaType.itemMeta, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept) }
+            }
             // "Hello, Navilife" slice 2: the Hello orb where the mic was; a tap greets him, then listens.
             os.meka.android.ask.BedsideHelloOrb(needsYou, onHello, dim = v.dim, onPlaced = onOrbPlaced, speaking = speaking)
         }
@@ -653,6 +657,8 @@ private fun BedsideDreamContent(core: MekaCore, onDim: (Boolean) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
                 Text(LoneWordGlue.kept(v.alarmLine), style = MekaType.itemMeta, color = alarmColor, modifier = Modifier.semantics { litGold = BedsideGold.ALARM_IS_GOLD })
+                // Week 10 A3 (g12 3): why the wake alarm isn't the phone's own, under it.
+                v.alarmWhy?.let { DotListText(it, style = MekaType.itemMeta, color = Meka.colors.textTertiary, glue = LoneWordGlue::kept, textAlign = TextAlign.Center) }
                 Spacer(Modifier.height(MekaSpace.xs))
                 Text(v.heading.uppercase(), style = MekaType.sectionLabel, color = secondary)
                 AnimatedContent(

@@ -59,6 +59,11 @@ data class BedsideView(
     val lines: List<String>,
     /** Tapping the section opens the brief (morning) or the shutdown (evening); null when there is nothing to open. */
     val opens: BedsideOpens?,
+    /**
+     * Why the alarm named isn't the phone's own (walk-through week 10 A3, g12 3): "Earlier than your 06:30 · for Gym
+     * before work at 07:00" under the alarm line while Navilife's wake alarm comes before the phone's; null otherwise.
+     */
+    val alarmWhy: String? = null,
 )
 
 enum class BedsideOpens { BRIEF, SHUTDOWN }
@@ -145,6 +150,34 @@ object FoldModeRules {
      */
     fun soonestAlarm(nowMs: Long, phoneMs: Long?, ownMs: Long?): Long? = listOfNotNull(phoneMs, ownMs).filter { it > nowMs }.minOrNull()
 
+    /**
+     * Walk-through week 10 A3 (g12 3): by day the clock said the phone's 06:30, by evening the 06:00 wake alarm Shut
+     * down set for the gym, and nothing said it moved. While the alarm named is Navilife's wake alarm ([own]: not
+     * snoozed, still to come, no later than the phone's own [phoneMs]), the clock says why under it: "Wake alarm for
+     * Gym before work at 07:00" (its note), or "Navilife's wake alarm" with none; and when the phone's own alarm is
+     * known to ring after it the same morning (within [SAME_MORNING_MS]), "Earlier than your 06:30 · for Gym before
+     * work at 07:00". On a phone the platform's next alarm is usually Navilife's own once it is set, so the first form
+     * is the common one. Null otherwise (a quick alarm or a timer, a snoozed one, or the phone's own comes first).
+     */
+    fun alarmWhy(nowMs: Long, phoneMs: Long?, own: AlarmRing?, cal: LocalCalendar): String? {
+        own ?: return null
+        if (own.kind != AlarmKind.WAKE || own.snoozed || own.ringAtMs <= nowMs) return null
+        val later = phoneMs?.takeIf { it > nowMs }?.minus(own.ringAtMs)
+        if (later != null && later < -SAME_MINUTE_MS) return null // the phone's own rings first: it's the one named
+        val reason = own.line.trim().takeIf { it.isNotEmpty() && it != AlarmRules.GOOD_MORNING }
+        if (phoneMs != null && later != null && later >= SAME_MINUTE_MS && later <= SAME_MORNING_MS) {
+            val earlier = "Earlier than your ${LocalClock.formatMinute(cal.minuteOfDay(phoneMs))}"
+            return if (reason == null) earlier else "$earlier · for $reason"
+        }
+        return if (reason == null) OWN_WAKE else "Wake alarm for $reason"
+    }
+
+    const val OWN_WAKE = "Navilife's wake alarm"
+    private const val SAME_MINUTE_MS = 60_000L
+
+    /** The phone's alarm counts as the same morning's when it rings within this of the wake alarm. */
+    const val SAME_MORNING_MS = 6L * 60 * 60 * 1000
+
     /** "45 min", "7 h", "7 h 48". */
     fun inWords(minutes: Int): String = when {
         minutes < 60 -> "$minutes min"
@@ -166,6 +199,7 @@ object FoldModeRules {
         today: Today,
         brief: MorningBriefView,
         shutdown: ShutdownView,
+        alarmWhy: String? = null,
     ): BedsideView {
         val minute = cal.minuteOfDay(nowMs)
         val day = cal.epochDayOf(nowMs)
@@ -211,6 +245,7 @@ object FoldModeRules {
             heading = heading,
             lines = lines.filter { it.isNotBlank() }.distinct().take(MAX_LINES).ifEmpty { listOf(if (section == BedsideSection.EVENING) NOTHING_NEXT else nothingLine(today)) },
             opens = opens,
+            alarmWhy = alarmWhy?.takeIf { alarm != NO_ALARM },
         )
     }
 

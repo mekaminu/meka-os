@@ -261,6 +261,25 @@ class BedsideScreensTest {
         if (!alarmLine.startsWith("Alarm ${LocalClock.formatMinute(set)} ")) fail("$name: the clock says \"$alarmLine\" with the wake alarm at ${LocalClock.formatMinute(set)}")
     }
 
+    /**
+     * Week 10 A3 (g12 3): the clock said 06:30 by day and 06:00 by evening with nothing saying it moved. While Navilife's
+     * wake alarm is the one named, the clock says why under it, with the reason Shut down set it for (the gym), wrapping
+     * only at its dots; by day, with only the phone's alarm, it says nothing more.
+     */
+    private fun assertAlarmWhy(name: String, why: String?, wake: Boolean) {
+        val reason = "for ${ShotLife.GYM} at ${LocalClock.formatMinute(ShotLife.GYM_MIN)}"
+        val drawn = ScreenShots.texts(compose).map { DotBreak.plain(it) }
+        if (!wake) {
+            if (why != null) fail("$name: only the phone's alarm, but the clock says why: \"$why\"")
+            drawn.firstOrNull { "Earlier than your" in it || it.startsWith("Wake alarm for") }?.let { fail("$name: \"$it\" with no wake alarm set") }
+            return
+        }
+        if (why != "Earlier than your 06:30 · $reason") fail("$name: the wake alarm comes before the phone's 06:30, but the clock's why is \"$why\"")
+        val line = drawn.firstOrNull { DateGlue.plain(reason) in DateGlue.plain(it) } ?: fail("$name: nothing under the alarm says it's $reason")
+        if (!line.startsWith("Earlier than your") && !line.startsWith("Wake alarm for")) fail("$name: the why reads \"$line\"")
+        assertWrapsAtDots(name, line)
+    }
+
     /** A " · " line that takes more than one line breaks only between its parts (A22). */
     private fun assertWrapsAtDots(name: String, line: String) {
         val drawn = ScreenShots.texts(compose).firstOrNull { DotBreak.plain(it) == DateGlue.plain(line) } ?: return
@@ -278,7 +297,8 @@ class BedsideScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         if (v.section != scene.section) fail("$name: the clock reads the ${v.section} at ${v.time}, not the ${scene.section}")
-        readAll(name, v.lines + v.alarmLine + v.heading)
+        readAll(name, v.lines + v.alarmLine + v.heading + listOfNotNull(v.alarmWhy))
+        assertAlarmWhy(name, v.alarmWhy, wake = scene.section == BedsideSection.EVENING)
         // The time is drawn digit by digit (each rolls on its own); its words are the clock's description.
         ScreenShots.assertShows(compose, name, v.time)
         ScreenShots.assertShows(compose, name, v.dateLabel)
@@ -427,7 +447,8 @@ class BedsideScreensTest {
         compose.waitForIdle()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         val v = core.bedsideDream(if (scene.alarm) at(6, 30, day = 22) else null)
-        readAll(name, v.lines + v.alarmLine + v.heading)
+        readAll(name, v.lines + v.alarmLine + v.heading + listOfNotNull(v.alarmWhy))
+        assertAlarmWhy(name, v.alarmWhy, wake = scene.section == BedsideSection.EVENING)
         ScreenShots.assertShows(compose, name, v.dateLabel)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.alarmLine))
         ScreenShots.assertEachOneLine(compose, name, listOf(LoneWordGlue.kept(v.alarmLine), v.dateLabel))

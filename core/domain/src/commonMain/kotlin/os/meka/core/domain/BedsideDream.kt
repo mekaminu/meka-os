@@ -19,6 +19,8 @@ data class BedsideDreamView(
     /** Where the clock sits this minute, in dp from the centre (burn-in care). */
     val shiftXDp: Int,
     val shiftYDp: Int,
+    /** "Earlier than your 06:30 · for Gym before work at 07:00" ([BedsideView.alarmWhy]); null otherwise. */
+    val alarmWhy: String? = null,
 )
 
 object BedsideDreamRules {
@@ -42,7 +44,7 @@ object BedsideDreamRules {
     /** The bedside view without its taps: the section's lines stay, the brief or shutdown link goes. */
     fun view(b: BedsideView, nowMs: Long): BedsideDreamView {
         val (x, y) = shift(nowMs)
-        return BedsideDreamView(b.time, b.dateLabel, b.alarmLine, b.alarmSet, b.dim, b.heading, b.lines, x, y)
+        return BedsideDreamView(b.time, b.dateLabel, b.alarmLine, b.alarmSet, b.dim, b.heading, b.lines, x, y, b.alarmWhy)
     }
 
     /** The offset for [nowMs]: changes every [SHIFT_EVERY_MINUTES] minutes, cycling through [SHIFTS]. */

@@ -66,6 +66,30 @@ class FoldModesTest {
         assertEquals(null, FoldModeRules.soonestAlarm(now, null, null))
     }
 
+    private fun wake(atMs: Long, line: String = "Gym before work at 07:00", kind: AlarmKind = AlarmKind.WAKE, snoozed: Boolean = false) =
+        AlarmRing("alarm-wake", atMs, "06:00", "Wake up", line, snoozed, null, kind)
+
+    @Test
+    fun theClockSaysWhyTheWakeAlarmIsNotThePhonesOwn() {
+        val now = at(wed, 20, 30)
+        val six = at(wed + 1, 6, 0)
+        // Walk-through week 10 A3 (g12 3): 06:30 by day, 06:00 by evening, and nothing said it moved.
+        assertEquals("Earlier than your 06:30 · for Gym before work at 07:00", FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), wake(six), cal))
+        assertEquals("Earlier than your 06:30", FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), wake(six, AlarmRules.GOOD_MORNING), cal))
+        // On a phone the platform's next alarm is Navilife's own once set: the reason alone.
+        assertEquals("Wake alarm for Gym before work at 07:00", FoldModeRules.alarmWhy(now, six, wake(six), cal))
+        assertEquals("Wake alarm for Gym before work at 07:00", FoldModeRules.alarmWhy(now, null, wake(six), cal))
+        assertEquals(FoldModeRules.OWN_WAKE, FoldModeRules.alarmWhy(now, null, wake(six, ""), cal))
+        // The phone's own comes first, or rings a day later: no "earlier than".
+        assertEquals(null, FoldModeRules.alarmWhy(now, at(wed + 1, 5, 30), wake(six), cal))
+        assertEquals("Wake alarm for Gym before work at 07:00", FoldModeRules.alarmWhy(now, at(wed + 2, 6, 30), wake(six), cal))
+        // A quick alarm, a timer, a snoozed or a gone wake alarm says nothing.
+        assertEquals(null, FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), wake(six, kind = AlarmKind.ALARM), cal))
+        assertEquals(null, FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), wake(six, snoozed = true), cal))
+        assertEquals(null, FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), wake(now - minMs), cal))
+        assertEquals(null, FoldModeRules.alarmWhy(now, at(wed + 1, 6, 30), null, cal))
+    }
+
     @Test
     fun theAlarmLineSaysWhenAndHowLongUntil() {
         val now = at(wed, 22, 42)

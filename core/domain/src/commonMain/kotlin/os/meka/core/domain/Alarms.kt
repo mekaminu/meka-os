@@ -285,6 +285,9 @@ object AlarmRules {
         .minWithOrNull(compareBy<Alarm> { it.ringAtMs }.thenBy { it.id })
         ?.let { ring(it) }
 
+    /** A wake alarm's line with nothing noted. */
+    const val GOOD_MORNING = "Good morning"
+
     fun ring(a: Alarm): AlarmRing {
         val note = a.note?.trim()?.takeIf { it.isNotEmpty() }
         return AlarmRing(
@@ -299,7 +302,7 @@ object AlarmRules {
                 AlarmKind.LEAVE -> LeaveAlarmRules.TITLE
             },
             line = note ?: when (a.kind) {
-                AlarmKind.WAKE -> "Good morning"
+                AlarmKind.WAKE -> GOOD_MORNING
                 AlarmKind.ALARM -> QuickAlarmRules.ALARM_TITLE
                 AlarmKind.TIMER -> QuickAlarmRules.TIMES_UP
                 AlarmKind.LEAVE -> LeaveAlarmRules.TITLE

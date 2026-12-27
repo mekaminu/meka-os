@@ -8345,13 +8345,19 @@ class MekaCore(
      * platform; null when none is set) and one short section for this part of the day, read from the current views.
      * Pure and cheap; the Fold calls it every few seconds while it stands half folded. Nothing is stored.
      */
-    fun bedside(nextAlarmMs: Long?): os.meka.core.domain.BedsideView =
-        os.meka.core.domain.FoldModeRules.bedside(
-            nowMs(), ZoneCalendar(timeZone),
+    fun bedside(nextAlarmMs: Long?): os.meka.core.domain.BedsideView {
+        val now = nowMs()
+        val cal = ZoneCalendar(timeZone)
+        val own = _nextAlarm.value
+        return os.meka.core.domain.FoldModeRules.bedside(
+            now, cal,
             // Walk-through week 8 A1 (g6 5): the wake alarm Shut down set counts even before the phone lists it.
-            os.meka.core.domain.FoldModeRules.soonestAlarm(nowMs(), nextAlarmMs, _nextAlarm.value?.ringAtMs),
+            os.meka.core.domain.FoldModeRules.soonestAlarm(now, nextAlarmMs, own?.ringAtMs),
             _notifySettings.value.quiet, _today.value, _brief.value, _shutdown.value,
+            // Week 10 A3 (g12 3): and when it comes before the phone's own, the clock says so and why.
+            alarmWhy = os.meka.core.domain.FoldModeRules.alarmWhy(now, nextAlarmMs, own, cal),
         )
+    }
 
     /** The bedside clock as the charging screen saver (bedside clock, slice 3): the same view, nothing to tap, drifting. */
     fun bedsideDream(nextAlarmMs: Long?): os.meka.core.domain.BedsideDreamView =
