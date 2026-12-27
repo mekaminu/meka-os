@@ -159,6 +159,8 @@ object MoneyBusinessMail {
                 .minWithOrNull(compareBy<MoneyWatchLine> { kotlin.math.abs(it.day - f.receivedDay) }.thenBy { it.id })
             if (l != null) { used += l.id; match[f.id] = l }
         }
+        // Week 10 A1: as the side hustle's figures, a marked account his pay goes into keeps its everyday costs out.
+        val bizPay = MoneyBusiness.payAccounts(lines.map { MoneyBusinessLine(it.account, it.day, it.pence, it.merchant, it.category, it.text) })
         val sorted = mine.sortedWith(compareByDescending<MailFind> { it.receivedDay }.thenBy { it.id })
         val rows = sorted.take(SHOWN).map { f ->
             val p = f.pence!!
@@ -166,7 +168,7 @@ object MoneyBusinessMail {
             val title = "$who · ${fmt(p)}"
             val way = if (f.direction == IN) "Paid to you" else "A cost"
             val l = match[f.id]
-            val counted = l != null && MoneyBusiness.counts(MoneyBusinessLine(l.account, l.day, l.pence, l.merchant, l.category, l.text), businessAccounts, merchants)
+            val counted = l != null && MoneyBusiness.counts(MoneyBusinessLine(l.account, l.day, l.pence, l.merchant, l.category, l.text), businessAccounts, merchants, bizPay)
             val due = f.receivedDay + LATE_DAYS
             val lit = l == null && lastLine != null && lastLine >= due && today >= due
             val state = when {

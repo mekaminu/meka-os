@@ -141,12 +141,34 @@ object MoneyBusiness {
      * side hustle's just because its account is marked (a current account his pay goes into); only marking that payer
      * Business counts it.
      */
-    fun counts(l: MoneyBusinessLine, accounts: Set<String>, merchants: Map<String, Boolean>): Boolean {
+    fun counts(
+        l: MoneyBusinessLine, accounts: Set<String>, merchants: Map<String, Boolean>,
+        /** Week 10 A1: marked accounts his pay goes into ([payAccounts]); their everyday [PERSONAL] costs aren't counted. */
+        payAccounts: Set<String> = emptySet(),
+    ): Boolean {
         if (l.category == MoneyCategory.TRANSFERS) return false
         merchants[l.merchantKey]?.let { return it }
         if (readsAsPay(l)) return false
+        if (l.account in payAccounts && readsAsPersonal(l)) return false
         return l.account in accounts
     }
+
+    /**
+     * Found and fixing week 10, A1 (g05 2): with his whole Current account marked, the side hustle booked its groceries,
+     * bills and school costs as business ("Loss £1,285.50 · 33 costs"). An account his pay goes into is his everyday
+     * account too, so on it these categories count only when he marks the payer Business. A side hustle account with no
+     * pay on it is untouched: everything on it still counts.
+     */
+    val PERSONAL = setOf(
+        MoneyCategory.GROCERIES, MoneyCategory.EATING_OUT, MoneyCategory.COFFEE, MoneyCategory.TAKEAWAY, MoneyCategory.BILLS,
+        MoneyCategory.CLOTHES, MoneyCategory.HOME, MoneyCategory.HEALTH, MoneyCategory.FUN, MoneyCategory.KIDS, MoneyCategory.GIVING,
+    )
+
+    /** Week 10 A1: money out in an everyday household category ([PERSONAL]). */
+    fun readsAsPersonal(l: MoneyBusinessLine): Boolean = l.pence < 0 && l.category in PERSONAL
+
+    /** Week 10 A1: the accounts his pay or a benefit goes into ([readsAsPay]), from [lines]. */
+    fun payAccounts(lines: List<MoneyBusinessLine>): Set<String> = lines.filter { readsAsPay(it) }.map { it.account }.toSet()
 
     private val PAY_WORDS = Regex("(^|[^a-z0-9])(salary|salaries|wages|payroll|child benefit)([^a-z0-9]|$)")
 
@@ -155,6 +177,8 @@ object MoneyBusiness {
 
     /** Week 9 A1: said under the figures when pay on a marked account was left out. */
     const val PAY_KEPT_OUT = "Your pay into a side hustle account isn't counted as its income · if a payment is the side hustle's, tap it and choose Business"
+    /** Week 10 A1: said instead when its everyday costs were left out too (groceries, bills and the like). */
+    const val PAY_AND_COSTS_KEPT_OUT = "Your pay and everyday costs (groceries, bills, home) on a side hustle account aren't counted · if a payment is the side hustle's, tap it and choose Business"
 
     /** Week 9 A1: the cost row that holds every category past the first [SHOWN_COSTS], so the rows add up to Out. */
     const val REST_KEY = "rest"
@@ -208,7 +232,8 @@ object MoneyBusiness {
             return MoneyBusinessView(HEAD, INTRO, null, null, null, null, false, null, chips, null, emptyList(), null,
                 emptyList(), accountRows, null, FOOT, "Side hustle and tax. $INTRO")
         }
-        val biz = lines.filter { counts(it, bizAccounts, merchants) }
+        val pay = payAccounts(lines).intersect(bizAccounts)
+        val biz = lines.filter { counts(it, bizAccounts, merchants, pay) }
         val year = taxYearOf(today)
         val start = yearStart(year)
         val cur = biz.filter { it.day in start..today }
@@ -244,6 +269,8 @@ object MoneyBusiness {
             }.orEmpty()
         val payKeptOut = lines.any { it.day in start..today && it.account in bizAccounts && merchants[it.merchantKey] == null &&
             it.category != MoneyCategory.TRANSFERS && readsAsPay(it) }
+        val costsKeptOut = payKeptOut && lines.any { it.day in start..today && it.account in pay && merchants[it.merchantKey] == null &&
+            readsAsPersonal(it) }
         val lastStart = yearStart(year - 1)
         val last = biz.filter { it.day in lastStart until start }
         val lastYearLine = if (last.isEmpty()) null else {
@@ -256,7 +283,7 @@ object MoneyBusiness {
         return MoneyBusinessView(
             HEAD, null, yearLine, inLine, outLine, profitLine, profit > 0, setAsideLine, chips, allowanceLine, costs,
             lastYearLine, dates, accountRows, merchantsLine, FOOT, spoken, MoneyBusinessExport.view(year),
-            payLine = if (payKeptOut) PAY_KEPT_OUT else null,
+            payLine = when { costsKeptOut -> PAY_AND_COSTS_KEPT_OUT; payKeptOut -> PAY_KEPT_OUT; else -> null },
         )
     }
 }

@@ -703,7 +703,9 @@ object MoneyRules {
         // Slice 13: the side hustle over every line (whatever month is shown).
         val bizLines = mine.map { MoneyBusinessLine(it.account, it.day, it.pence, keyOf(it), cat(it), it.text) }
         val business = MoneyBusiness.view(accounts, bizLines, businessAccounts, businessMerchants, setAsidePct, today)
-        fun isBiz(t: MoneyTxn) = MoneyBusiness.counts(MoneyBusinessLine(t.account, t.day, t.pence, keyOf(t), cat(t), t.text), businessAccounts, businessMerchants)
+        // Week 10 A1: a marked account his pay goes into keeps its everyday costs out of the side hustle.
+        val bizPay = MoneyBusiness.payAccounts(bizLines)
+        fun isBiz(t: MoneyTxn) = MoneyBusiness.counts(MoneyBusinessLine(t.account, t.day, t.pence, keyOf(t), cat(t), t.text), businessAccounts, businessMerchants, bizPay)
         // Slice 14: shared costs over every line (whatever month is shown).
         fun sharedLine(t: MoneyTxn) = MoneySharedLine(t.id, t.day, t.pence, keyOf(t), cat(t))
         val shared = MoneyShared.view(accounts.isNotEmpty(), mine.map { sharedLine(it) }, sharedTxns, sharedMerchants, sharedEntries, sharedSetting, partner, today)
@@ -913,7 +915,7 @@ object MoneyRules {
             challenges = if (partial) MoneyChallenges.view(challengeLines, challenges, today, own, source) else null,
             travel = if (partial) MoneyTravel.view(mine.map { MoneyTravelLine(it.account, it.day, it.pence, it.text, cat(it)) }, names, today, abroadNow, trip, source) else null,
             year = if (partial) MoneyYear.view(yearLines, today, source) else null,
-            review = MoneyMonthReview.forScreen(yearLines, shown, today, bizLines.filter { MoneyBusiness.counts(it, businessAccounts, businessMerchants) }, source),
+            review = MoneyMonthReview.forScreen(yearLines, shown, today, bizLines.filter { MoneyBusiness.counts(it, businessAccounts, businessMerchants, bizPay) }, source),
             categoryOrder = MoneyPaymentSheet.order(
                 mine.groupingBy { shownKey(it) }.eachCount(),
                 rules.entries.mapTo(HashSet()) { (m, c) -> ownRules[m]?.let { MoneyOwnCategories.PREFIX + it } ?: c.key },

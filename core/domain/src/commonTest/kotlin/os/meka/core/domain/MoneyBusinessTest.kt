@@ -155,4 +155,41 @@ class MoneyBusinessTest {
         val words = withMail.sumOf { it.split(" ").size }
         assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "the ⓘ runs to $words words")
     }
+
+    /**
+     * Found and fixing week 10, A1 (g05 2): with his whole Current account marked, its groceries and bills read as a side
+     * hustle loss. On a marked account his pay goes into, everyday costs count only when he marks the payer Business.
+     */
+    @Test
+    fun everydayCostsOnAMarkedAccountHisPayGoesIntoAreNotSideHustleCosts() {
+        fun d(m: Int, day: Int) = CivilDate.toEpochDay(2026, m, day)
+        val lines = listOf(
+            MoneyBusinessLine("a-current", d(9, 25), 250_000, "oakfield ltd", MoneyCategory.INCOME, "OAKFIELD LTD SALARY"),
+            MoneyBusinessLine("a-current", d(9, 28), 12_000, "etsy", MoneyCategory.INCOME, "ETSY PAYOUT"),
+            MoneyBusinessLine("a-current", d(9, 29), -2_000, "canva", MoneyCategory.SUBSCRIPTIONS, "CANVA"),
+            MoneyBusinessLine("a-current", d(10, 2), -8_635, "tesco", MoneyCategory.GROCERIES, "TESCO STORES"),
+            MoneyBusinessLine("a-current", d(10, 3), -42_600, "council", MoneyCategory.BILLS, "COUNCIL TAX"),
+            MoneyBusinessLine("a-current", d(10, 4), -1_500, "postoffice", MoneyCategory.OTHER, "POST OFFICE"),
+        )
+        val v = MoneyBusiness.view(accounts, lines, setOf("a-current"), emptyMap(), 20, today)!!
+        assertEquals("Out £35 · 2 costs", v.outLine)
+        assertEquals("Profit £85", v.profitLine)
+        assertEquals(listOf("subscriptions", "other"), v.costs.map { it.key })
+        assertEquals(MoneyBusiness.PAY_AND_COSTS_KEPT_OUT, v.payLine)
+        assertEquals(setOf("a-current"), MoneyBusiness.payAccounts(lines))
+        assertFalse(MoneyBusiness.counts(lines[3], setOf("a-current"), emptyMap(), setOf("a-current")))
+        // His own mark wins: a shop marked Business counts on any account.
+        val marked = MoneyBusiness.view(accounts, lines, setOf("a-current"), mapOf("tesco" to true), 20, today)!!
+        assertEquals("Out £121.35 · 3 costs", marked.outLine)
+        // Only pay kept out (no everyday costs on it): the shorter line.
+        val noCosts = MoneyBusiness.view(accounts, lines.take(3), setOf("a-current"), emptyMap(), 20, today)!!
+        assertEquals(MoneyBusiness.PAY_KEPT_OUT, noCosts.payLine)
+        // A side hustle account with no pay on it still counts everything, groceries included.
+        val shop = MoneyBusiness.view(accounts, listOf(
+            MoneyBusinessLine("a-shop", d(9, 1), 50_000, "stripe", MoneyCategory.INCOME, "STRIPE PAYOUT"),
+            MoneyBusinessLine("a-shop", d(9, 2), -3_000, "tesco", MoneyCategory.GROCERIES, "TESCO"),
+        ), setOf("a-shop"), emptyMap(), 20, today)!!
+        assertEquals("Out £30 · 1 cost", shop.outLine)
+        assertNull(shop.payLine)
+    }
 }
