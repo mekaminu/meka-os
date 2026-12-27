@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -460,7 +461,8 @@ private fun StepRow(st: RoutineStepRow, modifier: Modifier, onLabel: () -> Unit)
             Text(st.number, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         Column(Modifier.weight(1f)) {
-            Text(LoneWordGlue.kept(st.title), style = MekaType.body, color = Meka.colors.textPrimary)
+            // Week 10, A7 (g17 2): eased for its width, so "Bins and car dates" never leaves "Bins" alone on a line.
+            EasedText(st.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(st.place, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         if (st.nextBadge != null) {

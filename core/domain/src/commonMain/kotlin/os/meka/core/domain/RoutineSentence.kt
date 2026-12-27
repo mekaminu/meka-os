@@ -60,6 +60,14 @@ object RoutineSentence {
     const val NUDGE = "A nudge"
     /** Walk-through 2026-12-20 A12 (g15 2): the rule is said by [RoutineDraft.leftOut] when it bites, not here as well. */
     const val NOTE = "Tap a step's label to change it: Just show · Asks you · Obi does it."
+
+    /**
+     * Found and fixing week 10, A7 (g17 3): New routine's line read "Just show · Asks / you · Obi does it", a label cut in
+     * two. [NOTE] as drawn: each step label held whole with no-break spaces, then the usual lone-word hold, so a wrap
+     * falls between labels or before them, never inside one. [LifeTileRules.GLUE] reads back as plain spaces.
+     */
+    val noteShown: String
+        get() = LoneWordGlue.kept(RoutineStepMode.entries.fold(NOTE) { s, m -> s.replace(m.label, m.label.replace(" ", LifeTileRules.GLUE)) })
     const val SAVE = "Save routine"
     const val MIC_SPOKEN = "Say the routine"
     const val MIC_DONE = "Done speaking"

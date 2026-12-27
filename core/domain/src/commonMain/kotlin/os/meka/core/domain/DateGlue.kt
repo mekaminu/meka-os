@@ -177,11 +177,13 @@ object LoneWordGlue {
         if (!holdsAllButFirst(line)) return null
         val first = held.indexOf(' ')
         if (lineCount(held) != 2 || lineCount(held.substring(first + 1)) != 1) return null
-        val loose = inner(line)
-        if (loose == held) return null
-        val second = loose.indexOf(' ', loose.indexOf(' ') + 1)
-        if (second < 0 || lineCount(loose.substring(0, second)) != 1 || lineCount(loose) != 2) return null
-        return loose
+        // Found and fixing week 10, A7 (g17 2): "Bins and car dates" at a width where "Bins and car" doesn't fit kept "and
+        // car" held too ("Bins / and car dates"); then its small leading words let go as well ("Bins and / car dates").
+        val noLeads = dotsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd())))))
+        return listOf(inner(line), noLeads).distinct().firstOrNull { loose ->
+            val second = loose.indexOf(' ', loose.indexOf(' ') + 1)
+            loose != held && second >= 0 && lineCount(loose.substring(0, second)) == 1 && lineCount(loose) == 2
+        }
     }
 
     /**

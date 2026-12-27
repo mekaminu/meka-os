@@ -175,7 +175,7 @@ struct RoutinesSheet: View {
                                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                         }
                         if !d.steps.isEmpty {
-                            Text(LoneWordGlue.shared.kept(line: RoutineSentence.shared.NOTE)).font(MekaType.caption)
+                            Text(RoutineSentence.shared.noteShown).font(MekaType.caption)
                                 .foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
                         }
                         if let left = d.leftOut {
@@ -216,8 +216,8 @@ struct RoutinesSheet: View {
                 .frame(width: 28, height: 28)
                 .background(palette.surface, in: Circle())
             VStack(alignment: .leading, spacing: 0) {
-                Text(LoneWordGlue.shared.kept(line: st.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Week 10, A7 (g17 2): eased for its width, so "Bins and car dates" never leaves "Bins" alone on a line.
+                EasedText(text: st.title, font: MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(st.place).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             Spacer(minLength: 0)
@@ -439,7 +439,8 @@ struct RoutinesSheet: View {
                 .frame(width: 28, height: 28)
                 .background(palette.surface, in: Circle())
             VStack(alignment: .leading, spacing: 0) {
-                Text(LoneWordGlue.shared.kept(line: st.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                // Week 10, A7 (g17 2): eased for its width, so "Bins and car dates" never leaves "Bins" alone on a line.
+                EasedText(text: st.title, font: MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(st.place).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }
             Spacer(minLength: 0)

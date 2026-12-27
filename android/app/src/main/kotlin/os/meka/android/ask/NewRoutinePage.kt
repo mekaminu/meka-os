@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import os.meka.android.capture.CaptureListener
 import os.meka.android.capture.ListeningLine
 import os.meka.android.capture.VoiceNoteRecorder
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
@@ -198,7 +199,7 @@ private fun DraftPart(d: RoutineDraft, listening: Boolean, onLabel: (Int) -> Uni
     }
     d.steps.forEachIndexed { i, st -> key(i, st.title) { DraftStepRow(st, Modifier.appear(rememberAppearance(i + 3))) { onLabel(i) } } }
     if (d.steps.isNotEmpty()) {
-        Text(LoneWordGlue.kept(RoutineSentence.NOTE), style = MekaType.caption, color = Meka.colors.textTertiary)
+        Text(RoutineSentence.noteShown, style = MekaType.caption, color = Meka.colors.textTertiary)
     }
     d.leftOut?.let {
         Text(LoneWordGlue.kept(it), style = MekaType.caption, color = warningInk(),
@@ -258,7 +259,8 @@ private fun DraftStepRow(st: RoutineDraftStep, modifier: Modifier, onLabel: () -
             Text(st.number, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         Column(Modifier.weight(1f)) {
-            Text(LoneWordGlue.kept(st.title), style = MekaType.body, color = Meka.colors.textPrimary)
+            // Week 10, A7 (g17 2): eased for its width, so "Bins and car dates" never leaves "Bins" alone on a line.
+            EasedText(st.title, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(st.place, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         val gold = st.mode == RoutineStepMode.ASK && RoutinesGold.ASKS_YOU_IS_GOLD

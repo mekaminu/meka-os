@@ -444,4 +444,49 @@ class RoutinesTest {
         assertFalse(RoutineRules.covers(item(setOf(7), 19 * 60, listOf(RoutinePlace.STUDY)), s))
         assertFalse(RoutineRules.covers(item(setOf(7), 19 * 60, listOf(RoutinePlace.MONEY)), s))
     }
+
+    /** Lays [s] greedily at [width] characters a line, splitting only at plain spaces (a no-break space holds). */
+    private fun laidAt(s: String, width: Int): List<String> {
+        val out = mutableListOf<String>()
+        var cur = ""
+        for (w in s.split(' ')) {
+            cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+        }
+        return (out + cur).map { DateGlue.plain(it) }
+    }
+
+    private fun linesAt(width: Int) = { s: String -> laidAt(s, width).size }
+
+    @Test
+    fun aStepTitleNeverLeavesItsFirstWordAlone() {
+        // Found and fixing week 10, A7 (g17 2): the cover read "Bins" alone over "and car dates". Held as before it still
+        // does at a narrow width; eased for the width it reads "Bins and car / dates".
+        val title = "Bins and car dates"
+        assertEquals(listOf("Bins", "and car dates"), laidAt(LoneWordGlue.kept(title), 14))
+        assertEquals(listOf("Bins and car", "dates"), laidAt(LoneWordGlue.eased(title, linesAt(14)), 14))
+        // At a width where plain words leave "Bins and" on top, eased does too (its small words let go).
+        assertEquals(listOf("Bins and", "car dates"), laidAt(LoneWordGlue.eased(title, linesAt(10)), 10))
+        // Every starter's step, at every width plain words lay it in two with two words on top: never one word up there.
+        for (st in RoutineRules.STARTERS.flatMap { it.steps }) for (w in 8..40) {
+            val e = LoneWordGlue.eased(st.title, linesAt(w))
+            assertEquals(st.title, DateGlue.plain(e))
+            val lines = laidAt(e, w)
+            val plain = laidAt(st.title, w)
+            if (lines.size == 2 && plain.size == 2 && plain[0].contains(' ')) assertTrue(lines[0].contains(' '), "${st.title} at $w: $lines")
+        }
+    }
+
+    @Test
+    fun newRoutinesNoteNeverCutsALabel() {
+        // Found and fixing week 10, A7 (g17 3): "Just show · Asks / you · Obi does it".
+        val shown = RoutineSentence.noteShown
+        assertEquals(RoutineSentence.NOTE, DateGlue.plain(shown))
+        for (w in 12..80) {
+            val lines = laidAt(shown, w)
+            for (m in RoutineStepMode.entries) {
+                val whole = lines.any { m.label in it }
+                assertTrue(whole, "${m.label} cut at $w: $lines")
+            }
+        }
+    }
 }
