@@ -38,7 +38,7 @@ data class HabitBoardChip(val name: String, val selected: Boolean, val count: In
 data class HabitBoardRow(
     val id: String,
     val name: String,
-    /** "Do · 9 day streak", "Avoid · start today", "Do · 3 week streak". */
+    /** "Do · 9 day streak", "Do · behind · 0 of 7 this week", "Avoid · no slips in 7 days", "Avoid · added today". */
     val meta: String,
     val avoid: Boolean,
     /** The strip's seven days, oldest first: the row's dots. */
@@ -234,10 +234,23 @@ object HabitBoardRules {
         HabitMark.CLEAR -> null
     }
 
-    fun meta(h: HabitItem): String {
+    /**
+     * Walk-through 2026-12-27 A3 (g08 1): with no streak every row said "start today", while Goals said the same habit
+     * was "Behind · 0 of 7 this week" or had "No slips in 7 days", and its dots showed earlier days missed. A habit
+     * with a streak still says it; one added today says [ADDED_TODAY]; any other says Goals' own line
+     * ([HabitItem.meta], from [GoalRules.habitMeta] / [GoalRules.avoidMeta]), so the two pages tell one story.
+     */
+    fun meta(h: HabitItem, today: Long): String {
         val kind = if (h.avoid) "Avoid" else "Do"
-        return if (h.streak >= 1) "$kind · ${h.streak} ${h.streakUnit} streak" else "$kind · start today"
+        return when {
+            h.streak >= 1 -> "$kind · ${h.streak} ${h.streakUnit} streak"
+            h.createdDay >= today || h.meta.isBlank() -> "$kind · $ADDED_TODAY"
+            else -> "$kind · ${h.meta.replaceFirstChar { it.lowercase() }}"
+        }
     }
+
+    /** A habit added today with nothing marked yet (never "start today" on one that has days behind it). */
+    const val ADDED_TODAY = "added today"
 
     /**
      * The board for [view] (its `today` and each habit's [HabitItem.recent]), with [selected] 0–6 along the strip (6 =
@@ -286,7 +299,7 @@ object HabitBoardRules {
                 rows = rows.map { h ->
                     val m = markOn(h, sel)
                     HabitBoardRow(
-                        id = h.id, name = h.title, meta = meta(h), avoid = h.avoid,
+                        id = h.id, name = h.title, meta = meta(h, today), avoid = h.avoid,
                         week = (0 until DAYS).map { markOn(h, it) }, selectedIndex = sel,
                         mark = m, markLabel = markLabel(m), list = name,
                         remindAt = h.remindAt, reminderLine = reminderLine(h.remindAt), history = history(h, today),

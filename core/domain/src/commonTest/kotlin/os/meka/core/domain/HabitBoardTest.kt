@@ -148,7 +148,7 @@ class HabitBoardTest {
         g.setHabitAvoid(h, true)
         var row = board().groups.single().rows.single()
         assertTrue(row.avoid)
-        assertEquals("Avoid · start today", row.meta)
+        assertEquals("Avoid · no slips in 7 days", row.meta)
         g.setHabitMark(h, today() - 2, HabitMark.DONE)
         g.setHabitMark(h, today() - 1, HabitMark.DONE)
         g.setHabitMark(h, today(), HabitMark.DONE)
@@ -157,6 +157,35 @@ class HabitBoardTest {
         assertEquals("best streak 3 days", board().streakLine)
         g.setHabitAvoid(h, false)
         assertEquals("Do · 3 day streak", board().groups.single().rows.single().meta)
+    }
+
+    /**
+     * Walk-through 2026-12-27 A3 (g08 1): Habits said "start today" for habits added days ago, while Goals said
+     * "Behind · 0 of 7 this week" and "No slips in 7 days" for the same ones, and their dots showed days missed.
+     */
+    @Test
+    fun habitsSaysWhatGoalsSaysForAHabitWithNoStreak() {
+        val floss = added("Floss", HabitTiming.EVENING)
+        val read = added("Read 20 pages", HabitTiming.EVENING)
+        val cake = added("No cake", HabitTiming.EVENING)
+        val biscuits = added("No biscuits")
+        g.setHabitAvoid(cake, true)
+        g.setHabitAvoid(biscuits, true)
+        g.setHabitMark(read, today() - 2, HabitMark.MISSED)
+        g.setHabitMark(biscuits, today() - 1, HabitMark.MISSED)
+        val fresh = g.addHabit("Stretch")
+        val goals = view().habits.associateBy { it.id }
+        val rows = board().groups.flatMap { it.rows }.associateBy { it.id }
+        for (id in listOf(floss, read, cake, biscuits)) {
+            val meta = rows.getValue(id).meta
+            assertFalse("start today" in meta, meta)
+            assertTrue(meta.endsWith(goals.getValue(id).meta.replaceFirstChar { it.lowercase() }), "$meta vs ${goals.getValue(id).meta}")
+        }
+        assertEquals("Avoid · no slips in 7 days", rows.getValue(cake).meta)
+        assertEquals("Avoid · 1 slip in the last 7 days", rows.getValue(biscuits).meta)
+        assertTrue(rows.getValue(read).meta.startsWith("Do · "))
+        // Only a habit added today, with no days behind it, says so.
+        assertEquals("Do · ${HabitBoardRules.ADDED_TODAY}", rows.getValue(fresh).meta)
     }
 
     @Test

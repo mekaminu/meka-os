@@ -138,6 +138,16 @@ class HabitsScreensTest {
             ScreenShots.assertShows(compose, name, "before work")
             ScreenShots.assertShows(compose, name, "Do · 7 day streak")
             ScreenShots.assertShows(compose, name, "Avoid · 7 day streak")
+            // Walk-through 2026-12-27 A3 (g08 1): every habit here was added six days ago, yet rows with no streak said
+            // "start today" while Goals called the same habits behind or counted their slips. Each now says Goals' line.
+            assertTrue(ScreenShots.texts(compose).none { "start today" in it }, "$name: a habit added days ago says \"start today\"")
+            ScreenShots.assertShows(compose, name, "Avoid · 1 slip in the last 7 days")
+            val goalsLines = core.goalsView.value.habits.associate { it.id to it.meta }
+            for (row in core.habitBoard().groups.flatMap { it.rows }) {
+                if (row.meta.contains("streak")) continue
+                val goalsLine = goalsLines.getValue(row.id).replaceFirstChar { it.lowercase() }
+                assertTrue(row.meta.endsWith(goalsLine), "$name: ${row.name} says \"${row.meta}\" on Habits but \"$goalsLine\" on Goals")
+            }
             // Walk-through 2026-12-01 A19: no open chip row; one Showing row says which list shows and opens the lists.
             ScreenShots.assertShows(compose, name, "Showing")
             ScreenShots.assertShows(compose, name, "All lists")
