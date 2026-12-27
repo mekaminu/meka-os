@@ -455,7 +455,7 @@ object NeedsYouGroupRules {
 
     /**
      * With the renewals found in mail counted too (walk-through A22, 2026-11-14: "2 mail" over Mail to answer 2 and
-     * Renewals 2): "2 mail · 2 renewals".
+     * Renewals 2): "2 mail · 2 renewals in mail".
      */
     fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int): String = subtitle(decide, reply, fyi, mail, renewals, 0)
 
@@ -470,13 +470,18 @@ object NeedsYouGroupRules {
     fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, school: Int, scams: Int): String =
         subtitle(decide, reply, fyi, mail, renewals, school, scams, 0)
 
-    /** With what else his mail offers to add ([others]: a booking, a promise, a refund): "2 mail · 1 renewal · 1 to add". */
+    /**
+     * With what else his mail offers to add ([others]: a booking, a promise, a refund): "2 mail · 1 renewal in mail · 1 to add".
+     * Found and fixing week 10, A3 (g02 4): the renewals counted here are the ones in the "Renewals found in mail" box, so
+     * they say "in mail"; a renewal due from his lists is already counted in "to decide" ("1 renewal due from your lists"),
+     * and "1 to decide · 2 renewals" read as three renewals or as the lists' one counted twice.
+     */
     fun subtitle(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, school: Int, scams: Int, others: Int): String =
         SchoolNeedsRules.withSchool(subtitleBase(decide, reply, fyi, mail, renewals, scams, others), school)
 
     private fun subtitleBase(decide: Int, reply: Int, fyi: Int, mail: Int, renewals: Int, scams: Int, others: Int): String {
         val base = NeedsYouLayoutRules.subtitle(decide, reply, fyi)
-        val more = listOfNotNull("$mail mail".takeIf { mail > 0 }, plural(renewals, "renewal", "renewals").takeIf { renewals > 0 },
+        val more = listOfNotNull("$mail mail".takeIf { mail > 0 }, plural(renewals, "renewal in mail", "renewals in mail").takeIf { renewals > 0 },
             "$others to add".takeIf { others > 0 }, MailScamListRules.short(scams).takeIf { scams > 0 })
         if (more.isEmpty()) return base
         return (if (base == NeedsYouLayoutRules.ALL_CLEAR) more else listOf(base) + more).joinToString(" · ")

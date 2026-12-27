@@ -181,7 +181,7 @@ class NeedsYouGroupsScreensTest {
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     // Walk-through 2026-12-20 A7 (g01 4): the header counts every box on the page, as NeedsYouRoute's
-                    // does, so the scam and renewals boxes below it are named too ("… · 2 renewals · 1 possible scam").
+                    // does, so the scam and renewals boxes below it are named too ("… · 2 renewals in mail · 1 possible scam").
                     NeedsYouHeader(header, true,
                         onClear = { open = NeedsYouGroupRules.all(open, shown) }, actionLabel = NeedsYouGroupRules.allLabel(open, shown))
                     NeedsYouChips(NeedsYouLayoutRules.chips(1, ShotMessages.replies, fyi.size, ShotMailToAnswer.toAnswer), filter, {
@@ -314,7 +314,7 @@ class NeedsYouGroupsScreensTest {
         assertRowsPlain(name)
         val ends = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
         if (ends != 2) fail("$name: $ends rounded box feet for the two open groups, not 2")
-        if (!onScreen("1 to decide · 4 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail · 2 renewals · 1 possible scam"))
+        if (!onScreen("1 to decide · 4 to reply · 7 FYI · ${ShotMailToAnswer.toAnswer} mail · 2 renewals in mail · 1 possible scam"))
             fail("$name: the header doesn't count every box on the page (the renewals and the possible scam)")
         if (!onScreen(NeedsYouGroupRules.CLOSE_ALL)) fail("$name: Close all is missing while To decide and Messages are open")
         NeedsYouGroup.entries.filter { it != NeedsYouGroup.SCHOOL }.forEach { if (!onScreen(it.title)) fail("$name: the ${it.title} box is missing") }

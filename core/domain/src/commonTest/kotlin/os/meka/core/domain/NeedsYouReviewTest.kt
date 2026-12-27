@@ -46,14 +46,24 @@ class NeedsYouReviewTest {
         assertEquals("Nothing to decide", NeedsYouStackRules.emptyLineBeside(0, 4))
         assertEquals("Nothing needs you", NeedsYouStackRules.emptyLineBeside(0, 0))
         assertEquals("Nothing to decide · 2 messages to catch up on", NeedsYouStackRules.emptyLineBeside(2, 4))
-        assertEquals("2 mail · 2 renewals", NeedsYouGroupRules.subtitle(0, 0, 0, 2, 2))
-        assertEquals("1 to decide · 1 renewal", NeedsYouGroupRules.subtitle(1, 0, 0, 0, 1))
+        assertEquals("2 mail · 2 renewals in mail", NeedsYouGroupRules.subtitle(0, 0, 0, 2, 2))
+        assertEquals("1 to decide · 1 renewal in mail", NeedsYouGroupRules.subtitle(1, 0, 0, 0, 1))
         assertEquals("2 mail", NeedsYouGroupRules.subtitle(0, 0, 0, 2))
         assertEquals(NeedsYouLayoutRules.ALL_CLEAR, NeedsYouGroupRules.subtitle(0, 0, 0, 0, 0))
         // Walk-through 2026-12-01, A6: the possible scam is counted in the header as the foot names it.
         assertEquals("1 mail · 1 possible scam", NeedsYouGroupRules.subtitle(0, 0, 0, 1, 0, 0, 1))
         assertEquals("1 to decide · 2 possible scams", NeedsYouGroupRules.subtitle(1, 0, 0, 0, 0, 0, 2))
-        assertEquals("2 mail · 1 renewal · 1 possible scam", NeedsYouGroupRules.subtitle(0, 0, 0, 2, 1, 0, 1))
+        assertEquals("2 mail · 1 renewal in mail · 1 possible scam", NeedsYouGroupRules.subtitle(0, 0, 0, 2, 1, 0, 1))
+    }
+
+    @Test
+    fun theHeadersRenewalsAreTheOnesInMailNeverTheListsOneAgain() {
+        // Found and fixing week 10, A3 (g02 4): To decide holds "1 renewal due from your lists" and the box below
+        // "Renewals found in mail 2"; the header said "1 to decide · 2 renewals", which read as three renewals.
+        val header = NeedsYouGroupRules.subtitle(1, 0, 0, 0, 2)
+        assertEquals("1 to decide · 2 renewals in mail", header)
+        assertEquals("Renewals found in mail", NeedsYouGroup.RENEWALS.title)
+        assertEquals("1 mail · 1 renewal in mail · 1 to add", NeedsYouGroupRules.subtitle(0, 0, 0, 1, 1, 0, 0, 1))
     }
 
     @Test
