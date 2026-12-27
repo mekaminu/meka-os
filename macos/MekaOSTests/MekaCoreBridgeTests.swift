@@ -1707,9 +1707,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(AppearanceChoiceRules.shared.aboutHead(mac: true), "About this Mac")
         XCTAssertEqual(AppearanceChoiceRules.shared.motionFixOnCard(check: off), off.result)
         XCTAssertNil(AppearanceChoiceRules.shared.motionFixOnCard(check: on))
-        // Found and fixing week 9, A11 (g18 7): the facts are one line at its dots, not a table.
+        // Found and fixing week 9, A11 (g18 7): the facts are one line at its dots, not a table; week 10 A5 (g20 4): only
+        // the Mac's own settings, in plain words, under the result that names Navilife's Motion.
         XCTAssertEqual(AppearanceChoiceRules.shared.motionCheckFacts(check: on),
-                       "Navilife Motion: Expressive · Reduce Motion: Off · Low Power Mode: Off")
+                       "This Mac: Reduce Motion off · Low Power Mode off")
         XCTAssertTrue(AppearanceChoiceRules.shared.ROWS_FLAT)
     }
 

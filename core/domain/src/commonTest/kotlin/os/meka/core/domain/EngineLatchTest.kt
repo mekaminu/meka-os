@@ -78,6 +78,6 @@ class EngineLatchTest {
         assertEquals(ListenEngine.ONLINE, ListenRules.engine(hasSignal = true, onlineAvailable = true, onDeviceAvailable = false, onlineResting = true))
         assertEquals(ListenEngine.ONLINE, ListenRules.engine(hasSignal = true, onlineAvailable = true, onDeviceAvailable = true))
         assertEquals("Listening · on this phone · Google's speech is resting", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.GOOGLE, resting = true))
-        assertEquals("Listening · on this phone, no signal", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.GOOGLE))
+        assertEquals("Listening · on this phone", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.GOOGLE))
     }
 }

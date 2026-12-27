@@ -723,12 +723,6 @@ private struct MotionCheckView: View {
         )
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text("Motion check").font(MekaType.caption).foregroundStyle(palette.textSecondary)
-            // Found and fixing week 9, A11 (g18 7): the facts read as one line at its dots, each named, not a bare
-            // two-column table with the values on the far edge.
-            DotListText(text: AppearanceChoiceRules.shared.motionCheckFacts(check: check),
-                        style: .caption, glue: { LoneWordGlue.shared.partHeld(line: $0) })
-                .foregroundStyle(palette.textTertiary)
-                .accessibilityIdentifier("appearance-motion-facts")
             HStack {
                 if let fix = check.fix {
                     Button(check.result) {
@@ -751,6 +745,12 @@ private struct MotionCheckView: View {
             }
             .contentTransition(.opacity)
             .animation(MekaMotion.appear(reduced: reduceMotion), value: check.result)
+            // Found and fixing week 9, A11 (g18 7): one line at its dots, not a bare table. Week 10 A5 (g20 4): under the
+            // result, which names Navilife's Motion, only the Mac's own settings in plain words.
+            DotListText(text: AppearanceChoiceRules.shared.motionCheckFacts(check: check),
+                        style: .caption, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                .foregroundStyle(palette.textTertiary)
+                .accessibilityIdentifier("appearance-motion-facts")
         }
     }
 }

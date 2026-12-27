@@ -914,11 +914,6 @@ private fun MotionCheckSection(motion: MotionControl, playOpening: () -> Unit) {
     val check = MotionCheckRules.phone(motion.stored, scale, saving)
     Text("Motion check", style = MekaType.caption, color = Meka.colors.textSecondary,
         modifier = Modifier.padding(start = MekaSpace.m, top = MekaSpace.xs))
-    // Found and fixing week 9, A11 (g18 7): the facts read as one line at its dots, each named, not a bare two-column
-    // table with the values on the far edge.
-    os.meka.android.designsystem.DotListText(AppearanceChoiceRules.motionCheckFacts(check), style = MekaType.caption,
-        color = Meka.colors.textTertiary, glue = os.meka.core.domain.LoneWordGlue::partHeld,
-        modifier = Modifier.padding(horizontal = MekaSpace.m).testTag(APPEARANCE_MOTION_FACTS_TAG))
     val fix = check.fix
     AnimatedContent(
         targetState = check.result,
@@ -932,6 +927,12 @@ private fun MotionCheckSection(motion: MotionControl, playOpening: () -> Unit) {
                 .clickable(role = Role.Button) { haptics.tick(); motion.set(fix) }.minTouch() else Modifier,
         )
     }
+    // Found and fixing week 9, A11 (g18 7): the facts read as one line at its dots, not a bare two-column table. Week 10
+    // A5 (g20 4): under the result, which already names Navilife's Motion, they name only the phone's own settings in
+    // plain words ("This phone: animations at normal speed · power saving off").
+    os.meka.android.designsystem.DotListText(AppearanceChoiceRules.motionCheckFacts(check), style = MekaType.caption,
+        color = Meka.colors.textTertiary, glue = os.meka.core.domain.LoneWordGlue::partHeld,
+        modifier = Modifier.padding(horizontal = MekaSpace.m).testTag(APPEARANCE_MOTION_FACTS_TAG))
     Row(
         Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs),
         verticalAlignment = Alignment.CenterVertically,

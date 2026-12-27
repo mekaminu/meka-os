@@ -563,6 +563,19 @@ class SettingsScreensTest {
         // Found and fixing week 9, A11 (g18 7): the Motion check's facts are one line at its dots, not a bare table.
         if (compose.onAllNodes(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: About this phone's Motion check isn't one line of facts")
+        // Week 10 A5 (g20 4): the facts name only the phone's settings in plain words, under the result, and never
+        // Navilife's own Motion again (the result line says it).
+        val facts = compose.onNode(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNode()
+        val factsText = os.meka.core.domain.DotBreak.plain(compose.onAllNodes(
+            hasAnyAncestor(hasTestTag(APPEARANCE_MOTION_FACTS_TAG)) and hasText("", substring = true), useUnmergedTree = true,
+        ).fetchSemanticsNodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty() }
+            .joinToString("") { it.text })
+        if (!factsText.startsWith("This phone:") || "Navilife Motion" in factsText || "scale" in factsText)
+            fail("$name: About this phone's facts read \"$factsText\", not the phone's settings in plain words")
+        val result = compose.onAllNodesWithText("Animations ", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull { os.meka.core.domain.DateGlue.plain(it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: "").startsWith("Animations ") }
+        if (result == null || result.boundsInRoot.bottom > facts.boundsInRoot.top + 1f)
+            fail("$name: the Motion check's result doesn't sit above its facts (${result?.boundsInRoot} vs ${facts.boundsInRoot})")
         listOf("Navilife Motion", "Phone's animation scale", "Power saving").forEach { label ->
             if (compose.onAllNodesWithText(label, substring = false, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
                 fail("$name: the Motion check still draws \"$label\" as a table's lone label")

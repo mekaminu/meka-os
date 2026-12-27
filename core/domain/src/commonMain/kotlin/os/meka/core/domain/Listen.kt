@@ -49,13 +49,14 @@ object ListenRules {
 
     /**
      * The capture sheet's line while it listens: "Listening · Google's speech" online ([onlineName] is the device's
-     * provider), "Listening · on this phone, no signal" on the device, "Listening · on this phone · Google's speech is
-     * resting" when the device's own has the job after the online one failed ([resting]).
+     * provider), "Listening · on this phone" on the device, "Listening · on this phone · Google's speech is resting" when
+     * the device's own has the job after the online one failed ([resting]). Found and fixing week 10, A5 (g04 10): the
+     * device's line said "…, no signal", which read as a network error while he was only being listened to on the phone.
      */
     fun listeningLine(engine: ListenEngine, onlineName: String, device: String = "phone", resting: Boolean = false): String = when {
         engine == ListenEngine.ONLINE -> "Listening · $onlineName"
         resting -> "Listening · on this $device · $onlineName is resting"
-        else -> "Listening · on this $device, no signal"
+        else -> "Listening · on this $device"
     }
 
     /** The Fold's and the watch's online provider, as the lines name it. */

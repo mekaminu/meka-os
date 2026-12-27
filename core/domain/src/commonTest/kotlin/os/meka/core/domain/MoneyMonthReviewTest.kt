@@ -103,7 +103,7 @@ class MoneyMonthReviewTest {
         // The card says where most went: the ⓘ names only the next ones.
         val ls = lines().filter { it.day >= day(2026, 9, 1) } + l(2026, 9, 25, -200_000, "SKYLINE AIRWAYS", MoneyCategory.TRAVEL)
         val w = assertNotNull(MoneyMonthReview.view(ls, month(2026, 9), day(2026, 10, 17)))
-        assertEquals("After Travel, Bills (£900) and Groceries (£300).", w.info.first())
+        assertEquals("After Travel, the most went on Bills (£900), then Groceries (£300).", w.info.first())
         assertTrue(w.info.none { it.startsWith("Most went on") }, w.info.toString())
     }
 

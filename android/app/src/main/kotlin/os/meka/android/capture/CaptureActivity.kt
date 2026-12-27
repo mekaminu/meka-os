@@ -816,7 +816,7 @@ private fun CaptureSheet(
 }
 
 /**
- * The mic fix, step 3: "Listening · Google's speech" (or "· on this phone, no signal", or "· on this phone · Google's
+ * The mic fix, step 3: "Listening · Google's speech" (or "· on this phone", or "· on this phone · Google's
  * speech is resting" after it failed) under the field while the 🎙
  * listens, after a brass dot that grows with his voice (still with reduced motion).
  */

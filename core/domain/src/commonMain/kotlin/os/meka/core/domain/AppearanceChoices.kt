@@ -145,10 +145,31 @@ object AppearanceChoiceRules {
 
     /**
      * Found and fixing week 9, A11 (g18 7): About this phone's Motion check was a bare two-column table (label left, value
-     * on the far edge) between the result and the build. It now reads as one line at its dots, each fact named,
-     * "Navilife Motion: Expressive, the default · Phone's animation scale: 1× · Power saving: Off", under the result.
-     * A value's own dot becomes a comma so the line only breaks between facts.
+     * on the far edge) between the result and the build. It now reads as one line at its dots under the result, the
+     * line breaking only between facts.
      */
-    fun motionCheckFacts(check: MotionCheck): String =
-        check.rows.joinToString(" · ") { "${it.label}: ${it.value.replace(" · ", ", ")}" }
+    fun motionCheckFacts(check: MotionCheck): String {
+        // Found and fixing week 10, A5 (g20 4): "Navilife Motion: Subtle" said again what the result line above it says
+        // ("Animations on · Subtle"), and "Phone's animation scale: 1× · Power saving: Off" read as developer output. The
+        // line now names only the device's own settings, in plain words, under the result: "This phone: animations at
+        // normal speed · power saving off" · "This Mac: Reduce Motion off · Low Power Mode off".
+        val mac = check.rows.any { it.label == MAC_REDUCE }
+        val facts = check.rows.drop(1).map { plainFact(it) }
+        return "${if (mac) "This Mac" else "This phone"}: " + facts.joinToString(" · ")
+    }
+
+    private const val MAC_REDUCE = "Reduce Motion"
+
+    private fun plainFact(row: MotionCheckRow): String {
+        val onOff = row.value.lowercase()
+        return when (row.label) {
+            "Phone's animation scale" -> when (row.value) {
+                "1×" -> "animations at normal speed"
+                "Unknown" -> "animation speed not known"
+                else -> if (row.value.startsWith("Off")) "animations removed" else "animations at ${row.value} speed"
+            }
+            "Power saving" -> "power saving $onOff"
+            else -> "${row.label} $onOff"
+        }
+    }
 }

@@ -179,10 +179,12 @@ object MoneyMonthReview {
                 else -> "$first, then ${rest[0]} and ${rest[1]}."
             }
             topSentence = out.last()
+            // Found and fixing week 10, A5 (g04 8): the ⓘ's first line had no subject ("After Bills, Groceries (£120.50)
+            // and Transport (£38.50).") and read as a headline cut short; it is a whole sentence now.
             restSentence = when (rest.size) {
                 0 -> null
-                1 -> "After ${top[0].key.label}, ${rest[0]}."
-                else -> "After ${top[0].key.label}, ${rest[0]} and ${rest[1]}."
+                1 -> "After ${top[0].key.label}, the most went on ${rest[0]}."
+                else -> "After ${top[0].key.label}, the most went on ${rest[0]}, then ${rest[1]}."
             }
             more += topSentence
         }

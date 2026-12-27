@@ -44,8 +44,8 @@ class ListenTest {
     @Test
     fun theSheetSaysWhichSpeechIsListening() {
         assertEquals("Listening · Google's speech", ListenRules.listeningLine(ListenEngine.ONLINE, ListenRules.GOOGLE))
-        assertEquals("Listening · on this phone, no signal", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.GOOGLE))
-        assertEquals("Listening · on this Mac, no signal", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.APPLE, "Mac"))
+        assertEquals("Listening · on this phone", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.GOOGLE))
+        assertEquals("Listening · on this Mac", ListenRules.listeningLine(ListenEngine.ON_DEVICE, ListenRules.APPLE, "Mac"))
     }
 
     @Test

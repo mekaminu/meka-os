@@ -84,14 +84,24 @@ class AppearanceChoicesTest {
     fun theChoicesAreTheBoxsOwnRowsAndTheMotionCheckReadsAsOneLine() {
         // g18 8: no card inside the Settings box's card.
         assertTrue(AppearanceChoiceRules.ROWS_FLAT)
-        // g18 7: the facts as one line at its dots, each named, a value's own dot a comma.
+        // g18 7, week 10 g20 4: one line at its dots, under the result, naming only the device's own settings in plain
+        // words; Navilife's own Motion is the result line's ("Animations on · Subtle"), never said twice.
         val phone = MotionCheckRules.phone(null, 1f, powerSave = false)
-        assertEquals("Navilife Motion: Expressive, the default · Phone's animation scale: 1× · Power saving: Off",
-            AppearanceChoiceRules.motionCheckFacts(phone))
+        assertEquals("This phone: animations at normal speed · power saving off", AppearanceChoiceRules.motionCheckFacts(phone))
+        assertEquals("This phone: animations removed · power saving on",
+            AppearanceChoiceRules.motionCheckFacts(MotionCheckRules.phone(MotionChoice.SUBTLE, 0f, powerSave = true)))
+        assertEquals("This phone: animations at 0.5× speed · power saving off",
+            AppearanceChoiceRules.motionCheckFacts(MotionCheckRules.phone(null, 0.5f, powerSave = false)))
+        assertEquals("This phone: animation speed not known · power saving off",
+            AppearanceChoiceRules.motionCheckFacts(MotionCheckRules.phone(null, null, powerSave = false)))
         val mac = MotionCheckRules.mac(MotionChoice.SUBTLE, reduceMotion = true, lowPower = false)
-        assertEquals("Navilife Motion: Subtle · Reduce Motion: On · Low Power Mode: Off", AppearanceChoiceRules.motionCheckFacts(mac))
-        // One part per fact: the line breaks only between facts.
-        assertEquals(phone.rows.size, AppearanceChoiceRules.motionCheckFacts(phone).split(" · ").size)
+        assertEquals("This Mac: Reduce Motion on · Low Power Mode off", AppearanceChoiceRules.motionCheckFacts(mac))
+        for (c in listOf(phone, mac)) {
+            val facts = AppearanceChoiceRules.motionCheckFacts(c)
+            assertTrue("Navilife Motion" !in facts && "×:" !in facts && ": Off" !in facts && ": On" !in facts, facts)
+        }
+        // One part per device fact: the line breaks only between facts.
+        assertEquals(phone.rows.size - 1, AppearanceChoiceRules.motionCheckFacts(phone).split(" · ").size)
     }
 
     @Test
