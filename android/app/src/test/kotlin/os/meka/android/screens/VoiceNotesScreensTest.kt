@@ -164,6 +164,9 @@ class VoiceNotesScreensTest {
         if (titles.size != rows.size) fail("$name: ${titles.size} notes but ${rows.size} button rows")
         val d = compose.density.density
         titles.zip(rows).forEach { (t, r) ->
+            // A row scrolled past the page's foot is clipped to nothing at the list's edge, so its left is the list's,
+            // not its own (week 10, A2: "Show all" under the garden note pushed the last note's buttons out of view).
+            if (r.width <= 0f || r.height <= 0f) return@forEach
             val word = r.left + MekaSpace.xs.value * d
             if (kotlin.math.abs(word - t.left) > d) {
                 fail("$name: a note's buttons start ${((word - t.left) / d).toInt()} dp off its words")
