@@ -18,7 +18,11 @@ package os.meka.core.domain
  * page), opened by a tap on the row.
  */
 /** Week 9 A1: one money goal's [title] and what it needs a month ([pence]) to reach its date. */
-data class MoneyGoalNeed(val title: String, val pence: Long)
+data class MoneyGoalNeed(
+    val title: String, val pence: Long,
+    /** Week 10 A1: how the aside names it ("the cards" for a Clear my cards goal); the title otherwise. */
+    val label: String = title,
+)
 
 /**
  * Week 9 A1: what the money goals need a month, besides the plan being worked out: [goals] those counted ("Christmas",
@@ -33,7 +37,7 @@ data class MoneyGoalsAside(val pence: Long, val words: String?) {
             val counted = needs.filter { it.pence > 0 && !skip(it.title) }
             if (counted.isEmpty()) return NONE
             val total = counted.sumOf { it.pence }
-            val who = if (counted.size == 1) counted[0].title else "your ${counted.size} goals"
+            val who = if (counted.size == 1) counted[0].label else "your ${counted.size} goals"
             return MoneyGoalsAside(total, "${MoneyRules.fmt(total)} a month for $who")
         }
     }

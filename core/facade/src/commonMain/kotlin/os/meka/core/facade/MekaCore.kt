@@ -1431,7 +1431,8 @@ class MekaCore(
                 goals = if (v.locked || goalList == null) null
                 else os.meka.core.domain.MoneyGoals.view(goalList, accounts, cards.map { it.id }.toSet(), today),
                 // Found and fixing week 9, A1: What if I save… and Clear my cards count what the dated money goals need a month.
-                save = v.save?.let { b -> goalList?.let { b.copy(goals = os.meka.core.domain.MoneyGoals.needs(it, today)) } ?: b },
+                // Week 10 A1: and a Clear my cards plan he's used, what it pays a month (Clear my cards skips its own).
+                save = v.save?.let { b -> goalList?.let { b.copy(goals = os.meka.core.domain.MoneyGoals.needs(it, today) + os.meka.core.domain.MoneyClear.goalNeeds(it, v.clear, today)) } ?: b },
                 clear = v.clear?.let { b -> goalList?.let { b.copy(goals = os.meka.core.domain.MoneyGoals.needs(it, today)) } ?: b },
             )
         }

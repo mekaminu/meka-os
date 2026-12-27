@@ -284,6 +284,42 @@ object MoneyClear {
         else -> GoalHorizon.SOMEDAY
     }
 
+    /** Week 10 A1: how What if I save… names a Clear my cards goal's monthly payment ("£500 a month for the cards"). */
+    const val NEED_LABEL = "the cards"
+
+    /**
+     * Found and fixing week 10, A1 (g06 1, g04 1): the smallest amount a month, in the slider's £25 steps and highest
+     * interest first (the cheaper order), that clears every card in [base] by the end of [dueMonth] (year × 12 + month − 1);
+     * null when nothing owes or the month has gone.
+     */
+    fun payToClearBy(base: MoneyClearBase, dueMonth: Int): Long? {
+        val allowed = dueMonth - base.thisMonth
+        if (allowed < 1 || base.cards.isEmpty()) return null
+        fun clears(steps: Long): Boolean = run(base.cards, base.minPence + steps * STEP_PENCE, BY_RATE, base.thisMonth).months?.let { it <= allowed } == true
+        // Everything owed plus a year's interest at 60% clears in the first month: an upper bound to search under.
+        var hi = (base.cards.sumOf { it.owedPence } * 2 / STEP_PENCE) + 1
+        if (!clears(hi)) return null
+        var lo = 0L
+        if (clears(lo)) return base.minPence
+        while (hi - lo > 1) {
+            val mid = (lo + hi) / 2
+            if (clears(mid)) hi = mid else lo = mid
+        }
+        return base.minPence + hi * STEP_PENCE
+    }
+
+    /**
+     * Week 10 A1: "the plans each spend the left-over alone". Use this plan makes "Clear my cards by Mar 2027" a dated goal
+     * with no £ number, so What if I save… never counted the cards' payment. Each open one still to come now needs
+     * [payToClearBy] a month, named [NEED_LABEL], beside the £ goals ([MoneyGoals.needs]); Clear my cards itself skips it.
+     */
+    fun goalNeeds(goals: List<GoalItem>, base: MoneyClearBase?, today: Long): List<MoneyGoalNeed> {
+        if (base == null) return emptyList()
+        return goals.filter { !it.done && it.title.startsWith(GOAL_PREFIX) && (it.dueDay ?: -1) >= today }.mapNotNull { g ->
+            payToClearBy(base, MoneyRules.monthOf(g.dueDay!!))?.let { MoneyGoalNeed(g.title, it, NEED_LABEL) }
+        }
+    }
+
     const val NOT_AT_PACE = "At this amount the cards don't clear: slide it higher first."
 
     fun goalSaid(title: String): String = "Made a goal: $title · it's in Goals"

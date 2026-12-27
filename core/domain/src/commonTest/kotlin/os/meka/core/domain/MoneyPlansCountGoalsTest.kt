@@ -76,4 +76,48 @@ class MoneyPlansCountGoalsTest {
         assertTrue(tight.obiLit)
         assertTrue("less £180 a month for Christmas" in tight.obi, tight.obi)
     }
+
+    private fun goal(title: String, due: Long?, done: Boolean = false) = GoalItem(
+        id = title, title = title, target = null, horizon = GoalHorizon.YEAR, progressPct = 0, counted = false,
+        tasksDone = 0, tasksTotal = 0, habitCount = 0, done = done, meta = "", hasConflict = false, dueDay = due,
+    )
+
+    /**
+     * Found and fixing week 10, A1 (g06 1, g04 1): Save each month said "£880 spare" while a Clear my cards plan he'd
+     * used paid the cards £500 a month out of the same left-over. A "Clear my cards by …" goal now needs the least a
+     * month that clears the cards by its month, and What if I save… counts it as "the cards".
+     */
+    @Test
+    fun aClearMyCardsGoalNeedsWhatClearsTheCardsByItsMonth() {
+        val cards = listOf(MoneyClearCard("p", "Platinum Card", 420_000, 2_490, false), MoneyClearCard("r", "Rewards Card", 180_000, 2_290, false))
+        val base = MoneyClearBase(cards, 211_000, oct2026, 15_000, 150_000, 50_000)
+        val run = MoneyClear.run(cards, 50_000, MoneyClear.BY_RATE, oct2026)
+        val due = oct2026 + run.months!!
+        val pay = MoneyClear.payToClearBy(base, due)!!
+        // £500 a month clears it by then, so the least that does is at most £500, and £25 less doesn't.
+        assertTrue(pay <= 50_000, "$pay")
+        assertTrue(MoneyClear.run(cards, pay, MoneyClear.BY_RATE, oct2026).months!! <= run.months!!)
+        assertTrue(MoneyClear.run(cards, pay - MoneyClear.STEP_PENCE, MoneyClear.BY_RATE, oct2026).months!! > run.months!!)
+        assertNull(MoneyClear.payToClearBy(base, oct2026))
+
+        val dueDay = CivilDate.toEpochDay(due / 12, due % 12 + 1, 28)
+        val title = "${MoneyClear.GOAL_PREFIX}${Recurrence.MONTH_SHORT[due % 12]} ${due / 12}"
+        val needs = MoneyClear.goalNeeds(
+            listOf(goal(title, dueDay), goal("Christmas", dueDay), goal("${MoneyClear.GOAL_PREFIX}Jan 2026", today - 300),
+                goal("${MoneyClear.GOAL_PREFIX}Done", dueDay, done = true)),
+            base, today,
+        )
+        assertEquals(listOf(MoneyGoalNeed(title, pay, MoneyClear.NEED_LABEL)), needs)
+        assertEquals(emptyList(), MoneyClear.goalNeeds(listOf(goal(title, dueDay)), null, today))
+
+        // What if I save… now leaves room for the cards; Clear my cards still skips its own goal.
+        val save = MoneySaveBase(211_000, oct2026, 50_000, goals = listOf(MoneyGoalNeed("Christmas", 18_000)) + needs)
+        val v = MoneySave.view(50_000, 6, 0, save)
+        val spare = MoneyRules.fmt(211_000 - 18_000 - pay - 50_000)
+        assertTrue("leaves about $spare spare in an average month after ${MoneyRules.fmt(18_000 + pay)} a month for your 2 goals." in v.obi, v.obi)
+        val alone = MoneySave.view(50_000, 6, 0, save.copy(goals = needs))
+        assertTrue("after ${MoneyRules.fmt(pay)} a month for the cards." in alone.obi, alone.obi)
+        val clear = MoneyClear.view(50_000, MoneyClear.BY_RATE, base.copy(goals = needs))
+        assertFalse("after" in clear.obi, clear.obi)
+    }
 }
