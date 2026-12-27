@@ -272,7 +272,7 @@ fun DayListPane(
                         val after = when {
                             key.startsWith("r-") -> ids.indexOf(key.removePrefix("r-")).let { i -> if (i < 0) 0 else ids.size - 1 - i }
                             key == "hint" -> 0
-                            key == "calendar" && inBoard?.narrow == true -> 0
+                            key == "calendar-foot" -> 0
                             else -> ids.size
                         }
                         os.meka.core.domain.DayListFoot.Span(pad + item.offset, pad + item.offset + item.size, after)
@@ -332,10 +332,12 @@ fun DayListPane(
                 }
                 // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never cut: under
                 // the title, or in the open Fold's narrow columns under the rows, so the tasks keep the top.
+                // Week 10 A4 (g08 3): there "↓ 1 more" cut the foot's line off Wednesday, so a narrow column names its
+                // all-day events at its top ("All day: Book fair week") and only the timed ones under the rows.
                 val calendarAtFoot = inBoard?.narrow == true
-                if (!calendarAtFoot) v.calendarLine?.let { cal ->
+                (if (calendarAtFoot) v.calendarTop else v.calendarLine)?.let { cal ->
                     item(key = "calendar") {
-                        Text(cal, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                        Text(cal, style = if (calendarAtFoot) MekaType.micro else MekaType.itemMeta, color = Meka.colors.textSecondary,
                             modifier = Modifier.testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(1)))
                     }
                 }
@@ -382,8 +384,8 @@ fun DayListPane(
                             .graphicsLayer { translationY = if (held) 0f else slide.value },
                         grip = grip, onMeasured = { if (it > 0f) rowPx = it + gapPx })
                 }
-                if (calendarAtFoot) v.calendarLine?.let { cal ->
-                    item(key = "calendar") {
+                if (calendarAtFoot) v.calendarFoot?.let { cal ->
+                    item(key = "calendar-foot") {
                         Text(cal, style = MekaType.micro, color = Meka.colors.textSecondary,
                             modifier = Modifier.padding(top = MekaSpace.xs).testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(2)))
                     }

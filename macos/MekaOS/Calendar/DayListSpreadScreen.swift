@@ -257,6 +257,13 @@ private struct SpreadColumn: View {
                 if DayListHints.shared.showsCounts(view: v) {
                     DayListBar(progress: Double(v.progress), line: [v.doneLine, v.endsLine].compactMap { $0 }.joined(separator: " · "), palette: palette)
                 }
+                // Week 10 A4 (g08 3): the day's all-day events head its column ("All day: Book fair week"), never
+                // scrolled or cut away under the rows; the timed ones stay under the rows.
+                if let top = v.calendarTop {
+                    Text(top).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("day-list-calendar")
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         if v.isEmpty {
@@ -282,11 +289,11 @@ private struct SpreadColumn: View {
                         }
                         // Week 9 A4 (g07 3): the day's events the rows don't name (Inset day, Parents' evening), never
                         // cut, under the rows as on the open Fold, so the tasks keep the column's top.
-                        if let cal = v.calendarLine {
+                        if let cal = v.calendarFoot {
                             Text(cal).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, MekaSpace.xs)
-                                .accessibilityIdentifier("day-list-calendar")
+                                .accessibilityIdentifier("day-list-calendar-foot")
                         }
                         if let hint = DayListHints.shared.hint(view: v, place: .spread) {
                             DotListText(text: hint, style: .micro, glue: { LoneWordGlue.shared.kept(line: $0) })

@@ -112,6 +112,14 @@ data class DayListView(
      * 18:00–19:00". Null when there are none or every one is named over a row.
      */
     val calendarLine: String? = null,
+    /**
+     * Found and fixing week 10, A4 (g08 3): the open Fold's narrow columns (and the Mac's spread) put the day's all-day
+     * events at the column's top, "All day: Book fair week", where a "↓ 1 more" can't hide them; the timed ones the rows
+     * don't name stay under the rows as [calendarFoot]. Null when there are none.
+     */
+    val calendarTop: String? = null,
+    /** The timed half of [calendarLine] for the narrow columns' foot: "On the calendar: Dinner with Grandma Rose 20:00–21:30". */
+    val calendarFoot: String? = null,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
     val openIds: List<String> get() = rows.filter { !it.done }.map { it.id }
@@ -492,6 +500,8 @@ object DayListRules {
             busy = busy,
             fitBase = base,
             calendarLine = calendar,
+            calendarTop = calendarTop(day),
+            calendarFoot = calendarFoot(day, rows),
         )
     }
 
@@ -510,19 +520,37 @@ object DayListRules {
      * "Dinner with Grandma Rose 20:00–21:30"), so nothing is said twice. Work and the journeys aren't events. Past
      * [CALENDAR_MAX] it ends "+ N more". Null when nothing is left to name.
      */
-    fun calendarLine(day: BoardDay, rows: List<DayListRow>): String? {
+    fun calendarLine(day: BoardDay, rows: List<DayListRow>): String? =
+        named(ON_CALENDAR, day.allDay.map { "$it all day" } + timedNames(day, rows))
+
+    /** [DayListView.calendarTop]'s words before the all-day events. */
+    const val ALL_DAY = "All day: "
+
+    /**
+     * Found and fixing week 10, A4 (g08 3): the open Board's narrow columns drew [calendarLine] under the rows, and on
+     * Wednesday "↓ 1 more" cut it off, so Book fair week was on the folded board and not the open one. A narrow column
+     * names its all-day events at its top ("All day: Book fair week"), one short line about the whole day; the timed ones
+     * stay under the rows ([calendarFoot]).
+     */
+    fun calendarTop(day: BoardDay): String? = named(ALL_DAY, day.allDay.map { it.trim() }.filter { it.isNotEmpty() })
+
+    /** The timed events [calendarLine] names, for under a narrow column's rows. */
+    fun calendarFoot(day: BoardDay, rows: List<DayListRow>): String? = named(ON_CALENDAR, timedNames(day, rows))
+
+    private fun timedNames(day: BoardDay, rows: List<DayListRow>): List<String> {
         val said = rows.mapNotNull { it.breakBefore }
-        fun named(title: String) = said.any { it.contains(title) }
-        val allDay = day.allDay.map { "$it all day" }
-        val timed = day.busy.filter { b ->
-            !b.work && b.title != null && b.title != WORK && b.title != TO_WORK && b.title != HOME && !named(b.title) &&
+        fun isSaid(title: String) = said.any { it.contains(title) }
+        return day.busy.filter { b ->
+            !b.work && b.title != null && b.title != WORK && b.title != TO_WORK && b.title != HOME && !isSaid(b.title) &&
                 b.title.trim() !in day.allDay
         }.sortedBy { it.startMinute }.mapNotNull { it.label }.distinct()
-        val names = allDay + timed
+    }
+
+    private fun named(lead: String, names: List<String>): String? {
         if (names.isEmpty()) return null
         val shown = names.take(CALENDAR_MAX)
         val more = names.size - shown.size
-        return ON_CALENDAR + (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
+        return lead + (shown + listOfNotNull(if (more > 0) "+ $more more" else null)).joinToString(" · ")
     }
 
     /**

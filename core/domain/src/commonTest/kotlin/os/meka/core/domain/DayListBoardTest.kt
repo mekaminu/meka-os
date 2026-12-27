@@ -240,4 +240,34 @@ class DayListBoardTest {
             DayListRules.view(many, 0, true).calendarLine,
         )
     }
+
+    /**
+     * Found and fixing week 10, A4 (g08 3): the open Board's narrow columns drew the calendar line under the rows, where
+     * Wednesday's "↓ 1 more" cut off Book fair week. A narrow column names the all-day events at its top and the timed
+     * ones under the rows, each once, the two together saying what [DayListView.calendarLine] says.
+     */
+    @Test
+    fun aNarrowColumnNamesItsAllDayEventsAtTheTop() {
+        val wed = day(mon + 2, today, listOf(card(task("late", 60).copy(scheduledAtMs = null)))).copy(
+            allDay = listOf("Book fair week"),
+            busy = listOf(DayBusy(9 * 60, 12 * 60, title = "Dinner with Grandma Rose"), DayBusy(15 * 60, 16 * 60, title = "Dentist")),
+        )
+        val v = DayListRules.view(wed, 0, true)
+        assertEquals("All day: Book fair week", v.calendarTop)
+        assertEquals("On the calendar: Dentist 15:00–16:00", v.calendarFoot)
+        // Friday's inset day is all at the top, nothing at the foot.
+        val fri = DayListRules.view(day(mon + 4, today).copy(allDay = listOf("Inset day")), 0, false)
+        assertEquals("All day: Inset day", fri.calendarTop)
+        assertNull(fri.calendarFoot)
+        // A day with only timed events has no top line; one with nothing has neither.
+        val thu = DayListRules.view(day(mon + 3, today).copy(busy = listOf(DayBusy(18 * 60, 19 * 60, title = "Parents' evening"))), 0, true)
+        assertNull(thu.calendarTop)
+        assertEquals("On the calendar: Parents' evening 18:00–19:00", thu.calendarFoot)
+        val none = DayListRules.view(day(mon + 2, today), 0, true)
+        assertNull(none.calendarTop)
+        assertNull(none.calendarFoot)
+        // Past four all-day events the top line ends "+ N more".
+        val many = DayListRules.view(day(mon + 5, today).copy(allDay = (1..6).map { "A$it" }), 0, true)
+        assertEquals("All day: A1 · A2 · A3 · A4 · + 2 more", many.calendarTop)
+    }
 }
