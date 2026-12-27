@@ -241,6 +241,8 @@ class MoneyBillsTidyScreensTest {
         runBlocking {
             check(!core.moneyCardField(id, MoneyCards.DUE, "23rd").refused)
             check(!core.moneyCardKind(id, card = true, charge = true).refused)
+            // Week 10 A1 (g04 4): its balance typed on Accounts, no statement typed yet.
+            check(!core.moneyBalance(id, "-£4,200").refused)
             core.tick()
         }
         settle()
@@ -261,8 +263,9 @@ class MoneyBillsTidyScreensTest {
         assertTrue(compose.onAllNodes(SemanticsMatcher.expectValue(FieldSavedInk, false), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
             "no empty field left grey")
         val owed = compose.onNodeWithTag("money-card-owed", useUnmergedTree = true).fetchSemanticsNode()
-            .config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text }.replace('\u00A0', ' ').replace('\u2060', ' ')
-        assertTrue(owed.startsWith(MoneyCards.owedNowLine(null, card.owedPence)!!.substringBefore(" ")) && "owed now" in owed,
+            .config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text }.replace("\u2060", "").replace(Regex("[\\s\u00A0\u202F]+"), " ")
+        assertTrue(card.statementLine == null && card.owedPence == 420_000L, "the card should owe £4,200 by its balance: ${card.owedPence}")
+        assertTrue(owed == "£4,200 owed now · by its balance",
             "the sheet doesn't say what the balance owes: $owed")
         ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet-due", "money-card-sheet", inInk = 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet-due"))
