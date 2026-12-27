@@ -4929,7 +4929,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         let page = RecoveryKeyPageRules.shared
         XCTAssertTrue(page.INFO.contains("away from both"))
         XCTAssertTrue(page.WORDS_NOTE.contains("Don't photograph them"))
-        XCTAssertFalse(page.makeIsGold(view: offline, saved: false))
+        // Week 10 A3 slice 11: not connected, the card's button is "Connect this device", gold and pressable.
+        XCTAssertTrue(page.makeIsGold(view: offline, saved: false))
         XCTAssertFalse(page.lineWarns(view: offline, saved: false))
         XCTAssertFalse(page.saveIsGold(answers: ["act", "", "zoo"], busy: false))
         XCTAssertTrue(page.saveIsGold(answers: ["act", "art", "zoo"], busy: false))
