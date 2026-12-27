@@ -369,9 +369,12 @@ internal fun MailNeedsRowView(
     Column(modifier.fillMaxWidth().testTag("mail-item-${row.id}"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         // Walk-through 2026-12-06 A13: under a thin row with no line of its own to add, no empty block (and its gap)
         // stands between the subject and the answers.
+        // Found and fixing week 10, A2 (g02 1): the rounded clip is only for the tap's ripple. On a block nobody taps it
+        // cut the last line's corner ("you offered" lost its foot); a tapped block keeps a 4 dp foot inside its corner.
+        val opensReader = onRead != null && head
         if (head || os.meka.core.domain.MailThinRowRules.hasLines(row)) Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
-                .then(if (onRead != null && head) Modifier.clickable(role = Role.Button) { haptics.light(); reading = true } else Modifier)
+            Modifier.fillMaxWidth()
+                .then(if (opensReader) Modifier.clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button) { haptics.light(); reading = true }.padding(bottom = MekaSpace.xxs) else Modifier)
                 .then(if (head) Modifier.semantics(mergeDescendants = true) { contentDescription = if (onRead != null) "${row.spoken}. ${MailReaderRules.READ_WHOLE}" else row.spoken } else Modifier),
         ) {
             // Junk fix slice 3: a link he emailed himself, above the sender.

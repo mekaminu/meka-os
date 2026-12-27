@@ -163,12 +163,24 @@ class MoneyChatTest {
         val s = MoneyChat.suggestions(data())
         val asked = MoneyChatTurn("  can I afford £300 on saturday ", "…")
         val left = MoneyChat.tries(s, listOf(asked))
-        assertEquals(s.size - 1, left.size)
+        assertEquals(MoneyChat.TRIES_AFTER_ANSWER, left.size)
         assertTrue("Can I afford £300 on Saturday?" !in left)
+        assertEquals(s.filter { it != "Can I afford £300 on Saturday?" }.take(MoneyChat.TRIES_AFTER_ANSWER), left)
         assertEquals(s, MoneyChat.tries(s, emptyList()))
         assertEquals(left, MoneyChat.triesAfter(s, listOf("Can I afford £300 on Saturday")))
-        // Another question leaves the chips as they were.
-        assertEquals(s, MoneyChat.triesAfter(s, listOf("Can I afford £400 on Saturday?")))
+        // Another question leaves the chips in their order, the first two.
+        assertEquals(s.take(MoneyChat.TRIES_AFTER_ANSWER), MoneyChat.triesAfter(s, listOf("Can I afford £400 on Saturday?")))
+    }
+
+    @Test
+    fun underAnAnswerOnlyTwoTryChipsStay() {
+        // Found and fixing week 10, A2 (g04 10): the fourth chip ran under the sheet's privacy foot on the cover.
+        val s = MoneyChat.suggestions(data())
+        assertEquals(4, s.size)
+        assertEquals(2, MoneyChat.triesAfter(s, listOf(s[0])).size)
+        assertEquals(listOf(s[1], s[2]), MoneyChat.triesAfter(s, listOf(s[0])))
+        assertEquals(listOf(s[3]), MoneyChat.triesAfter(s, s.take(3)))
+        assertTrue(MoneyChat.triesAfter(s, s).isEmpty())
     }
 
     @Test

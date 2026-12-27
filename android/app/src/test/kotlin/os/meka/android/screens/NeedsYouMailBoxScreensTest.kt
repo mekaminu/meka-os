@@ -296,30 +296,61 @@ class NeedsYouMailBoxScreensTest {
     private fun infoLinesInInk(theme: ThemeChoice, name: String) {
         ThemeChoice.save(ApplicationProvider.getApplicationContext<ShotApplication>(), theme)
         compose.mainClock.autoAdvance = false
+        // Found and fixing week 10, A2 (g02 1): the shot read as broken. The thin row stood bare with no sender (it is
+        // now drawn in the box under its thin row, as the list draws it, Riley's lunch email asking to meet), and the full
+        // row (the council's email, from the Business account) says Business on its line, its picked time names its
+        // sender in MeetingPickRules' own words ("Sam picked Fri 23 Oct, 12:30–13:30 · one of the times you offered").
         val base = every[0]
         val thin = base.copy(
             id = "info-thin", note = "example.com/a-link", warning = "Log in to your account yourself, not from the email",
             asksToMeet = true, wants = "Asks if you can come on Saturday", linkedLine = "+ 2 linked · same thread",
         )
-        val full = base.copy(id = "info-full", business = true, pickedLine = "Sam picked Tue 13:00–14:00 · one of the times you offered")
+        val cal = os.meka.core.domain.LocalCalendar.fixedOffset(3_600_000L)
+        val friday = java.time.Instant.parse("2026-10-23T11:30:00Z").toEpochMilli()
+        val slot = os.meka.core.domain.FreeSlot(friday, friday + 3_600_000L)
+        val council = every.first { it.from == "Council" }
+        val full = council.copy(
+            id = "info-full", from = "Sam Carter", subject = "Re: Council tax review meeting", business = true,
+            line = "${os.meka.core.domain.MailLabel.BUSINESS.label} · ${council.time}", spoken = "Sam Carter, Re: Council tax review meeting",
+            pickedLine = os.meka.core.domain.MeetingPickRules.pickedLine("Sam Carter", slot, cal),
+        )
         compose.setContent {
             MekaTheme {
                 Column(
                     Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen").verticalScroll(rememberScrollState())
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
-                    verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
+                    verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
-                    listOf(thin to false, full to true).forEach { (row, head) ->
+                    val box = needsYouBoxPieces()
+                    NeedsYouGroupHeadView(
+                        NeedsYouGroupRules.head(NeedsYouGroup.MAIL, 1, NeedsYouGroupRules.mailPeek(true, listOf(thin), null), true, NeedsYouGroupRules.page(1, 0)), {},
+                    )
+                    Column(box.inBox) {
+                        NeedsYouMailRowView(NeedsYouGroupRules.mailRow(thin), true) {}
                         MailNeedsRowView(
-                            row, onDone = {}, onTask = {}, onWaiting = {}, onSnooze = {},
-                            onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = head,
+                            thin, onDone = {}, onTask = {}, onWaiting = {}, onSnooze = {},
+                            onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = false,
+                            modifier = Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs),
                         )
                     }
+                    NeedsYouGroupBoxEnd()
+                    MailNeedsRowView(
+                        full, onDone = {}, onTask = {}, onWaiting = {}, onSnooze = {},
+                        onDraft = { MailDraft(null, "") }, onSend = { _, _ -> }, head = true,
+                        modifier = Modifier.padding(top = MekaSpace.m).testTag("info-full-row"),
+                    )
                 }
             }
         }
         turns()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-row-info-$name"))
+        // The thin row has its sender; the Business row doesn't say Personal; the picked time names who picked it, with its date.
+        if (compose.onAllNodes(hasText(NeedsYouGroupRules.mailRow(thin).from), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("$name: the thin row has no sender")
+        if (compose.onAllNodes(hasText("Personal", substring = true) and androidx.compose.ui.test.hasAnyAncestor(hasTestTag("info-full-row")), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()) fail("$name: the Business row says Personal")
+        val picked = full.pickedLine ?: ""
+        if (!picked.startsWith("Sam picked Fri 23 Oct, ")) fail("$name: the picked line reads \"$picked\"")
         fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
         val lit = marked(true)
         if (lit.isNotEmpty()) fail("$name: ${lit.size} gold things on the opened rows")

@@ -258,8 +258,15 @@ object MoneyChat {
     /** [tries] from the questions [asked] alone (the Mac keeps its own turn lines). */
     fun triesAfter(suggestions: List<String>, asked: List<String>): List<String> {
         val gone = asked.map(::said).toSet()
-        return suggestions.filter { said(it) !in gone }
+        val left = suggestions.filter { said(it) !in gone }
+        // Found and fixing week 10, A2 (g04 10): under an answer the fourth chip ran under the sheet's privacy foot on
+        // the cover; once something is asked, only [TRIES_AFTER_ANSWER] are offered, so the answer, its buttons, the
+        // chips and the field fit above the foot.
+        return if (asked.isEmpty()) left else left.take(TRIES_AFTER_ANSWER)
     }
+
+    /** How many Try chips stay under an answer (all of them before the first question). */
+    const val TRIES_AFTER_ANSWER = 2
 
     private fun said(q: String): String = q.trim().lowercase().split(' ').filter { it.isNotEmpty() }.joinToString(" ").trimEnd('?', '.', '!', ' ')
 

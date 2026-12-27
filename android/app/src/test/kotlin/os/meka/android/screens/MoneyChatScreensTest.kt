@@ -251,6 +251,9 @@ class MoneyChatScreensTest {
         assertEquals(listOf(true), litGold { it == "money-chat-act-goal-0" }, "Make it a goal (the answer's first) should be the gold one")
         assertEquals(listOf(false), litGold { it == "money-chat-sheet-done" }, "Done steps back while the answer offers a button")
         assertEquals(listOf(false), litGold { it == "money-chat-mic" }, "the mic at rest shouldn't be gold")
+        // Found and fixing week 10, A2 (g04 10): the fourth Try chip ran under the privacy foot; under an answer two stay.
+        assertTrue(shows("money-chat-try-${MoneyChat.TRIES_AFTER_ANSWER - 1}"), "under the answer fewer than ${MoneyChat.TRIES_AFTER_ANSWER} Try chips")
+        assertFalse(shows("money-chat-try-${MoneyChat.TRIES_AFTER_ANSWER}"), "under the answer more than ${MoneyChat.TRIES_AFTER_ANSWER} Try chips")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-ask-obi-answer"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-ask-obi-answer")
         // Walk-through A28 slice 5: "for 6 / months?" and "Not / financial advice." left a word alone or ending a line.

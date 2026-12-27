@@ -571,8 +571,16 @@ class CarScreensTest {
     // minutes with every thread's stack in the log, so it can be found.
     @Test @Config(qualifiers = ScreenShots.COVER) fun carCoverByHand() {
         carByHand(shoot("cover-dark-by-hand", Fill.ONE))
+        // Found and fixing week 10, A2 (g24 12): the hand left the list part-scrolled, so the shot cut Close at the top.
+        // The page is shot from its top, as he opens it.
+        compose.onNodeWithTag(CAR_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -100_000f) }
+        compose.mainClock.advanceTimeBy(1_000)
         // Walk-through A15: the by-hand shot is the screen after the hand's work, not the One shot again.
         ScreenShots.reshootAfterHand(compose, "car", "cover-dark-by-hand")
+        val list = compose.onNodeWithTag(CAR_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val close = compose.onAllNodes(hasText("Close") and hasAnyAncestor(hasTestTag(CAR_LIST_TAG)), useUnmergedTree = true)
+            .fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("cover-dark-by-hand: no Close at the page's top")
+        if (close.top < list.top) fail("cover-dark-by-hand: Close is cut at the top (${close.top} over the list's ${list.top})")
     }
     @Test @Config(qualifiers = ScreenShots.INNER) fun carInnerEmpty() { shoot("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun carInnerMany() { shoot("inner-dark-many", Fill.MANY) }
