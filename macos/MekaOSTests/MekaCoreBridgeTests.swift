@@ -6000,6 +6000,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(HabitBoardRules.shared.blank(board: empty))
         XCTAssertEqual(HabitBoardRules.shared.ADD_FIRST, "Add a habit")
         XCTAssertEqual(DayListRules.shared.EMPTY, "Nothing planned yet.")
+        // Week 10 A4 (g08 14): the spread's empty day fills its column with its outlined space; elsewhere the bar follows.
+        XCTAssertTrue(DayListFoot.shared.emptyFillsColumn(place: .spread))
+        XCTAssertFalse(DayListFoot.shared.emptyFillsColumn(place: .alone))
         // Walk-through 2026-12-06 A15: + Add is the page's one gold; no gold day, bar, ring or link beside it.
         XCTAssertFalse(HabitBoardRules.shared.DAY_IS_GOLD)
         XCTAssertFalse(HabitBoardRules.shared.BAR_IS_GOLD)

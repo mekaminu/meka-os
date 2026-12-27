@@ -50,6 +50,8 @@ import os.meka.android.today.DAY_TASK_SHEET_TAG
 import os.meka.android.today.DAY_LIST_MORE_TAG
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.today.DAY_LIST_TITLE_TAG
+import os.meka.android.today.DAY_LIST_EMPTY_SPACE_TAG
+import os.meka.android.today.DAY_LIST_ADD_BAR_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import os.meka.core.domain.DayListBoardRules
@@ -378,6 +380,19 @@ class DayListSpreadScreensTest {
             "$name: the empty days still repeat the add bar's instruction")
         assertTrue(compose.onAllNodes(hasText(LoneWordGlue.kept(DayListSpreadRules.HINT)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
             "$name: a drag hint over days with nothing to drag")
+        // Week 10 A4 (g08 14): "Nothing planned yet." sat over a ~600 px blank band down to the add bar; now each empty
+        // day's line sits in an outlined space reaching down to its own add bar, no band left between them.
+        val spaces = compose.onAllNodesWithTag(DAY_LIST_EMPTY_SPACE_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, spaces.size, "$name-two: each empty day hasn't its outlined space")
+        val bars = compose.onAllNodesWithTag(DAY_LIST_ADD_BAR_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        spaces.forEach { sp ->
+            val box = sp.boundsInRoot
+            val bar = bars.firstOrNull { it.boundsInRoot.center.x in box.left..box.right }
+                ?: fail("$name-two: no add bar under an empty day's space")
+            val gap = (bar.boundsInRoot.top - box.bottom) / compose.density.density
+            assertTrue(gap in -1f..40f, "$name-two: a ${"%.0f".format(gap)} dp band between an empty day's space and its add bar")
+            assertTrue(box.height / compose.density.density > 200f, "$name-two: the empty day's space didn't fill its column")
+        }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-two"))
 
         // Each column adds to its own day: Enter in Sunday's bar lands on Sunday.

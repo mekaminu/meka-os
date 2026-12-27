@@ -59,6 +59,18 @@ object DayListFoot {
     fun barFollowsList(place: DayListPlace): Boolean = place != DayListPlace.SPREAD
 
     /**
+     * Found and fixing week 10, A4 (g08 14): in the open Fold's spread (and the Mac's), where every column's add bar stays
+     * docked at the foot, an empty day read "Nothing planned yet." over a ~600 px blank band down to its add bar. There an
+     * empty day's line sits in a quiet outlined space that fills the column down to the add bar, the place a task can be
+     * added or dragged to, so a free day reads as free, not broken. Elsewhere the add bar follows the line and no band is left.
+     * The day's timed events (nothing names them in an empty day) sit above that space with its all-day ones.
+     */
+    fun emptyFillsColumn(place: DayListPlace): Boolean = place == DayListPlace.SPREAD
+
+    /** The empty space's least height, for a column with little room left under its heading. */
+    const val EMPTY_SPACE_MIN_DP = 96
+
+    /**
      * The gap between the list's last line (the hint) and an add bar that follows it: the bar's own 8 dp top padding and
      * 8 dp of the list's foot (it was 24 dp of list padding over a band of ~200 px).
      */

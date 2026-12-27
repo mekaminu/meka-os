@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -285,6 +286,15 @@ fun DayListPane(
                     os.meka.core.domain.DayListFoot.foot(spans, pad + info.viewportEndOffset, cuePx)
                 }
             }
+            // Week 10 A4 (g08 14): the room an empty day's space fills in the spread, from its top down to the list's
+            // foot (over the docked add bar), so the column carries no blank band; 0 until the list is laid out.
+            val emptyRoomPx by remember {
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val item = info.visibleItemsInfo.firstOrNull { it.key == "empty" } ?: return@derivedStateOf 0
+                    (info.viewportEndOffset - info.afterContentPadding - item.offset).coerceAtLeast(0)
+                }
+            }
             // Week 9 A5 (g07 7): a held task keeps the ending at rest (dragging one across to Thursday sliced Wednesday's
             // 22:00 row); only the held row itself, carried below that ending within its day, opens the list.
             val footNow = dragId?.let { id ->
@@ -347,7 +357,18 @@ fun DayListPane(
                     }
                 }
                 if (os.meka.core.domain.DayListHints.showsCounts(v)) item(key = "bar") { DayProgressBar(v.progress, listOfNotNull(v.doneLine, v.endsLine).joinToString(" · "), Modifier.appear(rememberAppearance(1))) }
-                if (v.isEmpty) {
+                // Week 10 A4 (g08 14): in the spread an empty day's line sits in a quiet outlined space down to its docked
+                // add bar (it read "Nothing planned yet." over a ~600 px blank band); its timed events go above it.
+                val emptyFills = v.isEmpty && os.meka.core.domain.DayListFoot.emptyFillsColumn(place)
+                if (emptyFills && calendarAtFoot) v.calendarFoot?.let { cal ->
+                    item(key = "calendar-foot") {
+                        Text(cal, style = MekaType.micro, color = Meka.colors.textSecondary,
+                            modifier = Modifier.padding(top = MekaSpace.xxs).testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(1)))
+                    }
+                }
+                if (v.isEmpty && emptyFills) {
+                    item(key = "empty") { DayEmptySpace(emptyRoomPx, Modifier.animateItem().appear(rememberAppearance(2))) }
+                } else if (v.isEmpty) {
                     item(key = "empty") {
                         Text(DayListRules.EMPTY, style = MekaType.itemMeta, color = Meka.colors.textTertiary,
                             modifier = Modifier.padding(vertical = MekaSpace.m).animateItem().appear(rememberAppearance(2)))
@@ -389,7 +410,7 @@ fun DayListPane(
                             .graphicsLayer { translationY = if (held) 0f else slide.value },
                         grip = grip, onMeasured = { if (it > 0f) rowPx = it + gapPx })
                 }
-                if (calendarAtFoot) v.calendarFoot?.let { cal ->
+                if (calendarAtFoot && !emptyFills) v.calendarFoot?.let { cal ->
                     item(key = "calendar-foot") {
                         Text(cal, style = MekaType.micro, color = Meka.colors.textSecondary,
                             modifier = Modifier.padding(top = MekaSpace.xs).testTag(DAY_LIST_CALENDAR_TAG).animateItem().appear(rememberAppearance(2)))
@@ -728,6 +749,40 @@ private fun DayListRowView(
 }
 
 /** A row's title in the Day list (screen tests), and the fade at the list's foot while rows run on below it. */
+/**
+ * Week 10 A4 (g08 14): an empty day in the spread: "Nothing planned yet." in a quiet outlined space that reaches down to
+ * the column's docked add bar ([roomPx], at least [os.meka.core.domain.DayListFoot.EMPTY_SPACE_MIN_DP]), the place a
+ * task is added or dragged to, never the line over a bare ~600 px band.
+ */
+@Composable
+internal fun DayEmptySpace(roomPx: Int, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val least = os.meka.core.domain.DayListFoot.EMPTY_SPACE_MIN_DP.dp
+    val height = with(density) { roomPx.toDp() }.coerceAtLeast(least)
+    val edge = Meka.colors.textTertiary.copy(alpha = 0.5f)
+    Box(
+        modifier.fillMaxWidth().padding(top = MekaSpace.xs).height(height - MekaSpace.xs)
+            .drawBehind {
+                val r = MekaRadius.m.toPx()
+                val inset = 0.5.dp.toPx()
+                drawRoundRect(
+                    edge, topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r - inset, r - inset),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                    ),
+                )
+            }
+            .testTag(DAY_LIST_EMPTY_SPACE_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(DayListRules.EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(MekaSpace.m))
+    }
+}
+
+const val DAY_LIST_EMPTY_SPACE_TAG = "day-list-empty-space"
 const val DAY_LIST_TITLE_TAG = "day-list-title"
 const val DAY_LIST_FADE_TAG = "day-list-fade"
 

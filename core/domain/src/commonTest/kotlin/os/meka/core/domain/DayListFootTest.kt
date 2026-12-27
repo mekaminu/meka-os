@@ -73,4 +73,14 @@ class DayListFootTest {
         assertFalse(DayListFoot.barFollowsList(DayListPlace.SPREAD))
         assertEquals(1700, DayListFoot.listHeight(contentPx = 300, roomPx = 1700, follows = false))
     }
+
+    // Week 10 A4 (g08 14): in the spread an empty day's line fills its column down to the docked add bar.
+    @Test fun anEmptyDayFillsItsColumnOnlyWhereTheBarStaysDocked() {
+        assertTrue(DayListFoot.emptyFillsColumn(DayListPlace.SPREAD))
+        assertFalse(DayListFoot.emptyFillsColumn(DayListPlace.ALONE))
+        assertFalse(DayListFoot.emptyFillsColumn(DayListPlace.FOLDED_BOARD))
+        // Every place where it fills is one where the bar doesn't follow the list.
+        DayListPlace.entries.filter { DayListFoot.emptyFillsColumn(it) }.forEach { assertFalse(DayListFoot.barFollowsList(it)) }
+        assertTrue(DayListFoot.EMPTY_SPACE_MIN_DP in 48..160)
+    }
 }

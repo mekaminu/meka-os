@@ -264,6 +264,23 @@ private struct SpreadColumn: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("day-list-calendar")
                 }
+                // Week 10 A4 (g08 14): an empty day's line sits in a quiet outlined space reaching down to its add field
+                // (it read "Nothing planned yet." over a tall blank band); its timed events go above it.
+                if v.isEmpty && DayListFoot.shared.emptyFillsColumn(place: .spread) {
+                    if let cal = v.calendarFoot {
+                        Text(cal).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("day-list-calendar-foot")
+                    }
+                    Text(DayListRules.shared.EMPTY).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(MekaSpace.m)
+                        .frame(maxWidth: .infinity, minHeight: CGFloat(DayListFoot.shared.EMPTY_SPACE_MIN_DP), maxHeight: .infinity)
+                        .overlay(RoundedRectangle(cornerRadius: MekaRadius.m)
+                            .strokeBorder(palette.textTertiary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [6, 4])))
+                        .padding(.top, MekaSpace.xs)
+                        .accessibilityIdentifier("day-list-empty-space")
+                } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         if v.isEmpty {
@@ -306,6 +323,7 @@ private struct SpreadColumn: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: 200, maxHeight: .infinity)
+                }
                 if model.dayListSaidDay == day, let said = model.dayListSaid {
                     Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .lineLimit(2)
