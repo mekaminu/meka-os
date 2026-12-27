@@ -97,7 +97,18 @@ class BalanceTest {
         // gold bar, then "Your work hours · 40 h 30" again, beside "0 of 3 targets met so far".
         val empty = BalanceRules.view(mon, at(mon + 5, 14), cal, work, emptyList(), emptyList(), emptyMap(), childOf)
         val w = row(empty, BalanceArea.WORK)
-        assertEquals("40 h 30 of your 40 h 30", w.line)
+        // Walk-through 2026-12-27 A3 (g07 1): with nothing worked outside them, Work is his set hours and says so once,
+        // never "40 h 30 of your 40 h 30 · Within your hours so far" as if a full week had been worked.
+        assertEquals("40 h 30 · your set hours", w.line)
+        assertNull(w.status)
+        assertTrue(w.spoken.startsWith("Work: 40 hours 30, your set hours"), w.spoken)
+        // Mid-week, the hours so far.
+        val wed = row(BalanceRules.view(mon, at(mon + 2, 12), cal, work, emptyList(), emptyList(), emptyMap(), childOf), BalanceArea.WORK)
+        assertEquals("${BalanceRules.hours(wed.minutes)} · your set hours so far", wed.line)
+        assertNull(wed.status)
+        // A target he set keeps "of": it's his number, not his hours.
+        val set = row(BalanceRules.view(mon, at(mon + 7, 9), cal, work, emptyList(), emptyList(), mapOf(BalanceArea.WORK to 45 * 60), childOf), BalanceArea.WORK)
+        assertEquals("40 h 30 of 45 h", set.line)
         assertEquals(100, w.pct)
         assertTrue(w.items.isEmpty(), "the hours are the line already: ${w.items}")
         assertEquals(BalanceTone.QUIET, w.tone)

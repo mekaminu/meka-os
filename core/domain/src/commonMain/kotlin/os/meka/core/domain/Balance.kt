@@ -209,6 +209,9 @@ object BalanceRules {
      */
     const val INSIDE_HOURS = "Inside your hours"
 
+    /** Walk-through 2026-12-27 A3 (g07 1): Work counted from his hours alone ("40 h 30 · your set hours"). */
+    const val SET_HOURS = "your set hours"
+
     const val ENTITY_ID = "balance_targets"
     const val TITLE = "Balance"
     const val HABIT_HEALTH_MIN = 45
@@ -571,7 +574,12 @@ object BalanceRules {
             val target = set ?: a.defaultMin ?: ownHours
             val n = minutes.getValue(a)
             val pct = if (target <= 0) (if (n > 0) 100 else 0) else (n * 100 / target).coerceIn(0, 100)
+            // Walk-through 2026-12-27 A3 (g07 1): an empty week read "40 h 30 of your 40 h 30 · Within your hours so far"
+            // beside 0 tasks, as if a full week had been worked. With nothing worked outside them, Work is only his set
+            // hours, and the line says so once: "40 h 30 · your set hours" ("… so far" mid-week), with no status under it.
+            val hoursOnly = a == BalanceArea.WORK && set == null && target > 0 && n <= target && items.none { it.area == a }
             val (status, lit) = when {
+                hoursOnly -> null to false
                 a == BalanceArea.WORK && target > 0 && n > target -> "${hours(n - target)} over" to false
                 a == BalanceArea.WORK -> (if (target == 0) null else if (isCurrent) "Within your hours so far" else "Within your hours") to false
                 n >= target -> "Met" to true
@@ -579,6 +587,7 @@ object BalanceRules {
                 else -> "${hours(target - n)} short" to false
             }
             val line = when {
+                hoursOnly -> "${hours(n)} · $SET_HOURS" + if (isCurrent && n < target) " so far" else ""
                 a == BalanceArea.WORK && set == null -> if (target == 0) "${hours(n)} · no work hours that week" else "${hours(n)} of your ${hours(target)}"
                 else -> "${hours(n)} of ${hours(target)}"
             }
@@ -592,7 +601,8 @@ object BalanceRules {
                 a, a.label, n, target, pct, line, status, lit,
                 mine.take(MAX_ITEMS).map(::itemLine), (mine.size - MAX_ITEMS).coerceAtLeast(0),
                 choices, set == null,
-                "${a.label}: ${spokenHours(n)} of ${spokenHours(target)}" + (status?.let { ", ${it.lowercase()}" } ?: "") +
+                (if (hoursOnly) "${a.label}: ${spokenHours(n)}, $SET_HOURS" else "${a.label}: ${spokenHours(n)} of ${spokenHours(target)}") +
+                    (status?.let { ", ${it.lowercase()}" } ?: "") +
                     (trendLine?.let { ". $it" } ?: ""),
                 weeks, targetPct, trendLine,
             )

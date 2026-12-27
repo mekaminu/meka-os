@@ -34,7 +34,7 @@ class BalanceFacadeTest {
         assertTrue(v.isCurrent)
         // Mon–Wed 8 h 30, Thursday's short day 6 h 30, Friday so far 7 h 05.
         val work = v.rows.first { it.area == BalanceArea.WORK }
-        assertEquals("39 h 05 of your 40 h 30", work.line)
+        assertEquals("39 h 05 · your set hours so far", work.line)
         assertEquals("0 of 3 targets met so far", v.line)
         // Slice 2: four weeks of trend, this one so far; the three before were his hours each.
         assertEquals(4, work.trend.size)
@@ -60,7 +60,7 @@ class BalanceFacadeTest {
         // Last week in the review: the balance follows it.
         mac.showReviewWeek(-1)
         assertEquals(mac.reviewView.value.weekStart, mac.balanceView.value.weekStart)
-        assertEquals("40 h 30 of your 40 h 30", mac.balanceView.value.rows.first { it.area == BalanceArea.WORK }.line)
+        assertEquals("40 h 30 · your set hours", mac.balanceView.value.rows.first { it.area == BalanceArea.WORK }.line)
     }
 
     @Test
