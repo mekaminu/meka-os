@@ -172,7 +172,8 @@ class MoneyBillsTidyScreensTest {
             else if (b.amount != a.amount || b.owes != a.owes) fail("${b.name} is ${b.amount} on Bills but ${a.amount} on Accounts")
         }
         scrollTo("money-cards-card")
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-bills-tidy"))
+        // Week 10 A1: with the same cards typed, this state is cover-dark-bills' byte for byte (MoneyScreensTest), so it
+        // is checked here but shot there only.
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-tidy")
         ScreenShots.assertBillsGold(compose, "cover-dark-bills-tidy", inInk = 2)
         // Week 10 A1 (g04 5): the due days typed off the statements show, as on Accounts; no row asks for one.
