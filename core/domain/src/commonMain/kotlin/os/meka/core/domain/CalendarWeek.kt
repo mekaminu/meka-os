@@ -143,6 +143,8 @@ data class WeekTaskBlock(
     /** Whether its time still shows under a title laid out on [titleLineCount] lines (a two-line block). */
     fun timeFitsUnder(titleLineCount: Int, hourDp: Float): Boolean = CalendarWeekRules.timeFitsUnder(titleLineCount, heightDp(hourDp))
 
+    fun timeBeside(hourDp: Float, widthDp: Float): Boolean = CalendarWeekRules.timeBeside(heightDp(hourDp), widthDp)
+
     fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp, firstHour, endHour)
 
     fun heightDp(hourDp: Float): Float =
