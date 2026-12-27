@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import os.meka.android.capture.CaptureListener
 import os.meka.android.capture.ListeningLine
 import os.meka.android.capture.VoiceNoteRecorder
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.LightInk
 import os.meka.android.designsystem.Meka
@@ -199,7 +200,7 @@ private fun DraftPart(d: RoutineDraft, listening: Boolean, onLabel: (Int) -> Uni
     }
     d.steps.forEachIndexed { i, st -> key(i, st.title) { DraftStepRow(st, Modifier.appear(rememberAppearance(i + 3))) { onLabel(i) } } }
     if (d.steps.isNotEmpty()) {
-        Text(RoutineSentence.noteShown, style = MekaType.caption, color = Meka.colors.textTertiary)
+        DotListText(RoutineSentence.NOTE, style = MekaType.caption, color = Meka.colors.textTertiary, glue = RoutineSentence::noteGlue)
     }
     d.leftOut?.let {
         Text(LoneWordGlue.kept(it), style = MekaType.caption, color = warningInk(),

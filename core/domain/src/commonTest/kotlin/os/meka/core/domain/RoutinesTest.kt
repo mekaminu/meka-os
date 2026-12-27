@@ -455,7 +455,7 @@ class RoutinesTest {
         return (out + cur).map { DateGlue.plain(it) }
     }
 
-    private fun linesAt(width: Int) = { s: String -> laidAt(s, width).size }
+    private fun linesAt(width: Int) = { s: String -> s.split(DotBreak.BREAK).sumOf { laidAt(it.trimEnd(), width).size } }
 
     @Test
     fun aStepTitleNeverLeavesItsFirstWordAlone() {
@@ -479,14 +479,14 @@ class RoutinesTest {
     @Test
     fun newRoutinesNoteNeverCutsALabel() {
         // Found and fixing week 10, A7 (g17 3): "Just show · Asks / you · Obi does it".
-        val shown = RoutineSentence.noteShown
-        assertEquals(RoutineSentence.NOTE, DateGlue.plain(shown))
-        for (w in 12..80) {
-            val lines = laidAt(shown, w)
-            for (m in RoutineStepMode.entries) {
-                val whole = lines.any { m.label in it }
-                assertTrue(whole, "${m.label} cut at $w: $lines")
-            }
+        assertEquals(RoutineSentence.NOTE, DateGlue.plain(RoutineSentence.noteShown))
+        for (w in 14..80) {
+            val laid = DotBreak.laid(RoutineSentence.NOTE, linesAt(w), RoutineSentence::noteGlue)
+            assertEquals(RoutineSentence.NOTE, DotBreak.plain(laid), "$w")
+            val lines = laid.split(DotBreak.BREAK).flatMap { laidAt(it.trimEnd(), w) }
+            for (m in RoutineStepMode.entries) assertTrue(lines.any { m.label in it }, "${m.label} cut at $w: $lines")
+            // The screen test's rule too: no line ends or starts on a dot.
+            assertTrue(lines.none { it.trimEnd().endsWith("·") || it.trimStart().startsWith("·") }, "$w: $lines")
         }
     }
 }

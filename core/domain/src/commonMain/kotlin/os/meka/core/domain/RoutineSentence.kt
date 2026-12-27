@@ -63,11 +63,15 @@ object RoutineSentence {
 
     /**
      * Found and fixing week 10, A7 (g17 3): New routine's line read "Just show · Asks / you · Obi does it", a label cut in
-     * two. [NOTE] as drawn: each step label held whole with no-break spaces, then the usual lone-word hold, so a wrap
-     * falls between labels or before them, never inside one. [LifeTileRules.GLUE] reads back as plain spaces.
+     * two. Each step label held whole with no-break spaces, then the usual lone-word hold, so a wrap falls between
+     * labels, never inside one. The glue [NOTE] is laid with at its dots ([DotBreak.laid]), so a wrap there drops the dot
+     * too ("… Just show / Asks you · Obi does it."). [LifeTileRules.GLUE] reads back as plain spaces.
      */
-    val noteShown: String
-        get() = LoneWordGlue.kept(RoutineStepMode.entries.fold(NOTE) { s, m -> s.replace(m.label, m.label.replace(" ", LifeTileRules.GLUE)) })
+    fun noteGlue(line: String): String =
+        LoneWordGlue.measured(RoutineStepMode.entries.fold(line) { s, m -> s.replace(m.label, m.label.replace(" ", LifeTileRules.GLUE)) })
+
+    /** [NOTE] with its labels held, before its width is known. */
+    val noteShown: String get() = noteGlue(NOTE)
     const val SAVE = "Save routine"
     const val MIC_SPOKEN = "Say the routine"
     const val MIC_DONE = "Done speaking"

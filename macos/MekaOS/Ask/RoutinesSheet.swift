@@ -175,8 +175,8 @@ struct RoutinesSheet: View {
                                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                         }
                         if !d.steps.isEmpty {
-                            Text(RoutineSentence.shared.noteShown).font(MekaType.caption)
-                                .foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
+                            DotListText(text: RoutineSentence.shared.NOTE, style: .caption, glue: { RoutineSentence.shared.noteGlue(line: $0) })
+                                .foregroundStyle(palette.textTertiary)
                         }
                         if let left = d.leftOut {
                             Text(LoneWordGlue.shared.kept(line: left)).font(MekaType.caption).foregroundStyle(warning)
