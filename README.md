@@ -342,7 +342,6 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/money/cover-dark-ask-obi-mic.png](docs/screens/fold/money/cover-dark-ask-obi-mic.png)
 - [fold/money/cover-dark-ask-obi.png](docs/screens/fold/money/cover-dark-ask-obi.png)
 - [fold/money/cover-dark-bills-layout.png](docs/screens/fold/money/cover-dark-bills-layout.png)
-- [fold/money/cover-dark-bills-tidy.png](docs/screens/fold/money/cover-dark-bills-tidy.png)
 - [fold/money/cover-dark-bills.png](docs/screens/fold/money/cover-dark-bills.png)
 - [fold/money/cover-dark-card-sheet-due.png](docs/screens/fold/money/cover-dark-card-sheet-due.png)
 - [fold/money/cover-dark-card-sheet.png](docs/screens/fold/money/cover-dark-card-sheet.png)
