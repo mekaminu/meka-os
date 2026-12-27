@@ -293,14 +293,14 @@ class DayListSpreadScreensTest {
         // foot's line off); a narrow column names its all-day events at its top, above the first task.
         val allDay = compose.onAllNodes(hasText("All day: Book fair week"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
             ?: fail("$name: Wednesday's column leaves out Book fair week")
-        val wedCol = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
-        fun inWedCol(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
+        val allDayCol = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
+        fun inAllDayCol(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
             var p = n.parent
-            while (p != null) { if (p.id == wedCol.id) return true; p = p.parent }
+            while (p != null) { if (p.id == allDayCol.id) return true; p = p.parent }
             return false
         }
-        assertTrue(inWedCol(allDay), "$name: \"All day: Book fair week\" isn't in Wednesday's column")
-        val firstTask = compose.onAllNodesWithTag(DAY_LIST_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes().filter(::inWedCol).minOf { it.positionInRoot.y }
+        assertTrue(inAllDayCol(allDay), "$name: \"All day: Book fair week\" isn't in Wednesday's column")
+        val firstTask = compose.onAllNodesWithTag(DAY_LIST_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes().filter(::inAllDayCol).minOf { it.positionInRoot.y }
         assertTrue(allDay.positionInRoot.y < firstTask, "$name: \"All day: Book fair week\" isn't over the first task")
         val restCue = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first().let { col ->
             compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { n ->
