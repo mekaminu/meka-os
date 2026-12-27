@@ -1079,6 +1079,16 @@ final class CoreModel {
         withAnimation(MekaMotion.replan(reduced: reduced)) { destination = d }
     }
 
+    /// Found and fixing, week 10, A3 (g18 4, g20 1): Recovery key's and Family's "Connect this device" while this Mac isn't
+    /// connected: Today, then its Connect sheet once the page's own sheet has gone (two sheets can't show at once).
+    func connectThisDevice(reduced: Bool) {
+        go(to: .today, reduced: reduced)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            self.showConnect = true
+        }
+    }
+
     // MARK: How it feels (taps feel instant, part 4)
 
     /// When a sidebar row (or ⌘1–⌘8) asked for a screen, until that screen appears.

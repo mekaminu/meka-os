@@ -217,7 +217,11 @@ object RecoveryKeyRules {
         // Walk-through week 8 A6 (g10 2): not connected says one reason, in the row, and Make can't be pressed; with
         // no answer from the server Make waits too (a key can't be saved until it answers), and the problem says why.
         if (status == null && problem == NOT_CONNECTED) {
-            return RecoveryKeyView(NOT_CONNECTED_LINE, v.action, v.lit, null, problem, canMake = false, pageProblem = null)
+            // Week 10 A3 (g20 1): not a dead end: the card's one button connects this device (DeviceJoinRules.CONNECT_DEVICE).
+            return RecoveryKeyView(
+                NOT_CONNECTED_LINE, DeviceJoinRules.CONNECT_DEVICE, lit = true, warning = null, problem = problem, canMake = false, pageProblem = null,
+                connectFirst = true,
+            )
         }
         return RecoveryKeyView(
             v.line, v.action, v.lit, replaceWarning(status), problem,
@@ -281,4 +285,9 @@ data class RecoveryKeyView(
     val pageProblem: String? = problem,
     /** The key connected a device and no longer works (its line is amber: [RecoveryKeyPageRules.lineWarns]). */
     val used: Boolean = false,
+    /**
+     * This device isn't connected: the card's button is [action] "Connect this device", which takes him to where it
+     * connects instead of making a key (week 10 A3, g20 1).
+     */
+    val connectFirst: Boolean = false,
 )

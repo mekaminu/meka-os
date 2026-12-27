@@ -131,11 +131,29 @@ class FamilyPageTest {
         // Found and fixing, week 9, A11 (g16 3): the problem is the Shared with card's own last line, not loose on the page.
         val off = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.NOT_CONNECTED, partner = "Jordan")
         val card = FamilyPageRules.page(off, lead).cards.single { it.key == FamilyPageRules.LINKS_KEY }
-        assertEquals(FamilyRules.NOT_CONNECTED, card.foot)
+        assertEquals(FamilyPageRules.NOT_CONNECTED_FOOT, card.foot)
         assertEquals(FamilyPageRules.NOT_SHARED, card.empty)
         // Read fine: no foot on any card.
         val fine = FamilyRules.view(emptyList(), now, cal, partner = "Jordan")
         assertTrue(FamilyPageRules.page(fine, lead).cards.all { it.foot == null })
         assertNull(FamilyPageRules.problemLine(null))
+    }
+
+    @Test
+    fun notConnectedHasNoAddButOneWayToConnect() {
+        // Found and fixing, week 10, A3 (g18 4): no + Add beside "not connected"; one "Connect this device" instead.
+        val off = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.NOT_CONNECTED, partner = "Jordan")
+        assertFalse(FamilyPageRules.showsAdd(off))
+        assertEquals(DeviceJoinRules.CONNECT_DEVICE, FamilyPageRules.connectAction(off))
+        assertFalse(FamilyPageRules.problemLine(off)!!.contains("Connect this device"))
+        // Offline (connected, the server not answering): + Add stays, outlined, and no Connect button.
+        val offline = FamilyRules.view(emptyList(), now, cal, problem = FamilyRules.OFFLINE, partner = "Jordan")
+        assertTrue(FamilyPageRules.showsAdd(offline))
+        assertNull(FamilyPageRules.connectAction(offline))
+        assertEquals(FamilyRules.OFFLINE, FamilyPageRules.problemLine(offline))
+        val fine = FamilyRules.view(emptyList(), now, cal, partner = "Jordan")
+        assertTrue(FamilyPageRules.showsAdd(fine))
+        assertNull(FamilyPageRules.connectAction(fine))
+        assertTrue(FamilyPageRules.showsAdd(null))
     }
 }

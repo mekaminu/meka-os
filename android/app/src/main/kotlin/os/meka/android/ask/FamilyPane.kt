@@ -76,7 +76,11 @@ import os.meka.core.facade.MekaCore
  * "Turned off". Reduced motion: cross-fades.
  */
 @Composable
-fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
+fun FamilyPane(
+    core: MekaCore, onClose: () -> Unit,
+    /** Not connected: the one button under Shared with takes him to Today's connect card (week 10 A3, g18 4). */
+    onConnect: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
@@ -116,7 +120,8 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
                 // Gold only while its sheet can make a link (walk-through 2026-12-06 A11); outlined, it still says why.
                 quietAdd = FamilyPageRules.quietAdd(v),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
-                onAdd = { haptics.tick(); addOpen = true },
+                // Week 10 A3 (g18 4): no + Add at all until this device is connected (FamilyPageRules.showsAdd).
+                onAdd = if (FamilyPageRules.showsAdd(v)) ({ haptics.tick(); addOpen = true }) else null,
             )
             // Why the server couldn't be read is the Shared with card's own last line (week 9 A11, `FamilyPageRules.problemLine`).
             AnimatedVisibility(
@@ -148,6 +153,9 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
                         onMore = { haptics.tick(); allOpen = true },
                         onRow = { r -> openRow(r.key) },
                     )
+                    if (c.key == FamilyPageRules.LINKS_KEY) FamilyPageRules.connectAction(v)?.let { label ->
+                        PillButton(label, enabled = true, modifier = Modifier.testTag(FAMILY_CONNECT_TAG)) { haptics.light(); onClose(); onConnect() }
+                    }
                     if (c.key == FamilyPageRules.SCHOOL_KEY) FamilyPageRules.schoolNote(lead)?.let {
                         Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary)
                     }
@@ -237,6 +245,8 @@ fun FamilyPane(core: MekaCore, onClose: () -> Unit) {
 /** Family's cards (Shared with, School emails), by key, for the screen tests. */
 fun familyCardTag(key: String): String = "family-card:$key"
 const val FAMILY_ROW_SHEET_TAG = "family-row-sheet"
+/** Not connected: Shared with's "Connect this device" (week 10 A3), for the screen tests. */
+const val FAMILY_CONNECT_TAG = "family-connect"
 const val FAMILY_ALL_SHEET_TAG = "family-all-sheet"
 const val FAMILY_TURN_OFF_TAG = "family-turn-off"
 

@@ -97,7 +97,11 @@ import os.meka.core.facade.MekaCore
  * are one card, and one thing at a time is gold: Make, "I've written them down", then Save.
  */
 @Composable
-fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
+fun RecoveryKeyPane(
+    core: MekaCore, onClose: () -> Unit,
+    /** Not connected: "Connect this device" takes him to Today's connect card (week 10 A3, g20 1). */
+    onConnect: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -146,6 +150,7 @@ fun RecoveryKeyPane(core: MekaCore, onClose: () -> Unit) {
             val d = draft
             when {
                 s == 0 || d == null -> StatusSection(view, saved, busy) {
+                    if (view?.connectFirst == true) { haptics.light(); close(); onConnect(); return@StatusSection }
                     haptics.light(); saved = false; confirming = false
                     answers.indices.forEach { answers[it] = "" }
                     draft = core.makeRecoveryKey()
@@ -205,7 +210,7 @@ private fun StatusSection(view: RecoveryKeyView?, saved: Boolean, busy: Boolean,
         ProblemLine(view.pageProblem)
         // Greyed while Make can't work (not connected, or the server hasn't answered); the replace warning shows with
         // the new words, where it matters, not on the page (walk-through week 8 A6, g10 2–3).
-        Pill(view.action, enabled = !busy && view.canMake, gold = RecoveryKeyPageRules.makeIsGold(view, saved), fill = Meka.colors.surface, onClick = onMake)
+        Pill(view.action, enabled = RecoveryKeyPageRules.buttonEnabled(view, busy), gold = RecoveryKeyPageRules.makeIsGold(view, saved), fill = Meka.colors.surface, onClick = onMake)
     }
 }
 

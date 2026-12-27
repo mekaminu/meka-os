@@ -3217,6 +3217,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(FamilyPageRules.shared.PROBLEM_IN_CARD)
         XCTAssertNil(page.cardAt(index: 0).foot)
         XCTAssertNil(FamilyPageRules.shared.problemLine(v: nil))
+        // Week 10 A3 (g18 4): + Add shows unless this device isn't connected; then "Connect this device" instead.
+        XCTAssertTrue(FamilyPageRules.shared.showsAdd(v: nil))
+        XCTAssertNil(FamilyPageRules.shared.connectAction(v: nil))
         XCTAssertEqual(FamilyPageRules.shared.leadOf(rowKey: FamilyPageRules.shared.leadKey(key: "leadEarly")), "leadEarly")
         // Found and fixing, week 9, A14 (g16 14): a switch that opens its choices ends with the chevron, on the Mac too.
         XCTAssertEqual(page.cardAt(index: 1).rowAt(index: 0).whenText, "On ›")
@@ -4914,6 +4917,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(offline.line, RecoveryKeyRules.shared.NOT_CONNECTED_LINE)
         XCTAssertNil(offline.pageProblem)
         XCTAssertFalse(offline.canMake)
+        // Week 10 A3 (g20 1): not a dead end, the button is "Connect this device" and can be pressed.
+        XCTAssertEqual(offline.action, DeviceJoinRules.shared.CONNECT_DEVICE)
+        XCTAssertTrue(offline.connectFirst)
+        XCTAssertTrue(RecoveryKeyPageRules.shared.buttonEnabled(view: offline, busy: false))
         let rules = RecoveryKeyRules.shared
         XCTAssertEqual(rules.typedLine(text: ""), "Type the 24 words")
         XCTAssertFalse(rules.readable(text: "abandon ability"))

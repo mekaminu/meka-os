@@ -40,8 +40,9 @@ struct FamilySheet: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
             } else {
                 // Gold only while its sheet can make a link (walk-through 2026-12-06 A11); outlined, it still says why.
+                // Week 10 A3 (g18 4): no + Add at all until this Mac is connected (`showsAdd`).
                 LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen,
-                               quietAdd: rules.quietAdd(v: model.family)) {
+                               quietAdd: rules.quietAdd(v: model.family), showsAdd: rules.showsAdd(v: model.family)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle() }
                 }
                 .staggeredAppear(0)
@@ -65,6 +66,14 @@ struct FamilySheet: View {
                                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = key }
                                 })
                                 .staggeredAppear(2 + i)
+                                if card.key == rules.LINKS_KEY, let connect = rules.connectAction(v: model.family) {
+                                    Button(connect) {
+                                        MekaHaptics.light(); dismiss(); model.connectThisDevice(reduced: reduceMotion)
+                                    }
+                                    .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                                    .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
+                                    .background(palette.surfaceRaised, in: Capsule())
+                                }
                                 if card.key == rules.SCHOOL_KEY, let note = rules.schoolNote(lead: model.schoolLead) {
                                     Text(LoneWordGlue.shared.kept(line: note)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                                         .fixedSize(horizontal: false, vertical: true)

@@ -144,6 +144,12 @@ class RecoveryKeyTest {
         assertEquals(RecoveryKeyRules.NOT_CONNECTED_LINE, unconnected.line)
         assertNull(unconnected.pageProblem)
         assertFalse(unconnected.canMake)
+        // Week 10 A3 (g20 1): not a dead end: the button is "Connect this device", and it can be pressed.
+        assertEquals(DeviceJoinRules.CONNECT_DEVICE, unconnected.action)
+        assertTrue(unconnected.connectFirst)
+        assertTrue(RecoveryKeyPageRules.buttonEnabled(unconnected, busy = false))
+        assertFalse(RecoveryKeyPageRules.buttonEnabled(offline, busy = false))
+        assertFalse(offline.connectFirst)
         assertTrue(made.canMake)
         // A problem while making (words that don't match) still shows under the page.
         val mismatch = RecoveryKeyRules.pane(RecoveryKeyRules.Status(RecoveryKeyRules.Status.NONE), 0, cal, RecoveryKeyRules.NOT_MATCHING)

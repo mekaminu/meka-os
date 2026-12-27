@@ -52,6 +52,13 @@ object DeviceJoinRules {
     const val REFUSE = "Not this one"
     const val LATER = "Later"
 
+    /**
+     * Found and fixing, week 10, A3 (g18 4, g20 1): a page that can't work until this device is connected (Recovery key,
+     * Family) offers this one button, which takes him to where it connects (Today's connect card on the Fold, the
+     * Connect sheet on the Mac), never a dead end or a live + Add beside "Connect this device to your server first."
+     */
+    const val CONNECT_DEVICE = "Connect this device"
+
     /** The undo bar's lines after an answer (nothing to undo: an allowed device is revoked from Settings instead). */
     const val ALLOWED_BAR = "Allowed · the new device connects now"
     const val REFUSED_BAR = "Not allowed · it can't join with that ask"

@@ -47,7 +47,10 @@ object RecoveryKeyPageRules {
     fun fieldCardLines(labels: List<String>, problem: String?): List<String> = labels + listOfNotNull(problem)
 
     /** Make is gold while there's no key that works and it can be pressed; never over "Saved". */
-    fun makeIsGold(view: RecoveryKeyView, saved: Boolean): Boolean = view.lit && view.canMake && !saved
+    fun makeIsGold(view: RecoveryKeyView, saved: Boolean): Boolean = view.lit && (view.canMake || view.connectFirst) && !saved
+
+    /** The card's button can be pressed: Make while a key can be saved, or Connect this device while it isn't connected. */
+    fun buttonEnabled(view: RecoveryKeyView, busy: Boolean): Boolean = !busy && (view.canMake || view.connectFirst)
 
     /** The line under the title is amber only for a key that was used up. */
     fun lineWarns(view: RecoveryKeyView, saved: Boolean): Boolean = view.used && !saved

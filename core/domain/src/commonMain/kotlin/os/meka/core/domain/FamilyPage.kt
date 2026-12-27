@@ -99,7 +99,26 @@ object FamilyPageRules {
     }
 
     /** The Shared with card's last line: why the server couldn't be read, or null while it was ([PROBLEM_IN_CARD]). */
-    fun problemLine(v: FamilyView?): String? = v?.problem?.takeIf { PROBLEM_IN_CARD }
+    fun problemLine(v: FamilyView?): String? = when {
+        notConnected(v) -> NOT_CONNECTED_FOOT
+        else -> v?.problem?.takeIf { PROBLEM_IN_CARD }
+    }
+
+    /**
+     * Found and fixing, week 10, A3 (g18 4): not connected, + Add stayed on the page beside "Connect this device to your
+     * server first." Now the page has no + Add until this device is connected ([showsAdd]); the Shared with card says
+     * why in its last line ([NOT_CONNECTED_FOOT]) and the one button under it is "Connect this device" ([connectAction]).
+     */
+    const val NOT_CONNECTED_FOOT = "This device isn't connected to your server yet, so nothing can be shared"
+
+    /** True while this device isn't connected to the server (the view's problem says so). */
+    fun notConnected(v: FamilyView?): Boolean = v?.problem == FamilyRules.NOT_CONNECTED
+
+    /** Whether the page shows + Add: not while this device isn't connected (nothing on it could work). */
+    fun showsAdd(v: FamilyView?): Boolean = !notConnected(v)
+
+    /** The one button under Shared with while not connected ("Connect this device"); null otherwise. */
+    fun connectAction(v: FamilyView?): String? = if (notConnected(v)) DeviceJoinRules.CONNECT_DEVICE else null
 
     /** The line under School emails while school events are off altogether (it says why every switch is dimmed); else null. */
     fun schoolNote(lead: SchoolLeadView?): String? = lead?.line?.takeIf { it == SchoolLeadRules.OFF_LINE }

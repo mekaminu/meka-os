@@ -17,7 +17,8 @@ class RecoveryKeyPageTest {
         assertTrue(page.makeIsGold(pane(RecoveryKeyRules.Status.USED), saved = false))
         assertFalse(page.makeIsGold(pane(RecoveryKeyRules.Status.READY), saved = false))
         assertFalse(page.makeIsGold(pane(null, RecoveryKeyRules.OFFLINE), saved = false))
-        assertFalse(page.makeIsGold(pane(null, RecoveryKeyRules.NOT_CONNECTED), saved = false))
+        // Not connected, the one button is "Connect this device", gold (week 10 A3).
+        assertTrue(page.makeIsGold(pane(null, RecoveryKeyRules.NOT_CONNECTED), saved = false))
         assertFalse(page.makeIsGold(pane(RecoveryKeyRules.Status.NONE), saved = true))
     }
 

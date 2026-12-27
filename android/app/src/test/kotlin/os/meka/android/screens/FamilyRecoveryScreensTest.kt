@@ -1,6 +1,6 @@
 package os.meka.android.screens
 
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,6 +34,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.FamilyPane
 import os.meka.android.ask.FAMILY_TURN_OFF_TAG
+import os.meka.android.ask.FAMILY_CONNECT_TAG
+import os.meka.core.domain.DeviceJoinRules
 import os.meka.android.ask.LIFE_ADD_GOLD_TAG
 import os.meka.android.ask.LIFE_ADD_QUIET_TAG
 import os.meka.android.ask.LIFE_TILE_TAG
@@ -244,7 +246,7 @@ class FamilyRecoveryScreensTest {
         val wantGold = !FamilyPageRules.quietAdd(v)
         ScreenShots.assertInfoInInk(compose, name)
         fun tagged(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        if (tagged(LIFE_ADD_GOLD_TAG) != wantGold || tagged(LIFE_ADD_QUIET_TAG) == wantGold) {
+        if (FamilyPageRules.showsAdd(v) && (tagged(LIFE_ADD_GOLD_TAG) != wantGold || tagged(LIFE_ADD_QUIET_TAG) == wantGold)) {
             fail("$name: + Add drawn ${if (wantGold) "outlined" else "gold"} while it ${if (wantGold) "can" else "can't"} make a link")
         }
         when {
@@ -256,11 +258,15 @@ class FamilyRecoveryScreensTest {
                     hasTestTag(LIFE_CARD_FOOT_TAG) and hasAnyAncestor(hasTestTag(familyCardTag(FamilyPageRules.LINKS_KEY))),
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes()
-                if (inCard.none { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == LoneWordGlue.kept(FamilyRules.NOT_CONNECTED) } }) {
+                val foot = LoneWordGlue.kept(FamilyPageRules.NOT_CONNECTED_FOOT)
+                if (inCard.none { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == foot } }) {
                     fail("$name: not connected, but the line saying so isn't inside Shared with")
                 }
-                val anywhere = compose.onAllNodes(hasText(LoneWordGlue.kept(FamilyRules.NOT_CONNECTED)), useUnmergedTree = true).fetchSemanticsNodes()
-                if (anywhere.size != inCard.size) fail("$name: \"${FamilyRules.NOT_CONNECTED}\" also sits outside Shared with")
+                val anywhere = compose.onAllNodes(hasText(foot), useUnmergedTree = true).fetchSemanticsNodes()
+                if (anywhere.size != inCard.size) fail("$name: \"${FamilyPageRules.NOT_CONNECTED_FOOT}\" also sits outside Shared with")
+                // Week 10 A3 (g18 4): one way on, "Connect this device", which can be pressed.
+                compose.onNode(hasTestTag(FAMILY_CONNECT_TAG) and hasClickAction(), useUnmergedTree = true).assertIsEnabled()
+                ScreenShots.assertShows(compose, name, DeviceJoinRules.CONNECT_DEVICE)
                 ScreenShots.assertShows(compose, name, FamilyPageRules.NOT_SHARED)
                 if (compose.onAllNodes(hasText("+ Add makes", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
                     fail("$name: not connected, but Shared with still says + Add makes a link")
@@ -290,7 +296,10 @@ class FamilyRecoveryScreensTest {
      */
     private fun pageShape(name: String, v: os.meka.core.domain.FamilyView) {
         if (compose.onAllNodes(hasContentDescription(LifePageRules.INFO_LABEL)).fetchSemanticsNodes().isEmpty()) fail("$name: no ⓘ")
-        if (compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
+        // Week 10 A3 (g18 4): + Add only once this device is connected; before, "Connect this device" under Shared with.
+        val adds = compose.onAllNodes(hasContentDescription("Add") and hasClickAction()).fetchSemanticsNodes().size
+        if (FamilyPageRules.showsAdd(v) && adds == 0) fail("$name: no + Add")
+        if (!FamilyPageRules.showsAdd(v) && adds != 0) fail("$name: not connected, but + Add is on the page")
         val tiles = compose.onAllNodes(hasTestTag(LIFE_TILE_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
         // Week 8 A12: only what there is to count, never "None joined / None waiting".
         val want = FamilyPageRules.tiles(v, SchoolLeadRules.view(os.meka.core.domain.SchoolLead(), autoOn = true))
@@ -399,15 +408,17 @@ class FamilyRecoveryScreensTest {
         // Week 8, A15: no help open on the page; the status, its button and a problem are one card; one gold thing at most.
         listOf(HELP_WORDS, "photograph").forEach { if (helpShown(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
         ScreenShots.assertInCard(compose, name, RECOVERY_CARD_TAG, listOf(LoneWordGlue.kept(v.line), v.action) + listOfNotNull(v.pageProblem?.let(LoneWordGlue::kept)))
-        assertRecoveryGold(name, v.action.takeIf { connected && fill != Fill.ONE })
+        assertRecoveryGold(name, v.action.takeIf { !connected || fill != Fill.ONE })
         when {
             !connected -> {
                 if (v.problem != RecoveryKeyRules.NOT_CONNECTED) fail("$name: not connected, but the problem says \"${v.problem}\"")
                 // One reason, not two, and Make can't be pressed (walk-through week 8 A6, g10 2).
                 if (v.line != RecoveryKeyRules.NOT_CONNECTED_LINE) fail("$name: not connected, but the row says \"${v.line}\"")
                 if (ScreenShots.anyOnScreen(compose, listOf(RecoveryKeyRules.NOT_CONNECTED))) fail("$name: not connected is said twice")
-                compose.onNode(androidx.compose.ui.test.hasText(v.action) and androidx.compose.ui.test.hasClickAction()).assertIsNotEnabled()
                 if (v.canMake) fail("$name: not connected, yet Make can be pressed")
+                // Week 10 A3 (g20 1): not a dead end: the card's button is "Connect this device", and it can be pressed.
+                if (v.action != DeviceJoinRules.CONNECT_DEVICE) fail("$name: not connected, but the button says \"${v.action}\"")
+                compose.onNode(androidx.compose.ui.test.hasText(v.action) and androidx.compose.ui.test.hasClickAction()).assertIsEnabled()
             }
             fill == Fill.EMPTY -> if (!v.line.startsWith("Not made yet")) fail("$name: no key, but \"${v.line}\"")
             fill == Fill.ONE -> {

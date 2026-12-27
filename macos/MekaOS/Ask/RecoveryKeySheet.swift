@@ -74,7 +74,7 @@ struct RecoveryKeySheet: View {
                     .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: line)
                 problemLine
                 // Greyed while Make can't work; the replace warning shows with the new words (walk-through week 8 A6).
-                pill(view.action, enabled: !model.recoveryBusy && view.canMake, gold: page.makeIsGold(view: view, saved: saved),
+                pill(view.action, enabled: page.buttonEnabled(view: view, busy: model.recoveryBusy), gold: page.makeIsGold(view: view, saved: saved),
                      fill: palette.surface, action: make)
             }
             .padding(MekaSpace.m)
@@ -186,6 +186,10 @@ struct RecoveryKeySheet: View {
     // MARK: Actions
 
     private func make() {
+        // Week 10 A3 (g20 1): not connected, the card's button is "Connect this device", never a dead end.
+        if model.recoveryKey?.connectFirst == true {
+            MekaHaptics.light(); close(); model.connectThisDevice(reduced: reduceMotion); return
+        }
         MekaHaptics.light()
         saved = false; confirming = false; answers = ["", "", ""]
         draft = model.makeRecoveryKey()
