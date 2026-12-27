@@ -600,7 +600,7 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
                 if (b.clash) ClashDot(amber)
                 // Over, and it was inside work hours: the quiet dot (walk-through 2026-12-06, A10, g4b 1).
                 if (b.wasDuringWork) ClashDot(Meka.colors.textTertiary)
-                if (hint != null || CalendarWeekRules.oneLineShowsTime(widthDp)) {
+                if (hint != null || b.timeBeside(hourDp, widthDp)) {
                     Text(hint ?: b.time.substringBefore("–"), style = TIME, color = if (hint != null) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1)
                 }
             }
@@ -646,7 +646,7 @@ private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier:
         if (oneLine) {
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 BlockTitle(t.title, lines, Modifier.weight(1f, fill = false)) { n, over -> laidOut = n; cut = over }
-                if (CalendarWeekRules.oneLineShowsTime(widthDp)) Text(t.time.substringBefore("–"), style = TIME, color = Meka.colors.textTertiary, maxLines = 1)
+                if (t.timeBeside(hourDp, widthDp)) Text(t.time.substringBefore("–"), style = TIME, color = Meka.colors.textTertiary, maxLines = 1)
             }
         } else {
             Column(pad) {

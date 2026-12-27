@@ -91,6 +91,9 @@ data class WeekBlock(
     /** Whether its time still shows under a title laid out on [titleLineCount] lines (a two-line block). */
     fun timeFitsUnder(titleLineCount: Int, hourDp: Float): Boolean = CalendarWeekRules.timeFitsUnder(titleLineCount, heightDp(hourDp))
 
+    /** Whether, one line high and [widthDp] wide, it shows its start time beside the title. */
+    fun timeBeside(hourDp: Float, widthDp: Float): Boolean = CalendarWeekRules.timeBeside(heightDp(hourDp), widthDp)
+
     /** "Training, 16:55 to 17:55, clashes with work" · "Swimming, 18:30 to 19:15, before you're home" */
     val spoken: String get() = "$title, " + time.replace("–", " to ") + when (clashWith.takeIf { clash }) {
         null -> if (wasDuringWork) ", was during work" else ""
@@ -338,15 +341,19 @@ object CalendarWeekRules {
      * were cut on one line, "Book fair we…", "Gym before …", "Ring the sch…", with the block's height empty under them).
      * The title comes first: a block tall enough for two lines gives the title every whole line inside its inset (an
      * hour holds two), and its time sits under it only where a time line still fits ([timeFitsUnder]; the grid's rows
-     * and the spoken line still say when). A one-line block that shows its start time beside the title stays one line;
-     * one without the time (the folded three days) gives the title every whole line of its height (a 45 min block
-     * folded holds two). Never under one.
+     * and the spoken line still say when). A one-line block gives the title every whole line of its height (a 45 min
+     * block holds two), and its start time sits beside the title only in a block one line high ([timeBeside]). Never
+     * under one. ([showsTime] is kept for the call sites: a block too narrow for the time never shows it beside.)
      */
+    @Suppress("UNUSED_PARAMETER")
     fun titleLines(heightDp: Float, oneLine: Boolean, showsTime: Boolean): Int = when {
         !oneLine -> ((heightDp - 2 * BLOCK_INSET_DP) / TITLE_LINE_DP).toInt()
-        showsTime -> 1
         else -> (heightDp / TITLE_LINE_DP).toInt()
     }.coerceAtLeast(1)
+
+    /** Whether a one-line block [heightDp] tall and [widthDp] wide shows its start time beside a one-line title. */
+    fun timeBeside(heightDp: Float, widthDp: Float): Boolean =
+        oneLineShowsTime(widthDp) && titleLines(heightDp, oneLine = true, showsTime = true) == 1
 
     /** Whether a two-line block [heightDp] tall still has room for its time under a title laid out on [titleLineCount] lines. */
     fun timeFitsUnder(titleLineCount: Int, heightDp: Float): Boolean =

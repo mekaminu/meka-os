@@ -110,12 +110,16 @@ class CalendarWeekTest {
         assertEquals(3, planning.titleLines(open, narrow))
         assertTrue(planning.timeFitsUnder(2, open))
         assertFalse(planning.timeFitsUnder(3, open))
-        // 45 min folded is one line high: two title lines with no time beside it, one line where the time shows.
+        // 45 min is too short for the title over its time: two title lines and no time beside them, open or folded.
         assertTrue(call.oneLine(folded))
+        assertTrue(call.oneLine(open))
         assertEquals(2, call.titleLines(folded, narrow))
-        assertEquals(1, call.titleLines(folded, wide))
-        // A quarter hour is never under one line.
+        assertEquals(2, call.titleLines(open, wide))
+        assertFalse(call.timeBeside(open, wide))
+        // A quarter hour is one line, with its time beside the title only where the block is wide enough.
         assertEquals(1, stand.titleLines(open, narrow))
+        assertTrue(stand.timeBeside(open, wide))
+        assertFalse(stand.timeBeside(open, narrow))
         assertEquals(2, CalendarWeekRules.CHIP_LINES)
     }
 

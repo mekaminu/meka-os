@@ -450,7 +450,10 @@ private struct WeekBlockView: View {
         HStack(spacing: 0) {
             Rectangle().fill(palette.calendarTone(Int32(block.tone))).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP))
             Group {
-                if block.oneLine(hourDp: hourPt) {
+                if block.oneLine(hourDp: hourPt) && hint == nil && titleLines > 1 {
+                    // Too short for the title over its time but two lines high (45 min): the title wraps, no time beside it.
+                    titleRow(lines: titleLines).frame(maxHeight: .infinity)
+                } else if block.oneLine(hourDp: hourPt) {
                     HStack(spacing: MekaSpace.xxs) {
                         title
                         if block.clash { Circle().fill(amber).frame(width: 6, height: 6) }
@@ -521,7 +524,9 @@ private struct WeekTaskBlockView: View {
         HStack(spacing: 0) {
             Rectangle().fill(ink).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP))
             Group {
-                if block.oneLine(hourDp: hourPt) {
+                if block.oneLine(hourDp: hourPt) && block.titleLines(hourDp: hourPt, widthDp: CalendarWeekRules.shared.ONE_LINE_TIME_DP) > 1 {
+                    wrapped.frame(maxHeight: .infinity)
+                } else if block.oneLine(hourDp: hourPt) {
                     HStack(spacing: MekaSpace.xxs) {
                         title
                         Spacer(minLength: 0)

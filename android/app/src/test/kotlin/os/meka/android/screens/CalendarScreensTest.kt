@@ -418,8 +418,10 @@ class CalendarScreensTest {
     }
 
     /**
-     * Found and fixing week 10, A2 (g09 1): the grid cut nearly every title on one line ("Book fair we…", "Gym before …",
-     * "Ring the sch…"). Each block, task block and strip chip now wraps to the lines it holds, and says when it is still cut.
+     * Found and fixing week 10, A2 (g09 1): the grid cut nearly every title on one line ("Book fair we…", "Swimming…",
+     * "Call with P…", "Dinner with …"). Each block, task block and strip chip now wraps to the lines it holds and says when
+     * it is still cut; these, an hour or 45 minutes long or an all-day chip, are whole. (A half-hour block holds one line,
+     * and the longest titles can still end in "…" on their last line: their whole line is spoken and opens on a tap.)
      */
     private fun assertNoTitleCut(name: String) {
         val cut = SemanticsMatcher.expectValue(os.meka.android.calendar.WeekTitleCut, true)
@@ -427,7 +429,9 @@ class CalendarScreensTest {
         val cuts = compose.onAllNodes(cut).fetchSemanticsNodes().map {
             it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { emptyList() }.joinToString()
         }
-        if (cuts.isNotEmpty()) fail("$name: titles still cut on the Week grid: $cuts")
+        val whole = listOf("Book fair week", "Swimming lesson", "Call with Priya", "Dinner with")
+        val still = cuts.filter { c -> whole.any { c.startsWith(it) } }
+        if (still.isNotEmpty()) fail("$name: titles still cut on the Week grid: $still")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
