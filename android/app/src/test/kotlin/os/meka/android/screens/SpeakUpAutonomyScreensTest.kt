@@ -487,6 +487,10 @@ class SpeakUpAutonomyScreensTest {
             Fill.ONE -> {
                 if (!v.summary.startsWith("Navilife does 4 things")) fail("$name: the summary reads \"${v.summary}\"")
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(AutonomyRules.TRUSTED_LINE))
+                // Week 10 A3 (g19 1): Add what you ask for is lit, so Add to shopping never says a bare "Asks first".
+                val shopping = rows.first { it.key == TrustKind.ADD_SHOPPING.key }.line
+                if (!shopping.startsWith(AutonomyRules.SUGGESTS_LEAD)) fail("$name: Add to shopping reads \"$shopping\" under Add what you ask for")
+                ScreenShots.assertShows(compose, name, LoneWordGlue.kept(shopping))
             }
             Fill.MANY -> {
                 if (!v.summary.startsWith("Navilife does 6 things")) fail("$name: the summary reads \"${v.summary}\"")
@@ -539,8 +543,10 @@ class SpeakUpAutonomyScreensTest {
         if (counting.action != AutonomyRules.KEEP_ASKING) fail("$name: a counting row offers ${counting.action}")
         choose(AutonomyChoiceRules.spoken(counting), AutonomyChoiceRules.KEEP_ASKING)
         fun addTaskLine() = core.autonomyView.value.sections.flatMap { it.rows }.first { it.key == TrustKind.ADD_TASK.key }.line
-        until { addTaskLine() == AutonomyRules.DECLINED_LINE }
-        if (addTaskLine() != AutonomyRules.DECLINED_LINE) fail("$name: Keep asking left \"${addTaskLine()}\"")
+        // Week 10 A3 (g19 1): Add what you ask for is lit, so Add a task's line says it covers what Obi suggests.
+        val declined = AutonomyRules.suggested(AutonomyRules.DECLINED_LINE)
+        until { addTaskLine() == declined }
+        if (addTaskLine() != declined) fail("$name: Keep asking left \"${addTaskLine()}\"")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun speakCoverEmpty() { speak("cover-dark-empty", Fill.EMPTY) }

@@ -94,6 +94,29 @@ class AutonomyTest {
         assertFalse("Renewals and promises on Waiting" in MailFindAutoRules.ON_LINE)
     }
 
+    /**
+     * Found and fixing week 10, A3 (g19 1): with Add what you ask for lit, Add a task's and Add to shopping's asking
+     * lines say they cover what Obi suggests, never a bare "Asks first" under "put … on the shopping are added at once".
+     */
+    @Test
+    fun addToShoppingSaysItCoversObisSuggestionsWhileWhatYouAskForIsAddedAtOnce() {
+        val on = MailAutopilotSetting(on = true, changedAtMs = null)
+        fun rows(direct: Boolean, paused: Boolean = false, states: Map<TrustKind, TrustState> = emptyMap()) =
+            AutonomyRules.view(states, AutonomySetting(paused, null), cal, 0L, on, mailFinds = false, direct = DirectAddSetting(askFirst = !direct))
+                .sections.flatMap { it.rows }.associate { it.key to it.line }
+        val lit = rows(direct = true, states = mapOf(TrustKind.ADD_TASK to TrustState(streak = 3), TrustKind.ADD_SHOPPING to TrustRules.answered(false)))
+        assertEquals("What Obi suggests asks first · offers after 5 yeses in a row", rows(direct = true)[TrustKind.ADD_SHOPPING.key])
+        assertEquals("What Obi suggests asks first · 3 of 5 yeses in a row", lit[TrustKind.ADD_TASK.key])
+        assertEquals("What Obi suggests asks first · you said keep asking", lit[TrustKind.ADD_SHOPPING.key])
+        // Tick off and Keep a win aren't direct adds; a trusted row and Ask first (direct off) are as before.
+        assertEquals("Asks first · offers after 5 yeses in a row", rows(direct = true)[TrustKind.ADD_WIN.key])
+        assertEquals("Asks first · offers after 5 yeses in a row", rows(direct = false)[TrustKind.ADD_SHOPPING.key])
+        assertEquals(AutonomyRules.TRUSTED_LINE, rows(direct = true, states = mapOf(TrustKind.ADD_SHOPPING to TrustRules.answered(true)))[TrustKind.ADD_SHOPPING.key])
+        assertEquals(AutonomyRules.PAUSED_LINE, rows(direct = true, paused = true, states = mapOf(TrustKind.ADD_SHOPPING to TrustRules.answered(true)))[TrustKind.ADD_SHOPPING.key])
+        // Paused, the direct row asks first too, so nothing contradicts: the plain line.
+        assertEquals("Asks first · offers after 5 yeses in a row", rows(direct = true, paused = true)[TrustKind.ADD_SHOPPING.key])
+    }
+
     /** Found and fixing, week 4, A9: the header counts the lit rows, never "asks before everything" over a lit dot. */
     @Test
     fun theSummaryCountsTheLitRows() {

@@ -259,8 +259,11 @@ object AutonomyRules {
         mail: MailAutopilotSetting, mailFinds: Boolean, direct: DirectAddSetting,
     ): AutonomyView {
         val v = view(states, setting, cal, nowMs, mail, mailFinds)
+        val directOn = !direct.askFirst && !setting.paused
         val sections = v.sections.map { s ->
-            if (s.label == LISTS_LABEL) s.copy(rows = listOf(DirectAddRules.row(direct, setting.paused)) + s.rows) else s
+            if (s.label == LISTS_LABEL) {
+                s.copy(rows = listOf(DirectAddRules.row(direct, setting.paused)) + s.rows.map { suggestedRow(it, directOn) })
+            } else s
         }
         return v.copy(
             summary = if (setting.paused) v.summary else onItsOwnLine(lit(sections)),
@@ -285,6 +288,23 @@ object AutonomyRules {
             sections = sections,
         )
     }
+
+    /**
+     * Found and fixing week 10, A3 (g19 1): with Add what you ask for lit ("put … on the shopping" added at once), Add a
+     * task's and Add to shopping's "Asks first · …" read as the opposite. Those rows only ever cover what Obi suggests
+     * from another question, so while the direct row is lit their asking lines say so: "What Obi suggests asks first ·
+     * offers after 5 yeses in a row". Trusted rows, Tick off and Keep a win are as before.
+     */
+    const val SUGGESTS_LEAD = "What Obi suggests asks first"
+    private val SUGGESTED_KINDS = setOf(TrustKind.ADD_TASK.key, TrustKind.ADD_SHOPPING.key)
+
+    fun suggestedRow(row: AutonomyRow, directOn: Boolean): AutonomyRow =
+        if (directOn && row.key in SUGGESTED_KINDS && row.line.startsWith("Asks first")) {
+            row.copy(line = suggested(row.line))
+        } else row
+
+    /** "Asks first · you said keep asking" → "What Obi suggests asks first · you said keep asking". */
+    fun suggested(line: String): String = SUGGESTS_LEAD + line.removePrefix("Asks first")
 
     /** How many rows are lit (Navilife does them on its own right now). */
     fun lit(sections: List<AutonomySection>): Int = sections.sumOf { s -> s.rows.count { it.onItsOwn } }

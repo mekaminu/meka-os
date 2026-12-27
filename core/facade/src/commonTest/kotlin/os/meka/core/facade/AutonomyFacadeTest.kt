@@ -95,11 +95,12 @@ class AutonomyFacadeTest {
         val c = core()
         c.answerTrustOffer("add_task", yes = true)
         c.answerTrustOffer("shopping", yes = false)
-        assertEquals(AutonomyRules.DECLINED_LINE, c.row("shopping").line)
+        assertEquals(AutonomyRules.suggested(AutonomyRules.DECLINED_LINE), c.row("shopping").line)
         assertEquals(AutonomyRules.OFFER_AGAIN, c.row("shopping").action)
 
         assertEquals("Navilife will ask before it adds tasks again.", c.resetTrust("add_task"))
-        assertEquals("Asks first · offers after 5 yeses in a row", c.row("add_task").line)
+        // Week 10 A3 (g19 1): with Add what you ask for lit, the row says it covers what Obi suggests.
+        assertEquals("What Obi suggests asks first · offers after 5 yeses in a row", c.row("add_task").line)
         // A14 (g17 5): a kind still earning its yeses opens too; its other choice is Keep asking.
         assertEquals(AutonomyRules.KEEP_ASKING, c.row("add_task").action)
         assertEquals("Navilife may offer again after 5 yeses in a row.", c.resetTrust("shopping"))
@@ -111,7 +112,7 @@ class AutonomyFacadeTest {
         // Keep asking on a counting row: the same as No to the offer, so it lowers and never raises; Let Navilife offer
         // again then takes it back to counting.
         assertEquals("Navilife will keep asking before it adds tasks.", c.resetTrust("add_task"))
-        assertEquals(AutonomyRules.DECLINED_LINE, c.row("add_task").line)
+        assertEquals(AutonomyRules.suggested(AutonomyRules.DECLINED_LINE), c.row("add_task").line)
         assertEquals(AutonomyRules.OFFER_AGAIN, c.row("add_task").action)
         assertFalse(c.row("add_task").onItsOwn)
         assertEquals("Navilife may offer again after 5 yeses in a row.", c.resetTrust("add_task"))
