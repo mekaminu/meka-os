@@ -100,6 +100,13 @@ object VoiceNoteRules {
     const val KEEP = "Keep"
     const val UNKEEP = "Let it go after 30 days"
     const val DELETE = "Delete"
+    /**
+     * Under a note cut at three lines, the cue that a tap opens the rest (found and fixing week 10, A2, g17 6: the cover
+     * cut the garden note at "…and plant the b…" with no sign there was more); "Show less" once it is open.
+     */
+    const val SHOW_ALL = "Show all"
+    const val SHOW_LESS = "Show less"
+    fun moreLabel(expanded: Boolean): String = if (expanded) SHOW_LESS else SHOW_ALL
     const val PLAY = "▶ Play"
     const val STOP_PLAYING = "■ Stop"
     const val EMPTY = "No voice notes yet · hold the 🎙 in Capture and talk, or say “take a voice note” to Talk"

@@ -594,6 +594,10 @@ class ReviewBalanceReflectScreensTest {
         until { !answerOpen() }
         if (answerOpen()) fail("$name: Done didn't close the sheet")
         if (!onScreen(ReflectAnswerRules.value("Shipped the release notes a day early", 0))) fail("$name: the row doesn't show what went well")
+        // Week 10, A2 (g07 4): the answer reads whole under its question, never "Shipped the relea…" with half the row empty.
+        if (ScreenShots.assertNotEllipsized(compose, name, setOf("Shipped the release notes a day early")) == 0) {
+            fail("$name: What went well's answer isn't drawn to check")
+        }
         compose.onNodeWithTag("reflect-drop").performSemanticsAction(SemanticsActions.OnClick)
         until { answerOpen() }
         compose.mainClock.autoAdvance = true

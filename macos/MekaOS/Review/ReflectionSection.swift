@@ -215,7 +215,8 @@ struct ReflectionSection: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(row.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1).truncationMode(.tail)
+                    Text(row.value).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(2).truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: true) // week 10, A2 (g07 4): two lines, never "Shipped the relea…"
                 }
                 Spacer(minLength: MekaSpace.xs)
                 Image(systemName: "chevron.right").font(MekaType.caption).foregroundStyle(palette.textTertiary)

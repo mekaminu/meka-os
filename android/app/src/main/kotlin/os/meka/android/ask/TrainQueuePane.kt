@@ -262,7 +262,10 @@ internal fun QueueRowView(
                     },
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
-                Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Found and fixing week 10, A2 (g13 3): on the cover the actions sit under the words, so the title has the
+                // card's whole width and wraps to its end ("…between Bedford and Brighton this winter" was cut at two
+                // lines with no way to see the rest); beside the actions it keeps two lines.
+                Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = ink, maxLines = QueueRules.titleLines(under), overflow = TextOverflow.Ellipsis)
                 // Slice 50: a podcast's "open.spotify.com · Podcast · opens in your podcast app" was cut to "…" on the
                 // cover screen; it wraps (two lines at most) with its last words and dots kept together.
                 Text(LoneWordGlue.kept(row.meta), style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)

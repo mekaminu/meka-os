@@ -16,20 +16,32 @@ object ReflectAnswerRules {
     const val OFF = "Off"
     const val KEEP_WINS_ON = "What went well also goes in this week's Wins"
     const val KEEP_WINS_OFF = "Only the reflection keeps what went well"
-    /** How much of a one-line answer the row shows before "…". */
-    const val PREVIEW = 18
+    /**
+     * How much of a one-line answer the row shows before "…". Found and fixing week 10, A2 (g07 4): the answer reads under
+     * its question with the row's whole width and up to two lines, so 18 characters ("Shipped the relea…" with half the
+     * row empty) became 60, cut at a word.
+     */
+    const val PREVIEW = 60
 
     private fun lines(text: String): List<String> = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
 
-    /** What a question's row shows on its right: "Not written · 4 ideas", "Shipped the relea…", "2 lines". */
+    /** What a question's row shows on its right: "Not written · 4 ideas", "Shipped the release notes a day early", "2 lines". */
     fun value(text: String, ideas: Int): String {
         val ls = lines(text)
         return when {
             ls.isEmpty() -> if (ideas > 0) "$NOT_WRITTEN · ${ShutdownRules.count(ideas, "idea")}" else NOT_WRITTEN
             ls.size > 1 -> "${ls.size} lines"
             ls[0].length <= PREVIEW -> ls[0]
-            else -> ls[0].take(PREVIEW - 1).trimEnd() + "…"
+            else -> cutAtWord(ls[0]) + "…"
         }
+    }
+
+    /** The first [PREVIEW] − 1 characters, ending on a whole word when one ends in the second half. */
+    private fun cutAtWord(line: String): String {
+        val head = line.take(PREVIEW - 1)
+        val space = head.lastIndexOf(' ')
+        val cut = if (line.getOrNull(PREVIEW - 1) != ' ' && space >= PREVIEW / 2) head.take(space) else head
+        return cut.trimEnd().trimEnd(',', ';', ':', '·', '-', '–').trimEnd()
     }
 
     /** A question's row: the question on the left, [value] on the right; a screen reader hears the whole answer. */

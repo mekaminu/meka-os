@@ -233,6 +233,7 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = Voi
 internal const val VOICE_NOTE_TITLE_TAG = "voice-note-title"
 internal const val VOICE_NOTE_ACTIONS_TAG = "voice-note-actions"
 internal const val VOICE_NOTE_CARD_TAG = "voice-note-card"
+internal const val VOICE_NOTE_MORE_TAG = "voice-note-more"
 
 /** Walk-through A31: a note's small grey lines: tertiary in Dark, the secondary ink in Light (tertiary is under 4.5:1 there). */
 @Composable
@@ -278,10 +279,18 @@ private fun NoteRow(
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
             Text(row.title, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag(VOICE_NOTE_TITLE_TAG))
+            // Found and fixing week 10, A2 (g17 6): a note cut at three lines says so ("Show all" under it, "Show less"
+            // once open); the whole row is still the tap, so the cue needs no target of its own.
+            var cut by remember(row.text) { mutableStateOf(false) }
             Text(
                 LoneWordGlue.kept(row.text), style = MekaType.body, color = if (row.heard) Meka.colors.textPrimary else Meka.colors.textSecondary,
                 maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
             )
+            if (cut) {
+                Text(VoiceNoteRules.moreLabel(expanded), style = MekaType.caption, color = Meka.colors.textSecondary,
+                    modifier = Modifier.testTag(VOICE_NOTE_MORE_TAG))
+            }
             row.peopleLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
             row.cardsLine?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = quietInk()) }
         }

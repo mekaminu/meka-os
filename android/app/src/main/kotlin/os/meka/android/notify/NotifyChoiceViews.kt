@@ -161,13 +161,14 @@ private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabl
                 // Found and fixing week 9, A5 (g13 2): Work mode's "When you work" read "Mon–Wed, Fri · 09:00–17:30 · Thu
                 // 09:0…" on the cover. What's written now wraps at its dots, each part whole and the dot dropped at the
                 // break ("Mon–Wed, Fri · 09:00–17:30" over "Thu 09:00–15:30"), never cut with "…".
-                // A value with no dot (Reflection's one-line preview, already shortened by its rules) stays one line.
+                // A value with no dot (Reflection's preview, already shortened by its rules) wraps to two lines at most
+                // (found and fixing week 10, A2, g07 4: "Shipped the relea…" was cut with half the row empty).
                 val valueInk = if (enabled) Meka.colors.textSecondary else Meka.colors.textTertiary
                 if (row.value.contains(" · ")) {
                     DotListText(row.value, style = MekaType.itemMeta, color = valueInk,
                         glue = LoneWordGlue::partHeld, spoken = false, textModifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
                 } else {
-                    Text(row.value, style = MekaType.itemMeta, color = valueInk, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(row.value, style = MekaType.itemMeta, color = valueInk, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag(NOTIFY_CHOICE_VALUE_TAG))
                 }
             }

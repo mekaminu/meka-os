@@ -15,8 +15,14 @@ class ReflectAnswersTest {
         assertEquals("Not written · 1 idea", R.value("  \n ", 1))
         assertEquals("Not written", R.value("", 0))
         assertEquals("Three runs", R.value("Three runs", 2))
-        assertEquals("Shipped the relea…", R.value("Shipped the release notes a day early", 0))
-        assertTrue(R.value("Shipped the release notes a day early", 0).length <= R.PREVIEW)
+        // Week 10, A2 (g07 4): a sentence reads whole under its question, never "Shipped the relea…".
+        assertEquals("Shipped the release notes a day early", R.value("Shipped the release notes a day early", 0))
+        val long = "Shipped the release notes a day early and still had time to help with the migration plan"
+        val shown = R.value(long, 0)
+        assertEquals("Shipped the release notes a day early and still had time to…", shown)
+        assertTrue(shown.length <= R.PREVIEW)
+        // A word longer than half the room is cut where it runs out instead of leaving the row nearly empty.
+        assertEquals("x".repeat(R.PREVIEW - 1) + "…", R.value("x".repeat(R.PREVIEW + 10), 0))
         assertEquals("2 lines", R.value("Ran the retro\n\nThree runs", 0))
     }
 

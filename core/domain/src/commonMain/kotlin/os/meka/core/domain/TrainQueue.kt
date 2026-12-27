@@ -151,6 +151,15 @@ object QueueRules {
      */
     fun actionsUnder(widthDp: Float): Boolean = MailAutopilotPanelRules.stacked(widthDp)
 
+    /**
+     * How many lines a row's title may take (found and fixing week 10, A2, g13 3): with its actions under it the title
+     * has the card's whole width and reads to its end (four lines covers the longest headline the cover shows), beside
+     * them it keeps two.
+     */
+    fun titleLines(actionsUnder: Boolean): Int = if (actionsUnder) TITLE_LINES_UNDER else TITLE_LINES_BESIDE
+    const val TITLE_LINES_UNDER = 4
+    const val TITLE_LINES_BESIDE = 2
+
     /** A podcast row's extra words: it plays in his podcast app, not in Navilife. */
     const val PODCAST_OPENS = "opens in your podcast app"
 

@@ -31,6 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import os.meka.android.ask.LIFE_EMPTY_TAG
 import os.meka.android.ask.VOICE_NOTE_ACTIONS_TAG
+import os.meka.android.ask.VOICE_NOTE_MORE_TAG
 import os.meka.android.ask.VOICE_NOTE_TITLE_TAG
 import os.meka.android.ask.VoiceNotesPane
 import os.meka.android.capture.VoiceNoteStore
@@ -259,6 +260,31 @@ class VoiceNotesScreensTest {
     }
 
     /** Works by hand: a row opens to say how long it's kept; Keep keeps it; Delete deletes it with Undo; Undo puts it back. */
+    /** How many "Show all" / "Show less" cues are drawn. */
+    private fun moreCues(label: String): Int = compose.onAllNodes(hasTestTag(VOICE_NOTE_MORE_TAG) and hasText(label), useUnmergedTree = true)
+        .fetchSemanticsNodes().size
+
+    /**
+     * Found and fixing week 10, A2 (g17 6): the cover cut the garden note at "…and plant the b…" with no sign there was
+     * more. A note cut at three lines says "Show all" under it, a tap opens the whole note with "Show less", and the open
+     * Fold, where it fits, says neither.
+     */
+    private fun showAll(core: MekaCore, cover: Boolean) {
+        val name = if (cover) "voice-notes-cover-show-all" else "voice-notes-inner-show-all"
+        val garden = core.voiceNoteRows(VoiceNoteStore.notes.value.orEmpty(), onMac = false).first { it.title == "Yesterday 08:15 · 2:05" }
+        if (!cover) {
+            if (moreCues(VoiceNoteRules.SHOW_ALL) != 0) fail("$name: \"Show all\" under a note that fits")
+            return
+        }
+        if (moreCues(VoiceNoteRules.SHOW_ALL) != 1) fail("$name: ${moreCues(VoiceNoteRules.SHOW_ALL)} \"Show all\" cues, want one, under the garden note")
+        val open = compose.onAllNodes(hasContentDescription(garden.title + ". ", substring = true) and hasClickAction())
+        if (open.fetchSemanticsNodes().isEmpty()) fail("$name: the garden note can't be opened")
+        open[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { moreCues(VoiceNoteRules.SHOW_LESS) == 1 }
+        if (moreCues(VoiceNoteRules.SHOW_LESS) != 1) fail("$name: the open note doesn't offer \"Show less\"")
+        if (ScreenShots.assertNotEllipsized(compose, name, setOf(LoneWordGlue.kept(garden.text))) == 0) fail("$name: the garden note isn't drawn to check")
+    }
+
     private fun byHand(core: MekaCore) {
         val name = "voice-notes-by-hand"
         // A18: the ⓘ unfolds what happens to a recording and folds it away again.
@@ -303,9 +329,9 @@ class VoiceNotesScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverEmpty() { pane("cover-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOne() { pane("cover-dark-one", Fill.ONE) }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { pane("cover-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun coverMany() { showAll(pane("cover-dark-many", Fill.MANY), cover = true) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyLight() { pane("cover-light-many", Fill.MANY, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
-    @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
+    @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { showAll(pane("inner-dark-many", Fill.MANY), cover = false) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.ONE)) }
 }

@@ -211,6 +211,13 @@ class TrainQueueTest {
     }
 
     @Test
+    fun aTitleReadsToItsEndWhenTheActionsSitUnderIt() {
+        // Week 10, A2 (g13 3): the cover's headline was cut at two lines with the row's whole width free.
+        assertEquals(4, QueueRules.titleLines(actionsUnder = true))
+        assertEquals(2, QueueRules.titleLines(actionsUnder = false))
+    }
+
+    @Test
     fun theHelpSaysWhatTheThirtyAreBehindTheInfo() {
         // Walk-through 2026-12-06 A15: "(up to 30)" read as 30 words; the ⓘ now says 30 articles.
         assertEquals("Train queue", QueueRules.TITLE)
