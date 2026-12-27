@@ -3,6 +3,7 @@ package os.meka.android.today
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -249,6 +250,10 @@ fun DayListPane(
     val barFollows = os.meka.core.domain.DayListFoot.barFollowsList(place)
     var pagePx by remember { mutableStateOf(0) }
     var barTopPx by remember { mutableStateOf(-1) }
+    // Week 10 A4 (g08 5): the moved toast sat over Book the MOT, the list's last row, leaving a sliver of it above the
+    // bar. While the Undo bar shows, the list ends that much lower, so its last row sits above the bar, never under it.
+    var undoPx by remember { mutableStateOf(0) }
+    val undoRoom by animateDpAsState(with(LocalDensity.current) { undoPx.toDp() }, MekaMotion.replan(reduced), label = "day-list-undo-room")
     Box(Modifier.fillMaxSize().imePadding().onSizeChanged { pagePx = it.height }) {
         Column(Modifier.fillMaxSize()) {
             // Week 7 A6 (g4a 3): on the open Fold the last row ("Book the MOT") sat sliced under the add bar with no cue;
@@ -297,7 +302,7 @@ fun DayListPane(
                 },
                 state = listState,
                 contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = MekaSpace.l,
-                    bottom = if (barFollows) (os.meka.core.domain.DayListFoot.BAR_GAP_DP.dp - MekaSpace.xs) else MekaSpace.l),
+                    bottom = (if (barFollows) (os.meka.core.domain.DayListFoot.BAR_GAP_DP.dp - MekaSpace.xs) else MekaSpace.l) + undoRoom),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
                 if (closeLabel != null) item(key = "close") {
@@ -496,7 +501,8 @@ fun DayListPane(
         }
         // The Undo bar rises just above the add bar wherever it sits (it follows a short list).
         val underBarPx = if (barTopPx >= 0 && pagePx > barTopPx) pagePx - barTopPx else addBarPx
-        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { underBarPx.toDp() }).testTag(DAY_LIST_UNDO_TAG),
+        EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = with(LocalDensity.current) { underBarPx.toDp() })
+            .onSizeChanged { undoPx = it.height }.testTag(DAY_LIST_UNDO_TAG),
             gold = os.meka.core.domain.DayListGold.UNDO_IS_GOLD)
 
         // A task's sheet springs up over the dimmed list; in a column of the open Fold's spread it springs up over the

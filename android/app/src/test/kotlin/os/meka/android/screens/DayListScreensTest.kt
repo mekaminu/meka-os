@@ -294,6 +294,14 @@ class DayListScreensTest {
         // Week 9 A10: the add bar follows the short list, and the Undo bar still rises just above it (not at the page's foot).
         val lift = with(compose.density) { (field.top - bar.bottom).toDp().value }
         assertTrue(lift <= MekaSpace.xxl.value, "the Undo bar floats $lift dp above the New task field")
+        // Week 10 A4 (g08 5): the toast covered Book the MOT, the last row, leaving a sliver of it above the bar. While
+        // the bar shows the list ends that much lower, so every row (and its fade-in backdrop) sits clear above it.
+        val undoTop = compose.onNodeWithTag(DAY_LIST_UNDO_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        val lastRows = compose.onAllNodes(hasText("Book the MOT"), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(lastRows.isNotEmpty(), "Book the MOT isn't drawn after the move")
+        lastRows.forEach { n ->
+            assertTrue(n.boundsInRoot.bottom <= undoTop + 1f, "the Undo bar covers Book the MOT (${n.boundsInRoot.bottom} under ${undoTop})")
+        }
         assertOneGold("fold-dark-moved", undo = true)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "fold-dark-moved"))
     }
