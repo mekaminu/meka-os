@@ -110,7 +110,7 @@ struct MoneyClearCardView: View {
                     .contentTransition(.opacity)
             }
             Spacer()
-            Text(r.owed).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary)
+            Text(r.owed).font(MekaType.metaStrong).foregroundStyle(palette.owedInk(true)) // Week 10 A1: as Accounts and Bills
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(r.spoken)

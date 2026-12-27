@@ -158,7 +158,8 @@ private fun ClearRow(r: MoneyClearRow, reduced: Boolean) {
                 Text(moneyShown(l), style = MekaType.caption, color = if (r.rateLit) Meka.colors.money3 else Meka.colors.textSecondary)
             }
         }
-        Text(r.owed, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
+        // Week 10 A1 (g04 5): signed and in the owed ink, as Accounts and Bills draw the same card.
+        Text(r.owed, style = MekaType.metaStrong, color = owedInk(true), modifier = Modifier.testTag("money-clear-owed-${r.id}"))
     }
 }
 

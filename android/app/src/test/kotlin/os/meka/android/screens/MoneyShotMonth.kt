@@ -215,15 +215,23 @@ internal object MoneyShotMonth {
      */
     val CARD_STATEMENTS = listOf(Triple(CARD_NAME, "£4,200", "24.9%"), Triple(REWARDS_NAME, "£1,800", "22.9%"))
 
+    /**
+     * Each card's typed due day, typed with [CARD_STATEMENTS]. Found and fixing week 10, A1 (g04 5): Plan's cards had an
+     * APR and a clear-by date while Accounts' and Bills' same cards asked to "Add its due day", as if nothing was typed off
+     * the statements. Both days are more than three days from the shots' 21 Oct, so nothing is lit as due soon.
+     */
+    val CARD_DUE = mapOf(CARD_NAME to "5th", REWARDS_NAME to "12th")
+
     /** What [CARD_STATEMENTS] add up to owed, as Accounts' total card shows it. */
     const val OWED_ON_CARDS = "£6,000"
 
-    /** Types [CARD_STATEMENTS] into both cards' sheets (after [fill]). */
+    /** Types [CARD_STATEMENTS] and [CARD_DUE] into both cards' sheets (after [fill]). */
     suspend fun typeCardStatements(core: MekaCore) {
         for ((name, owed, apr) in CARD_STATEMENTS) {
             val card = core.moneyView.value.accounts.firstOrNull { it.name == name } ?: error("no $name")
             check(!core.moneyCardField(card.id, MoneyCards.STATEMENT, owed).refused)
             check(!core.moneyCardField(card.id, MoneyCards.APR, apr).refused)
+            check(!core.moneyCardField(card.id, MoneyCards.DUE, CARD_DUE.getValue(name)).refused)
         }
         core.tick()
     }

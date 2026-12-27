@@ -89,7 +89,7 @@ class MoneyBillsTidyScreensTest {
             "13/10/2026,DELIVEROO,-21.80\n"
     }
 
-    private fun open(): MekaCore {
+    private fun open(typed: Boolean = true): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
@@ -108,6 +108,9 @@ class MoneyBillsTidyScreensTest {
             // Walk-through 2026-11-15 A13: the Rewards Card Plan's Clear my cards lists is on Bills' CARDS too.
             MoneyShotMonth.addRewards(core)
             core.tick()
+            // Week 10 A1 (g04 5): the card sheet shows what Plan's and Accounts' shots typed off the statements (APR,
+            // statement, due day), not an empty APR beside Plan's 24.9%.
+            if (typed) MoneyShotMonth.typeCardStatements(core)
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -172,7 +175,9 @@ class MoneyBillsTidyScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-bills-tidy"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-tidy")
         ScreenShots.assertBillsGold(compose, "cover-dark-bills-tidy", inInk = 2)
-        assertTrue(showsText(MoneyCards.ADD_DETAILS), "the card's row doesn't say \"${MoneyCards.ADD_DETAILS}\"")
+        // Week 10 A1 (g04 5): the due days typed off the statements show, as on Accounts; no row asks for one.
+        if (showsText(MoneyCards.ADD_DETAILS)) fail("a card's row says \"${MoneyCards.ADD_DETAILS}\" with its due day typed")
+        if (cv.rows.any { it.dueLine == MoneyCards.NO_DUE }) fail("a card has no due day: ${cv.rows.map { it.dueLine }}")
         // No form on the page: the card's fields and the balance field wait in their sheets.
         if (showsText(MoneyPayday.BALANCE_HINT)) fail("the balance field sits open on Bills")
         if (showsText("Statement balance, e.g.")) fail("a card's fields sit open on Bills")
@@ -235,7 +240,8 @@ class MoneyBillsTidyScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun aCardDueSoonIsAmberAndDoneIsItsSheetsOneGoldThing() {
         // Week 8, A15: due in two days, with Paid and Charge card on: the warning is amber, Paid and the switch in ink.
-        val core = open()
+        // Nothing typed off the statements yet (week 10 A1): only its balance, typed below.
+        val core = open(typed = false)
         // By its account: Bills says the card's short name ("Platinum card"), the account keeps the one imported.
         val id = core.moneyView.value.accounts.first { it.name == "Platinum Card" }.id
         runBlocking {

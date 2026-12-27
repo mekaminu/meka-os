@@ -42,7 +42,11 @@ data class MoneyClearBase(
     val goals: List<MoneyGoalNeed> = emptyList(),
 )
 
-/** One card's row: [rate] "24.9% APR · clear by Mar 2027" ([rateLit] when its rate is unknown), [owed] "£4,200". */
+/**
+ * One card's row: [rate] "24.9% APR · clear by Mar 2027" ([rateLit] when its rate is unknown), [owed] "−£4,200", signed
+ * and drawn in Money's owed ink as Accounts and Bills draw the same card (found and fixing week 10, A1, g04 5: Plan said
+ * a white "£4,200" beside their orange "−£4,200").
+ */
 data class MoneyClearRow(val id: String, val name: String, val rate: String, val rateLit: Boolean, val owed: String, val spoken: String)
 
 /** A strategy chip: [MoneyClear.BY_RATE] or [MoneyClear.BY_SMALL]. */
@@ -83,6 +87,9 @@ object MoneyClear {
     const val BASIS = "What each card owes from its statement or balance; rates you typed in its sheet on Bills, else worked out from its last interest charge · minimums taken as 2.5% (at least £25) · sums, not advice: Navilife never pays anything"
 
     private fun fmt(p: Long) = MoneyRules.fmt(p)
+
+    /** What a card owes, signed as Accounts shows it ("−£4,200"; nothing owed reads "£0"). */
+    fun owedText(owedPence: Long): String = if (owedPence > 0) "\u2212" + fmt(owedPence) else fmt(0)
 
     private fun monthShort(m: Int): String = "${Recurrence.MONTH_SHORT[m % 12]} ${m / 12}"
 
@@ -255,7 +262,7 @@ object MoneyClear {
                 else -> "${MoneyCards.aprText(c.aprBp)} APR"
             } + (c.promoEndMonth?.let { " · 0% to ${monthShort(it)}" } ?: "")
             val clear = plan.clearMonth[i]?.let { "clear by ${monthShort(base.thisMonth + it)}" } ?: "not clear at this pace"
-            MoneyClearRow(c.id, c.name, "$rate · $clear", c.aprBp == null, fmt(c.owedPence), "${c.name}, owes ${fmt(c.owedPence)}, $rate, $clear")
+            MoneyClearRow(c.id, c.name, "$rate · $clear", c.aprBp == null, owedText(c.owedPence), "${c.name}, owes ${fmt(c.owedPence)}, $rate, $clear")
         }
         val payLabel = when (base.cards.size) {
             1 -> "Pay each month"

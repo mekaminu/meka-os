@@ -84,6 +84,9 @@ class MoneyClearTest {
         assertTrue(v.orders.first().on)
         assertTrue(v.obi.startsWith("Clearing Card ••09 first saves about"), v.obi)
         assertTrue(v.rows.all { "clear by" in it.rate })
+        // Week 10 A1 (g04 5): what each card owes is signed, as Accounts and Bills show it; spoken without the sign.
+        assertTrue(v.rows.all { it.owed.startsWith("\u2212£") && "owes £" in it.spoken }, v.rows.map { it.owed }.toString())
+        assertEquals("£0", MoneyClear.owedText(0))
         assertTrue(v.goalTitle!!.startsWith("Clear my cards by "))
         val s = MoneyClear.view(60_000, MoneyClear.BY_SMALL, b)
         assertTrue(s.obi.startsWith("Smallest-first clears Card ••01 sooner, but costs about"), s.obi)

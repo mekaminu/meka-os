@@ -157,6 +157,17 @@ class MoneyClearScreensTest {
         val core = open()
         plan(core)
         assertTrue(showsText("24.9% APR"), "the typed APR should show on its card")
+        // Week 10 A1 (g04 5): each card owes on Plan what it owes on Accounts, sign and all, and the same card's sheet on
+        // Bills has the same APR and a due day (the shared month types them all).
+        val listed = os.meka.core.domain.MoneyAccountList.items(core.moneyView.value).associateBy { it.id }
+        for (c in core.moneyView.value.clear!!.cards) {
+            val owed = compose.onNodeWithTag("money-clear-owed-${c.id}", useUnmergedTree = true).fetchSemanticsNode()
+                .config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString { it.text }
+            assertTrue(owed == listed[c.id]?.amount, "${c.name} owes $owed on Plan but ${listed[c.id]?.amount} on Accounts")
+            val card = core.moneyView.value.cards!!.rows.first { it.id == c.id }
+            assertTrue(card.dueLine != os.meka.core.domain.MoneyCards.NO_DUE, "${c.name} has an APR on Plan but no due day on Bills")
+            assertTrue(card.fields.first { it.key == os.meka.core.domain.MoneyCards.APR }.value.isNotEmpty(), "${c.name}'s sheet has no APR")
+        }
         assertTrue(showsText("Pay each month, both cards"))
         assertTrue(shows("money-clear-free") && shows("money-clear-interest"))
         assertTrue(showsText("Paying only the minimums"))
