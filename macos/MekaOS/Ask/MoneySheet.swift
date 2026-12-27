@@ -778,7 +778,7 @@ struct MoneySheet: View {
             .overlay(alignment: .leading) {
                 if saved && !typing {
                     Text(prompt).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        .padding(.leading, 6).allowsHitTesting(false).accessibilityHidden(true)
+                        .padding(.leading, MekaSpace.xs).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
             .accessibilityLabel(prompt)
