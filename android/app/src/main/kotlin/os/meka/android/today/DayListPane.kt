@@ -646,9 +646,10 @@ private fun DayListRowView(
                 // open Board Wednesday showed one task over a ~350 px band before "↓ 3 more". The area rides on the
                 // time's line too ("19:10 · 30m · ● Work"), so a timed row is a line shorter and the day's tasks fit.
                 val areaOnTime = chipOnTime
-                r.lineTime?.let { t ->
+                // Week 10 A4 (g08 4): a time already gone shows where it runs ("about 19:15"), its 12:00 on the late line.
+                r.planTime?.let { t ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                        Text(t, style = MekaType.caption, maxLines = 1, color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
+                        Text(t, style = MekaType.caption, maxLines = 1, color = if (r.slotIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
                         r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
                         if (areaOnTime) r.area?.let { a ->
                             Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
@@ -683,8 +684,8 @@ private fun DayListRowView(
         } else {
             if (timesOn) {
                 Text(
-                    r.time ?: "", style = MekaType.caption, maxLines = 1,
-                    color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary,
+                    r.slot ?: "", style = MekaType.caption, maxLines = 1,
+                    color = if (r.slotIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary,
                     modifier = Modifier.width(44.dp),
                 )
             }
@@ -735,7 +736,7 @@ const val DAY_LIST_CUE_DP = 16
 /** What a jump in the Day list's times says is in the way ([DayListRow.breakBefore]). */
 const val DAY_LIST_BREAK_TAG = "day-list-break"
 
-/** A row whose own time has already gone today ([DayListRow.late]): "Time passed · now about 19:15". */
+/** A row whose own time has already gone today ([DayListRow.late]): "Was 12:00 · time passed". */
 const val DAY_LIST_LATE_TAG = "day-list-late"
 
 /** Week 9 A4 (g07 3): the line under the day's title naming its calendar events the rows don't ("On the calendar: …"). */
@@ -743,7 +744,8 @@ const val DAY_LIST_CALENDAR_TAG = "day-list-calendar"
 
 /**
  * Found and fixing week 9, A2 (g07 5): the 12:00 window cleaner at 19:10 runs 19:15–19:45 in the plan; one quiet line
- * under its title says so, so the call landing at 19:45 isn't a jump nothing explains.
+ * under its title says so, so the call landing at 19:45 isn't a jump nothing explains. Week 10 A4 (g08 4): the row's
+ * time shows the 19:15 and this line its gone 12:00 ("Was 12:00 · time passed").
  */
 @Composable
 private fun LateLine(text: String) {

@@ -34,13 +34,25 @@ data class DayListRow(
      * Found and fixing week 9, A2 (g07 5): today, with Times on, a task whose own time has already gone (the 12:00
      * window cleaner at 19:10) still shows "12:00" but takes its slot in the plan from now, so the call after it landed
      * at 19:45 with nothing saying what filled 19:15–19:45. This says where it runs now, in one quiet line under the
-     * title: "Time passed · now about 19:15" ([late]). [lateAt] is that slot's start ("19:15"); null otherwise.
+     * title (week 10: "Was 12:00 · time passed", [late], with the row's time showing the slot, [slot]). [lateAt] is that slot's start ("19:15"); null otherwise.
      */
     val lateAt: String? = null,
 ) {
-    /** "Time passed · now about 19:15" while [lateAt] is set; null otherwise. */
+    /**
+     * "Was 12:00 · time passed" while [lateAt] is set; null otherwise. Found and fixing week 10, A4 (g08 4): the row
+     * read "12:00" under "Earlier: … · Swimming lesson 18:30–19:15", so the line over the first row seemed to sit over
+     * a midday task; the row now shows where it runs ([slot], "19:15") and its gone time on this quiet line.
+     */
     val late: String?
-        get() = lateAt?.let { "$LATE_NOW$it" }
+        get() = lateAt?.let { "$LATE_WAS$time$LATE_PASSED" }
+
+    /** The time drawn in the row's time column: where it runs in the plan ([lateAt]) for a time already gone, else [time]. */
+    val slot: String?
+        get() = lateAt ?: time
+
+    /** True when [slot] is the task's own planned time (drawn in the stronger grey); a gone time's slot is a projection. */
+    val slotIsSet: Boolean
+        get() = timeIsSet && lateAt == null
 
     /** Where the row runs in the plan: "about 19:15" for a time already gone ([lateAt]), else [lineTime]. */
     val planTime: String?
@@ -56,14 +68,15 @@ data class DayListRow(
 
     /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done"; a projected start is "about 16:50". */
     val spoken: String
-        get() = listOfNotNull(title, lineTime, late, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
+        get() = listOfNotNull(title, planTime, late, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
 
     companion object {
         /** What a projected start is prefixed with on its own line and to a screen reader. */
         const val ABOUT = "about "
 
-        /** [late]'s words before the slot's time. */
-        const val LATE_NOW = "Time passed · now about "
+        /** [late]'s words before the gone time, and after it. */
+        const val LATE_WAS = "Was "
+        const val LATE_PASSED = " · time passed"
     }
 }
 
@@ -451,8 +464,8 @@ object DayListRules {
         // commute, the call), so the list doesn't read as an empty day that only starts at 19:15.
         val earlier = if (day.isToday) busy.filter { it.title != null && it.endMinute <= base } else emptyList()
         val rows = if (!timesOn) built else withBreaks(
-            // Week 9 A4 (g07 2): a time already gone today sits where it runs in the plan ("12:00 · Time passed · now
-            // about 21:30"), not first, so the line over the first row ("Earlier: … · Swimming lesson 18:30–19:15") is
+            // Week 9 A4 (g07 2): a time already gone today sits where it runs in the plan ("19:15 · Was 12:00 · time
+            // passed"), not first, so the line over the first row ("Earlier: … · Swimming lesson 18:30–19:15") is
             // over the row that waits for it, never over a 12:00.
             built.filter { !it.done }.sortedBy { r -> (minuteOf(r.lateAt) ?: minuteOf(r.time)) ?: Int.MAX_VALUE }, base, busy, starts, earlier,
         ) + built.filter { it.done }

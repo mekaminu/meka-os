@@ -231,7 +231,9 @@ class DayListScreensTest {
         // Found and fixing week 9, A2 (g07 5): the 12:00 window cleaner, gone by now, says where it runs in the plan.
         val cleaner = view.rows.single { it.title == ShotLife.WINDOW_CLEANER }
         val late = cleaner.late ?: fail("$name: the window cleaner's gone 12:00 doesn't say where it runs now")
-        assertTrue(late.startsWith(DayListRow.LATE_NOW), "$name: $late")
+        assertEquals("${DayListRow.LATE_WAS}12:00${DayListRow.LATE_PASSED}", late, "$name: $late")
+        // Week 10 A4 (g08 4): the row under "Earlier: … · Swimming lesson 18:30–19:15" shows where it runs, not 12:00.
+        assertEquals("19:15", view.rows.first().slot, "$name: the first row's time column still reads ${view.rows.first().slot}")
         until { shows(late) }
         assertTrue(shows(late), "$name: the window cleaner's \"$late\" isn't drawn")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-added"))

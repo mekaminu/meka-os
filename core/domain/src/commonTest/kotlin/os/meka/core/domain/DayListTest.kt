@@ -511,9 +511,15 @@ class DayListTest {
         val cleaner = v.rows.first { it.id == "c" }
         assertEquals("12:00", cleaner.time)
         assertTrue(cleaner.timeIsSet)
-        assertEquals("Time passed · now about 19:15", cleaner.late)
+        assertEquals("Was 12:00 · time passed", cleaner.late)
         assertEquals("about 19:15", cleaner.planTime)
-        assertTrue("Time passed · now about 19:15" in cleaner.spoken)
+        // Week 10 A4 (g08 4): the row's time column shows where it runs (19:15, quieter, as a projection), so the
+        // "Earlier: … · Swimming lesson 18:30–19:15" line over it isn't read as sitting over a midday task.
+        assertEquals("19:15", cleaner.slot)
+        assertFalse(cleaner.slotIsSet)
+        assertTrue(cleaner.spoken.startsWith("Pay the window cleaner, about 19:15, Was 12:00 · time passed"), cleaner.spoken)
+        assertEquals(v.rows.filter { it.id != "c" }.map { it.time }, v.rows.filter { it.id != "c" }.map { it.slot })
+        assertTrue(v.rows.filter { it.id != "c" }.all { it.slotIsSet == it.timeIsSet })
         assertEquals("about 19:45", v.rows.first { it.id == "s" }.lineTime, "the call follows the cleaner's slot")
         // Only the gone time says it: the others, Times off, another day and a time still to come say nothing.
         assertEquals(listOf(null, null), v.rows.filter { it.id != "c" }.map { it.late })
@@ -522,7 +528,8 @@ class DayListTest {
         assertNull(DayListRules.view(day(listOf(late, s, w), today = true), hm(11), timesOn = true).rows.first { it.id == "c" }.late)
         // Moving the cleaner below the call moves its slot, and the bar says so.
         val after = DayListRules.view(day(listOf(s, late, w), today = true, busy = busy), hm(19, 10), timesOn = true)
-        assertEquals("Time passed · now about 19:30", after.rows.first { it.id == "c" }.late)
+        assertEquals("about 19:30", after.rows.first { it.id == "c" }.planTime)
+        assertEquals("Was 12:00 · time passed", after.rows.first { it.id == "c" }.late)
         assertEquals(
             "Moved “Pay the window cleaner” to about 19:30 · “Call the school about Friday” now about 19:15",
             DayListRules.reorderedLine("c", "Pay the window cleaner", movedUp = false, v, after),

@@ -331,8 +331,9 @@ struct DayListRowView: View {
             Button(action: onOpen) {
                 if stacked { stackedLine } else { HStack(spacing: MekaSpace.xs) {
                     if timesOn {
-                        Text(row.time ?? "").font(MekaType.caption).monospacedDigit()
-                            .foregroundStyle(row.timeIsSet ? palette.textSecondary : palette.textTertiary)
+                        // Week 10 A4 (g08 4): a time already gone shows where it runs; its 12:00 is on the late line.
+                        Text(row.slot ?? "").font(MekaType.caption).monospacedDigit()
+                            .foregroundStyle(row.slotIsSet ? palette.textSecondary : palette.textTertiary)
                             .frame(width: 40, alignment: .leading)
                     }
                     VStack(alignment: .leading, spacing: 0) {
@@ -378,9 +379,9 @@ struct DayListRowView: View {
         HStack(alignment: .top, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
                 // Week 7 A1 (g4a 6): a projected start reads "about 16:50" on its own line, never as a booked time.
-                if let t = row.lineTime {
+                if let t = row.planTime {
                     Text(t).font(MekaType.micro).monospacedDigit()
-                        .foregroundStyle(row.timeIsSet ? palette.textSecondary : palette.textTertiary)
+                        .foregroundStyle(row.slotIsSet ? palette.textSecondary : palette.textTertiary)
                 }
                 Text(row.title).font(MekaType.taskTitle).lineLimit(3)
                     .foregroundStyle(row.done ? palette.textTertiary : palette.textPrimary)
