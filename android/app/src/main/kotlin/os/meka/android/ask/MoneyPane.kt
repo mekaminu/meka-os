@@ -2514,6 +2514,8 @@ private fun CardDetails(
                     Text(moneyShown(t), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
+            // Walk-through 2026-12-27 A1 (g04 4): with no statement typed, what its balance owes, as Accounts shows it.
+            c.owedLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("money-card-owed")) }
             c.useLine?.let { l ->
                 Crossfade(l, animationSpec = MekaMotion.appear(reduced), label = "money-card-use-line-${c.id}") { t ->
                     Text(moneyShown(t), style = MekaType.caption, color = useColor, modifier = Modifier.semantics { litGold = c.useLit && MoneyBillsGold.WARNING_IS_GOLD })
@@ -2532,7 +2534,7 @@ private fun CardDetails(
             // ("0% ends, e.g. 1 Feb 2027", "Statement balance · £640"), so a placeholder never wraps inside its pill.
             val hint = f.shown
             Box(if (i == 0) Modifier.testTag("money-card-first-field") else Modifier) {
-                Field(moneyShown(hint), description = hint, value = texts[f.key] ?: "", onValue = { t -> texts = texts + (f.key to t) }) { t ->
+                Field(moneyShown(hint), description = hint, value = texts[f.key] ?: "", onValue = { t -> texts = texts + (f.key to t) }, saved = f.saved) { t ->
                     texts = texts - f.key
                     onField(f.key, t)
                 }

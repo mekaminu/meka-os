@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
@@ -116,6 +117,9 @@ val TabLabelRoom = SemanticsPropertyKey<Float>("TabLabelRoom")
 val TabCountShown = SemanticsPropertyKey<Boolean>("TabCountShown")
 /** Whether a tab's label is drawn in the strong ink (only the picked tab's is, week 9 A15). */
 val TabInkStrong = SemanticsPropertyKey<Boolean>("TabInkStrong")
+/** Walk-through 2026-12-27 A1: a [Field]'s shown hint is a saved value, drawn in the strong ink. */
+val FieldSavedInk = SemanticsPropertyKey<Boolean>("FieldSavedInk")
+var SemanticsPropertyReceiver.fieldSavedInk by FieldSavedInk
 
 /** The lists, in the order of the tabs; [short] is the label when five don't fit (the closed Fold). */
 enum class ListTab(val label: String, val short: String = label) {
@@ -555,7 +559,7 @@ internal fun Chip(
 internal fun Field(
     hint: String, modifier: Modifier = Modifier, value: String? = null, onValue: ((String) -> Unit)? = null,
     description: String = hint, keep: Boolean = false, tag: String? = null,
-    trailing: (@Composable () -> Unit)? = null, onDone: (String) -> Unit,
+    trailing: (@Composable () -> Unit)? = null, saved: Boolean = false, onDone: (String) -> Unit,
 ) {
     var own by rememberSaveable(hint) { mutableStateOf("") }
     val text = value ?: own
@@ -569,7 +573,10 @@ internal fun Field(
           start = MekaSpace.l, top = MekaSpace.m, bottom = MekaSpace.m,
           end = if (trailing != null) FIELD_TRAILING_ROOM else MekaSpace.l,
       )) {
-        if (text.isEmpty()) Text(hint, style = MekaType.body, color = Meka.colors.textTertiary)
+        // Walk-through 2026-12-27 A1 (g04 4): a [saved] value shown in the hint's place ("Due on the 23rd") is drawn in the
+        // strong ink, so it never reads as grey as a placeholder ("Statement balance, e.g. £640").
+        if (text.isEmpty()) Text(hint, style = MekaType.body, color = if (saved) Meka.colors.textPrimary else Meka.colors.textTertiary,
+            modifier = Modifier.semantics { fieldSavedInk = saved })
         BasicTextField(
             value = text,
             onValueChange = set,

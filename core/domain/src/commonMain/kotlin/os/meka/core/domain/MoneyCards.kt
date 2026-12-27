@@ -62,6 +62,12 @@ data class MoneyCardField(val key: String, val label: String, val hint: String, 
         label.endsWith(" the") -> "$label $value"
         else -> "$label · $value"
     }
+
+    /**
+     * Walk-through 2026-12-27 A1 (g04 4): true once a value is saved, so [shown] ("Due on the 23rd") is drawn in the
+     * strong ink like the card's other lines, not the placeholders' grey ("Statement balance, e.g. £640").
+     */
+    val saved: Boolean get() = value.isNotEmpty()
 }
 
 /**
@@ -80,6 +86,11 @@ data class MoneyCardRow(
      * he typed, else its account's balance as owed ([MoneyCards.owedFromBalance]); null with neither.
      */
     val owedPence: Long? = null,
+    /**
+     * Walk-through 2026-12-27 A1 (g04 4): with no statement typed, what its account's balance says it owes ("£4,200 owed
+     * now · by its balance"), so the sheet agrees with Accounts' −£4,200 instead of leaving the statement blank beside it.
+     */
+    val owedLine: String? = null,
 )
 
 /**
@@ -339,13 +350,21 @@ object MoneyCards {
             "$what ${fmt(-f.pence)} charged ${CivilDate.shortLabel(f.day)}"
         } + (if (fees.size > 3) " · and ${fees.size - 3} more" else "")
         val kindLine = if (c.charge) "Charge card" else "Credit card"
-        val spoken = listOfNotNull(c.name, kindLine, dueLine, paidLine, statementLine, useLine, promoLine, feesLine).joinToString(", ")
+        val owedLine = owedNowLine(c.statementPence, balanceOwed)
+        val spoken = listOfNotNull(c.name, kindLine, dueLine, paidLine, statementLine ?: owedLine, useLine, promoLine, feesLine).joinToString(", ")
         return MoneyCardRow(
             c.id, c.name, kindLine, dueLine, dueLit, canPay = due != null && !nothingOwed, paidLine = paidLine,
             statementLine = statementLine, useLine = useLine, useLit = useLit, promoLine = promoLine, promoLit = promoLit,
             feesLine = feesLine, charge = c.charge, fields = fieldsOf(c), spoken = spoken,
-            owedPence = c.statementPence ?: balanceOwed,
+            owedPence = c.statementPence ?: balanceOwed, owedLine = owedLine,
         )
+    }
+
+    /** [MoneyCardRow.owedLine]: only while no statement is typed and its balance says what it owes. */
+    fun owedNowLine(statementPence: Long?, balanceOwed: Long?): String? = when {
+        statementPence != null || balanceOwed == null -> null
+        balanceOwed == 0L -> "Nothing owed now · by its balance"
+        else -> "${fmt(balanceOwed)} owed now · by its balance"
     }
 
     /**

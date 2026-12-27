@@ -8,6 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrElse
+import androidx.compose.ui.test.SemanticsMatcher
+import os.meka.android.lists.FieldSavedInk
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -249,6 +253,18 @@ class MoneyBillsTidyScreensTest {
         tap("money-card-$id")
         assertTrue(shows("money-card-paid"), "the card's sheet has no Paid")
         assertPaidOnTheDueLine("cover-dark-card-sheet-due")
+        // Week 10 A1 (g04 4): the set "Due on the 23rd" is in the strong ink, the empty fields' hints stay grey, and with
+        // no statement typed the sheet says what the balance owes, as Accounts' −£4,200 does.
+        val strong = compose.onAllNodes(SemanticsMatcher.expectValue(FieldSavedInk, true), useUnmergedTree = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }.map { it.text.replace('\u00A0', ' ') }
+        assertTrue("Due on the 23rd" in strong, "the set due day isn't in the strong ink: $strong")
+        assertTrue(strong.none { "e.g." in it }, "a placeholder is drawn as if set: $strong")
+        assertTrue(compose.onAllNodes(SemanticsMatcher.expectValue(FieldSavedInk, false), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+            "no empty field left grey")
+        val owed = compose.onNodeWithTag("money-card-owed", useUnmergedTree = true).fetchSemanticsNode()
+            .config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text }.replace('\u00A0', ' ').replace('\u2060', ' ')
+        assertTrue(owed.startsWith(MoneyCards.owedNowLine(null, card.owedPence)!!.substringBefore(" ")) && "owed now" in owed,
+            "the sheet doesn't say what the balance owes: $owed")
         ScreenShots.assertBillsSheetGold(compose, "cover-dark-card-sheet-due", "money-card-sheet", inInk = 3)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-card-sheet-due"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-card-sheet-due")

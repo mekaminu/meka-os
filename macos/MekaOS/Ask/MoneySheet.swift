@@ -769,8 +769,19 @@ struct MoneySheet: View {
         let key: String = cardId + "|" + f.key
         let prompt: String = f.shown
         let text: Binding<String> = Binding(get: { cardTexts[key] ?? "" }, set: { cardTexts[key] = $0 })
-        return TextField(prompt, text: text)
+        let saved: Bool = f.saved
+        let typing: Bool = !(cardTexts[key] ?? "").isEmpty
+        // Walk-through 2026-12-27 A1 (g04 4): a saved value ("Due on the 23rd") is drawn in the strong ink over the empty
+        // field, never in the placeholders' grey ("Statement balance, e.g. £640").
+        return TextField(saved ? "" : prompt, text: text)
             .textFieldStyle(.roundedBorder)
+            .overlay(alignment: .leading) {
+                if saved && !typing {
+                    Text(prompt).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        .padding(.leading, 6).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(prompt)
             .onSubmit {
                 let typed: String = cardTexts[key] ?? ""
                 cardTexts[key] = nil
@@ -800,6 +811,8 @@ struct MoneySheet: View {
                 }
                 if let p = c.paidLine { Text(p).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                 if let s = c.statementLine { Text(s).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
+                // Walk-through 2026-12-27 A1 (g04 4): with no statement typed, what its balance owes, as Accounts shows it.
+                if let o = c.owedLine { Text(o).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                 if let u = c.useLine { Text(u).font(MekaType.caption).foregroundStyle(palette.billsWarning(c.useLit)) }
                 if let p = c.promoLine { Text(p).font(MekaType.caption).foregroundStyle(palette.billsWarning(c.promoLit)) }
                 if let f = c.feesLine { Text(f).font(MekaType.caption).foregroundStyle(palette.billsWarning(true)).fixedSize(horizontal: false, vertical: true) }

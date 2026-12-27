@@ -217,4 +217,25 @@ class MoneyCardsTest {
         assertEquals("Paid", MoneyCards.PAID)
         assertEquals(8, MoneyCards.LINES_TO_FIELDS_DP)
     }
+
+    /** Walk-through 2026-12-27 A1 (g04 4): a saved field reads as set, and the sheet says what the balance owes. */
+    @Test
+    fun aSavedFieldIsSetAndTheBalanceOwedShowsWithNoStatement() {
+        val fields = MoneyCards.row(credit.copy(aprBp = null), today, emptyList()).fields.associateBy { it.key }
+        assertTrue(fields.getValue(MoneyCards.DUE).saved)
+        assertTrue(fields.getValue(MoneyCards.STATEMENT).saved)
+        assertFalse(fields.getValue(MoneyCards.APR).saved)
+        val bare = MoneyCard("a-plat", "Platinum card", MoneyCards.CREDIT, dueDayOfMonth = 23)
+        val r = MoneyCards.row(bare, today, emptyList(), 420_000)
+        assertNull(r.statementLine)
+        assertEquals("£4,200 owed now · by its balance", r.owedLine)
+        assertTrue("£4,200 owed now" in r.spoken)
+        assertEquals(420_000, r.owedPence)
+        assertEquals("Nothing owed now · by its balance", MoneyCards.row(bare, today, emptyList(), 0).owedLine)
+        // A typed statement is what it owes; no balance, no line.
+        assertNull(MoneyCards.row(credit, today, emptyList(), 420_000).owedLine)
+        assertNull(MoneyCards.row(bare, today, emptyList()).owedLine)
+        // Bills' row still asks for the statement.
+        assertTrue(MoneyCards.brief(r).line.endsWith(MoneyCards.ADD_STATEMENT))
+    }
 }

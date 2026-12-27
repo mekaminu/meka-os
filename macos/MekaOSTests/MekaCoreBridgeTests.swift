@@ -5505,6 +5505,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(b.line, MoneyCards.shared.ADD_DETAILS)
         XCTAssertNil(b.amount)
         XCTAssertEqual(MoneyTabs.shared.tabOf(s: .accounts), MoneyTab.accounts)
+        // Week 10 A1 (g04 4): a set due day reads as saved, and the sheet says what the balance owes with no statement.
+        let set = MoneyCards.shared.row(c: MoneyCard(id: "c1", name: "Platinum Card", kind: MoneyCards.shared.CREDIT, limitPence: nil, statementPence: nil,
+            minPence: nil, dueDayOfMonth: KotlinInt(int: 23), promoEndDay: nil, paidFor: nil, aprBp: nil), today: 20000, lines: [], balanceOwed: KotlinLong(longLong: 420_000))
+        XCTAssertEqual(set.fields.first { $0.key == MoneyCards.shared.DUE }?.saved, true)
+        XCTAssertEqual(set.fields.first { $0.key == MoneyCards.shared.APR }?.saved, false)
+        XCTAssertEqual(set.owedLine, "£4,200 owed now · by its balance")
     }
 
     /// Money review, Accounts: the short names, the list and an account's sheet cross the bridge.
