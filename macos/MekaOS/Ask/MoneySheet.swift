@@ -3128,7 +3128,20 @@ struct MoneySheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(e.title).font(MekaType.upNextCardTitle).foregroundStyle(palette.textPrimary)
             Text(e.line).font(MekaType.caption).foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
-            if let action = e.action, let go = e.goTo {
+            if let action = e.action, e.opensImport {
+                // Week 10, A1 (g04 2): Accounts' "… import it here" opens Import, export and delete's popover.
+                Button {
+                    MekaHaptics.tick()
+                    said = nil
+                    deleting = false
+                    account = ""
+                    moreOpen = MoneyMoreKind.data
+                } label: {
+                    Text(action).font(MekaType.itemMeta)
+                }
+                .mekaSlimPill(palette.textPrimary, fill: palette.surface)
+                .accessibilityIdentifier("money-tab-empty-import")
+            } else if let action = e.action, let go = e.goTo {
                 Button {
                     MekaHaptics.tick()
                     withAnimation(MekaMotion.appear(reduced: reduceMotion)) { tab = go }

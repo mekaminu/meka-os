@@ -653,7 +653,8 @@ fun MoneyPane(
         // Walk-through week 9 A8: an empty tab is one card (title, line, and Go to Accounts where that's the way in).
         MoneyTabs.emptyCard(tab, v)?.let { e ->
             item(key = "tab-empty-${tab.name}") {
-                MoneyTabEmptyCard(e, Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(3))) { t ->
+                MoneyTabEmptyCard(e, Modifier.animateItem().padding(top = MekaSpace.xs).appear(rememberAppearance(3)),
+                    onImport = { haptics.tick(); said = null; account = ""; moreSheet = MoneyMoreKind.DATA }) { t ->
                     haptics.tick(); tab = t
                     MoneyTabs.stepOnPick(t, v)?.let { step -> scope.launch { runCatching { core.moneyStep(step) } } }
                 }

@@ -63,15 +63,19 @@ internal fun MoneyCard(modifier: Modifier = Modifier, tag: String? = null, conte
  * button presses like every control.
  */
 @Composable
-internal fun MoneyTabEmptyCard(e: MoneyTabEmpty, modifier: Modifier = Modifier, onGo: (MoneyTab) -> Unit) {
+internal fun MoneyTabEmptyCard(e: MoneyTabEmpty, modifier: Modifier = Modifier, onImport: () -> Unit = {}, onGo: (MoneyTab) -> Unit) {
     MoneyCard(modifier, tag = "money-tab-empty") {
         Text(e.title, style = MekaType.upNextCardTitle, color = Meka.colors.textPrimary)
         Text(moneyShown(e.line), style = MekaType.caption, color = Meka.colors.textSecondary)
         val go = e.goTo
-        if (e.action != null && go != null) {
-            Text(e.action!!, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
-                modifier = Modifier.testTag("money-tab-empty-go").clip(RoundedCornerShape(MekaRadius.pill))
-                    .clickable(role = Role.Button) { onGo(go) }.slimPill(Meka.colors.surfaceRaised, edge = true))
+        val action = e.action
+        // Week 10, A1 (g04 2): Accounts' card opens Import, export and delete's sheet; the others pick their tab.
+        if (action != null && (go != null || e.opensImport)) {
+            Text(action, style = MekaType.itemMeta, color = Meka.colors.textPrimary,
+                modifier = Modifier.testTag(if (e.opensImport) "money-tab-empty-import" else "money-tab-empty-go")
+                    .clip(RoundedCornerShape(MekaRadius.pill))
+                    .clickable(role = Role.Button) { if (e.opensImport) onImport() else go?.let(onGo) }
+                    .slimPill(Meka.colors.surfaceRaised, edge = true))
         }
     }
 }

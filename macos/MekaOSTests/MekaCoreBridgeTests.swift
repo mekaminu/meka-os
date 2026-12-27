@@ -5833,8 +5833,10 @@ final class MekaCoreBridgeTests: XCTestCase {
     func testMoneyEmptyTabCardOnTheMac() {
         XCTAssertNil(MoneyTabs.shared.emptyCard(tab: MoneyTab.spending, v: MoneyView.companion.LOCKED))
         XCTAssertEqual(MoneyTabs.shared.GO_TO_ACCOUNTS, "Go to Accounts")
-        let card = MoneyTabEmpty(title: "No plan yet", line: MoneyTabs.shared.EMPTY_PLAN, action: nil, goTo: nil)
+        let card = MoneyTabEmpty(title: "No plan yet", line: MoneyTabs.shared.EMPTY_PLAN, action: nil, goTo: nil, opensImport: false)
         XCTAssertNil(card.goTo)
+        // Week 10, A1 (g04 2): Accounts' empty card has its own Import a statement button.
+        XCTAssertEqual(MoneyTabs.shared.IMPORT_STATEMENT, "Import a statement")
     }
 
     /// Money's mockup check item 7: Accounts' total card says across how many and what to do before anything counts.

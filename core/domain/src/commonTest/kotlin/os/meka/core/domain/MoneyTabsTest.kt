@@ -191,10 +191,13 @@ class MoneyTabsTest {
             assertEquals(MoneyTab.ACCOUNTS, c.goTo, t.name)
             assertTrue(c.title != c.line && !c.line.contains(c.title), t.name)
         }
-        // Accounts says nothing's in once, in its card, with Import as the row under it (no button to itself).
+        // Accounts says nothing's in once, in its card; week 10 A1 (g04 2): "… import it here" has its Import button.
         val accounts = MoneyTabs.emptyCard(MoneyTab.ACCOUNTS, nothing)!!
         assertEquals(MoneyRules.EMPTY_SUMMARY, accounts.title)
-        assertNull(accounts.action)
+        assertEquals(MoneyTabs.IMPORT_STATEMENT, accounts.action)
+        assertTrue(accounts.opensImport)
+        assertNull(accounts.goTo)
+        assertFalse(spending.opensImport)
         // Something in but nothing for Plan yet: no button sends him to Accounts for nothing.
         val plan = MoneyTabs.emptyCard(MoneyTab.PLAN, open(m = null))!!
         assertNull(plan.action)

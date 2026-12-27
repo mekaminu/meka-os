@@ -382,7 +382,18 @@ class MoneyScreensTest {
     fun coverAccounts() = shoot("cover-dark-accounts", Fill.MANY, tab = MoneyTab.ACCOUNTS)
 
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverEmptyAccounts() = shoot("cover-dark-empty-accounts", Fill.EMPTY, tab = MoneyTab.ACCOUNTS)
+    fun coverEmptyAccounts() {
+        shoot("cover-dark-empty-accounts", Fill.EMPTY, tab = MoneyTab.ACCOUNTS)
+        // Found and fixing week 10, A1 (g04 2): "… import it here" has its Import a statement button, opening the sheet.
+        val import = compose.onAllNodesWithTag("money-tab-empty-import", useUnmergedTree = true).fetchSemanticsNodes()
+        if (import.isEmpty()) fail("cover-dark-empty-accounts: the empty card says import it here but has no Import button")
+        compose.onNodeWithTag("money-tab-empty-import", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        if (compose.onAllNodesWithTag("money-more-sheet", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            fail("cover-dark-empty-accounts: Import a statement didn't open Import, export and delete's sheet")
+        if (compose.onAllNodesWithText(MoneyRules.ACCOUNT_HINT).fetchSemanticsNodes().isEmpty())
+            fail("cover-dark-empty-accounts: the import sheet has no account field")
+    }
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerAccountsLight() = shoot("inner-light-accounts", Fill.MANY, ThemeChoice.LIGHT, tab = MoneyTab.ACCOUNTS)

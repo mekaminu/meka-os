@@ -10,8 +10,12 @@ enum class MoneyTab(val label: String) {
     SPENDING("Spending"), BILLS("Bills"), PLAN("Plan"), TRADING("Trading"), ACCOUNTS("Accounts"),
 }
 
-/** An empty tab's card: [title] over [line], and a button [action] that opens tab [goTo] (both null when there's none). */
-data class MoneyTabEmpty(val title: String, val line: String, val action: String?, val goTo: MoneyTab?)
+/**
+ * An empty tab's card: [title] over [line], and a button [action] that opens tab [goTo] (both null when there's none).
+ * Found and fixing week 10, A1 (g04 2): on Accounts the button is [MoneyTabs.IMPORT_STATEMENT] and [opensImport]: it
+ * opens Import, export and delete's sheet (the statement file and its account) rather than another tab.
+ */
+data class MoneyTabEmpty(val title: String, val line: String, val action: String?, val goTo: MoneyTab?, val opensImport: Boolean = false)
 
 /** One part of the Money screen, in the order the screen draws them. */
 enum class MoneySection {
@@ -62,6 +66,8 @@ object MoneyTabs {
     const val EMPTY_PLAN_TITLE = "No plan yet"
     const val EMPTY_TRADING_TITLE = "No address yet"
     const val GO_TO_ACCOUNTS = "Go to Accounts"
+    /** Accounts' empty card's button (week 10, A1, g04 2): "… import it here" had no Import on the card. */
+    const val IMPORT_STATEMENT = "Import a statement"
 
     /** Which tab a section lives on. */
     fun tabOf(s: MoneySection): MoneyTab = when (s) {
@@ -125,12 +131,13 @@ object MoneyTabs {
     /**
      * The card a tab shows when it has nothing of its own, or null. Nothing imported: every tab says so in the title it
      * can (Spending and Accounts "Nothing imported yet"), and Spending, Bills and Plan offer [GO_TO_ACCOUNTS], where the
-     * banks and Import are. Accounts' card has no button: Import is the row under it.
+     * banks and Import are. Found and fixing week 10, A1 (g04 2): Accounts' card says "… import it here", so it has its
+     * own Import a statement button, opening the same sheet as the Import, export and delete row further down.
      */
     fun emptyCard(tab: MoneyTab, v: MoneyView): MoneyTabEmpty? {
         if (v.locked || v.skeleton) return null
         val nothingIn = v.empty != null
-        if (tab == MoneyTab.ACCOUNTS) return v.empty?.let { MoneyTabEmpty(MoneyRules.EMPTY_SUMMARY, it, null, null) }
+        if (tab == MoneyTab.ACCOUNTS) return v.empty?.let { MoneyTabEmpty(MoneyRules.EMPTY_SUMMARY, it, IMPORT_STATEMENT, null, opensImport = true) }
         if (sections(tab, v).isNotEmpty()) return null
         val go = if (nothingIn) MoneyTab.ACCOUNTS else null
         return when (tab) {

@@ -584,6 +584,16 @@ class MoneyPaymentSheetScreensTest {
         assertTrue(inside || beyond, "$shot: the body's edge cuts $tag (top $top, bottom $bottom) in $body")
     }
 
+    /** Found and fixing week 10, A1 (g05 3): when [heading] shows in the sheet's body, [under] (what it heads) shows whole there too. */
+    private fun assertHeadingNotAlone(shot: String, heading: String, under: String) {
+        val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
+        val h = compose.onNodeWithTag(heading, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val u = compose.onNodeWithTag(under, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val headingIn = h.bottom > body.top + 1f && h.top < body.bottom - 1f
+        if (headingIn) assertTrue(u.top >= body.top - 1f && u.bottom <= body.bottom + 1f,
+            "$shot: $heading shows at ${h.top}..${h.bottom} but $under ($u) isn't whole in the body $body")
+    }
+
     private fun assertWholeInBody(tag: String, shot: String) {
         val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
         val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -615,6 +625,8 @@ class MoneyPaymentSheetScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-own-category-look")
         // Slice 5 (g03 6): the opened colours and icons push the cap field down; it waits whole below, never cut by the foot.
         assertNoneCutByBody("cover-dark-own-category-look", "money-own-body", *OWN_SHEET)
+        // Week 10, A1 (g05 3): MONTHLY CAP sat on Cancel · Save with its field waiting below; a heading in view has its field.
+        assertHeadingNotAlone("cover-dark-own-category-look", "money-own-cap-label", "money-own-cap-field")
         tap("money-new-tone-0")
         tap("money-own-save")
         waitFor(core) { core.moneyView.value.ownRows.firstOrNull()?.tone == 0 }

@@ -218,10 +218,14 @@ internal fun OwnCategorySheet(
                             description = MoneyOwnCategories.HIDE + if (r.hidden) ", on" else ", off") { onHide(!r.hidden) }
                     }
                     // Money, his categories in caps (2026-10-27): a monthly cap on this one, counting its payees.
+                    // Found and fixing week 10, A1 (g05 3): the MONTHLY CAP heading and its field are one piece, so the
+                    // body's whole foot never ends on the heading with its field waiting below (it read as a heading with
+                    // nothing under it, sitting on Cancel · Save).
+                    Column(Modifier.padding(top = MekaSpace.xs).piece("cap"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(MoneyChallenges.OWN_CAP_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs).piece("cap-label"))
+                        modifier = Modifier.testTag("money-own-cap-label"))
                     AnimatedContent(
-                        r.cap, modifier = Modifier.piece("cap"), label = "money-own-cap",
+                        r.cap, label = "money-own-cap",
                         transitionSpec = { fadeIn(MekaMotion.expand(reduced)) togetherWith fadeOut(MekaMotion.expand(reduced)) using SizeTransform(clip = false) },
                         contentKey = { it != null },
                     ) { cap ->
@@ -232,10 +236,13 @@ internal fun OwnCategorySheet(
                             description = "${MoneyChallenges.OWN_CAP_HINT} for ${r.name}",
                         ) { onCap(it) }
                     }
-                    Text(MoneyOwnCategories.MERGE_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-                        modifier = Modifier.padding(top = MekaSpace.xs).piece("merge-label"))
-                    Text(moneyShown(MoneyOwnCategories.MERGE_HINT), style = MekaType.caption, color = Meka.colors.textTertiary,
-                        modifier = Modifier.piece("merge-hint"))
+                    }
+                    // The same for MERGE INTO: its heading and its hint are one piece.
+                    Column(Modifier.padding(top = MekaSpace.xs).piece("merge-head"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                        Text(MoneyOwnCategories.MERGE_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                            modifier = Modifier.testTag("money-own-merge-label"))
+                        Text(moneyShown(MoneyOwnCategories.MERGE_HINT), style = MekaType.caption, color = Meka.colors.textTertiary)
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         for (t in MoneyOwnCategories.mergeTargets(own, r.id)) {
                             Box(Modifier.piece("merge-${t.key}")) {
