@@ -185,7 +185,7 @@ class ListsScreensTest {
                 // Walk-through week 7, A11 (g7 3): Coming up is the summary's 30 days, so Boiler service (40 days) waits on
                 // All and the list says so; Coming up and All no longer draw the same cards.
                 if (compose.onAllNodes(hasText("Boiler service")).fetchSemanticsNodes().isNotEmpty()) fail("$name: Coming up shows Boiler service in 40 days under \"2 in the next 30 days\"")
-                ScreenShots.assertShows(compose, name, "1 more after the next 30 days · All shows it")
+                ScreenShots.assertShows(compose, name, "1 more renewal after the next 30 days. Pick All under Showing to see it.")
             }
             else -> {
                 ScreenShots.assertShows(compose, name, "Send Jo the photos")
@@ -442,7 +442,7 @@ class ListsScreensTest {
         reach(name, hasText("Every year"), "Boiler service's repeat under it")
         // "Boiler service / Boiler service" said nothing: its repeat under it instead.
         if (compose.onAllNodes(hasText("Boiler service")).fetchSemanticsNodes().size > 1) fail("$name: Boiler service says its name twice")
-        if (compose.onAllNodes(hasText("All shows it", substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: All still points at All")
+        if (compose.onAllNodes(hasText("Pick All under Showing", substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: All still points at All")
         ScreenShots.reshootAfterHand(compose, "lists", "cover-dark-renewals-by-hand")
     }
 

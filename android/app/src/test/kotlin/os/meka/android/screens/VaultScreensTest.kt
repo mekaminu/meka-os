@@ -225,12 +225,12 @@ class VaultScreensTest {
 
     /** Export everything by hand: the file is written where he picked, its line says so, and nothing on the page is gold after. */
     private fun exportByHand(name: String) {
-        val uri = Uri.parse("content://shots/meka-export.json")
+        val uri = Uri.parse("content://shots/navilife-export.json")
         val written = ByteArrayOutputStream()
         Shadows.shadowOf(ApplicationProvider.getApplicationContext<ShotApplication>().contentResolver).registerOutputStream(uri, written)
         saveTo = uri
         compose.onNodeWithText(DataExport.EXPORT_BUTTON).performSemanticsAction(SemanticsActions.OnClick)
-        fun saved() = ScreenShots.texts(compose).any { DateGlue.plain(it).startsWith("Saved meka-export-") }
+        fun saved() = ScreenShots.texts(compose).any { DateGlue.plain(it).startsWith("Saved navilife-export-") }
         until { saved() }
         if (!saved()) fail("$name: nothing says the file was saved")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("your-data", name))

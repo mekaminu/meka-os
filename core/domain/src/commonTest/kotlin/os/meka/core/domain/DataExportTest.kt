@@ -124,7 +124,7 @@ class DataExportTest {
     @Test
     fun fileNameIsTheLocalDay() {
         val ms = CivilDate.toEpochDay(2026, 10, 7) * CivilDate.DAY_MS + 2 * 3_600_000L
-        assertEquals("meka-export-2026-10-07.json", DataExport.fileName(ms, LocalCalendar.UTC))
+        assertEquals("navilife-export-2026-10-07.json", DataExport.fileName(ms, LocalCalendar.UTC))
     }
 
     @Test

@@ -29,7 +29,7 @@ class RenewalBoardTest {
         assertFalse(b.tiles[0].warn)
         // Walk-through week 7, A11: Coming up is the next 30 days; the MOT in 66 days waits on All.
         assertEquals(listOf("Car insurance", "Streaming"), b.cards.map { it.title })
-        assertEquals("1 more after the next 30 days · All shows it", b.more)
+        assertEquals("1 more renewal after the next 30 days. Pick All under Showing to see it.", b.more)
         assertNull(b.empty)
         val all = RenewalBoardRules.board(r.view(), today, RenewalTab.ALL)
         assertEquals(listOf("Car insurance", "Streaming", "MOT"), all.cards.map { it.title })
@@ -146,7 +146,7 @@ class RenewalBoardTest {
     @Test
     fun anEmptyComingUpPointsAtAll() {
         r.add("Passport", ObligationKind.LICENCE, today + 400)
-        assertEquals("Nothing in the next 30 days. All shows the rest.", RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).empty)
+        assertEquals("Nothing in the next 30 days. Pick All under Showing for the rest.", RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).empty)
         // An empty Coming up says so once: no "more" line beside it.
         assertNull(RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP).more)
         assertNull(RenewalBoardRules.board(RenewalsView.EMPTY, today, RenewalTab.COMING_UP).empty)
@@ -161,7 +161,7 @@ class RenewalBoardTest {
         r.add("Gym", ObligationKind.SUBSCRIPTION, today + 75, RenewalRepeat.YEARLY)
         val coming = RenewalBoardRules.board(r.view(), today, RenewalTab.COMING_UP)
         assertEquals(listOf("Car insurance", "Streaming"), coming.cards.map { it.title })
-        assertEquals("2 more after the next 30 days · All shows them", coming.more)
+        assertEquals("2 more renewals after the next 30 days. Pick All under Showing to see them.", coming.more)
         assertTrue(coming.summary.startsWith("2 in the next 30 days"))
         coming.cards.forEach { c -> assertFalse(c.badge.matches(Regex("in (3[1-9]|[4-9]\\d|\\d{3,}) days")), c.badge) }
         assertEquals(4, RenewalBoardRules.board(r.view(), today, RenewalTab.ALL).cards.size)

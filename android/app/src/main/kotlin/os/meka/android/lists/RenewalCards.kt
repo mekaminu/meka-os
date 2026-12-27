@@ -128,7 +128,7 @@ internal fun LazyListScope.renewalBoard(
     }
 }
 
-/** Coming up's "1 more after the next 30 days · All shows it" under its cards. */
+/** Coming up's "1 more renewal after the next 30 days. Pick All under Showing to see it." under its cards. */
 internal const val RENEWAL_MORE_TAG = "renewal-more"
 
 /** The disclaimer, once, at the foot of the list. */

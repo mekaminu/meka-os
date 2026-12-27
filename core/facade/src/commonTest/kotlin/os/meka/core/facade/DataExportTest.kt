@@ -41,7 +41,7 @@ class DataExportTest {
         c.delete(gone)
 
         val file = c.exportAll()
-        assertEquals("meka-export-2026-10-07.json", file.fileName)
+        assertEquals("navilife-export-2026-10-07.json", file.fileName)
         assertTrue(file.summary.partsLine.startsWith("1 task · 1 step"), file.summary.partsLine)
         assertEquals(file.summary, c.exportSummary())
 

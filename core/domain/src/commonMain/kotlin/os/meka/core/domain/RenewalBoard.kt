@@ -59,7 +59,7 @@ data class RenewalBoard(
     val showRow: NotifyChoiceRow = RenewalBoardRules.showRow(tab),
     /**
      * Under Coming up's cards, what it leaves for All (walk-through week 7, A11: Coming up and All drew the same list,
-     * Boiler service "in 40 days" under "2 in the next 30 days"): "1 more after the next 30 days · All shows it";
+     * Boiler service "in 40 days" under "2 in the next 30 days"): "1 more renewal after the next 30 days. Pick All under Showing to see it.";
      * null on All and Done, or when Coming up already shows every renewal.
      */
     val more: String? = null,
@@ -121,13 +121,16 @@ object RenewalBoardRules {
     fun comingUp(v: RenewalsView, today: Long): List<RenewalItem> =
         v.attention + v.upcoming.filter { it.dueDay <= today + AHEAD_DAYS }
 
-    const val COMING_UP_EMPTY = "Nothing in the next $AHEAD_DAYS days. All shows the rest."
+    const val COMING_UP_EMPTY = "Nothing in the next $AHEAD_DAYS days. Pick All under Showing for the rest."
 
-    /** "1 more after the next 30 days · All shows it", "3 more after…· All shows them"; null for none. */
+    /**
+     * "1 more renewal after the next 30 days. Pick All under Showing to see it." (walk-through week 10, A5, g13 10: "1 more
+     * after the next 30 days · All shows it" read as a garbled line); "3 more renewals … to see them"; null for none.
+     */
     fun moreLine(hidden: Int): String? = when {
         hidden <= 0 -> null
-        hidden == 1 -> "1 more after the next $AHEAD_DAYS days · All shows it"
-        else -> "$hidden more after the next $AHEAD_DAYS days · All shows them"
+        hidden == 1 -> "1 more renewal after the next $AHEAD_DAYS days. Pick All under Showing to see it."
+        else -> "$hidden more renewals after the next $AHEAD_DAYS days. Pick All under Showing to see them."
     }
 
     const val SHOWING = "Showing"

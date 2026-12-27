@@ -178,10 +178,13 @@ object DataExport {
         )
     }
 
-    /** "meka-export-2026-10-07.json" for the local day of [nowMs]. */
+    /**
+     * "navilife-export-2026-10-07.json" for the local day of [nowMs] (walk-through week 10, A5, g18 1: it was saved under the
+     * old codename, "meka-export-…").
+     */
     fun fileName(nowMs: Long, calendar: LocalCalendar): String {
         val d = CivilDate.fromEpochDay(calendar.epochDayOf(nowMs))
-        return "meka-export-${d.year}-${d.month.pad()}-${d.day.pad()}.json"
+        return "navilife-export-${d.year}-${d.month.pad()}-${d.day.pad()}.json"
     }
 
     private fun <V> Map<String, V>.sortedByKey(): Map<String, V> = entries.sortedBy { it.key }.associate { it.key to it.value }
