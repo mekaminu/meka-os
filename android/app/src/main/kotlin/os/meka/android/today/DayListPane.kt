@@ -642,10 +642,21 @@ private fun DayListRowView(
                 // room to spare; it rides on the time's line (or the area's, when there is no time), so the title has the
                 // column's whole width between the tick and the ≡.
                 val chipOnTime = r.lineTime != null
+                // Found and fixing week 10, A4 (g08 2): a stacked row took four lines (time, title, area, late), so on the
+                // open Board Wednesday showed one task over a ~350 px band before "↓ 3 more". The area rides on the
+                // time's line too ("19:10 · 30m · ● Work"), so a timed row is a line shorter and the day's tasks fit.
+                val areaOnTime = chipOnTime
                 r.lineTime?.let { t ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Text(t, style = MekaType.caption, maxLines = 1, color = if (r.timeIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
                         r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
+                        if (areaOnTime) r.area?.let { a ->
+                            Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
+                                Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = MekaSpace.xxs))
+                            }
+                        }
                     }
                 }
                 Text(
@@ -656,9 +667,10 @@ private fun DayListRowView(
                 )
                 r.late?.let { LateLine(it) }
                 val chipBelow = r.length.takeIf { !chipOnTime }
-                if (r.area != null || chipBelow != null) {
+                val areaBelow = r.area.takeIf { !areaOnTime }
+                if (areaBelow != null || chipBelow != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        r.area?.let { a ->
+                        areaBelow?.let { a ->
                             Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
                             Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
                                 modifier = Modifier.padding(start = MekaSpace.xxs, end = MekaSpace.xs))

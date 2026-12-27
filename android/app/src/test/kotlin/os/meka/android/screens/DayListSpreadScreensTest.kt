@@ -227,6 +227,33 @@ class DayListSpreadScreensTest {
         }
     }
 
+    /**
+     * Found and fixing week 10, A4 (g08 2): Wednesday showed one task, then "↓ 3 more" over ~350 px of empty column, so
+     * Complete feedbacks (the task the sheet edits) and the dragged Call the school weren't on the board. A timed row in a
+     * narrow column now carries its area on the time's line, a line shorter, so both of Wednesday's open tasks are drawn
+     * whole above any "↓ more" line. The message lists where each row and the line sit, so a failure says by how much.
+     */
+    private fun assertWednesdayTasksShown(name: String) {
+        val wed = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
+        fun inWed(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
+            var p = n.parent
+            while (p != null) { if (p.id == wed.id) return true; p = p.parent }
+            return false
+        }
+        val d = compose.density.density
+        val line = compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull { inWed(it) }?.positionInRoot?.y
+        val titles = compose.onAllNodesWithTag(DAY_LIST_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes().filter { inWed(it) }
+        val where = titles.joinToString("; ") { t ->
+            val text = t.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "?"
+            "$text ${(t.positionInRoot.y / d).toInt()}–${((t.positionInRoot.y + t.size.height) / d).toInt()} dp"
+        } + "; more line ${line?.let { (it / d).toInt() }} dp; column ${(wed.positionInRoot.y / d).toInt()}–${((wed.positionInRoot.y + wed.size.height) / d).toInt()} dp"
+        listOf("Complete feedbacks", "Call the school about Friday").forEach { want ->
+            val t = titles.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith(want) } == true }
+                ?: fail("$name: \"$want\" isn't in Wednesday's column ($where)")
+            if (line != null && t.positionInRoot.y + t.size.height > line + 1f) fail("$name: \"$want\" is held back under \"↓ more\" ($where)")
+        }
+    }
+
     private fun run(theme: ThemeChoice, name: String) {
         val core = setUp(theme)
         compose.onNodeWithTag(DAY_LIST_SPREAD_TAG).assertExists()
@@ -253,6 +280,14 @@ class DayListSpreadScreensTest {
         assertChipsWhole(name)
         assertTitlesWhole(name)
         assertNoCutRow(name)
+        assertWednesdayTasksShown(name)
+        val restCue = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first().let { col ->
+            compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+                var p = n.parent; var inCol = false
+                while (p != null) { if (p.id == col.id) { inCol = true; break }; p = p.parent }
+                inCol
+            }
+        }
         // Found and fixing week 6, A1 (g4a 1): Thursday is the Calendar's (the gym at 07:00, the school's trip), so no
         // column of the three is empty; each carries at most one drag hint, and there are ≡ to drag.
         assertTrue(shows(ShotLife.GYM) && shows(ShotLife.RING_SCHOOL), "$name: Thursday isn't the Calendar's Thursday")
@@ -288,7 +323,8 @@ class DayListSpreadScreensTest {
         // "↓ N more", no row sliced at the column's foot under the fade (it sliced the 22:00 row).
         assertNoCutRow("$name-drag")
         val wedCol = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG, useUnmergedTree = true).fetchSemanticsNodes().first()
-        assertTrue(compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+        // (Only when it ended on one at rest: since week 10 A4 its open tasks may all fit.)
+        if (restCue) assertTrue(compose.onAllNodesWithTag(DAY_LIST_MORE_TAG, useUnmergedTree = true).fetchSemanticsNodes().any { n ->
             var p = n.parent; var inWed = false
             while (p != null) { if (p.id == wedCol.id) { inWed = true; break }; p = p.parent }
             inWed
