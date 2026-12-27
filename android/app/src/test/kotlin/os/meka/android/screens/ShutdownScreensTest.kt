@@ -128,6 +128,9 @@ class ShutdownScreensTest {
         event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.place)
     }
 
+    /** The theme's strong ink, read in the composition (week 10 A3: tomorrow's open tasks are drawn in it). */
+    private var strongInk: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified
+
     private fun setUp(theme: ThemeChoice, fill: Fill): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
@@ -162,6 +165,7 @@ class ShutdownScreensTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MekaTheme {
+                strongInk = Meka.colors.textPrimary
                 Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { ShutdownPane(core, onClose = {}) }
             }
         }
@@ -258,6 +262,7 @@ class ShutdownScreensTest {
         // Scrolled to the foot, the Left card may have left the lazy list (its Moves are checked at the top).
         assertChipsFollowTheirTask(name, if (atTop) v.left.size else 0)
         assertTomorrowTimesClose(name, p.rows.filter { it.time != null }.map { it.title })
+        assertTomorrowTasksOpen(name, p.rows)
         assertShutDownButton(name)
         assertOneGold(name, v.doneToday)
         assertInCards(name, v)
@@ -365,6 +370,27 @@ class ShutdownScreensTest {
             if (compose.onAllNodes(says and hasAnyAncestor(hasTestTag(card)), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                 fail("$name: \"$w\" isn't inside its card")
         }
+    }
+
+    /**
+     * Found and fixing week 10, A3 (g12 2): tomorrow's tasks ("Gym before work", "Ring the school about the trip") were in
+     * the done rows' grey, so open tasks looked finished. Every one of tomorrow's titles is in the strong ink, and each
+     * task, not an event, has its small hollow ring on its row, just left of its title.
+     */
+    private fun assertTomorrowTasksOpen(name: String, rows: List<os.meka.core.domain.TomorrowRow>) {
+        val rings = compose.onAllNodes(hasTestTag(os.meka.android.today.TOMORROW_OPEN_RING_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        var seen = 0
+        rows.forEach { r ->
+            val title = textNodes(r.title).firstOrNull { it.boundsInRoot.height > 0f } ?: return@forEach
+            val ink = layout(title)?.layoutInput?.style?.color
+            if (ink != null && ink != strongInk) fail("$name: tomorrow's \"${r.title}\" is drawn in $ink, not the strong ink, so it reads as done")
+            val t = title.boundsInRoot
+            val ring = rings.firstOrNull { it.right <= t.left + 1f && it.top >= t.top - 4f && it.bottom <= t.bottom + 4f && t.left - it.right < 24f * compose.density.density }
+            if (!r.isEvent && ring == null) fail("$name: tomorrow's task \"${r.title}\" has no open ring beside it")
+            if (r.isEvent && ring != null) fail("$name: tomorrow's event \"${r.title}\" is marked as a task")
+            seen++
+        }
+        if (rows.any { !it.isEvent } && seen > 0 && rings.isEmpty()) fail("$name: tomorrow has tasks but no open ring is drawn")
     }
 
     /** Tomorrow's titles start close to their times (slice 47: a 92 dp column pushed them far right). */

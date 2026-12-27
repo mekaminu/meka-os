@@ -54,6 +54,16 @@ class ProtectedChoicesTest {
         assertEquals(listOf("Waits till morning", "Shows as it comes"), mail.choices.map { it.label })
         assertEquals(listOf(false), mail.choices.filter { it.lit }.map { ProtectedChoiceRules.mailNamed(it.name) })
         assertNull(ProtectedChoiceRules.mailNamed("x"))
+        // Week 10 A3 (g21 4): tonight opened just this once, the row agrees with tonight's card.
+        val held = v.copy(holdMail = true)
+        val tonight = held.copy(openToday = true, undoAction = ProtectedRules.Lifted.EVENING.undo)
+        assertEquals("Shows as it comes tonight", ProtectedChoiceRules.mailRow(tonight).value)
+        assertEquals("Shows as it comes today", ProtectedChoiceRules.mailRow(held.copy(openToday = true, undoAction = ProtectedRules.Lifted.DAY.undo)).value)
+        assertEquals("Shows as it comes", ProtectedChoiceRules.mailRow(tonight.copy(holdMail = false)).value)
+        assertNull(ProtectedChoiceRules.mailOpenNow(held))
+        val tonightSheet = ProtectedChoiceRules.mailSheet(tonight)
+        assertTrue(tonightSheet.choices.first { it.name == ProtectedChoiceRules.HOLD }.line.startsWith("From tomorrow"))
+        assertEquals(listOf(true), tonightSheet.choices.filter { it.lit }.map { ProtectedChoiceRules.mailNamed(it.name) })
         assertTrue(mail.note.isNotBlank() && weekends.note.isNotBlank())
     }
 }

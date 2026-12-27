@@ -277,11 +277,23 @@ struct TomorrowLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.m) {
-            Text(row.time ?? "").font(MekaType.itemMeta).monospacedDigit()
-                .foregroundStyle(palette.textSecondary)
-                .frame(width: 56, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(row.time ?? "").font(MekaType.itemMeta).monospacedDigit()
+                    .foregroundStyle(palette.textSecondary)
+                Spacer(minLength: 0)
+                // Found and fixing week 10, A3 (g12 2): an open task is in the strong ink like an event, marked by a
+                // small hollow ring at the end of the time column, never in the done rows' grey.
+                if !row.isEvent {
+                    Circle().strokeBorder(palette.textSecondary, lineWidth: 1.5)
+                        .frame(width: 10, height: 10)
+                        .padding(.trailing, MekaSpace.xs)
+                        .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 1 }
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: 56, alignment: .leading)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                EasedText(text: row.title).foregroundStyle(row.isEvent ? palette.textPrimary : palette.textSecondary)
+                EasedText(text: row.title).foregroundStyle(palette.textPrimary)
                 if let d = row.detail {
                     Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }

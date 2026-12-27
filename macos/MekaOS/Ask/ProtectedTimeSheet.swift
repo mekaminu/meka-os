@@ -59,6 +59,11 @@ struct ProtectedTimeSheet: View {
                 menu(choices.mailSheet(v: v)) { name in
                     if let hold = choices.mailNamed(name: name) { model.setProtectedMail(hold: hold.boolValue) }
                 }
+                // Week 10 A3 (g21 4): tonight opened just this once, the mail line agrees with tonight's card.
+                if let open = choices.mailOpenNow(v: v) {
+                    Text(open).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        .transition(.opacity)
+                }
                 if let held = v.mailLine {
                     Text(LoneWordGlue.shared.kept(line: held)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .contentTransition(.opacity)

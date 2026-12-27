@@ -391,13 +391,27 @@ internal fun TomorrowHeader(v: ShutdownView, modifier: Modifier, titled: Boolean
 /** Tomorrow's time column: "09:30" in itemMeta with a little air (was 92 dp, which pushed titles far right). */
 internal val TOMORROW_TIME_WIDTH = 64.dp
 
+/** Week 10 A3 (g12 2): the small hollow ring marking one of tomorrow's rows as an open task, for the screen test. */
+const val TOMORROW_OPEN_RING_TAG = "tomorrow-open-ring"
+private val TOMORROW_RING = 10.dp
+private val TOMORROW_RING_TOP = 6.dp
+
 @Composable
 internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.Top) {
         // Quality gate slice 48: a time column just wide enough for "09:30", and titles in the regular body weight.
-        Text(r.time ?: "", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.width(TOMORROW_TIME_WIDTH))
+        Row(Modifier.width(TOMORROW_TIME_WIDTH), verticalAlignment = Alignment.Top) {
+            Text(r.time ?: "", style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
+            // Found and fixing week 10, A3 (g12 2): tomorrow's tasks were drawn in the done rows' grey, so open tasks
+            // looked finished. A task is open: its title is in the strong ink like an event's, with a small hollow ring
+            // (an open tick, not one to tap here) at the end of the time column marking it as a task.
+            if (!r.isEvent) Box(
+                Modifier.padding(top = TOMORROW_RING_TOP, end = MekaSpace.xs).size(TOMORROW_RING)
+                    .border(1.5.dp, Meka.colors.textSecondary, CircleShape).testTag(TOMORROW_OPEN_RING_TAG),
+            )
+        }
         Column(Modifier.weight(1f)) {
-            EasedText(r.title, style = MekaType.body, color = if (r.isEvent) Meka.colors.textPrimary else Meka.colors.textSecondary)
+            EasedText(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
             r.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         }
     }

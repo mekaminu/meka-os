@@ -72,14 +72,33 @@ object ProtectedChoiceRules {
         else -> null
     }
 
-    /** "Work mail" · "Waits till morning" / "Shows as it comes". */
+    /** Week 10 A3 (g21 4): the Work mail row while tonight (or today) is opened, just this once, with mail held. */
+    const val OPEN_TONIGHT = "Shows as it comes tonight"
+    const val OPEN_TODAY = "Shows as it comes today"
+
+    /**
+     * Week 10 A3 (g21 4): tonight's card said "work mail shows as it comes" over a Work mail row reading "Waits till
+     * morning". While today is opened just this once and mail is held, the row says what happens now; null otherwise.
+     */
+    fun mailOpenNow(v: ProtectedView): String? = when {
+        !v.holdMail || !v.openToday -> null
+        v.undoAction == ProtectedRules.Lifted.DAY.undo -> OPEN_TODAY
+        else -> OPEN_TONIGHT
+    }
+
+    /** "Work mail" · "Waits till morning" / "Shows as it comes" / "Shows as it comes tonight". */
     fun mailRow(v: ProtectedView): NotifyChoiceRow =
-        row(ProtectedMailRules.LABEL, if (v.holdMail) ProtectedMailRules.ON else ProtectedMailRules.OFF)
+        row(ProtectedMailRules.LABEL, mailOpenNow(v) ?: if (v.holdMail) ProtectedMailRules.ON else ProtectedMailRules.OFF)
 
     fun mailSheet(v: ProtectedView): NotifyChoiceSheet = NotifyChoiceSheet(
         ProtectedMailRules.LABEL, MAIL_NOTE,
         listOf(
-            choice(HOLD, ProtectedMailRules.ON, "Business emails wait and come back at 07:00", v.holdMail),
+            choice(
+                HOLD, ProtectedMailRules.ON,
+                if (mailOpenNow(v) != null) "From tomorrow · business emails wait and come back at 07:00"
+                else "Business emails wait and come back at 07:00",
+                v.holdMail,
+            ),
             choice(SHOW, ProtectedMailRules.OFF, "Business emails show as they arrive", !v.holdMail),
         ),
     )

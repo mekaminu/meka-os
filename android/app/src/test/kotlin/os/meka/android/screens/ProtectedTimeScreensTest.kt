@@ -273,6 +273,9 @@ class ProtectedTimeScreensTest {
                 if (!v.openToday) fail("$name: tonight isn't lifted ($v)")
                 ScreenShots.assertShows(compose, name, "Protect tonight again")
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(ProtectedRules.Lifted.EVENING.line))
+                // Week 10 A3 (g21 4): the Work mail row agrees with tonight's card, never "Waits till morning" under it.
+                if (v.holdMail) ScreenShots.assertShows(compose, name, ProtectedChoiceRules.OPEN_TONIGHT)
+                if (onScreen(ProtectedMailRules.ON)) fail("$name: \"${ProtectedMailRules.ON}\" sits under tonight's open card")
             }
             Fill.HELD -> {
                 if (v.mailLine != "Held now · 1 business email till tomorrow 07:00") fail("$name: the held mail's line reads \"${v.mailLine}\"")
