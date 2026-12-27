@@ -2,6 +2,7 @@ package os.meka.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -183,13 +184,19 @@ class MailTidyTest {
         assertEquals(listOf("a", "b", "c"), todays.map { it.id })
         assertEquals("Autopilot · on · tidied 7 today", MailAutopilotPanelRules.accountLine(on, false, null, todays))
         assertEquals("Autopilot · on · nothing tidied today · new mail is tidied as it arrives", MailAutopilotPanelRules.accountLine(on, false, null, emptyList()))
-        // Off or paused: the dry run's line, as before.
+        // Week 10, A3 (g03 2): off or paused says so, never "dry run" under the switch's "Autopilot · Off".
         val would = mapOf("NEWSLETTER" to 2)
-        assertEquals(MailTidyRules.dryRunLine(would), MailAutopilotPanelRules.accountLine(MailAutopilotSetting(false, 1L), false, would, todays))
-        assertEquals(MailTidyRules.dryRunLine(would), MailAutopilotPanelRules.accountLine(on, true, would, todays))
-        // Completeness: on, but the sign-in ended: paused until Reconnect (off or the kill switch still say the dry run).
+        val off = MailAutopilotPanelRules.accountLine(MailAutopilotSetting(false, 1L), false, would, todays)
+        assertEquals("Autopilot · off · 2 would be tidied · 2 newsletters → Navilife/Newsletters · nothing moves while it's off", off)
+        assertEquals(off, MailAutopilotPanelRules.accountLine(MailAutopilotSetting(false, 1L), true, would, todays))
+        val paused = MailAutopilotPanelRules.accountLine(on, true, would, todays)
+        assertEquals("Autopilot · paused · 2 would be tidied · 2 newsletters → Navilife/Newsletters · nothing moves while Navilife is paused", paused)
+        assertEquals("Autopilot · off · nothing to tidy", MailAutopilotPanelRules.accountLine(MailAutopilotSetting(false, 1L), false, mapOf("KEEP" to 3), todays))
+        assertNull(MailAutopilotPanelRules.accountLine(MailAutopilotSetting(false, 1L), false, null, todays))
+        listOf(off, paused).forEach { assertFalse("dry run" in it.orEmpty(), "$it") }
+        // Completeness: on, but the sign-in ended: paused until Reconnect (the kill switch still says it's paused).
         assertEquals(MailAutopilotPanelRules.SIGN_IN_ENDED_LINE, MailAutopilotPanelRules.accountLine(on, false, would, todays, signInEnded = true))
-        assertEquals(MailTidyRules.dryRunLine(would), MailAutopilotPanelRules.accountLine(on, true, would, todays, signInEnded = true))
+        assertEquals(paused, MailAutopilotPanelRules.accountLine(on, true, would, todays, signInEnded = true))
     }
 
     @Test

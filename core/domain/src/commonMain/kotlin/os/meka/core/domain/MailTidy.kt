@@ -142,6 +142,25 @@ object MailTidyRules {
     }
 
     const val NOTHING_TO_TIDY = "Autopilot, dry run · nothing to tidy · nothing moved yet"
+
+    /**
+     * Found and fixing week 10, A3 (g03 2): with Autopilot switched off (or Navilife paused) the account's line says so,
+     * never "Autopilot, dry run" under the switch's "Autopilot · Off": "Autopilot · off · 46 would be tidied ·
+     * 30 newsletters → Navilife/Newsletters · … · nothing moves while it's off". The count leads its own words, so it
+     * never starts a line away from them. Null before the server has planned anything.
+     */
+    fun heldLine(counts: Map<String, Int>?, paused: Boolean): String? {
+        if (counts == null) return null
+        val state = if (paused) "paused" else "off"
+        val parts = MailTidy.entries.filter { it != MailTidy.KEEP }.mapNotNull { t ->
+            counts[t.name]?.takeIf { it > 0 }?.let { n -> n to t }
+        }
+        val total = parts.sumOf { it.first }
+        if (total == 0) return "Autopilot · $state · nothing to tidy"
+        val each = parts.joinToString(" · ") { (n, t) -> "$n ${if (n == 1) t.one else t.many} ${t.destination}" }
+        val tail = if (paused) "nothing moves while Navilife is paused" else "nothing moves while it's off"
+        return "Autopilot · $state · $total would be tidied · $each · $tail"
+    }
 }
 
 /**
@@ -549,7 +568,7 @@ object MailAutopilotPanelRules {
     }
 
     /**
-     * The account's Autopilot line in Mail: off or paused, the dry run's "would tidy …" ([MailTidyRules.dryRunLine]);
+     * The account's Autopilot line in Mail: off or paused, what it would tidy ([MailTidyRules.heldLine], week 10 A3);
      * on, "Autopilot · on · tidied 12 today" (what still stands, put-back ones not counted) or "Autopilot · on ·
      * nothing tidied today · new mail is tidied as it arrives". Completeness: on, but the account's sign-in has ended
      * (revoked or expired, [signInEnded]): nothing can move until he reconnects, so it says so ([SIGN_IN_ENDED_LINE]).
@@ -560,7 +579,7 @@ object MailAutopilotPanelRules {
         signInEnded: Boolean = false,
         checkFailing: Boolean = false,
     ): String? {
-        if (!setting.on || paused) return MailTidyRules.dryRunLine(wouldTidy)
+        if (!setting.on || paused) return MailTidyRules.heldLine(wouldTidy, paused = setting.on && paused)
         if (signInEnded) return SIGN_IN_ENDED_LINE
         val n = todays.filter { it.undoneAtMs == null && it.undoAskedAtMs == null }.sumOf { it.count }
         val done = if (n > 0) "Autopilot · on · tidied $n today" else "Autopilot · on · nothing tidied today"

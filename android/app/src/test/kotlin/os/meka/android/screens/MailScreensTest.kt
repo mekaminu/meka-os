@@ -659,6 +659,11 @@ class MailScreensTest {
         val row = MailChoiceRules.switchRow(MailChoiceRules.AUTOPILOT, after)!!.spoken
         if (compose.onAllNodes(hasContentDescription(row)).fetchSemanticsNodes().isEmpty()) fail("$name: Autopilot's row doesn't say Off")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(MailAutopilotPanelRules.switchedLine(false)))
+        // Found and fixing week 10, A3 (g03 2): off, no account card says "Autopilot, dry run" under the row's Off.
+        runBlocking { core.mailAccounts() }?.rows.orEmpty().mapNotNull { it.tidyLine }.forEach { line ->
+            if ("dry run" in line || !line.startsWith("Autopilot · off")) fail("$name: an account reads \"$line\" under Autopilot · Off")
+        }
+        if (ScreenShots.anyOnScreen(compose, listOf("Autopilot, dry run"))) fail("$name: \"Autopilot, dry run\" drawn under Autopilot · Off")
         // Mark tidied mail as read: its own row and sheet.
         tapSaid(name, MailChoiceRules.switchRow(MailChoiceRules.MARK_READ, after)!!.spoken)
         until { sheetOpen() }
