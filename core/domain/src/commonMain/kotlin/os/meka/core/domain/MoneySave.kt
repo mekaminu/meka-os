@@ -169,7 +169,17 @@ object MoneySave {
     }
 
     /** What if I save [amountPence] a month for [months] at [rateBp], from [base]. */
-    fun view(amountPence: Long, months: Int, rateBp: Int, base: MoneySaveBase): MoneySaveView {
+    fun view(amountPence: Long, months: Int, rateBp: Int, base: MoneySaveBase): MoneySaveView = view(amountPence, months, rateBp, base, 0L)
+
+    /** Week 10 A1: how Clear my cards names What if I save…'s unsaved amount beside it ("£1,000 a month for saving"). */
+    const val PLAN_LABEL = "saving"
+
+    /**
+     * Found and fixing week 10, A1 (g06 1, g04 1): "each plan spends the left-over alone". On Plan the two sliders sit
+     * on one page, so Save each month's spare is also after [cardsPence], Clear my cards' slider as it stands now
+     * ("after £500 a month for the cards"), unless a Clear my cards plan he's used is already counted among the goals.
+     */
+    fun view(amountPence: Long, months: Int, rateBp: Int, base: MoneySaveBase, cardsPence: Long): MoneySaveView {
         val amt = snap(amountPence)
         val n = months(months)
         val bp = rate(rateBp)
@@ -196,7 +206,8 @@ object MoneySave {
         val totalText = fmt(roundPound(total))
         val goalTitle = "Save $totalText $by"
         // Week 9 A1: once this saving is made a goal, it isn't counted against itself.
-        val (obi, lit) = obi(amt, base.leftPence, MoneyGoalsAside.of(base.goals) { it == goalTitle })
+        val cards = MoneyGoalNeed(MoneyClear.HEAD, cardsPence, MoneyClear.NEED_LABEL).takeIf { base.goals.none { g -> g.label == MoneyClear.NEED_LABEL } }
+        val (obi, lit) = obi(amt, base.leftPence, MoneyGoalsAside.of(base.goals, cards) { it == goalTitle })
         val monthChips = MONTHS.map { m ->
             MoneySaveChip(m, "$m months", m == n, "$m months" + if (m == n) ", selected" else "")
         }

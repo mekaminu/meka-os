@@ -32,12 +32,22 @@ data class MoneyGoalsAside(val pence: Long, val words: String?) {
     companion object {
         val NONE = MoneyGoalsAside(0L, null)
 
-        /** The [needs] less any goal titled [skip] (the plan's own goal, once it's made), said in a few words. */
-        fun of(needs: List<MoneyGoalNeed>, skip: (String) -> Boolean = { false }): MoneyGoalsAside {
+        /**
+         * The [needs] less any goal titled [skip] (the plan's own goal, once it's made), said in a few words. Week 10 A1:
+         * [plan] is the other plan's unsaved what-if on the same page (the cards' slider beside What if I save…, the
+         * saving beside Clear my cards), counted after the goals and named last ("for Christmas and the cards").
+         */
+        fun of(needs: List<MoneyGoalNeed>, plan: MoneyGoalNeed? = null, skip: (String) -> Boolean = { false }): MoneyGoalsAside {
             val counted = needs.filter { it.pence > 0 && !skip(it.title) }
-            if (counted.isEmpty()) return NONE
-            val total = counted.sumOf { it.pence }
-            val who = if (counted.size == 1) counted[0].label else "your ${counted.size} goals"
+            val other = plan?.takeIf { it.pence > 0 }
+            if (counted.isEmpty() && other == null) return NONE
+            val total = counted.sumOf { it.pence } + (other?.pence ?: 0L)
+            val goals = when (counted.size) {
+                0 -> null
+                1 -> counted[0].label
+                else -> "your ${counted.size} goals"
+            }
+            val who = listOfNotNull(goals, other?.label).joinToString(" and ")
             return MoneyGoalsAside(total, "${MoneyRules.fmt(total)} a month for $who")
         }
     }

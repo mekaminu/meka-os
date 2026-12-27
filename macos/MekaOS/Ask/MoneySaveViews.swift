@@ -15,13 +15,18 @@ struct MoneySaveCardView: View {
     let reduced: Bool
     /// Walk-through 2026-12-01 A16: Plan's one gold button (MoneyPlanLayout.lead); outlined in gold otherwise.
     var gold: Bool = true
+    /// Found and fixing week 10, A1: Clear my cards' slider on the same page (0 when it isn't shown), so what's spare is
+    /// after it too; plain pence in.
+    var cardsPence: Int64 = 0
+    /// Week 10 A1: this card's what-if as it stands (pence and its Make it a goal title), for Clear my cards beside it.
+    var onWhatIf: (Int64, String) -> Void = { _, _ in }
     let onGoal: (Int64, Int32, Int32) -> Void
     @State private var amount: Int64? = nil
     @State private var months: Int32 = MoneySave.shared.DEFAULT_MONTHS
     @State private var rate: Int32 = 0
 
     private var view: MoneySaveView {
-        MoneySave.shared.view(amountPence: amount ?? base.startPence, months: months, rateBp: rate, base: base)
+        MoneySave.shared.view(amountPence: amount ?? base.startPence, months: months, rateBp: rate, base: base, cardsPence: cardsPence)
     }
 
     var body: some View {
@@ -104,6 +109,8 @@ struct MoneySaveCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l, style: .continuous).fill(palette.surface))
         .animation(MekaMotion.appear(reduced: reduced), value: v.obi)
+        // Week 10 A1: the title moves with the amount, months and rate, so Clear my cards beside it reads the what-if.
+        .onChange(of: v.goalTitle, initial: true) { _, title in onWhatIf(view.amountPence, title) }
     }
 
     /// One row inside the card: its title, then a menu of the choices (each with what it comes to); a pick ticks.

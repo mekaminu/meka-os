@@ -198,7 +198,7 @@ object MoneyClear {
      * fit his month, then the order, then that it fits, then the 0% balance transfer tip when there's room. An unknown
      * APR is said once, on its row ("APR ? · tap it on Bills to add"), not again here.
      */
-    fun obi(base: MoneyClearBase, pay: Long, order: String, plan: MoneyClearRun, other: MoneyClearRun): Pair<String, Boolean> {
+    fun obi(base: MoneyClearBase, pay: Long, order: String, plan: MoneyClearRun, other: MoneyClearRun, saving: MoneyGoalNeed? = null): Pair<String, Boolean> {
         val urgent = mutableListOf<String>()
         val parts = mutableListOf<String>()
         if (base.cards.size > 1) {
@@ -218,7 +218,8 @@ object MoneyClear {
         if (plan.months == null) urgent += "At ${fmt(pay)} a month the interest keeps up with the payments: slide it higher to see a date."
         val left = base.leftPence
         // Found and fixing week 9, A1 (g05 3): the money goals' monthly need comes off first (not this plan's own goal).
-        val aside = MoneyGoalsAside.of(base.goals) { it.startsWith(GOAL_PREFIX) }
+        // Week 10 A1: and What if I save…'s amount beside it on Plan, unless that saving is already one of the goals.
+        val aside = MoneyGoalsAside.of(base.goals, saving?.takeIf { s -> base.goals.none { it.title == s.title } }) { it.startsWith(GOAL_PREFIX) }
         when {
             left == null -> parts += "Once two whole months of payments are in, I can say whether ${fmt(pay)} a month fits your usual month."
             left - aside.pence < pay -> {
@@ -234,7 +235,14 @@ object MoneyClear {
     }
 
     /** Clear my cards at [payPence] a month in [order], from [base]. */
-    fun view(payPence: Long, order: String, base: MoneyClearBase): MoneyClearView {
+    fun view(payPence: Long, order: String, base: MoneyClearBase): MoneyClearView = view(payPence, order, base, 0L, "")
+
+    /**
+     * Found and fixing week 10, A1 (g06 1, g04 1): on Plan, What if I save… sits on the same page, so what's left is also
+     * after its [savePence] a month as it stands now ("after £1,000 a month for saving"), unless that saving
+     * ([saveGoalTitle], its Make it a goal title) is already a goal and counted among [MoneyClearBase.goals].
+     */
+    fun view(payPence: Long, order: String, base: MoneyClearBase, savePence: Long, saveGoalTitle: String): MoneyClearView {
         val pay = snap(payPence, base)
         val ord = order(order)
         val plan = run(base.cards, pay, ord, base.thisMonth)
@@ -257,7 +265,7 @@ object MoneyClear {
         val free = plan.months?.let { "${monthShort(base.thisMonth + it)} · $it mo" } ?: "Not at this pace"
         val interest = fmt(MoneyForecast.roundTen(plan.interestPence).coerceAtLeast(0))
         val vsMin = "Paying only the minimums: ${years(mins.months)} and about ${fmt(MoneyForecast.roundTen(mins.interestPence))} in interest."
-        val (obi, lit) = obi(base, pay, ord, plan, other)
+        val (obi, lit) = obi(base, pay, ord, plan, other, MoneyGoalNeed(saveGoalTitle, savePence, MoneySave.PLAN_LABEL))
         val orders = if (base.cards.size < 2) emptyList() else listOf(BY_RATE, BY_SMALL).map { k ->
             MoneyClearChip(k, orderLabel(k), k == ord, orderLabel(k) + if (k == ord) ", selected" else "")
         }

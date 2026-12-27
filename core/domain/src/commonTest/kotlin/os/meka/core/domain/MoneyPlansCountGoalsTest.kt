@@ -120,4 +120,43 @@ class MoneyPlansCountGoalsTest {
         val clear = MoneyClear.view(50_000, MoneyClear.BY_RATE, base.copy(goals = needs))
         assertFalse("after" in clear.obi, clear.obi)
     }
+    /**
+     * Found and fixing week 10, A1 (g06 1, g04 1): Save each month said "£1,050 … leaves about £880 spare" while Clear my
+     * cards beside it said "£500 … leaving about £1,430", each from the whole left-over. On Plan each now reads the
+     * other's slider as it stands, unless that plan is already a goal and counted.
+     */
+    @Test
+    fun theTwoSlidersOnPlanReadEachOther() {
+        val cards = listOf(MoneyClearCard("p", "Platinum Card", 420_000, 2_490, false), MoneyClearCard("r", "Rewards Card", 180_000, 2_290, false))
+        val christmas = MoneyGoalNeed("Christmas", 18_000)
+        val save = MoneySaveBase(211_000, oct2026, 50_000, goals = listOf(christmas))
+        val clear = MoneyClearBase(cards, 211_000, oct2026, 15_000, 150_000, 50_000, goals = listOf(christmas))
+
+        // Save £1,050 beside £500 on the cards: £2,110 less £180, £500 and £1,050 leaves £380.
+        val s = MoneySave.view(105_000, 6, 0, save, 50_000)
+        assertTrue("after £680 a month for Christmas and the cards" in s.obi, s.obi)
+        assertTrue("about £380" in s.obi, s.obi)
+        // Clear my cards at £500 beside saving £1,050: the same £380 left.
+        val c = MoneyClear.view(50_000, MoneyClear.BY_RATE, clear, 105_000, s.goalTitle)
+        assertTrue("leaving about £380 after £1,230 a month for Christmas and saving." in c.obi, c.obi)
+
+        // Nothing beside it: as before.
+        assertEquals(MoneySave.view(105_000, 6, 0, save).obi, MoneySave.view(105_000, 6, 0, save, 0).obi)
+        assertEquals(MoneyClear.view(50_000, MoneyClear.BY_RATE, clear).obi, MoneyClear.view(50_000, MoneyClear.BY_RATE, clear, 0, "").obi)
+        // With no goals the other plan is named alone.
+        val alone = MoneySave.view(105_000, 6, 0, save.copy(goals = emptyList()), 50_000)
+        assertTrue("after £500 a month for the cards." in alone.obi, alone.obi)
+
+        // A Clear my cards plan he's used is already among the save goals: its slider isn't counted a second time.
+        val used = save.copy(goals = listOf(christmas, MoneyGoalNeed("${MoneyClear.GOAL_PREFIX}Mar 2027", 45_000, MoneyClear.NEED_LABEL)))
+        assertEquals(MoneySave.view(105_000, 6, 0, used).obi, MoneySave.view(105_000, 6, 0, used, 50_000).obi)
+        // A saving he made a goal is already among the cards' goals: not counted twice either.
+        val made = clear.copy(goals = listOf(christmas, MoneyGoalNeed(s.goalTitle, 105_000)))
+        assertEquals(MoneyClear.view(50_000, MoneyClear.BY_RATE, made).obi, MoneyClear.view(50_000, MoneyClear.BY_RATE, made, 105_000, s.goalTitle).obi)
+
+        // Together more than the month: each says so.
+        val over = MoneySave.view(150_000, 6, 0, save, 50_000)
+        assertTrue(over.obiLit)
+        assertTrue("less £680 a month for Christmas and the cards" in over.obi, over.obi)
+    }
 }

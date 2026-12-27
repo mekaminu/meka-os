@@ -15,12 +15,18 @@ struct MoneyClearCardView: View {
     let reduced: Bool
     /// Walk-through 2026-12-01 A16: Plan's one gold button; outlined in gold when Make it a goal leads.
     var gold: Bool = true
+    /// Found and fixing week 10, A1: What if I save…'s amount and goal title on the same page (0 when it isn't shown), so
+    /// what's left is after it too; plain values in.
+    var savePence: Int64 = 0
+    var saveGoalTitle: String = ""
+    /// Week 10 A1: this card's monthly payment as it stands, for What if I save… beside it.
+    var onWhatIf: (Int64) -> Void = { _ in }
     let onPlan: (Int64, String) -> Void
     @State private var pay: Int64? = nil
     @State private var order: String = MoneyClear.shared.BY_RATE
 
     private var view: MoneyClearView {
-        MoneyClear.shared.view(payPence: pay ?? base.startPence, order: order, base: base)
+        MoneyClear.shared.view(payPence: pay ?? base.startPence, order: order, base: base, savePence: savePence, saveGoalTitle: saveGoalTitle)
     }
 
     var body: some View {
@@ -89,6 +95,8 @@ struct MoneyClearCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.l, style: .continuous).fill(palette.surface))
         .animation(MekaMotion.appear(reduced: reduced), value: v.obi)
+        // Week 10 A1: What if I save… beside it reads this payment as it stands.
+        .onChange(of: v.payPence, initial: true) { _, p in onWhatIf(p) }
     }
 
     private func row(_ r: MoneyClearRow) -> some View {

@@ -5562,6 +5562,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing week 5, A15: what's spare is said once, in Obi's line; no interest leaves no split line.
         XCTAssertEqual(v.split, "")
         XCTAssertTrue(v.obi.contains("leaves about £650 spare"))
+        // Found and fixing week 10, A1: beside Clear my cards' £200 a month on the same page, what's spare is after it too.
+        let beside = MoneySave.shared.view(amountPence: 30_000, months: 6, rateBp: 0, base: base, cardsPence: 20_000)
+        XCTAssertTrue(beside.obi.contains("about £450 spare in an average month after £200 a month for the cards"), beside.obi)
         XCTAssertEqual(MoneySave.shared.snap(pence: 31_000), 30_000)
         XCTAssertEqual(MoneyTabs.shared.tabOf(s: .save), MoneyTab.plan)
     }
@@ -5578,6 +5581,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(v.orders.count, 2)
         XCTAssertTrue(v.obi.hasPrefix("Clearing Card ••09 first saves about"))
         XCTAssertNotNil(v.goalTitle)
+        // Found and fixing week 10, A1: beside What if I save…'s £200 a month on the same page, what's left is after it too.
+        let beside = MoneyClear.shared.view(payPence: 60_000, order: MoneyClear.shared.BY_RATE, base: base, savePence: 20_000, saveGoalTitle: "Save £1,200 by Apr 2027")
+        XCTAssertTrue(beside.obi.contains("leaving about £150 after £200 a month for saving"), beside.obi)
         XCTAssertEqual(MoneyClear.shared.snap(pence: 61_000, base: base), 60_000)
         XCTAssertEqual(MoneyCards.shared.parseApr(text: "24.9%")?.int32Value, 2_490)
         XCTAssertEqual(MoneyTabs.shared.tabOf(s: .clear), MoneyTab.plan)

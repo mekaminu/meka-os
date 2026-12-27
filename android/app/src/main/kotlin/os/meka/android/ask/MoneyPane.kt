@@ -259,6 +259,10 @@ fun MoneyPane(
     val v = remember(coreView, payTaps) { InstantPaymentRules.shown(coreView, payTaps) }
     var account by rememberSaveable { mutableStateOf("") }
     var said by remember { mutableStateOf<MoneySaved?>(null) }
+    // Found and fixing week 10, A1: What if I save…'s and Clear my cards' what-ifs as they stand, so each reads the other.
+    // Null until the card has been drawn (a lazy list may not have reached it yet): then each starts where its slider does.
+    var saveWhatIf by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var clearWhatIf by remember { mutableStateOf<Long?>(null) }
     var busy by remember { mutableStateOf(false) }
     // Money redesign (B), slice 1: the tab shown; Money opens on Spending each time the pane opens.
     var tab by rememberSaveable { mutableStateOf(MoneyTabs.FIRST) }
@@ -859,6 +863,11 @@ fun MoneyPane(
             }
             // Walk-through 2026-12-01 A16: Plan's one gold button, the first of Make it a goal · Use this plan · Start counting.
             val planLead = MoneyPlanLayout.lead(save = v.save != null && has(MoneySection.SAVE), clear = v.clear != null && has(MoneySection.CLEAR))
+            // Found and fixing week 10, A1: the two sliders on one page read each other, so neither spends the left-over alone.
+            val saveShown = v.save != null && has(MoneySection.SAVE)
+            val clearShown = v.clear != null && has(MoneySection.CLEAR)
+            val savePlan = v.save?.takeIf { saveShown }?.let { b -> saveWhatIf ?: (b.startPence to MoneySave.view(b.startPence, MoneySave.DEFAULT_MONTHS, 0, b).goalTitle) }
+            val clearPlan = v.clear?.takeIf { clearShown }?.let { b -> clearWhatIf ?: b.startPence } ?: 0L
             // Money redesign, Plan (mockup): What if I save… — worked out on this phone as he slides, Make it a goal.
             v.save?.takeIf { has(MoneySection.SAVE) }?.let { b ->
                 item(key = "save-head") {
@@ -866,7 +875,9 @@ fun MoneyPane(
                         modifier = Modifier.animateItem().padding(top = MekaSpace.m))
                 }
                 item(key = "save") {
-                    MoneySaveCard(b, Modifier.animateItem().appear(rememberAppearance(4)), gold = planLead == MoneyPlanLayout.LEAD_SAVE, onTick = { haptics.tick() }) { amount, months, rate ->
+                    MoneySaveCard(b, Modifier.animateItem().appear(rememberAppearance(4)), gold = planLead == MoneyPlanLayout.LEAD_SAVE,
+                        cardsPence = clearPlan, onWhatIf = { p, t -> saveWhatIf = p to t },
+                        onTick = { haptics.tick() }) { amount, months, rate ->
                         haptics.light()
                         scope.launch { runCatching { core.moneySaveGoal(amount, months, rate) }.getOrNull()?.let(say) }
                     }
@@ -879,7 +890,9 @@ fun MoneyPane(
                         modifier = Modifier.animateItem().padding(top = MekaSpace.m))
                 }
                 item(key = "clear") {
-                    MoneyClearCard(b, Modifier.animateItem().appear(rememberAppearance(5)), gold = planLead == MoneyPlanLayout.LEAD_CLEAR, onTick = { haptics.tick() }) { pay, order ->
+                    MoneyClearCard(b, Modifier.animateItem().appear(rememberAppearance(5)), gold = planLead == MoneyPlanLayout.LEAD_CLEAR,
+                        savePence = savePlan?.first ?: 0L, saveGoalTitle = savePlan?.second.orEmpty(), onWhatIf = { clearWhatIf = it },
+                        onTick = { haptics.tick() }) { pay, order ->
                         scope.launch { runCatching { core.moneyClearGoal(pay, order) }.getOrNull()?.let(say) }
                     }
                 }

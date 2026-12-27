@@ -38,6 +38,11 @@ struct MoneySheet: View {
     let palette: MekaPalette
     @State private var account = ""
     @State private var said: CoreModel.MoneySaid?
+    /// Found and fixing week 10, A1: What if I save…'s and Clear my cards' what-ifs as they stand, so each reads the other.
+    /// Nil until the card has been drawn: then each starts where its slider does.
+    @State private var saveWhatIf: Int64? = nil
+    @State private var saveWhatIfTitle: String? = nil
+    @State private var clearWhatIf: Int64? = nil
     /// Ask Obi (slice 1): the money chat's popover, its turns while Money is open (never stored), its Try questions,
     /// whether an answer is on its way, and the next turn's id.
     @State private var chatOpen = false
@@ -497,7 +502,11 @@ struct MoneySheet: View {
             // Money redesign, Plan (mockup): What if I save… — worked out on this Mac as he slides, Make it a goal.
             if let b = v.save, has(.save, v), on("save", col) {
                 MoneyLabel(MoneySave.shared.HEAD, palette: palette).padding(.top, MekaSpace.xs).id("money-save")
-                MoneySaveCardView(base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_SAVE) { amount, months, rate in
+                MoneySaveCardView(
+                    base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_SAVE,
+                    cardsPence: has(.clear, v) ? (clearWhatIf ?? v.clear?.startPence ?? 0) : 0,
+                    onWhatIf: { p, t in saveWhatIf = p; saveWhatIfTitle = t }
+                ) { amount, months, rate in
                     Task { said = await model.moneySaveGoal(amountPence: amount, months: months, rateBp: rate) }
                 }
                 .transition(.opacity)
@@ -505,7 +514,12 @@ struct MoneySheet: View {
             // Money redesign, Plan (mockup): Clear my cards — one amount a month across his cards, worked out here as he slides.
             if let b = v.clear, has(.clear, v), on("clear", col) {
                 MoneyLabel(MoneyClear.shared.HEAD, palette: palette).padding(.top, MekaSpace.xs).id("money-clear")
-                MoneyClearCardView(base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_CLEAR) { pay, order in
+                MoneyClearCardView(
+                    base: b, palette: palette, reduced: reduceMotion, gold: planLead(v) == MoneyPlanLayout.shared.LEAD_CLEAR,
+                    savePence: has(.save, v) ? (saveWhatIf ?? v.save?.startPence ?? 0) : 0,
+                    saveGoalTitle: saveWhatIfTitle ?? v.save.map { s in MoneySave.shared.view(amountPence: s.startPence, months: MoneySave.shared.DEFAULT_MONTHS, rateBp: 0, base: s).goalTitle } ?? "",
+                    onWhatIf: { clearWhatIf = $0 }
+                ) { pay, order in
                     Task { said = await model.moneyClearGoal(payPence: pay, order: order) }
                 }
                 .transition(.opacity)

@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -69,13 +70,21 @@ import os.meka.core.domain.MoneySaveBar
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MoneySaveCard(base: MoneySaveBase, modifier: Modifier = Modifier, gold: Boolean = true, onTick: () -> Unit, onGoal: (Long, Int, Int) -> Unit) {
+internal fun MoneySaveCard(
+    base: MoneySaveBase, modifier: Modifier = Modifier, gold: Boolean = true,
+    /** Week 10 A1: Clear my cards' slider on the same page, so what's spare is after it too (0 when it isn't shown). */
+    cardsPence: Long = 0L,
+    /** Week 10 A1: this card's what-if as it stands (the amount and its Make it a goal title), for Clear my cards beside it. */
+    onWhatIf: (Long, String) -> Unit = { _, _ -> },
+    onTick: () -> Unit, onGoal: (Long, Int, Int) -> Unit,
+) {
     val reduced = Meka.reducedMotion
     var amount by rememberSaveable { mutableLongStateOf(base.startPence) }
     var months by rememberSaveable { mutableIntStateOf(MoneySave.DEFAULT_MONTHS) }
     var rate by rememberSaveable { mutableIntStateOf(0) }
     var sheet by rememberSaveable { mutableIntStateOf(0) }
-    val v = remember(amount, months, rate, base) { MoneySave.view(amount, months, rate, base) }
+    val v = remember(amount, months, rate, base, cardsPence) { MoneySave.view(amount, months, rate, base, cardsPence) }
+    LaunchedEffect(v.amountPence, v.goalTitle) { onWhatIf(v.amountPence, v.goalTitle) }
     when (sheet) {
         SHEET_FOR -> NotifyChoiceSheetView(v.forSheet, onChoose = { months = MoneySave.monthsOf(it); onTick() }, onClose = { sheet = 0 })
         SHEET_RATE -> NotifyChoiceSheetView(v.rateSheet, onChoose = { rate = MoneySave.rateOf(it); onTick() }, onClose = { sheet = 0 })

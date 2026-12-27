@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,11 +57,19 @@ import os.meka.core.domain.MoneyPlanCardGold
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MoneyClearCard(base: MoneyClearBase, modifier: Modifier = Modifier, gold: Boolean = true, onTick: () -> Unit, onPlan: (Long, String) -> Unit) {
+internal fun MoneyClearCard(
+    base: MoneyClearBase, modifier: Modifier = Modifier, gold: Boolean = true,
+    /** Week 10 A1: What if I save…'s amount and goal title on the same page, so what's left is after it too (0 when not shown). */
+    savePence: Long = 0L, saveGoalTitle: String = "",
+    /** Week 10 A1: this card's monthly payment as it stands, for What if I save… beside it. */
+    onWhatIf: (Long) -> Unit = {},
+    onTick: () -> Unit, onPlan: (Long, String) -> Unit,
+) {
     val reduced = Meka.reducedMotion
     var pay by rememberSaveable { mutableLongStateOf(base.startPence) }
     var order by rememberSaveable { mutableStateOf(MoneyClear.BY_RATE) }
-    val v = remember(pay, order, base) { MoneyClear.view(pay, order, base) }
+    val v = remember(pay, order, base, savePence, saveGoalTitle) { MoneyClear.view(pay, order, base, savePence, saveGoalTitle) }
+    LaunchedEffect(v.payPence) { onWhatIf(v.payPence) }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface)
             .testTag("money-clear-card").padding(MekaSpace.m),

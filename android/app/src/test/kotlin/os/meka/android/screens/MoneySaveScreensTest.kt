@@ -40,7 +40,9 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
+import os.meka.core.domain.MoneyClear
 import os.meka.core.domain.MoneyForecast
+import os.meka.core.domain.MoneyGoalNeed
 import os.meka.core.domain.MoneyGoalsAside
 import os.meka.core.domain.MoneyRules
 import os.meka.core.domain.MoneySave
@@ -166,12 +168,16 @@ class MoneySaveScreensTest {
         assertFalse(showsText("Once two whole months"), "Obi still says two whole months aren't in")
         // Found and fixing week 9, A1 (g05 3): the month's Christmas goal needs £180 a month, so what's spare is after it
         // as well (£1,990 less £180 less the £200), and Obi says so.
-        val aside = MoneyGoalsAside.of(base.goals)
-        assertEquals(MoneyShotMonth.CHRISTMAS_ASIDE, aside.words, "the save card's base should carry Christmas's monthly need")
+        assertEquals(MoneyShotMonth.CHRISTMAS_ASIDE, MoneyGoalsAside.of(base.goals).words, "the save card's base should carry Christmas's monthly need")
+        // Found and fixing week 10, A1 (g06 1, g04 1): Clear my cards sits on the same page, so its slider as it stands
+        // (where it starts, even before the list has drawn it) comes off too: "after £… a month for Christmas and the cards".
+        val clear = core.moneyView.value.clear ?: fail("the shared month should have cards to clear")
+        val aside = MoneyGoalsAside.of(base.goals, MoneyGoalNeed(MoneyClear.HEAD, clear.startPence, MoneyClear.NEED_LABEL))
+        assertEquals("${MoneyRules.fmt(18_000 + clear.startPence)} a month for Christmas and the cards", aside.words)
         val spare = MoneyRules.fmt(MoneySave.spareAfter(base.startPence, left, aside.pence))
-        assertTrue(MoneySave.obi(base.startPence, left, aside).first.contains("leaves about $spare spare"), "Obi's sum isn't the split line's")
-        assertTrue(showsText("leaves about $spare spare"), "Obi's line isn't what's spare after the amount ($spare)")
-        assertTrue(showsText("after ${MoneyShotMonth.CHRISTMAS_ASIDE}"), "Obi's line doesn't say what Christmas needs comes off first")
+        assertTrue(MoneySave.obi(base.startPence, left, aside).first.contains("about $spare"), "Obi's sum isn't the split line's")
+        assertTrue(showsText("about $spare"), "Obi's line isn't what's spare after the amount and the cards ($spare)")
+        assertTrue(showsText("after ${aside.words}"), "Obi's line doesn't say Christmas and the cards come off first")
         // Found and fixing week 5, A15 (Plan open): the split line no longer says the same spare above Obi's line.
         if (showsText("after saving this")) fail("What if I save says what's spare twice (the split line and Obi's)")
         assertEquals(1, compose.onAllNodes(ScreenShots.plainText(spare, substring = true) and hasAnyAncestor(hasTestTag("money-save-card")), useUnmergedTree = true).fetchSemanticsNodes().size,
