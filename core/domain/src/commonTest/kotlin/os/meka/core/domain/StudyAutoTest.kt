@@ -123,21 +123,22 @@ class StudyAutoTest {
         val sessions = (0L..4L).map { StudySession(mon + it, 45, "c1") }
         val out = StudyAutoRules.suggest(listOf(c), left, sessions, mon, dayOf)
         assertEquals(
-            "5 lessons suggested for your next 5 sessions · Mon, Tue, Wed, … · from the times you picked. " +
-                "Lesson Pivot and 2 more are longer than a 45 min session: 1 h sessions fit every lesson.",
+            // Week 10 A3: Pivot (Mon and Tue) and Lookups (Thu and Fri) each carry on into the next session.
+            "3 lessons suggested for your next 5 sessions · Mon, Tue, Wed, … · from the times you picked. " +
+                "Lesson Pivot and Lesson Lookups are longer than a 45 min session: 1 h sessions fit every lesson.",
             StudyRules.view(c, out, mon, sessions = sessions).suggested,
         )
         // One over, two over, from the calendar, and none that fits all the lessons.
         val one = StudyAutoRules.suggest(listOf(c), left.take(2), sessions, mon, dayOf)
         assertEquals("Lesson Pivot is longer than a 45 min session: 1 h sessions fit every lesson.", StudyAutoRules.over("c1", one, false, sessions))
         val two = StudyAutoRules.suggest(listOf(c), left.take(3), sessions, mon, dayOf)
-        assertEquals("Lesson Pivot and Lesson Lookups are longer than their sessions in your calendar, so they run over.", StudyAutoRules.over("c1", two, true, sessions))
+        assertEquals("Lesson Pivot and Lesson Lookups are longer than their sessions in your calendar, so they carry on into the next sessions.", StudyAutoRules.over("c1", two, true, sessions))
         val long = StudyAutoRules.suggest(listOf(c), listOf(lesson("Big", 90, 1)), sessions, mon, dayOf)
-        assertEquals("Lesson Big is longer than a 45 min session, so it runs over.", StudyAutoRules.over("c1", long, false, sessions))
+        assertEquals("Lesson Big is longer than a 45 min session, so it carries on into the next session.", StudyAutoRules.over("c1", long, false, sessions))
         // Every lesson fits its session: the line is as before, and so it is when the sessions aren't given.
         val fits = StudyAutoRules.suggest(listOf(c), listOf(lesson("Charts", 40, 1), lesson("Present", 45, 2)), sessions, mon, dayOf)
         assertNull(StudyAutoRules.over("c1", fits, false, sessions))
-        assertEquals("5 lessons suggested for your next 5 sessions · Mon, Tue, Wed, … · from the times you picked", StudyAutoRules.line("c1", out, false))
+        assertEquals("3 lessons suggested for your next 5 sessions · Mon, Tue, Wed, … · from the times you picked", StudyAutoRules.line("c1", out, false))
     }
 
     @Test

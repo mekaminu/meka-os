@@ -125,6 +125,7 @@ object StudyAutoRules {
     ): List<StudyLesson> {
         if (sessions.isEmpty()) return lessons
         val given = mutableMapOf<String, Long>()
+        val parts = mutableMapOf<String, List<StudyPart>>()
         for (c in courses) {
             val mine = lessons.filter { it.courseId == c.id }
             val mineSessions = sessions.filter { it.courseId == c.id }
@@ -146,20 +147,39 @@ object StudyAutoRules {
                 room[today] = room.getValue(today) - len(l); count[today] = count.getValue(today) + 1
             }
             val queue = ArrayDeque(mine.filter { !it.done && it.plannedDay == null })
-            for (day in room.keys.sorted()) {
+            val days = room.keys.sorted()
+            for ((i, day) in days.withIndex()) {
                 while (queue.isNotEmpty()) {
                     val l = queue.first()
-                    val fits = len(l) <= room.getValue(day)
-                    if (!fits && count.getValue(day) > 0) break
+                    val need = len(l)
+                    val fits = need <= room.getValue(day)
+                    if (!fits && (count.getValue(day) > 0 || room.getValue(day) <= 0)) break
                     queue.removeFirst()
                     given[l.id] = day
-                    room[day] = room.getValue(day) - len(l); count[day] = count.getValue(day) + 1
+                    count[day] = count.getValue(day) + 1
+                    if (fits) { room[day] = room.getValue(day) - need; continue }
+                    // Walk-through 2026-12-27 A3 (g10 1): "Pivot tables · Thu 07:45 · 1 h" booked into a 45 min session.
+                    // A lesson longer than its session fills it and carries on into the next sessions, so no session
+                    // holds more than its time (past the sessions found, the rest waits for the next ones).
+                    var left = need
+                    val p = mutableListOf<StudyPart>()
+                    for (d in days.drop(i)) {
+                        val r = room.getValue(d)
+                        if (r <= 0) continue
+                        val take = minOf(r, left)
+                        p += StudyPart(d, take)
+                        room[d] = r - take
+                        if (d != day) count[d] = count.getValue(d) + 1
+                        left -= take
+                        if (left == 0) break
+                    }
+                    parts[l.id] = p
                 }
                 if (queue.isEmpty()) break
             }
         }
         if (given.isEmpty()) return lessons
-        return lessons.map { l -> given[l.id]?.let { l.copy(plannedDay = it, suggested = true) } ?: l }
+        return lessons.map { l -> given[l.id]?.let { l.copy(plannedDay = it, suggested = true, parts = parts[l.id].orEmpty()) } ?: l }
     }
 
     /** A suggested lesson's chip: "Tomorrow · suggested", "Thu 29 Oct · suggested". */
@@ -172,7 +192,8 @@ object StudyAutoRules {
     fun line(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, allSessions: List<StudySession> = emptyList()): String? {
         val mine = lessons.filter { it.courseId == courseId && it.suggested && !it.done }
         if (mine.isEmpty()) return null
-        val days = mine.mapNotNull { it.plannedDay }.distinct().sorted()
+        // Walk-through 2026-12-27 A3: a lesson that carries on into the next session takes that session too.
+        val days = (mine.mapNotNull { it.plannedDay } + mine.flatMap { l -> l.parts.map { it.day } }).distinct().sorted()
         // Walk-through 2026-11-08 A9: "Mon, Wed, Mon, …" named next week's Monday like this one's. Walk-through 2026-11-22
         // g4b 6: "Wed, Mon, Wed 28 Oct" mixed bare days with a date; when the days named run into a second week, each
         // carries its date ("Wed 21 Oct, Mon 26 Oct, Wed 28 Oct, …").
@@ -190,10 +211,11 @@ object StudyAutoRules {
     /**
      * Walk-through 2026-11-15 A19 (Study's sums): "about 4½ h left" in 5 lessons beside "5 lessons suggested for your
      * next 5 sessions" at 45 min didn't add up (five 45 min sessions are 3¾ h): a lesson longer than a whole session
-     * still takes that session on its own ([suggest]) and runs over. The line says which, and what fits them all:
+     * fills that session and carries on into the next ([suggest]). The line says which, and what fits them all:
      * "Pivot tables is longer than a 45 min session: 1 h sessions fit every lesson.", "Pivot tables and 2 more are
-     * longer than a 45 min session, so they run over." From his calendar: "… longer than its session in your calendar,
-     * so it runs over." Null when every suggested lesson fits its day's session (or [sessions] are unknown).
+     * "longer than a 45 min session, so they carry on into the next sessions." From his calendar: "… longer than its
+     * session in your calendar, so it carries on into the next session." Null when every suggested lesson fits its
+     * day's session (or [sessions] are unknown).
      */
     fun over(courseId: String, lessons: List<StudyLesson>, fromCalendar: Boolean, sessions: List<StudySession>): String? =
         overParts(courseId, lessons, fromCalendar, sessions)?.first
@@ -232,7 +254,8 @@ object StudyAutoRules {
             2 -> "${long[0].title} and ${long[1].title} are"
             else -> "${long[0].title} and ${long.size - 1} more are"
         }
-        val runs = if (long.size == 1) "it runs over" else "they run over"
+        // Walk-through 2026-12-27 A3: such a lesson now carries on into the next session ([suggest]), and the line says so.
+        val runs = if (long.size == 1) "it carries on into the next session" else "they carry on into the next sessions"
         if (fromCalendar) return "$who longer than ${if (long.size == 1) "its session" else "their sessions"} in your calendar, so $runs." to null
         val longest = course.filter { !it.done }.maxOf { len(it) }
         val fitsAll = StudyRules.SESSION_CHOICES.firstOrNull { it > sessionMins && it >= longest }
@@ -305,6 +328,8 @@ object StudyWeekRules {
     const val CATCH_UP = "Catch-up"
     const val CATCH_UP_LINE = "Nothing left to put in it"
     const val DONE_WORD = "done"
+    /** "Pivot tables, part 1 of 2": a lesson longer than its session, on each session it takes. */
+    const val PART = "part"
     const val DAYS = 7
     /** Walk-through 2026-12-20 A5 (g08 3): a card narrower than this (the cover) puts the day on the second line. */
     const val COMPACT_BELOW_DP = 360
@@ -339,7 +364,21 @@ object StudyWeekRules {
         val avg = if (known.isEmpty()) null else (known.sum() + known.size / 2) / known.size
         val ordered = StudyRules.courseOrder(course).flatten()
         return mine.groupBy { it.day }.entries.sortedBy { it.key }.map { (day, s) ->
-            val on = ordered.filter { l -> l.plannedDay == day && (!l.done || l.doneAtMs?.let(doneDay) == day) }
+            // Walk-through 2026-12-27 A3 (g10 1): a lesson longer than its session is on each day it has a part
+            // ([StudyLesson.parts]) with that part's minutes, and Done ticks it only on the day it finishes.
+            val on = ordered.filter { l ->
+                if (l.parts.isNotEmpty() && !l.done) l.parts.any { it.day == day }
+                else l.plannedDay == day && (!l.done || l.doneAtMs?.let(doneDay) == day)
+            }
+            fun minsOn(l: StudyLesson): Int = l.parts.firstOrNull { it.day == day && !l.done }?.mins ?: l.mins ?: avg ?: s.sumOf { it.mins }
+            // A lesson whose rest falls past the sessions found has parts that don't add up to it: "part 1", no "of".
+            fun whole(l: StudyLesson): Boolean = l.parts.sumOf { it.mins } >= (l.mins ?: avg ?: 0)
+            fun nameOn(l: StudyLesson): String {
+                if (l.done || l.parts.isEmpty() || (l.parts.size == 1 && whole(l))) return l.title
+                val i = l.parts.indexOfFirst { it.day == day }
+                return if (whole(l)) "${l.title}, $PART ${i + 1} of ${l.parts.size}" else "${l.title}, $PART ${i + 1}"
+            }
+            val ticks = on.filter { l -> !l.done && (l.parts.isEmpty() || (l.parts.last().day == day && whole(l))) }
             val k = key(courseId, day)
             val allDone = on.isNotEmpty() && on.all { it.done }
             val state = when {
@@ -351,11 +390,11 @@ object StudyWeekRules {
             val startMin = s.mapNotNull { it.startMin }.minOrNull()
             val time = startMin?.let { LocalClock.formatMinute(it) }
             val sessionMins = s.sumOf { it.mins }
-            val mins = if (on.isEmpty()) sessionMins else on.sumOf { it.mins ?: avg ?: sessionMins }
+            val mins = if (on.isEmpty()) sessionMins else on.sumOf { minsOn(it) }
             val what = when (on.size) {
                 0 -> CATCH_UP
-                1 -> on.first().title
-                else -> "${on.first().title} + ${on.size - 1} more"
+                1 -> nameOn(on.first())
+                else -> "${nameOn(on.first())} + ${on.size - 1} more"
             }
             // Walk-through 2026-12-20 A3 (g08 1): "Today 07:45 · Welcome and setup + 2 more · 2 h" in a 45 min Train
             // morning read as a 2 h plan for the module he'd already finished; a day whose lessons are all ticked says
@@ -378,6 +417,9 @@ object StudyWeekRules {
             val title = if (on.isEmpty()) lessonsLine else what
             val sub = when {
                 on.isEmpty() -> CATCH_UP_LINE
+                // Walk-through 2026-12-27 A3 (g10 1): "Welcome and setup + 2 more" ticked today (about 2 h) sat under
+                // a 45 min Train morning as if it held them; more than the session says how long they took that day.
+                allDone && mins > sessionMins -> "${StudyRules.minsLabel(mins)} $DONE_WORD ${if (day == today) "today" else "that day"}"
                 allDone -> where
                 else -> "${StudyRules.minsLabel(mins)} · $where"
             }
@@ -385,6 +427,8 @@ object StudyWeekRules {
             val button = when {
                 on.isEmpty() -> null
                 state == StudyWeekState.START -> START
+                // Only the first part of a long lesson: nothing to tick until the session it finishes in.
+                ticks.isEmpty() && !allDone -> null
                 else -> DONE
             }
             val spoken = listOfNotNull(
@@ -392,7 +436,7 @@ object StudyWeekRules {
                 note, // a done day says "done" in its lessons line
             ).joinToString(", ")
             StudyWeekRow(
-                k, day, dayLabel, time, lessonsLine, place, on.filter { !it.done }.map { it.id }, state, button, note,
+                k, day, dayLabel, time, lessonsLine, place, ticks.map { it.id }, state, button, note,
                 catchUp = on.isEmpty(), spoken = spoken, startMin = startMin, mins = mins,
                 where = if (on.isEmpty()) CATCH_UP_LINE else where,
                 title = title, sub = sub,

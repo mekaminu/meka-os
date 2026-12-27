@@ -155,7 +155,16 @@ data class StudyLesson(
      * never stored.
      */
     val suggested: Boolean = false,
+    /**
+     * Walk-through 2026-12-27 A3 (g10 1): a suggested lesson longer than its session fills that session and carries on
+     * into the next ones ("Lessons longer than a session run over two"): the minutes it takes on each session's day, in
+     * order, the first on [plannedDay]. Empty when it fits one session. Never stored.
+     */
+    val parts: List<StudyPart> = emptyList(),
 )
+
+/** One session's share of a lesson that runs over more than one ([StudyLesson.parts]). */
+data class StudyPart(val day: Long, val mins: Int)
 
 /** One line of an outline ([StudyRules.readOutline]). */
 data class StudyEntry(val module: String, val title: String, val mins: Int?)

@@ -140,7 +140,9 @@ class StudyWeekTest {
         val lessons = listOf(lesson("a", 30, 1, true, at), lesson("b", 45, 2, true, at), lesson("c", 45, 3, true, at), lesson("d", 60, 4))
         val s = listOf(StudySession(mon, 45, "c1", 7 * 60 + 45, "Train morning"), StudySession(mon + 1, 45, "c1", 7 * 60 + 45, "Train morning"))
         val rows = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(c), lessons, s, mon, dayOf), s, mon, emptyMap(), dayOf, timeOf)
-        assertEquals(listOf("Lesson a + 2 more · done", "Lesson d · 1 h"), rows.map { it.lessons })
+        // Week 10 A3: Lesson d (1 h) fills Tuesday's 45 min session, and the rest waits for a session past these two.
+        assertEquals(listOf("Lesson a + 2 more · done", "Lesson d, part 1 · 45 min"), rows.map { it.lessons })
+        assertEquals(emptyList(), rows[1].lessonIds)
         assertEquals(StudyWeekState.DONE, rows[0].state)
         assertFalse(rows.any { it.lessons.endsWith("2 h") })
     }
@@ -172,5 +174,45 @@ class StudyWeekTest {
         val (cs, _) = StudyAutoRules.sessions(listOf(eve), lessons, listOf(event("e1", "Study · Data analytics", wed, 19, 0, 60)), wed, dayOf, { false }, { ms -> ((ms.mod(day)) / 60_000L).toInt() })
         val cal = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(eve), lessons, cs, wed, dayOf), cs, wed, emptyMap(), dayOf, timeOf).single()
         assertTrue(cal.sub.endsWith(" · Study · Data analytics"), cal.sub)
+    }
+    @Test
+    fun aLessonLongerThanItsSessionCarriesOnIntoTheNextOne() {
+        // Walk-through 2026-12-27 A3 (g10 1): "Pivot tables · Thu 07:45 · 1 h" in a 45 min session. It fills Thursday's
+        // and carries on into Saturday's, no session holds more than its 45 min, and only Saturday's Done ticks it.
+        val c = course.copy(sessionMins = 45)
+        val lessons = listOf(lesson("p", 60, 1), lesson("q", 20, 2), lesson("r", 40, 3))
+        val s = listOf(StudySession(mon + 3, 45, "c1", 7 * 60 + 45, "Train morning"), StudySession(mon + 5, 45, "c1", 9 * 60, "Saturday morning"))
+        val sug = StudyAutoRules.suggest(listOf(c), lessons, s, mon, dayOf).associateBy { it.id }
+        assertEquals(listOf(StudyPart(mon + 3, 45), StudyPart(mon + 5, 15)), sug.getValue("p").parts)
+        assertEquals(mon + 3, sug.getValue("p").plannedDay)
+        assertEquals(mon + 5, sug.getValue("q").plannedDay)
+        assertTrue(sug.getValue("q").parts.isEmpty())
+        val rows = StudyWeekRules.rows("c1", sug.values.toList(), s, mon, emptyMap(), dayOf, timeOf)
+        assertEquals("Lesson p, part 1 of 2 · 45 min", rows[0].lessons)
+        assertEquals("Lesson p, part 2 of 2 + 1 more · 35 min", rows[1].lessons)
+        assertTrue(rows.all { it.mins <= 45 }, rows.map { it.mins }.toString())
+        assertEquals(emptyList(), rows[0].lessonIds)
+        assertEquals(listOf("p", "q"), rows[1].lessonIds)
+        // Thursday's part still starts; once started there's nothing to tick there, so no Done.
+        assertEquals(StudyWeekRules.START, rows[0].button)
+        val on = StudyWeekRules.rows("c1", sug.values.toList(), s, mon, mapOf(rows[0].key to (mon + 3) * day), dayOf, timeOf)[0]
+        assertEquals(StudyWeekState.ON, on.state); assertNull(on.button)
+        // The plan's line says it carries on rather than runs over.
+        assertEquals(
+            "Lesson p is longer than a 45 min session: 1 h sessions fit every lesson.",
+            StudyAutoRules.over("c1", sug.values.toList(), false, s),
+        )
+    }
+
+    @Test
+    fun lessonsTickedTodayBeyondTheSessionSayHowLongTheyTook() {
+        // Walk-through 2026-12-27 A3 (g10 1): three lessons (about 2 h) ticked today sat under a 45 min Train morning.
+        val c = course.copy(sessionMins = 45)
+        val at = mon * day + 10 * 3_600_000L
+        val lessons = listOf(lesson("a", 30, 1, done = true, doneAt = at), lesson("b", 45, 2, done = true, doneAt = at), lesson("c", 45, 3, done = true, doneAt = at), lesson("d", 30, 4))
+        val s = listOf(StudySession(mon, 45, "c1", 7 * 60 + 45, "Train morning"), StudySession(mon + 2, 45, "c1", 7 * 60 + 45, "Train morning"))
+        val row = StudyWeekRules.rows("c1", StudyAutoRules.suggest(listOf(c), lessons, s, mon, dayOf), s, mon, emptyMap(), dayOf, timeOf)[0]
+        assertEquals("Lesson a + 2 more · done", row.lessons)
+        assertEquals("2 h done today", row.sub)
     }
 }

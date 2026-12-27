@@ -42,7 +42,9 @@ object StudyNudgeRules {
             week[c.id].orEmpty().filter { r ->
                 val start = r.startMin
                 r.day == today && !r.catchUp && start != null && r.state != StudyWeekState.DONE && r.key !in dismissed &&
-                    r.lessonIds.isNotEmpty() && when (r.state) {
+                    // Walk-through 2026-12-27 A3: a session holding only the first part of a long lesson ticks nothing,
+                    // but still gets its Start nudge.
+                    (r.lessonIds.isNotEmpty() || r.state == StudyWeekState.START) && when (r.state) {
                         StudyWeekState.ON -> nowMin < start + r.mins + GRACE_MINS
                         else -> nowMin in (start - LEAD_MINS) until (start + GRACE_MINS)
                     }
