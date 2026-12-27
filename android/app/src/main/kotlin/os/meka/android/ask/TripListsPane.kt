@@ -880,7 +880,10 @@ private fun GroupHead(
     // Slice 4b: the drop target under a dragged thing.
     val glow by animateColorAsState(if (lit) Meka.colors.accent.copy(alpha = 0.18f) else Meka.colors.accent.copy(alpha = 0f), MekaMotion.appear(reduced), label = "trip-group-lit")
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(glow)
+        // Week 10, A2 (g21 1): no rounded clip here. On the cover Documents' note wraps to two lines, so the head grows past
+        // its 48 dp and its words sat flush in the clip's corners: "Documents" lost its top and "all" its first letter.
+        // The drop glow keeps its rounded shape as a background instead.
+        modifier.fillMaxWidth().background(glow, RoundedCornerShape(MekaRadius.m))
             .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onMenu, onLongClickLabel = if (onMenu != null) "Change the group" else null)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${g.name}, $count, " + (if (g.note.isNotEmpty()) "${g.note}, " else "") + if (open) "tap to fold" else "tap to open"

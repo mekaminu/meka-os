@@ -131,6 +131,9 @@ class TripListsScreensTest {
         ScreenShots.assertShows(compose, name, "Seville trip")
         ScreenShots.assertShows(compose, name, "7 days to go")
         ScreenShots.assertNotCornerClipped(compose, name, "7 days to go")
+        // Week 10, A2 (g21 1): on the cover Documents' note wraps, and the head's words must not sit in a rounded corner.
+        ScreenShots.assertNotCornerClipped(compose, name, "Documents")
+        ScreenShots.assertNotCornerClipped(compose, name, "3 in the Vault for this trip")
         // A19: lists with things on them keep their tracks.
         compose.onNodeWithTag("trip-bar-Packed-true", useUnmergedTree = true).assertExists()
         // Walk-through 2026-11-02 A9: each "⋯" is a whole 48 × 48 target, not as wide as its glyph.
