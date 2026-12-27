@@ -606,6 +606,7 @@ internal fun MoreRow(
 /** Ask's own list, for the hand tests' bounded scrolls (quality gate (3)). */
 const val ASK_LIST_TAG = "ask-list"
 /** Appearance's choice rows (walk-through week 5, A17), for the screen tests. */
+const val APPEARANCE_HEAD_LINE_TAG = "appearance-head-line"
 const val APPEARANCE_THEME_ROW_TAG = "appearance-theme-row"
 const val APPEARANCE_MOTION_ROW_TAG = "appearance-motion-row"
 const val APPEARANCE_DONE_ROW_TAG = "appearance-done-row"
@@ -735,7 +736,10 @@ internal fun AppearanceRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(MoreItem.APPEARANCE.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
-                Text("${theme.choice.label} · ${MoreItem.APPEARANCE.line}", style = MekaType.caption, color = Meka.colors.textSecondary)
+                // Found and fixing week 10, A3 (g20 2): never the theme twice (this line over the Theme row's "Theme · Dark").
+                Text(AppearanceChoiceRules.headLine(theme.choice.name.lowercase(), Meka.motion.stored, open),
+                    style = MekaType.caption, color = Meka.colors.textSecondary,
+                    modifier = Modifier.testTag(APPEARANCE_HEAD_LINE_TAG))
             }
             val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.appear(Meka.reducedMotion), label = "appearance-chevron")
             Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary,

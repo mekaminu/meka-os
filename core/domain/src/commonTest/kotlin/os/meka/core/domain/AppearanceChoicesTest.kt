@@ -93,4 +93,16 @@ class AppearanceChoicesTest {
         // One part per fact: the line breaks only between facts.
         assertEquals(phone.rows.size, AppearanceChoiceRules.motionCheckFacts(phone).split(" · ").size)
     }
+
+    @Test
+    fun openedAppearanceNeverSaysTheThemeTwice() {
+        // g20 2: opened, the line names what the rows hold and no value (the Theme row says "Dark").
+        val open = AppearanceChoiceRules.headLine("dark", null, open = true)
+        assertEquals("Theme, motion, done tasks, news ticker", open)
+        listOf("Dark", "Light", "Auto", "Expressive").forEach { assertTrue(it !in open, open) }
+        // Closed, the rows are hidden, so it says what's in force.
+        assertEquals("Dark · Expressive motion", AppearanceChoiceRules.headLine(null, null, open = false))
+        assertEquals("Auto · Subtle motion", AppearanceChoiceRules.headLine("system", MotionChoice.SUBTLE, open = false))
+        assertEquals("Light · motion off", AppearanceChoiceRules.headLine("light", MotionChoice.OFF, open = false))
+    }
 }

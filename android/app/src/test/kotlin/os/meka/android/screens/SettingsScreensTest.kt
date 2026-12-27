@@ -56,6 +56,7 @@ import os.meka.android.ask.APPEARANCE_MOTION_LINE_TAG
 import os.meka.android.ask.APPEARANCE_TICKER_LINE_TAG
 import os.meka.android.ask.APPEARANCE_MOTION_ROW_TAG
 import os.meka.android.ask.APPEARANCE_THEME_ROW_TAG
+import os.meka.android.ask.APPEARANCE_HEAD_LINE_TAG
 import os.meka.android.ask.APPEARANCE_TICKER_ROW_TAG
 import os.meka.android.notify.NOTIFY_CHOICE_SHEET_TAG
 import os.meka.android.ask.APPEARANCE_ABOUT_ROW_TAG
@@ -497,6 +498,10 @@ class SettingsScreensTest {
             reach(t, name, hasTestTag(tag), "$tag row")
         }
         assertChoicesAreTheBoxsRows(name)
+        // Week 10, A3 (g20 2): opened, Appearance's own line names what its rows hold, never the theme the Theme row says.
+        val head = compose.onAllNodes(hasTestTag(APPEARANCE_HEAD_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull()?.config?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
+        if (head != AppearanceChoiceRules.OPEN_LINE) fail("$name: opened Appearance's line reads \"$head\", not \"${AppearanceChoiceRules.OPEN_LINE}\"")
         // The choices not in force aren't drawn on the page: each is in its row's sheet.
         listOf(ThemeChoice.LIGHT.label, MotionChoice.SUBTLE.label, DoneShow.HIDDEN.label, TickerMode.CALM.label).forEach {
             if (shows(hasText(it, substring = false))) fail("$name: \"$it\" is still an open chip on the page")

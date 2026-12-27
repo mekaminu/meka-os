@@ -36,6 +36,19 @@ object AppearanceChoiceRules {
 
     private fun row(head: String, value: String) = NotifyChoiceRow(head, value, "$head, $value. Opens the choices")
 
+    /**
+     * Found and fixing week 10, A3 (g20 2): opened, Appearance's own line read "Dark · Dark, Light or Auto" right above
+     * its Theme row's "Theme · Dark ›", so the theme showed twice. Opened, the line now names what the rows below hold
+     * and no value; closed, it says what's in force, the theme and the motion ("Dark · Expressive motion"), since the rows
+     * that say so are hidden.
+     */
+    const val OPEN_LINE = "Theme, motion, done tasks, news ticker"
+
+    fun headLine(themeId: String?, motion: MotionChoice?, open: Boolean): String =
+        if (open) OPEN_LINE else MotionRules.lit(motion).let { m ->
+            "${themeLabel(themeId)} · " + if (m == MotionChoice.OFF) "motion off" else "${m.label} motion"
+        }
+
     // ---- Theme ----
 
     /** The theme in force: an unknown or missing id is Dark, the default. */
