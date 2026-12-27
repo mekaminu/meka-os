@@ -26,26 +26,42 @@ internal object MoneyShotMonth {
     // Spending's "Bills to come" and the Bills tab show the same council tax due 1 Nov (it was £0 and no card).
     const val CURRENT = "Date,Description,Amount\n" +
         "01/08/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
+        "03/08/2026,CAFFE NERO,-3.40\n" +
         "05/08/2026,SALARY OAKFIELD LTD,2500.00\n" +
         "05/08/2026,TESCO STORES 2041,-61.30\n" +
+        "07/08/2026,WATERSTONES,-16.99\n" +
         "09/08/2026,ARGOS LTD,-27.99\n" +
+        "10/08/2026,UBER TRIP,-14.80\n" +
         "12/08/2026,COSTA COFFEE,-3.20\n" +
+        "14/08/2026,DOMINOS PIZZA,-21.50\n" +
         "15/08/2026,STREAMLY.COM,-10.99\n" +
         "16/08/2026,JUST EAT,-19.40\n" +
         "19/08/2026,TESCO STORES 2041,-57.80\n" +
+        "21/08/2026,VUE CINEMA,-24.60\n" +
         "22/08/2026,TRAINLINE,-36.40\n" +
+        "24/08/2026,SUPERDRUG,-9.80\n" +
+        "26/08/2026,WHSMITH,-14.50\n" +
         "27/08/2026,BOOTS 1043,-14.60\n" +
+        "29/08/2026,RINGGO PARKING,-12.40\n" +
         "01/09/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
         "04/09/2026,TESCO STORES 2041,-62.40\n" +
         "05/09/2026,SALARY OAKFIELD LTD,2500.00\n" +
+        "06/09/2026,GAIL'S BAKERY,-4.10\n" +
         "08/09/2026,AMAZON MARKETPLACE,-34.50\n" +
+        "10/09/2026,THE WORKS,-15.40\n" +
         "11/09/2026,TESCO STORES 2041,-58.10\n" +
         "13/09/2026,DELIVEROO,-23.10\n" +
+        "14/09/2026,BOLT RIDE,-16.20\n" +
         "15/09/2026,STREAMLY.COM,-10.99\n" +
+        "17/09/2026,UBER EATS,-22.30\n" +
         "18/09/2026,TFL TRAVEL CH,-38.50\n" +
+        "19/09/2026,EVERYMAN CINEMA,-21.90\n" +
         "20/09/2026,ODEON CINEMAS,-16.80\n" +
+        "22/09/2026,SPECSAVERS,-9.50\n" +
         "23/09/2026,BOOTS 1043,-11.25\n" +
         "25/09/2026,COSTA COFFEE,-3.20\n" +
+        "27/09/2026,ETSY.COM,-19.60\n" +
+        "29/09/2026,PAYBYPHONE PARKING,-11.90\n" +
         "01/10/2026,OAKFIELD COUNCIL TAX,-142.00\n" +
         "01/10/2026,TRANSFER TO SAVINGS,-200.00\n" +
         "02/10/2026,TESCO STORES 2041,-71.25\n" +
@@ -127,23 +143,31 @@ internal object MoneyShotMonth {
      * Amazon, takeaway and cinema bought on the current account, a train, Boots) at other shops' names so nothing looks
      * like a monthly bill: £374 and £401 out, £387 a month shown as £390. October stays as it was: its Groceries and its
      * new Fuel are what put it above an average month, as the ring and Obi's check say.
+     * Found and fixing week 10, A1 (g04 1, g06 1): Plan's "OUT / MONTH £390" sat under Spending's "£645 · £190 over
+     * usual by the 21st", a usual by the 21st (£455) bigger than the whole average month, because the card's Amazon,
+     * takeaway and cinema and October's coffees, trains and shops were well over August's and September's but each
+     * under the £20 a row notes, so the ring left them out. August and September now also have the everyday small
+     * things a month has (a coffee out, a book or two, a ride and parking, a second takeaway, a film, the chemist), at
+     * names no month repeats: £491.67 and £521.74 out, £506.70 a month shown as **£510**, so October's own coffee,
+     * shops, trains and takeaways read as usual and its £190 over (Groceries £92, Fuel £58 new, Eating out £40 new) is
+     * what it is over an average month (a usual of about £455 by the 21st of a £510 month).
      */
-    const val FORECAST_OUT_PENCE = 39_000L
+    const val FORECAST_OUT_PENCE = 51_000L
 
     /**
      * Found and fixing week 5, A5 (g1a 4, 5): what [CURRENT]'s average month leaves over, as Plan rounds it (£2,500 in less
-     * £387.25 out, shown as £2,110; it was £2,270 while August and September were thin). Plan's What if I save said "Once two whole months are in" (its own statement started
+     * £506.70 out, shown as £1,990; it was £2,270 while August and September were thin, £2,110 until week 10's A1). Plan's What if I save said "Once two whole months are in" (its own statement started
      * on 1 Sep) beside an account sheet reading 1 Aug–20 Oct, and Obi's "spare in an average month" read £2,220 (Ask
      * Obi's own July–September) against Plan's £2,270; both now open on this month, so every "spare" is worked from this.
      */
-    const val FORECAST_LEFT_PENCE = 211_000L
+    const val FORECAST_LEFT_PENCE = 199_000L
 
     /**
-     * Where What if I save's slider starts on this month, half the average month (£1,050), and so the amount in Ask Obi's
+     * Where What if I save's slider starts on this month, half the average month (£1,000; £1,050 until week 10's A1), and so the amount in Ask Obi's
      * first Try chip. Found and fixing week 9, A6 (g03 11): the bar's mic shot opened on its own statement and offered
      * "What if I save £1,100 …" beside the Ask Obi shots' £1,050; every chat shot now opens on this month.
      */
-    const val SAVE_START_PENCE = 105_000L
+    const val SAVE_START_PENCE = 100_000L
 
     /**
      * Walk-through 2026-12-06 A5 (g2b 1): Obi's money check said "2 ideas" on Plan's shots, "Nothing to look at just now"

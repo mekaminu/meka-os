@@ -432,6 +432,12 @@ class MoneyScreensTest {
         // Walk-through 2026-11-15 A13: one OUT / MONTH on every Plan shot.
         val out = shotCore.moneyView.value.forecast?.outRounded
         if (out != MoneyShotMonth.FORECAST_OUT_PENCE) fail("OUT / MONTH is ${out}p, not the Money shots' ${MoneyShotMonth.FORECAST_OUT_PENCE}p")
+        // Found and fixing week 10, A1 (g04 1, g06 1): Spending's "£645 · £190 over usual by the 21st" implies a usual by
+        // the 21st (£455) that must fit inside the whole average month Plan shows as OUT / MONTH (it was £390).
+        val centre = shotCore.moneyView.value.month?.spending?.centre ?: fail("no Spending ring on this month")
+        val spent = Regex("£([0-9,]+)").find(centre.big)?.groupValues?.get(1)?.replace(",", "")?.toLong() ?: fail("the ring says no amount: ${centre.big}")
+        val over = centre.sub?.let { Regex("^£([0-9,]+) over").find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLong() ?: 0L
+        if ((spent - over) * 100 > (out ?: 0L)) fail("the ring's usual by today (£${spent - over}, from ${centre.big} and \"${centre.sub}\") is more than OUT / MONTH (${out}p)")
     }
 
     /** Walk-through 2026-11-15, A3: with ideas, Obi's money check has its big line ("2 ideas"), never just "from 2 ideas". */
