@@ -27,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
+import os.meka.android.work.WORK_DAY_CIRCLE_TAG
 import os.meka.android.work.AT_WORK_NOTE
 import os.meka.android.work.COMMUTE_INFO_TAG
 import os.meka.android.work.COMMUTE_TO_WORK_TAG
@@ -432,6 +433,31 @@ class WorkScreensTest {
         ScreenShots.assertWholeTargets(compose, "$name-hours", narrowOk = os.meka.core.domain.LocalClock.DAY_SHORT.toSet())
         // Walk-through A27 kept inside the card (week 9 A11): the hours' + ends on the editor card's inner edge.
         assertHoursInCard("$name-hours", w.schedule)
+        assertWeekWhole("$name-hours")
+    }
+
+    /**
+     * Found and fixing week 10, A2 (g15 1): on the cover the seventh day chip (Sunday) was cut to a sliver. Every day's
+     * circle is drawn whole inside the hours card, at least 32 dp across, and all seven are the same size.
+     */
+    private fun assertWeekWhole(name: String) {
+        val d = compose.density.density
+        val card = compose.onAllNodes(hasTestTag(WORK_HOURS_EDITOR_TAG), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?: fail("$name: the opened hours aren't one card")
+        val left = card.positionInRoot.x
+        val right = left + card.size.width
+        val sizes = (1..7).map { day ->
+            val c = compose.onAllNodes(hasTestTag("$WORK_DAY_CIRCLE_TAG-$day"), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+                ?: fail("$name: no circle for day $day")
+            val l = c.positionInRoot.x
+            val r = l + c.size.width
+            if (l < left - 0.5f || r > right + 0.5f) {
+                fail("$name: day $day's circle (${(l / d).toInt()}–${(r / d).toInt()} dp) runs out of the hours card (${(left / d).toInt()}–${(right / d).toInt()} dp)")
+            }
+            c.size.width
+        }
+        if (sizes.distinct().size != 1) fail("$name: the day circles aren't one size ($sizes px)")
+        if (sizes.first() / d < 32f) fail("$name: the day circles are ${(sizes.first() / d).toInt()} dp, under 32")
     }
 
     /**

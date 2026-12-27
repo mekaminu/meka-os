@@ -35,7 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -276,11 +276,17 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
                 .padding(horizontal = os.meka.core.domain.WorkPageGold.HOURS_EDITOR_PAD_DP.dp, vertical = MekaSpace.xs),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-        Row(Modifier.offset(x = -(DAY_CHIP_TARGET_WIDTH - 40.dp) / 2)) {
-            (1..7).forEach { d ->
-                DayChip(d, d in schedule.days) {
-                    val days = if (d in schedule.days) schedule.days - d else schedule.days + d
-                    save(schedule.copy(days = days))
+        // Found and fixing week 10, A2 (g15 1): inside the hours card the cover leaves 280 dp, so seven 44 dp chips cut
+        // Sunday to a sliver. The week now shares the card's whole width: each chip takes a seventh (at most 44 dp) and
+        // its circle is 4 dp narrower (at most 40), so all seven are whole on the cover and unchanged where there's room.
+        BoxWithConstraints(Modifier.fillMaxWidth().testTag(WORK_DAY_CHIPS_TAG)) {
+            val chip = minOf(DAY_CHIP_TARGET_WIDTH, maxWidth / 7)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                (1..7).forEach { d ->
+                    DayChip(d, d in schedule.days, chip) {
+                        val days = if (d in schedule.days) schedule.days - d else schedule.days + d
+                        save(schedule.copy(days = days))
+                    }
                 }
             }
         }
@@ -798,7 +804,7 @@ private fun Label(text: String, index: Int) {
 }
 
 @Composable
-private fun DayChip(isoDay: Int, on: Boolean, onToggle: () -> Unit) {
+private fun DayChip(isoDay: Int, on: Boolean, width: androidx.compose.ui.unit.Dp, onToggle: () -> Unit) {
     val reduced = Meka.reducedMotion
     // Walk-through 2026-12-01 A16: a work day is picked in ink (the text colour), not gold, so the switch stays the one gold.
     val bg by animateColorAsState(if (on) Meka.colors.textPrimary else Meka.colors.surfaceRaised, MekaMotion.appear(reduced), label = "day-bg")
@@ -809,13 +815,13 @@ private fun DayChip(isoDay: Int, on: Boolean, onToggle: () -> Unit) {
     // Walk-through A32: the 40 dp circle is drawn inside a 44 × 48 dp target (the circle was the target); the row has
     // no gaps, so the circles keep their 4 dp apart and all seven fit the cover screen.
     Box(
-        Modifier.size(width = DAY_CHIP_TARGET_WIDTH, height = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.pill))
+        Modifier.size(width = width, height = MekaSpace.touch).clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Checkbox) { onToggle() }
             .semantics { contentDescription = name; selected = on },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(MekaRadius.pill))
+            Modifier.size(minOf(40.dp, width - DAY_CHIP_GAP)).testTag("$WORK_DAY_CIRCLE_TAG-$isoDay").clip(RoundedCornerShape(MekaRadius.pill))
                 .then(if (edge != null) Modifier.border(1.dp, edge, RoundedCornerShape(MekaRadius.pill)) else Modifier)
                 .background(bg),
             contentAlignment = Alignment.Center,
@@ -823,8 +829,15 @@ private fun DayChip(isoDay: Int, on: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** A work day's circle is 40 dp; its target is 44 dp wide (and 48 tall) so the week fits the cover screen. */
+/** A work day's circle is at most 40 dp; its target at most 44 dp wide (and 48 tall), a seventh of the row where narrower. */
 internal val DAY_CHIP_TARGET_WIDTH = 44.dp
+
+/** The space between two day circles: each circle is this much narrower than its target. */
+internal val DAY_CHIP_GAP = 4.dp
+
+/** The hours editor's row of seven day chips, and each day's circle (suffixed "-1" … "-7"). */
+internal const val WORK_DAY_CHIPS_TAG = "work-day-chips"
+internal const val WORK_DAY_CIRCLE_TAG = "work-day-circle"
 
 @Composable
 internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, ink: Boolean = false, onChange: (Int) -> Unit) {
