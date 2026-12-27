@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -97,6 +100,13 @@ internal const val WEEK_NOW_LINE_TAG = "week-now-line"
 internal const val WEEK_NOW_DOT_TAG = "week-now-dot"
 internal const val WEEK_CHIP_TAG = "week-chip"
 internal const val WEEK_GRID_TAG = "week-grid"
+
+/**
+ * Said on a block, task block or strip chip whose title is still cut after wrapping to the lines it holds (found and
+ * fixing week 10, A2, g09 1); the screen tests read it, so a title cut on the grid can't come back unnoticed.
+ */
+internal val WeekTitleCut = SemanticsPropertyKey<Boolean>("WeekTitleCut")
+private var SemanticsPropertyReceiver.weekTitleCut by WeekTitleCut
 
 /**
  * Calendar → **Week**, Option A (approved by Meka 2026-11-10 07:38, square corners; `docs/design/calendar-week/`): a
@@ -566,6 +576,10 @@ private fun heldDrop(b: WeekBlock, place: HeldPlace, dx: Float, dy: Float, colDp
 private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, modifier: Modifier, movable: Boolean = false, onTap: () -> Unit) {
     val tone = Meka.colors.calendarTone(b.tone)
     val amber = Meka.colors.calendar3
+    // The title wraps to the lines the block holds (week 10, A2, g09 1); its time shows under it only where it still fits.
+    val lines = b.titleLines(hourDp, widthDp)
+    var laidOut by remember(b.title, lines) { mutableIntStateOf(1) }
+    var cut by remember(b.title, lines) { mutableStateOf(false) }
     Row(
         modifier.background(Meka.colors.surfaceRaised)
             .let { if (b.clash) it.border(1.dp, amber.copy(alpha = 0.6f), RectangleShape) else it }
@@ -574,6 +588,7 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
             .clearAndSetSemantics {
                 contentDescription = b.spoken + if (movable) ", hold and drag to move" else ""
                 role = Role.Button
+                weekTitleCut = cut
             },
     ) {
         Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().background(tone))
@@ -581,7 +596,7 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
         val pad = Modifier.padding(horizontal = MekaSpace.xxs + 2.dp, vertical = if (oneLine) 0.dp else MekaSpace.xxs) // rhythm: ok (the mockup's 7 px inset)
         if (oneLine) {
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                BlockTitle(b, Modifier.weight(1f, fill = false))
+                BlockTitle(b.title, lines, Modifier.weight(1f, fill = false)) { n, over -> laidOut = n; cut = over }
                 if (b.clash) ClashDot(amber)
                 // Over, and it was inside work hours: the quiet dot (walk-through 2026-12-06, A10, g4b 1).
                 if (b.wasDuringWork) ClashDot(Meka.colors.textTertiary)
@@ -591,12 +606,16 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
             }
         } else {
             Column(pad) {
+                // While held, the drop hint keeps its line under the title.
+                val titleLines = if (hint != null) (lines - 1).coerceAtLeast(1) else lines
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    BlockTitle(b, Modifier.weight(1f, fill = false))
+                    BlockTitle(b.title, titleLines, Modifier.weight(1f, fill = false)) { n, over -> laidOut = n; cut = over }
                     if (b.clash) ClashDot(amber)
                     if (b.wasDuringWork) ClashDot(Meka.colors.textTertiary)
                 }
-                Text(hint ?: b.time, style = TIME, color = if (hint != null) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (hint != null || b.timeFitsUnder(laidOut, hourDp)) {
+                    Text(hint ?: b.time, style = TIME, color = if (hint != null) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -607,6 +626,9 @@ private fun Block(b: WeekBlock, hourDp: Float, hint: String?, widthDp: Float, mo
 @Composable
 private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier: Modifier, onTap: () -> Unit) {
     val ink = Meka.colors.calendarTone(CalendarTones.TASK)
+    val lines = t.titleLines(hourDp, widthDp)
+    var laidOut by remember(t.title, lines) { mutableIntStateOf(1) }
+    var cut by remember(t.title, lines) { mutableStateOf(false) }
     Row(
         // Opaque (the grid's card under the ink tint) so the now line passes behind it like an event.
         modifier.background(Meka.colors.surface).background(ink.copy(alpha = 0.10f))
@@ -615,6 +637,7 @@ private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier:
             .clearAndSetSemantics {
                 contentDescription = t.spoken
                 role = Role.Button
+                weekTitleCut = cut
             },
     ) {
         Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().background(ink))
@@ -622,21 +645,25 @@ private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier:
         val pad = Modifier.padding(horizontal = MekaSpace.xxs + 2.dp, vertical = if (oneLine) 0.dp else MekaSpace.xxs) // rhythm: ok (the mockup's 7 px inset)
         if (oneLine) {
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                Text(t.title, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                BlockTitle(t.title, lines, Modifier.weight(1f, fill = false)) { n, over -> laidOut = n; cut = over }
                 if (CalendarWeekRules.oneLineShowsTime(widthDp)) Text(t.time.substringBefore("–"), style = TIME, color = Meka.colors.textTertiary, maxLines = 1)
             }
         } else {
             Column(pad) {
-                Text(t.title, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(t.time, style = TIME, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BlockTitle(t.title, lines, Modifier) { n, over -> laidOut = n; cut = over }
+                if (t.timeFitsUnder(laidOut, hourDp)) {
+                    Text(t.time, style = TIME, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
 }
 
+/** A block's title on up to [lines] lines; [onLaidOut] hears how many it took and whether it is still cut. */
 @Composable
-private fun BlockTitle(b: WeekBlock, modifier: Modifier) {
-    Text(b.title, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+private fun BlockTitle(title: String, lines: Int, modifier: Modifier, onLaidOut: (Int, Boolean) -> Unit) {
+    Text(title, style = TITLE, color = Meka.colors.textPrimary, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = modifier,
+        onTextLayout = { onLaidOut(it.lineCount, it.hasVisualOverflow) })
 }
 
 @Composable
@@ -652,16 +679,18 @@ private fun ClashDot(amber: Color) {
 private fun Chip(c: WeekChip, onTap: () -> Unit) {
     val edge = Meka.colors.calendarTone(if (c.kind == WeekChipKind.TASK) CalendarTones.TASK else c.tone)
     val amber = Meka.colors.calendar3
+    var cut by remember(c.text) { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().background(edge.copy(alpha = 0.10f))
+        // Its text wraps to two lines before it is cut (week 10, A2, g09 1: "Book fair we…"); the edge runs its height.
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(edge.copy(alpha = 0.10f))
             .let { if (c.clash) it.border(1.dp, amber.copy(alpha = 0.6f), RectangleShape) else it }
             .let { if (c.event != null || c.taskId != null) it.clickable(role = Role.Button, onClickLabel = if (c.event != null) "Open the event" else "Open the task", onClick = onTap) else it }
             .testTag(WEEK_CHIP_TAG)
-            .clearAndSetSemantics { contentDescription = c.spoken },
+            .clearAndSetSemantics { contentDescription = c.spoken; weekTitleCut = cut },
     ) {
-        Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).height(18.dp).background(edge))
-        Text(c.text, style = TITLE, color = Meka.colors.textPrimary, maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().heightIn(min = 18.dp).background(edge))
+        Text(c.text, style = TITLE, color = Meka.colors.textPrimary, maxLines = CalendarWeekRules.CHIP_LINES,
+            overflow = TextOverflow.Ellipsis, onTextLayout = { cut = it.hasVisualOverflow },
             modifier = (if (c.clash) Modifier.weight(1f, fill = false).padding(start = MekaSpace.xxs) else Modifier.padding(horizontal = MekaSpace.xxs))
                 .align(Alignment.CenterVertically))
         if (c.clash) {

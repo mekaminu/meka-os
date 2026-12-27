@@ -462,15 +462,19 @@ private struct WeekBlockView: View {
                     }
                     .frame(maxHeight: .infinity)
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: MekaSpace.xxs) {
-                            title
-                            if block.clash { Circle().fill(amber).frame(width: 6, height: 6) }
-                            if block.wasDuringWork { Circle().fill(palette.textTertiary).frame(width: 6, height: 6) }
+                    // The title wraps to the lines the block holds (found and fixing week 10, A2, g09 1); its time sits
+                    // under it only where it still fits (the drop hint always keeps its line).
+                    ViewThatFits(in: .vertical) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            titleRow(lines: hint != nil ? max(1, titleLines - 1) : titleLines)
+                            Text(hint ?? block.time).font(MekaType.micro).monospacedDigit()
+                                .foregroundStyle(hint != nil ? palette.accent : palette.textTertiary).lineLimit(1)
+                            Spacer(minLength: 0)
                         }
-                        Text(hint ?? block.time).font(MekaType.micro).monospacedDigit()
-                            .foregroundStyle(hint != nil ? palette.accent : palette.textTertiary).lineLimit(1)
-                        Spacer(minLength: 0)
+                        VStack(alignment: .leading, spacing: 0) {
+                            titleRow(lines: titleLines)
+                            Spacer(minLength: 0)
+                        }
                     }
                     .padding(.vertical, MekaSpace.xxs)
                 }
@@ -488,6 +492,20 @@ private struct WeekBlockView: View {
 
     private var title: some View {
         Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1).truncationMode(.tail)
+    }
+
+    /// How many lines the title may wrap to in a block tall enough for two (core `WeekBlock.titleLines`).
+    private var titleLines: Int {
+        Int(block.titleLines(hourDp: hourPt, widthDp: CalendarWeekRules.shared.ONE_LINE_TIME_DP))
+    }
+
+    private func titleRow(lines: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xxs) {
+            Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                .lineLimit(lines).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+            if block.clash { Circle().fill(palette.calendar3).frame(width: 6, height: 6) }
+            if block.wasDuringWork { Circle().fill(palette.textTertiary).frame(width: 6, height: 6) }
+        }
     }
 }
 
@@ -512,10 +530,17 @@ private struct WeekTaskBlockView: View {
                     }
                     .frame(maxHeight: .infinity)
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        title
-                        Text(block.time).font(MekaType.micro).monospacedDigit().foregroundStyle(palette.textTertiary).lineLimit(1)
-                        Spacer(minLength: 0)
+                    // The title first, on the lines the block holds; the time under it where it still fits (week 10, A2).
+                    ViewThatFits(in: .vertical) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            wrapped
+                            Text(block.time).font(MekaType.micro).monospacedDigit().foregroundStyle(palette.textTertiary).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            wrapped
+                            Spacer(minLength: 0)
+                        }
                     }
                     .padding(.vertical, MekaSpace.xxs)
                 }
@@ -533,6 +558,12 @@ private struct WeekTaskBlockView: View {
     private var title: some View {
         Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1).truncationMode(.tail)
     }
+
+    private var wrapped: some View {
+        Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+            .lineLimit(Int(block.titleLines(hourDp: hourPt, widthDp: CalendarWeekRules.shared.ONE_LINE_TIME_DP)))
+            .truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 /// A strip chip: square corners, a 2 pt edge (the neutral ink for a task, the calendar's colour for an event); an event chip opens
@@ -546,9 +577,11 @@ private struct WeekChipView: View {
         let task = chip.kind == WeekChipKind.task
         let edge = palette.calendarTone(task ? CalendarTones.shared.TASK : Int32(chip.tone))
         HStack(spacing: 0) {
-            Rectangle().fill(edge).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP), height: 18)
+            Rectangle().fill(edge).frame(width: CGFloat(CalendarWeekRules.shared.EDGE_DP)).frame(minHeight: 18)
+            // Two lines before it is cut (found and fixing week 10, A2, g09 1: "Book fair we…").
             Text(chip.text).font(MekaType.caption).foregroundStyle(palette.textPrimary)
-                .lineLimit(1).truncationMode(.tail)
+                .lineLimit(Int(CalendarWeekRules.shared.CHIP_LINES)).truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MekaSpace.xxs)
             // A school day off on an office day: the clash's amber dot (walk-through 2026-12-01, A14, g4a 6).
             if chip.clash { Circle().fill(palette.calendar3).frame(width: 6, height: 6) }

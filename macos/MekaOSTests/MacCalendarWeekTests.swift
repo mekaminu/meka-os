@@ -54,6 +54,17 @@ final class MacCalendarWeekTests: XCTestCase {
         XCTAssertEqual(rules.SCHOOL_OFF_SPOKEN, "no school while you're at work")
     }
 
+    func testATitleWrapsToTheLinesItsBlockHolds() {
+        // Found and fixing week 10, A2 (g09 1): an hour's block (38 pt) gives the title two lines, its time under one only;
+        // a strip chip wraps to two lines before it is cut.
+        XCTAssertEqual(rules.titleLines(heightDp: 38, oneLine: false, showsTime: true), 2)
+        XCTAssertEqual(rules.titleLines(heightDp: 58, oneLine: false, showsTime: true), 3)
+        XCTAssertEqual(rules.titleLines(heightDp: 18, oneLine: true, showsTime: true), 1)
+        XCTAssertTrue(rules.timeFitsUnder(titleLineCount: 1, heightDp: 38))
+        XCTAssertFalse(rules.timeFitsUnder(titleLineCount: 2, heightDp: 38))
+        XCTAssertEqual(rules.CHIP_LINES, 2)
+    }
+
     func testHourLabelsSitOnTheirLinesAndShortBlocksAreOneLine() {
         // Centred on the line (7 pt up), the first kept inside the grid; under 33 pt a block is one line (a 45 min call).
         XCTAssertEqual(rules.hourLabelTopDp(index: 0, hourDp: rules.HOUR_DP), 0)

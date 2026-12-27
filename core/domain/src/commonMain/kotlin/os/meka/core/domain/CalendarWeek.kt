@@ -84,6 +84,13 @@ data class WeekBlock(
      */
     fun oneLine(hourDp: Float): Boolean = heightDp(hourDp) < CalendarWeekRules.TWO_LINE_DP
 
+    /** How many lines its title may wrap to, [widthDp] wide at [hourDp] an hour ([CalendarWeekRules.titleLines]). */
+    fun titleLines(hourDp: Float, widthDp: Float): Int =
+        CalendarWeekRules.titleLines(heightDp(hourDp), oneLine(hourDp), CalendarWeekRules.oneLineShowsTime(widthDp))
+
+    /** Whether its time still shows under a title laid out on [titleLineCount] lines (a two-line block). */
+    fun timeFitsUnder(titleLineCount: Int, hourDp: Float): Boolean = CalendarWeekRules.timeFitsUnder(titleLineCount, heightDp(hourDp))
+
     /** "Training, 16:55 to 17:55, clashes with work" · "Swimming, 18:30 to 19:15, before you're home" */
     val spoken: String get() = "$title, " + time.replace("–", " to ") + when (clashWith.takeIf { clash }) {
         null -> if (wasDuringWork) ", was during work" else ""
@@ -126,6 +133,12 @@ data class WeekTaskBlock(
     val spoken: String get() = if (pencilled) "Task $title, pencilled in $time" else "Task $title, " + time.replace("–", " to ")
 
     fun oneLine(hourDp: Float): Boolean = heightDp(hourDp) < CalendarWeekRules.TWO_LINE_DP
+
+    fun titleLines(hourDp: Float, widthDp: Float): Int =
+        CalendarWeekRules.titleLines(heightDp(hourDp), oneLine(hourDp), CalendarWeekRules.oneLineShowsTime(widthDp))
+
+    /** Whether its time still shows under a title laid out on [titleLineCount] lines (a two-line block). */
+    fun timeFitsUnder(titleLineCount: Int, hourDp: Float): Boolean = CalendarWeekRules.timeFitsUnder(titleLineCount, heightDp(hourDp))
 
     fun topDp(hourDp: Float): Float = CalendarWeekRules.minuteDp(startMinute, hourDp, firstHour, endHour)
 
@@ -313,6 +326,31 @@ object CalendarWeekRules {
 
     /** Whether a one-line block [widthDp] wide has room for its start time after the title (title first, always). */
     fun oneLineShowsTime(widthDp: Float): Boolean = widthDp >= ONE_LINE_TIME_DP
+    /** A title line (11 sp on a 13 sp line), a time line (10 sp on 12) and the block's 4 dp inset above and below. */
+    const val TITLE_LINE_DP = 13f
+    const val TIME_LINE_DP = 12f
+    const val BLOCK_INSET_DP = 4f
+    /** A strip chip's text wraps to two lines before it is cut ("Book fair week" whole on the folded three days). */
+    const val CHIP_LINES = 2
+
+    /**
+     * How many lines a block's title may wrap to in [heightDp] (found and fixing week 10, A2, g09 1: the cover's titles
+     * were cut on one line, "Book fair we…", "Gym before …", "Ring the sch…", with the block's height empty under them).
+     * The title comes first: a block tall enough for two lines gives the title every whole line inside its inset (an
+     * hour holds two), and its time sits under it only where a time line still fits ([timeFitsUnder]; the grid's rows
+     * and the spoken line still say when). A one-line block that shows its start time beside the title stays one line;
+     * one without the time (the folded three days) gives the title every whole line of its height (a 45 min block
+     * folded holds two). Never under one.
+     */
+    fun titleLines(heightDp: Float, oneLine: Boolean, showsTime: Boolean): Int = when {
+        !oneLine -> ((heightDp - 2 * BLOCK_INSET_DP) / TITLE_LINE_DP).toInt()
+        showsTime -> 1
+        else -> (heightDp / TITLE_LINE_DP).toInt()
+    }.coerceAtLeast(1)
+
+    /** Whether a two-line block [heightDp] tall still has room for its time under a title laid out on [titleLineCount] lines. */
+    fun timeFitsUnder(titleLineCount: Int, heightDp: Float): Boolean =
+        2 * BLOCK_INSET_DP + titleLineCount.coerceAtLeast(1) * TITLE_LINE_DP + TIME_LINE_DP <= heightDp
     const val MIN_BLOCK_DP = 18f
     /** The 2 dp coloured left edge on every block and chip. */
     const val EDGE_DP = 2f

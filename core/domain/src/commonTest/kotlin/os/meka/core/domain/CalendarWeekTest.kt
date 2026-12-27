@@ -88,6 +88,38 @@ class CalendarWeekTest {
     }
 
     @Test
+    fun aTitleWrapsToTheLinesItsBlockHoldsBeforeItIsCut() {
+        // Found and fixing week 10, A2 (g09 1): "Gym before …", "Ring the sch…" were cut on one line in an hour's block.
+        val g = CalendarWeekRules.build(mon, 5, listOf(
+            ev("s", "Stand-up", mon, 9 * 60, 9 * 60 + 15),
+            ev("c", "Call with Priya", mon, 11 * 60, 11 * 60 + 45),
+            ev("g", "Gym before work", mon, 13 * 60, 14 * 60),
+            ev("p", "Quarterly planning with the team", mon, 15 * 60, 16 * 60 + 30),
+        ), null, null, ms(mon, 0), cal)
+        val (stand, call, gym, planning) = g.days[0].blocks
+        val open = CalendarWeekRules.HOUR_DP
+        val folded = CalendarWeekRules.FOLDED_HOUR_DP
+        val wide = CalendarWeekRules.ONE_LINE_TIME_DP
+        val narrow = 96f
+        // An hour's block (38 dp open, 36 folded) gives the title two lines; its time stays under one line only.
+        assertEquals(2, gym.titleLines(open, narrow))
+        assertEquals(2, gym.titleLines(folded, narrow))
+        assertTrue(gym.timeFitsUnder(1, open))
+        assertFalse(gym.timeFitsUnder(2, open))
+        // An hour and a half holds three title lines, with the time under two.
+        assertEquals(3, planning.titleLines(open, narrow))
+        assertTrue(planning.timeFitsUnder(2, open))
+        assertFalse(planning.timeFitsUnder(3, open))
+        // 45 min folded is one line high: two title lines with no time beside it, one line where the time shows.
+        assertTrue(call.oneLine(folded))
+        assertEquals(2, call.titleLines(folded, narrow))
+        assertEquals(1, call.titleLines(folded, wide))
+        // A quarter hour is never under one line.
+        assertEquals(1, stand.titleLines(open, narrow))
+        assertEquals(2, CalendarWeekRules.CHIP_LINES)
+    }
+
+    @Test
     fun aPersonalEventInWorkHoursClashesAndTheWorkBandIsDrawnWithoutTheCommute() {
         val work = WorkHours(WorkSchedule.DEFAULT, homeDays = setOf(mon))
         val g = CalendarWeekRules.build(

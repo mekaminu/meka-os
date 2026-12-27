@@ -414,6 +414,20 @@ class CalendarScreensTest {
         // Wednesday's swimming lesson is a block on the grid (18:30, inside 08:00–21:00).
         until { shows(block("Swimming lesson")) }
         if (!shows(block("Swimming lesson"))) fail("$name: no Swimming lesson block")
+        assertNoTitleCut(name)
+    }
+
+    /**
+     * Found and fixing week 10, A2 (g09 1): the grid cut nearly every title on one line ("Book fair we…", "Gym before …",
+     * "Ring the sch…"). Each block, task block and strip chip now wraps to the lines it holds, and says when it is still cut.
+     */
+    private fun assertNoTitleCut(name: String) {
+        val cut = SemanticsMatcher.expectValue(os.meka.android.calendar.WeekTitleCut, true)
+        compose.waitForIdle()
+        val cuts = compose.onAllNodes(cut).fetchSemanticsNodes().map {
+            it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { emptyList() }.joinToString()
+        }
+        if (cuts.isNotEmpty()) fail("$name: titles still cut on the Week grid: $cuts")
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
