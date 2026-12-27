@@ -687,6 +687,8 @@ object CalendarWeekRules {
  * after the tab's title on Week (open and folded) and Agenda, drawn quiet, and opens a sheet with [TITLE] over [LINES].
  * Its dot lines say what the key says (found and fixing, week 9, A2, g07 4): the amber dot covers the commute too
  * ([CalendarWeekRules.CLASH_BOTH_KEY]), so a swim before he's home isn't a puzzle, and the grey past dot is named.
+ * Week 10 A3 (g09 4): the ⓘ opens on Agenda too, where a clash keeps its calendar's dot and only its line is amber, so
+ * the amber line says where each view shows it: a dot on Week, the words on Agenda.
  */
 object CalendarTabHelp {
     const val TITLE = "Calendar"
@@ -697,9 +699,9 @@ object CalendarTabHelp {
      * sentences of two or three lines): the views and colours; then the dots, adding and moving, and where to connect.
      */
     val LINES: List<String> = listOf(
-        "Week is a time grid, Board your tasks by day, Agenda one list. " +
-            "The key names each calendar's colour; tasks have a grey edge.",
-        "An amber dot clashes with work or the commute: before you're home or after you've left. A grey dot was during work. " +
-            "Tap an empty hour to add, drag to move. Connect in Ask → Settings → Calendars.",
+        "Week is a time grid, Board tasks by day, Agenda one list. " +
+            "The key names each calendar; tasks have a grey edge.",
+        "Amber clashes with work or commute, before you're home, after you've left: a dot on Week, words on Agenda. " +
+            "A grey dot was during work. Tap empty hours to add, drag to move. Connect in Ask → Settings → Calendars.",
     )
 }

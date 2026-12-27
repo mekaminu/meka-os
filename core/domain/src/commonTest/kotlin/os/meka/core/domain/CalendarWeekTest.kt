@@ -313,7 +313,7 @@ class CalendarWeekTest {
     fun theCalendarTabsInfoNamesItsViewsColoursAndWhereToConnect() {
         // Found and fixing, week 8, A9 (g4a 7): the Calendar tab had no ⓘ.
         val all = CalendarTabHelp.LINES.joinToString(" ")
-        listOf("Week", "Board", "Agenda", "grey edge", "amber dot", "Ask → Settings → Calendars").forEach { assertTrue(it in all, it) }
+        listOf("Week", "Board", "Agenda", "grey edge", "Amber", "Ask → Settings → Calendars").forEach { assertTrue(it in all, it) }
         assertEquals("Calendar", CalendarTabHelp.TITLE)
     }
 
@@ -322,7 +322,7 @@ class CalendarWeekTest {
         // Found and fixing, week 9, A2 (g07 4): the ⓘ said the amber dot "clashes with work" while the key said "work or
         // the commute" and a swim after work carried the dot; the grey "Was during work" dot was never explained.
         val dots = CalendarTabHelp.LINES.filter { "dot" in it }
-        val amber = dots.single { "amber dot" in it }
+        val amber = dots.single { "Amber" in it }
         listOf("work", "commute", "before you're home", "after you've left").forEach { assertTrue(it in amber, it) }
         val grey = dots.single { "grey dot" in it }
         assertTrue(WorkClash.PAST_WORK.lowercase() in grey.lowercase(), grey)
@@ -340,7 +340,19 @@ class CalendarWeekTest {
         assertTrue(words <= LifePageRules.INFO_MAX_WORDS, "$words words")
         // The views and colours first; the dots, adding and moving, and where to connect after.
         assertTrue(CalendarTabHelp.LINES[0].startsWith("Week is a time grid"))
-        listOf("amber dot", "grey dot", "empty hour", "drag").forEach { assertTrue(it in CalendarTabHelp.LINES[1], it) }
+        listOf("Amber", "grey dot", "empty hours", "drag").forEach { assertTrue(it in CalendarTabHelp.LINES[1], it) }
+    }
+
+    /**
+     * Found and fixing, week 10, A3 (g09 4): the ⓘ said "An amber dot clashes…" on the Agenda too, where a clash keeps its
+     * calendar's dot and only its line is amber. The amber line now says where each view shows it.
+     */
+    @Test
+    fun theCalendarTabsInfoSaysHowEachViewShowsAClash() {
+        val amber = CalendarTabHelp.LINES.single { "Amber" in it }
+        assertTrue("a dot on Week" in amber, amber)
+        assertTrue("words on Agenda" in amber, amber)
+        assertFalse("An amber dot clashes" in amber, amber)
     }
 
     @Test
