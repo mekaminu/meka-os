@@ -1,5 +1,6 @@
 package os.meka.android.lists
 
+import os.meka.android.designsystem.DotListText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -435,6 +436,7 @@ internal val LIST_CARD_INSET = MekaSpace.m
 @Composable
 internal fun ListRow(
     title: String, meta: String?, state: DueState, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier,
+    metaGlue: ((String) -> String)? = null,
     details: @Composable () -> Unit,
 ) {
     // Walk-through 2026-11-22 A17: every row is its own card, as Renewals' are (Promises, Shopping, Home upkeep, Car and
@@ -448,8 +450,12 @@ internal fun ListRow(
             meta?.let { m ->
                 val reduced = Meka.reducedMotion
                 AnimatedContent(m, transitionSpec = { metaRoll(reduced) }, label = "row-meta") { line ->
-                    Text(line, style = MekaType.itemMeta, color = if (state == DueState.DUE) listInk(ListsGold.ROW_DUE_IS_GOLD) else Meka.colors.textSecondary,
-                        modifier = Modifier.semantics { litGold = state == DueState.DUE && ListsGold.ROW_DUE_IS_GOLD })
+                    val ink = if (state == DueState.DUE) listInk(ListsGold.ROW_DUE_IS_GOLD) else Meka.colors.textSecondary
+                    val lit = Modifier.semantics { litGold = state == DueState.DUE && ListsGold.ROW_DUE_IS_GOLD }
+                    // Found and fixing week 10, A7 (g13 9): a " · " meta given its glue is laid at its dots, so Money dates'
+                    // cover reads "Tax, ISA, contracts and pension / Dates only", never "… · dates / only".
+                    if (metaGlue != null) DotListText(line, style = MekaType.itemMeta, color = ink, glue = metaGlue, textModifier = lit)
+                    else Text(line, style = MekaType.itemMeta, color = ink, modifier = lit)
                 }
             }
         }

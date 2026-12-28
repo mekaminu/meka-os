@@ -53,7 +53,8 @@ struct RenewalsSection: View {
         }
         if let money = model.moneyDates {
             ListRowView(title: MoneyDateRules.shared.LABEL, meta: money.summary, due: false, expanded: open == Self.moneyKey, palette: palette,
-                        toggle: { open = open == Self.moneyKey ? nil : Self.moneyKey }) {
+                        toggle: { open = open == Self.moneyKey ? nil : Self.moneyKey },
+                        metaGlue: { LoneWordGlue.shared.partHeld(line: $0) }) {
                 ForEach(money.rows, id: \.presetId) { row in
                     MoneyDateRowView(row: row, palette: palette, open: $open)
                 }

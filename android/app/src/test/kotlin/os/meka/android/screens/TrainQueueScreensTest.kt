@@ -235,6 +235,10 @@ class TrainQueueScreensTest {
                 ScreenShots.assertShows(compose, name, "WAITING")
                 // The podcast's line, the one cut to "…" on the cover screen, reads whole.
                 ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.waiting.first { it.kind == "podcast" }.meta))
+                // Week 10, A7 (g13 9): it wraps only between its parts, never "… · opens in your / podcast app".
+                val podcastMeta = v.waiting.first { it.kind == "podcast" }.meta
+                ScreenShots.assertPartsWhole(compose, name, listOf(podcastMeta))
+                ScreenShots.assertNoDotEndingALine(compose, name, listOf(podcastMeta))
                 // Week 10, A2 (g13 3): the ft.com headline reads to "…Brighton this winter" on the cover too, never "…".
                 val longTitle = (v.waiting + v.done).firstOrNull { it.title == LONG_TITLE }?.title ?: fail("$name: no row for the long headline")
                 if (ScreenShots.assertNotEllipsized(compose, name, setOf(longTitle, LoneWordGlue.kept(longTitle))) == 0) {

@@ -124,7 +124,9 @@ private struct QueueRowView: View {
                     Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.body)
                         .foregroundStyle(row.done ? palette.textSecondary : palette.textPrimary)
                         .lineLimit(2)
-                    Text(LoneWordGlue.shared.kept(line: row.meta)).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
+                    // Found and fixing week 10, A7 (g13 9), as the Fold: laid at its dots, each part whole.
+                    DotListText(text: row.meta, style: .caption, glue: { LoneWordGlue.shared.partHeld(line: $0) }, maxLines: 2)
+                        .foregroundStyle(palette.textSecondary).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

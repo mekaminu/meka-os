@@ -1,5 +1,6 @@
 package os.meka.android.lists
 
+import os.meka.core.domain.LoneWordGlue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -130,7 +131,7 @@ private fun LazyListScope.moneyDates(
     act: (suspend () -> Unit) -> Unit, tap: () -> Unit,
 ) {
     item(key = "r-money") {
-        ListRow(MoneyDateRules.LABEL, v.summary, DueState.NONE, open == MONEY, { toggle(MONEY) }, Modifier.animateItem()) {
+        ListRow(MoneyDateRules.LABEL, v.summary, DueState.NONE, open == MONEY, { toggle(MONEY) }, Modifier.animateItem(), metaGlue = LoneWordGlue::partHeld) {
             v.rows.forEach { row ->
                 UpkeepLine(row.title, row.line, row.note, row.tracked) {
                     tap(); act { core.addMoneyDate(row.presetId)?.let { id -> if (!row.dateKnown) toggle(id) } }

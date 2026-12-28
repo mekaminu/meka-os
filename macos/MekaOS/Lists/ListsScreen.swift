@@ -306,6 +306,8 @@ struct ListRowView<Details: View>: View {
     let expanded: Bool
     let palette: MekaPalette
     let toggle: () -> Void
+    /// Found and fixing week 10, A7 (g13 9), as the Fold: a " · " meta given its glue is laid at its dots.
+    var metaGlue: ((String) -> String)? = nil
     @ViewBuilder let details: () -> Details
 
     var body: some View {
@@ -315,7 +317,14 @@ struct ListRowView<Details: View>: View {
                     Text(title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                     if let meta {
                         // A new date (a chase moved, a renewal rolled on) slides up into place.
-                        Text(meta).font(MekaType.itemMeta).foregroundStyle(due ? palette.listInk(ListsGold.shared.ROW_DUE_IS_GOLD) : palette.textSecondary)
+                        Group {
+                            if let metaGlue {
+                                DotListText(text: meta, style: .itemMeta, glue: metaGlue)
+                            } else {
+                                Text(meta).font(MekaType.itemMeta)
+                            }
+                        }
+                        .foregroundStyle(due ? palette.listInk(ListsGold.shared.ROW_DUE_IS_GOLD) : palette.textSecondary)
                             .id(meta)
                             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.push(from: .bottom).combined(with: .opacity))
                     }

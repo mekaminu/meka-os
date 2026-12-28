@@ -1,5 +1,6 @@
 package os.meka.android.ask
 
+import os.meka.android.designsystem.DotListText
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -267,8 +268,11 @@ internal fun QueueRowView(
                 // lines with no way to see the rest); beside the actions it keeps two lines.
                 Text(LoneWordGlue.kept(row.title), style = MekaType.body, color = ink, maxLines = QueueRules.titleLines(under), overflow = TextOverflow.Ellipsis)
                 // Slice 50: a podcast's "open.spotify.com · Podcast · opens in your podcast app" was cut to "…" on the
-                // cover screen; it wraps (two lines at most) with its last words and dots kept together.
-                Text(LoneWordGlue.kept(row.meta), style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // cover screen; it wraps (two lines at most). Found and fixing week 10, A7 (g13 9): laid at its dots, each
+                // part whole, so the cover reads "open.spotify.com · Podcast / opens in your podcast app", never "… · opens
+                // in your / podcast app".
+                DotListText(row.meta, style = MekaType.caption, color = Meka.colors.textSecondary, glue = LoneWordGlue::partHeld,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, spoken = false)
                 // "6 min read · saved to read offline" fades in once the phone has kept the article's words.
                 AnimatedVisibility(offline != null, enter = fadeIn(MekaMotion.appear(Meka.reducedMotion)), exit = fadeOut(MekaMotion.appear(Meka.reducedMotion))) {
                     Text(LoneWordGlue.kept(offline.orEmpty()), style = MekaType.caption, color = if (QueueGold.OFFLINE_IS_GOLD) Meka.colors.accent else ink,

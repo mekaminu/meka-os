@@ -183,6 +183,10 @@ class ListsScreensTest {
                 ScreenShots.assertPartsWhole(compose, name, listOf(RENEWALS_LINE))
                 ScreenShots.assertNoDotEndingALine(compose, name, listOf(RENEWALS_LINE))
                 ScreenShots.assertEachOneLine(compose, name, listOf("Car insurance"))
+                // Week 10, A7 (g13 9): Money dates' line is laid at its dots, never "… · dates / only" (checked where drawn).
+                val moneyLine = os.meka.core.domain.MoneyDateRules.view(emptyList(), 0).summary
+                ScreenShots.assertPartsWhole(compose, name, listOf(moneyLine))
+                ScreenShots.assertNoDotEndingALine(compose, name, listOf(moneyLine))
                 if (compose.onAllNodes(hasContentDescription(showing("Coming up"))).fetchSemanticsNodes().isEmpty()) fail("$name: no Showing · Coming up row")
                 listOf("NEXT 30 DAYS", "TO CANCEL", "A YEAR", "All").forEach { said ->
                     if (compose.onAllNodes(hasText(said)).fetchSemanticsNodes().isNotEmpty()) fail("$name: Renewals still draws \"$said\" under the page's tiles")
