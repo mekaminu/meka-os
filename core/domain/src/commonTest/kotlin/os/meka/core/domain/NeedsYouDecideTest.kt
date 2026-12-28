@@ -163,5 +163,10 @@ class NeedsYouDecideTest {
         assertEquals(NeedsYouDecideIcon.SHARE, NeedsYouDecideRules.approval(a.copy(kind = ApprovalKind.SHARE)).icon)
         assertEquals("Payment · Bank app", NeedsYouDecideRules.sentence("PAYMENT · BANK APP"))
         assertEquals("Share · Drive", NeedsYouDecideRules.sentence("Share · Drive"))
+        // Walk-through 2026-12-27 A8 (g01 8): who asked keeps their own spelling, so the school reads as its emails do.
+        assertEquals("Payment · Oakfield School", NeedsYouDecideRules.sentence("Payment · Oakfield School"))
+        assertEquals("Payment · Oakfield School · Asked 09:12 · expires tomorrow 09:12",
+            NeedsYouDecideRules.approval(a.copy(kind = ApprovalKind.PAYMENT, label = "Payment · Oakfield School",
+                why = "Asked 09:12 · expires tomorrow 09:12")).from)
     }
 }

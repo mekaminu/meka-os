@@ -34,7 +34,7 @@ class ApprovalsTest {
         val id = trade()
         val card = approvals(fold).cards().single()
         assertEquals(id, card.id)
-        assertEquals("TRADE · KESTREL", card.label)
+        assertEquals("Trade · Kestrel", card.label)
         assertEquals("Buy 0.05 BTC at market", card.title)
         assertEquals(listOf("About £2,410", "Stop loss 5%"), card.lines)
         assertEquals("Asked 21:40 · expires in 14 min", card.why)

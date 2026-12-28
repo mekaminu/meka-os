@@ -56,7 +56,7 @@ import kotlin.test.fail
 /**
  * The quality gate, slice 57 (build plan: "the rest of Ask's places' shots", Notifications): Ask → More →
  * Notifications with nothing set (no quiet hours, no digests), as it comes (quiet 22:00–07:00, both digests) and set
- * up (quiet hours moved, three kinds of notice lowered), each on the Fold's cover and inner screens, Dark (and the
+ * up (quiet hours on at the same 22:00–07:00, three kinds of notice lowered), each on the Fold's cover and inner screens, Dark (and the
  * set-up one in Light). Saved under `notifications/` and read for nonsense, cut lines, broken words, split times and
  * numbers, the pane's lines leaving a word alone or starting a line with a dot, every chip whole on one line and inside
  * the pane (they used to scroll off the cover screen's edge), and every chip, switch and − / + answering a 48 dp touch.
@@ -91,8 +91,11 @@ class NotificationsScreensTest {
 
     private suspend fun fill(core: MekaCore, fill: Fill) {
         when (fill) {
+            // Walk-through 2026-12-27 A8 (g16 11): quiet hours read three ways across the siblings (21:30–06:45 on many,
+            // 22:00–07:00 as it comes, 22:00–07:15 by hand). They are 22:00–07:00 in every shot that shows them: many keeps
+            // them, and by hand starts from them off at 22:00–06:45, so its one + lands on 22:00–07:00.
             Fill.EMPTY -> {
-                core.setQuietHours(false, 22 * 60, 7 * 60)
+                core.setQuietHours(false, 22 * 60, 6 * 60 + 45)
                 core.setDigest(NotificationSettings.MIDDAY, false)
                 core.setDigest(NotificationSettings.EVENING, false)
             }
@@ -103,7 +106,7 @@ class NotificationsScreensTest {
                 core.addPromise("Send Jo the photos", ShotLife.sender("Jo"), 0)
                 core.addWaiting("Quote for the boiler", "Riley", 0)
                 core.addPromise("Return the drill", ShotLife.sender("Kim"), 0)
-                core.setQuietHours(true, 21 * 60 + 30, 6 * 60 + 45)
+                core.setQuietHours(true, 22 * 60, 7 * 60)
                 core.setNoticeTier(NoticeSource.BRIEF, NoticeTier.DIGEST)
                 core.setNoticeTier(NoticeSource.WEEKLY_REVIEW, NoticeTier.SILENT)
                 core.setNoticeTier(NoticeSource.BINS, NoticeTier.DIGEST)
@@ -265,8 +268,8 @@ class NotificationsScreensTest {
                 if (!onScreen("Next digest 18:00 · 1 thing so far")) fail("$name: the digest line reads \"${p.digestLine}\"")
             }
             Fill.MANY -> {
-                if (!onScreen("21:30–06:45")) fail("$name: quiet hours don't read 21:30–06:45")
-                if (onScreen("On · 21:30–06:45")) fail("$name: the quiet hours row says On beside its own On pill")
+                if (!onScreen("22:00–07:00")) fail("$name: quiet hours don't read 22:00–07:00, as the other shots do")
+                if (onScreen("On · 22:00–07:00")) fail("$name: the quiet hours row says On beside its own On pill")
                 if (s.tierFor(NoticeSource.WEEKLY_REVIEW) != NoticeTier.SILENT) fail("$name: the weekly review wasn't lowered ($s)")
                 if (!p.digestLine.endsWith("things so far") || !onScreen(p.digestLine)) fail("$name: the digest line reads \"${p.digestLine}\", not the things waiting")
             }
@@ -372,12 +375,12 @@ class NotificationsScreensTest {
         ScreenShots.assertChoiceSheetGold(compose, "cover-dark-quiet-sheet")
 
         tap("Until 15 minutes later")
-        until { core.notificationSettings.value.quiet.endMinute == 7 * 60 + 15 }
-        if (core.notificationSettings.value.quiet.endMinute != 7 * 60 + 15) fail("$name: + left Until at ${core.notificationSettings.value.quiet.endMinute}")
+        until { core.notificationSettings.value.quiet.endMinute == 7 * 60 }
+        if (core.notificationSettings.value.quiet.endMinute != 7 * 60) fail("$name: + left Until at ${core.notificationSettings.value.quiet.endMinute}")
         compose.onAllNodes(hasText("Close") and hasClickAction() and inSheet)[0].performSemanticsAction(SemanticsActions.OnClick)
-        until { sheetClosed() && onScreen("22:00–07:15") }
+        until { sheetClosed() && onScreen("22:00–07:00") }
         if (!sheetClosed()) fail("$name: Close left quiet hours' sheet open")
-        if (!onScreen("22:00–07:15")) fail("$name: the quiet hours' row doesn't say the new time")
+        if (!onScreen("22:00–07:00")) fail("$name: the quiet hours' row doesn't say the new time, 22:00–07:00 as the other shots")
 
         // Digests are off in this fill: turn the midday one on, then off again.
         fun midday(on: Boolean) {

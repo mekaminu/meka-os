@@ -129,7 +129,11 @@ data class Approval(
 data class ApprovalCard(
     val id: String,
     val kind: ApprovalKind,
-    /** "TRADE · KESTREL". */
+    /**
+     * "Trade · Kestrel": the kind, then who asked, spelled as they spell it. Walk-through 2026-12-27, A8 (g01 8): it was
+     * written in capitals, and Needs you's sentence case then read the school as "Oakfield school" beside its emails'
+     * "Oakfield School"; a label already in capitals (an older card) is still put in sentence case there.
+     */
     val label: String,
     val title: String,
     val lines: List<String>,
@@ -276,7 +280,7 @@ object ApprovalRules {
     fun card(a: Approval, nowMs: Long, cal: LocalCalendar): ApprovalCard {
         val why = "Asked ${at(a.askedAtMs, nowMs, cal)} · expires ${until(a.expiresAtMs, nowMs, cal)}"
         return ApprovalCard(
-            id = a.id, kind = a.kind, label = "${a.kind.label} · ${a.source}".uppercase(), title = a.title, lines = a.lines,
+            id = a.id, kind = a.kind, label = "${a.kind.label} · ${a.source}", title = a.title, lines = a.lines,
             why = why, biometric = a.kind.biometric, urgent = a.expiresAtMs - nowMs <= URGENT_MS,
             approveLabel = APPROVE, declineLabel = DECLINE,
             spoken = listOf("${a.source} asks: ${a.kind.label}", a.title).plus(a.lines).plus(why).joinToString(". "),

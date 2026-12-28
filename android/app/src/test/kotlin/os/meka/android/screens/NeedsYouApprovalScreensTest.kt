@@ -44,13 +44,13 @@ class NeedsYouApprovalScreensTest {
     val compose = createComposeRule()
 
     private val trade = ApprovalCard(
-        id = "t1", kind = ApprovalKind.TRADE, label = "TRADE · KESTREL", title = "Buy 0.05 BTC",
+        id = "t1", kind = ApprovalKind.TRADE, label = "Trade · Kestrel", title = "Buy 0.05 BTC",
         lines = listOf("At market, about £2,100", "Stop at £39,000"), why = "Asked 21:40 · expires in 14 min",
         biometric = true, urgent = true, approveLabel = ApprovalRules.APPROVE, declineLabel = ApprovalRules.DECLINE,
         spoken = "Kestrel asks: Trade. Buy 0.05 BTC. At market, about £2,100. Stop at £39,000. Asked 21:40 · expires in 14 min",
     )
     private val payment = trade.copy(
-        id = "p1", kind = ApprovalKind.PAYMENT, label = "PAYMENT · OAKFIELD SCHOOL", title = "Pay £12.50 for the school trip",
+        id = "p1", kind = ApprovalKind.PAYMENT, label = "Payment · Oakfield School", title = "Pay £12.50 for the school trip",
         lines = listOf("From your current account"), why = "Asked 09:12 · expires tomorrow 09:12", urgent = false,
         spoken = "Oakfield School asks: Payment. Pay £12.50 for the school trip.",
     )
@@ -105,7 +105,7 @@ class NeedsYouApprovalScreensTest {
         ScreenShots.assertNothingCutUnder(compose, name, NEEDS_YOU_DECIDE_TAG)
         // Week 9 A13 (g01 14): the line under the title wrapped "… Asked 09:12 / · expires tomorrow 09:12"; it wraps at
         // its dot and drops it.
-        val froms = listOf("Trade · Kestrel · Asked 21:40 · expires in 14 min", "Payment · Oakfield school · Asked 09:12 · expires tomorrow 09:12")
+        val froms = listOf("Trade · Kestrel · Asked 21:40 · expires in 14 min", "Payment · Oakfield School · Asked 09:12 · expires tomorrow 09:12")
         ScreenShots.assertNoDotStartingALine(compose, name, froms)
         ScreenShots.assertNoDotEndingALine(compose, name, froms)
         assertDecideInLeftColumn(compose, name, NEEDS_YOU_DECIDE_TAG)

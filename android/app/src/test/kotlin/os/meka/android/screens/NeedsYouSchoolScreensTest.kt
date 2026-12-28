@@ -100,7 +100,7 @@ class NeedsYouSchoolScreensTest {
         // Before he has opened or closed a box: From the school opens by itself.
         context.getSharedPreferences("needs_you", 0).edit().clear().commit()
         // Slice 2b: its summary card, as the server writes it after reading the whole email.
-        val fair = email("s1", "Oakfield Primary", "Autumn fair this Saturday", hour, school = true, summary = listOf(
+        val fair = email("s1", "Oakfield School", "Autumn fair this Saturday", hour, school = true, summary = listOf(
             SchoolSummaryLine(SchoolBodyRules.WHEN, "Sat 24 Oct, 12:00–16:00"),
             SchoolSummaryLine(SchoolBodyRules.WHERE, "the school hall"),
             SchoolSummaryLine(SchoolBodyRules.COST, "£1 per adult"),
@@ -153,7 +153,7 @@ class NeedsYouSchoolScreensTest {
         // Walk-through 2026-12-13, A10 (g1a 8): the card's lines start under the sender, not set in from it.
         fun left(t: String) = compose.onAllNodes(ScreenShots.plainText(t), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
             ?: fail("$name: no \"$t\" on the page")
-        if (kotlin.math.abs(left("When") - left("Oakfield Primary")) > 1f) fail("$name: the school card's lines start at ${left("When")}, the sender at ${left("Oakfield Primary")}")
+        if (kotlin.math.abs(left("When") - left("Oakfield School")) > 1f) fail("$name: the school card's lines start at ${left("When")}, the sender at ${left("Oakfield School")}")
         // Walk-through 2026-12-01, A3 (g2a 1): the When row read "Sat 24 Oct, 12:00–1 / 6:00"; nothing on the card breaks
         // inside a word or a number now.
         ScreenShots.assertNoMidWordBreaks(compose, name)
