@@ -55,6 +55,7 @@ import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.BargeInRules
 import os.meka.core.domain.HelloWakeRules
+import os.meka.android.designsystem.FilledText
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.TalkCard
 import os.meka.core.domain.TalkOnOpenRules
@@ -235,8 +236,10 @@ internal fun TalkSection(s: TalkSetupSection, modifier: Modifier, onOpen: () -> 
 /** A card's words: how it stands, then what's left to do (walk-through week 5, A22: plain words, never link gold). */
 @Composable
 private fun TalkCardLines(card: TalkCard) {
+    // Found and fixing week 10, A7 (g19 9): laid for the card's width, so Off's line no longer breaks at about 60% of
+    // it ("…shows Today / and waits for you." held "and" to the words after it); it wraps where plain words would.
     (listOf(card.line) + card.steps).forEach { line ->
-        Text(LoneWordGlue.kept(line), style = MekaType.caption, color = Meka.colors.textSecondary)
+        FilledText(line, style = MekaType.caption, color = Meka.colors.textSecondary)
     }
 }
 

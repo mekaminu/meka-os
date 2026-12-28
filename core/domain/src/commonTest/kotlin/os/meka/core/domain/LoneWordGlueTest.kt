@@ -448,6 +448,29 @@ class LoneWordGlueTest {
     }
 
     @Test
+    fun aFreedRowTitleNeverLeavesItsLastWordAlone() {
+        // Found and fixing week 10, A7 (g19 3): What Navilife may do's cover read "Renewals and promises from / mail".
+        // Freed so its top line holds more than "Renewals", the last two words still go down together.
+        fun laid(s: String, width: Int): List<String> {
+            val out = mutableListOf<String>()
+            var cur = ""
+            for (w in s.split(' ')) {
+                cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+            }
+            return (out + cur).map { DateGlue.plain(it) }
+        }
+        val title = "Renewals and promises from mail"
+        for (width in 22..40) {
+            val lines = laid(LoneWordGlue.eased(title) { laid(it, width).size }, width)
+            if (lines.size == 2) {
+                assertTrue(lines[0].contains(' '), "$title at $width: $lines")
+                assertTrue(lines[1].contains(' '), "$title at $width: $lines")
+            }
+        }
+        assertEquals(listOf("Renewals and promises", "from mail"), laid(LoneWordGlue.eased(title) { laid(it, 26).size }, 26))
+    }
+
+    @Test
     fun aSummaryLaidAtItsDotsKeepsItsPartsWholeAndDropsTheDot() {
         // Walk-through 2026-12-01, A20 (g3b 12): "3 office days · Alex and Sam off Fri ·" over "8 events · 1 due".
         val line = "3 office days · Alex and Sam off Fri · 8 events · 1 due"

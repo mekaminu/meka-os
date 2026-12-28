@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -456,6 +457,9 @@ class SpeakUpAutonomyScreensTest {
         val lines = listOf(v.summary, AutonomyRules.PAUSE_TITLE, AutonomyRules.PAUSE_LINE, AutonomyRules.NOTE) +
             rows.map { it.line } + rows.map { it.title }
         checks(name, "autonomy", "What Navilife may do", lines)
+        // Found and fixing week 10, A7 (g19 3): a row's title never ends on a word alone, even freed from its first word
+        // ("Renewals and promises from / mail" on the cover).
+        assertNoLoneLastWord(name, rows.map { it.title })
         // Walk-through week 5, A17: no pill on the page; the kill switch and each row that can change are rows opening sheets.
         if (compose.onAllNodes(hasTestTag("touch-pill"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: a pill is still on the page")
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.summary))
@@ -498,6 +502,21 @@ class SpeakUpAutonomyScreensTest {
             }
         }
         return core
+    }
+
+    /** Fails when a drawn line reading one of [titles] wraps with a single word on its last line. */
+    private fun assertNoLoneLastWord(name: String, titles: List<String>) {
+        val wanted = titles.map { DateGlue.plain(it) }.toSet()
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: return@forEach
+            if (DateGlue.plain(text) !in wanted) return@forEach
+            val results = mutableListOf<TextLayoutResult>()
+            n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val r = results.firstOrNull() ?: return@forEach
+            if (r.lineCount < 2) return@forEach
+            val last = text.substring(r.getLineStart(r.lineCount - 1), r.getLineEnd(r.lineCount - 1))
+            if (LoneWordGlue.alone(last)) fail("$name: \"${last.trim()}\" alone on the last line of \"${DateGlue.plain(text)}\"")
+        }
     }
 
     /**

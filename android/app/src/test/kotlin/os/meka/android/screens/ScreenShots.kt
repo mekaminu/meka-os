@@ -1303,8 +1303,10 @@ object ScreenShots {
     fun shootBelow(compose: ComposeContentTestRule, area: String, name: String, lastText: String, settle: () -> Unit,
                    tag: String = "screen", maxSwipes: Int = 16): Boolean {
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        fun onScreen() = compose.onAllNodes(hasText(lastText, substring = true) or hasContentDescription(lastText, substring = true),
-            useUnmergedTree = true).fetchSemanticsNodes().any {
+        // Found and fixing week 10, A7: a line laid for its width (FilledText) holds its words differently from the kept
+        // text, so its plain words count too.
+        fun onScreen() = compose.onAllNodes(hasText(lastText, substring = true) or hasContentDescription(lastText, substring = true) or
+            plainText(lastText, substring = true), useUnmergedTree = true).fetchSemanticsNodes().any {
                 // boundsInRoot is clipped: a node just under the list's edge reads as a zero-height line on the edge
                 // (the connected Settings' Play the opening, 2026-11-22), which isn't on screen.
                 it.boundsInRoot.top >= screen.top && it.boundsInRoot.bottom <= screen.bottom && it.boundsInRoot.height > 0f

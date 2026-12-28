@@ -180,10 +180,29 @@ object LoneWordGlue {
         // Found and fixing week 10, A7 (g17 2): "Bins and car dates" at a width where "Bins and car" doesn't fit kept "and
         // car" held too ("Bins / and car dates"); then its small leading words let go as well ("Bins and / car dates").
         val noLeads = dotsHeld(figuresHeld(quotesHeld(phrasesHeld(PhraseGlue.kept(line.trimEnd())))))
-        return listOf(inner(line), noLeads).distinct().firstOrNull { loose ->
+        // Found and fixing week 10, A7 (g19 3): freed, "Renewals and promises from mail" could read "Renewals and promises
+        // from / mail", its last word alone. Each loose form is tried with its last two words held too, and one that keeps
+        // two words on both lines, its top line not ending on a small leading word, is taken first ("Renewals and
+        // promises / from mail"; "Renew the car / insurance" stays, never "Renew the / car insurance").
+        val tried = listOf(inner(line), noLeads).flatMap { listOfNotNull(it, lastPairHeld(it)) }.distinct()
+        fun twoOnTop(loose: String): Boolean {
             val second = loose.indexOf(' ', loose.indexOf(' ') + 1)
-            loose != held && second >= 0 && lineCount(loose.substring(0, second)) == 1 && lineCount(loose) == 2
+            return loose != held && second >= 0 && lineCount(loose.substring(0, second)) == 1 && lineCount(loose) == 2
         }
+        val fits = tried.filter(::twoOnTop)
+        return fits.firstOrNull { loose ->
+            val lines = laidLines(loose, lineCount) ?: return@firstOrNull false
+            val topEnd = lines.first().second.trimEnd().split(' ', NBSP).last().lowercase()
+            words(lines.last().second) >= 2 && topEnd !in LEADS && topEnd !in ARTICLES && topEnd !in CONJUNCTIONS && topEnd !in DETERMINERS
+        } ?: fits.firstOrNull()
+    }
+
+    /** [s] with its last plain space held, so its last two words go down together; null when that leaves no plain space. */
+    private fun lastPairHeld(s: String): String? {
+        val i = s.lastIndexOf(' ')
+        if (i <= 0) return null
+        val t = s.substring(0, i) + NBSP + s.substring(i + 1)
+        return if (t.indexOf(' ') < 0) null else t
     }
 
     /**
