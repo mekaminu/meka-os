@@ -666,6 +666,12 @@ class PlansPlacesScreensTest {
         tap(p, name, "a reminder chip", off)
         until { core.binsView.value.remindMinute != before }
         if (core.binsView.value.remindMinute == before) fail("$name: the reminder chip didn't move the heads-up")
+        // Found and fixing week 10, A8 (g25 3): the shot behind the Council's dates sheet showed the heads-up at 17:00
+        // while every sibling (many, the reminder sheet) says 19:00. The walk puts it back, so the shot changes one thing.
+        val back = os.meka.core.domain.LocalClock.formatMinute(before)
+        tap(p, name, "the $back chip", hasContentDescription("Bins reminder at $back"))
+        until { core.binsView.value.remindMinute == before }
+        if (core.binsView.value.remindMinute != before) fail("$name: the $back chip didn't put the heads-up back")
         tap(p, name, "the sheet's Close", hasText("Close") and hasAnyAncestor(hasTestTag(BINS_ROW_SHEET_TAG)))
         until { !shows(off) }
         // Council dates: the chip that opens the file picker for the council's bin calendar is in its row's sheet.
