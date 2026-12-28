@@ -546,6 +546,10 @@ class CarScreensTest {
         until { shown(refusal) }
         if (!shown(refusal)) fail("$name: a timer with no time wasn't turned away")
         if (!shown(hasText("soon") and hasSetTextAction())) fail("$name: the refused line left the field; it stays to fix")
+        // Week 10 A8 (g24 1, 4): the refusal names no time of its own (none gone by 17:15) and doesn't say the example again.
+        if (Regex("\\d[.:]\\d\\d|\\dpm").containsMatchIn(ParkingTimerRules.NOT_READ) || hint in ParkingTimerRules.NOT_READ) {
+            fail("$name: the refusal reads \"${ParkingTimerRules.NOT_READ}\"")
+        }
         snap("cover-dark-add-refused")
         assertNoCarHelp("$name, + Add's sheet")
         assertGold("$name, + Add's sheet", null, inInk = listOf(closeIt(LIFE_ADD_SHEET_TAG)))

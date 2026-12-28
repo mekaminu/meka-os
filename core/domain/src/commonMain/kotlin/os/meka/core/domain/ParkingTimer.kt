@@ -90,7 +90,11 @@ object ParkingTimerRules {
      */
     const val STOP = "Stop timer"
     const val CLEAR = "Clear"
-    const val NOT_READ = "Type how long (2 h, 90 min) or until when (15:30, 6pm)"
+    /**
+     * The refusal under the field (walk-through 2026-12-27 A8, g24 1 and 4): no example times of its own, so it never
+     * names a time already gone ("until 15:30" at 17:15) or says the field's example ([hint]) a second time.
+     */
+    const val NOT_READ = "Navilife couldn't read a time in that · type how long you paid for, or when it ends"
     const val EMPTY_LINE = "No timer · type how long you paid for and Navilife reminds you 10 min before it ends"
     /** The extend chips, in minutes. */
     val EXTEND_MIN = listOf(15, 30, 60)

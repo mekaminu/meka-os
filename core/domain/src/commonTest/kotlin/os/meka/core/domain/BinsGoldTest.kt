@@ -44,7 +44,9 @@ class BinsGoldTest {
         shown.split(LifePageRules.PARAGRAPH).forEach { p -> assertTrue(nb in p.substringAfterLast(' '), p) }
         // One paragraph reads as before.
         assertEquals(LoneWordGlue.measured(BinsPageRules.INFO), LifePageRules.shown(BinsPageRules.INFO))
-        // The parking timer's refusal keeps its examples together ("(15:30, / 6pm)").
-        assertTrue("(15:30,${nb}6pm)" in LifePageRules.shown(ParkingTimerRules.NOT_READ))
+        // The parking timer's refusal (week 10 A8): no clock time of its own, so none already gone, and not the
+        // field's example again.
+        assertFalse(Regex("\\d[.:]\\d\\d|\\dpm").containsMatchIn(ParkingTimerRules.NOT_READ), ParkingTimerRules.NOT_READ)
+        assertFalse(ParkingTimerRules.hint(17 * 60 + 15) in ParkingTimerRules.NOT_READ)
     }
 }
