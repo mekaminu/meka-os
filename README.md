@@ -592,6 +592,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/school/inner-dark-many.png](docs/screens/fold/school/inner-dark-many.png)
 - [fold/settings/cover-dark-appearance-below.png](docs/screens/fold/settings/cover-dark-appearance-below.png)
 - [fold/settings/cover-dark-connected.png](docs/screens/fold/settings/cover-dark-connected.png)
+- [fold/settings/cover-dark-settings-by-hand-about.png](docs/screens/fold/settings/cover-dark-settings-by-hand-about.png)
 - [fold/settings/cover-dark-settings-by-hand.png](docs/screens/fold/settings/cover-dark-settings-by-hand.png)
 - [fold/settings/cover-dark.png](docs/screens/fold/settings/cover-dark.png)
 - [fold/settings/cover-light-connected.png](docs/screens/fold/settings/cover-light-connected.png)
