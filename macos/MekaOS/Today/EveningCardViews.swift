@@ -89,7 +89,7 @@ private struct MacEveningStepRow: View {
     }
 }
 
-/// The thin gold done bar under Today's head (3 pt, the Day list's own), as the Fold's TodayDoneBar.
+/// The thin done bar (the strong ink since week 10 A9 slice 5) under Today's head (3 pt, the Day list's own), as the Fold's TodayDoneBar.
 struct MacTodayDoneBar: View {
     let progress: Float
     let palette: MekaPalette
@@ -100,7 +100,7 @@ struct MacTodayDoneBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2).fill(palette.hairline)
-                if p > 0 { RoundedRectangle(cornerRadius: 2).fill(palette.accent).frame(width: g.size.width * p) }
+                if p > 0 { RoundedRectangle(cornerRadius: 2).fill(TodayGold.shared.DONE_BAR_IS_GOLD ? palette.accent : palette.textPrimary).frame(width: g.size.width * p) }
             }
         }
         .frame(height: 3)

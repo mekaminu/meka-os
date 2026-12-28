@@ -319,7 +319,9 @@ fun SetupTodayCard(core: MekaCore, modifier: Modifier = Modifier) {
             // is drawn SETUP_LINKS_LIFT higher and the card's bottom inset is that much smaller, so the words sit where
             // they did and the card keeps its height: the open Fold's Schedule stays above it (innerSchedule).
             Row(Modifier.offset(y = -SETUP_LINKS_LIFT), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-                Text("Open Setup", style = MekaType.itemMeta, color = Meka.colors.accent,
+                // Week 10 A9 slice 5 (g11 4): the strong ink, so Today's one gold to tap is Up next's Done.
+                Text("Open Setup", style = MekaType.itemMeta,
+                    color = if (os.meka.core.domain.TodayGold.SETUP_OPEN_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                     modifier = Modifier.clickable(role = Role.Button) {
                         haptics.light()
                         (context.applicationContext as? MekaApplication)?.let { app ->

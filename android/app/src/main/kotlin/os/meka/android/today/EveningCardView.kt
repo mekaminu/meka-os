@@ -113,11 +113,13 @@ private fun EveningStepRow(index: Int, step: EveningStep, onOpen: () -> Unit) {
     }
 }
 
-/** The thin gold done bar under Today's head (3 dp, the Day list's own). */
+/** The thin done bar under Today's head (3 dp; the strong ink since week 10 A9 slice 5, [os.meka.core.domain.TodayGold]). */
 @Composable
 internal fun TodayDoneBar(progress: Float, modifier: Modifier = Modifier) {
     val p = progress.coerceIn(0f, 1f)
     Box(modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Meka.colors.hairline)) {
-        if (p > 0f) Box(Modifier.fillMaxWidth(p).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Meka.colors.accent))
+        if (p > 0f) Box(Modifier.fillMaxWidth(p).height(3.dp).clip(RoundedCornerShape(2.dp))
+            // Week 10 A9 slice 5 (g11 4): the fill is the strong ink, so the lead is Today's one gold.
+            .background(if (os.meka.core.domain.TodayGold.DONE_BAR_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary))
     }
 }

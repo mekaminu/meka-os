@@ -1503,7 +1503,8 @@ private fun TodayPane(
                 // Nothing unplanned today: the Day list is still one tap away, to type a day's tasks fast.
                 item(key = "day-list-way-in") {
                     Text(
-                        DAY_LIST_EMPTY_LINK, style = MekaType.itemMeta, color = Meka.colors.accent,
+                        // Week 10 A9 slice 5 (g11 4): the strong ink, so Up next's Done is Today's one gold to tap.
+                        DAY_LIST_EMPTY_LINK, style = MekaType.itemMeta, color = dayListLinkInk(),
                         modifier = Modifier.animateItem().padding(bottom = MekaSpace.l).minTouchInPlace()
                             .wordsTap(onClickLabel = "Open the Day list") { openDayList() }.wrapContentHeight(),
                     )
@@ -1701,7 +1702,7 @@ private fun SplitToday(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             // The list's own label still reads it once; this copy is what the eye needs while scrolled.
                             SectionLabel(leftLabel, Modifier.weight(1f).clearAndSetSemantics { })
-                            Text(DAY_LIST_LINK, style = MekaType.caption, color = Meka.colors.accent,
+                            Text(DAY_LIST_LINK, style = MekaType.caption, color = dayListLinkInk(),
                                 modifier = Modifier.minTouchInPlace().wordsTap(onClickLabel = "Open the Day list") { onLeftHeadLink() }
                                     .wrapContentHeight())
                         }
@@ -1940,7 +1941,7 @@ internal fun Headed(
         if (link == null) SectionLabel(label, dots = dots)
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(label, Modifier.weight(1f), dots = dots)
-            Text(link, style = MekaType.caption, color = Meka.colors.accent,
+            Text(link, style = MekaType.caption, color = dayListLinkInk(),
                 modifier = Modifier.minTouchInPlace().wordsTap(onClickLabel = "Open the Day list") { onLink() }.wrapContentHeight())
         }
         if (progress != null) TodayDoneBar(progress, Modifier.padding(top = MekaSpace.xxs))
@@ -1948,6 +1949,11 @@ internal fun Headed(
         content(Modifier)
     }
 }
+
+/** Week 10 A9 slice 5 (g11 4): Today's "Day list ›" links are words in the strong ink, never a second gold. */
+@Composable
+internal fun dayListLinkInk(): androidx.compose.ui.graphics.Color =
+    if (os.meka.core.domain.TodayGold.DAY_LIST_LINK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
 
 /** Today's Schedule card: the rows inside take its narrow time column (TimelineViews' [LocalScheduleCard]). */
 @Composable
@@ -2049,7 +2055,7 @@ internal fun DoneFoldLine(line: String, label: String, toggle: () -> Unit, modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.bleedStart(TickSize.BLEED).size(TickSize.TOUCH), contentAlignment = Alignment.Center) {
-            TickRing(done = true, modifier = Modifier.size(TickSize.DRAWN))
+            TickRing(done = true, modifier = Modifier.size(TickSize.DRAWN), gold = os.meka.core.domain.TodayGold.DONE_TICK_IS_GOLD)
         }
         AnimatedContent(
             targetState = line,
@@ -2079,7 +2085,7 @@ internal fun DoneTodayRow(t: Task, actions: TodayActions, modifier: Modifier = M
                 .semantics { contentDescription = label }
                 .clickable(role = Role.Checkbox) { haptics.light(); actions.reopen(t.id) },
             contentAlignment = Alignment.Center,
-        ) { TickRing(done = true, modifier = Modifier.size(TickSize.DRAWN)) }
+        ) { TickRing(done = true, modifier = Modifier.size(TickSize.DRAWN), gold = os.meka.core.domain.TodayGold.DONE_TICK_IS_GOLD) }
         Text(
             os.meka.core.domain.TaskTitleRules.display(t.title), style = MekaType.taskTitle, color = Meka.colors.textTertiary,
             textDecoration = TextDecoration.LineThrough, maxLines = 2, overflow = TextOverflow.Ellipsis,

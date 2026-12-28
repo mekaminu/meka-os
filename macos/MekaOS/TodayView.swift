@@ -846,7 +846,8 @@ struct DayListLink: View {
 
     var body: some View {
         Button { MekaHaptics.tick(); model.openDayList() } label: {
-            Text(label).font(MekaType.itemMeta).foregroundStyle(palette.accent)
+            // Week 10 A9 slice 5 (g11 4): the strong ink, so Up next's Done is Today's one gold to tap.
+            Text(label).font(MekaType.itemMeta).foregroundStyle(TodayGold.shared.DAY_LIST_LINK_IS_GOLD ? palette.accent : palette.textPrimary)
         }
         .buttonStyle(MekaPressStyle())
         .help("Type today's tasks one after another (⌘N)")
@@ -1234,7 +1235,7 @@ struct DoneTodayRow: View {
     var body: some View {
         HStack(spacing: MekaSpace.m) {
             Button { model.reopenOnBoard(task.id, title: task.title) } label: {
-                TickRingView(done: true, palette: palette)
+                TickRingView(done: true, palette: palette, gold: TodayGold.shared.DONE_TICK_IS_GOLD)
                     .frame(width: 22, height: 22)
                     .contentShape(Circle())
             }
@@ -1270,7 +1271,7 @@ struct DoneFoldLine: View {
             toggle()
         } label: {
             HStack(spacing: MekaSpace.m) {
-                TickRingView(done: true, palette: palette).frame(width: 22, height: 22)
+                TickRingView(done: true, palette: palette, gold: TodayGold.shared.DONE_TICK_IS_GOLD).frame(width: 22, height: 22)
                 Text(line).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: line)

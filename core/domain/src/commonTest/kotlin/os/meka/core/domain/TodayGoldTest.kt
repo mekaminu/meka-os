@@ -42,4 +42,15 @@ class TodayGoldTest {
         assertTrue(TodayGold.CLOCK_IS_NOW_MARK)
         assertTrue(TodayGold.ORB_IS_OBI)
     }
+
+    @Test
+    fun theDayListLinkDoneBarOpenSetupAndDoneTicksAreInk() {
+        // Week 10 A9 slice 5 (g11 4): Today's four or five gold things are back to the lead, the clock and the orb.
+        assertFalse(TodayGold.DAY_LIST_LINK_IS_GOLD)
+        assertFalse(TodayGold.DONE_BAR_IS_GOLD)
+        assertFalse(TodayGold.SETUP_OPEN_IS_GOLD)
+        assertFalse(TodayGold.DONE_TICK_IS_GOLD)
+        assertFalse(TodayGold.anyGoldBesideLead())
+        assertEquals(3, TodayGold.goldCount())
+    }
 }

@@ -16,6 +16,12 @@ package os.meka.core.domain
  * - a ticked habit chip and a done evening step draw their check in the strong ink; a habit behind its pace names
  *   itself in amber ([TodayInk.ATTENTION]), the colour of a line that wants a look.
  *
+ * Found and fixing, week 10, A9 slice 5 (walk-through 2026-12-27, g11 4): Today still drew four or five gold things:
+ * beside the lead, the tasks heading's "Day list ›" (or "Plan today's tasks · Day list ›"), its done bar, the Set up
+ * card's "Open Setup" (the Mac's setup line's "Open Setup ›"), and a done task's filled check (the "2 done today" line
+ * and the ticked rows). All four are now the strong ink (the link and Open Setup as words, the bar's fill and the
+ * checks), so the lead stands alone.
+ *
  * Non-AI and pure; the Fold and the Mac both draw from here.
  */
 object TodayGold {
@@ -43,6 +49,18 @@ object TodayGold {
     /** A done evening step's filled check. */
     const val EVENING_DONE_IS_GOLD = false
 
+    /** The tasks heading's "Day list ›" / "Plan today's tasks · Day list ›" (week 10 A9 slice 5). */
+    const val DAY_LIST_LINK_IS_GOLD = false
+
+    /** The thin done bar under the tasks heading (week 10 A9 slice 5). */
+    const val DONE_BAR_IS_GOLD = false
+
+    /** The Set up card's "Open Setup" and the Mac setup line's "Open Setup ›" (week 10 A9 slice 5). */
+    const val SETUP_OPEN_IS_GOLD = false
+
+    /** A done task's check: the "2 done today" line's and each ticked row's (week 10 A9 slice 5). */
+    const val DONE_TICK_IS_GOLD = false
+
     /** A habit chip's name while it's behind its pace: amber, a line that wants a look. */
     fun habitTitle(done: Boolean, behind: Boolean): TodayInk? = when {
         done -> TodayInk.LIVE
@@ -56,10 +74,12 @@ object TodayGold {
 
     /** Whether anything on Today's face that you tap is gold beside the lead: never. */
     fun anyGoldBesideLead(): Boolean = FASTING_RING_IS_GOLD || FASTING_LINE_IS_GOLD || FASTING_END_IS_GOLD ||
-        BATTERY_LINE_IS_GOLD || BATTERY_ACTION_IS_GOLD || HABIT_TICK_IS_GOLD || EVENING_DONE_IS_GOLD
+        BATTERY_LINE_IS_GOLD || BATTERY_ACTION_IS_GOLD || HABIT_TICK_IS_GOLD || EVENING_DONE_IS_GOLD ||
+        DAY_LIST_LINK_IS_GOLD || DONE_BAR_IS_GOLD || SETUP_OPEN_IS_GOLD || DONE_TICK_IS_GOLD
 
     /** How many gold things Today's face shows with every card out: the lead, the clock and the orb. */
     fun goldCount(): Int = listOf(UP_NEXT_DONE_IS_GOLD, CLOCK_IS_NOW_MARK, ORB_IS_OBI).count { it } +
         listOf(FASTING_RING_IS_GOLD, FASTING_LINE_IS_GOLD, FASTING_END_IS_GOLD, BATTERY_LINE_IS_GOLD,
-            BATTERY_ACTION_IS_GOLD, HABIT_TICK_IS_GOLD, EVENING_DONE_IS_GOLD).count { it }
+            BATTERY_ACTION_IS_GOLD, HABIT_TICK_IS_GOLD, EVENING_DONE_IS_GOLD, DAY_LIST_LINK_IS_GOLD, DONE_BAR_IS_GOLD,
+            SETUP_OPEN_IS_GOLD, DONE_TICK_IS_GOLD).count { it }
 }

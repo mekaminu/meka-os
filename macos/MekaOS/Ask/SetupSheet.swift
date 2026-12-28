@@ -196,7 +196,7 @@ struct MacSetupLineView: View {
                             .truncationMode(.tail)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: line.text)
-                        Text(line.action + " ›").foregroundStyle(palette.accent).fixedSize()
+                        Text(line.action + " ›").foregroundStyle(TodayGold.shared.SETUP_OPEN_IS_GOLD ? palette.accent : palette.textPrimary).fixedSize()
                     }
                     .font(MekaType.caption)
                     .frame(maxWidth: .infinity, alignment: .leading)

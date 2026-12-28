@@ -72,4 +72,23 @@ class TodayGoldTest {
             assertNotEquals("$it is gold", colors.accent, colourOf(it))
         }
     }
+
+    /** Week 10 A9 slice 5 (g11 4): the tasks heading's "Day list ›" and the "2 done today" line are not gold. */
+    @Test
+    fun theDayListLinkAndTheDoneLineAreNotGold() {
+        lateinit var colors: MekaColors
+        compose.setContent {
+            MekaTheme {
+                colors = Meka.colors
+                Column {
+                    Headed("Today · 2 left", link = DAY_LIST_LINK, progress = 0.5f) { }
+                    DoneFoldLine("2 done today", "2 done today", toggle = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(colors.textPrimary, colourOf(DAY_LIST_LINK))
+        assertNotEquals("Day list › is gold", colors.accent, colourOf(DAY_LIST_LINK))
+        assertEquals(colors.textSecondary, colourOf("2 done today"))
+    }
 }

@@ -6062,6 +6062,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TodayGold.shared.anyGoldBesideLead())
         XCTAssertEqual(TodayGold.shared.habitTitle(done: false, behind: true), TodayInk.attention)
         XCTAssertNil(TodayGold.shared.habitTitle(done: false, behind: false))
+        // Week 10 A9 slice 5 (g11 4): Day list ›, the done bar, Open Setup and the done ticks are the strong ink.
+        XCTAssertFalse(TodayGold.shared.DAY_LIST_LINK_IS_GOLD)
+        XCTAssertFalse(TodayGold.shared.DONE_BAR_IS_GOLD)
+        XCTAssertFalse(TodayGold.shared.SETUP_OPEN_IS_GOLD)
+        XCTAssertFalse(TodayGold.shared.DONE_TICK_IS_GOLD)
+        XCTAssertEqual(TodayGold.shared.goldCount(), 3)
         // Week 9 A15 (g09 11): light Today's cards are one white; Dark keeps Up next and This evening raised.
         XCTAssertEqual(TodayCardFill.shared.allFills(dark: false), 1)
         XCTAssertEqual(TodayCardFill.shared.fill(card: .upNext, dark: false), CardFill.surface)
