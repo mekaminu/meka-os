@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,17 +42,21 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -98,8 +103,10 @@ internal fun LazyListScope.renewalBoard(
     item(key = "r-board-summary") {
         Crossfade(board.summary, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "renewal-summary",
             modifier = Modifier.animateItem()) { line ->
-            Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
-                modifier = Modifier.fillMaxWidth().padding(start = LIST_CARD_INSET).testTag(RENEWAL_SUMMARY_TAG))
+            // Found and fixing week 10, A7 (g13 9): laid at its dots, so the cover reads "… · 1 to cancel" over
+            // "about £552 a year", never "about / £552 a year".
+            DotListText(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                modifier = Modifier.fillMaxWidth().padding(start = LIST_CARD_INSET), textModifier = Modifier.testTag(RENEWAL_SUMMARY_TAG))
         }
     }
     item(key = "r-board-show") {
@@ -149,27 +156,49 @@ private fun RenewalCardView(
     var editing by rememberSaveable(c.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surface).testTag("renewal-card-${c.id}")) {
-        Row(
+        BoxWithConstraints(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { toggle() }
                 .semantics(mergeDescendants = true) { contentDescription = c.spoken }
                 .padding(MekaSpace.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
-            Column(
-                Modifier.size(width = 48.dp, height = 52.dp).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            // Found and fixing week 10, A7 (g13 9): beside a long badge under the cost the title broke "Car / insurance"
+            // over a wide gap; the badge goes under the sub line when that lets the title take one line.
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val titleStyle = MekaType.upNextCardTitle
+            val badgeUnder = remember(c.title, c.cost, c.badge, constraints.maxWidth) {
+                if (constraints.maxWidth == Constraints.Infinity) false else with(density) {
+                    fun w(t: String, st: androidx.compose.ui.text.TextStyle) = measurer.measure(t, st, maxLines = 1, softWrap = false).size.width
+                    RenewalBoardRules.badgeUnderSub(
+                        title = w(c.title, titleStyle),
+                        cost = c.cost?.let { w(it, MekaType.metaStrong) } ?: 0,
+                        badge = w(c.badge, MekaType.micro) + (MekaSpace.xs * 2).roundToPx(),
+                        room = constraints.maxWidth - (48.dp + MekaSpace.m).roundToPx(),
+                        gap = MekaSpace.m.roundToPx(),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
             ) {
-                Text(c.month, style = MekaType.micro, color = Meka.colors.textTertiary)
-                Text(c.day, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                Text(c.title, style = MekaType.upNextCardTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(c.sub, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                c.cost?.let { Text(it, style = MekaType.metaStrong, color = Meka.colors.textPrimary, maxLines = 1) }
-                Badge(c.badge, c.warn)
+                Column(
+                    Modifier.size(width = 48.dp, height = 52.dp).clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(c.month, style = MekaType.micro, color = Meka.colors.textTertiary)
+                    Text(c.day, style = MekaType.metaStrong, color = Meka.colors.textPrimary)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                    Text(c.title, style = titleStyle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(c.sub, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (badgeUnder) Badge(c.badge, c.warn)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                    c.cost?.let { Text(it, style = MekaType.metaStrong, color = Meka.colors.textPrimary, maxLines = 1) }
+                    if (!badgeUnder) Badge(c.badge, c.warn)
+                }
             }
         }
         AnimatedVisibility(open, enter = unfold(), exit = fold()) {

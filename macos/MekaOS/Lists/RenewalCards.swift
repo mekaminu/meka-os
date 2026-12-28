@@ -19,7 +19,8 @@ struct RenewalBoardView: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             // Walk-through week 5, A17: the Lists page has its own tiles and tabs, so the board's numbers are one line
             // and Coming up · All · Done is a Showing menu, not a second tile set and pill bar.
-            Text(board.summary).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+            // Found and fixing week 10, A7 (g13 9): where it wraps, at a dot and dropping it, never "about / £552 a year".
+            DotListText(text: board.summary, style: .itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
                 .padding(.leading, MekaSpace.m)
             showRow

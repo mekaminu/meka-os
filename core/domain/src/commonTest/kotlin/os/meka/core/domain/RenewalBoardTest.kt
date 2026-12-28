@@ -19,6 +19,18 @@ class RenewalBoardTest {
     init { world.clock.nowMs = today * dayMs + 10 * 3_600_000L }
 
     @Test
+    fun aLongBadgeGoesUnderTheSubLineOnlyWhenItWouldWrapATitleThatFitsBesideTheCost() {
+        // Week 10 A7 (g13 9): "Car insurance" (120) beside "cancel in 2 days" (100) in 200 broke "Car / insurance".
+        assertTrue(RenewalBoardRules.badgeUnderSub(title = 120, cost = 60, badge = 100, room = 200, gap = 16))
+        // Beside the badge it already fits: the badge stays under the cost.
+        assertFalse(RenewalBoardRules.badgeUnderSub(title = 80, cost = 60, badge = 100, room = 200, gap = 16))
+        // Too long even beside the cost alone: moving the badge wins nothing, so it stays.
+        assertFalse(RenewalBoardRules.badgeUnderSub(title = 190, cost = 60, badge = 100, room = 200, gap = 16))
+        // No cost: the title may take the whole room once the badge has gone.
+        assertTrue(RenewalBoardRules.badgeUnderSub(title = 190, cost = 0, badge = 100, room = 200, gap = 16))
+    }
+
+    @Test
     fun theTilesCountTheNextMonthWhatToCancelAndTheYear() {
         r.add("Streaming", ObligationKind.SUBSCRIPTION, today + 27, RenewalRepeat.YEARLY, cost = "24", cancelByDaysBefore = 3)
         r.add("Car insurance", ObligationKind.INSURANCE, today + 14, RenewalRepeat.YEARLY, cost = "412", cancelByDaysBefore = 7)

@@ -173,6 +173,19 @@ object RenewalBoardRules {
     /** The tab a sheet choice names; null when it isn't one. */
     fun tabNamed(name: String): RenewalTab? = RenewalTab.entries.firstOrNull { it.name == name }
 
+    /**
+     * Found and fixing week 10, A7 (g13 9): a card's badge sits under its cost, so a long one ("cancel in 2 days")
+     * narrowed the title's column and the cover read "Car / insurance" over a wide gap. The badge goes under the card's
+     * sub line instead when, beside it, the [title] (its one-line width) would wrap but beside the [cost] alone it fits
+     * one line in [room] (the title's and the cost's together, [gap] between them). Widths in any one unit; a card with
+     * no cost passes 0.
+     */
+    fun badgeUnderSub(title: Int, cost: Int, badge: Int, room: Int, gap: Int): Boolean {
+        val withBadge = title + gap + maxOf(cost, badge)
+        val costOnly = title + if (cost > 0) gap + cost else 0
+        return withBadge > room && costOnly <= room
+    }
+
     /** Whole pounds for the year tile (it is an estimate): £1,139.88 → £1,140. */
     private fun roundPounds(pence: Long): Long = ((pence + 50) / 100) * 100
 

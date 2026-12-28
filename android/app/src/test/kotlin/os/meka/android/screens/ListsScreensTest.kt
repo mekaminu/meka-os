@@ -178,6 +178,11 @@ class ListsScreensTest {
                 // a Showing row, not a second tile set and pill bar.
                 ScreenShots.assertShows(compose, name, RENEWALS_LINE)
                 ScreenShots.assertShows(compose, name, "cancel in 2 days")
+                // Found and fixing week 10, A7 (g13 9): the numbers wrap only at a dot ("about £552 a year" whole), and
+                // Car insurance's title is one line, its badge under the sub line where beside the cost it would wrap it.
+                ScreenShots.assertPartsWhole(compose, name, listOf(RENEWALS_LINE))
+                ScreenShots.assertNoDotEndingALine(compose, name, listOf(RENEWALS_LINE))
+                ScreenShots.assertEachOneLine(compose, name, listOf("Car insurance"))
                 if (compose.onAllNodes(hasContentDescription(showing("Coming up"))).fetchSemanticsNodes().isEmpty()) fail("$name: no Showing · Coming up row")
                 listOf("NEXT 30 DAYS", "TO CANCEL", "A YEAR", "All").forEach { said ->
                     if (compose.onAllNodes(hasText(said)).fetchSemanticsNodes().isNotEmpty()) fail("$name: Renewals still draws \"$said\" under the page's tiles")
