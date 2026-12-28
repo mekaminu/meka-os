@@ -173,6 +173,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/dinners/inner-dark-empty.png](docs/screens/fold/dinners/inner-dark-empty.png)
 - [fold/dinners/inner-dark-many.png](docs/screens/fold/dinners/inner-dark-many.png)
 - [fold/emergency/cover-dark-add-refused.png](docs/screens/fold/emergency/cover-dark-add-refused.png)
+- [fold/emergency/cover-dark-emergency-by-hand-account.png](docs/screens/fold/emergency/cover-dark-emergency-by-hand-account.png)
+- [fold/emergency/cover-dark-emergency-by-hand-added.png](docs/screens/fold/emergency/cover-dark-emergency-by-hand-added.png)
 - [fold/emergency/cover-dark-emergency-by-hand.png](docs/screens/fold/emergency/cover-dark-emergency-by-hand.png)
 - [fold/emergency/cover-dark-empty.png](docs/screens/fold/emergency/cover-dark-empty.png)
 - [fold/emergency/cover-dark-help.png](docs/screens/fold/emergency/cover-dark-help.png)
