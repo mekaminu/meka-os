@@ -618,15 +618,15 @@ object ScreenShots {
     /**
      * Week 10 A7 slice 12 (g03 8, g20 11): each of [phrases], wherever a text on screen holds it (read as plain words), is
      * drawn on one line: "Mark an email read" and "when I open it" never "…read when / I open it"; "Used Mon 19 Oct to
-     * connect the Mac" never "…connect / the Mac". Fails when none of them is on screen.
+     * connect the Mac" never "…connect / the Mac". With [mustShow], fails when none of them is on screen.
      */
-    fun assertWholeOnALine(compose: ComposeContentTestRule, name: String, phrases: Collection<String>) {
+    fun assertWholeOnALine(compose: ComposeContentTestRule, name: String, phrases: Collection<String>, mustShow: Boolean = true) {
         var seen = false
         assertPhrasesWhole(compose, name, "a phrase that should stay on one line") { t ->
             val plain = DateGlue.plain(t)
             phrases.mapNotNull { p -> plain.indexOf(p).takeIf { it >= 0 }?.let { at -> seen = true; at until at + p.length } }
         }
-        if (!seen) fail("$name: none of ${phrases.joinToString { "\"$it\"" }} is on screen")
+        if (mustShow && !seen) fail("$name: none of ${phrases.joinToString { "\"$it\"" }} is on screen")
     }
 
     private fun assertPhrasesWhole(compose: ComposeContentTestRule, name: String, what: String, ranges: (String) -> List<IntRange>) {

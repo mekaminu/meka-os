@@ -269,8 +269,9 @@ class MailScreensTest {
             if (compose.onAllNodes(hasContentDescription(row.spoken)).fetchSemanticsNodes().isEmpty())
                 fail("$name: no \"${row.title}\" row reading \"${row.value}\"")
         }
-        // Week 10 A7 slice 12 (g03 8): the row's title breaks before its clause, never "Mark an email read when / I open it".
-        ScreenShots.assertWholeOnALine(compose, name, listOf("Mark an email read", "when I open it"))
+        // Week 10 A7 slice 12 (g03 8): the row's title breaks before its clause, never "Mark an email read when / I open it"
+        // (the open Fold's settings sit in their own pane, not always drawn in the shot).
+        ScreenShots.assertWholeOnALine(compose, name, listOf("Mark an email read", "when I open it"), mustShow = name.startsWith("cover"))
     }
 
     private fun mail(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, below: Boolean = true): MekaCore {
