@@ -368,12 +368,15 @@ class BedsideScreensTest {
         if (marked(false).size < inInk) fail("$name: only ${marked(false).size} things checked for gold, not $inInk")
     }
 
-    /** Week 9, A15 (g11 3): the face's brass is the clock's; the day on it (arcs, band, goals, habits) is in ink. */
+    /**
+     * Week 9, A15 (g11 3): the day on the face (arcs, band, goals, habits) is in ink; week 10, A9 (g12 1): its clock
+     * (rim, markers, hands, the now glow) too, so the page's gold is the orb and the card's link.
+     */
     private fun assertFaceDayInInk(name: String) {
         val face = compose.onAllNodes(hasTestTag(WATCH_FACE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         if (face.isEmpty()) fail("$name: no watch face to check")
         if (face.any { it.config.getOrNull(os.meka.android.ask.LitGoldKey) != false }) {
-            fail("$name: the bedside face draws its day in the brass, not the strong ink")
+            fail("$name: the bedside face draws its clock or its day in the brass, not the strong ink")
         }
     }
 

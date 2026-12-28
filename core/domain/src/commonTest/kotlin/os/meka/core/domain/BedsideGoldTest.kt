@@ -27,4 +27,16 @@ class BedsideGoldTest {
         assertTrue(BedsideGold.faceDayIsGold(bedside = false))
         assertTrue(TodayGold.CLOCK_IS_NOW_MARK)
     }
+
+    /** Week 10, A9 (g12 1): the bedside face's clock is in ink too; the gold is the orb, and the link when it opens. */
+    @Test
+    fun theBedsideClockIsInInkSoTheOrbAndTheLinkAreTheGold() {
+        assertFalse(BedsideGold.FACE_CLOCK_IS_GOLD)
+        assertFalse(BedsideGold.faceClockIsGold(bedside = true))
+        assertTrue(BedsideGold.faceClockIsGold(bedside = false))
+        kotlin.test.assertEquals(2, BedsideGold.goldCount(BedsideOpens.BRIEF, dim = false))
+        kotlin.test.assertEquals(2, BedsideGold.goldCount(BedsideOpens.SHUTDOWN, dim = false))
+        kotlin.test.assertEquals(1, BedsideGold.goldCount(null, dim = false))
+        kotlin.test.assertEquals(1, BedsideGold.goldCount(BedsideOpens.SHUTDOWN, dim = true))
+    }
 }

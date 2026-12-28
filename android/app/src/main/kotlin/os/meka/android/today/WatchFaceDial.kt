@@ -148,6 +148,10 @@ fun WatchFaceDial(
     // carries (arcs, work band, goal arcs, habit dots) is in the strong ink at the same strengths (BedsideGold).
     val dayGold = BedsideGold.faceDayIsGold(bedside)
     val day = if (dayGold) colors.accent else colors.textPrimary
+    // Week 10, A9 (g12 1): on the bedside the clock leaves the brass too (rim, markers, hands, the now glow), so the
+    // page's gold is its link and Obi's orb; Today's header face keeps its brass (BedsideGold.faceClockIsGold).
+    val clockGold = BedsideGold.faceClockIsGold(bedside)
+    val brass = if (clockGold) colors.accent else colors.textPrimary
     val mark = MotionMath.dayRingMark(elapsed, play, expressive)
     val landed = play == DayRingPlay.STILL || elapsed >= total
     val needle = MotionMath.dayRingNeedle(elapsed, play, expressive)
@@ -191,7 +195,7 @@ fun WatchFaceDial(
             .clearAndSetSemantics {
                 testTag = WATCH_FACE_TAG
                 // Week 9, A15: the bedside face is checked for gold like the clock's words (its day in ink).
-                if (bedside) litGold = dayGold
+                if (bedside) litGold = dayGold || clockGold
                 contentDescription = face.spokenLine + HabitDotRules.spokenLine(dots) + week.spoken.let { if (it.isEmpty()) it else " $it" }
                 if (dots.isNotEmpty() && onTick != null) {
                     if (onOpen != null) {
@@ -210,15 +214,15 @@ fun WatchFaceDial(
             val arcSize = Size(radius * 2, radius * 2)
             // Watch face item (2026-10-12 18:04): the arcs keep a faint track of their own inside the bezel, and a fine
             // darker hairline sits just inside the bezel for depth; both draw themselves round from 12.
-            drawArc(colors.accent.copy(alpha = colors.accent.alpha * WatchFaceLook.ARC_TRACK_ALPHA), -90f, 360f * mark, false, topLeft,
+            drawArc(brass.copy(alpha = brass.alpha * WatchFaceLook.ARC_TRACK_ALPHA), -90f, 360f * mark, false, topLeft,
                 arcSize, style = Stroke(WatchFaceLook.ARC_TRACK_DP.dp.toPx()))
             val hair = WatchFaceLook.hairlineRadiusDp(sizeDp).dp.toPx()
-            drawArc(colors.accent.copy(alpha = colors.accent.alpha * WatchFaceLook.HAIRLINE_ALPHA), -90f, 360f * mark, false,
+            drawArc(brass.copy(alpha = brass.alpha * WatchFaceLook.HAIRLINE_ALPHA), -90f, 360f * mark, false,
                 Offset(center.x - hair, center.y - hair), Size(hair * 2, hair * 2), style = Stroke(WatchFaceLook.hairlineDp(sizeDp).dp.toPx()))
             // The thin brass bezel draws itself round from 12 on the opening; once landed the live layer breathes it.
             if (!landed) {
                 val bz = WatchFaceLook.bezelRadiusDp(sizeDp).dp.toPx()
-                drawArc(colors.accent.copy(alpha = colors.accent.alpha * WatchFaceLook.BEZEL_DRAW_ALPHA), -90f, 360f * mark, false,
+                drawArc(brass.copy(alpha = brass.alpha * WatchFaceLook.BEZEL_DRAW_ALPHA), -90f, 360f * mark, false,
                     Offset(center.x - bz, center.y - bz), Size(bz * 2, bz * 2), style = Stroke(WatchFaceLook.bezelDp(sizeDp).dp.toPx()))
             }
             // The 12 markers just inside the rim, fading in behind the drawing rim.
@@ -228,7 +232,7 @@ fun WatchFaceDial(
                 val a = Math.toRadians(m.degrees - 90.0)
                 val outer = radius - rim / 2 - 2.dp.toPx()
                 val inner = outer - radius * (if (m.major) WatchFaceRules.MAJOR_MARKER_LENGTH else WatchFaceRules.MINOR_MARKER_LENGTH)
-                drawLine(colors.accent.copy(alpha = WatchFaceRules.MARKER_ALPHA * show),
+                drawLine(brass.copy(alpha = WatchFaceRules.MARKER_ALPHA * show),
                     Offset(center.x + (cos(a) * inner).toFloat(), center.y + (sin(a) * inner).toFloat()),
                     Offset(center.x + (cos(a) * outer).toFloat(), center.y + (sin(a) * outer).toFloat()),
                     strokeWidth = (if (m.major) WatchFaceRules.MAJOR_MARKER_DP else WatchFaceRules.MINOR_MARKER_DP).dp.toPx(),
@@ -285,7 +289,7 @@ fun WatchFaceDial(
         }
         // The hands, the breathing rim, the shimmer and the second hand on a layer of their own.
         WatchFaceLiveLayer(face, landed = landed, needle = needle, size = size,
-            bedside = bedside, quiet = quiet, night = night)
+            bedside = bedside, quiet = quiet, night = night, brass = brass)
     }
 }
 
@@ -297,7 +301,7 @@ fun WatchFaceDial(
  * redraw once a minute, with no second hand or breath.
  */
 @Composable
-private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, size: Dp, bedside: Boolean, quiet: Boolean, night: Boolean) {
+private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, size: Dp, bedside: Boolean, quiet: Boolean, night: Boolean, brass: Color) {
     val context = LocalContext.current
     val reduced = Meka.reducedMotion
     val powerSave = remember { MotionPrefs.powerSave(context) }
@@ -338,17 +342,17 @@ private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, 
             val edge = WatchFaceLook.bezelRadiusDp(sizeDp).dp.toPx()
             val blurStroke = WatchFaceLook.blurStrokeDp(sizeDp).dp.toPx()
             for (i in 0 until WatchFaceLook.BLUR_LAYERS) {
-                drawCircle(colors.accent.copy(alpha = WatchFaceLook.blurAlpha(i, glow) * (if (sweeping) fadeIn else 1f)),
+                drawCircle(brass.copy(alpha = WatchFaceLook.blurAlpha(i, glow) * (if (sweeping) fadeIn else 1f)),
                     edge + WatchFaceLook.blurOffsetDp(i, sizeDp).dp.toPx(), center, style = Stroke(blurStroke))
             }
             // The bezel never fades out (the opening drew it in); its breath blends in as the second hand fades in.
             val shown = if (sweeping) fadeIn else 1f
-            drawCircle(colors.accent.copy(alpha = colors.accent.alpha * WatchFaceLook.bezelAlpha(glow, shown)), edge, center,
+            drawCircle(brass.copy(alpha = brass.alpha * WatchFaceLook.bezelAlpha(glow, shown)), edge, center,
                 style = Stroke(WatchFaceLook.bezelDp(sizeDp).dp.toPx()))
             // What's on now glows faintly with the rim's breath.
             face.arcs.filter { it.current }.forEach { arc ->
                 val (tl, sz) = box(radius)
-                drawArc(colors.accent.copy(alpha = WatchFaceLook.NOW_GLOW_ALPHA * glow * shown), arc.startDegrees - 90f, arc.sweepDegrees,
+                drawArc(brass.copy(alpha = WatchFaceLook.NOW_GLOW_ALPHA * glow * shown), arc.startDegrees - 90f, arc.sweepDegrees,
                     false, tl, sz, style = Stroke((WatchFaceLook.arcStrokeDp(sizeDp) + WatchFaceLook.NOW_GLOW_EXTRA_DP).dp.toPx(),
                         cap = StrokeCap.Round))
             }
@@ -362,7 +366,7 @@ private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, 
                     val step = DayRingLive.SHIMMER_BAND_DEGREES / parts
                     for (j in 0 until parts) {
                         val a = (1f - j.toFloat() / parts).let { it * it } * 0.8f * fade
-                        drawArc(colors.accent.copy(alpha = a), head - step * (j + 1) - 90f, step, false, tl, sz,
+                        drawArc(brass.copy(alpha = a), head - step * (j + 1) - 90f, step, false, tl, sz,
                             style = Stroke(WatchFaceLook.bezelDp(sizeDp).dp.toPx() * 1.4f))
                     }
                 }
@@ -371,9 +375,9 @@ private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, 
         // The hour and minute hands: gold, tapered, sweeping round from 12 to the time as the face draws in.
         val hands = WatchFaceRules.handsAt(wall, faceClock.offsetMs(wall))
         val scale = (sizeDp / 150f).coerceIn(0.7f, 2f)
-        drawHand(colors.accent, hands.minuteDegrees * needle, radius * WatchFaceRules.MINUTE_HAND_LENGTH,
+        drawHand(brass, hands.minuteDegrees * needle, radius * WatchFaceRules.MINUTE_HAND_LENGTH,
             WatchFaceRules.MINUTE_HAND_BASE_DP.dp.toPx() * scale, WatchFaceRules.MINUTE_HAND_TIP_DP.dp.toPx() * scale, radius)
-        drawHand(colors.accent, hands.hourDegrees * needle, radius * WatchFaceRules.HOUR_HAND_LENGTH,
+        drawHand(brass, hands.hourDegrees * needle, radius * WatchFaceRules.HOUR_HAND_LENGTH,
             WatchFaceRules.HOUR_HAND_BASE_DP.dp.toPx() * scale, WatchFaceRules.HOUR_HAND_TIP_DP.dp.toPx() * scale, radius)
         if (sweeping) {
             // The second hand (Meka 07:01 and 12:13): a thin needle in the bright brass from a counterweight right
@@ -382,7 +386,7 @@ private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, 
             fun at(r: Float) = Offset(center.x + (cos(a) * r).toFloat(), center.y + (sin(a) * r).toFloat())
             val from = at(-WatchFaceLook.needleTailDp(sizeDp).dp.toPx())
             val to = at(WatchFaceLook.needleReachDp(sizeDp).dp.toPx())
-            val needleColor = if (dark) Color(WatchFaceLook.NEEDLE_DARK_ARGB) else colors.accent
+            val needleColor = if (dark && brass == colors.accent) Color(WatchFaceLook.NEEDLE_DARK_ARGB) else brass
             WatchFaceLook.halo(sizeDp).forEach { layer ->
                 drawGlowLine(needleColor.copy(alpha = layer.alpha * fadeIn), from, to, layer.widthDp.dp.toPx(), layer.blurDp.dp.toPx())
             }
@@ -392,7 +396,7 @@ private fun WatchFaceLiveLayer(face: WatchFace, landed: Boolean, needle: Float, 
         // The small cap over all three hands.
         if (needle > 0f) {
             val cap = WatchFaceLook.capDp(sizeDp).dp.toPx()
-            drawCircle(colors.accent, cap, center)
+            drawCircle(brass, cap, center)
             drawCircle(colors.background, cap * 0.4f, center)
         }
     }

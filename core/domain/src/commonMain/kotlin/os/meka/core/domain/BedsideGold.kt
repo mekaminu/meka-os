@@ -14,6 +14,14 @@ package os.meka.core.domain
  * mark, as Today's header clock: [TodayGold.CLOCK_IS_NOW_MARK]); the day it carries (the next 12 hours' arcs, the work
  * band, this week's goal arcs and the habit dots) is drawn in the strong ink at the same strengths
  * ([faceDayIsGold] false on the bedside, the stand and the screen saver). Today's own header face is unchanged.
+ *
+ * Found and fixing, week 10, A9 (walk-through 2026-12-27, g12 1: "three gold things in the evening and morning: the
+ * all-gold clock, the link and the orb; the day and empty states still two"): the clock itself now leaves the brass
+ * too. On the bedside, the stand and the screen saver its rim, glow, markers, hands, second hand, cap and the glow on
+ * what's on now are drawn in the strong ink at the same strengths ([faceClockIsGold] false), so the page's gold is the
+ * card's link when there is something to open (the one gold thing to tap, as Today's Up next Done) and Obi's orb, his
+ * resting face as on Today ([TodayGold.ORB_IS_OBI]); by day, empty or in quiet hours, the orb alone. Today's header
+ * face keeps its brass.
  */
 object BedsideGold {
     const val BACK_IS_GOLD = false
@@ -26,6 +34,15 @@ object BedsideGold {
     /** The bedside face's day (arcs, work band, goal arcs, habit dots): never gold; the brass is the clock's. */
     const val FACE_DAY_IS_GOLD = false
 
+    /** The bedside face's clock (rim, glow, markers, hands, second hand, cap, the now glow): never gold. */
+    const val FACE_CLOCK_IS_GOLD = false
+
+    /** Obi's orb at the bedside: his resting face, in the brass as everywhere. */
+    const val ORB_IS_OBI = true
+
+    /** Whether a watch face draws its clock in the brass: Today's does, the bedside clock's doesn't. */
+    fun faceClockIsGold(bedside: Boolean): Boolean = !bedside || FACE_CLOCK_IS_GOLD
+
     /** Whether a watch face draws the day it carries in the brass: Today's does, the bedside clock's doesn't. */
     fun faceDayIsGold(bedside: Boolean): Boolean = !bedside || FACE_DAY_IS_GOLD
 
@@ -33,5 +50,11 @@ object BedsideGold {
     fun linkIsGold(opens: BedsideOpens?, dim: Boolean): Boolean = opens != null && !dim
 
     /** Whether anything beside the link is gold: never. */
-    fun anyGoldBesideLink(): Boolean = BACK_IS_GOLD || ALARM_IS_GOLD || NEWS_IS_GOLD || SHEET_BACK_IS_GOLD || FACE_DAY_IS_GOLD
+    fun anyGoldBesideLink(): Boolean = BACK_IS_GOLD || ALARM_IS_GOLD || NEWS_IS_GOLD || SHEET_BACK_IS_GOLD || FACE_DAY_IS_GOLD ||
+        FACE_CLOCK_IS_GOLD
+
+    /** How many gold things the clock shows: the orb, and the link when there is something to open out of quiet hours. */
+    fun goldCount(opens: BedsideOpens?, dim: Boolean): Int =
+        listOf(ORB_IS_OBI, linkIsGold(opens, dim)).count { it } +
+            listOf(BACK_IS_GOLD, ALARM_IS_GOLD, NEWS_IS_GOLD, FACE_DAY_IS_GOLD, FACE_CLOCK_IS_GOLD).count { it }
 }

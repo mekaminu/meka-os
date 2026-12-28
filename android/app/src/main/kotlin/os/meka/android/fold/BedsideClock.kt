@@ -130,7 +130,8 @@ import os.meka.core.facade.MekaCore
  * yes-before-anything); "‹ Clock" or Back drops it away. While it is up the screen leaves quiet hours' dimming so the answer can be read.
  *
  * Found and fixing, week 8, A15: the face and the orb are the clock's gold; of the words only the card's link is
- * ([BedsideGold]), and none in quiet hours. ‹ Back, the alarm and the news strip are in the page's ink.
+ * ([BedsideGold]), and none in quiet hours. ‹ Back, the alarm and the news strip are in the page's ink. Week 10, A9:
+ * the face's clock is in the strong ink too, so the gold is the orb and, when there is something to open, the link.
  *
  * Motion: the clock fades up and the lower lines stagger in; the face draws itself in (the quick draw) as the clock
  * appears; changed digits roll up each minute; dimming blends the colours across; the strip fades in and out. Reduced
