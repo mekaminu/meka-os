@@ -5,7 +5,7 @@ package os.meka.core.domain
  * line: the ring's and the rows' "£N over usual", Came in and Left, the month's arrows, the view chips, every "All N ›"
  * and "See all", money in, a payment worth a look and its That's fine, the travel card, Undo and the mic beside Ask Obi.
  * Now the tab has at most one gold thing, the one to do next: "Sort them ›" while payments wait for a category
- * ([sortIsGold]), else nothing. The chosen tab keeps its tint and Obi's dot his colour, as on every Money tab, and the
+ * ([sortIsGold]), else nothing. The chosen tab is the strong ink ([MoneyTabGold], week 10) and Obi's dot his colour, as on every Money tab, and the
  * categories keep their own colours.
  *
  * Over usual, a charge worth a look and a month above the average are warnings, so they take Money's amber, as Trading's

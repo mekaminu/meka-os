@@ -6248,6 +6248,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(ListsGold.shared.tabInk(selected: false, due: 2), PageInk.quiet)
         XCTAssertEqual(ListsGold.shared.tabInk(selected: true, due: 0), PageInk.strong)
         XCTAssertEqual(ListsGold.shared.strongTabs(selected: 4, dues: [2, 0, 1, 1, 0].map { KotlinInt(int: $0) }), 1)
+        // Week 10 A9 slice 9 (g04 6, g05 4): Money's chosen tab and Ask Obi's question are never gold.
+        XCTAssertFalse(MoneyTabGold.shared.TAB_IS_GOLD || MoneyTabGold.shared.QUESTION_IS_GOLD)
+        XCTAssertEqual(MoneyTabGold.shared.tabInk(chosen: true), PageInk.strong)
+        XCTAssertEqual(MoneyTabGold.shared.goldBesideLead(), 0)
         let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
         XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
         XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))

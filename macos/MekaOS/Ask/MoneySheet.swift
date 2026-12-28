@@ -265,12 +265,15 @@ struct MoneySheet: View {
                     tab = t
                     if let step = MoneyTabs.shared.stepOnPick(tab: t, v: v) { model.moneyStep(step.int32Value) }
                 } label: {
-                    // As the mockup: the chosen tab has the brass tint and every label is semibold.
+                    // Week 10 A9 (g04 6, g05 4): the chosen tab is the strong ink on the raised fill, as on the Fold
+                    // (MoneyTabGold), so the tab's own lead is its one gold thing; every label is semibold.
+                    let strong = MoneyTabGold.shared.tabInk(chosen: lit) == PageInk.strong
                     Text(t.label).font(MekaType.upNextCardTitle).lineLimit(1)
-                        .foregroundStyle(lit ? palette.accent : palette.textSecondary)
+                        .foregroundStyle(lit && MoneyTabGold.shared.TAB_IS_GOLD ? palette.accent : (strong ? palette.textPrimary : palette.textSecondary))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xs)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(lit ? palette.accent.opacity(0.16) : Color.clear))
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(lit ? (MoneyTabGold.shared.TAB_IS_GOLD ? palette.accent.opacity(0.16) : palette.surfaceRaised) : Color.clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(MekaPressStyle())

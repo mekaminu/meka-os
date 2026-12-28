@@ -5,7 +5,7 @@ package os.meka.core.domain
  * every line (each gain, the P&L line, the chosen range, Kestrel's status and Review, See all, Add an address, the tax
  * years, Close) and its Alerts sheet filled four chips beside a gold Done. Now the tab has at most one gold thing, the
  * one to do next: Kestrel's "Review in Needs you ›" while a trade waits ([reviewIsGold]), else the add row before the
- * first address ([addIsGold]), else nothing. The chosen tab keeps its tint, as on every Money tab.
+ * first address ([addIsGold]), else nothing. The chosen tab is the strong ink ([MoneyTabGold]), as on every Money tab.
  *
  * A gain is said by its "+" in the strong ink; the line is the strong ink, like Plan's charts. A warning (a position
  * near liquidation, Obi's line about it, an address that couldn't be read) takes Money's amber, never gold: it is a

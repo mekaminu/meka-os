@@ -64,8 +64,10 @@ import os.meka.android.capture.CaptureListener
 import os.meka.android.capture.ListeningLine
 import os.meka.android.capture.VoiceNoteRecorder
 import os.meka.android.lists.Field
+import androidx.compose.ui.graphics.compositeOver
 import os.meka.core.domain.MoneyChat
 import os.meka.core.domain.MoneyChatGold
+import os.meka.core.domain.MoneyTabGold
 import os.meka.core.domain.MoneyChatAction
 import os.meka.core.domain.MoneyChatObi
 import os.meka.core.domain.MoneyChatSpoken
@@ -211,7 +213,7 @@ internal fun MoneyChatContent(
         turns.forEachIndexed { i, t ->
             key(i, t.question) {
                 Column(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    Bubble(t.question, mine = true, Modifier.align(Alignment.End))
+                    Bubble(t.question, mine = true, Modifier.align(Alignment.End).testTag("money-chat-question-$i"))
                     Bubble(t.text, mine = false, Modifier.testTag("money-chat-answer-$i"))
                     if (t.byObi) {
                         Text(moneyShown(MoneyChatObi.BY), style = MekaType.caption, color = Meka.colors.textTertiary,
@@ -286,7 +288,9 @@ private fun Bubble(text: String, mine: Boolean, modifier: Modifier = Modifier) {
     Text(
         moneyShown(text), style = MekaType.body, color = Meka.colors.textPrimary,
         modifier = modifier.widthIn(max = 480.dp).clip(shape)
-            .background(if (mine) Meka.colors.accent.copy(alpha = 0.16f) else Meka.colors.surfaceRaised)
+            // Week 10 A9 (g04 6): his question on a quiet strong-ink tint, not gold, so the chat keeps MoneyChatGold's one.
+            .semantics { if (mine) litGold = MoneyTabGold.QUESTION_IS_GOLD }
+            .background(if (mine) (if (MoneyTabGold.QUESTION_IS_GOLD) Meka.colors.accent.copy(alpha = 0.16f) else Meka.colors.textPrimary.copy(alpha = 0.10f).compositeOver(Meka.colors.surface)) else Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     )
 }

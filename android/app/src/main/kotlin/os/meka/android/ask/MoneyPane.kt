@@ -141,6 +141,7 @@ import os.meka.core.domain.MoneyNeeds
 import os.meka.core.domain.MoneyTab
 import os.meka.core.domain.TabPeekRules
 import os.meka.core.domain.MoneyTabs
+import os.meka.core.domain.MoneyTabGold
 import os.meka.core.domain.MoneyChat
 import os.meka.core.domain.MoneyChatTurn
 import os.meka.core.domain.MoneySpending
@@ -1537,7 +1538,7 @@ private fun SheetSaid(said: MoneySaved?) {
 
 /**
  * Money redesign (B), slice 1 (mockup v4, approved 2026-10-25): the five tabs as pills on one row that scrolls sideways
- * if the screen is narrow. The chosen one is lit (raised fill, gold label) and blends there on the appear spring; a tap
+ * if the screen is narrow. The chosen one is lit (raised fill, strong-ink label) and blends there on the appear spring; a tap
  * gives a tick haptic. Each pill is a tab for a screen reader ("Bills tab, selected") with a 48 dp target.
  */
 @Composable
@@ -1579,17 +1580,20 @@ internal fun MoneyTabPills(chosen: MoneyTab, modifier: Modifier = Modifier, onPi
     ) {
         MoneyTabs.ALL.forEach { t ->
             val lit = t == chosen
-            // The chosen pill has the brass tint (the accent over the surface), every label semibold.
-            val fill by animateColorAsState(if (lit) Meka.colors.accent.copy(alpha = 0.16f).compositeOver(Meka.colors.surface) else Meka.colors.surface,
+            // Week 10 A9 (g04 6, g05 4): the chosen pill is the raised fill with its label in the strong ink, as Lists'
+            // tabs, so the tab's own lead is its one gold thing (MoneyTabGold); every label semibold.
+            val fill by animateColorAsState(if (lit) (if (MoneyTabGold.TAB_IS_GOLD) Meka.colors.accent.copy(alpha = 0.16f).compositeOver(Meka.colors.surface) else Meka.colors.surfaceRaised) else Meka.colors.surface,
                 MekaMotion.appear(reduced), label = "money-tab-${t.name}")
-            val ink by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.textSecondary, MekaMotion.appear(reduced), label = "money-tab-ink-${t.name}")
+            val strong = MoneyTabGold.tabInk(lit) == os.meka.core.domain.PageInk.STRONG
+            val ink by animateColorAsState(if (lit && MoneyTabGold.TAB_IS_GOLD) Meka.colors.accent else if (strong) Meka.colors.textPrimary else Meka.colors.textSecondary,
+                MekaMotion.appear(reduced), label = "money-tab-ink-${t.name}")
             // A31: an unchosen pill is the surface on Light's page (1.0:1), so in Light it has a 1 dp edge in the track ink.
             val edge = if (lit) null else LightInk.pillEdge(Meka.colors, Meka.theme.isDark)
             Box(
                 Modifier.heightIn(min = MekaSpace.touch)
                     .clip(RoundedCornerShape(MekaRadius.pill))
                     .clickable(role = Role.Tab) { if (!lit) { haptics.tick(); onPick(t) } }
-                    .clearAndSetSemantics { contentDescription = MoneyTabs.spoken(t, lit); selected = lit; role = Role.Tab },
+                    .clearAndSetSemantics { contentDescription = MoneyTabs.spoken(t, lit); selected = lit; role = Role.Tab; litGold = lit && MoneyTabGold.TAB_IS_GOLD },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

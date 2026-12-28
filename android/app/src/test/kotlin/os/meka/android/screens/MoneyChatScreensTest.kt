@@ -251,6 +251,8 @@ class MoneyChatScreensTest {
         assertEquals(listOf(true), litGold { it == "money-chat-act-goal-0" }, "Make it a goal (the answer's first) should be the gold one")
         assertEquals(listOf(false), litGold { it == "money-chat-sheet-done" }, "Done steps back while the answer offers a button")
         assertEquals(listOf(false), litGold { it == "money-chat-mic" }, "the mic at rest shouldn't be gold")
+        // Week 10 A9 (g04 6): his own question's bubble was gold-tinted beside the answer's gold button.
+        assertEquals(listOf(false), litGold { it == "money-chat-question-0" }, "his question's bubble shouldn't be gold")
         // Found and fixing week 10, A2 (g04 10): the fourth Try chip ran under the privacy foot; under an answer two stay.
         assertTrue(shows("money-chat-try-${MoneyChat.TRIES_AFTER_ANSWER - 1}"), "under the answer fewer than ${MoneyChat.TRIES_AFTER_ANSWER} Try chips")
         assertFalse(shows("money-chat-try-${MoneyChat.TRIES_AFTER_ANSWER}"), "under the answer more than ${MoneyChat.TRIES_AFTER_ANSWER} Try chips")

@@ -60,6 +60,8 @@ class MoneyTabEdgeTest {
             val left = n.positionInRoot.x / d
             val w = n.size.width / d
             val shown = (minOf(left + w, width) - maxOf(left, 0f)).coerceAtLeast(0f)
+            // Week 10 A9 (g04 6, g05 4): no tab is gold, chosen or not; the tab's own lead is its one gold thing.
+            if (n.config.getOrNull(os.meka.android.ask.LitGoldKey) != false) fail("$chosen open: ${t.label}'s pill isn't marked as not gold")
             if (t == chosen && shown < w - 0.5f) fail("$chosen open: its pill shows ${"%.1f".format(shown)} of ${"%.1f".format(w)} dp")
             if (shown > 0.5f && shown < w - 0.5f) {
                 if (left < 0f) {

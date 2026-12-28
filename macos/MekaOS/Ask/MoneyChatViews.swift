@@ -200,6 +200,6 @@ struct MoneyChatPanel: View {
         Text(LoneWordGlue.shared.measured(line: text)).font(MekaType.body).foregroundStyle(palette.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
-            .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(mine ? palette.accent.opacity(0.16) : palette.surfaceRaised))
+            .background(RoundedRectangle(cornerRadius: MekaRadius.l).fill(mine ? (MoneyTabGold.shared.QUESTION_IS_GOLD ? palette.accent.opacity(0.16) : palette.textPrimary.opacity(0.10)) : palette.surfaceRaised))
     }
 }
