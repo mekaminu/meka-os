@@ -9,8 +9,10 @@ import kotlin.test.assertTrue
 class AlsoTodayTest {
     private val day = 20_400L
 
-    private fun renewal(id: String, title: String, state: RenewalState, due: Long, cancelBy: Long? = null) = RenewalItem(
-        id = id, title = title, kind = ObligationKind.SUBSCRIPTION, subject = null, notes = null, dueDay = due,
+    private fun renewal(
+        id: String, title: String, state: RenewalState, due: Long, cancelBy: Long? = null, kind: ObligationKind = ObligationKind.SUBSCRIPTION,
+    ) = RenewalItem(
+        id = id, title = title, kind = kind, subject = null, notes = null, dueDay = due,
         cancelByDay = cancelBy, leadDays = 14, costPence = null, repeats = RenewalRepeat.MONTHLY, repeatLabel = "Every month",
         state = state, meta = "", doneLabel = "Renewed", stopLabel = "Cancelled it", hasConflict = false,
     )
@@ -34,6 +36,19 @@ class AlsoTodayTest {
         assertEquals("renews tomorrow", soon.line)
         assertEquals(false, soon.lit)
         assertNull(AlsoTodayRules.renewal(emptyList(), day))
+    }
+
+    /** Walk-through 2026-12-27, A8 (g11 5): a bill is a bill on Today as on Tomorrow, not a renewal that "renews". */
+    @Test
+    fun aBillIsDueNotRenewed() {
+        val bill = AlsoTodayRules.renewal(listOf(renewal("b1", "Water bill", RenewalState.SOON, day + 1, kind = ObligationKind.BILL)), day)!!
+        assertEquals("BILL DUE", bill.key)
+        assertEquals("Water bill", bill.value)
+        assertEquals("due tomorrow", bill.line)
+        assertTrue(bill.spoken.startsWith("Water bill: due tomorrow."))
+        val licence = AlsoTodayRules.renewal(listOf(renewal("l1", "Passport", RenewalState.SOON, day + 1, kind = ObligationKind.LICENCE)), day)!!
+        assertEquals("RENEWAL", licence.key)
+        assertEquals("expires tomorrow", licence.line)
     }
 
     @Test

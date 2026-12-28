@@ -62,6 +62,9 @@ object AlsoTodayRules {
     const val LABEL = "ALSO TODAY"
     const val MAX = 12
 
+    /** The renewal tile's label when the first one needing him is a bill, as Tomorrow says it ("Bill due · …"). */
+    const val BILL_DUE = "BILL DUE"
+
     val ORDER: List<AlsoKind> = listOf(
         AlsoKind.PREP, AlsoKind.CLASH, AlsoKind.DONE_FOR_YOU, AlsoKind.TRAINS, AlsoKind.TRAIN_QUEUE, AlsoKind.SCHOOL, AlsoKind.PRESSURE,
         AlsoKind.REVIEW, AlsoKind.STUDY_WEEK, AlsoKind.STUDY, AlsoKind.RENEWAL, AlsoKind.WEEK_AHEAD, AlsoKind.BINS, AlsoKind.TRIP, AlsoKind.COUNTDOWN, AlsoKind.GIFTS,
@@ -331,12 +334,16 @@ object AlsoTodayRules {
         val (what, lit) = when {
             r.state == RenewalState.OVERDUE -> "overdue · was ${day(r.dueDay)}" to true
             r.state == RenewalState.CANCEL_BY && r.cancelByDay != null -> "cancel by ${day(r.cancelByDay)}" to true
-            else -> "renews ${day(r.dueDay)}" to false
+            else -> "${RenewalRules.verb(r.kind)} ${day(r.dueDay)}" to false
         }
         val line = if (more > 0) "$what · $more more" else what
         val spoken = "${r.title}: ${what.replace(" · ", ", ")}." +
             (if (more > 0) " $more more ${if (more == 1) "renewal needs" else "renewals need"} you." else "") + " Opens Renewals."
-        return AlsoTile(AlsoKind.RENEWAL, key(AlsoKind.RENEWAL), r.title, line, spoken, lit, r.id)
+        // Walk-through 2026-12-27, A8 (g11 5): the water bill was "RENEWAL · renews tomorrow" here but "Bill due · Water
+        // bill £32.50" on Tomorrow and the week ahead. A bill is named as one, and each kind keeps its own verb
+        // ("due", "expires", "ends"), as Renewals' own rows say it.
+        val key = if (r.kind == ObligationKind.BILL) BILL_DUE else key(AlsoKind.RENEWAL)
+        return AlsoTile(AlsoKind.RENEWAL, key, r.title, line, spoken, lit, r.id)
     }
 
     /** "Black bin and food caddy out tonight · garden bin moved to Sat" → "Black bin and food caddy" · "out tonight · …". */

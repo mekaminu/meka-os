@@ -1002,6 +1002,10 @@ class TodayScreensTest {
             ?: throw AssertionError("also: no renewal tile in the core's Today")
         // (ShotLife's Thursday brings the water bill due tomorrow too, walk-through 2026-11-22 A1: either is a named tile.)
         if (tile.value !in listOf("Streaming app", ShotLife.WATER_BILL)) fail("also: renewal tile says \"${tile.value}\"")
+        // Walk-through 2026-12-27, A8 (g11 5): the water bill is "Bill due" on Tomorrow, so it is a bill here too, never "renews".
+        val wantKey = if (tile.value == ShotLife.WATER_BILL) os.meka.core.domain.AlsoTodayRules.BILL_DUE else "RENEWAL"
+        if (tile.key != wantKey) fail("also: ${tile.value}'s tile is labelled \"${tile.key}\"")
+        if (tile.value == ShotLife.WATER_BILL && tile.line.contains("renews")) fail("also: the water bill \"${tile.line}\"")
         scrollUntilShown(os.meka.core.domain.AlsoTodayRules.LABEL, 400f)
         ScreenShots.assertShows(compose, "also", os.meka.core.domain.AlsoTodayRules.LABEL)
         val node = compose.onNodeWithTag("also-tile-renewal", useUnmergedTree = true).fetchSemanticsNode("also: no renewal tile")
