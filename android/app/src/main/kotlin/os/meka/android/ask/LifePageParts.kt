@@ -365,15 +365,7 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
         Row(Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).testTag(LIFE_CARD_HEADER_TAG), verticalAlignment = Alignment.CenterVertically) {
             // Walk-through 2026-12-06 A6 (g11a 1): the link is measured first and keeps its whole width; a long title
             // ("Birthdays and anniversaries 6") wraps in what is left instead of squeezing "See all ›" to a lone gold "S".
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary,
-                    modifier = Modifier.weight(1f, fill = false).testTag(LIFE_CARD_TITLE_TAG).semantics { heading() })
-                if (card.showsCount) Text(
-                    "${card.count}", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
-                    modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                        .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs),
-                )
-            }
+            LifeCardTitle(card.title, card.count.takeIf { card.showsCount }, Modifier.weight(1f))
             card.more?.let { m ->
                 // Walk-through 2026-12-01 A16 / 2026-12-06 A15: + Add is the page's one gold action, so the link is in its ink.
                 val gold = LifePageRules.LINK_IS_GOLD
@@ -430,6 +422,54 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
         ) {
             Text(os.meka.core.domain.LoneWordGlue.kept(card.foot.orEmpty()), style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.padding(vertical = MekaSpace.xs).testTag(LIFE_CARD_FOOT_TAG))
+        }
+    }
+}
+
+/**
+ * A card's title with its count chip riding at the end of the title's last line (found and fixing week 10, A7, g23 7:
+ * beside "See all ›" on the cover, "Birthdays and / anniversaries" wrapped with its "6" floating between the two lines).
+ * The title takes the whole width it is given; where its last line leaves no room for the chip it is laid a chip
+ * narrower, so the chip still follows its last word ("Birthdays and / anniversaries 6"). One line reads as before.
+ */
+@Composable
+private fun LifeCardTitle(title: String, count: Int?, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = androidx.compose.material3.LocalTextStyle.current.merge(MekaType.itemTitle)
+    Layout(
+        content = {
+            Text(title, style = MekaType.itemTitle, color = Meka.colors.textPrimary,
+                modifier = Modifier.testTag(LIFE_CARD_TITLE_TAG).semantics { heading() })
+            if (count != null) Text(
+                "$count", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
+                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
+                    .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs),
+            )
+        },
+        modifier = modifier,
+    ) { ms, c ->
+        val gap = MekaSpace.xs.roundToPx()
+        val chip = ms.getOrNull(1)?.measure(Constraints())
+        val chipW = chip?.let { it.width + gap } ?: 0
+        val avail = c.maxWidth
+        fun laidAt(w: Int): TextLayoutResult =
+            measurer.measure(title, style, constraints = if (w == Constraints.Infinity) Constraints() else Constraints(maxWidth = w))
+        val full = laidAt(avail)
+        val fits = avail == Constraints.Infinity ||
+            kotlin.math.ceil(full.getLineRight(full.lineCount - 1)).toInt() + chipW <= avail
+        val width = if (fits) avail else (avail - chipW).coerceAtLeast(1)
+        val laid = if (fits) full else laidAt(width)
+        val t = ms[0].measure(if (width == Constraints.Infinity) Constraints() else Constraints(maxWidth = width))
+        val last = laid.lineCount - 1
+        val chipX = kotlin.math.ceil(laid.getLineRight(last)).toInt() + gap
+        val mid = ((laid.getLineTop(last) + laid.getLineBottom(last)) / 2f).toInt()
+        val chipY = chip?.let { mid - it.height / 2 } ?: 0
+        val right = maxOf(t.width, chip?.let { chipX + it.width } ?: 0)
+        val top = minOf(0, chipY)
+        val bottom = maxOf(t.height, chip?.let { chipY + it.height } ?: 0)
+        layout(right.coerceIn(c.minWidth, c.maxWidth), (bottom - top).coerceIn(c.minHeight, c.maxHeight)) {
+            t.place(0, -top)
+            chip?.place(chipX, chipY - top)
         }
     }
 }

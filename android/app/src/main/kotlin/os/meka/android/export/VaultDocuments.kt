@@ -136,7 +136,10 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (
         Text("DOCUMENTS", style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
             modifier = Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(firstIndex)))
         Crossfade(v.pageLine, animationSpec = MekaMotion.appear(reduced), label = "docs-summary") { s ->
-            Text(LoneWordGlue.kept(s), style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(firstIndex + 1)))
+            // Found and fixing week 10, A7 (g25 1): laid at its dot, so the cover reads "2 documents" over "next to run out:
+            // Railcard, May 2027", never "2 documents · next to run out: / Railcard, May 2027".
+            os.meka.android.designsystem.DotListText(s, style = MekaType.body, color = Meka.colors.textSecondary,
+                modifier = Modifier.appear(rememberAppearance(firstIndex + 1)), glue = LoneWordGlue::partHeld)
         }
         // Walk-through 2026-12-06 A15: the page's + Add (its header, [VaultPage.ADD_IN_HEADER]) opens the line's sheet;
         // no "+ Add a document" row here. A refusal is said in the sheet (A11); what was kept is the kept document's own

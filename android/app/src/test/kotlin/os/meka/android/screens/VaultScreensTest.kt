@@ -374,8 +374,11 @@ class VaultScreensTest {
         if (YourDataPageRules.showsCount(onVault = true, summary = after)) fail("$name: the Vault's export counts its documents again")
         val twoLine = LoneWordGlue.kept(core.documentsView.value.pageLine)
         if (!core.documentsView.value.pageLine.startsWith("2 documents")) fail("$name: the Vault's line reads \"${core.documentsView.value.pageLine}\" with two kept")
-        until { compose.onAllNodes(hasText(twoLine), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        until { ScreenShots.texts(compose).any { os.meka.core.domain.DotBreak.plain(it) == DateGlue.plain(twoLine) } }
         ScreenShots.assertShows(compose, name, twoLine)
+        // Week 10, A7 (g25 1): the line wraps only at its dot, never "… next to run out: / Railcard, May 2027".
+        ScreenShots.assertNoDotEndingALine(compose, name, listOf(core.documentsView.value.pageLine))
+        assertCountLineAtItsDot(name, core.documentsView.value.pageLine)
         if (ScreenShots.texts(compose).count { DateGlue.plain(it) == after.totalLine } > 1) fail("$name: \"${after.totalLine}\" said twice on the Vault")
         val rowNode = compose.onAllNodes(hasContentDescription(row.spoken) and hasClickAction())
         if (rowNode.fetchSemanticsNodes().isEmpty()) fail("$name: the Railcard row doesn't answer a tap")
@@ -394,6 +397,26 @@ class VaultScreensTest {
         compose.onAllNodes(remove)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { core.documentsView.value.rows.none { it.id == row.id } }
         if (core.documentsView.value.rows.any { it.id == row.id }) fail("$name: Remove left the Railcard")
+    }
+
+    /**
+     * Week 10, A7 (g25 1): the page's count line ("2 documents · next to run out: Railcard, May 2027") is one line, or
+     * breaks at its dot with "2 documents" alone on the first line; never a break inside "next to run out: …".
+     */
+    private fun assertCountLineAtItsDot(name: String, line: String) {
+        val plain = DateGlue.plain(line)
+        if (" · " !in plain) return
+        val node = compose.onAllNodes(SemanticsMatcher("count line") { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { os.meka.core.domain.DotBreak.plain(it.text) == plain }
+        }, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: fail("$name: the count line \"$plain\" isn't drawn")
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        val r = layout.single()
+        if (r.lineCount == 1) return
+        val text = node.config[SemanticsProperties.Text].joinToString("") { it.text }
+        val first = DateGlue.plain(text.substring(r.getLineStart(0), r.getLineEnd(0))).trim()
+        val lead = plain.substringBefore(" · ")
+        if (first != lead) fail("$name: the count line's first line reads \"$first\", not \"$lead\" alone")
     }
 
     /**

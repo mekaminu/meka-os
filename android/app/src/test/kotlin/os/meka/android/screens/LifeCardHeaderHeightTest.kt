@@ -108,5 +108,15 @@ class LifeCardHeaderHeightTest {
         val t = layout.single()
         if (t.hasVisualOverflow) fail("the long title is cut instead of wrapping")
         assertEquals("the long title wraps to two lines on a narrow card", 2, t.lineCount)
+        // Week 10, A7 (g23 7): the count rides at the end of the title's last line ("anniversaries 6"), never floating
+        // between its two lines.
+        val chip = compose.onAllNodes(hasText("6"), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val box = title.boundsInRoot
+        val lastTop = box.top + t.getLineTop(1)
+        val lastBottom = box.top + t.getLineBottom(1)
+        val mid = (chip.top + chip.bottom) / 2
+        if (mid < lastTop || mid > lastBottom) fail("the count sits at y=$mid, not on the title's last line ($lastTop..$lastBottom)")
+        if (chip.left < box.left + t.getLineRight(1) - 0.5f) fail("the count overlaps the title's last word: ${chip.left} < ${box.left + t.getLineRight(1)}")
+        if (chip.right > links[0].boundsInRoot.left + 0.5f) fail("the count runs under See all")
     }
 }

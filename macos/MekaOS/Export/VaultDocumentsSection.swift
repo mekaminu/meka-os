@@ -36,7 +36,10 @@ struct VaultDocumentsSection: View {
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
                 .staggeredAppear(firstIndex)
             // Week 5, A15: one document's card says it all, so the line is the count; the hint is a kind not on the list.
-            Text(v?.pageLine ?? DocumentRules.shared.EMPTY_LINE).font(MekaType.body).foregroundStyle(palette.textSecondary)
+            // Found and fixing week 10, A7 (g25 1), as the Fold: laid at its dot where it wraps, "2 documents" over "next
+            // to run out: Railcard, May 2027", never a break inside the second part.
+            DotListText(text: v?.pageLine ?? DocumentRules.shared.EMPTY_LINE, style: .body, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                .foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: v?.pageLine)
