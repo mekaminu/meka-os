@@ -806,6 +806,10 @@ class AdminPlacesScreensTest {
      * the hand added for it, never on what the page started with, so the shot after the hand still has Many's half term
      * beside the new weekly and INSET day, not a swap that matches neither Many nor One. Walk-through 2026-12-13 A8:
      * the INSET day falls on an office day inside the next two weeks, so "office days to cover" goes 2 → 3 with it.
+     * Walk-through 2026-12-27 A8 (g21 3): the shot carried the weekly PE as well as the INSET day ("1 → 2 every week"
+     * beside one new day off, no line saying so). As Kids and Emergency, one change a shot: the weekly thing has its own
+     * shot, `cover-dark-school-by-hand-weekly`, and is taken off again, so `cover-dark-school-by-hand` is the INSET day
+     * alone; each is checked to differ from the page as it opened by its one change.
      */
     private fun schoolByHand(core: MekaCore) {
         val name = "school-by-hand"
@@ -833,6 +837,30 @@ class AdminPlacesScreensTest {
             tap(p, name, "the council's Close", hasText("Close") and council)
             until { !shows(hasTestTag(SCHOOL_COUNCIL_SHEET_TAG)) }
         }
+        // What the page shows, tile by tile, card by card and row by row, so each shot can be checked to differ from the
+        // page as it opened by its one change only.
+        fun seen(): Map<String, String> = buildMap {
+            put("summary", v().summary)
+            val page = core.schoolPage(v())
+            page.tiles.forEachIndexed { i, t -> put("tile:$i", "${t.number} ${t.label}") }
+            page.cards.forEach { c ->
+                put("card:${c.key}", "${c.title} · ${c.count} · ${c.more} · ${c.empty}")
+                c.rows.forEach { r -> put("${c.key}/${r.key}", "${r.name} · ${r.line} · ${r.whenText}") }
+            }
+        }
+        val opening = seen()
+        fun assertOnly(what: String, ok: (key: String) -> Boolean) {
+            val now = seen()
+            val gone = opening.keys - now.keys
+            if (gone.isNotEmpty()) fail("$name, $what: the page lost $gone")
+            val diff = now.filter { (k, r) -> opening[k] != r }
+            if (diff.isEmpty()) fail("$name, $what: the page shows no change")
+            diff.forEach { (k, r) -> if (!ok(k)) fail("$name, $what: the shot also carries $k: ${opening[k]} → $r") }
+        }
+        fun assertBack(what: String) {
+            until { seen() == opening }
+            if (seen() != opening) fail("$name: the page isn't back to how it opened after $what: ${seen().filter { (k, r) -> opening[k] != r }}")
+        }
         val startedWith = v().off.map { it.id }.toSet()
         if (v().off.none { it.title.startsWith("Half term") }) fail("$name: no half term to start from")
         fun add(choice: String, typed: String, grew: () -> Int) {
@@ -856,7 +884,19 @@ class AdminPlacesScreensTest {
         until { v().off.none { it.id == spare.id } }
         if (v().off.any { it.id == spare.id }) fail("$name: Remove left ${spare.title}")
         until { !shows(hasTestTag(SCHOOL_ROW_SHEET_TAG)) }
+        assertBack("the day off came off again")
+        // Shot 1: the weekly thing alone (the Every week card and its tile, 1 → 2 every week).
+        val weeklyBefore = v().weekly.map { it.id }.toSet()
         add(SchoolPageRules.ADD_WEEKLY, "Sam PE Thu") { v().weekly.size }
+        val weeklyTile = "tile:${core.schoolPage(v()).tiles.lastIndex}"
+        assertOnly("the weekly shot") { k -> k == weeklyTile || k == "card:${SchoolPageRules.WEEKLY}" || k.startsWith("${SchoolPageRules.WEEKLY}/") }
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-school-by-hand-weekly")
+        // It comes off again (straight from the core: "Sam PE Thu" and Many's "Alex PE Tue" can share a row name, and
+        // the hand's Remove is tried on the day off above), so the next shot is the INSET day alone.
+        val added = v().weekly.filter { it.id !in weeklyBefore }
+        if (added.size != 1) fail("$name: + Add → Every week added ${added.size} rows, not one")
+        runBlocking { core.removeSchool(added.single().id) }
+        assertBack("the weekly thing came off again")
         // Walk-through 2026-12-13, A8 (g11 6): the middle number counts office days to cover over the next two weeks,
         // so the INSET day the hand adds falls inside them (Wed 4 Nov, an office day) and the number goes up by it; a
         // day added in December left "2 office days to cover" unchanged beside a third day off, which read as a miss.
@@ -865,6 +905,8 @@ class AdminPlacesScreensTest {
         if (v().toCover != coverBefore + 1) fail("$name: an INSET day on an office day inside two weeks took \"office days to cover\" from $coverBefore to ${v().toCover}")
         val coverTile = core.schoolPage(v()).tiles[1]
         if (coverTile.number != "${coverBefore + 1}") fail("$name: the tile reads \"${coverTile.number} ${coverTile.label}\" after the INSET day, not ${coverBefore + 1}")
+        // Shot 2 (the main one, taken after this walk): the INSET day alone, its row and the office days to cover.
+        assertOnly("the INSET day shot") { k -> k == "tile:1" || k == "card:${SchoolPageRules.OFF}" || k.startsWith("${SchoolPageRules.OFF}/") }
         assertTouchTargets(name)
         val row = v().dates.firstOrNull { it.day != null } ?: fail("$name: no dated row for To a day…")
         val day = core.dateFeedDays(row.day!!).firstOrNull() ?: fail("$name: no day chips up to ${row.title}")
@@ -884,6 +926,7 @@ class AdminPlacesScreensTest {
         val lost = startedWith - v().off.map { it.id }.toSet()
         if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} day(s) off the page started with; the shot would read as a swap")
         if (v().off.none { it.title.startsWith("Half term") }) fail("$name: half term went from the page")
+        assertOnly("the INSET day shot, after To a day…") { k -> k == "tile:1" || k == "card:${SchoolPageRules.OFF}" || k.startsWith("${SchoolPageRules.OFF}/") }
     }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
