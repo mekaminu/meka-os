@@ -213,7 +213,7 @@ struct NeedsYouChatRow: View {
     private func pill(_ label: String, gold: Bool = false, strong: Bool = false, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
-            .font(gold || strong ? MekaType.itemMeta.weight(.semibold) : MekaType.itemMeta)
+            .font(gold || strong ? MekaType.metaStrong : MekaType.itemMeta)
             .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(gold ? palette.accent : palette.surfaceRaised, in: Capsule())
